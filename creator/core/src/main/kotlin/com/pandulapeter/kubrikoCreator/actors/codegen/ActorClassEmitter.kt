@@ -249,7 +249,11 @@ internal class ActorClassEmitter(
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
         appendNotifications(name, features.watches.filter { it.isAdded })
-        callOf(features.addedEvents)?.let { appendLine("        $it") }
+        callOf(features.addedEvents)?.let { call ->
+            imports += "com.pandulapeter.kubriko.helpers.extensions.get"
+            // The Scene editor adds an Actor again whenever it changes, which must not run its Blocks each time.
+            appendLine("        if (!kubriko.get<${ScenesCodeGenerator.SCENES_NAME}>().isInSceneEditor) $call")
+        }
         appendLine("    }")
     }
 

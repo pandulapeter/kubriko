@@ -143,7 +143,9 @@
 - `composeKeys` has one entry per Compose `Key` constant, so Creator stops compiling rather than generating code that doesn't
   when Compose drops one.
 - `KubrikoWiring.createManagers` creates only the plugin Managers the game uses (`PluginManagers`), so a game that doesn't use a
-  plugin doesn't depend on it. Manager types' Events don't run in the Scene editor. A Manager with key Events adds itself as an
+  plugin doesn't depend on it. Manager types' Events don't run in the Scene editor, and neither does an Actor type's added
+  Event (`isInSceneEditor`), since the editor adds a changed Actor again, which would run its Blocks each time (a spawner
+  leaving another Actor behind on every change). A Manager with key Events adds itself as an
   Actor, and `GeneratedScenes` adds it back after each Scene's `removeAll`. Key presses arrive while paused, so Actors' key
   pressed Events return early then and Managers' still run, so a key can resume the game; released Events run while paused
   too, so what a press started ends (Kubriko reports a held key released when the game loses the focus too). An Actor

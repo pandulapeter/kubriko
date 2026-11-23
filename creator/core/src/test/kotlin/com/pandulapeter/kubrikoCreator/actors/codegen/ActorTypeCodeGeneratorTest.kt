@@ -126,9 +126,16 @@ class ActorTypeCodeGeneratorTest {
         )
         val onAdded = functionBody(code, "onAdded(kubriko: Kubriko)")
         val lookup = onAdded.indexOf("generatedScenes = kubriko.get()")
-        val call = onAdded.indexOf("        onAddedToScene(kubriko)")
+        val call = onAdded.indexOf("onAddedToScene(kubriko)")
         assertTrue(lookup >= 0 && lookup < call, onAdded)
         assertEquals("        velocity = SceneOffset(240f.sceneUnit, 180f.sceneUnit)", functionBody(code, "onAddedToScene(kubriko: Kubriko)"))
+    }
+
+    @Test
+    fun addedToSceneBlocksDontRunInTheSceneEditorWhichAddsAChangedActorAgain() {
+        val code = generate(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.AddActor(actorType = ActorTypeValue.Fixed("Player")))))
+        assertContains(code, "        if (!kubriko.get<GeneratedScenes>().isInSceneEditor) onAddedToScene(kubriko)\n")
+        assertContains(code, "import com.pandulapeter.kubriko.helpers.extensions.get\n")
     }
 
     @Test
@@ -878,7 +885,7 @@ class ActorTypeCodeGeneratorTest {
     fun onlyActorTypesThatMoveOrHaveWorkEveryFrameAreDynamic() {
         val still = generate(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Log("Hi"))))
         listOf("Dynamic", "velocity", "override fun update(", "ActorManager", "ViewportManager", "SceneOffset").forEach { assertFalse(it in still, it) }
-        assertContains(still, "    override fun onAdded(kubriko: Kubriko) {\n        onAddedToScene(kubriko)\n    }\n")
+        assertContains(still, "    override fun onAdded(kubriko: Kubriko) {\n        if (!kubriko.get<GeneratedScenes>().isInSceneEditor) onAddedToScene(kubriko)\n    }\n")
         assertFalse("onAdded" in generate())
         listOf(
             EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Log("Hi"))),
