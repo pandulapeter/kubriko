@@ -101,12 +101,18 @@ public class FakeBlockTypeRepository(
      */
     val converted = mutableMapOf<String, ActorTypeDefinition>()
 
+    /**
+     * Called once a type is converted, as if something happened right after.
+     */
+    var onConverted: () -> Unit = {}
+
     override fun convertToCode(definition: ActorTypeDefinition) {
         if (isFailing) throw IOException("Disk full.")
         if (definition.name in failingNames) throw IOException("Locked.")
         writes += "convert ${definition.name}"
         stored.remove(definition.name)
         converted[definition.name] = definition
+        onConverted()
     }
 
     override fun convertedClassPath(name: String): String = "src/$name.kt"

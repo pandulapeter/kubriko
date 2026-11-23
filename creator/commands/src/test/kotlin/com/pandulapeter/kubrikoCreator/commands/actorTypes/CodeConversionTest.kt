@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
@@ -23,7 +24,9 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -31,6 +34,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assume.assumeFalse
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -138,6 +142,37 @@ class CodeConversionTest {
         val text = importer.readText()
         assertNull(ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.getValue("changeId").jsonPrimitive.content)).failure)
         assertEquals(text, importer.readText())
+    }
+
+    @Test
+    fun aGameSerializationThatCantBeWrittenLeavesTheConversionMadeWithWhatIsLeftToTheUserReported() = runTest {
+        serialization.apply { parentFile.mkdirs() }.writeText(template)
+        val repository = FakeBlockTypeRepository(listOf(spark), codeLocation = GeneratedCodeLocation("src/commonMain/kotlin", "com.example.game"))
+        repository.onConverted = { source.setWritable(false) }
+        try {
+            val reported = mutableListOf<ConsoleEntry>()
+            val controller = blockTypesController(spark, repository = repository)
+            val context = commandContext(blockTypes = controller, rootDirectory = root, report = { reported += it })
+            val changeId = context.shown("Spark").getValue("changeId").jsonPrimitive.content
+            val applied = ConvertToCode.apply(context, ConvertToCode.Input("Spark", changeId))
+            assumeFalse("This system lets a folder that isn't writable be written in.", File(source, "GameSerialization.kt").readText() != template)
+            assertNull(applied.failure)
+            assertTrue(applied.isRewritingFiles)
+            assertContains(applied.result.jsonObject.getValue("byHand").jsonPrimitive.content, "add Spark.metadata to it by hand")
+            assertEquals(CommandProblem.CONVERT_SERIALIZATION_BY_HAND, (reported.single() as ConsoleEntry.Status).text)
+            assertNull(controller["Spark"])
+        } finally {
+            source.setWritable(true)
+        }
+    }
+
+    @Test
+    fun theClassShownIsTheOneOfTheChangesMadeJustBefore() = runTest {
+        val (context, controller) = project(spark)
+        controller.put(spark.copy(width = 64f))
+        val shown = context.shown("Spark")
+        assertNull(ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.getValue("changeId").jsonPrimitive.content)).failure)
+        assertContains(File(source, "Spark.kt").readText(), "64")
     }
 
     @Test

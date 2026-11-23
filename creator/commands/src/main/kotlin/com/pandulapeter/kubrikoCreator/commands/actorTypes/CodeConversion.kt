@@ -71,11 +71,13 @@ public sealed interface CodeConversion {
 }
 
 /**
- * What converting the Actor type [name] to code would change, read from the files as they are now.
+ * What converting the Actor type [name] to code would change, read from the files once every change made so far is
+ * written, so the class shown is the one the conversion writes.
  */
 internal suspend fun CommandContext.codeConversionOf(name: String): CodeConversion {
     validateType(name)?.let { return CodeConversion.Refused(it) }
     val blockTypes = requireBlockTypes
+    if (!blockTypes.awaitWrites()) return CodeConversion.Refused(Rejection(CommandProblem.CONVERT_NOT_GENERATED, name))
     val definition = blockTypes.actorType(name)
     if (definition == null || blockTypes[name] is ManagerTypeDefinition) return CodeConversion.Refused(Rejection(CommandProblem.CONVERT_MANAGER_TYPE, name))
     val family = ActorTypeFamily(blockTypes.actorTypes.value)

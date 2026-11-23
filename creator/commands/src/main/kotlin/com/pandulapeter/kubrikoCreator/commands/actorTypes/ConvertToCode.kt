@@ -17,7 +17,9 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.foundation.englishWith
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import com.pandulapeter.kubrikoCreator.schema.Description
@@ -25,6 +27,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.io.File
 import java.io.IOException
 
@@ -71,7 +75,10 @@ public object ConvertToCode : WriteCommand<ConvertToCode.Input> {
             }
             Applied(inverse = null, isRewritingFiles = true)
         } catch (exception: IOException) {
-            Applied(inverse = null, failure = Rejection(CommandProblem.CONVERT_SERIALIZATION_BY_HAND, input.actorType, exception.message.orEmpty()), isRewritingFiles = true)
+            // The type is code already, so the change happened: what is left is the user's to finish.
+            val byHand = Rejection(CommandProblem.CONVERT_SERIALIZATION_BY_HAND, input.actorType, exception.message.orEmpty())
+            context.report(ConsoleEntry.Status(byHand.reason, isError = true, arguments = byHand.arguments))
+            Applied(inverse = null, isRewritingFiles = true, result = buildJsonObject { put("byHand", byHand.reason.englishWith(byHand.arguments)) })
         }
     }
 
