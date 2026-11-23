@@ -250,9 +250,19 @@ internal class ActorClassEmitter(
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
         appendNotifications(name, features.watches.filter { it.isAdded })
         callOf(features.addedEvents)?.let { call ->
-            imports += "com.pandulapeter.kubriko.helpers.extensions.get"
             // The Scene editor adds an Actor again whenever it changes, which must not run its Blocks each time.
-            appendLine("        if (!kubriko.get<${ScenesCodeGenerator.SCENES_NAME}>().isInSceneEditor) $call")
+            if (features.lookups.any { it.startsWith("$SCENES_FIELD:") }) {
+                appendLine("        if (!$SCENES_FIELD.isInSceneEditor) $call")
+            } else {
+                // A game whose Managers were wired by hand may lack GeneratedScenes, and then isn't the Scene editor.
+                imports += "com.pandulapeter.kubriko.helpers.extensions.get"
+                appendLine("        val $IS_IN_SCENE_EDITOR_LOCAL = try {")
+                appendLine("            kubriko.get<${ScenesCodeGenerator.SCENES_NAME}>().isInSceneEditor")
+                appendLine("        } catch (_: IllegalStateException) {")
+                appendLine("            false")
+                appendLine("        }")
+                appendLine("        if (!$IS_IN_SCENE_EDITOR_LOCAL) $call")
+            }
         }
         appendLine("    }")
     }
@@ -419,6 +429,11 @@ internal class ActorClassEmitter(
         const val SCENE_UNIT_IMPORT = "com.pandulapeter.kubriko.types.SceneUnit"
         const val KEY_IMPORT = "androidx.compose.ui.input.key.Key"
         const val CAMERA_FOLLOWER = "${ScenesCodeGenerator.SCENES_NAME}.${CameraCode.FOLLOWER_INTERFACE}"
+
+        /**
+         * Whether `onAdded` runs in the Scene editor, as a local starting with an underscore, which no Property's name can.
+         */
+        const val IS_IN_SCENE_EDITOR_LOCAL = "_isInSceneEditor"
         val TRAIT_IMPORTS = mapOf(
             "Batched" to "com.pandulapeter.kubriko.actor.traits.Batched",
             "Dynamic" to "com.pandulapeter.kubriko.actor.traits.Dynamic",

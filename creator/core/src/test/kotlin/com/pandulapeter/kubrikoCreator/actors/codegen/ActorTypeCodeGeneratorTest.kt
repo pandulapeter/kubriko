@@ -134,8 +134,29 @@ class ActorTypeCodeGeneratorTest {
     @Test
     fun addedToSceneBlocksDontRunInTheSceneEditorWhichAddsAChangedActorAgain() {
         val code = generate(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.AddActor(actorType = ActorTypeValue.Fixed("Player")))))
-        assertContains(code, "        if (!kubriko.get<GeneratedScenes>().isInSceneEditor) onAddedToScene(kubriko)\n")
+        assertContains(
+            code,
+            """
+            |        val _isInSceneEditor = try {
+            |            kubriko.get<GeneratedScenes>().isInSceneEditor
+            |        } catch (_: IllegalStateException) {
+            |            false
+            |        }
+            |        if (!_isInSceneEditor) onAddedToScene(kubriko)
+            |
+            """.trimMargin(),
+        )
         assertContains(code, "import com.pandulapeter.kubriko.helpers.extensions.get\n")
+    }
+
+    @Test
+    fun addedToSceneBlocksOfATypeThatLooksUpTheScenesAskThemWhetherTheyAreInTheSceneEditor() {
+        val code = generate(
+            EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SetVelocity(NumberValue.Fixed(240f), NumberValue.Fixed(180f)))),
+            EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.BounceOffEdge)),
+        )
+        assertContains(code, "        if (!generatedScenes.isInSceneEditor) onAddedToScene(kubriko)\n")
+        assertFalse("kubriko.get<GeneratedScenes>()" in code)
     }
 
     @Test
@@ -885,7 +906,7 @@ class ActorTypeCodeGeneratorTest {
     fun onlyActorTypesThatMoveOrHaveWorkEveryFrameAreDynamic() {
         val still = generate(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Log("Hi"))))
         listOf("Dynamic", "velocity", "override fun update(", "ActorManager", "ViewportManager", "SceneOffset").forEach { assertFalse(it in still, it) }
-        assertContains(still, "    override fun onAdded(kubriko: Kubriko) {\n        if (!kubriko.get<GeneratedScenes>().isInSceneEditor) onAddedToScene(kubriko)\n    }\n")
+        assertContains(still, "    override fun onAdded(kubriko: Kubriko) {\n")
         assertFalse("onAdded" in generate())
         listOf(
             EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Log("Hi"))),
