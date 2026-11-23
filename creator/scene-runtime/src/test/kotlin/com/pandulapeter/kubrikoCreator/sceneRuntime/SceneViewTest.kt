@@ -9,9 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.pandulapeter.kubriko.actor.body.BoxBody
 import com.pandulapeter.kubriko.actor.traits.Disposable
 import com.pandulapeter.kubriko.actor.traits.LayerAware
+import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.sceneEditor.Editable
@@ -171,6 +173,28 @@ class SceneViewTest {
     }
 
     @Test
+    fun aChangedActorKeepsItsPlaceAmongThoseOfItsLayerAndDrawingOrder() = runTest {
+        val scene = listOf(drawnBox("a", 0f), drawnBox("b", 5f), drawnBox("c", 200f), drawnBox("d", 5f, drawingOrder = 1f), drawnBox("e", 400f, layer = 1), box("f", 300f, 0f))
+        view.load(scene)
+        val before = scene.associate { it.id to view.actorOf(it.id) }
+        view.load(listOf(drawnBox("a", 0f, size = SIZE + 1f)) + scene.drop(1))
+        listOf("a", "b", "c").forEach { assertNotSame(before[it], view.actorOf(it), it) }
+        listOf("d", "e", "f").forEach { assertSame(before[it], view.actorOf(it), it) }
+        assertEquals("b", pickAt(3f, 0f), "the Actor after it in the Scene stays drawn over it")
+        val c = view.actorOf("c")
+        view.load(listOf(view.entryOf("a")!!, drawnBox("b", 6f)) + scene.drop(2))
+        assertSame(c, view.actorOf("c"), "an Actor elsewhere in the Scene is created again only while one before it is")
+    }
+
+    @Test
+    fun aMovedActorAfterAChangedOneOfItsDrawingOrderIsCreatedWhereItMovedTo() = runTest {
+        view.load(listOf(drawnBox("a", 0f), drawnBox("b", 100f)))
+        view.load(listOf(drawnBox("a", 0f, size = SIZE + 1f), drawnBox("b", 150f)))
+        assertEquals("b", pickAt(150f, 0f))
+        assertNull(pickAt(100f, 0f))
+    }
+
+    @Test
     fun ofOverlappingActorsTheLaterOneIsPicked() = runTest {
         view.load(listOf(box("a", 0f, 0f), box("b", 5f, 5f)))
         assertEquals("b", pickAt(3f, 3f))
@@ -246,6 +270,14 @@ class SceneViewTest {
 
     private fun box(id: String, x: Float, y: Float) = SceneActorEntry(TYPE_ID, SceneDocument.blockBuiltState(x, y, SIZE, SIZE), id)
 
+    private fun drawnBox(id: String, x: Float, size: Float = SIZE, layer: Int = 0, drawingOrder: Float = 0f) = SceneActorEntry(
+        TYPE_ID,
+        SceneDocument.withStateChanged(SceneDocument.blockBuiltState(x, 0f, size, size)) {
+            JsonObject(it + ("layer" to JsonPrimitive(layer)) + ("drawingOrder" to JsonPrimitive(drawingOrder)))
+        }!!,
+        id,
+    )
+
     private fun box(id: String, x: Float, y: Float, layer: Int?) = SceneActorEntry(
         TYPE_ID,
         SceneDocument.withStateChanged(SceneDocument.blockBuiltState(x, y, SIZE, SIZE)) { JsonObject(it + ("layer" to JsonPrimitive(layer))) }!!,
@@ -268,6 +300,10 @@ class SceneViewTest {
 
     private class LayeredBox(position: SceneOffset, size: Float, override val layerIndex: Int?) : Box(position, size), LayerAware
 
+    private class DrawnBox(position: SceneOffset, size: Float, override val layerIndex: Int?, override val drawingOrder: Float) : Box(position, size), Visible {
+        override fun DrawScope.draw() = Unit
+    }
+
     private class BoxState(private val json: String) : Serializable.State<Box> {
         override fun restore(): Box {
             val body = Json.parseToJsonElement(json).jsonObject.getValue("body").jsonObject
@@ -276,7 +312,12 @@ class SceneViewTest {
             val layer = Json.parseToJsonElement(json).jsonObject["layer"]?.jsonPrimitive?.intOrNull
             val at = SceneOffset(position.getValue("x").jsonPrimitive.float.sceneUnit, position.getValue("y").jsonPrimitive.float.sceneUnit)
             val hasLayer = Json.parseToJsonElement(json).jsonObject.containsKey("layer")
-            return if (hasLayer) LayeredBox(at, size, layer) else Box(at, size)
+            val drawingOrder = Json.parseToJsonElement(json).jsonObject["drawingOrder"]?.jsonPrimitive?.float
+            return when {
+                drawingOrder != null -> DrawnBox(at, size, layer ?: 0, drawingOrder)
+                hasLayer -> LayeredBox(at, size, layer)
+                else -> Box(at, size)
+            }
         }
 
         override fun serialize() = json

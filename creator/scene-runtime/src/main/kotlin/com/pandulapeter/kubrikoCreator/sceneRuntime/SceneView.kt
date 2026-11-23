@@ -148,8 +148,10 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     /**
      * Shows the Scene's [next] Actors, its new and changed ones created off the main thread. Only what changed
      * since the last [load] changes in the Kubriko instance ([ScenePatch]): a moved Actor is moved, a changed one is
-     * created again (so it is drawn after others of its drawing order until their order changes), and the rest stay,
-     * apart from those from where their order changed on, which are created again in the new order. The Actors of the
+     * created again, and the rest stay, apart from those from where their order changed on, which are created again in
+     * the new order. Kubriko draws Actors of the same layer and drawing order in the order they were added, so the ones
+     * after a created Actor in the Scene that share its layer and drawing order are created again too, keeping it in its
+     * place among them rather than drawn over them. The Actors of the
      * types in [previews] (the last load's if null) are drawn from those looks instead of their classes, and are created
      * again when their type's look changes. Loads run one at a time, and one cancelled disposes what it created before
      * it returns, so the next waits for that rather than creating Actors while they are disposed. The Actors a load
@@ -167,10 +169,19 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     }
 
     private suspend fun apply(patch: ScenePatch, next: List<SceneActorEntry>, previews: Map<String, ActorTypeLook>) {
+        val createdGroups = HashSet<Long>()
         val created = createEachDisposingIfCancelled(
             dispatcher = Dispatchers.Default,
             count = next.size,
-            create = { index -> if (patch.actions[index] is ScenePatch.Action.Kept) null else createActor(next[index], previews) },
+            create = { index ->
+                val action = patch.actions[index]
+                val isDrawnAfterACreatedOne = action is ScenePatch.Action.Kept && actors[action.previousIndex]?.let(::drawingGroupOf) in createdGroups
+                if (action is ScenePatch.Action.Kept && !isDrawnAfterACreatedOne) {
+                    null
+                } else {
+                    createActor(next[index], previews)?.also { actor -> drawingGroupOf(actor)?.let(createdGroups::add) }
+                }
+            },
             dispose = { (it as? Disposable)?.dispose() },
         )
         this.previews = previews
@@ -179,7 +190,11 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         val nextDrawnRanks = IntArray(next.size)
         val nextActors = next.indices.map { index ->
             when (val action = patch.actions[index]) {
-                is ScenePatch.Action.Kept -> {
+                is ScenePatch.Action.Kept -> created[index]?.let { recreated ->
+                    actors[action.previousIndex]?.let(removed::add)
+                    nextDrawnRanks[index] = nextDrawnRank++
+                    recreated.also(added::add)
+                } ?: run {
                     nextDrawnRanks[index] = drawnRanks[action.previousIndex]
                     actors[action.previousIndex]?.also { if (action is ScenePatch.Action.Move) it.body.position = SceneOffset(action.x.sceneUnit, action.y.sceneUnit) }
                 }
@@ -201,7 +216,7 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         if (patch.removedIndices.isNotEmpty() || patch.hasNewIndices) {
             isBoundsGridOutdated = true
         } else if (!isBoundsGridOutdated) {
-            patch.actions.forEachIndexed { index, action -> if (action !is ScenePatch.Action.Keep) boundsGrid.update(index, boundsAt(index)) }
+            patch.actions.forEachIndexed { index, action -> if (action !is ScenePatch.Action.Keep || created[index] != null) boundsGrid.update(index, boundsAt(index)) }
         }
         if (removed.isNotEmpty()) actorManager.remove(removed)
         if (added.isNotEmpty()) actorManager.add(added)
@@ -330,6 +345,16 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
      */
     public fun dispose(): Unit = kubriko.dispose()
 
+    /**
+     * The layer and drawing order of [actor], packed into one key, within which Kubriko draws Actors in the order they
+     * were added, or null for one that isn't drawn.
+     */
+    private fun drawingGroupOf(actor: Editable<*>): Long? {
+        val visible = actor as? Visible ?: return null
+        val layer = visible.layerIndex?.toLong() ?: NO_LAYER
+        return (layer shl Int.SIZE_BITS) or ((visible.drawingOrder + 0f).toRawBits().toLong() and 0xFFFFFFFFL)
+    }
+
     private fun createActor(entry: SceneActorEntry, previews: Map<String, ActorTypeLook>): Editable<*>? = previews[entry.typeId]?.let { look ->
         PreviewActor(entry.state, look, look.spriteFile?.let { file -> synchronized(previewSprites) { previewSprites.getOrPut(file) { readSprite(file) } } })
     } ?: try {
@@ -370,6 +395,11 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         }
 
         private const val POINT_SIZE = 8f
+
+        /**
+         * The layer part of [drawingGroupOf] for an Actor on no layer, which no layer index reaches.
+         */
+        private const val NO_LAYER = Int.MAX_VALUE + 1L
 
         /**
          * Whether [actor] holds the values its Scene gives a Manager type, which is nowhere in the Scene, so it is neither

@@ -13,13 +13,6 @@ Blocks are the heart of the product. Each addition below lands with its command 
 integration test's every-Block types (an Actor type and two Manager types), and is one entry of the Block descriptor (`BlockKind`),
 whose exhaustive `when`s then show every place it needs.
 
-## Scene editor (Creator's own, `ui/scenes`)
-
-- A changed Actor keeps its place among the others of its drawing order. It is created again, so it is drawn after them until
-  the Scene is opened again, which the handles (resizing and rotating) now make common: Actor types take a new state in place (an
-  `Editable` reloading itself), or the Scene view creates again the Actors after it of the same drawing order, if that stays
-  cheap enough for large Scenes.
-
 ## Convert to code
 
 One-way: removes an Actor type's JSON and the generated header, moves the class out of the `generated` package into the user's code,
@@ -33,4 +26,4 @@ sounds from the audio Blocks). It doubles as the beginner reference project.
 
 ## Order
 
-The Scene editor first, then Convert to code, and the Paddle game.
+Convert to code first, then the Paddle game.

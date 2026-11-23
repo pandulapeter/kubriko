@@ -483,7 +483,11 @@ Creator's own Scene editor (the Scene files in core's `scenes/`, the runtime in 
   `SpriteManager` whose `ProjectSpriteLoader` reads sprites from disk, matching resources by ID (`drawable:<accessor>`, which is what
   Compose resources are equal by).
 - Every edit is a command. After each, the Scene is read again (`SceneStore` parses it in the background while the project builds,
-  so the first command doesn't parse on the main thread) and `ScenePatch` applies only what changed. Dragging moves an Actor live
+  so the first command doesn't parse on the main thread) and `ScenePatch` applies only what changed. A changed Actor is
+  created again, and Kubriko draws Actors of one layer and drawing order in the order they were added, so `SceneView` also
+  creates again the Actors after it in the Scene that share its layer and drawing order, keeping it in its place among them
+  (re-adding the same instances could split their removal and addition between batches, disposing them first; 2,000 test
+  Actors take about 40 ms, off the main thread). Dragging moves an Actor live
   and dispatches `move_actor` when let go, only for an Actor whose state saves a position (`canDragActor`); any other press pans.
   Such an Actor with a box has handles (`ActorFrame`, in Kubriko's own transform), resizing it with the opposite edge staying
   and its pivot kept in proportion, as `set_actor_values` keeps a saved one, or rotating it around its pivot, as one
