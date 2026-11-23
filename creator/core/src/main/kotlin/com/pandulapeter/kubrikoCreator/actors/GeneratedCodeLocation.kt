@@ -18,7 +18,12 @@ public data class GeneratedCodeLocation(
     val packageName: String,
 ) {
     /**
+     * The folder of the project's package itself, relative to the project root.
+     */
+    public val packageDirectory: String get() = "$sourceDirectory/${packageName.replace('.', '/')}"
+
+    /**
      * The folder of [subpackage] of the project's package (`generated`, `ui`), relative to the project root.
      */
-    public fun directoryOf(subpackage: String): String = "$sourceDirectory/${packageName.replace('.', '/')}/$subpackage"
+    public fun directoryOf(subpackage: String): String = "$packageDirectory/$subpackage"
 }

@@ -17,6 +17,12 @@ public object DefinitionPaths {
     public const val CREATOR_DIRECTORY: String = ".kubriko"
 
     /**
+     * Where the Actor types converted to code keep what the code generated for the others still gives them (their
+     * sprite, sounds, and plugins), one definition each as it was when it was converted, relative to the project's folder.
+     */
+    public const val CONVERTED_DIRECTORY: String = "$CREATOR_DIRECTORY/converted"
+
+    /**
      * The folder in [CREATOR_DIRECTORY] that holds the definitions of types of [kind].
      */
     public fun definitionsFolder(kind: BlockTypeKind): String = when (kind) {

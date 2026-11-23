@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /**
  * The block-built Actor types and Manager types of a project that opted in to them, and the one being edited.
@@ -72,6 +73,8 @@ public class BlockTypesController(
     public val selectedName: StateFlow<String?> = _selectedName.asStateFlow()
     private val _changedByHand = MutableStateFlow(emptySet<String>())
     override val changedByHand: StateFlow<Set<String>> = _changedByHand.asStateFlow()
+    private val _convertedNames = MutableStateFlow(emptyList<String>())
+    override val convertedNames: StateFlow<List<String>> = _convertedNames.asStateFlow()
     private val _unreadableFiles = MutableStateFlow(emptyList<UnreadableBlockTypeFile>())
     override val unreadableFiles: StateFlow<List<UnreadableBlockTypeFile>> = _unreadableFiles.asStateFlow()
 
@@ -140,6 +143,7 @@ public class BlockTypesController(
                 val loaded = withContext(ioDispatcher) { repository.load() }
                 emptyFolders = withContext(ioDispatcher) { BlockTypeKind.entries.associateWith(repository::folders) }
                 setUnreadableFiles(loaded.unreadableFiles)
+                _convertedNames.value = loaded.convertedNames
                 setTypes(loaded.types)
                 listener.onFirstLoaded(_types.value)
             } catch (exception: Exception) {
@@ -191,7 +195,7 @@ public class BlockTypesController(
 
     override val codeLocation: GeneratedCodeLocation? get() = repository.codeLocation
 
-    override val takenNames: List<String> get() = _types.value.map { it.name } + _unreadableFiles.value.map { it.name }
+    override val takenNames: List<String> get() = _types.value.map { it.name } + _unreadableFiles.value.map { it.name } + _convertedNames.value
 
     override operator fun get(name: String): BlockTypeDefinition? = _types.value.firstOrNull { it.name == name }
 
@@ -250,6 +254,22 @@ public class BlockTypesController(
     @EditorMutation
     override fun discardChangesMadeByHand(name: String): Unit = queue(PendingWrite.Overwrite(name))
 
+    @EditorMutation
+    override suspend fun convertToCode(name: String) {
+        val definition = actorType(name) ?: throw IOException("$name isn't an Actor type.")
+        if (!awaitWrites()) throw IOException("The changes before converting $name couldn't be saved.")
+        withContext(ioDispatcher) { repository.convertToCode(definition) }
+        // A reload that read the files before this would put the type back.
+        typeGeneration++
+        _convertedNames.value = (_convertedNames.value + name).sorted()
+        setTypes(_types.value.filter { it.name != name })
+        if (_selectedName.value == name) _selectedName.value = null
+        // Written already, so only the code of the others is brought in line, which marks the Scene outdated.
+        queue(PendingWrite.Regenerate)
+    }
+
+    override fun convertedClassPath(name: String): String = repository.convertedClassPath(name)
+
     /**
      * Brings the generated code in line with the types and the project's Scenes: after the Scenes changed, since a Scene's
      * music decides whether the game plays audio, and once the project may be changed again.
@@ -287,9 +307,10 @@ public class BlockTypesController(
                 return
             }
             if (generation == typeGeneration && pendingWrites.none { it.subject != null }) {
-                if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value) {
+                if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value) {
                     emptyFolders = storedFolders
                     setUnreadableFiles(loaded.unreadableFiles)
+                    _convertedNames.value = loaded.convertedNames
                     setTypes(loaded.types)
                     if (_selectedName.value !in loaded.types.map { it.name }) _selectedName.value = null
                     queue(PendingWrite.Regenerate)

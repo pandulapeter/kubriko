@@ -38,6 +38,11 @@ internal object GeneratedFile {
         return recordedChecksum.isEmpty() || recordedChecksum == checksum(text.substringAfter('\n').replace("\r\n", "\n"))
     }
 
+    /**
+     * [text] without the header, if it has one, so nothing marks it as Kubriko Creator's any more.
+     */
+    fun withoutHeader(text: String): String = if (text.startsWith(PREFIX)) text.substringAfter('\n', missingDelimiterValue = "") else text
+
     private fun checksum(body: String) = MessageDigest.getInstance("SHA-256").digest(body.toByteArray())
         .take(8)
         .joinToString("") { "%02x".format(it) }

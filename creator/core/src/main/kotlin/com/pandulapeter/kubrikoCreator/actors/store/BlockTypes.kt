@@ -52,8 +52,14 @@ public interface BlockTypes {
     public val folders: StateFlow<Map<BlockTypeKind, Set<String>>>
 
     /**
-     * The names no new type may have: every type's, and those of the files that couldn't be read, which would clash with
-     * it once fixed.
+     * The Actor types converted to code ([convertToCode]), which are no longer here but whose names stay taken, since the
+     * game's Scenes and Kotlin still know them by those names.
+     */
+    public val convertedNames: StateFlow<List<String>>
+
+    /**
+     * The names no new type may have: every type's, those of the files that couldn't be read, which would clash with it
+     * once fixed, and those of the types converted to code.
      */
     public val takenNames: List<String>
 
@@ -96,6 +102,21 @@ public interface BlockTypes {
      */
     @EditorMutation
     public fun discardChangesMadeByHand(name: String)
+
+    /**
+     * Turns the Actor type [name] into the user's own code ([BlockTypeRepository.convertToCode]), once every earlier
+     * change is written, and takes it out of [types].
+     *
+     * @throws java.io.IOException If an earlier change couldn't be written or the class couldn't be moved, which leaves
+     *   the type as it was.
+     */
+    @EditorMutation
+    public suspend fun convertToCode(name: String)
+
+    /**
+     * Where the class of the Actor type [name] goes once it is converted to code, relative to the project root.
+     */
+    public fun convertedClassPath(name: String): String
 
     /**
      * Returns once every change made so far is written, or writing them failed; whether they all are on disk.

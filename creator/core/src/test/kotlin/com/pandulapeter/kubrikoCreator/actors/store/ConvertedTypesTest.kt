@@ -1,0 +1,117 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.ActorShape
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import java.io.File
+import java.io.IOException
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class ConvertedTypesTest {
+    private val root = createTempDirectory().toFile()
+    private val source = File(root, "src/commonMain/kotlin/com/example/game")
+    private val generated = File(source, "generated")
+    private val wall = ActorTypeDefinition(name = "Wall", shape = ActorShape.RECTANGLE)
+    private val spark = ActorTypeDefinition(
+        name = "Spark",
+        sprite = "drawable/spark.png",
+        events = listOf(
+            EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.BounceOffEdge)),
+            EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = listOf(BlockDefinition.BounceOffOther)),
+        ),
+    )
+
+    private fun store() = assertNotNull(
+        BlockTypeStore.open(
+            root.also {
+                File(it, ".kubriko/project.json").apply {
+                    parentFile.mkdirs()
+                    writeText("""{ "packageName": "com.example.game" }""")
+                }
+            },
+        ),
+    )
+
+    private fun BlockTypeStore.withSparkAndWall() = apply {
+        save(spark)
+        save(wall)
+        regenerateAll()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        root.deleteRecursively()
+    }
+
+    @Test
+    fun aConvertedTypesClassMovesIntoThePackageAndItsDefinitionAndGeneratedClassGo() {
+        val store = store().withSparkAndWall()
+        store.convertToCode(spark)
+        val converted = File(source, "Spark.kt").readText()
+        assertTrue(converted.startsWith("package com.example.game\n"), converted)
+        assertContains(converted, "import com.example.game.generated.GeneratedScenes\n")
+        assertContains(converted, "import com.example.game.generated.Wall\n")
+        assertFalse(File(root, ".kubriko/actors/Spark.json").exists())
+        assertFalse(File(generated, "Spark.kt").exists())
+        assertTrue(File(root, ".kubriko/converted/Spark.json").isFile)
+        assertEquals("src/commonMain/kotlin/com/example/game/Spark.kt", store.convertedClassPath("Spark"))
+        val loaded = store.load()
+        assertEquals(listOf("Wall"), loaded.types.map { it.name })
+        assertEquals(listOf("Spark"), loaded.convertedNames)
+    }
+
+    @Test
+    fun theGeneratedCodeStillGivesAConvertedTypeItsSpriteAndCollisionsButNoClass() {
+        val store = store().withSparkAndWall()
+        store.convertToCode(spark)
+        store.regenerateAll()
+        assertFalse(File(generated, "Spark.kt").exists())
+        assertFalse("Spark.metadata" in File(generated, "GeneratedActorTypes.kt").readText())
+        assertContains(File(generated, "GeneratedSprites.kt").readText(), "spark")
+        assertContains(File(generated, "KubrikoWiring.kt").readText(), "CollisionManager")
+        assertContains(File(generated, "Wall.kt").readText(), "Collidable")
+        assertContains(BlockTypeStore.open(root)!!.load().convertedNames, "Spark")
+    }
+
+    @Test
+    fun aFileWhereTheClassGoesIsNeverWrittenOverAndNothingChanges() {
+        val store = store().withSparkAndWall()
+        File(source, "Spark.kt").writeText("class Spark")
+        assertFailsWith<IOException> { store.convertToCode(spark) }
+        assertEquals("class Spark", File(source, "Spark.kt").readText())
+        assertTrue(File(root, ".kubriko/actors/Spark.json").isFile)
+        assertTrue(File(generated, "Spark.kt").isFile)
+        assertFalse(File(root, ".kubriko/converted").exists())
+    }
+
+    @Test
+    fun anUnreadableRecordOfAConvertedTypeIsReportedAndStopsTheGeneratedCodeFromChanging() {
+        val store = store().withSparkAndWall()
+        File(root, ".kubriko/converted/Bolt.json").apply {
+            parentFile.mkdirs()
+            writeText("{ not json")
+        }
+        val loaded = store.load()
+        assertEquals(listOf(".kubriko/converted/Bolt.json"), loaded.unreadableFiles.map { it.path })
+        assertEquals(RegeneratedCode(), store.regenerateAll())
+    }
+}

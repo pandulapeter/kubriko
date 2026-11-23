@@ -32,10 +32,13 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -103,6 +106,38 @@ class BlockTypesControllerTest {
         syncBuildFiles = syncBuildFiles,
         writeDelayInMilliseconds = writeDelayInMilliseconds,
     )
+
+    @Test
+    fun aTypeConvertedToCodeLeavesTheTypesWithItsNameStillTakenAndTheOthersCodeRegenerated() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball, wall))
+        val controller = createController(repository)
+        controller.select("Ball")
+        controller.put(ball.copy(width = 5f))
+        repository.writes.clear()
+        savedTypeChanges.clear()
+        controller.convertToCode("Ball")
+        assertEquals(listOf("Wall"), controller.types.value.map { it.name })
+        assertEquals(listOf("Ball"), controller.convertedNames.value)
+        assertContains(controller.takenNames, "Ball")
+        assertNull(controller.selectedName.value)
+        assertEquals(5f, repository.converted.getValue("Ball").width, "converted as it was after the changes before")
+        assertEquals(listOf("convert Ball", "regenerate"), repository.writes)
+        assertEquals(listOf(true), savedTypeChanges)
+        controller.reload()
+        assertEquals(listOf("Wall"), controller.types.value.map { it.name })
+        assertEquals(listOf("Ball"), controller.convertedNames.value)
+    }
+
+    @Test
+    fun aConversionThatFailsLeavesTheTypeAsItWas() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball))
+        val controller = createController(repository)
+        repository.failingNames += "Ball"
+        assertFailsWith<IOException> { controller.convertToCode("Ball") }
+        assertEquals(listOf("Ball"), controller.types.value.map { it.name })
+        assertEquals(emptyList(), controller.convertedNames.value)
+        assertFailsWith<IOException> { controller.convertToCode("Wall") }
+    }
 
     @Test
     fun theBuildFilesAreSyncedAfterEveryWriteButNotAfterAFailedOne() = runTest {

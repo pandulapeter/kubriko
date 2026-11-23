@@ -1,0 +1,84 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CONVERTED_DIRECTORY
+import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
+import com.pandulapeter.kubrikoCreator.actors.codegen.ConvertedCode
+import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.IOException
+
+/**
+ * The Actor types of a project converted to code: each one's class, moved out of the generated code into the user's,
+ * and its definition as it was then, in [CONVERTED_DIRECTORY], which the generated code still counts in what it gives
+ * the game (the sprites it loads, the sounds, and the plugins' Managers) without generating a class for it.
+ */
+internal class ConvertedTypes(
+    private val rootDirectory: File,
+    private val codeLocation: GeneratedCodeLocation,
+    private val ownWrites: OwnWrites,
+    private val json: Json,
+) {
+    private val directory get() = File(rootDirectory, CONVERTED_DIRECTORY)
+
+    /**
+     * Every converted type, as [read] found them and [convert] added since.
+     */
+    var types: List<ActorTypeDefinition> = emptyList()
+        private set
+
+    /**
+     * Reads every converted type again, returning the files that couldn't be read, which stop the generated code from
+     * being written until they are fixed, since leaving their type out would take its sprite or plugins from the game.
+     */
+    fun read(): List<UnreadableBlockTypeFile> {
+        val unreadable = ArrayList<UnreadableBlockTypeFile>()
+        types = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
+            val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
+            try {
+                json.decodeFromString(ActorTypeDefinition.serializer(), file.readText()).takeIf { it.name == file.nameWithoutExtension }
+                    ?: null.also { unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.NameMismatch(file.nameWithoutExtension)) }
+            } catch (exception: Exception) {
+                unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim().orEmpty()))
+                null
+            }
+        }
+        return unreadable
+    }
+
+    /**
+     * Where the class of the converted type [name] goes, relative to the project root.
+     */
+    fun classPath(name: String): String = "${codeLocation.packageDirectory}/$name.kt"
+
+    /**
+     * Writes [definition]'s class, generated as [generatedText] among the generated classes [generatedNames], into the
+     * project's package as the user's own code, and records [definition] as converted. Its definition file and generated
+     * class are left to the caller, which deletes them only once this returned.
+     *
+     * @throws IOException If a file is already where the class goes, which is never written over, or a write fails.
+     */
+    fun convert(definition: ActorTypeDefinition, generatedText: String, generatedNames: Set<String>) {
+        val classFile = File(rootDirectory, classPath(definition.name))
+        if (classFile.exists()) throw IOException("${classPath(definition.name)} already exists, so ${definition.name} isn't written over it.")
+        val record = File(directory, "${definition.name}.json")
+        classFile.parentFile.mkdirs()
+        classFile.writeTextAtomically(ConvertedCode.of(generatedText, definition.name, codeLocation.packageName, generatedNames))
+        ownWrites.record(classFile)
+        directory.mkdirs()
+        record.writeTextAtomically(json.encodeToString(ActorTypeDefinition.serializer(), definition.withFolder("")) + "\n")
+        ownWrites.record(record)
+        types = (types.filter { it.name != definition.name } + definition).sortedBy { it.name }
+    }
+}

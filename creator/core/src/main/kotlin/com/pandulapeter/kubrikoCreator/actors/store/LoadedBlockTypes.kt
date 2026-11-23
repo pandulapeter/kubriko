@@ -13,11 +13,13 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 
 /**
- * What [BlockTypeRepository.load] found: the types it could read, sorted by name, and the files it couldn't.
+ * What [BlockTypeRepository.load] found: the types it could read, sorted by name, the files it couldn't, and the names
+ * of the Actor types converted to code, which stay taken.
  */
 public data class LoadedBlockTypes(
     val types: List<BlockTypeDefinition>,
     val unreadableFiles: List<UnreadableBlockTypeFile> = emptyList(),
+    val convertedNames: List<String> = emptyList(),
 )
 
 /**

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.testing
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
@@ -49,7 +50,7 @@ public class FakeBlockTypeRepository(
 
     override fun load(): LoadedBlockTypes {
         loadCount++
-        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles)
+        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted())
         onLoad()
         return loaded
     }
@@ -94,6 +95,21 @@ public class FakeBlockTypeRepository(
             explicit.removeAll { it == path || it.startsWith("$path/") }
         }
     }
+
+    /**
+     * The Actor types converted to code, by name, as they were then.
+     */
+    val converted = mutableMapOf<String, ActorTypeDefinition>()
+
+    override fun convertToCode(definition: ActorTypeDefinition) {
+        if (isFailing) throw IOException("Disk full.")
+        if (definition.name in failingNames) throw IOException("Locked.")
+        writes += "convert ${definition.name}"
+        stored.remove(definition.name)
+        converted[definition.name] = definition
+    }
+
+    override fun convertedClassPath(name: String): String = "src/$name.kt"
 
     override fun delete(name: String) {
         if (isFailing) throw IOException("Disk full.")

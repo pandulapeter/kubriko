@@ -59,6 +59,7 @@ public class BlockTypeStore private constructor(
      */
     public val generatedPath: String get() = codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE)
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
+    private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites, json)
 
     /**
      * The Scenes folder the generated code loads Scenes from (in `composeResources`, next to the source folder), relative
@@ -121,9 +122,10 @@ public class BlockTypeStore private constructor(
                 null
             }
         }
+        unreadable += converted.read()
         unreadableFiles = unreadable.mapTo(HashSet()) { File(rootDirectory, it.path) }
         isIndexed = true
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path })
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name })
     }
 
     /**
@@ -178,6 +180,29 @@ public class BlockTypeStore private constructor(
         }
     }
 
+    /**
+     * Moves the class of the Actor type [name] out of the generated code into the project's package as the user's own
+     * ([ConvertedTypes]), then deletes its definition and generated class, so that from the next [regenerate] on it is
+     * no longer generated, while what the others' code gives the game still counts it.
+     *
+     * @throws IOException If it has no generated class, or its class can't be written where it goes.
+     */
+    @Synchronized
+    override fun convertToCode(definition: ActorTypeDefinition) {
+        val generated = generatedFile(definition.name)
+        if (!generated.isFile) throw IOException("${definition.name} has no generated class to convert.")
+        val generatedNames = generatedDirectory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" }.mapTo(HashSet()) { it.nameWithoutExtension }
+        converted.convert(definition, generated.readText(), generatedNames)
+        BlockTypeKind.entries.forEach { kind -> deleteDefinitionFiles(kind, definition.name) }
+        ownWrites.record(generated)
+        deleteGeneratedCode(definition.name)
+    }
+
+    /**
+     * Where the class of the converted Actor type [name] goes, relative to the project root.
+     */
+    override fun convertedClassPath(name: String): String = converted.classPath(name)
+
     @Synchronized
     override fun delete(name: String) {
         BlockTypeKind.entries.forEach { kind -> deleteDefinitionFiles(kind, name) }
@@ -215,23 +240,27 @@ public class BlockTypeStore private constructor(
 
     private data class Generation(
         val definitions: List<BlockTypeDefinition>,
+        val converted: List<ActorTypeDefinition>,
         val sceneMusic: Set<String>,
         val spriteSheets: Map<String, SpriteSheet>,
         val kubrikoVersion: String?,
     )
 
     override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>): RegeneratedCode {
-        val generation = Generation(definitions, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion())
         val typeNames = definitions.mapTo(HashSet()) { it.name }
+        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion())
         if (overwriting.isEmpty() && lastGeneration == generation && generatedFilesAreAsLeft()) return found(typeNames, removeLeftovers(typeNames))
         lastGeneration = null
         val actorTypes = definitions.filterIsInstance<ActorTypeDefinition>()
         val family = ActorTypeFamily(actorTypes)
         val actorTypeNames = actorTypes.map { it.name }
         val managerTypes = definitions.filterIsInstance<ManagerTypeDefinition>()
-        val pluginManagers = PluginManagers.of(definitions, generation.sceneMusic, family)
+        // Converted types get no class, but what the others' code gives the game (sprites, sounds, plugins, counts) still
+        // counts them, since their classes, now the user's, still use it.
+        val supportTypes = definitions + generation.converted
+        val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted))
         val families = GeneratedFamilies(
-            actorTypes = actorTypes,
+            actorTypes = actorTypes + generation.converted,
             managerTypes = managerTypes,
             collidableActorTypeNames = pluginManagers.collidableActorTypeNames,
             family = family,

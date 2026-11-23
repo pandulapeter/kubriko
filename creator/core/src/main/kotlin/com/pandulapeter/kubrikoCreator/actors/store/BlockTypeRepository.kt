@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
@@ -39,6 +40,20 @@ public interface BlockTypeRepository {
      * Deletes the type called [name] and its generated code.
      */
     public fun delete(name: String)
+
+    /**
+     * Turns the Actor type [definition] into the user's own code: its generated class is moved into the project's
+     * package, and its definition and generated class go, while it stays recorded as converted, so the generated code
+     * still gives the game what its class uses.
+     *
+     * @throws java.io.IOException If its class can't be moved, in which case nothing else changed.
+     */
+    public fun convertToCode(definition: ActorTypeDefinition)
+
+    /**
+     * Where the class of the Actor type [name] goes once it is converted to code, relative to the project root.
+     */
+    public fun convertedClassPath(name: String): String
 
     /**
      * Brings the generated code of [definitions] (every type of the project, as they are now) in line with them and with
