@@ -16,8 +16,8 @@ review (`README.md`) ran and what it fixed; one that stopped before the review s
 ## Status
 
 - Ask before every push (`git log origin/main..HEAD` shows what would go).
-- `library.version` is 0.9.0, being released by the user (0.8.0 was the last on Maven Central; 0.8.1 was never released and
-  0.9.0 replaces it). It holds library changes Creator uses: `Logger.log` building
+- `library.version` is 0.9.1 (raised on 2026-11-16, after 0.9.0; 0.8.0 is the last this file knew on Maven Central, so check there
+  which of 0.9.0's changes are released). 0.9.0 holds library changes Creator uses: `Logger.log` building
   its list once, the `SpriteManager.newInstance(imageLoader, …)` overload, and session protocol 4 (`PressKeySteps`, `CaptureActors`),
   which `press_keys` steps and `take_screenshot`'s `actorType` use. It also has `KeyboardInputManager.isKeyPressed` no
   longer boxing the `Key` (75aa099c6), which Move with keys calls every frame, a nearest-sampled sprite region no longer
@@ -33,55 +33,29 @@ review (`README.md`) ran and what it fixed; one that stopped before the review s
 
 ## Next
 
-Go on with `01-blocks.md`: the Scene editor's last item (a changed Actor keeping its place in its drawing order), then Convert
-to code, and the Paddle game.
+Start `01-reuse-and-traits.md` (blocks is done and gone, the files renumbered): read its Order section first.
 
-The Scene editor's handles and the rest are done (8d6b67c05..e21b26666, reviewed at medium twice, with every finding of both
-reviews fixed in commits of their own (through daa5fa974); one finding, a redo placing again from changed classes, was wrong,
-since redo restores the placed state, and b35dfff7c pins that): resize and rotate handles with an outline following rotation (`ActorFrame`),
-a grid to snap to with its size and default as Creator settings (`SceneGrid`), several Actors selected by Shift-click or a
-box, moved, nudged (a held arrow key is one step), duplicated, and removed together, layers hidden and locked
-(`SceneLayerFilter`, through `LayerFilterManager`), the sprite or shape of what is dragged from the sidebar, hand-written
-Actor types placed by `place_actor` as their metadata creates them (`HandWrittenActorTypes`) from the Add an Actor chooser,
-and their other state values edited as fields (`SetActorStateValue`). `set_actor_values` now keeps a saved pivot in
-proportion to a new size rather than moving it to the middle.
-
-Game UI is done (80c4023cf..d5c7fc163, reviewed at medium with every finding fixed; the integration test built every template
-with a Composable): visual UI elements were dropped at the user's word (Principle 7 in `../CLAUDE.md`), and a Manager type
-shows a hand-written Composable (`composable`, format 25), made by `create_composable` in a `ui` package file of the game's
-own, which the AI is now told it may write.
-
-Font files are done (78b12c74c..57c69224a, reviewed at medium with every finding fixed; the integration test built every
-template with a text in a font file): a Fonts group with virtual folders shared with the sprites (`VirtualFolderStore`),
-`move_font_to_folder`, and a text's `fontFile` (format 24), drawn in its family while the file is missing. One finding
-was answered with documentation: on the web a font-file text shows in Compose's default face until the font has loaded,
-since Compose doesn't tell a loading font apart in common code. Its review also showed sprites from a module other than
-the game's being offered to Actor types, which the generated atlas can't find; both now take only the game's own.
-
-Done on 2026-11-17, reviewed twice at medium with every finding fixed (6a5abef5c..2a97dcafb): Simple and Advanced mode was
-dropped at the user's word (Principle 6 in `../CLAUDE.md`), and a Block dragged onto another Event's row moves to its end
-(`move_block`'s `targetEventIndex`), an if or repeat Block with its section. Two findings were left by design: a Block
-dropped on an Event whose last if or repeat Block has no end Block joins that section, as a Block clicked in the palette
-does, and the AI may move a Block into the middle of a section on purpose.
-
-Done on 2026-11-15 (after 73d97e438..f179d62e4, listed before), each reviewed with `/code-review` and every finding fixed in
-a commit of its own:
-- More Events (format 17): key released, key held, and removed from the Scene.
-- Text and toggle values (format 18), the distance condition (format 19), a volume on the audio Blocks (format 20), and
-  sound and music Properties (format 21), whose renames and deletes follow into Properties and Scenes' saved values.
-- Fitting the game's view to a Scene's bounds (a Scene setting), and the camera Blocks (format 22): follow with the camera,
-  move, shake, and zoom it, kept in `GeneratedScenes` (`CameraCode`).
-- The camera was redesigned after its first review and reviewed again at medium effort (7b71a61c7..6ee715dbd); the
-  fixes of that second review (6e5359aa5..85d042c60) were reviewed on 2026-11-16 and fixed (8f8ca6fde, a916daf8a). Two
-  findings were left as they are, both about the camera Blocks' generated functions and format 22, which no released Creator
-  has: their signatures changed without a migration, and a shake of no strength now stops a shake without a format raise.
-- Search and filter fields have a clear button (`CompactTextField`'s `isClearable`, 31e501e5c..0963baa84, reviewed).
-- The size and scale Blocks (format 23): Set the size, Set the scale, and Change the scale, with the collision mask
-  following the size and scale (Animate's too), on a box resizable in place in the collision plugin, whose physics bodies
-  work their mass out again when their shape changes (b437b5956..791c08cf0, each part reviewed at medium and fixed). The
-  user asked for the physics side: Creator users may not know whether a game uses the physics plugin.
+Done on 2026-11-23, each reviewed at medium with every finding fixed in a commit of its own (abbddd89a..58c82248c):
+- **Scene editor ghosts:** an Actor type's added Event ran in the Scene editor, so every change to an Actor (created again)
+  ran its Blocks again, and a spawner left another Actor behind each time; it now runs only in the game (`isInSceneEditor`,
+  read safely where a game lacks `GeneratedScenes`). A changed Actor keeps its place among those of its layer and drawing
+  order (`SceneView` creates again the ones after it). An empty part of the Scene is a checkerboard, so white or black
+  Actors show (the white Ball was invisible on the white canvas). `SceneEditingTest` checks all of it end to end. One
+  review finding was answered by design: the editor shows Actors as placed, not as their added Event changes them, as
+  Manager types' Events already don't run there.
+- **Convert to code** (format 26): `get_code_conversion` and `convert_to_code`, a header button and the changed-by-hand
+  notice's offer, through a diff dialog with Commit first. Its definition stays in `.kubriko/converted`, so the generated
+  code keeps its sprite, sounds, plugins, and counts (the user chose this over refusing or generating standalone code). The
+  integration test converts a copy of the every-Block type and builds it.
+- **The Paddle template:** the tutorial's game from Blocks (Ball, Paddle, Floor, and a Game Manager type with the score and
+  a game over that Enter plays again from), its sounds made as WAV files at creation (`TemplateSound`); `PaddleGameTest`
+  plays it end to end, and the integration test builds it.
 
 Not verified in the real app yet (all covered by unit and offscreen tests, none by a person or a live agent):
+
+- Converting an Actor type to code in the real app: the header's button, the changed-by-hand notice's offer, the dialog's
+  Commit first, and the project opened in IntelliJ afterwards; and the AI doing it through the two tools.
+- The Paddle template from Creator's start screen, and its sounds heard (they are checked as WAV files, never played).
 
 - The Scene editor's handles, grid, multi-select, nudging, duplicating, layers, Add an Actor, and hand-written values in the
   real app: dragging handles on a rotated and a scaled Actor, Alt flipping snapping mid-drag, a held arrow key's repeats,
@@ -170,7 +144,7 @@ never item by item.
 - **Only headless.** The end-to-end checks and anything else that opens Creator's or a game's window never run on the user's Mac,
   where they would take the screen and the focus while the user works. Run them under Xvfb on Linux: publish to Maven Local as
   `:creator:run` does (`./gradlew :publishCreatorLibraries -Pcreator.localKubriko=true`), then `KUBRIKO_CREATOR_E2E=true
-  KUBRIKO_CREATOR_VERSION=0.9.0-creator xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :creator:test --tests "*endToEnd*" --rerun`,
+  KUBRIKO_CREATOR_VERSION=0.9.1-creator xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :creator:test --tests "*endToEnd*" --rerun`,
   and look at `creator/build/end-to-end/<scenario>`; or dispatch `Tests`, whose `creator-end-to-end` job keeps the images as an
   artifact. On this Mac, a Linux container under Colima works: an `eclipse-temurin:21-jdk` image with `xvfb`, `libgl1`,
   `libfontconfig1`, and the X libraries, the repository copied into a volume (`docker cp`, never the host's build folders), a
@@ -179,6 +153,6 @@ never item by item.
   linux-aarch64 host) with CI's three `publish…ToMavenLocal` tasks, and Playwright's Chromium in `KUBRIKO_CREATOR_CHROME` for
   the web step. Unit tests and offscreen snapshots (`uiTest`) open no window and run anywhere.
 - Never recompile `:creator` while the user has `:creator:run` up.
-- The integration test, which builds but opens no window: `KUBRIKO_CREATOR_INTEGRATION=true KUBRIKO_CREATOR_VERSION=0.9.0-creator
+- The integration test, which builds but opens no window: `KUBRIKO_CREATOR_INTEGRATION=true KUBRIKO_CREATOR_VERSION=0.9.1-creator
   ./gradlew :creator:template:test --tests "*ProjectTemplateIntegrationTest*" --rerun` (after `./gradlew :publishCreatorLibraries
-  -Pcreator.localKubriko=true`, until 0.9.0 is on Maven Central; `everyTargetBuilds` also needs the Android SDK and Xcode).
+  -Pcreator.localKubriko=true`, until 0.9.1 is on Maven Central; `everyTargetBuilds` also needs the Android SDK and Xcode).

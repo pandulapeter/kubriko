@@ -10,7 +10,7 @@
 # AI assistant
 
 What is left of the assistant panel (`:creator:ai`'s `ai/assistant`, `ui/assistant`) and the MCP server (`mcp`) that needs no other
-plan. The AI's view of the running game comes with the debugger (`04-debugger.md`). Every new tool keeps `TokenBudgetTest` within its budget and joins `EvalSet` where models
+plan. The AI's view of the running game comes with the debugger (`03-debugger.md`). Every new tool keeps `TokenBudgetTest` within its budget and joins `EvalSet` where models
 call it.
 
 ## Waiting on others

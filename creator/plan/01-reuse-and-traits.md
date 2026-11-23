@@ -11,8 +11,8 @@
 
 What GameMaker had for games past a few objects: parent objects, scripts, and settings per object (persistent, visible, depth), plus
 Kubriko's own Traits. Without them, 20 enemy types are 20 copies of the same Blocks, and a growing game leaves Creator for Kotlin.
-Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as in
-`01-blocks.md`.
+Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
+Block does (the actors package's `CLAUDE.md`).
 
 **Order:** custom Blocks (on types and in the project, then parameters, results, and local values, then Kotlin bodies, then
 sharing between projects), then custom Events (which take custom Blocks' parameters), then Traits, then the rest. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
@@ -46,7 +46,7 @@ same Blocks written inline cost.
 The ladder the editor, the docs, and the system prompt (`AssistantSystemPrompt`) keep: a built-in Block, then a custom Block the
 project already has, then a new custom Block built from Blocks, then a custom Block with a Kotlin body, and a Kotlin Block only for
 code that is truly used once. Kotlin stays the last resort, and when it is needed it arrives named, with parameters, and tested
-(`10-rehearsals.md`), rather than as a verbatim snippet.
+(`09-rehearsals.md`), rather than as a verbatim snippet.
 
 - **Where one lives** decides what it reaches:
   - **On an Actor type:** a method of its Actors, reaching the type's Properties, Timers, and look, inherited by children and
@@ -60,7 +60,7 @@ code that is truly used once. Kotlin stays the last resort, and when it is neede
   Palette category (one of the built-in ones, or the project's own), an icon, and a description the Palette and the AI's
   catalog show, so a custom Block reads like the rest and the Block card needs no special case.
 - **Parameters:** number, text, toggle, key, color, sound, sprite, Actor type, and Scene, each with a default, so dropping one in
-  works at once. A number parameter takes the shared value type (`01-blocks.md` → Random values: a number, a random range, a
+  works at once. A number parameter takes the shared value type (`NumberValue`: a number, a random range, a
   Property, an edge), so "Spawn a Drifter at {y}" is called with a random y. Generated as primitive parameters (an Actor type or
   Scene as the generated ID), so no call boxes or allocates.
 - **Results:** a number, text, or toggle result, ended by a "Result" Block. A number or text result is one more source of the shared
@@ -99,7 +99,7 @@ settings folder, which every project's Palette offers in a My Blocks category; u
 never depends on anything outside its folder and builds in IntelliJ as before. Only a custom Block that names nothing of its project
 (no type, Manager, sound, sprite, or Scene of its own, which become parameters first) can be added, and each copy remembers the
 version it came from, so a newer one in the library is offered as a diff, never applied silently. A shared collection beyond the
-user's own (bundled with Creator, or from others) waits for demand (`11-later.md`).
+user's own (bundled with Creator, or from others) waits for demand (`10-later.md`).
 
 ## Custom Events
 
@@ -128,7 +128,7 @@ calls, with no interpreter, no event bus, and no allocation per send.
 - **Generated code:** a `GeneratedEvents.kt` with one function per custom Event and receiver set that calls each Manager type's
   handler directly (through its field, `BlockScope.managerField`) and walks `allActors` with type checks for the Actor types that have
   it, in one fixed order (Managers in registration order, then Actors in the Scene's order), so a send costs one pass and no
-  allocation. A per-type instance list waits for the benchmarks, as for moveTowardsNearest (`11-later.md`).
+  allocation. A per-type instance list waits for the benchmarks, as for moveTowardsNearest (`10-later.md`).
 - **When it runs:** a send from the frame runs its receivers at once, before the Block after Send, as GameMaker's `event_perform`
   does, so "Send Hurt, then if hp is 0" sees the damage. A send from an Event that runs off the tick (Added to the Scene runs on
   Kubriko's own thread; find out which others do, key presses for each `TickSource` among them, and pin the answer in a test) is
