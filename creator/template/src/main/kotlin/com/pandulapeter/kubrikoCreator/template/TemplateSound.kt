@@ -18,6 +18,7 @@ import kotlin.math.sin
  * a tone gliding from [startFrequency] to [endFrequency] (in hertz) over [durationInMilliseconds], fading out.
  *
  * @param path Where it goes, from the game's `composeResources` (`files/sounds/hit.wav`).
+ * @param durationInMilliseconds How long it lasts, from a millisecond to a minute.
  */
 public data class TemplateSound(
     val path: String,
@@ -25,24 +26,29 @@ public data class TemplateSound(
     val endFrequency: Float,
     val durationInMilliseconds: Int,
 ) {
+    init {
+        require(durationInMilliseconds in 1..MAXIMUM_DURATION_IN_MILLISECONDS) { "A sound lasts from 1 to $MAXIMUM_DURATION_IN_MILLISECONDS milliseconds, not $durationInMilliseconds." }
+    }
+
     /**
      * The sound as a WAV file.
      */
     internal fun waveBytes(): ByteArray {
-        val count = WaveFile.SAMPLE_RATE * durationInMilliseconds / 1_000
+        val count = (WaveFile.SAMPLE_RATE.toLong() * durationInMilliseconds / 1_000).toInt().coerceAtLeast(1)
         var phase = 0.0
         val samples = FloatArray(count) { index ->
             val progress = index.toDouble() / count
             phase += 2 * PI * (startFrequency + (endFrequency - startFrequency) * progress) / WaveFile.SAMPLE_RATE
-            // A quick fade-in keeps the start from clicking; the fade-out makes it a blip rather than a beep.
-            val envelope = minOf(1.0, index / FADE_IN_SAMPLES) * exp(-FADE_OUT_RATE * progress)
+            // Quick fades at both ends keep it from clicking; the decay in between makes it a blip rather than a beep.
+            val envelope = minOf(1.0, index / EDGE_FADE_SAMPLES, (count - 1 - index) / EDGE_FADE_SAMPLES) * exp(-FADE_OUT_RATE * progress)
             (sin(phase) * envelope * VOLUME).toFloat()
         }
         return WaveFile.bytesOf(samples)
     }
 
     private companion object {
-        const val FADE_IN_SAMPLES = 64.0
+        const val MAXIMUM_DURATION_IN_MILLISECONDS = 60_000
+        const val EDGE_FADE_SAMPLES = 64.0
         const val FADE_OUT_RATE = 4.0
         const val VOLUME = 0.6
     }
