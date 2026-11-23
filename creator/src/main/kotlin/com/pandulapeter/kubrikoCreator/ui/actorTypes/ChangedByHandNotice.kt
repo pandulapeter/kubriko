@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_cancel
+import kubriko.creator.generated.resources.action_convert_to_code
 import kubriko.creator.generated.resources.action_discard
 import kubriko.creator.generated.resources.action_discard_changes_made_by_hand
 import kubriko.creator.generated.resources.actor_type_changed_by_hand
@@ -42,12 +43,14 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Tells that an Actor type's generated code was changed outside Kubriko Creator, which stopped updating it.
+ * Tells that an Actor type's generated code was changed outside Kubriko Creator, which stopped updating it, offering to
+ * throw the changes away or, through [onConvertToCode] (null for a Manager type), to keep them by converting it to code.
  */
 @Composable
 internal fun ChangedByHandNotice(
     actorTypeName: String,
     onDiscard: () -> Unit,
+    onConvertToCode: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) = Surface(
     modifier = modifier.fillMaxWidth(),
@@ -72,6 +75,14 @@ internal fun ChangedByHandNotice(
             color = MaterialTheme.colorScheme.onTertiaryContainer,
         )
         var isConfirming by remember(actorTypeName) { mutableStateOf(false) }
+        if (onConvertToCode != null) {
+            TextButton(onClick = onConvertToCode) {
+                Text(
+                    text = stringResource(Res.string.action_convert_to_code),
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
+        }
         Button(
             onClick = { isConfirming = true },
             colors = ButtonDefaults.buttonColors(

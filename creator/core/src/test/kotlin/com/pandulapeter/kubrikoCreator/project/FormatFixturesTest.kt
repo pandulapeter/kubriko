@@ -60,6 +60,7 @@ class FormatFixturesTest {
         val loaded = BlockTypeStore.open(project)!!.load()
         assertEquals(emptyList(), loaded.unreadableFiles)
         assertEquals(knownTypes, loaded.types)
+        assertEquals(listOf("Spark"), loaded.convertedNames)
         val textsBefore = textsOf(project)
         assertEquals(ProjectFormatStatus.Writable, ProjectFormat(project, "test").prepare())
         assertEquals(textsBefore, textsOf(project))

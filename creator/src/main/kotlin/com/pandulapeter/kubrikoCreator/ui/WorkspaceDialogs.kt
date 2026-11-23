@@ -22,6 +22,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.CodeConversion
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
 import com.pandulapeter.kubrikoCreator.commands.project.UpgradeProject
 import com.pandulapeter.kubrikoCreator.context.Usage
@@ -41,6 +43,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.code_conversion_commit_message
 import kubriko.creator.generated.resources.project_upgrade_commit_message
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
@@ -62,8 +65,9 @@ import java.io.File
  * @param onCommand Dispatches a command.
  * @param usagesOf Reads what a delete would do to each usage of what it deletes.
  * @param unusedImagesOf Reads the images only the page given shows, which deleting it offers to delete too.
- * @param onConfirmedDelete Dispatches a delete (or a change to a document) the user confirmed, with what runs once it was
- *   applied.
+ * @param onConfirmed Dispatches a delete, a change to a document, or a conversion to code the user confirmed, with what
+ *   runs once it was applied.
+ * @param codeConversionOf Reads what converting an Actor type to code changes.
  * @param validate Why a change can't be made, or null, for what a confirmation lets the user still change.
  * @param selection What the center shows, which goes to the place of a usage the delete's confirmation lists.
  * @param iosSimulatorOptions Lists what a new iOS simulator can be made of.
@@ -84,7 +88,8 @@ internal fun WorkspaceDialogs(
     onCommand: (Invocation<*>) -> Unit,
     usagesOf: suspend (Invocation<*>) -> List<Usage>?,
     unusedImagesOf: suspend (page: String) -> List<String>,
-    onConfirmedDelete: (Invocation<*>, () -> Unit) -> Unit,
+    onConfirmed: (Invocation<*>, () -> Unit) -> Unit,
+    codeConversionOf: suspend (String) -> CodeConversion,
     validate: (Invocation<*>) -> Rejection?,
     selection: SelectionController,
     iosSimulatorOptions: suspend () -> IosSimulatorOptions,
@@ -98,7 +103,7 @@ internal fun WorkspaceDialogs(
             validate = validate,
             onConfirm = { confirmed ->
                 uiState.finishDocumentChange()
-                onConfirmedDelete(confirmed) { pending.onSuccess(confirmed) }
+                onConfirmed(confirmed) { pending.onSuccess(confirmed) }
             },
             onDismiss = uiState::finishDocumentChange,
         )
@@ -110,7 +115,7 @@ internal fun WorkspaceDialogs(
             usagesOf = usagesOf,
             onConfirm = {
                 uiState.finishDeleting()
-                onConfirmedDelete(pending.invocation, pending.onSuccess)
+                onConfirmed(pending.invocation, pending.onSuccess)
             },
             onUsageSelected = { usage ->
                 uiState.finishDeleting()
@@ -146,6 +151,21 @@ internal fun WorkspaceDialogs(
                 selection.open(target, rootDirectory)
             },
             onDismiss = uiState::hideQuickOpen,
+        )
+    }
+    uiState.pendingConversion?.let { actorType ->
+        val commitMessage = stringResource(Res.string.code_conversion_commit_message, actorType)
+        CodeConversionDialog(
+            actorType = actorType,
+            conversionOf = codeConversionOf,
+            onConvert = { changeId ->
+                uiState.finishConverting()
+                onConfirmed(Invocation(ConvertToCode, ConvertToCode.Input(actorType, changeId))) {}
+            },
+            onCommitFirst = (gitState.collectAsState().value as? GitState.Ready)?.takeIf { it.changes.isNotEmpty() }?.let {
+                { onCommand(Invocation(Commit, Commit.Input(commitMessage))) }
+            },
+            onDismiss = uiState::finishConverting,
         )
     }
     val upgradeCommitMessage = stringResource(Res.string.project_upgrade_commit_message)

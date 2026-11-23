@@ -35,6 +35,14 @@ import kubriko.creator.generated.resources.error_command_commit_message_empty
 import kubriko.creator.generated.resources.error_command_composable_file_taken
 import kubriko.creator.generated.resources.error_command_composable_name_invalid
 import kubriko.creator.generated.resources.error_command_composable_not_written
+import kubriko.creator.generated.resources.error_command_convert_changed_since_shown
+import kubriko.creator.generated.resources.error_command_convert_class_exists
+import kubriko.creator.generated.resources.error_command_convert_failed
+import kubriko.creator.generated.resources.error_command_convert_in_a_family
+import kubriko.creator.generated.resources.error_command_convert_manager_type
+import kubriko.creator.generated.resources.error_command_convert_named_elsewhere
+import kubriko.creator.generated.resources.error_command_convert_not_generated
+import kubriko.creator.generated.resources.error_command_convert_serialization_by_hand
 import kubriko.creator.generated.resources.error_command_description_invalid
 import kubriko.creator.generated.resources.error_command_document_not_moved
 import kubriko.creator.generated.resources.error_command_document_taken
@@ -147,6 +155,12 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.NUMBER_EDGE_ACROSS, CommandProblem.NUMBER_EDGE_NOT_TAKEN, CommandProblem.OPACITY_OUT_OF_RANGE, CommandProblem.VOLUME_OUT_OF_RANGE, CommandProblem.ZOOM_OUT_OF_RANGE, CommandProblem.SHAKE_NEGATIVE, CommandProblem.SIZE_NEGATIVE,
     CommandProblem.ANIMATED_COLOR_NOT_OPAQUE, CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.COLORS_COUNT, CommandProblem.COLORS_NOT_OPAQUE, CommandProblem.NUMBER_INVALID,
     -> blockValueResource()
+    CommandProblem.CONVERT_MANAGER_TYPE, CommandProblem.CONVERT_IN_A_FAMILY, CommandProblem.CONVERT_NAMED_ELSEWHERE, CommandProblem.CONVERT_NOT_GENERATED,
+    CommandProblem.CONVERT_CLASS_EXISTS, CommandProblem.CONVERT_CHANGED_SINCE_SHOWN, CommandProblem.CONVERT_FAILED, CommandProblem.CONVERT_SERIALIZATION_BY_HAND,
+    -> conversionResource()
+    CommandProblem.GAME_COMMAND_FAILED, CommandProblem.GAME_DURATION_INVALID, CommandProblem.GAME_KEYS_COUNT, CommandProblem.GAME_KEYS_OR_STEPS, CommandProblem.GAME_STEPS_COUNT,
+    CommandProblem.GAME_STEPS_DURATION, CommandProblem.GAME_NO_ANSWER, CommandProblem.GAME_NOT_ON_DESKTOP, CommandProblem.GAME_NOT_RUNNING, CommandProblem.GAME_UNSUPPORTED,
+    -> gameResource()
     CommandProblem.TURN_CANCELLED -> Res.string.assistant_turn_cancelled
     CommandProblem.COMPOSABLE_FILE_TAKEN -> Res.string.error_command_composable_file_taken
     CommandProblem.COMPOSABLE_NAME_INVALID -> Res.string.error_command_composable_name_invalid
@@ -244,16 +258,6 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.FOLDER_INTO_ITSELF -> Res.string.error_folder_into_itself
     CommandProblem.FOLDER_ALREADY_THERE -> Res.string.error_folder_already_there
     CommandProblem.FOLDER_NOT_EMPTY -> Res.string.error_folder_not_empty
-    CommandProblem.GAME_COMMAND_FAILED -> Res.string.error_game_command_failed
-    CommandProblem.GAME_DURATION_INVALID -> Res.string.error_game_duration_invalid
-    CommandProblem.GAME_KEYS_COUNT -> Res.string.error_game_keys_count
-    CommandProblem.GAME_KEYS_OR_STEPS -> Res.string.error_game_keys_or_steps
-    CommandProblem.GAME_STEPS_COUNT -> Res.string.error_game_steps_count
-    CommandProblem.GAME_STEPS_DURATION -> Res.string.error_game_steps_duration
-    CommandProblem.GAME_NO_ANSWER -> Res.string.error_game_no_answer
-    CommandProblem.GAME_NOT_ON_DESKTOP -> Res.string.error_game_not_on_desktop
-    CommandProblem.GAME_NOT_RUNNING -> Res.string.error_game_not_running
-    CommandProblem.GAME_UNSUPPORTED -> Res.string.error_game_unsupported
     CommandProblem.INTERNAL -> Res.string.error_mcp_internal
     CommandProblem.NOT_A_RESOURCE_GROUP -> Res.string.error_not_a_resource_group
     CommandProblem.FILE_NOT_PUT_IN_FOLDER -> Res.string.error_file_not_put_in_folder
@@ -281,4 +285,36 @@ private fun CommandProblem.blockValueResource(): StringResource = when (this) {
     CommandProblem.COLORS_NOT_OPAQUE -> Res.string.error_command_colors_not_opaque
     CommandProblem.NUMBER_INVALID -> Res.string.error_command_number_invalid
     else -> error("$this isn't about a Block's value.")
+}
+
+/**
+ * Why converting an Actor type to code was refused or went wrong, which [toResource] hands here.
+ */
+private fun CommandProblem.conversionResource(): StringResource = when (this) {
+    CommandProblem.CONVERT_MANAGER_TYPE -> Res.string.error_command_convert_manager_type
+    CommandProblem.CONVERT_IN_A_FAMILY -> Res.string.error_command_convert_in_a_family
+    CommandProblem.CONVERT_NAMED_ELSEWHERE -> Res.string.error_command_convert_named_elsewhere
+    CommandProblem.CONVERT_NOT_GENERATED -> Res.string.error_command_convert_not_generated
+    CommandProblem.CONVERT_CLASS_EXISTS -> Res.string.error_command_convert_class_exists
+    CommandProblem.CONVERT_CHANGED_SINCE_SHOWN -> Res.string.error_command_convert_changed_since_shown
+    CommandProblem.CONVERT_FAILED -> Res.string.error_command_convert_failed
+    CommandProblem.CONVERT_SERIALIZATION_BY_HAND -> Res.string.error_command_convert_serialization_by_hand
+    else -> error("$this isn't about converting to code.")
+}
+
+/**
+ * Why a game tool couldn't do what it was asked, which [toResource] hands here.
+ */
+private fun CommandProblem.gameResource(): StringResource = when (this) {
+    CommandProblem.GAME_COMMAND_FAILED -> Res.string.error_game_command_failed
+    CommandProblem.GAME_DURATION_INVALID -> Res.string.error_game_duration_invalid
+    CommandProblem.GAME_KEYS_COUNT -> Res.string.error_game_keys_count
+    CommandProblem.GAME_KEYS_OR_STEPS -> Res.string.error_game_keys_or_steps
+    CommandProblem.GAME_STEPS_COUNT -> Res.string.error_game_steps_count
+    CommandProblem.GAME_STEPS_DURATION -> Res.string.error_game_steps_duration
+    CommandProblem.GAME_NO_ANSWER -> Res.string.error_game_no_answer
+    CommandProblem.GAME_NOT_ON_DESKTOP -> Res.string.error_game_not_on_desktop
+    CommandProblem.GAME_NOT_RUNNING -> Res.string.error_game_not_running
+    CommandProblem.GAME_UNSUPPORTED -> Res.string.error_game_unsupported
+    else -> error("$this isn't about the game tools.")
 }

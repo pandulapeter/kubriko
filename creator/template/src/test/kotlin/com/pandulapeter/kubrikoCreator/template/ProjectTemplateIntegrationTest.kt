@@ -81,7 +81,16 @@ class ProjectTemplateIntegrationTest {
                         val sprites = SpriteFolderStore(directory, OwnWrites())
                         EveryBlockTypes.spriteSheets.forEach { (name, sheet) -> sprites.setSheet(name, sheet) }
                         EveryBlockTypes.all.forEach(store::save)
+                        // A type converted to code is built too, its class now the user's, leaning on the generated code.
+                        val converted = EveryBlockTypes.everyBlockInEveryEvent.copy(name = CONVERTED_TYPE)
+                        store.save(converted)
                         store.regenerateAll()
+                        store.convertToCode(converted)
+                        directory.resolve("${code.packageDirectory}/${GameSerializationFile.NAME}").let { file ->
+                            file.writeText(checkNotNull(GameSerializationFile.withMetadataOf(file.readText(), CONVERTED_TYPE)))
+                        }
+                        store.regenerateAll()
+                        assertTrue(directory.resolve("${code.packageDirectory}/$CONVERTED_TYPE.kt").isFile, "${template.id}: the converted class")
                         KubrikoBuildFiles(directory, configuration.kubrikoVersion, configuration.useMavenLocal).sync()
                         GameSettings.write(directory, GameSettings(aspectRatio = AspectRatio.FIXED, viewportWidth = 1280f, viewportHeight = 720.5f, frameRate = GameSettings.EVERY_DISPLAY_FRAME))
                         listOf("audioPlayback", "collision", "keyboardInput", "sprites").forEach { assertContains(buildFile.readText(), "implementation(libs.kubriko.$it)") }
@@ -232,5 +241,9 @@ class ProjectTemplateIntegrationTest {
         assertTrue(isSuccessful, "$description: the compiler doesn't warm up:\n$output")
         val classes = directory.resolve("build/classes/kotlin/desktop/kubrikoCreatorWarmUp")
         assertTrue(classes.walkTopDown().any { it.name == "KubrikoCreatorWarmUp.class" }, "$description: the warm-up compiled nothing")
+    }
+
+    private companion object {
+        const val CONVERTED_TYPE = "EveryBlockConverted"
     }
 }

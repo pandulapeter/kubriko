@@ -270,6 +270,8 @@ public class BlockTypesController(
 
     override fun convertedClassPath(name: String): String = repository.convertedClassPath(name)
 
+    override fun convertedClass(name: String): String = repository.convertedClass(name)
+
     /**
      * Brings the generated code in line with the types and the project's Scenes: after the Scenes changed, since a Scene's
      * music decides whether the game plays audio, and once the project may be changed again.

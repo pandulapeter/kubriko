@@ -43,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_convert_to_code
 import kubriko.creator.generated.resources.action_delete_actor_type
 import kubriko.creator.generated.resources.action_delete_manager_type
 import kubriko.creator.generated.resources.action_rename
@@ -50,6 +51,7 @@ import kubriko.creator.generated.resources.action_rename_actor_type
 import kubriko.creator.generated.resources.action_rename_manager_type
 import kubriko.creator.generated.resources.actor_type_children
 import kubriko.creator.generated.resources.actor_type_children_more
+import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.new_actor_type_hint
@@ -58,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The top of a type's editor, on one line: its name, renamed in place, and for an Actor type the type it is based on
- * and the ones based on it (a click opens one), then deleting it.
+ * and the ones based on it (a click opens one), then converting an Actor type to code and deleting it.
  *
  * @param onRename Renames the type, or returns why the name can't be used.
  * @param onTypeSelected Opens another type's editor.
@@ -71,6 +73,7 @@ internal fun BlockTypeHeader(
     onRename: (String) -> Rejection?,
     onParentChange: (String?) -> Unit,
     onTypeSelected: (String) -> Unit,
+    onConvertToCode: () -> Unit,
     onDelete: () -> Unit,
 ) = Row(
     modifier = Modifier
@@ -127,6 +130,13 @@ internal fun BlockTypeHeader(
         }
     }
     Spacer(Modifier.weight(1f))
+    if (definition is ActorTypeDefinition) {
+        IconActionButton(
+            icon = Res.drawable.ic_code,
+            label = Res.string.action_convert_to_code,
+            onClick = onConvertToCode,
+        )
+    }
     IconActionButton(
         icon = Res.drawable.ic_delete,
         label = if (definition is ManagerTypeDefinition) Res.string.action_delete_manager_type else Res.string.action_delete_actor_type,

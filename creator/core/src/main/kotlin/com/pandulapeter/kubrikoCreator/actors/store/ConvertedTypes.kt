@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CONVERTED_DIRECTORY
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
-import com.pandulapeter.kubrikoCreator.actors.codegen.ConvertedCode
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import kotlinx.serialization.json.Json
@@ -63,18 +62,18 @@ internal class ConvertedTypes(
     fun classPath(name: String): String = "${codeLocation.packageDirectory}/$name.kt"
 
     /**
-     * Writes [definition]'s class, generated as [generatedText] among the generated classes [generatedNames], into the
-     * project's package as the user's own code, and records [definition] as converted. Its definition file and generated
-     * class are left to the caller, which deletes them only once this returned.
+     * Writes [definition]'s class, [classText], into the project's package as the user's own code, and records
+     * [definition] as converted. Its definition file and generated class are left to the caller, which deletes them only
+     * once this returned.
      *
      * @throws IOException If a file is already where the class goes, which is never written over, or a write fails.
      */
-    fun convert(definition: ActorTypeDefinition, generatedText: String, generatedNames: Set<String>) {
+    fun convert(definition: ActorTypeDefinition, classText: String) {
         val classFile = File(rootDirectory, classPath(definition.name))
         if (classFile.exists()) throw IOException("${classPath(definition.name)} already exists, so ${definition.name} isn't written over it.")
         val record = File(directory, "${definition.name}.json")
         classFile.parentFile.mkdirs()
-        classFile.writeTextAtomically(ConvertedCode.of(generatedText, definition.name, codeLocation.packageName, generatedNames))
+        classFile.writeTextAtomically(classText)
         ownWrites.record(classFile)
         directory.mkdirs()
         record.writeTextAtomically(json.encodeToString(ActorTypeDefinition.serializer(), definition.withFolder("")) + "\n")

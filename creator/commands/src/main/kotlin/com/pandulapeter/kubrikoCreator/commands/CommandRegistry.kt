@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
@@ -19,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByH
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetBlockCatalog
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetCodeConversion
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ListActorTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
@@ -202,6 +204,7 @@ public class CommandRegistry(
                 GetProjectUpgrade,
                 GetProjectSettings,
                 GetTargetChange,
+                GetCodeConversion,
                 Build,
                 Play,
                 ListPlayTargets,
@@ -213,6 +216,7 @@ public class CommandRegistry(
                 CreateActorType,
                 RenameActorType,
                 DeleteActorType,
+                ConvertToCode,
                 SetAppearance,
                 SetMovement,
                 SetParent,

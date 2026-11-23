@@ -111,6 +111,8 @@ public class FakeBlockTypeRepository(
 
     override fun convertedClassPath(name: String): String = "src/$name.kt"
 
+    override fun convertedClass(name: String): String = if (name in stored) "class $name\n" else throw IOException("$name has no generated class.")
+
     override fun delete(name: String) {
         if (isFailing) throw IOException("Disk full.")
         if (name in failingNames) throw IOException("Locked.")

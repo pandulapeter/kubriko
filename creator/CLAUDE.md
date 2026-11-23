@@ -164,6 +164,7 @@ Besides its tests passing, a change:
 | Path | Owner | When changed elsewhere |
 |---|---|---|
 | `.kubriko/actors/**/*.json`, `.kubriko/managers/**/*.json` | Creator | Reloaded within a second; code regenerated. |
+| `.kubriko/converted/*.json` (the Actor types converted to code) | Creator | Reloaded with the definitions within a second. Each is its type's definition as it was converted, which the generated code still counts in what it gives the game (the sprites it loads, the sounds, the plugins' Managers, the counts) without generating a class for it, since its class, now the user's, still uses all that; deleting one ends that. Its name stays taken. One that can't be read stops regeneration, as a definition file does. |
 | `.kubriko/sprites/**/*.json` (the sprites' folders and sheets) | Creator | Read again with the resource tree within a second. A directory is a folder and `<sprite>.json` puts a sprite in it; a sprite without one is in no folder. The file also holds how the sprite is cut into frames (`SpriteSheet`, through `set_sprite_sheet`), and a change to that, whoever made it, regenerates the types (`ProjectChanges.onSpriteSheets`, compared with what the first scan read). |
 | `.kubriko/fonts/**/*.json` (the fonts' folders) | Creator | Read again with the resource tree within a second, as the sprites' folders are. |
 | `.kubriko/project.json` | Creator | Its format is checked again within a second. One that can't be read is named with what is wrong in it, in plain words rather than the parser's (`ProjectSettingsReader`, which `ProjectFormat` reads it through too, so both refuse the same files): it stops the opening, or is reported in the console while the project is open; a newer format's project opens without its types instead, since only browsing it needs none. |
@@ -176,6 +177,7 @@ Besides its tests passing, a change:
 | Every other Markdown file (the documents, outside build folders) | User | Rescanned within a second; Creator writes one only through the document commands (`DocumentStore`, which knows the paths from the last scan and its own writes), never over a file there, and undoes a delete only with the bytes it read, refusing a file that isn't UTF-8 text. |
 | `AGENTS.md` (the game's notes) and the `CLAUDE.md` importing it | Shared | Read at the start of every conversation; Creator writes `AGENTS.md` through `set_game_notes`, and `CLAUDE.md` only when the project has none. |
 | Hand-written Kotlin and resources | User | Sidebar refreshes; an open Scene is built again. |
+| An Actor type's class converted to code (`<package>/<Name>.kt`) | User | Written once by `convert_to_code`, never over a file, as the generated class without its header, importing by name the generated classes it uses (`ConvertedCode`). |
 | A Manager type's Composable file (`<package>/ui/<Name>.kt`) | User after creation | Made by `create_composable`, never over a file; undoing that removes it only while it still holds what it was made with (`RemoveCreatedFile`), and redoing writes it back only where no file is (`RestoreCreatedFile`). It is the one kind of Kotlin file the AI is told to write, since a game's UI beyond texts is Compose (Principle 7). |
 | Template files (`Game.kt`, build files) | User after creation | `templateVersion` in `.kubriko/project.json`; upgrades are shown as a diff. |
 | The Kubriko entries of the build files (`kubriko` version, `kubriko-*` libraries, Creator's Maven Local block) | Creator | Brought back in line with the code and Creator's version after every regeneration. |
@@ -304,6 +306,15 @@ input's serial descriptor (`JsonSchema`, `@Description` on every property).
   version after each, so one that fails is carried on next time. A project whose version is newer opens read-only: every
   `WriteCommand` is rejected with the same message (`check_change` too), and nothing regenerates code, syncs the build files, or
   offers an upgrade, while browsing, building, and playing still work.
+- **Converting to code** (`get_code_conversion`, `convert_to_code`) makes a block-built Actor type the user's own Kotlin, one way:
+  its generated class moves into the game's package, `GameSerialization.kt` (the user's, so shown as a diff and confirmed,
+  offering a commit first, or left to the user when it lost the template's line) registers its metadata, and its definition
+  and generated class go, so the history is cleared. Hand-written Kotlin importing the class from the generated package
+  is listed for the user to change, never rewritten (Principle 2). It is refused while another type's Blocks, Events, texts, or Kotlin,
+  or a Scene's saved reference, name it, since their generated code would lose it, and for a family's member, whose base
+  class stays generated. Its definition is kept in `.kubriko/converted`, since what the generated code gives the game is
+  worked out from the definitions, and without it the class would silently lose its sprite, its sounds, or its plugins'
+  Managers at the next regeneration (format 26).
 - **Block type files:** `BlockTypesController` writes changes in batches, 100 ms after the last, with one regeneration and build file
   sync per batch. A write that fails stays queued with everything after it, is retried with the next change or after 2, 10, then every
   30 seconds, and is named in the console once; nothing is regenerated meanwhile. A type saved again keeps its first save's place,

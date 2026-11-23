@@ -218,5 +218,8 @@
   its own size (Creator never sets a pivot by hand, and resizing an Actor puts its saved pivot back in the middle).
 - Sprites are found through `Res.allDrawableResources[accessor]` rather than their accessor, so a deleted image doesn't break the
   build; images in qualified folders aren't offered, since the sprite plugin doesn't scale them back.
+- An Actor type converted to code (`ConvertedTypes`) gets no class and no entry in `GeneratedActorTypes`, and other types'
+  Blocks can't name it, but `PluginManagers` and `GeneratedFamilies` are worked out with it among the types, so the
+  sprites, sounds, plugins' Managers, collidable types, and counts its class uses are still generated.
 - `BlockTypeStore` writes only files whose code changed, never writes over a generated file changed by hand, and deletes the
   generated files of types that no longer exist unless they were changed by hand; the console names both.

@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.AudioCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.codegen.ConvertedCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
@@ -181,21 +182,26 @@ public class BlockTypeStore private constructor(
     }
 
     /**
-     * Moves the class of the Actor type [name] out of the generated code into the project's package as the user's own
-     * ([ConvertedTypes]), then deletes its definition and generated class, so that from the next [regenerate] on it is
-     * no longer generated, while what the others' code gives the game still counts it.
+     * Moves the class of the Actor type [definition] out of the generated code into the project's package as the user's
+     * own ([convertedClass], [ConvertedTypes]), then deletes its definition and generated class, so that from the next
+     * [regenerate] on it is no longer generated, while what the others' code gives the game still counts it.
      *
      * @throws IOException If it has no generated class, or its class can't be written where it goes.
      */
     @Synchronized
     override fun convertToCode(definition: ActorTypeDefinition) {
-        val generated = generatedFile(definition.name)
-        if (!generated.isFile) throw IOException("${definition.name} has no generated class to convert.")
-        val generatedNames = generatedDirectory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" }.mapTo(HashSet()) { it.nameWithoutExtension }
-        converted.convert(definition, generated.readText(), generatedNames)
+        converted.convert(definition, convertedClass(definition.name))
         BlockTypeKind.entries.forEach { kind -> deleteDefinitionFiles(kind, definition.name) }
-        ownWrites.record(generated)
+        ownWrites.record(generatedFile(definition.name))
         deleteGeneratedCode(definition.name)
+    }
+
+    @Synchronized
+    override fun convertedClass(name: String): String {
+        val generated = generatedFile(name)
+        if (!generated.isFile) throw IOException("$name has no generated class to convert.")
+        val generatedNames = generatedDirectory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" }.mapTo(HashSet()) { it.nameWithoutExtension }
+        return ConvertedCode.of(generated.readText(), name, settings.packageName, generatedNames)
     }
 
     /**

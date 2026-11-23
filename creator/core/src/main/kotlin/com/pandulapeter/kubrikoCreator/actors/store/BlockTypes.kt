@@ -119,6 +119,14 @@ public interface BlockTypes {
     public fun convertedClassPath(name: String): String
 
     /**
+     * The class the Actor type [name] becomes once it is converted to code ([BlockTypeRepository.convertedClass]), read
+     * from its generated class: call it off the main thread.
+     *
+     * @throws java.io.IOException If it has no generated class yet, or it can't be read.
+     */
+    public fun convertedClass(name: String): String
+
+    /**
      * Returns once every change made so far is written, or writing them failed; whether they all are on disk.
      */
     public suspend fun awaitWrites(): Boolean

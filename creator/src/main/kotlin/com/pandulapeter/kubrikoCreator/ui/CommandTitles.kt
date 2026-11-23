@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
@@ -20,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByH
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetBlockCatalog
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetCodeConversion
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ListActorTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
@@ -146,6 +148,7 @@ import kubriko.creator.generated.resources.command_ask_user
 import kubriko.creator.generated.resources.command_build
 import kubriko.creator.generated.resources.command_check_change
 import kubriko.creator.generated.resources.command_commit
+import kubriko.creator.generated.resources.command_convert_to_code
 import kubriko.creator.generated.resources.command_create_actor_type
 import kubriko.creator.generated.resources.command_create_composable
 import kubriko.creator.generated.resources.command_create_document
@@ -174,6 +177,7 @@ import kubriko.creator.generated.resources.command_edit_sprite_frames
 import kubriko.creator.generated.resources.command_edit_text
 import kubriko.creator.generated.resources.command_find_usages
 import kubriko.creator.generated.resources.command_get_block_catalog
+import kubriko.creator.generated.resources.command_get_code_conversion
 import kubriko.creator.generated.resources.command_get_health_checks
 import kubriko.creator.generated.resources.command_get_kubriko_api
 import kubriko.creator.generated.resources.command_get_project_digest
@@ -289,6 +293,7 @@ private val commandTitles = mapOf(
     AddProperty.name to Res.string.command_add_property,
     CreateActorType.name to Res.string.command_create_actor_type,
     DeleteActorType.name to Res.string.command_delete_actor_type,
+    ConvertToCode.name to Res.string.command_convert_to_code,
     DiscardChangesMadeByHand.name to Res.string.command_discard_changes_made_by_hand,
     EditBlock.name to Res.string.command_edit_block,
     EditProperty.name to Res.string.command_edit_property,
@@ -355,6 +360,7 @@ private val commandTitles = mapOf(
     GetProjectSettings.name to Res.string.command_get_project_settings,
     GetProjectUpgrade.name to Res.string.command_get_project_upgrade,
     GetTargetChange.name to Res.string.command_get_target_change,
+    GetCodeConversion.name to Res.string.command_get_code_conversion,
     GetRelations.name to Res.string.command_get_relations,
     FindUsages.name to Res.string.command_find_usages,
     SearchProject.name to Res.string.command_search_project,

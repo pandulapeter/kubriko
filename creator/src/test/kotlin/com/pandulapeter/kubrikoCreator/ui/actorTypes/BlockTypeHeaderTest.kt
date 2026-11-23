@@ -9,16 +9,22 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -40,6 +46,7 @@ class BlockTypeHeaderTest {
                 onRename = { null },
                 onParentChange = {},
                 onTypeSelected = { selected = it },
+                onConvertToCode = {},
                 onDelete = {},
             )
         }
@@ -53,5 +60,28 @@ class BlockTypeHeaderTest {
         onNode(hasSetTextAction() and isFocused()).performTextInput("Enemy2")
         onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         assertEquals("Enemy2", selected, "a child shown by name is found too")
+    }
+
+    @Test
+    fun onlyAnActorTypeOffersToBeConvertedToCode() = uiTest(width = 900, height = 200) {
+        var definition by mutableStateOf<BlockTypeDefinition>(ActorTypeDefinition(name = "Spark"))
+        var convertedCount = 0
+        showing {
+            BlockTypeHeader(
+                definition = definition,
+                inheritance = Inheritance(),
+                flashKey = null,
+                onRename = { null },
+                onParentChange = {},
+                onTypeSelected = {},
+                onConvertToCode = { convertedCount++ },
+                onDelete = {},
+            )
+        }
+        onNodeWithContentDescription("Convert to code").performClick()
+        assertEquals(1, convertedCount)
+        definition = ManagerTypeDefinition(name = "Hud")
+        waitForIdle()
+        onNodeWithContentDescription("Convert to code").assertDoesNotExist()
     }
 }

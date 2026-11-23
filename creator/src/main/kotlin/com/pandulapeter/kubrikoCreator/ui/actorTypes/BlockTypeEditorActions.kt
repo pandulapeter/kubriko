@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
@@ -79,6 +80,11 @@ internal class BlockTypeEditorActions(
     fun setDescription(description: String) = dispatch(Invocation(SetDescription, SetDescription.Input(type = name, description = description)))
 
     fun discardChangesMadeByHand() = dispatch(Invocation(DiscardChangesMadeByHand, DiscardChangesMadeByHand.Input(name)))
+
+    /**
+     * Asks to convert the Actor type to code, which shows what that changes before anything is changed.
+     */
+    fun convertToCode() = dispatch(Invocation(ConvertToCode, ConvertToCode.Input(name)))
 
     fun setAppearance(input: SetAppearance.Input) = dispatch(Invocation(SetAppearance, input))
 

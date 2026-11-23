@@ -254,6 +254,7 @@ private fun TypeDetails(
         onRename = actions::rename,
         onParentChange = actions::setParent,
         onTypeSelected = onTypeSelected,
+        onConvertToCode = actions::convertToCode,
         onDelete = actions::delete,
     )
     DescriptionPreview(
@@ -280,6 +281,7 @@ private fun TypeDetails(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             actorTypeName = definition.name,
             onDiscard = actions::discardChangesMadeByHand,
+            onConvertToCode = actions::convertToCode.takeIf { definition is ActorTypeDefinition },
         )
     }
 }

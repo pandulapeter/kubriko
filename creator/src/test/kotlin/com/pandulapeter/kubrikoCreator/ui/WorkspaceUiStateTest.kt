@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenplay
@@ -145,6 +146,19 @@ class WorkspaceUiStateTest {
         assertTrue(isDone)
         uiState.finishDeleting()
         assertNull(uiState.pendingDelete)
+    }
+
+    @Test
+    fun convertingToCodeShowsWhatItChangesFirstAndOnlyTheConfirmedChangeIsDispatched() {
+        val dispatched = mutableListOf<Invocation<*>>()
+        uiState.dispatch(Invocation(ConvertToCode, ConvertToCode.Input("Ball")), onSuccess = {}) { invocation, _ -> dispatched += invocation }
+        assertEquals(emptyList(), dispatched)
+        assertEquals("Ball", uiState.pendingConversion)
+        val confirmed = Invocation(ConvertToCode, ConvertToCode.Input("Ball", changeId = "1a2b"))
+        uiState.dispatch(confirmed, onSuccess = {}) { invocation, _ -> dispatched += invocation }
+        assertEquals(listOf<Invocation<*>>(confirmed), dispatched)
+        uiState.finishConverting()
+        assertNull(uiState.pendingConversion)
     }
 
     @Test

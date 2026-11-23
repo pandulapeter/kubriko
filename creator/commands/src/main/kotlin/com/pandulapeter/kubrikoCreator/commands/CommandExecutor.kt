@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.CodeConversion
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.codeConversionOf
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.SearchResults
 import com.pandulapeter.kubrikoCreator.context.Usage
@@ -193,6 +195,12 @@ public class CommandExecutor(
      * is being made, or null if it deletes nothing.
      */
     public suspend fun usagesOf(invocation: Invocation<*>): List<Usage>? = invocation.deletedSubject?.let { subject -> changes.withLock { context.usagesOf(subject) } }
+
+    /**
+     * What converting the Actor type [actorType] to code would change (`get_code_conversion`), read while no change is
+     * being made.
+     */
+    public suspend fun codeConversionOf(actorType: String): CodeConversion = changes.withLock { context.codeConversionOf(actorType) }
 
     /**
      * Every place that refers to [subject] (`find_usages`), read while no change is being made, or null when it is no

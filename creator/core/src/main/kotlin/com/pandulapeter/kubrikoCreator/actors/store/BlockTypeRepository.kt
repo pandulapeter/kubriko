@@ -56,6 +56,13 @@ public interface BlockTypeRepository {
     public fun convertedClassPath(name: String): String
 
     /**
+     * The class the Actor type [name] becomes once it is converted to code: its generated class, as the user's own.
+     *
+     * @throws java.io.IOException If it has no generated class yet, or it can't be read.
+     */
+    public fun convertedClass(name: String): String
+
+    /**
      * Brings the generated code of [definitions] (every type of the project, as they are now) in line with them and with
      * what this version of Kubriko Creator generates, except where it was changed by hand, unless that type is in
      * [overwriting]. Code that didn't change isn't written, and generated files of types that no longer exist are deleted,

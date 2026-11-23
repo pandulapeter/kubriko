@@ -13,12 +13,6 @@ Blocks are the heart of the product. Each addition below lands with its command 
 integration test's every-Block types (an Actor type and two Manager types), and is one entry of the Block descriptor (`BlockKind`),
 whose exhaustive `when`s then show every place it needs.
 
-## Convert to code
-
-One-way: removes an Actor type's JSON and the generated header, moves the class out of the `generated` package into the user's code,
-and adds its metadata to `GameSerialization`; shown as a diff and confirmed (offering a commit first). Also offered when generated
-code was changed by hand.
-
 ## The Paddle game template
 
 The Getting started tutorial's game rebuilt from Blocks, including score and sounds (the score and its text from a Manager type, the
@@ -26,4 +20,4 @@ sounds from the audio Blocks). It doubles as the beginner reference project.
 
 ## Order
 
-Convert to code first, then the Paddle game.
+The Paddle game.
