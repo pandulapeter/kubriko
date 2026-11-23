@@ -32,6 +32,15 @@ class GameSerializationFileTest {
     }
 
     @Test
+    fun aTypeRegisteredByHandWithoutATrailingCommaIsNotRegisteredAgain() {
+        val byHand = template.replace("*GeneratedActorTypes.metadata.toTypedArray(),", "*GeneratedActorTypes.metadata.toTypedArray(), Spark.metadata")
+        assertEquals(byHand, GameSerializationFile.withMetadataOf(byHand, "Spark"))
+        val withBigSpark = checkNotNull(GameSerializationFile.withMetadataOf(byHand, "BigSpark"))
+        assertEquals(1, Regex("\\bSpark\\.metadata").findAll(withBigSpark).count())
+        assertEquals(1, Regex("\\bBigSpark\\.metadata,").findAll(withBigSpark).count())
+    }
+
+    @Test
     fun windowsLineBreaksAreKept() {
         val windows = template.replace("\n", "\r\n")
         assertEquals(checkNotNull(GameSerializationFile.withMetadataOf(template, "Spark")).replace("\n", "\r\n"), GameSerializationFile.withMetadataOf(windows, "Spark"))

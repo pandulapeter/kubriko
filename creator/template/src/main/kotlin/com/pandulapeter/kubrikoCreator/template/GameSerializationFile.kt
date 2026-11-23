@@ -25,10 +25,10 @@ public object GameSerializationFile {
      * user adds it by hand. Its line breaks are kept.
      */
     public fun withMetadataOf(text: String, name: String): String? {
+        if (Regex("\\b${Regex.escape(name)}\\.metadata\\b").containsMatchIn(text)) return text
         val lines = text.replace("\r\n", "\n").split('\n')
         val entry = "$name.metadata,"
-        if (lines.any { it.trim() == entry }) return text
-        val anchor = lines.indexOfFirst { it.trim() == GENERATED_TYPES_LINE }
+        val anchor = lines.indexOfFirst { it.trim().startsWith(GENERATED_TYPES_LINE) }
         if (anchor < 0) return null
         var insertAt = anchor + 1
         while (insertAt < lines.size && lines[insertAt].trim().endsWith(".metadata,")) insertAt++
