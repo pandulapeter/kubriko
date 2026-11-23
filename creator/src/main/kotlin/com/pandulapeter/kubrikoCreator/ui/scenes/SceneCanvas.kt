@@ -135,7 +135,7 @@ internal fun SceneCanvas(
     }
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .background(rememberEmptySceneBrush())
             .onGloballyPositioned { coordinates ->
                 val bounds = coordinates.boundsInRoot()
                 dragState.sceneTarget = SidebarDragState.SceneTarget(bounds) { actorTypeName, at ->
@@ -173,7 +173,7 @@ internal fun SceneCanvas(
             }
             .then(gestures.modifier),
     ) {
-        SceneViewport(view.kubriko, pictureHost, background = MaterialTheme.colorScheme.surfaceContainerLowest)
+        SceneViewport(view.kubriko, pictureHost, background = MaterialTheme.colorScheme.surfaceContainerLow)
         SceneOverlay(gestures = gestures, view = view, selectedIds = selectedIds, flash = flash, dragRevision = dragRevision, handleMetrics = handleMetrics, grid = grid.takeIf { isSnapping })
     }
 }
