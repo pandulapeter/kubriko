@@ -169,7 +169,7 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     }
 
     private suspend fun apply(patch: ScenePatch, next: List<SceneActorEntry>, previews: Map<String, ActorTypeLook>) {
-        val createdGroups = HashSet<Long>()
+        val createdGroups = HashSet<DrawingGroup>()
         val created = createEachDisposingIfCancelled(
             dispatcher = Dispatchers.Default,
             count = next.size,
@@ -346,14 +346,10 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     public fun dispose(): Unit = kubriko.dispose()
 
     /**
-     * The layer and drawing order of [actor], packed into one key, within which Kubriko draws Actors in the order they
-     * were added, or null for one that isn't drawn.
+     * The layer and drawing order of [actor], within which Kubriko draws Actors in the order they were added, or null
+     * for one that isn't drawn.
      */
-    private fun drawingGroupOf(actor: Editable<*>): Long? {
-        val visible = actor as? Visible ?: return null
-        val layer = visible.layerIndex?.toLong() ?: NO_LAYER
-        return (layer shl Int.SIZE_BITS) or ((visible.drawingOrder + 0f).toRawBits().toLong() and 0xFFFFFFFFL)
-    }
+    private fun drawingGroupOf(actor: Editable<*>): DrawingGroup? = (actor as? Visible)?.let { DrawingGroup(it.layerIndex, it.drawingOrder + 0f) }
 
     private fun createActor(entry: SceneActorEntry, previews: Map<String, ActorTypeLook>): Editable<*>? = previews[entry.typeId]?.let { look ->
         PreviewActor(entry.state, look, look.spriteFile?.let { file -> synchronized(previewSprites) { previewSprites.getOrPut(file) { readSprite(file) } } })
@@ -395,12 +391,6 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         }
 
         private const val POINT_SIZE = 8f
-
-        /**
-         * The layer part of [drawingGroupOf] for an Actor on no layer, which no layer index reaches.
-         */
-        private const val NO_LAYER = Int.MAX_VALUE + 1L
-
         /**
          * Whether [actor] holds the values its Scene gives a Manager type, which is nowhere in the Scene, so it is neither
          * drawn, hit, nor framed: the only classes generated inside the registry of Actor types are those
@@ -409,6 +399,11 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         internal fun isSceneValues(actor: Editable<*>) = actor.javaClass.enclosingClass?.simpleName == ActorTypeCodeGenerator.REGISTRY_NAME
     }
 }
+
+/**
+ * Actors drawn in the order they were added among each other: those of one layer and drawing order.
+ */
+private data class DrawingGroup(val layerIndex: Int?, val drawingOrder: Float)
 
 /**
  * The IDs of [entries] whose Actors, at the same indices of [actors], couldn't be created.
