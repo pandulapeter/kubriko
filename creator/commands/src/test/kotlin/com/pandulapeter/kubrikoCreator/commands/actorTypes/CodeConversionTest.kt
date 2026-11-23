@@ -134,9 +134,12 @@ class CodeConversionTest {
         }
         File(source, "ui/WallCounter.kt").writeText("package com.example.game.ui\n\nimport com.example.game.generated.*\n\nval wallClass = Wall::class\n")
         File(source, "ui/AnySpark.kt").writeText("package com.example.game.ui\n\nimport com.example.game.generated.*\n\nval sparks = listOf<Spark>()\n")
+        File(source, "ui/Aliased.kt").writeText("package com.example.game.ui\n\nimport com.example.game.generated.Spark as Bright\n\nval bright = Bright::class\n")
+        File(source, "ui/Qualified.kt").writeText("package com.example.game.ui\n\nval qualified = com.example.game.generated.Spark::class\n")
+        File(source, "ui/Sparkle.kt").writeText("package com.example.game.ui\n\nimport com.example.game.generated.Sparkle\n\nval sparkle = Sparkle::class\n")
         val shown = context.shown("Spark")
         assertEquals(
-            listOf("src/commonMain/kotlin/com/example/game/ui/AnySpark.kt", "src/commonMain/kotlin/com/example/game/ui/SparkCounter.kt"),
+            listOf("Aliased.kt", "AnySpark.kt", "Qualified.kt", "SparkCounter.kt").map { "src/commonMain/kotlin/com/example/game/ui/$it" },
             shown.getValue("importsToChange").jsonArray.map { it.jsonPrimitive.content },
         )
         val text = importer.readText()

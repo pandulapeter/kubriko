@@ -117,14 +117,20 @@ internal suspend fun CommandContext.codeConversionOf(name: String): CodeConversi
 }
 
 /**
- * The hand-written Kotlin files that name the generated class [name] through an import of the generated package, by
- * their paths from the project's root.
+ * The hand-written Kotlin files that reach the generated class [name]: importing it (under its name or another), naming
+ * it after a wildcard import of the generated package, or naming it with its package, by their paths from the project's
+ * root.
  */
 private fun CommandContext.importersOf(name: String, packageName: String): List<String> {
     val generatedPackage = Regex.escape("$packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
-    val importsIt = Regex("^import\\s+$generatedPackage\\.(${Regex.escape(name)}|\\*)\\s*$", RegexOption.MULTILINE)
-    val namesIt = Regex("\\b${Regex.escape(name)}\\b")
-    return handWrittenKotlin().filter { (_, text) -> importsIt.containsMatchIn(text) && namesIt.containsMatchIn(text) }.keys.sorted()
+    val type = Regex.escape(name)
+    val importsIt = Regex("^import\\s+$generatedPackage\\.$type(\\s+as\\s+\\w+)?\\s*$", RegexOption.MULTILINE)
+    val importsAll = Regex("^import\\s+$generatedPackage\\.\\*\\s*$", RegexOption.MULTILINE)
+    val namesIt = Regex("\\b$type\\b")
+    val qualifiesIt = Regex("\\b$generatedPackage\\.$type\\b")
+    return handWrittenKotlin().filter { (_, text) ->
+        importsIt.containsMatchIn(text) || qualifiesIt.containsMatchIn(text) || (importsAll.containsMatchIn(text) && namesIt.containsMatchIn(text))
+    }.keys.sorted()
 }
 
 private fun File.readTextOrEmpty() = if (isFile) readText().replace("\r\n", "\n") else ""
