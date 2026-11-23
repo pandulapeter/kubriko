@@ -66,7 +66,8 @@ internal class ConvertedTypes(
      * [definition] as converted. Its definition file and generated class are left to the caller, which deletes them only
      * once this returned.
      *
-     * @throws IOException If a file is already where the class goes, which is never written over, or a write fails.
+     * @throws IOException If a file is already where the class goes, which is never written over, or a write fails, in
+     *   which case nothing is left written.
      */
     fun convert(definition: ActorTypeDefinition, classText: String) {
         val classFile = File(rootDirectory, classPath(definition.name))
@@ -75,9 +76,25 @@ internal class ConvertedTypes(
         classFile.parentFile.mkdirs()
         classFile.writeTextAtomically(classText)
         ownWrites.record(classFile)
-        directory.mkdirs()
-        record.writeTextAtomically(json.encodeToString(ActorTypeDefinition.serializer(), definition.withFolder("")) + "\n")
-        ownWrites.record(record)
+        try {
+            directory.mkdirs()
+            record.writeTextAtomically(json.encodeToString(ActorTypeDefinition.serializer(), definition.withFolder("")) + "\n")
+            ownWrites.record(record)
+        } catch (exception: IOException) {
+            classFile.delete()
+            throw exception
+        }
         types = (types.filter { it.name != definition.name } + definition).sortedBy { it.name }
+    }
+
+    /**
+     * Takes back [convert] of the type [name], when what had to follow it failed: its class and its record go.
+     */
+    fun undo(name: String) {
+        listOf(File(rootDirectory, classPath(name)), File(directory, "$name.json")).forEach { file ->
+            file.delete()
+            ownWrites.record(file)
+        }
+        types = types.filter { it.name != name }
     }
 }

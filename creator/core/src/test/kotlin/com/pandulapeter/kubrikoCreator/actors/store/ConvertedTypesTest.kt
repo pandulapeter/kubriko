@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
@@ -101,6 +102,34 @@ class ConvertedTypesTest {
         assertTrue(File(root, ".kubriko/actors/Spark.json").isFile)
         assertTrue(File(generated, "Spark.kt").isFile)
         assertFalse(File(root, ".kubriko/converted").exists())
+    }
+
+    @Test
+    fun aRecordThatCantBeWrittenTakesTheClassBackOut() {
+        val store = store().withSparkAndWall()
+        File(root, ".kubriko/converted").writeText("not a folder")
+        assertFailsWith<IOException> { store.convertToCode(spark) }
+        assertFalse(File(source, "Spark.kt").exists())
+        assertTrue(File(root, ".kubriko/actors/Spark.json").isFile)
+        assertTrue(File(generated, "Spark.kt").isFile)
+    }
+
+    @Test
+    fun aDefinitionThatCantBeDeletedLeavesTheTypeAsItWas() {
+        val store = store().withSparkAndWall()
+        val definitions = File(root, ".kubriko/actors")
+        definitions.setWritable(false)
+        try {
+            assumeTrue("This system lets a file be deleted from a folder that isn't writable.", !File(definitions, "Spark.json").let { it.delete().also { deleted -> if (deleted) it.writeText("{}") } })
+            assertFailsWith<IOException> { store.convertToCode(spark) }
+        } finally {
+            definitions.setWritable(true)
+        }
+        assertFalse(File(source, "Spark.kt").exists())
+        assertFalse(File(root, ".kubriko/converted/Spark.json").exists())
+        assertEquals(listOf("Spark", "Wall"), store.load().types.map { it.name })
+        assertEquals(emptyList(), store.load().convertedNames)
+        assertTrue(File(generated, "Spark.kt").isFile)
     }
 
     @Test

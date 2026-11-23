@@ -186,12 +186,19 @@ public class BlockTypeStore private constructor(
      * own ([convertedClass], [ConvertedTypes]), then deletes its definition and generated class, so that from the next
      * [regenerate] on it is no longer generated, while what the others' code gives the game still counts it.
      *
-     * @throws IOException If it has no generated class, or its class can't be written where it goes.
+     * @throws IOException If it has no generated class, its class can't be written where it goes, or its definition
+     *   can't be deleted (a file another program holds open), each of which leaves it as it was.
      */
     @Synchronized
     override fun convertToCode(definition: ActorTypeDefinition) {
         converted.convert(definition, convertedClass(definition.name))
         BlockTypeKind.entries.forEach { kind -> deleteDefinitionFiles(kind, definition.name) }
+        if (BlockTypeKind.entries.any { kind -> definitionFilesNamed(kind, definition.name).any(File::exists) }) {
+            // Left half deleted, it would come back as a block-built type beside the converted class.
+            converted.undo(definition.name)
+            save(definition)
+            throw IOException("The definition of ${definition.name} couldn't be deleted, so it isn't converted.")
+        }
         ownWrites.record(generatedFile(definition.name))
         deleteGeneratedCode(definition.name)
     }
