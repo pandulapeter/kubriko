@@ -62,9 +62,9 @@
     <string name="template_blank_title">Blank</string>
     <string name="template_blank_description">One empty Scene and nothing in it, for a game designed from scratch.</string>
     <string name="template_starter_title">Starter</string>
+    <string name="template_starter_description">A desktop and web game with one Scene and a bouncing Ball Actor type you can place and edit.</string>
     <string name="template_paddle_title">Paddle</string>
     <string name="template_paddle_description">A ball kept in the air with a paddle the arrow keys move, a score, sounds, and a game over to play again from: the Getting started tutorial's game, built from Blocks.</string>
-    <string name="template_starter_description">A desktop and web game with one Scene and a bouncing Ball Actor type you can place and edit.</string>
     <string name="error_project_name_empty">Give the project a name.</string>
     <string name="error_project_name_first_character">Start the name with a letter.</string>
     <string name="error_project_name_characters">Use only letters, numbers, spaces, dashes, and underscores.</string>
