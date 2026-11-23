@@ -17,8 +17,9 @@ internal object ConvertedCode {
 
     /**
      * [generatedText], the generated class of the Actor type [name], as a file of [packageName]: every generated class
-     * of [generatedNames] it names is imported by name rather than by a wildcard, so a class of the user's package with the
-     * same name can't take its place. Its line breaks are kept.
+     * of [generatedNames] its code names is imported by name rather than by a wildcard, so a class of the user's package
+     * with the same name can't take its place, unless it imports another class of that name already. Comments and
+     * strings without templates don't count as naming one. Its line breaks are kept.
      *
      * @throws IllegalArgumentException If [generatedText] isn't in the `generated` package of [packageName].
      */
@@ -31,8 +32,11 @@ internal object ConvertedCode {
         val importIndices = lines.indices.filter { it > packageIndex && lines[it].startsWith("import ") }
         val bodyStart = ((importIndices.lastOrNull() ?: packageIndex) + 1 until lines.size).firstOrNull { lines[it].isNotBlank() } ?: lines.size
         val body = lines.subList(bodyStart, lines.size)
-        val bodyText = body.joinToString("\n")
-        val generatedImports = (generatedNames - name).filter { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(bodyText) }.map { "import $generatedPackage.$it" }
+        val code = body.joinToString("\n").replace(COMMENTS_AND_PLAIN_STRINGS, " ")
+        val importedNames = importIndices.map { lines[it].trim().substringAfterLast(' ').substringAfterLast('.') }.toSet()
+        val generatedImports = (generatedNames - name - importedNames)
+            .filter { Regex("\\b${Regex.escape(it)}\\b").containsMatchIn(code) }
+            .map { "import $generatedPackage.$it" }
         val imports = (importIndices.map { lines[it] } + generatedImports).distinct().sorted()
         return buildList {
             addAll(lines.subList(0, packageIndex))
@@ -45,4 +49,9 @@ internal object ConvertedCode {
             addAll(body)
         }.joinToString(lineBreak)
     }
+
+    /**
+     * Comments, and string literals without a template, which can't name a class.
+     */
+    private val COMMENTS_AND_PLAIN_STRINGS = Regex("//[^\\n]*|/\\*[\\s\\S]*?\\*/|\"\"\"[^$]*?\"\"\"|\"(?:\\\\.|[^\"\\\\$\\n])*\"")
 }

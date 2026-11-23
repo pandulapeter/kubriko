@@ -54,6 +54,28 @@ class ConvertedCodeTest {
     }
 
     @Test
+    fun namesInCommentsAndPlainStringsOrImportedFromElsewhereAreNotImported() {
+        val code = """
+            |package com.example.game.generated
+            |
+            |import com.example.other.Score
+            |
+            |class Spark {
+            |    val label = "Hud: Score"
+            |    val counted = "${'$'}{Counter.value} sparks"
+            |    /* Hud draws it. */
+            |    val score = Score()
+            |}
+            |
+        """.trimMargin()
+        val converted = ConvertedCode.of(code, "Spark", "com.example.game", setOf("Hud", "Score", "Counter"))
+        assertEquals(
+            listOf("import com.example.game.generated.Counter", "import com.example.other.Score"),
+            converted.lines().filter { it.startsWith("import ") },
+        )
+    }
+
+    @Test
     fun windowsLineBreaksAreKept() {
         val converted = ConvertedCode.of(generated.replace("\n", "\r\n"), "Spark", "com.example.game", setOf("Hud"))
         assertEquals(converted.replace("\r\n", "\n"), ConvertedCode.of(generated, "Spark", "com.example.game", setOf("Hud")))
