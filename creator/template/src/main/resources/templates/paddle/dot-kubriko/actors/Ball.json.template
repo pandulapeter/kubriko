@@ -1,0 +1,76 @@
+{
+    "name": "Ball",
+    "description": "The ball the player keeps in play with the Paddle.",
+    "shape": "circle",
+    "color": "#F2F2F7",
+    "tintsSprite": false,
+    "width": 24.0,
+    "height": 24.0,
+    "staysInsideScene": true,
+    "properties": [],
+    "events": [
+        {
+            "type": "addedToScene",
+            "blocks": [
+                {
+                    "type": "setVelocity",
+                    "x": 220.0,
+                    "y": -280.0
+                }
+            ]
+        },
+        {
+            "type": "edgeTouched",
+            "blocks": [
+                {
+                    "type": "bounceOffEdge"
+                },
+                {
+                    "type": "playSound",
+                    "sound": "files/sounds/wall.wav",
+                    "volume": 100.0
+                }
+            ]
+        },
+        {
+            "type": "collision",
+            "otherActorType": "Paddle",
+            "blocks": [
+                {
+                    "type": "bounceOffOther"
+                },
+                {
+                    "type": "changeNumber",
+                    "property": "score",
+                    "by": 1.0,
+                    "manager": "Game"
+                },
+                {
+                    "type": "playSound",
+                    "sound": "files/sounds/hit.wav",
+                    "volume": 100.0
+                }
+            ]
+        },
+        {
+            "type": "collision",
+            "otherActorType": "Floor",
+            "blocks": [
+                {
+                    "type": "removeSelf"
+                },
+                {
+                    "type": "setToggle",
+                    "property": "isGameOver",
+                    "value": true,
+                    "manager": "Game"
+                },
+                {
+                    "type": "playSound",
+                    "sound": "files/sounds/lost.wav",
+                    "volume": 100.0
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,63 @@
+{
+    "name": "Game",
+    "description": "The score, and whether the game is over.",
+    "properties": [
+        {
+            "type": "number",
+            "name": "score",
+            "initialValue": 0.0
+        },
+        {
+            "type": "toggle",
+            "name": "isGameOver",
+            "initialValue": false
+        }
+    ],
+    "events": [
+        {
+            "type": "keyPressed",
+            "key": "Enter",
+            "blocks": [
+                {
+                    "type": "if",
+                    "condition": {
+                        "type": "toggle",
+                        "property": "isGameOver",
+                        "isOn": true
+                    }
+                },
+                {
+                    "type": "restartScene"
+                },
+                {
+                    "type": "end"
+                }
+            ]
+        }
+    ],
+    "texts": [
+        {
+            "text": "Score: {score}",
+            "position": "topLeft",
+            "size": 24.0,
+            "color": "#F2F2F7",
+            "font": "default",
+            "isBold": false,
+            "isItalic": false
+        },
+        {
+            "text": "Game over! Press Enter to play again.",
+            "position": "center",
+            "size": 32.0,
+            "color": "#F2F2F7",
+            "font": "default",
+            "isBold": true,
+            "isItalic": false,
+            "shownWhen": {
+                "type": "toggle",
+                "property": "isGameOver",
+                "isOn": true
+            }
+        }
+    ]
+}

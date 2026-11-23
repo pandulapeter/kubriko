@@ -1,0 +1,59 @@
+{
+    "name": "Paddle",
+    "description": "What the player moves along the bottom with the arrow keys.",
+    "shape": "rectangle",
+    "color": "#8FB3FF",
+    "tintsSprite": false,
+    "width": 140.0,
+    "height": 18.0,
+    "staysInsideScene": true,
+    "properties": [],
+    "events": [
+        {
+            "type": "everyFrame",
+            "blocks": [
+                {
+                    "type": "if",
+                    "condition": {
+                        "type": "keyHeld",
+                        "key": "DirectionLeft",
+                        "isHeld": true
+                    }
+                },
+                {
+                    "type": "setVelocity",
+                    "x": -480.0,
+                    "y": 0.0
+                },
+                {
+                    "type": "else"
+                },
+                {
+                    "type": "if",
+                    "condition": {
+                        "type": "keyHeld",
+                        "key": "DirectionRight",
+                        "isHeld": true
+                    }
+                },
+                {
+                    "type": "setVelocity",
+                    "x": 480.0,
+                    "y": 0.0
+                },
+                {
+                    "type": "else"
+                },
+                {
+                    "type": "stop"
+                },
+                {
+                    "type": "end"
+                },
+                {
+                    "type": "end"
+                }
+            ]
+        }
+    ]
+}

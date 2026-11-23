@@ -1,0 +1,7 @@
+[
+{"typeId":"Game","state":"{\"score\":0.0,\"isGameOver\":false}","id":"game"},
+{"typeId":"SceneSettings","state":"{\"body\":{\"position\":{\"x\":0.0,\"y\":0.0},\"size\":{\"width\":960.0,\"height\":600.0},\"pivot\":{\"x\":480.0,\"y\":300.0}},\"backgroundColor\":-63577954206089216,\"fitsView\":true}","id":"settings"},
+{"typeId":"Floor","state":"{\"body\":{\"position\":{\"x\":0.0,\"y\":294.0},\"size\":{\"width\":960.0,\"height\":12.0}}}","id":"floor"},
+{"typeId":"Paddle","state":"{\"body\":{\"position\":{\"x\":0.0,\"y\":250.0},\"size\":{\"width\":140.0,\"height\":18.0}}}","id":"paddle"},
+{"typeId":"Ball","state":"{\"body\":{\"position\":{\"x\":0.0,\"y\":120.0},\"size\":{\"width\":24.0,\"height\":24.0}}}","id":"ball"}
+]

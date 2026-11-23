@@ -1,0 +1,12 @@
+{
+    "name": "Floor",
+    "description": "The bottom of the Scene, which ends the game when the Ball reaches it.",
+    "shape": "rectangle",
+    "color": "#C75C5C",
+    "tintsSprite": false,
+    "width": 960.0,
+    "height": 12.0,
+    "staysInsideScene": false,
+    "properties": [],
+    "events": []
+}

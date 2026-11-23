@@ -65,7 +65,11 @@ class ProjectTemplateIntegrationTest {
                 )
                 assertTrue(directory.resolve("gradlew").canExecute(), "${template.id}: gradlew")
                 val buildFile = directory.resolve(KubrikoBuildFiles.BUILD_FILE)
-                assertFalse("libs.kubriko.collision" in buildFile.readText(), "${template.id}: a plugin nothing uses")
+                // The Paddle game's Ball collides and plays sounds; the others use neither plugin, so neither is a dependency.
+                val pluginsUsed = template == ProjectTemplate.PADDLE
+                listOf("collision", "audioPlayback").forEach { plugin ->
+                    assertEquals(pluginsUsed, "libs.kubriko.$plugin" in buildFile.readText(), "${template.id}: the $plugin plugin")
+                }
                 GradleProjectConnection(directory).use { connection ->
                     assertEquals(listOf(":"), runBlocking { DesktopModules.pathsOf(connection) }, template.id)
                     assertCompiles(connection, directory, "${template.id} as created")

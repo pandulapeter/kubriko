@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.template
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.git.JGitRepository
@@ -23,6 +24,7 @@ import org.junit.Assume.assumeFalse
 import java.io.File
 import java.io.IOException
 import java.net.UnknownHostException
+import javax.sound.sampled.AudioSystem
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -65,6 +67,32 @@ class ProjectGeneratorTest {
             "package com.example.mygame // My Game, Kubriko 1.0.0, Kotlin 2.4.21, Compose 1.12.1",
             File(directory, "src/com/example/mygame/Game.kt").readText(),
         )
+    }
+
+    @Test
+    fun thePaddleGamesTypesLoadAndEverySoundTheyPlayIsMadeAsAWaveFile() {
+        val generator = ProjectGenerator(
+            configuration,
+            { _, _ -> },
+            lookUpKubriko = { KubrikoAvailability.Lookup.FOUND },
+            startVersionControl = { _, _ -> },
+        )
+        val directory = generator.create(request.copy(template = ProjectTemplate.PADDLE))
+        val loaded = assertNotNull(BlockTypeStore.open(directory)).load()
+        assertEquals(emptyList(), loaded.unreadableFiles)
+        assertEquals(listOf("Ball", "Floor", "Game", "Paddle"), loaded.types.map { it.name })
+        val played = loaded.types.flatMap { it.events }.flatMap { it.blocks }.filterIsInstance<BlockDefinition.PlaySound>().map { (it.sound as SoundValue.Fixed).path }
+        assertEquals(ProjectTemplate.PADDLE.sounds.map { it.path }.toSet(), played.toSet())
+        ProjectTemplate.PADDLE.sounds.forEach { sound ->
+            val file = File(directory, "src/commonMain/composeResources/${sound.path}")
+            AudioSystem.getAudioInputStream(file).use { stream ->
+                assertEquals(WaveFile.SAMPLE_RATE.toFloat(), stream.format.sampleRate)
+                assertEquals(1, stream.format.channels)
+                assertEquals(16, stream.format.sampleSizeInBits)
+                assertEquals(WaveFile.SAMPLE_RATE * sound.durationInMilliseconds / 1_000L, stream.frameLength)
+            }
+        }
+        assertTrue(File(directory, "src/commonMain/kotlin/com/example/mygame/generated/Ball.kt").isFile)
     }
 
     @Test

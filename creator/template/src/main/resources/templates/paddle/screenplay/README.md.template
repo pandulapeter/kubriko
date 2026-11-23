@@ -1,0 +1,22 @@
+# {{PROJECT_NAME}}
+
+The player keeps a ball in the air with a paddle for as long as they can.
+
+## The ball
+
+The [ball](../.kubriko/actors/Ball.json) flies off as the game starts and bounces off the edges of the Scene. Every time it
+bounces off the paddle, the score goes up by one.
+
+## The paddle
+
+The [paddle](../.kubriko/actors/Paddle.json) moves along the bottom while the left or right arrow key is held.
+
+## Game over
+
+When the ball gets past the paddle, it reaches the [floor](../.kubriko/actors/Floor.json), and the game is over. The
+[game](../.kubriko/managers/Game.json) shows the score all along, and on game over, that Enter plays again, which starts
+the one Scene, [main](../src/commonMain/composeResources/files/scenes/main.json), over.
+
+## Planned
+
+- Speeding the ball up as the score grows.

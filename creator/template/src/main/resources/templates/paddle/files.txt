@@ -1,0 +1,6 @@
+dot-kubriko/actors/Ball.json
+dot-kubriko/actors/Floor.json
+dot-kubriko/actors/Paddle.json
+dot-kubriko/managers/Game.json
+screenplay/README.md
+src/commonMain/composeResources/files/scenes/main.json

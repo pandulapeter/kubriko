@@ -13,6 +13,8 @@ import com.pandulapeter.kubrikoCreator.template.ProjectTemplate
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.template_blank_description
 import kubriko.creator.generated.resources.template_blank_title
+import kubriko.creator.generated.resources.template_paddle_description
+import kubriko.creator.generated.resources.template_paddle_title
 import kubriko.creator.generated.resources.template_starter_description
 import kubriko.creator.generated.resources.template_starter_title
 import org.jetbrains.compose.resources.StringResource
@@ -21,10 +23,12 @@ internal val ProjectTemplate.title: StringResource
     get() = when (this) {
         ProjectTemplate.STARTER -> Res.string.template_starter_title
         ProjectTemplate.BLANK -> Res.string.template_blank_title
+        ProjectTemplate.PADDLE -> Res.string.template_paddle_title
     }
 
 internal val ProjectTemplate.description: StringResource
     get() = when (this) {
         ProjectTemplate.STARTER -> Res.string.template_starter_description
         ProjectTemplate.BLANK -> Res.string.template_blank_description
+        ProjectTemplate.PADDLE -> Res.string.template_paddle_description
     }

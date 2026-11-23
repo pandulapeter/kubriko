@@ -65,6 +65,9 @@ public class ProjectGenerator(
                     writeText(TemplateRenderer.renderContent(file.content, values))
                 }
             }
+            request.template.sounds.forEach { sound ->
+                File(directory, "$RESOURCES_DIRECTORY/${sound.path}").apply { parentFile.mkdirs() }.writeBytes(sound.waveBytes())
+            }
             listOf(
                 { BlockTypeStore.open(directory)?.regenerateAll() },
                 { request.targets?.let { targets -> setTargets(directory, targets) } },
@@ -146,5 +149,10 @@ public class ProjectGenerator(
 
     internal companion object {
         const val FIRST_COMMIT_MESSAGE = "Created with Kubriko Creator."
+
+        /**
+         * Where a template's [ProjectTemplate.sounds] go, the game module's Compose resources.
+         */
+        const val RESOURCES_DIRECTORY = "src/commonMain/composeResources"
     }
 }
