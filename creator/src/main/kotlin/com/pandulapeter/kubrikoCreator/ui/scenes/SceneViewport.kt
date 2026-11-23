@@ -17,7 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.pandulapeter.kubriko.Kubriko
@@ -27,14 +27,14 @@ import kotlinx.coroutines.withContext
 
 /**
  * The Scene as the game draws it, which [pictureHost] can take a picture of while it is shown: the next frame after a
- * picture is asked for is recorded into a layer on [background], so the picture has the editor's background where the
+ * picture is asked for is recorded into a layer on [background], so the picture shows what the editor does where the
  * Scene draws nothing rather than transparency, and every other frame draws as it would without it.
  */
 @Composable
 internal fun SceneViewport(
     kubriko: Kubriko,
     pictureHost: ScenePictureHost?,
-    background: Color,
+    background: Brush,
     modifier: Modifier = Modifier,
 ) {
     val pictureLayer = rememberGraphicsLayer()

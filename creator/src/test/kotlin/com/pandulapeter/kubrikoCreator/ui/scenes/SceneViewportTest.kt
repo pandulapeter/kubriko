@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -70,7 +71,7 @@ class SceneViewportTest {
         val kubriko = Kubriko.newInstance(actorManager)
         var isShown by mutableStateOf(true)
         showing {
-            if (isShown) SceneViewport(remember { kubriko }, host, background = Color.Blue)
+            if (isShown) SceneViewport(remember { kubriko }, host, background = SolidColor(Color.Blue))
         }
         waitUntil(timeoutMillis = 5_000) { actorManager.allActors.value.isNotEmpty() }
         waitForIdle()

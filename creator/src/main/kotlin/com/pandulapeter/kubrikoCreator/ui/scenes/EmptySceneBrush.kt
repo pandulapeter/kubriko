@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubriko.helpers.extensions.markImmutable
 
 /**
  * What the Scene editor's canvas shows where the Scene draws nothing: a checkerboard of two calm colors, as image
@@ -51,7 +52,7 @@ internal fun checkerTile(light: Color, dark: Color, cell: Int): ImageBitmap {
         drawRect(dark, topLeft = Offset(cell.toFloat(), 0f), size = Size(cell.toFloat(), cell.toFloat()))
         drawRect(dark, topLeft = Offset(0f, cell.toFloat()), size = Size(cell.toFloat(), cell.toFloat()))
     }
-    return tile
+    return tile.markImmutable()
 }
 
 private val EMPTY_SCENE_CELL = 8.dp

@@ -113,6 +113,7 @@ internal fun SceneCanvas(
     val currentOnDuplicate by rememberUpdatedState(onDuplicate)
     val step by rememberUpdatedState(if (isSnapping) grid.size else 1f)
     val handleMetrics = rememberHandleMetrics()
+    val emptySceneBrush = rememberEmptySceneBrush()
     val callbacks by rememberUpdatedState(
         SceneCanvasGestures.Callbacks(
             selectedIds = selectedIds,
@@ -135,7 +136,7 @@ internal fun SceneCanvas(
     }
     Box(
         modifier = modifier
-            .background(rememberEmptySceneBrush())
+            .background(emptySceneBrush)
             .onGloballyPositioned { coordinates ->
                 val bounds = coordinates.boundsInRoot()
                 dragState.sceneTarget = SidebarDragState.SceneTarget(bounds) { actorTypeName, at ->
@@ -173,7 +174,7 @@ internal fun SceneCanvas(
             }
             .then(gestures.modifier),
     ) {
-        SceneViewport(view.kubriko, pictureHost, background = MaterialTheme.colorScheme.surfaceContainerLow)
+        SceneViewport(view.kubriko, pictureHost, background = emptySceneBrush)
         SceneOverlay(gestures = gestures, view = view, selectedIds = selectedIds, flash = flash, dragRevision = dragRevision, handleMetrics = handleMetrics, grid = grid.takeIf { isSnapping })
     }
 }
