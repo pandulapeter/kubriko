@@ -37,6 +37,15 @@
             "otherActorType": "Paddle",
             "blocks": [
                 {
+                    "type": "if",
+                    "condition": {
+                        "type": "velocity",
+                        "axis": "vertical",
+                        "comparison": "greater",
+                        "value": 0.0
+                    }
+                },
+                {
                     "type": "bounceOffOther"
                 },
                 {
@@ -49,6 +58,9 @@
                     "type": "playSound",
                     "sound": "files/sounds/hit.wav",
                     "volume": 100.0
+                },
+                {
+                    "type": "end"
                 }
             ]
         },

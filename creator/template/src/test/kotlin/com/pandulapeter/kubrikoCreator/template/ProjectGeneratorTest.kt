@@ -10,8 +10,12 @@
 package com.pandulapeter.kubrikoCreator.template
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.Comparison
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
@@ -93,6 +97,13 @@ class ProjectGeneratorTest {
             }
         }
         assertTrue(File(directory, "src/commonMain/kotlin/com/example/mygame/generated/Ball.kt").isFile)
+        val paddleHit = loaded.types.single { it.name == "Ball" }.events.single { it.otherActorType == "Paddle" }.blocks
+        assertEquals(
+            BlockDefinition.If(ConditionDefinition.Velocity(Axis.VERTICAL, Comparison.GREATER, NumberValue.Fixed(0f))),
+            paddleHit.first(),
+            "a ball still overlapping the paddle after bouncing off it scores only once",
+        )
+        assertEquals(BlockDefinition.End, paddleHit.last())
     }
 
     @Test
