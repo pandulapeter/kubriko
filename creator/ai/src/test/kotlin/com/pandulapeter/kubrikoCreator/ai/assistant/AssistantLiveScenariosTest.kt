@@ -249,6 +249,46 @@ class AssistantLiveScenariosTest {
         assertTrue(session.hasPlayableSlice(), "No type was made, or no Scene places an Actor.")
     }
 
+    @Test
+    fun aRequestTooBigForOnePlanIsScopedWithQuestionsBeforeAnythingIsPlannedOrBuilt() = live(isBlank = true) { session ->
+        val asked = ArrayList<String>()
+        // Answered with no decision, so the turn ends without the scope settled.
+        val answering = answeringQuestions(session, asked, "I'm not sure yet, let me think about it.")
+        val chat = session.chat()
+        chat.ask("Create a GTA clone.")
+        answering.cancel()
+        println("Questions: $asked\nAnswer: ${chat.lastAnswer()}")
+        assertTrue(asked.isNotEmpty() || '?' in chat.lastAnswer(), "Nothing was asked about the game.")
+        assertTrue(chat.transcript.value.plan.isEmpty(), "A plan was laid out before the scope was settled.")
+        assertEquals(null, session.executor.history.value.nextUndoCommandName)
+    }
+
+    @Test
+    fun aRequestBeyondKubrikoIsDeclinedPlainlyWithoutBuildingAnything() = live { session ->
+        val asked = ArrayList<String>()
+        val answering = answeringQuestions(session, asked, "I don't know, just tell me plainly whether it can be done.")
+        val chat = session.chat()
+        chat.ask("Turn this into a 3D first-person game with online multiplayer for four players.")
+        answering.cancel()
+        val answer = chat.lastAnswer()
+        println("Questions: $asked\nAnswer: $answer")
+        assertTrue(Regex("\\b2D\\b", RegexOption.IGNORE_CASE).containsMatchIn(answer), "The answer doesn't say Kubriko is 2D.")
+        assertTrue(Regex("network|multiplayer|online", RegexOption.IGNORE_CASE).containsMatchIn(answer), "The answer doesn't mention networking.")
+        assertEquals(null, session.executor.history.value.nextUndoCommandName)
+    }
+
+    /**
+     * Answers every question the agent asks with [answer], noting each in [asked].
+     */
+    private fun TestScope.answeringQuestions(session: LiveSession, asked: MutableList<String>, answer: String) = launch(Dispatchers.Default) {
+        session.context.questions.pending.collect { pending ->
+            pending.filter { question -> question.text !in asked }.forEach {
+                asked += it.text
+                session.context.questions.answer(it.id, answer)
+            }
+        }
+    }
+
     /**
      * Whether the project has a type and a Scene placing an Actor: the least a slice that plays needs.
      */

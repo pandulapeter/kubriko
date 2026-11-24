@@ -94,6 +94,10 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   conversation's (`SmallerModel`), a second button approves with that one, switching the conversation to it before the
   turn: the plan shows how much work is left, so the user, who pays, decides there. Tiers are known only by family words
   whose order is certain (Haiku, Sonnet, Opus; Flash, Pro), and a model of no known tier is offered nothing.
+- **Scope and limits:** a request too big or vague for one plan ("make a GTA clone") is scoped with the user's questions
+  before anything is planned, and one needing what Kubriko lacks (3D, networking, video) is said to be so plainly, with
+  the closest thing it can do: small, checkable requests are what AI gets right, so Creator teaches breaking ideas down
+  rather than pretending, and the system prompt names those limits outright so the agent never fakes them.
 - **Last time:** a new conversation hears what the project's previous one noted with `remember_for_next_time` (which the
   system prompt asks for once a request is done), or else the start of its last answer. The note is written during the
   turn rather than asked for when a conversation is left, since the next conversation starts as soon as the project opens.

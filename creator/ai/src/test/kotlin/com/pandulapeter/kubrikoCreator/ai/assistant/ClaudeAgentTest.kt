@@ -57,6 +57,8 @@ class ClaudeAgentTest {
         val prompt = AssistantSystemPrompt.text
         assertContains(prompt, "Make every change through these tools")
         assertContains(prompt, "A Kotlin Block is only for what no combination of\nBlocks can do")
+        assertContains(prompt, "Scope first: a request too big or vague for one plan")
+        assertContains(prompt, "Be honest about limits: Kubriko is 2D only")
         assertContains(prompt, GetBlockCatalog.catalog.toString())
         assertTrue(prompt.length < SYSTEM_PROMPT_BUDGET_IN_CHARACTERS, "The system prompt grew to ${prompt.length} characters.")
     }
@@ -71,9 +73,9 @@ class ClaudeAgentTest {
 
     private companion object {
         /**
-         * About 11,550 tokens, which the system prompt costs on every request that misses the prompt cache; the Block
+         * About 11,750 tokens, which the system prompt costs on every request that misses the prompt cache; the Block
          * catalog it carries grows with every Block, Event, and condition.
          */
-        const val SYSTEM_PROMPT_BUDGET_IN_CHARACTERS = 46_400
+        const val SYSTEM_PROMPT_BUDGET_IN_CHARACTERS = 47_000
     }
 }
