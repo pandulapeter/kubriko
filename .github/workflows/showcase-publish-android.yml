@@ -146,3 +146,6 @@ jobs:
           status: ${{ inputs.submit && 'completed' || 'draft' }}
           changesNotSentForReview: false
           whatsNewDirectory: whatsnew
+      - name: Clean up credentials
+        if: always()
+        run: rm -f app/android/release.keystore local.properties

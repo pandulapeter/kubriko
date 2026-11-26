@@ -235,6 +235,7 @@ jobs:
           for DIRECTORY in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" "$HOME/Library/MobileDevice/Provisioning Profiles"; do
             mkdir -p "$DIRECTORY"
             cp "$PROFILE" "$DIRECTORY/$UUID.mobileprovision"
+            echo "$DIRECTORY/$UUID.mobileprovision" >> "$RUNNER_TEMP/installed-profiles.txt"
           done
           echo "APP_PROFILE=$(security cms -D -i "$PROFILE" | plutil -extract Name raw -o - -)" >> "$GITHUB_ENV"
       # Signed by hand, with no API key and so no way for Xcode to make a certificate or a profile of its own.
@@ -329,5 +330,8 @@ jobs:
         run: |
           if [ -n "$KEYCHAIN_PATH" ] && [ -f "$KEYCHAIN_PATH" ]; then
             security delete-keychain "$KEYCHAIN_PATH"
+          fi
+          if [ -f "$RUNNER_TEMP/installed-profiles.txt" ]; then
+            while read -r PROFILE; do rm -f "$PROFILE"; done < "$RUNNER_TEMP/installed-profiles.txt"
           fi
           rm -f "$HOME/.appstoreconnect/private_keys/"*.p8 "$RUNNER_TEMP/apple-signing-key.pem"
