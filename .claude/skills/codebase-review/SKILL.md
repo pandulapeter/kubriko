@@ -247,8 +247,10 @@ Not in a sweep, unless the user asks for a docs audit:
 
 What a `CLAUDE.md` should hold, for the edits a change makes anyway (and for an audit when asked): only what a reader
 changing code there cannot see in the code — invariants, rules a plausible change would break, the one-sentence why
-behind a surprising design, platform quirks; each rule in one file, at the level it applies to. Budgets for those
-edits, unless the repository section sets others: root ≤ 2,500 words, a module's ≤ 1,500, a package's ≤ 600 (`wc -w`).
+behind a surprising design, platform quirks; each rule in one file, at the level it applies to. Budgets, unless the
+repository section sets others: root ≤ 2,500 words, a module's ≤ 1,500, a package's ≤ 600 (`wc -w`). They bound a new file
+and what a change adds; a file already past its budget is not trimmed in a sweep, but a change to it adds only its rule or
+its why, never narration.
 
 ## This repository: Kubriko
 
@@ -282,7 +284,7 @@ edits, unless the repository section sets others: root ≤ 2,500 words, a module
   `:creator:scene-runtime`); and the UI (`:creator`, `:creator:ui-components`, `:creator:foundation`). Its tests are
   `./gradlew :creator:allTests` (every Creator module; `desktopTest` doesn't run them). Its plans go in `creator/plan/`, not
   `issues/`, as `creator/plan/README.md` says. Its `CLAUDE.md` holds rules and each feature's non-obvious behaviour in a few
-  sentences, within about 4,000 words; its package guides keep the default 600.
+  sentences, with no word budget of its own; its package guides keep the default 600.
 - **Stale names in docs:** `python3 .github/scripts/check_doc_names.py [paths…]` lists backticked names and paths in
   `CLAUDE.md` files that occur nowhere in the code; the pre-commit hook runs it on staged `CLAUDE.md` files.
 - **Tests:** `./gradlew desktopTest`, or `./gradlew :<module>:desktopTest` for the modules a lane touched. A change to the
