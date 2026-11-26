@@ -94,6 +94,7 @@ class AssistantSignInTest {
         systemTerminals.channels.single().exit(0)
         session.exitCode.first { it != null }
         signIn.session.first { it == null }
+        awaitIdle(mainThread, io)
         assertEquals(1, resends.get())
     }
 
