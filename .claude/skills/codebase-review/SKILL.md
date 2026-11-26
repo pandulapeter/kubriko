@@ -104,7 +104,8 @@ All in the plans folder, untracked until the user commits them, and only for com
 
 ## Problem        what goes wrong, for whom, with the quoted code and file:line at the reviewed commit
 ## Fix            exactly what to change; where there is a choice, the options and the recommended one
-## Tests          the unit test to add (pure logic only), or why none can be written
+## Tests          the unit test to add, or the offscreen UI test for what only the running UI shows (Kubriko
+                 Creator's `WorkspaceScreenTest`), or why none can be written
 ## Manual check   only when the fix can't be verified without a device, account or network and a mistake would
                  hurt (data loss, a crash, a store rejection); otherwise leave the section out
 ```
@@ -144,7 +145,7 @@ again when the plans land: the commit range, and what was skipped and why. Point
 challenge (section 1, step 7) has run on every plan; every open decision has an answer; the unit tests pass;
 `git config core.hooksPath` prints the relative `.githooks` (worktrees share the checkout's config, and only a relative
 path makes each worktree run its own hook, so a lane that changes the hook is checked by it in its own commits; in
-Campfire an absolute path ran the main checkout's hook in every lane). Commit the plans first if they are untracked
+another repository an absolute path ran the main checkout's hook in every lane). Commit the plans first if they are untracked
 (`Add the <nth> review plans.`), then note `START=$(git rev-parse HEAD)`.
 
 **Lanes** — one **detached** worktree per lane next to the checkout, so no branch is created:
@@ -171,7 +172,8 @@ same-named helper scripts and committed into the wrong worktree:
 2. Implement exactly the plan, taking the recommended option. Re-locate moved code by the quoted snippet. If the plan
    is wrong, impossible, or its own "drop this plan if" condition holds, **do not improvise another fix**: revert the
    working tree, leave the plan file, note why, move on.
-3. Add the tests it asks for; update the `CLAUDE.md` files and strings it names. A file, function or constructor already
+3. Add the tests it asks for; a test that pins a defect is run once without the fix and seen failing, which only the
+   lane report mentions (never a commit, comment, or doc). Update the `CLAUDE.md` files and strings it names. A file, function or constructor already
    past its size limit may not end a commit longer than it began, nor may one be pushed past it (code-style).
 4. Verify with the commands in the last section — the tests, and a compile of every platform the change touches.
    A check that needs a device, an account, a store or a network condition is skipped, and named in the lane
@@ -182,7 +184,7 @@ same-named helper scripts and committed into the wrong worktree:
 
    ```
    test "$(git cat-file commit HEAD | sed '1,/^$/d' | wc -l | tr -d ' ')" = "1" || echo "MORE THAN ONE LINE"
-   git log -1 --format=%B | grep -qiE 'co-authored|generated with|claude code|anthropic\.com' && echo "ATTRIBUTION"
+   git log -1 --format=%B | grep -qiE 'co-authored|claude-session|generated with|claude code|anthropic\.com' && echo "ATTRIBUTION"
    ```
 
    Never branch, merge, rebase, push, bump the version or dispatch a workflow from a lane.
@@ -199,7 +201,7 @@ version whole. Run the tests after each lane and the full build after the last; 
 
 **Finish**: plan files still present are the skipped ones — leave them, with the README trimmed to them, or ask the
 user whether to delete the folder. Final checks: `git log --format=%B START..HEAD | grep -ciE
-'co-authored|generated with|claude code|anthropic\.com'` prints 0, `git log --oneline START..HEAD` is one line per
+'co-authored|claude-session|generated with|claude code|anthropic\.com'` prints 0, `git log --oneline START..HEAD` is one line per
 plan, `git status` is clean and `git worktree list` shows only the checkout. Report the commit count and the skipped plans
 with reasons; name a hand check only where a mistake would hurt (data loss, a crash, a store rejection). Update the
 memory.
@@ -273,9 +275,11 @@ edits, unless the repository section sets others: root ≤ 2,500 words, a module
   Performance section of `CLAUDE.md`.
 - **Kubriko Creator** (`creator/`, described in `creator/CLAUDE.md`) is a desktop app, not a published library, so its
   own code may be restructured freely; the `tool-creator-api` and `tool-creator-session` libraries it uses are published.
-  Areas that make good reviewer splits: the Block model and code generators (`actors`), the commands and their
-  tool schemas (`commands`, `schema`), the workspace, builds, and play sessions (`workspace`, `gradle`, `session`, `project`, `template`, `git`),
-  Scene editing (`scenes`), the AI (`mcp`, `ai/assistant`, `context`), and the UI (`ui`). Its tests are
+  It is split into Gradle modules (`creator/CLAUDE.md` → Modules), which make good reviewer splits: the Block model,
+  code generation, schemas, and Scene files (`:creator:core`); the commands and the AI's context (`:creator:commands`);
+  the MCP server and the assistant (`:creator:ai`); builds, play sessions, templates, and git (`:creator:gradle-session`,
+  `:creator:template`, `:creator:git`); the open project and the Scene preview (`:creator:workspace`,
+  `:creator:scene-runtime`); and the UI (`:creator`, `:creator:ui-components`, `:creator:foundation`). Its tests are
   `./gradlew :creator:allTests` (every Creator module; `desktopTest` doesn't run them). Its plans go in `creator/plan/`, not
   `issues/`, as `creator/plan/README.md` says. Its `CLAUDE.md` holds rules and each feature's non-obvious behaviour in a few
   sentences, within about 4,000 words; its package guides keep the default 600.
@@ -286,12 +290,12 @@ edits, unless the repository section sets others: root ≤ 2,500 words, a module
 - **Compile checks:** `./gradlew :<module>:build` for each module touched; the Showcase on the platform a change is
   specific to (`:app:desktop:run` is not needed — compiling is). Full build after the last lane: `./gradlew build`.
 - **One Gradle build at a time across all lanes**, while the lanes still read and edit in parallel. Every worktree's
-  builds share one Kotlin daemon (`kotlin.daemon.jvmargs` in `gradle.properties`), and in Campfire two lanes building
-  at once ran it out of memory and crashed the compiler. Each lane takes one lock around every Gradle command and every
+  builds share one Kotlin daemon (`kotlin.daemon.jvmargs` in `gradle.properties`), and in another repository two
+  lanes building at once ran it out of memory and crashed the compiler. Each lane takes one lock around every Gradle command and every
   `git commit` (the pre-commit hook may run Gradle), for example `until mkdir <scratchpad>/gradle.lock 2>/dev/null; do
   sleep 5; done` and `rmdir` after. Nothing measured (a build time, a benchmark) shares the machine with a lane. A KGP
-  "FqNames can't be derived from DirtyData" error is a stale incremental cache, not a code error — rerun before calling
-  a lane red.
+  "FqNames can't be derived from DirtyData" error is a stale incremental cache, not a code error — rerun (with
+  `-Pkotlin.incremental=false` if it repeats) before calling a lane red.
 - A behaviour change updates `CLAUDE.md` and, where a published guide describes it, the matching
   `documentation/*.md`. Nothing is published to Maven Central from a sweep; that is the user's release step.
 - Commit examples in this repo's voice: `Match the Showcase's desktop window background to its theme while
