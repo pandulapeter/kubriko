@@ -66,6 +66,8 @@ jobs:
           echo "Copied $(find "$DISTRIBUTION" -type f | wc -l | tr -d ' ') files into $WEBSITE_SUBDIRECTORY/"
       - name: Commit and push to the website
         working-directory: website
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -75,5 +77,5 @@ jobs:
             exit 0
           fi
           git status --short "$WEBSITE_SUBDIRECTORY"
-          git commit --message "Update Kubriko web app."
+          git commit --message "Update the Kubriko web app to $VERSION_NAME."
           git push origin "$WEBSITE_BRANCH"

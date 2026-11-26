@@ -50,8 +50,8 @@ jobs:
       - name: Read version information
         id: version
         run: |
-          VERSION_NAME=$(sed -n 's/^showcase\.versionName=//p' gradle.properties)
-          VERSION_CODE=$(sed -n 's/^showcase\.buildNumber=//p' gradle.properties)
+          VERSION_NAME=$(sed -n 's/^showcase\.versionName=//p' gradle.properties | tr -d '\r')
+          VERSION_CODE=$(sed -n 's/^showcase\.buildNumber=//p' gradle.properties | tr -d '\r')
           if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
             echo "::error::Could not read showcase.versionName / showcase.buildNumber from gradle.properties" >&2
             exit 1
@@ -63,13 +63,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_NOTES_OVERRIDE: ${{ inputs.release_notes }}
+          BRANCH: ${{ github.ref_name }}
         run: |
           mkdir -p whatsnew
           if [ -n "$RELEASE_NOTES_OVERRIDE" ]; then
             printf '%b\n' "$RELEASE_NOTES_OVERRIDE" > release_notes.txt
           else
             WORKFLOW_FILE=$(basename "${GITHUB_WORKFLOW_REF%%@*}")
-            LAST_SHA=$(gh run list --workflow "$WORKFLOW_FILE" --branch "${{ github.ref_name }}" --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
+            LAST_SHA=$(gh run list --workflow "$WORKFLOW_FILE" --branch "$BRANCH" --status success --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
             if [ -n "$LAST_SHA" ]; then
               RANGE="$LAST_SHA..HEAD"
             else
