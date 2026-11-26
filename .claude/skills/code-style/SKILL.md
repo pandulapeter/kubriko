@@ -11,7 +11,8 @@ layout live in the root `CLAUDE.md`; this skill is specifically about how the co
 ## Comments
 
 The guiding principle is restraint. Prefer clear names and small, legible functions over prose
-that explains what the code already says.
+that explains what the code already says. The bar for a comment is "a reader who understands Kotlin and
+Compose would still get this wrong or undo it".
 
 - **Don't narrate routine code.** A normal `remember`/`LaunchedEffect`/`if` block needs no comment.
   If a name like `isReadyToRender` or `CROSSFADE_SETTLE_DELAY` already conveys intent, leave it at that.
@@ -25,6 +26,7 @@ that explains what the code already says.
   a future well-meaning optimization would likely undo; then a brief regression-guard note is justified
   (keep it to the constraint, not the history).
 - **No comment is better than a redundant or stale one.** When in doubt, rename instead of comment.
+- **No commented-out code.** Delete it; git keeps it.
 
 ## Documentation (KDoc)
 
@@ -35,6 +37,7 @@ that explains what the code already says.
   private declarations.** If a class, function, or property warrants a comment about what it is or why
   it exists, that comment is KDoc attached to the declaration. Reserve plain `//` comments for notes on
   statements *inside* a function body.
+- **Keep KDoc in sync** when a signature or its behavior changes; a stale KDoc is worse than none.
 - **Implementation details are not the public API.** Internal/private code is documented through naming
   and structure, with sparse comments only where truly needed — not exhaustive KDoc on every member.
 
@@ -53,6 +56,15 @@ that explains what the code already says.
 - **ktlint, through Spotless, owns the formatting it checks** (the rules `.editorconfig` leaves enabled): run
   `./gradlew spotlessApply` after editing Kotlin rather than fixing its findings by hand. `Tests` and the pre-commit
   hook run `spotlessCheck`.
+
+## Kotlin Multiplatform
+
+- **`commonMain` stays JVM-free**: no `java.*` imports and no JVM-only libraries, since it compiles for iOS and the
+  web too.
+- Platform behavior goes into the platform source sets (`androidMain`, `desktopMain`, `iosMain`, `webMain`, or a
+  shared one such as `skikoMain`) behind `expect`/`actual`, with every platform's `actual` in the same change; an
+  `expect` a platform lacks does not build, and `desktopTest` only compiles the desktop one, so compile the others
+  (or let `Tests`' publish check do it).
 
 ## Files and packages
 
@@ -132,6 +144,17 @@ that explains what the code already says.
   names shown verbatim (product, library and site names, such as the Licenses screen's dependency names) — these are
   not translatable copy and stay as literals.
 
+## Tests
+
+- **When you change tested logic, add or update its tests in the same change** and run them (`./gradlew
+  :<module>:desktopTest`; `:creator:<module>:test` in Kubriko Creator). Use `:tools:test-fixtures` (manual ticks,
+  `awaitProcessed`, counting actors, allocation measurement) rather than a hand-rolled harness.
+- **Tests assert behavior, not implementation.** Check what a caller could observe — a returned value, an emitted
+  state, an actor in the scene, a file on disk — never a private constant copied into the test or an exact count of
+  internal calls; a call order on a fake is asserted only where the order is itself the documented behavior. Time is
+  driven (`TickSource.manual()`, `runTest`), never a `delay` on a real dispatcher.
+- A test that pins a bug is run once without the fix and seen failing.
+
 ## Clean up after changes
 
 - **Never leave anything unused behind.** When a change removes the last usage of a declaration,
@@ -156,7 +179,7 @@ that explains what the code already says.
 
 - **After a significant change, update the relevant `CLAUDE.md`.** Each module has its own `CLAUDE.md`
   (plus the root one); when a change alters something they describe — module architecture, a state
-  holder's responsibilities, a UI surface the dependency graph, data types — update the matching section
+  holder's responsibilities, a UI surface, the dependency graph, or data types — update the matching section
   in the same change so the docs never drift from the code. Describe rules, invariants, and the why the code
   can't show, not what the code does.
 - **Only when it matters.** Routine edits that don't change any documented behavior need no doc update.
@@ -169,6 +192,5 @@ that explains what the code already says.
 - Keep the public API stable — optimize under the hood only (see root `CLAUDE.md` → Conventions).
 - Honor the performance rules (zero per-frame allocation in hot paths; see root `CLAUDE.md` → Performance).
 - In Kubriko Creator, a change is finished only when it meets `creator/CLAUDE.md` → Definition of done.
-- **Always commit finished work**, without being asked: one commit per finished step, staging only the paths it
-  changed (other sessions edit the same tree), with a message following the `commit-messages` skill. Never push
-  without asking.
+- **Always commit finished work**, without being asked, as the `commit-messages` skill says (one commit per finished
+  step, only the paths it changed, never pushed unasked).
