@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
       # The checks below take seconds and run before Gradle, whose failure would skip them. .githooks/pre-commit runs
@@ -84,7 +84,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
       - name: Run Kubriko Creator's unit tests
@@ -105,7 +105,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
       - name: Run unit tests in stress mode
@@ -129,7 +129,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
       # Everything publishToMavenCentral does except signing and uploading, under a version no release uses.
@@ -164,7 +164,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
       - name: Install a virtual display

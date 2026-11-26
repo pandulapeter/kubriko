@@ -126,7 +126,7 @@ jobs:
           fi
           echo "The configuration is complete and looks well formed."
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Verify the Steam login
         uses: ./.github/actions/set-up-steamcmd
         with:
@@ -168,7 +168,7 @@ jobs:
           git config --global core.autocrlf false
           git config --global core.eol lf
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       # Runs Gradle, and is the JetBrains Runtime the desktop build asks the Gradle toolchain for by vendor: Foojay lists
       # none of this version, so Gradle cannot download it.
       - name: Set up JDK 21 and Gradle
@@ -332,7 +332,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Read version information
         id: version
         run: |

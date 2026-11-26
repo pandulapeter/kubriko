@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
       - name: Read version information
@@ -48,7 +48,7 @@ jobs:
             -Pshowcase.isSceneEditorEnabled=false \
             -Pshowcase.shouldShowUnfinishedGames=true
       - name: Check out the website repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ env.WEBSITE_REPOSITORY }}
           ref: ${{ env.WEBSITE_BRANCH }}

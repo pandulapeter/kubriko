@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       # A tag on a commit that still carries another version would publish that version under the release's name.
       - name: Check the tag against library.version
         env:
@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
       - name: Publish to MavenCentral

@@ -15,11 +15,9 @@ runs:
   using: composite
   steps:
     - name: Set up JDK 21
-      uses: actions/setup-java@v5
-      # The JetBrains runtime is looked up through the GitHub API, which setup-java only authenticates with this
-      # variable (not its token input); unauthenticated, the runner's shared address runs out of requests.
-      env:
-        GITHUB_TOKEN: ${{ github.token }}
+      # The JetBrains runtime is looked up through the GitHub API, which v6 authenticates with its token input (the
+      # job's token by default); unauthenticated, the runner's shared address runs out of requests.
+      uses: actions/setup-java@v6
       with:
         distribution: 'jetbrains'
         java-version: 21
