@@ -80,7 +80,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
+        @Description("The name of the Actor type or Manager type, or project for a shared custom Block.")
         @SerialName("actorType") val actorType: String,
         @Description("When the Event happens.")
         @SerialName("type") val type: EventType,

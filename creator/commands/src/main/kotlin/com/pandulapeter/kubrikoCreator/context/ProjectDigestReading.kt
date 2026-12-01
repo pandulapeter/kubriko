@@ -20,4 +20,5 @@ public suspend fun CommandContext.projectDigest(): ProjectDigest = ProjectDigest
     types = blockTypes?.types?.value.orEmpty(),
     sceneCounts = sceneTypeCounts(),
     sceneDescriptions = withContext(ioDispatcher) { scenes.descriptions.all() },
+    projectBlocks = blockTypes?.projectBlocks?.value.orEmpty(),
 )

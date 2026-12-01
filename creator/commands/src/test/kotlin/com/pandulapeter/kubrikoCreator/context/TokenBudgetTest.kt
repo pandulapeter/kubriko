@@ -102,9 +102,10 @@ class TokenBudgetTest {
         const val TOOL_LIST_BUDGET = 30_800
 
         /**
-         * Color, Actor type reference, sound, and music Properties are in add_property's schema.
+         * Color, Actor type reference, sound, and music Properties are in add_property's schema, and add_event names the
+         * project's shared custom Blocks.
          */
-        const val ALWAYS_LOADED_BUDGET = 4_700
+        const val ALWAYS_LOADED_BUDGET = 4_720
         const val DIGEST_BUDGET = 300
 
         /**

@@ -98,4 +98,11 @@ class DigestTextTest {
         assertFalse(DigestText.SCENE_VALUES_HINT in digest(listOf(game), listOf("level-1")))
         assertFalse(DigestText.SCENE_VALUES_HINT in digest(listOf(ManagerTypeDefinition(name = "Hud")), listOf("level-1", "level-2")))
     }
+
+    @Test
+    fun theSharedCustomBlocksAreListedWithHowToChangeThem() {
+        val spin = EventDefinition(EventType.CUSTOM_BLOCK, name = "spin", parameters = listOf(PropertyDefinition.Number("turns", 2f)))
+        val text = DigestText.of(ProjectDigest.of("game", listOf(ActorTypeDefinition("Enemy")), emptyMap(), emptyMap(), projectBlocks = listOf(spin)))
+        assertContains(text, "Shared custom Blocks, which every Actor type calls as its own (actorType \"project\" changes them):\n- Custom Block spin taking turns")
+    }
 }

@@ -34,6 +34,14 @@ internal object DigestText {
         append(count(digest.scenes.size, "Scene")).append(".\n")
         types("Actor types", digest.actorTypes, level)
         types("Manager types", digest.managerTypes, level)
+        if (digest.sharedCustomBlocks.isNotEmpty()) {
+            append("\nShared custom Blocks, which every Actor type calls as its own (actorType \"project\" changes them):\n")
+            if (level == Level.FULL) {
+                digest.sharedCustomBlocks.forEach { append("- ").append(it.notation).append('\n') }
+            } else {
+                append("- ").append(digest.sharedCustomBlocks.joinToString(", ") { it.name }).append('\n')
+            }
+        }
         // Asked for a Scene to start with other values, agents reached for an Actor setting them rather than look this up.
         if (level != Level.NAMES && digest.scenes.size > 1 && digest.managerTypes.any { it.properties.isNotEmpty() }) append(SCENE_VALUES_HINT)
         if (digest.scenes.isNotEmpty()) {

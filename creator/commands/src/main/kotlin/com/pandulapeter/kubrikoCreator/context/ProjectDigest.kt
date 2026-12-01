@@ -11,7 +11,9 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 
 /**
@@ -25,7 +27,16 @@ public data class ProjectDigest(
     val managerTypes: List<Type>,
     val scenes: List<Scene>,
     val relations: List<RelationLine>,
+    val sharedCustomBlocks: List<SharedCustomBlock> = emptyList(),
 ) {
+    /**
+     * A shared custom Block ([ProjectCustomBlocks]), with its [notation] as [BlockNotation] writes its Event.
+     */
+    public data class SharedCustomBlock(
+        val name: String,
+        val notation: String,
+    )
+
     /**
      * @param folder Its folder, as a path of folder names, empty for none.
      * @param properties Its own Properties, as [TypeNotation] writes them.
@@ -64,14 +75,16 @@ public data class ProjectDigest(
 
         /**
          * @param sceneDescriptions What each Scene is for, by its name.
+         * @param projectBlocks The project's shared custom Blocks ([ProjectCustomBlocks]).
          */
         public fun of(
             projectName: String,
             types: List<BlockTypeDefinition>,
             sceneCounts: Map<String, Map<String, Int>>,
             sceneDescriptions: Map<String, String>,
+            projectBlocks: List<EventDefinition> = emptyList(),
         ): ProjectDigest {
-            val relations = ProjectRelations(types, sceneCounts)
+            val relations = ProjectRelations(ProjectCustomBlocks.withStandIn(types, projectBlocks), sceneCounts)
             val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
             val sorted = types.sortedWith(compareBy({ it.folder }, { it.name }))
             return ProjectDigest(
@@ -83,6 +96,7 @@ public data class ProjectDigest(
                     Scene(name, sceneDescriptions[name], counts.filterKeys { typeId -> typeId != SceneSettingsCodeGenerator.SETTINGS_NAME && typeId !in managerTypeNames })
                 },
                 relations = linesOf(relations.all),
+                sharedCustomBlocks = projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), BlockNotation.of(it)) },
             )
         }
 
