@@ -40,24 +40,35 @@ nothing in them is started: `02-gameplay-in-words.md`, `03-story.md`, `05-kotlin
 `07-tesselar-gameplay.md`; the Traits and templates moved to `13-traits-and-templates.md`. This replaces the same day's
 earlier ask for a beginner's MVP as what decides the order.
 
-Carry on with `01-reuse-and-traits.md` → Custom Blocks, whose first part landed on 2026-12-01 (format 27): custom Blocks on
-Actor types and Manager types (a `customBlock` Event called by `callBlock`), with number, text, toggle, and color parameters,
-a child's replacing its parent's, recursion refused, renames, deletes, usages, quick open, seven commands, the Palette's
-Custom Blocks category, and the custom Block section above its Blocks. What the plan file still lists comes next, in its
-Order: the sentence, results, and local values first, since `02-gameplay-in-words.md` builds on them.
+Carry on with `01-reuse-and-traits.md` → Custom Blocks → In the project, which is not started: `.kubriko/blocks/<Name>.json`
+custom Blocks any Actor type calls, generated into `GeneratedBlocks.kt` as extension functions of an interface every
+generated Actor class implements. It is a new kind of file (store, watcher, format version, fixtures), that interface (what
+its Blocks may reach of the Actor, and how they reach Managers from a top-level function, which has no Manager fields),
+commands that address a project custom Block rather than a type and Event index, a sidebar group and editor, and the AI's
+tools and references, so it is several sessions of work; decide first how its Blocks reach Managers. What came before it
+landed on 2026-12-01, each with its tests, goldens, and a format raise:
 
-Its review ran at medium (930054263..a1d2a1ac8) and all nine findings are fixed with tests: new types with custom Blocks
-were refused, a child created with a mismatched custom Block passed, renames and default names could collide across a
-family, a new parent could make custom Blocks recurse, removing a parameter could crash on a reference of another kind,
-Kotlin assigning to a parameter didn't compile, parameters weren't checked against the whole family's Properties, and a
-rename rewrote Kotlin locals of the custom Block's name.
+- How a custom Block reads (format 28): a sentence with its parameters as fields, a palette category (one of the palette's
+  or the project's own, a tab of its own), and an icon (`set_custom_block_details`).
+- Results (format 29): number, text, and toggle results ended by a Result Block, read by number and text values and a
+  condition; every call shares one shape (`CallsCustomBlock`), which recursion checks, renames, and deletes go through.
+- Local values on every Event (format 30, `set_local_value`).
+- Actor type, sound, and music parameters (format 31), then Scene and key ones (format 32, parameters only, read by the go
+  to Scene Block and the key held condition, which now take values). A sprite parameter waits for a Block that changes a
+  sprite.
+- Kotlin bodies (format 33, `set_custom_block_kotlin_body`): an extension function in `blocks/<Type><Name>.kt` whose
+  signature follows the custom Block, for types in no family.
+
+Three medium reviews ran (920dcef7a..808c61b18, 808c61b18..422aa3fa9, and 422aa3fa9 to the Kotlin bodies' fixes); all
+23 findings are fixed, each with a test.
 
 Not verified in the real app yet (all covered by unit and offscreen tests, none by a person or a live agent):
 
 - Custom Blocks in the real app: adding one from the Events list, renaming it and its parameters in the section above its
-  Blocks, calling it from the Palette's Custom Blocks category, and a played game running it (the integration test compiles
-  every case and `GeneratedCodeGoldenTest` pins the code, but nothing plays one); and the AI making one through
-  `add_event` and `callBlock`.
+  Blocks, its sentence, category tabs, icon, result, local values, and Kotlin body, calling it from the Palette, and a
+  played game running it, a result read as a value included (the integration test compiles every case and
+  `GeneratedCodeGoldenTest` pins the code, but nothing plays one; `PlayingBlocksTest` could); and the AI making one
+  through `add_event`, `set_custom_block_details`, and `callBlock`.
 
 - Converting an Actor type to code in the real app: the header's button, the changed-by-hand notice's offer, the dialog's
   Commit first, and the project opened in IntelliJ afterwards; and the AI doing it through the two tools.
