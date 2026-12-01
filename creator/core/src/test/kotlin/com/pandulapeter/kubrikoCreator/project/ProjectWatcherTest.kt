@@ -41,6 +41,7 @@ class ProjectWatcherTest {
     fun filesAreSortedIntoTheAreaTheyBelongTo() {
         assertEquals(ProjectChange.BLOCK_TYPE_DEFINITIONS, ProjectWatcher.areaOf(".kubriko/actors/Ball.json"))
         assertEquals(ProjectChange.BLOCK_TYPE_DEFINITIONS, ProjectWatcher.areaOf(".kubriko/converted/Spark.json"))
+        assertEquals(ProjectChange.BLOCK_TYPE_DEFINITIONS, ProjectWatcher.areaOf(".kubriko/blocks/wobble.json"))
         assertEquals(ProjectChange.SETTINGS, ProjectWatcher.areaOf(".kubriko/project.json"))
         assertEquals(ProjectChange.FONT_FOLDERS, ProjectWatcher.areaOf(".kubriko/fonts/titles/pixel.json"))
         assertEquals(ProjectChange.SCREENPLAY, ProjectWatcher.areaOf(".kubriko/screenplay.json"))

@@ -12,7 +12,9 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 
 /**
  * Where a workspace's block-built Actor types and Manager types are kept.
@@ -40,6 +42,18 @@ public interface BlockTypeRepository {
      * Deletes the type called [name] and its generated code.
      */
     public fun delete(name: String)
+
+    /**
+     * Writes the project custom Block [block] to its own file, named after it ([ProjectCustomBlocks]).
+     *
+     * @throws java.io.IOException If it can't be written, or its file couldn't be read when it was loaded.
+     */
+    public fun saveProjectBlock(block: EventDefinition)
+
+    /**
+     * Deletes the file of the project custom Block [name], if there is one.
+     */
+    public fun deleteProjectBlock(name: String)
 
     /**
      * Turns the Actor type [definition] into the user's own code: its generated class is moved into the project's
@@ -74,7 +88,7 @@ public interface BlockTypeRepository {
      * [regenerate] with the definitions [load] reads, or nothing while any can't be read, since code generated without a
      * type would break the build of the types that name it.
      */
-    public fun regenerateAll(overwriting: Set<String> = emptySet()): RegeneratedCode = load().let { loaded ->
+    public fun regenerateAll(overwriting: Set<String> = emptySet()): RegeneratedCode = load().let { it.copy(types = ProjectCustomBlocks.mergedInto(it.types, it.projectBlocks)) }.let { loaded ->
         if (loaded.unreadableFiles.isEmpty()) regenerate(loaded.types, overwriting) else RegeneratedCode()
     }
 

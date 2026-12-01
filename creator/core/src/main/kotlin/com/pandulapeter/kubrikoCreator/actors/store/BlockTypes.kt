@@ -12,8 +12,10 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.flow.StateFlow
 
@@ -62,6 +64,28 @@ public interface BlockTypes {
      * once fixed, and those of the types converted to code.
      */
     public val takenNames: List<String>
+
+    /**
+     * The project's own custom Blocks ([ProjectCustomBlocks]), sorted by name.
+     */
+    public val projectBlocks: StateFlow<List<EventDefinition>>
+
+    /**
+     * The project custom Block called [name], if there is one.
+     */
+    public fun projectBlock(name: String): EventDefinition? = projectBlocks.value.firstOrNull { it.name == name }
+
+    /**
+     * Adds the project custom Block [block], or replaces the one of its name, and writes it.
+     */
+    @EditorMutation
+    public fun putProjectBlock(block: EventDefinition)
+
+    /**
+     * Takes the project custom Block [name] away, deleting its file.
+     */
+    @EditorMutation
+    public fun deleteProjectBlock(name: String)
 
     /**
      * The Actor type or Manager type called [name].

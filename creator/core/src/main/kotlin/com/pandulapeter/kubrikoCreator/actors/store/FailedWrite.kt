@@ -27,6 +27,11 @@ public data class FailedWrite(
         public data class Type(val name: String) : Subject
 
         /**
+         * The file of the project custom Block [name].
+         */
+        public data class ProjectBlock(val name: String) : Subject
+
+        /**
          * The type folder at [path].
          */
         public data class Folder(val path: String) : Subject

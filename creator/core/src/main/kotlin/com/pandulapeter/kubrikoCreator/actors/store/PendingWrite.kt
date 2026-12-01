@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 
 /**
  * A change to the block-built types' files that [BlockTypesController] hasn't written yet. Every batch of them ends with
@@ -32,6 +33,14 @@ internal sealed interface PendingWrite {
 
     data class Delete(val name: String) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Type(name)
+    }
+
+    data class SaveProjectBlock(val block: EventDefinition) : PendingWrite {
+        override val subject get() = FailedWrite.Subject.ProjectBlock(checkNotNull(block.name))
+    }
+
+    data class DeleteProjectBlock(val name: String) : PendingWrite {
+        override val subject get() = FailedWrite.Subject.ProjectBlock(name)
     }
 
     data class CreateFolder(val kind: BlockTypeKind, val path: String) : PendingWrite {

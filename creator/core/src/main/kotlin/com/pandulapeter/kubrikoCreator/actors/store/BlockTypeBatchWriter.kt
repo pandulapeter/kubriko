@@ -31,6 +31,8 @@ internal class BlockTypeBatchWriter(
                 when (write) {
                     is PendingWrite.Save -> repository.save(write.definition, write.isReplacing)
                     is PendingWrite.Delete -> repository.delete(write.name)
+                    is PendingWrite.SaveProjectBlock -> repository.saveProjectBlock(write.block)
+                    is PendingWrite.DeleteProjectBlock -> repository.deleteProjectBlock(write.name)
                     is PendingWrite.CreateFolder -> repository.createFolder(write.kind, write.path)
                     is PendingWrite.DeleteFolder -> repository.deleteFolder(write.kind, write.path)
                     PendingWrite.Regenerate, is PendingWrite.Overwrite -> Unit

@@ -771,4 +771,24 @@ class BlockTypesControllerTest {
         advanceTimeBy(milliseconds)
         runCurrent()
     }
+
+    @Test
+    fun aProjectCustomBlockIsWrittenAndGeneratedIntoTheTypesCallingIt() = runTest {
+        val caller = ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("wobble")))))
+        val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
+        val repository = FakeBlockTypeRepository(listOf(caller, wall))
+        val controller = createController(repository)
+        repository.writes.clear()
+        controller.putProjectBlock(wobble)
+        assertEquals(listOf(wobble), controller.projectBlocks.value)
+        assertEquals(listOf("save block wobble", "regenerate"), repository.writes)
+        assertEquals(listOf(caller.copy(events = caller.events + wobble), wall), repository.lastRegenerated)
+        controller.reload()
+        assertEquals(listOf(wobble), controller.projectBlocks.value)
+        repository.writes.clear()
+        controller.deleteProjectBlock("wobble")
+        assertEquals(emptyList(), controller.projectBlocks.value)
+        assertEquals(listOf("delete block wobble", "regenerate"), repository.writes)
+        assertEquals(emptyMap(), repository.storedProjectBlocks)
+    }
 }

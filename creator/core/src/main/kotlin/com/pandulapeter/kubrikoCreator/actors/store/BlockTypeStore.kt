@@ -15,9 +15,11 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CREATOR_DIRECTORY
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionPath
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionsFolder
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
@@ -61,6 +63,7 @@ public class BlockTypeStore private constructor(
     public val generatedPath: String get() = codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE)
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites, json)
+    private val projectBlockFiles = ProjectBlockFiles(rootDirectory, ownWrites, json)
 
     /**
      * The Scenes folder the generated code loads Scenes from (in `composeResources`, next to the source folder), relative
@@ -124,9 +127,20 @@ public class BlockTypeStore private constructor(
             }
         }
         unreadable += converted.read()
+        val projectBlocks = projectBlockFiles.read(unreadable)
         unreadableFiles = unreadable.mapTo(HashSet()) { File(rootDirectory, it.path) }
         isIndexed = true
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name })
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks)
+    }
+
+    override fun saveProjectBlock(block: EventDefinition) {
+        val file = File(rootDirectory, DefinitionPaths.projectBlockPath(checkNotNull(block.name)))
+        if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
+        projectBlockFiles.write(file, block)
+    }
+
+    override fun deleteProjectBlock(name: String) {
+        projectBlockFiles.delete(File(rootDirectory, DefinitionPaths.projectBlockPath(name)))
     }
 
     /**

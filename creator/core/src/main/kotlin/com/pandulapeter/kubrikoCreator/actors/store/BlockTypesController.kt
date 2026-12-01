@@ -13,8 +13,10 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
 import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
 import com.pandulapeter.kubrikoCreator.actors.withParents
@@ -69,6 +71,8 @@ public class BlockTypesController(
     override val actorTypes: StateFlow<List<ActorTypeDefinition>> = _actorTypes.asStateFlow()
     private val _managerTypes = MutableStateFlow(emptyList<ManagerTypeDefinition>())
     override val managerTypes: StateFlow<List<ManagerTypeDefinition>> = _managerTypes.asStateFlow()
+    private val _projectBlocks = MutableStateFlow(emptyList<EventDefinition>())
+    override val projectBlocks: StateFlow<List<EventDefinition>> = _projectBlocks.asStateFlow()
     private val _selectedName = MutableStateFlow<String?>(null)
     public val selectedName: StateFlow<String?> = _selectedName.asStateFlow()
     private val _changedByHand = MutableStateFlow(emptySet<String>())
@@ -144,6 +148,7 @@ public class BlockTypesController(
                 emptyFolders = withContext(ioDispatcher) { BlockTypeKind.entries.associateWith(repository::folders) }
                 setUnreadableFiles(loaded.unreadableFiles)
                 _convertedNames.value = loaded.convertedNames
+                _projectBlocks.value = loaded.projectBlocks
                 setTypes(loaded.types)
                 listener.onFirstLoaded(_types.value)
             } catch (exception: Exception) {
@@ -202,6 +207,19 @@ public class BlockTypesController(
     override fun actorType(name: String): ActorTypeDefinition? = get(name) as? ActorTypeDefinition
 
     override fun managerType(name: String): ManagerTypeDefinition? = get(name) as? ManagerTypeDefinition
+
+    @EditorMutation
+    override fun putProjectBlock(block: EventDefinition) {
+        val name = checkNotNull(block.name)
+        _projectBlocks.value = (_projectBlocks.value.filter { it.name != name } + block).sortedBy { it.name }
+        queue(PendingWrite.SaveProjectBlock(block))
+    }
+
+    @EditorMutation
+    override fun deleteProjectBlock(name: String) {
+        _projectBlocks.value = _projectBlocks.value.filter { it.name != name }
+        queue(PendingWrite.DeleteProjectBlock(name))
+    }
 
     @EditorMutation
     override fun put(definition: BlockTypeDefinition) {
@@ -309,10 +327,11 @@ public class BlockTypesController(
                 return
             }
             if (generation == typeGeneration && pendingWrites.none { it.subject != null }) {
-                if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value) {
+                if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || loaded.projectBlocks != _projectBlocks.value) {
                     emptyFolders = storedFolders
                     setUnreadableFiles(loaded.unreadableFiles)
                     _convertedNames.value = loaded.convertedNames
+                    _projectBlocks.value = loaded.projectBlocks
                     setTypes(loaded.types)
                     if (_selectedName.value !in loaded.types.map { it.name }) _selectedName.value = null
                     queue(PendingWrite.Regenerate)
@@ -371,7 +390,7 @@ public class BlockTypesController(
         havePendingTypesChanged = false
         var result: BatchResult? = null
         try {
-            val types = _types.value
+            val types = ProjectCustomBlocks.mergedInto(_types.value, _projectBlocks.value)
             val unregenerated = if (_unreadableFiles.value.isEmpty() && !isReadOnly()) null else RegeneratedCode(changedByHand = _changedByHand.value, leftoversChangedByHand = leftoversChangedByHand)
             result = withContext(ioDispatcher) { batchWriter.write(batch, types, unregenerated) }
         } finally {

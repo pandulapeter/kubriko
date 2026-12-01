@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.testing
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import com.pandulapeter.kubrikoCreator.actors.store.LoadedBlockTypes
@@ -24,6 +25,11 @@ public class FakeBlockTypeRepository(
     override val codeLocation: GeneratedCodeLocation? = null,
 ) : BlockTypeRepository {
     val stored = initial.associateBy { it.name }.toMutableMap()
+
+    /**
+     * The project custom Blocks, by name, as they were last saved.
+     */
+    val storedProjectBlocks = LinkedHashMap<String, EventDefinition>()
     val writes = mutableListOf<String>()
     var isFailing = false
 
@@ -50,7 +56,7 @@ public class FakeBlockTypeRepository(
 
     override fun load(): LoadedBlockTypes {
         loadCount++
-        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted())
+        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name })
         onLoad()
         return loaded
     }
@@ -68,10 +74,17 @@ public class FakeBlockTypeRepository(
     var removedLeftovers = emptyList<String>()
     var leftoversChangedByHand = emptySet<String>()
 
+    /**
+     * The types the code was last regenerated from, as the controller gave them (project custom Blocks merged in).
+     */
+    var lastRegenerated: List<BlockTypeDefinition> = emptyList()
+        private set
+
     override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>): RegeneratedCode {
         if (isFailing) throw IOException("Disk full.")
         regenerateFailure?.let { throw it }
         writes += if (overwriting.isEmpty()) "regenerate" else "regenerate overwriting ${overwriting.sorted().joinToString()}"
+        lastRegenerated = definitions
         return RegeneratedCode(changedByHand - overwriting, removedLeftovers, leftoversChangedByHand)
     }
 
@@ -118,6 +131,21 @@ public class FakeBlockTypeRepository(
     override fun convertedClassPath(name: String): String = "src/$name.kt"
 
     override fun convertedClass(name: String): String = if (name in stored) "class $name\n" else throw IOException("$name has no generated class.")
+
+    override fun saveProjectBlock(block: EventDefinition) {
+        if (isFailing) throw IOException("Disk full.")
+        val name = checkNotNull(block.name)
+        if (name in failingNames) throw IOException("Locked.")
+        writes += "save block $name"
+        storedProjectBlocks[name] = block
+    }
+
+    override fun deleteProjectBlock(name: String) {
+        if (isFailing) throw IOException("Disk full.")
+        if (name in failingNames) throw IOException("Locked.")
+        writes += "delete block $name"
+        storedProjectBlocks.remove(name)
+    }
 
     override fun delete(name: String) {
         if (isFailing) throw IOException("Disk full.")

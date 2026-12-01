@@ -23,6 +23,16 @@ public object DefinitionPaths {
     public const val CONVERTED_DIRECTORY: String = "$CREATOR_DIRECTORY/converted"
 
     /**
+     * Where the project's own custom Blocks ([ProjectCustomBlocks]) are kept, one file each, relative to the project's folder.
+     */
+    public const val PROJECT_BLOCKS_DIRECTORY: String = "$CREATOR_DIRECTORY/${ProjectCustomBlocks.FOLDER}"
+
+    /**
+     * Where the project custom Block [name] is saved, relative to the project's folder.
+     */
+    public fun projectBlockPath(name: String): String = "$PROJECT_BLOCKS_DIRECTORY/$name.json"
+
+    /**
      * The folder in [CREATOR_DIRECTORY] that holds the definitions of types of [kind].
      */
     public fun definitionsFolder(kind: BlockTypeKind): String = when (kind) {
