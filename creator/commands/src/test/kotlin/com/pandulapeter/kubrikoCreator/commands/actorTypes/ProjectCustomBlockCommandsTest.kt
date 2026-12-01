@@ -94,4 +94,11 @@ class ProjectCustomBlockCommandsTest {
         assertNotNull(RenameManagerType.validate(context, RenameManagerType.Input(project, "Other")))
         assertNotNull(ConvertToCode.validate(context, ConvertToCode.Input(project)))
     }
+
+    @Test
+    fun aNewActorTypeCallsOneButDoesNotDeclareOneOfItsName() = runTest {
+        val context = context(spin)
+        assertNull(CreateActorType.validate(context, ActorTypeDefinition("Bat", events = listOf(callsSpin))))
+        assertNotNull(CreateActorType.validate(context, ActorTypeDefinition("Bat", events = listOf(spin))))
+    }
 }

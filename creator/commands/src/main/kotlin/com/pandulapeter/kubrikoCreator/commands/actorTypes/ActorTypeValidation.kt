@@ -348,8 +348,11 @@ internal fun CommandContext.validateProperty(property: PropertyDefinition, prope
  */
 internal fun CommandContext.validateContents(definition: BlockTypeDefinition): Rejection? {
     val types = requireBlockTypes.types.value + definition
-    val scope = BlockScope.of(definition, types, scenes.names(), audioFiles())
+    val projectBlocks = requireBlockTypes.projectBlocks.value
+    val scope = BlockScope.of(definition, types, scenes.names(), audioFiles(), projectBlocks = projectBlocks)
     val actorType = definition as? ActorTypeDefinition
+    // An Actor type calls the shared custom Blocks as its own, so it may not declare one of their names.
+    val sharedNames = if (actorType != null) projectBlocks.mapNotNull { it.name } else emptyList()
     // Only the command writing a custom Block in Kotlin makes the file its calls need.
     definition.events.firstOrNull { it.kotlinBody }?.let { return Rejection(CommandProblem.KOTLIN_BODY_NOT_MADE, it.name.orEmpty()) }
     return actorType?.let { validateSize(it.width, it.height) }
@@ -359,7 +362,7 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
             validateProperty(definition.properties[index], definition.properties.take(index), definition.kind, scope.actorTypeNames, scope.managerTypes.map { it.name }, audioFiles = scope.audioFiles)
         }
         ?: definition.events.withIndex().firstNotNullOfOrNull { (index, event) ->
-            val otherNames = definition.events.filterIndexed { otherIndex, other -> otherIndex != index && other.type.isCustomBlock }.mapNotNull { it.name }
+            val otherNames = definition.events.filterIndexed { otherIndex, other -> otherIndex != index && other.type.isCustomBlock }.mapNotNull { it.name } + sharedNames
             validateEvent(event, scope, otherNames)
         }
         ?: actorType?.let { validateFamilyCustomBlocks(requireBlockTypes.actorTypes.value + it, it.name) }
