@@ -161,11 +161,13 @@ internal fun LazyListScope.folderTreeSection(
     }
     if (group == FolderGroup.ACTOR_TYPES && isCreating) {
         item(key = "$groupKey-project-blocks") {
-            // The project's own custom Blocks, which every Actor type calls, edited as one type's Events are.
-            SidebarItem(
+            // The project's own custom Blocks, which every Actor type calls, edited as one type's Events are; the sidebar's
+            // filter matches the row by its title, as it matches items by their names.
+            val title = stringResource(Res.string.project_custom_blocks)
+            if (matchesSidebarFilter(title, LocalSidebarFilter.current)) SidebarItem(
                 modifier = sidebarItemMotion(),
                 icon = CustomBlockIcon.BLOCK.drawable,
-                text = stringResource(Res.string.project_custom_blocks),
+                text = title,
                 onClick = { actions.onSelected(group, ProjectCustomBlocks.TYPE_NAME) },
                 isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME,
                 depth = indent,

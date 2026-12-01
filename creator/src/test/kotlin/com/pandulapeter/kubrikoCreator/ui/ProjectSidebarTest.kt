@@ -93,10 +93,10 @@ class ProjectSidebarTest {
         onNodeWithText("Bat").assertDoesNotExist()
         onNode(hasSetTextAction()).performTextInput("bat")
         onNodeWithText("Bat").assertExists()
-        listOf("Ball", "Intro", "Level", "Finale", "hero.png").forEach { onNodeWithText(it).assertDoesNotExist() }
+        listOf("Ball", "Intro", "Level", "Finale", "hero.png", "Shared custom Blocks").forEach { onNodeWithText(it).assertDoesNotExist() }
         saveSnapshot("sidebar-filtered")
         onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Escape) }
-        listOf("Ball", "Intro", "Level", "Finale", "hero.png").forEach { onNodeWithText(it).assertExists() }
+        listOf("Ball", "Intro", "Level", "Finale", "hero.png", "Shared custom Blocks").forEach { onNodeWithText(it).assertExists() }
         onNodeWithText("Bat").assertDoesNotExist()
         onNode(hasSetTextAction()).performTextInput("zzz")
         onNodeWithText("Nothing matches.").assertExists()
