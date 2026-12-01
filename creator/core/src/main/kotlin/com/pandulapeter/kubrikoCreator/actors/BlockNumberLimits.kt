@@ -1,0 +1,49 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors
+
+import kotlin.math.roundToInt
+
+/**
+ * [this] Block with each fixed number of a field that takes only some numbers (and the conditions it checks, however
+ * deep) moved to the closest one it takes, and a whole number field's rounded, as the commands validate them: what a
+ * delete leaves a value that read something gone, so the Block is still one the user could have made.
+ */
+public fun BlockDefinition.withFixedNumbersWithinLimits(): BlockDefinition = when (this) {
+    is BlockDefinition.SetOpacity -> copy(percent = percent.within(NumberLimits.PERCENT))
+    is BlockDefinition.SetSize -> copy(width = width.within(NumberLimits.NON_NEGATIVE), height = height.within(NumberLimits.NON_NEGATIVE))
+    is BlockDefinition.SetScale -> copy(scale = scale.within(NumberLimits.NON_NEGATIVE))
+    is BlockDefinition.PlaySound -> copy(volume = volume.within(NumberLimits.VOLUME))
+    is BlockDefinition.PlayMusic -> copy(volume = volume.within(NumberLimits.VOLUME))
+    is BlockDefinition.ZoomCamera -> copy(zoom = zoom.within(NumberLimits.ZOOM))
+    is BlockDefinition.ShakeCamera -> copy(strength = strength.within(NumberLimits.NON_NEGATIVE), durationInMilliseconds = durationInMilliseconds.within(NumberLimits.NON_NEGATIVE))
+    is BlockDefinition.Repeat -> copy(times = times.within(NumberLimits.NON_NEGATIVE, isWhole = true))
+    is BlockDefinition.SetFrame -> copy(frame = frame.within(NumberLimits.NON_NEGATIVE, isWhole = true))
+    is BlockDefinition.StartTimer -> copy(seconds = seconds.within(NumberLimits.NON_NEGATIVE))
+    is BlockDefinition.Animate -> copy(
+        seconds = seconds.within(NumberLimits.NON_NEGATIVE),
+        value = when (value) {
+            is AnimatedValue.Opacity -> value.copy(from = value.from.within(NumberLimits.PERCENT), to = value.to.within(NumberLimits.PERCENT))
+            is AnimatedValue.Scale -> value.copy(from = value.from.within(NumberLimits.NON_NEGATIVE), to = value.to.within(NumberLimits.NON_NEGATIVE))
+            is AnimatedValue.Position, is AnimatedValue.Color -> value
+        },
+    )
+    is BlockDefinition.If -> copy(condition = condition.withChancesWithinLimits())
+    else -> this
+}
+
+private fun ConditionDefinition.withChancesWithinLimits(): ConditionDefinition = when (this) {
+    is ConditionDefinition.Chance -> copy(percent = percent.within(NumberLimits.PERCENT))
+    is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withChancesWithinLimits() })
+    else -> this
+}
+
+private fun NumberValue.within(limits: NumberLimits, isWhole: Boolean = false) =
+    if (this is NumberValue.Fixed) NumberValue.Fixed(limits.clamp(if (isWhole && value.isFinite()) value.roundToInt().toFloat() else value)) else this

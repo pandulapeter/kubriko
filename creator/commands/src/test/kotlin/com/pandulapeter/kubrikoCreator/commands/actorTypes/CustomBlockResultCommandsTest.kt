@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.MINIMUM_ZOOM
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
@@ -117,5 +118,13 @@ class CustomBlockResultCommandsTest {
         )
         val withoutResult = commandContext(calling.copy(events = listOf(distance.copy(blocks = emptyList(), result = null), calling.events[1])), game)
         assertNull(SetCustomBlockDetails.validate(withoutResult, SetCustomBlockDetails.Input("Enemy", "distance", result = SetCustomBlockDetails.ResultChoice.NUMBER)))
+    }
+
+    @Test
+    fun aNumberADeleteFixesStaysWithinWhatItsFieldTakes() = runTest {
+        val zoomer = enemy.copy(events = listOf(distance, EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ZoomCamera(NumberValue.Result("distance"))))))
+        val context = commandContext(zoomer, game)
+        DeleteCustomBlock.apply(context, DeleteCustomBlock.Input("Enemy", "distance"))
+        assertEquals(BlockDefinition.ZoomCamera(NumberValue.Fixed(MINIMUM_ZOOM)), context.blockTypes!!["Enemy"]!!.events.single().blocks.single())
     }
 }

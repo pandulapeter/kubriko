@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.actors.actorTypeReference
 import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
+import com.pandulapeter.kubrikoCreator.actors.withFixedNumbersWithinLimits
 import com.pandulapeter.kubrikoCreator.actors.withValues
 import com.pandulapeter.kubrikoCreator.actors.without
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
@@ -38,7 +39,8 @@ import com.pandulapeter.kubrikoCreator.foundation.ColorHex
  * What deleting something does to the types that use it ([ProjectReferences.typesAfterDeleting]):
  * - Blocks and Events that only mean something with it are removed (an Event left empty stays), as are texts shown only
  *   while a condition on it holds.
- * - Placeholders showing its Properties become plain text, and numbers reading them their starting values.
+ * - Placeholders showing its Properties become plain text, and numbers reading them (or its custom Blocks' results) their
+ *   starting values (or their kind's default), within what their fields take.
  * - An Actor type drawn as its sprite is drawn as its shape.
  *
  * Kotlin and Scenes are left to others.
@@ -135,9 +137,10 @@ internal class ReferenceCleanup(
                 blocks = event.blocks.mapIndexedNotNull { blockIndex, block ->
                     when {
                         blockIndex in removed -> null
-                        block is BlockDefinition.If && (eventIndex to blockIndex) in removal.conditions -> block.copy(condition = removal.conditions.getValue(eventIndex to blockIndex).withValues(fixing))
+                        block is BlockDefinition.If && (eventIndex to blockIndex) in removal.conditions ->
+                            block.copy(condition = removal.conditions.getValue(eventIndex to blockIndex).withValues(fixing)).withFixedNumbersWithinLimits()
                         block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message, ::isDeleted))
-                        else -> block.withValues(if (block.takesOnlyOpaqueColors) fixingOpaque else fixing)
+                        else -> block.withValues(if (block.takesOnlyOpaqueColors) fixingOpaque else fixing).let { if (it == block) it else it.withFixedNumbersWithinLimits() }
                     }
                 },
             )
