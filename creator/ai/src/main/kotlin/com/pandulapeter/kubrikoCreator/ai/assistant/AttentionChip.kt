@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.model.ContentBlock
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import java.util.Base64
@@ -67,9 +68,13 @@ public sealed interface AttentionChip {
         override val key: String get() = "type:$name"
 
         override fun toContent(): ContentBlock = ContentBlock.ResourceLink(
-            name = (if (isManager) "Manager type " else "Actor type ") + name,
+            name = if (name == ProjectCustomBlocks.TYPE_NAME) SHARED_CUSTOM_BLOCKS.replaceFirstChar { it.uppercase() } else (if (isManager) "Manager type " else "Actor type ") + name,
             uri = "$URI_SCHEME://types/$name",
-            description = "The type selected in the editor. " + (if (isManager) "read_manager_type" else "read_actor_type") + " reads it.",
+            description = if (name == ProjectCustomBlocks.TYPE_NAME) {
+                "The shared custom Blocks open in the editor, which the digest lists; actorType \"project\" changes them."
+            } else {
+                "The type selected in the editor. " + (if (isManager) "read_manager_type" else "read_actor_type") + " reads it."
+            },
         )
     }
 
@@ -85,10 +90,10 @@ public sealed interface AttentionChip {
         override val key: String get() = "event:$typeName:$index:$type"
 
         override fun toContent(): ContentBlock = ContentBlock.ResourceLink(
-            name = "Event $index (${type.serialName}) of " + (if (isManager) "Manager type " else "Actor type ") + typeName,
+            name = "Event $index (${type.serialName}) of " + if (typeName == ProjectCustomBlocks.TYPE_NAME) SHARED_CUSTOM_BLOCKS else (if (isManager) "Manager type " else "Actor type ") + typeName,
             uri = "$URI_SCHEME://types/$typeName/events/$index",
             description = "The Event selected in the editor, by its index among the type's Events. " +
-                (if (isManager) "read_manager_type" else "read_actor_type") + " reads it.",
+                if (typeName == ProjectCustomBlocks.TYPE_NAME) "The digest lists the shared custom Blocks." else (if (isManager) "read_manager_type" else "read_actor_type") + " reads it.",
         )
     }
 
@@ -169,3 +174,8 @@ public sealed interface AttentionChip {
         }
     }
 }
+
+/**
+ * What the AI is told the stand-in of the shared custom Blocks ([ProjectCustomBlocks.TYPE_NAME]) is.
+ */
+private const val SHARED_CUSTOM_BLOCKS = "the shared custom Blocks (actorType \"project\")"

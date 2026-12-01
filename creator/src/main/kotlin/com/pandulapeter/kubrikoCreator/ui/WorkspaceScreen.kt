@@ -136,7 +136,7 @@ private fun WorkspaceContent(
     val blockTypes = controller.blockTypes?.types?.collectAsState()?.value.orEmpty()
     val selection by controller.selection.current.collectAsState()
     val selectedBlockTypeName = (selection as? WorkspaceSelection.BlockType)?.name
-    val selectedBlockType = blockTypes.firstOrNull { it.name == selectedBlockTypeName }
+    val selectedBlockType = selectedBlockTypeName?.let { name -> blockTypes.firstOrNull { it.name == name } ?: controller.blockTypes?.get(name) }
     val sceneEditing by controller.sceneEditing.state.collectAsState()
     val mcpState by mcp.state.collectAsState()
     val aiSteps by controller.commands.aiSteps.collectAsState()

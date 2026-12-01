@@ -91,4 +91,13 @@ class AttentionChipTest {
         assertEquals(true, link.description?.contains("read_actor_type"))
         assertEquals(true, (event.copy(isManager = true).toContent() as ContentBlock.ResourceLink).description?.contains("read_manager_type"))
     }
+
+    @Test
+    fun theSharedCustomBlocksAreNamedAsWhatTheyAreAndHowToChangeThem() {
+        val type = AttentionChip.BlockType("project", isManager = false).toContent() as ContentBlock.ResourceLink
+        assertEquals("The shared custom Blocks (actorType \"project\")", type.name)
+        assertFalse(type.description.orEmpty().contains("read_actor_type"))
+        val event = AttentionChip.Event("project", isManager = false, index = 0, type = EventType.CUSTOM_BLOCK).toContent() as ContentBlock.ResourceLink
+        assertTrue(event.name.endsWith("of the shared custom Blocks (actorType \"project\")"), event.name)
+    }
 }
