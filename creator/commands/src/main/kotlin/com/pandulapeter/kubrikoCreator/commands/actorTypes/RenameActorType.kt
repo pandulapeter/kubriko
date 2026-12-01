@@ -37,7 +37,7 @@ public object RenameActorType : WriteCommand<RenameActorType.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val moves = context.typeMoves(input.actorType, newName = input.newName)
-        context.renameTypeWithItsSceneEntries(input.actorType, input.newName)
+        context.renameTypeWithItsSceneEntries(input.actorType, input.newName)?.let { return Applied.failed(it) }
         return context.withMentionsFollowed(moves, Applied(inverse = Invocation(RenameActorType, Input(actorType = input.newName, newName = input.actorType))))
     }
 

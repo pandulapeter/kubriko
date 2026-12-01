@@ -46,7 +46,7 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
         if (!input.keepsUsages) return context.deleteWithUsages(subject(input), Invocation(DeleteActorType, input.copy(keepsUsages = true)))
         val definition = context.requireActorType(input.actorType)
         context.requireBlockTypes.delete(input.actorType)
-        return Applied(inverse = Invocation(CreateActorType, definition))
+        return context.withKotlinBodiesDeleted(definition, Applied(inverse = Invocation(CreateActorType, definition)))
     }
 
     /**

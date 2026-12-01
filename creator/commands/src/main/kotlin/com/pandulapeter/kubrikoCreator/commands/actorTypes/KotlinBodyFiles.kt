@@ -11,11 +11,16 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -32,6 +37,58 @@ internal sealed interface KotlinBodyFiles {
     data class Changed(val contents: Map<String, ByteArray?>) : KotlinBodyFiles
 
     data class Refused(val rejection: Rejection) : KotlinBodyFiles
+}
+
+/**
+ * Deletes the files of the Kotlin bodies of [type]'s custom Blocks, which would no longer build without its class, after
+ * [deleted] took the type away; undoing it brings them back with the type.
+ */
+internal suspend fun CommandContext.withKotlinBodiesDeleted(type: BlockTypeDefinition, deleted: Applied): Applied {
+    val location = requireBlockTypes.codeLocation ?: return deleted
+    val paths = type.customBlocks.filter { it.kotlinBody }.map { KotlinBodies.pathOf(location, type.name, checkNotNull(it.name)) }
+        .filter { withContext(ioDispatcher) { File(project.rootDirectory, it).isFile } }
+    if (paths.isEmpty()) return deleted
+    val filesApplied = try {
+        ReplaceFiles.apply(this, ReplaceFiles.Input(paths.associateWith { null }))
+    } catch (exception: IOException) {
+        deleted.inverse?.apply(this)
+        return Applied.failed(Rejection(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, paths.last(), exception.message ?: exception.toString()))
+    }
+    return deleted.copy(inverse = Invocation(CompositeCommand, CompositeCommand.Input(listOfNotNull(deleted.inverse, filesApplied.inverse).map { it.copy(isRestoring = true) })))
+}
+
+/**
+ * The files of the Kotlin bodies of [type]'s custom Blocks that renaming it to [newName] rewrites, worked out before it is
+ * renamed: each declaration's receiver and the generated class's import, and the file renamed after it. As
+ * [kotlinBodyFilesAfter] does, a file that is there already refuses the rename, and one that is gone is left.
+ */
+internal suspend fun CommandContext.kotlinBodyFilesOfRenamedType(type: BlockTypeDefinition, newName: String): KotlinBodyFiles {
+    val location = requireBlockTypes.codeLocation ?: return KotlinBodyFiles.Changed(emptyMap())
+    val files = LinkedHashMap<String, ByteArray?>()
+    val oldImport = "import ${location.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}.${type.name}"
+    val newImport = "import ${location.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}.$newName"
+    type.customBlocks.filter { it.kotlinBody }.forEach { block ->
+        val name = checkNotNull(block.name)
+        val oldPath = KotlinBodies.pathOf(location, type.name, name)
+        val newPath = KotlinBodies.pathOf(location, newName, name)
+        val refusal = try {
+            withContext(ioDispatcher) {
+                val file = File(project.rootDirectory, oldPath).takeIf { it.isFile } ?: return@withContext null
+                if (File(project.rootDirectory, newPath).exists()) return@withContext Rejection(CommandProblem.KOTLIN_BODY_FILE_TAKEN, newPath)
+                val text = file.readText()
+                val changed = (KotlinBodies.withSignature(text, type.name, name, KotlinBodies.signatureOf(newName, name, block.parameters, block.result)) ?: text)
+                    .replace(Regex("^" + Regex.escape(oldImport) + "$", RegexOption.MULTILINE), newImport)
+                    .withLineBreaksOf(text)
+                files[oldPath] = null
+                files[newPath] = changed.toByteArray()
+                null
+            }
+        } catch (exception: IOException) {
+            Rejection(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, oldPath, exception.message ?: exception.toString())
+        }
+        if (refusal != null) return KotlinBodyFiles.Refused(refusal)
+    }
+    return KotlinBodyFiles.Changed(files)
 }
 
 /**

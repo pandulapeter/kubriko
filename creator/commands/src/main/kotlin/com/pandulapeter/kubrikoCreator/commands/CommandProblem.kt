@@ -51,6 +51,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     NOT_CHANGED_BY_HAND("The generated code of %1\$s wasn't changed by hand."),
     CONVERT_MANAGER_TYPE("Only an Actor type can be converted to code, and %1\$s is a Manager type."),
     CONVERT_IN_A_FAMILY("%1\$s can't be converted to code while it is in a family: take away its parent and its children first."),
+    CONVERT_KOTLIN_BODY("%1\$s has custom Blocks written in Kotlin, which its class would move away from: write them in Blocks again first."),
     CONVERT_NAMED_ELSEWHERE("%1\$s can't be converted to code while %2\$s name it, since they would stop working: change them first."),
     CONVERT_NOT_GENERATED("The class of %1\$s isn't generated yet: try again once its changes are saved."),
     CONVERT_CLASS_EXISTS("%1\$s already exists, so %2\$s isn't converted over it."),

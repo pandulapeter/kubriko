@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -82,6 +83,7 @@ internal suspend fun CommandContext.codeConversionOf(name: String): CodeConversi
     if (definition == null || blockTypes[name] is ManagerTypeDefinition) return CodeConversion.Refused(Rejection(CommandProblem.CONVERT_MANAGER_TYPE, name))
     val family = ActorTypeFamily(blockTypes.actorTypes.value)
     if (family.parentOf(name) != null || family.hasChildren(name)) return CodeConversion.Refused(Rejection(CommandProblem.CONVERT_IN_A_FAMILY, name))
+    if (definition.customBlocks.any { it.kotlinBody }) return CodeConversion.Refused(Rejection(CommandProblem.CONVERT_KOTLIN_BODY, name))
     val namedIn = projectReferences(RelationSubject.Type(name)).usagesOf(RelationSubject.Type(name)).mapNotNull { usage ->
         val place = (usage.place as? UsagePlace.InModel)?.place ?: return@mapNotNull null
         place.takeIf { it !is RelationPlace.Scene || usage.kind == RelationKind.SAVES_REFERENCE_TO }?.toString()

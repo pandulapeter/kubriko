@@ -43,6 +43,7 @@ import kubriko.creator.generated.resources.error_command_convert_changed_since_s
 import kubriko.creator.generated.resources.error_command_convert_class_exists
 import kubriko.creator.generated.resources.error_command_convert_failed
 import kubriko.creator.generated.resources.error_command_convert_in_a_family
+import kubriko.creator.generated.resources.error_command_convert_kotlin_body
 import kubriko.creator.generated.resources.error_command_convert_manager_type
 import kubriko.creator.generated.resources.error_command_convert_named_elsewhere
 import kubriko.creator.generated.resources.error_command_convert_not_generated
@@ -192,7 +193,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.NUMBER_EDGE_ACROSS, CommandProblem.NUMBER_EDGE_NOT_TAKEN, CommandProblem.OPACITY_OUT_OF_RANGE, CommandProblem.VOLUME_OUT_OF_RANGE, CommandProblem.ZOOM_OUT_OF_RANGE, CommandProblem.SHAKE_NEGATIVE, CommandProblem.SIZE_NEGATIVE,
     CommandProblem.ANIMATED_COLOR_NOT_OPAQUE, CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.COLORS_COUNT, CommandProblem.COLORS_NOT_OPAQUE, CommandProblem.NUMBER_INVALID,
     -> blockValueResource()
-    CommandProblem.CONVERT_MANAGER_TYPE, CommandProblem.CONVERT_IN_A_FAMILY, CommandProblem.CONVERT_NAMED_ELSEWHERE, CommandProblem.CONVERT_NOT_GENERATED,
+    CommandProblem.CONVERT_MANAGER_TYPE, CommandProblem.CONVERT_IN_A_FAMILY, CommandProblem.CONVERT_KOTLIN_BODY, CommandProblem.CONVERT_NAMED_ELSEWHERE, CommandProblem.CONVERT_NOT_GENERATED,
     CommandProblem.CONVERT_CLASS_EXISTS, CommandProblem.CONVERT_CHANGED_SINCE_SHOWN, CommandProblem.CONVERT_FAILED, CommandProblem.CONVERT_SERIALIZATION_BY_HAND,
     -> conversionResource()
     CommandProblem.GAME_COMMAND_FAILED, CommandProblem.GAME_DURATION_INVALID, CommandProblem.GAME_KEYS_COUNT, CommandProblem.GAME_KEYS_OR_STEPS, CommandProblem.GAME_STEPS_COUNT,
@@ -330,6 +331,7 @@ private fun CommandProblem.blockValueResource(): StringResource = when (this) {
 private fun CommandProblem.conversionResource(): StringResource = when (this) {
     CommandProblem.CONVERT_MANAGER_TYPE -> Res.string.error_command_convert_manager_type
     CommandProblem.CONVERT_IN_A_FAMILY -> Res.string.error_command_convert_in_a_family
+    CommandProblem.CONVERT_KOTLIN_BODY -> Res.string.error_command_convert_kotlin_body
     CommandProblem.CONVERT_NAMED_ELSEWHERE -> Res.string.error_command_convert_named_elsewhere
     CommandProblem.CONVERT_NOT_GENERATED -> Res.string.error_command_convert_not_generated
     CommandProblem.CONVERT_CLASS_EXISTS -> Res.string.error_command_convert_class_exists

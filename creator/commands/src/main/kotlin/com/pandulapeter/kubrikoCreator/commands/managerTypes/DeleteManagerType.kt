@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.withKotlinBodiesDeleted
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -44,7 +45,7 @@ public object DeleteManagerType : DeletingCommand<DeleteManagerType.Input> {
         if (!input.keepsUsages) return context.deleteWithUsages(subject(input), Invocation(DeleteManagerType, input.copy(keepsUsages = true)))
         val definition = context.requireManagerType(input.managerType)
         context.requireBlockTypes.delete(input.managerType)
-        return Applied(inverse = Invocation(CreateManagerType, definition))
+        return context.withKotlinBodiesDeleted(definition, Applied(inverse = Invocation(CreateManagerType, definition)))
     }
 
     /**

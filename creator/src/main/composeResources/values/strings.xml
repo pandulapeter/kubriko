@@ -853,6 +853,7 @@
     <string name="error_placement_block_run_parent_event_in_manager_type">Only Actor types have parents, so a Manager type can't have a Run the parent's Event Block.</string>
     <string name="error_command_not_changed_by_hand">The generated code of %1$s wasn't changed by hand.</string>
     <string name="error_command_convert_manager_type">Only an Actor type can be converted to code, and %1$s is a Manager type.</string>
+    <string name="error_command_convert_kotlin_body">%1$s has custom Blocks written in Kotlin, which its class would move away from: write them in Blocks again first.</string>
     <string name="error_command_convert_in_a_family">%1$s can't be converted to code while it is in a family: take away its parent and its children first.</string>
     <string name="error_command_convert_named_elsewhere">%1$s can't be converted to code while %2$s name it, since they would stop working: change them first.</string>
     <string name="error_command_convert_not_generated">The class of %1$s isn't generated yet: try again once its changes are saved.</string>

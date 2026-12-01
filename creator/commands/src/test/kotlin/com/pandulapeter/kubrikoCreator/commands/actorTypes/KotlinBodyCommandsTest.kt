@@ -138,4 +138,28 @@ class KotlinBodyCommandsTest {
         assertEquals(Rejection(CommandProblem.KOTLIN_BODY_NOT_MADE, "half"), com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType.validate(context, made))
         assertNull(com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType.validateRestoring(context, made), "Undo brings one back as it was.")
     }
+
+    @Test
+    fun aRenamedTypeTakesItsKotlinBodiesAlongAndADeletedOneTakesThemAway() = runTest {
+        val context = context(game.copy(events = listOf(half.copy(kotlinBody = true))))
+        val original = KotlinBodies.textOf(location, "Game", "half", half.parameters, half.result, null)
+        context.file().apply { parentFile.mkdirs() }.writeText(original)
+        val moved = File(context.project.rootDirectory, KotlinBodies.pathOf(location, "World", "half"))
+        context.assertRoundTrip(Invocation(com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType, com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType.Input("Game", "World"))) {
+            context.file().takeIf { it.isFile }?.readText() to moved.takeIf { it.isFile }?.readText()
+        }
+        val text = moved.readText()
+        assertTrue("import com.example.game.generated.World\n" in text && "fun World.half(of: Float): Float" in text && "generated.Game\n" !in text, text)
+        assertFalse(context.file().exists())
+        val deleted = context.assertRoundTrip(Invocation(com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType, com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType.Input("World", keepsUsages = true))) {
+            moved.takeIf { it.isFile }?.readText()
+        }
+        assertNull(deleted)
+    }
+
+    @Test
+    fun anActorTypeWithAKotlinBodyIsNotConvertedToCode() = runTest {
+        val context = context(enemy.copy(events = listOf(half.copy(kotlinBody = true))))
+        assertEquals(Rejection(CommandProblem.CONVERT_KOTLIN_BODY, "Enemy"), ConvertToCode.validate(context, ConvertToCode.Input("Enemy")))
+    }
 }

@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -52,6 +53,7 @@ public object ConvertToCode : WriteCommand<ConvertToCode.Input> {
         when {
             blockTypes.actorType(input.actorType) == null -> Rejection(CommandProblem.CONVERT_MANAGER_TYPE, input.actorType)
             family.parentOf(input.actorType) != null || family.hasChildren(input.actorType) -> Rejection(CommandProblem.CONVERT_IN_A_FAMILY, input.actorType)
+            blockTypes.actorType(input.actorType)?.customBlocks?.any { it.kotlinBody } == true -> Rejection(CommandProblem.CONVERT_KOTLIN_BODY, input.actorType)
             else -> null
         }
     }
