@@ -791,4 +791,18 @@ class BlockTypesControllerTest {
         assertEquals(listOf("delete block wobble", "regenerate"), repository.writes)
         assertEquals(emptyMap(), repository.storedProjectBlocks)
     }
+
+    @Test
+    fun aReloadKeepsTheOrderOfTheProjectCustomBlocksThatStay() = runTest {
+        val wobble = EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble")
+        val alpha = EventDefinition(EventType.CUSTOM_BLOCK, name = "alpha")
+        val beta = EventDefinition(EventType.CUSTOM_BLOCK, name = "beta")
+        val repository = FakeBlockTypeRepository()
+        val controller = createController(repository)
+        controller.putProjectBlock(wobble)
+        controller.putProjectBlock(alpha)
+        repository.storedProjectBlocks["beta"] = beta
+        controller.reload()
+        assertEquals(listOf("wobble", "alpha", "beta"), controller.projectBlocks.value.map { it.name })
+    }
 }

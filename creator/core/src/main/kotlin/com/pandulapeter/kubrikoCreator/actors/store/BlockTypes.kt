@@ -66,7 +66,8 @@ public interface BlockTypes {
     public val takenNames: List<String>
 
     /**
-     * The project's own custom Blocks ([ProjectCustomBlocks]), sorted by name.
+     * The project's own custom Blocks ([ProjectCustomBlocks]): loaded sorted by name, then in the order they are added and
+     * moved in, which a reload keeps for those that stay, since Event indices address them.
      */
     public val projectBlocks: StateFlow<List<EventDefinition>>
 

@@ -221,6 +221,17 @@ public class BlockTypesController(
     }
 
     /**
+     * [loaded] in the order of the project custom Blocks shown now, those new to it after them, as loaded: Event indices
+     * address them, in the editor and in the undo history, so a reload doesn't move those that stayed.
+     */
+    private fun inOrderOfThoseShown(loaded: List<EventDefinition>): List<EventDefinition> {
+        val byName = loaded.associateBy { it.name }
+        val shown = _projectBlocks.value.mapNotNull { byName[it.name] }
+        val shownNames = shown.mapTo(HashSet()) { it.name }
+        return shown + loaded.filter { it.name !in shownNames }
+    }
+
+    /**
      * Makes [blocks] the project custom Blocks, in their order, deleting the files of those gone before writing those
      * changed, so a name changing only its case keeps its file.
      */
@@ -346,11 +357,12 @@ public class BlockTypesController(
                 return
             }
             if (generation == typeGeneration && pendingWrites.none { it.subject != null }) {
-                if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || loaded.projectBlocks != _projectBlocks.value) {
+                val projectBlocks = inOrderOfThoseShown(loaded.projectBlocks)
+                if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || projectBlocks != _projectBlocks.value) {
                     emptyFolders = storedFolders
                     setUnreadableFiles(loaded.unreadableFiles)
                     _convertedNames.value = loaded.convertedNames
-                    _projectBlocks.value = loaded.projectBlocks
+                    _projectBlocks.value = projectBlocks
                     setTypes(loaded.types)
                     if (_selectedName.value.let { it != ProjectCustomBlocks.TYPE_NAME && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
                     queue(PendingWrite.Regenerate)
