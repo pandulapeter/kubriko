@@ -24,6 +24,13 @@ numbers the rest again and rewrites every reference to them, in the same commit;
 
 ## Roadmap, in order
 
+**What the order serves:** Creator becoming the editor Tesselar's gameplay is written in, and then the only tool its
+development needs, while staying a tool for any game. So what lets mechanics, characters, and a story be written close to
+how a person would say them comes first (1 to 3), each part proven on a small game made from the template before Tesselar
+uses it (7), and nothing is added that only Tesselar could use: what is particular to a game stays that game's Kotlin, given
+sentences of its own. Installers, export, and the beginner's templates and demo games follow, since Creator isn't published
+before these plans are done.
+
 The files are numbered in the order they are worked on, and each depends only on the files before it, so every item of a file can be
 done once the session reaches it. An item that turns out to wait for later work moves to the file it waits for, never staying behind
 in an earlier one, and an item that waits for something outside this repository (a protocol, a vendor, a release) is listed under
@@ -31,26 +38,36 @@ its file's Waiting on others. Inside a file, its Order section says what comes f
 loses its number and moves to Waiting below, and the rest are numbered again, since nothing in it can be worked on until what it
 waits for happens.
 
-1. [Reuse, Traits, and bigger games](01-reuse-and-traits.md) - parent types, custom Blocks (the user's and the AI's own,
-   with parameters, results, and Kotlin bodies, shared between projects), custom Events sent between types, Traits, what bigger
-   games need, and the platformer and top-down templates.
-2. [Version control](02-git.md) - change markers, restoring, checkpoints, nested repositories, branches, remotes, cloning, and
+1. [Reuse and bigger games](01-reuse-and-traits.md) - custom Blocks (with sentences, results, and Kotlin bodies), custom
+   Events sent between types, parent types, and acting on many Actors.
+2. [Gameplay in words](02-gameplay-in-words.md) - the project's own Kotlin given sentences that Blocks call, states with
+   rules, things that take time, moving, sensing, and interacting, and reading and typing a type as a page of sentences.
+3. [Story](03-story.md) - the cast, conversations written like a script, storylines made of beats, saved progress, and
+   starting a game from any beat.
+4. [Project upkeep](04-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry
+   point (IntelliJ's run configurations included), opting existing projects in, Kubriko versions, editions, and template drift.
+5. [Kotlin in Creator](05-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, tuning values while
+   the game plays, and the AI working on hand-written Kotlin.
+6. [Rehearsals](06-rehearsals.md) - automated tests: the ones a project already has found, listed, and run with one click, a
+   test kit for games in Kotlin, and the AI writing and keeping them.
+7. [Tesselar's gameplay in Creator](07-tesselar-gameplay.md) - Tesselar opened as a Creator project, its Kotlin mechanics
+   given sentences, its characters, animals, and enemies moved onto states, rules, and routines one species at a time, and
+   its first storyline.
+8. [Version control](08-git.md) - change markers, restoring, checkpoints, nested repositories, branches, remotes, cloning, and
    conflicts.
-3. [Debugger](03-debugger.md) - pausing, stepping, and slowing the game for the user and the AI, the debug agent and its panels, other
+9. [Debugger](09-debugger.md) - pausing, stepping, and slowing the game for the user and the AI, the debug agent and its panels, other
    targets, and retiring the debug menu.
-4. [Installing Creator](04-installing-creator.md) - first-run setup that downloads the JDK, Gradle, and the Android SDK with progress,
-   a new Android emulator from Play's menu, installers, and updates.
-5. [Export](05-export.md) - release builds stripped of Creator, Release, Icons, and Signing settings, exports for every target, and
-   Play on an iOS device.
-6. [Demo games](06-demo-games.md) - five bundled games of increasing complexity, each built entirely in Creator, improving Creator
-   wherever it falls short.
-7. [Project upkeep](07-project-upkeep.md) - multi-module projects, every entry point (IntelliJ's run configurations included),
-    editions such as a demo and a full version, opting existing projects in, Kubriko versions, and template drift.
-8. [Tesselar in Creator](08-tesselar.md) - playing Tesselar and running its tools from Creator, its rendering on the engine's batched
-    looks, and the asset editor extension point that hosts its editors.
-9. [Rehearsals](09-rehearsals.md) - automated tests: the ones a project already has found, listed, and run with one click, a test kit
-    for games in Kotlin, and the AI writing and keeping them.
-10. [Later](10-later.md) - the code editor and what waits for demand, a decision, or the benchmarks.
+10. [Tesselar in Creator](10-tesselar.md) - every target played, its model and region editors hosted through the asset editor
+    extension point, its rendering on the engine's batched looks, and the check that all of its development is done in Creator.
+11. [Installing Creator](11-installing-creator.md) - first-run setup that downloads the JDK, Gradle, and the Android SDK with progress,
+    a new Android emulator from Play's menu, installers, and updates.
+12. [Export](12-export.md) - release builds stripped of Creator, Release, Icons, and Signing settings, exports for every target, and
+    Play on an iOS device.
+13. [Traits and templates](13-traits-and-templates.md) - Kubriko's Traits as settings of an Actor type, and the platformer,
+    top-down, and village templates.
+14. [Demo games](14-demo-games.md) - five bundled games of increasing complexity, each built entirely in Creator, improving Creator
+    wherever it falls short.
+15. [Later](15-later.md) - what waits for demand, a decision, or the benchmarks.
 
 ## Waiting
 
@@ -69,14 +86,20 @@ generation, and project files in `:creator:core`, a command in `:creator:command
 ## Vision
 
 A beginner downloads one installer, picks a template, and has a running game in minutes, without knowing Gradle, Kotlin Multiplatform, or
-IntelliJ, building behavior visually or by asking Claude, and seeing every change as readable Events and Blocks. The project is always a plain
-Gradle project that builds in IntelliJ exactly as if written by hand.
+IntelliJ, building behavior visually or by asking Claude, and seeing every change as readable Events and Blocks. An experienced
+developer's large game (Tesselar) is made there from start to finish: what its characters do and how its story goes are read
+and changed in words, by people who never open its code, while its graphics and the mechanics underneath stay hand-written
+Kotlin, edited in the same window. The project is always a plain Gradle project that builds in IntelliJ exactly as if written
+by hand.
 
-**Non-goals:** replacing IntelliJ; a scripting language or runtime interpreter (gameplay is always compiled Kotlin); GameMaker file
+**Non-goals:** a general Kotlin IDE (Creator covers what working on a Kubriko game takes, and the project opens in IntelliJ
+at any time); a scripting language or runtime interpreter (gameplay is always compiled Kotlin, and the sentences are a way
+of showing and entering Blocks, never files of text that are parsed); GameMaker file
 compatibility or a copy of its look, icons, or action set; running Creator itself on mobile or the web.
 
-**Two reference projects keep the design honest:** a beginner game built only from Blocks (the Getting started paddle game, and the
-Breakout in `~/Projects/breakout`), and Tesselar (`08-tesselar.md`). The principles every plan keeps, and who owns which
+**Three reference projects keep the design honest:** a beginner game built only from Blocks (the Getting started paddle game, and the
+Breakout in `~/Projects/breakout`), the Village fixture, a small game with characters and a story made from the template
+(`02-gameplay-in-words.md`), and Tesselar (`07-tesselar-gameplay.md`, `10-tesselar.md`). The principles every plan keeps, and who owns which
 project file, are in `../CLAUDE.md`.
 
 ## Terminology
@@ -88,6 +111,12 @@ project file, are in `../CLAUDE.md`.
 | Event | A Trait callback (`update`, `onCollisionDetected`, …) | Event |
 | Block | One generated statement inside an Event | Action |
 | Custom Block | A generated Kotlin function: Blocks (or a Kotlin body) with parameters and a result | Script |
+| Word | A hand-written Kotlin function, property, or open function with a sentence: a Block, value, condition, or Event of the project's own | An extension |
+| State | One of an Actor type's named states, chosen by its rules | A state variable and a switch |
+| Routine | Blocks that take time, generated as a step counter | Alarms and a state variable |
+| Cast member | One particular Actor the story names | (none) |
+| Conversation | Lines and choices, generated as a function | (none) |
+| Beat | A step of a storyline, in a Story Manager type | (none) |
 | Custom Event | A generated function that calls every type's handler for it, with parameters | User event |
 | Kotlin Block | A verbatim Kotlin snippet | "Execute code" |
 | Manager type | A class extending `Manager`: game-wide state and logic | Global variables, or a controller object |
@@ -118,4 +147,6 @@ Our own names, icons, and wording throughout; "inspired by GameMaker" is a factu
    itself. The terms now allow users to sign in to a hosted, unmodified Claude Code with their own subscription, so this is asked before
    release, not before building: ask Anthropic (Claude Code's Legal and compliance page points to sales), naming Android Studio, Zed,
    and JetBrains IDEs, which host the same adapter, as the precedent.
-5. Whether the Kubriko library's own documentation should recommend the `screenplay/` folder to games written without Creator.
+5. What story Tesselar tells: its first storyline (`07-tesselar-gameplay.md`) only proves the tools, and the rest is the
+   user's to write in its screenplay.
+6. Whether the Kubriko library's own documentation should recommend the `screenplay/` folder to games written without Creator.

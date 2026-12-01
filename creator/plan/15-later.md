@@ -11,14 +11,16 @@
 
 Work with no place in the roadmap yet: each waits for demand, a measurement, or a decision, named with it.
 
-- **Code editor (minor, like GameMaker's code action):** Kotlin syntax highlighting, search, tabs, compiler errors inline at their line,
-  and "Open in IntelliJ". A language server (`kotlin-lsp`) only if there's demand.
 - **Resources changed while playing:** decide what a Scene, sprite, or sound changed during a play session does (Hot Reload's copy
   holds the resources too, so a reload may not bring them), then make it do that.
 - **A shared collection of custom Blocks** beyond the user's own My Blocks (`01-reuse-and-traits.md`): bundled with Creator, or
   published by others, once enough users ask; decide first how a shared one's Kotlin body is trusted.
 - **More of the sprite editor:** layers per frame (flattened into the sheet when saved), color replacement, and outline and
   shading helpers, once people draw enough in it to ask.
+- **A second language:** a game's texts are string resources, so translating one is a matter of files; a view of every
+  text beside its translations, and the assistant translating them, once a game with a story asks for it.
+- **A map of a type's states** as a diagram beside the rules, if the list of rules turns out not to be enough to see a
+  large machine.
 - **"Don't ask again"** on confirmations, listed in Creator settings so they can be turned back on, once a confirmation is asked often
   enough to need it.
 
@@ -30,6 +32,5 @@ Each waits for the benchmarks (`benchmark/CreatorBenchmarkTest`, and `CreatorBui
   text stays expensive off the main thread.
 - Splitting shared generated files (`GeneratedActorTypes`, `KubrikoWiring`) per type or per family, if the build benchmark shows a
   warm compile after one type change growing with the number of types.
-- A per-type instance list in generated code, if moveTowardsNearest over `allActors` shows up in frame times.
 - Fingerprinting per folder in `ProjectWatcher` (a folder's modification time and entry count), if a watcher pass over thousands of
   files costs too much.

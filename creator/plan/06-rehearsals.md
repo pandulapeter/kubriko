@@ -30,7 +30,8 @@ Keep and Undo for a turn's changes (`TurnChangesCard`), the AI activity settings
 `TickSource.manual()` and what `:tools:test-fixtures` already does for this repository's own tests (a manual-tick instance,
 `awaitProcessed`).
 
-It comes last, since rehearsals are most useful once the Block set and Traits exist and the demo games are there to rehearse.
+It comes before Tesselar's gameplay moves into Creator (`07-tesselar-gameplay.md`), since each behavior moved is pinned by a
+rehearsal first; the kit grows the story's steps with `03-story.md` → Trying a story out.
 
 ## Finding the tests a project has
 
@@ -96,7 +97,7 @@ yet, and come later (below).
   failure has them, the rehearsal's own lines around the failing one, highlighted, and the stack trace shortened to the project's
   frames, each a link to its file and line. What the rehearsal printed is a fold away.
 - **A test file in the center** opens read-only with Kotlin highlighting, its rehearsals' results in the gutter, until the code editor
-  (`10-later.md`) makes it editable; "Open in IntelliJ" is in its header.
+  (`05-kotlin-in-creator.md`) makes it editable; "Open in IntelliJ" is in its header.
 - **Next to what they rehearse:** an Actor type's, Manager type's, or Scene's header lists the rehearsals that touch it and their state,
   and its right-click menu offers "Write a rehearsal with the assistant".
 - **Committing** (`ui/git`): when rehearsals are failing, or game code changed since the last run, the commit form says so with

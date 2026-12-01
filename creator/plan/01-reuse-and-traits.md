@@ -7,19 +7,24 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
 -->
-# Reuse, Traits, and bigger games
+# Reuse and bigger games
 
-What GameMaker had for games past a few objects: parent objects, scripts, and settings per object (persistent, visible, depth), plus
-Kubriko's own Traits. Without them, 20 enemy types are 20 copies of the same Blocks, and a growing game leaves Creator for Kotlin.
+What GameMaker had for games past a few objects: parent objects and scripts. Without them, 20 enemy types are 20 copies of the
+same Blocks, and a growing game leaves Creator for Kotlin. It comes first because everything that lets gameplay be written in
+words (`02-gameplay-in-words.md`, `03-story.md`) is built from it; Kubriko's Traits and the templates built on them are
+`13-traits-and-templates.md`.
 Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** custom Blocks (on types and in the project, then parameters, results, and local values, then Kotlin bodies, then
-sharing between projects), then custom Events (which take custom Blocks' parameters), then Traits, then the rest. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
+**Order:** custom Blocks (the sentence, results, local values, more parameter kinds, in the project, then Kotlin bodies, which
+`02-gameplay-in-words.md` → The project's own words widens), then custom Events (which take custom Blocks' parameters), then
+other Actors' Properties and acting on many Actors, the named Actor, creating with values, lists, and the rest of the parent
+types. Turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes come after
+`03-story.md`, since no gameplay waits for them. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
 build on how code is generated (`:creator:core`'s `actors.codegen`): a Block is one descriptor (`BlockKind`), its code a structured
 `BlockCode` that names its imports and features, one emitter writes every Actor class, standalone or in a family
 (`ActorClassEmitter`), and each kind of Event is a function of its own (`EventFunctions`). A custom Block is then one more member the
-emitter writes, and a Trait one more feature `BlockCode` reports; their commands go into `:creator:commands`.
+emitter writes; their commands go into `:creator:commands`.
 
 ## Parent Actor types
 
@@ -75,7 +80,7 @@ settings folder, which every project's Palette offers in a My Blocks category; u
 never depends on anything outside its folder and builds in IntelliJ as before. Only a custom Block that names nothing of its project
 (no type, Manager, sound, sprite, or Scene of its own, which become parameters first) can be added, and each copy remembers the
 version it came from, so a newer one in the library is offered as a diff, never applied silently. A shared collection beyond the
-user's own (bundled with Creator, or from others) waits for demand (`10-later.md`).
+user's own (bundled with Creator, or from others) waits for demand (`15-later.md`).
 
 ## Custom Events
 
@@ -104,7 +109,7 @@ calls, with no interpreter, no event bus, and no allocation per send.
 - **Generated code:** a `GeneratedEvents.kt` with one function per custom Event and receiver set that calls each Manager type's
   handler directly (through its field, `BlockScope.managerField`) and walks `allActors` with type checks for the Actor types that have
   it, in one fixed order (Managers in registration order, then Actors in the Scene's order), so a send costs one pass and no
-  allocation. A per-type instance list waits for the benchmarks, as for moveTowardsNearest (`10-later.md`).
+  allocation, over the by-type lists once they exist (`02-gameplay-in-words.md` → Moving, sensing, and reacting).
 - **When it runs:** a send from the frame runs its receivers at once, before the Block after Send, as GameMaker's `event_perform`
   does, so "Send Hurt, then if hp is 0" sees the damage. A send from an Event that runs off the tick (Added to the Scene runs on
   Kubriko's own thread; find out which others do, key presses for each `TickSource` among them, and pin the answer in a test) is
@@ -131,33 +136,6 @@ calls, with no interpreter, no event bus, and no allocation per send.
   the code; the allocation rules hold for a send in `update`; `EvalSet` gains a request that should end in a custom Event ("when
   the player dies, stop the music, shake the camera, and make every enemy run away").
 
-## Kubriko Traits
-
-A Traits section in the Actor type editor, each a toggle or a few fields with a sentence about what it does, generated into the
-interfaces and overrides the examples write by hand. The plugins they need come and go with them (`PluginManagers`).
-
-Generated Actors stay `Batched` through all of them, so a Scene of many Actors draws in a few native calls on every platform:
-whatever changes how an Actor looks (drawing order, layer, the visible toggle, tints, particles as an appearance) becomes a
-property of its look, or a new look the library gains for it, never drawing code. The only plain `Visible` is a type that draws
-with Kotlin of its own (a drawing Event, whose Kotlin Block gets a `DrawScope`), which ends the run it sits in: the Event's
-description says so, the Assistant reaches for it only for what no look can show, and the Scene editor's Actor list marks such
-types. `Overlay` HUD pieces draw onto the screen, outside the runs.
-
-| Trait | In Creator |
-|---|---|
-| `Unique` | "Only one at a time": adding another removes the first. The Scene editor warns when a Scene has two. |
-| `Visible` | Drawing order and layer in the appearance, and Blocks that change them; a "visible" toggle each Actor keeps (and a Block to show or hide it); all of them properties of the generated batched look (`core/.../actors/CLAUDE.md`). Clip to bounds only for a type that draws with code of its own, a plain `Visible`, since a look never reaches past its body. |
-| `Dynamic.isAlwaysActive` | "Sleep while far off screen": generated Actors are always active, so a per-type choice for big levels. |
-| `Identifiable` | A user-facing name per placed Actor, set in the Scene editor's inspector, that Blocks can refer to ("the Actor named Player"); the Actor's ID stays internal and stable when the name changes. |
-| `Overlay` | "Draw on the screen": the Actor is drawn in screen space, for HUD pieces that are Actors. |
-| `Group` | Compound Actor types: an Actor type made of other Actors placed relative to it (a prefab), added and removed together. |
-| `PointerInputAware` | Pointer Events: clicked or touched (this Actor), pressed, released, and moved anywhere. |
-| `GamepadInputAware` | Gamepad Events (button pressed and released, sticks) and conditions. |
-| `RigidBody` (physics) | A Physics section: shape (from the shape), mass, friction, bounciness, fixed or moving; Blocks for forces and impulses. Collision Events then come from physics. |
-| `ParticleEmitter` | Particle effects as an appearance or a Block ("burst of sparks"), with their settings: a burst with a count, speeds, colors, and a lifetime is one Block, where an explosion takes extra Actor types and Kotlin today. |
-| `Shader` | Scene effects, as Actors placed in a Scene with the built-in shaders' settings. |
-| `Disposable`, `Serializable`, `Editable` | Generated as needed; never shown. |
-
 ## More for bigger games
 
 - **Acting on many Actors:** "For each Actor of a type" (GameMaker's `with`), running Blocks with that Actor as `other`; "the
@@ -165,9 +143,7 @@ types. `Overlay` HUD pieces draw onto the screen, outside the runs.
 - **List Properties:** lists of numbers or texts (an inventory, a path), with Blocks to add, remove, read, and count; maps later.
 - **Keeping Actors between Scenes:** a "persistent" Trait (GameMaker's persistent objects): the Actor survives goToScene
   (`GeneratedScenes` keeps it like Managers' Actors).
-- **Saving the game:** Blocks that save and load Manager Properties through the persistence plugin.
+- **The named Actor:** a user-facing name per placed Actor (`Identifiable`), set in the Scene editor's inspector, that Blocks
+  can refer to ("the Actor named Gate"); the Actor's ID stays internal and stable when the name changes. The cast
+  (`03-story.md`) builds on it.
 - **Creating with values:** addActor that sets the new Actor's Properties.
-
-## Templates
-
-**Platformer** and **top-down** starters (physics or collision, keyboard and gamepad input), built on the Traits above.

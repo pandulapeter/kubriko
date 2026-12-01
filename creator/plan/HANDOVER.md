@@ -33,12 +33,18 @@ review (`README.md`) ran and what it fixed; one that stopped before the review s
 
 ## Next
 
+The roadmap was reordered on 2026-12-01, at the user's request, around one goal: Creator as the editor Tesselar's gameplay
+is written in, close to how a person would say it (NPC movement, story progression, character interactions), and then the
+only tool Tesselar's development needs, while staying a tool for any game (`README.md` → Roadmap). Four files are new and
+nothing in them is started: `02-gameplay-in-words.md`, `03-story.md`, `05-kotlin-in-creator.md`, and
+`07-tesselar-gameplay.md`; the Traits and templates moved to `13-traits-and-templates.md`. This replaces the same day's
+earlier ask for a beginner's MVP as what decides the order.
+
 Carry on with `01-reuse-and-traits.md` → Custom Blocks, whose first part landed on 2026-12-01 (format 27): custom Blocks on
 Actor types and Manager types (a `customBlock` Event called by `callBlock`), with number, text, toggle, and color parameters,
 a child's replacing its parent's, recursion refused, renames, deletes, usages, quick open, seven commands, the Palette's
-Custom Blocks category, and the custom Block section above its Blocks. What the plan file still lists for them comes next,
-in its order; the user asked on 2026-12-01 for an MVP as soon as possible, so prefer what a beginner's game needs (results,
-local values, more parameter kinds, the project's own custom Blocks) over the rest.
+Custom Blocks category, and the custom Block section above its Blocks. What the plan file still lists comes next, in its
+Order: the sentence, results, and local values first, since `02-gameplay-in-words.md` builds on them.
 
 Its review ran at medium (930054263..a1d2a1ac8) and all nine findings are fixed with tests: new types with custom Blocks
 were refused, a child created with a mismatched custom Block passed, renames and default names could collide across a

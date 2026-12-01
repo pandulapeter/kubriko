@@ -9,10 +9,12 @@
 -->
 # Tesselar in Creator
 
-Working on Tesselar (`~/Projects/Tesselar`) entirely inside Creator: its play, debugging, version control, and AI host, with its own
-editors inside, on the engine's rendering rather than private copies of it. Tesselar is the advanced reference project: two Kubriko
-instances, a procedural world, its own cuboid model format, a version catalog, and code in `:gameplay` with `:app:desktop` beside the
-desktop `:editor:model` and `:editor:region` tools. Blocks don't apply to it.
+Working on Tesselar (`~/Projects/Tesselar`) entirely inside Creator, so that nothing in its development needs another tool:
+every target played, its own editors inside, and its rendering on the engine's rather than private copies of it. Its gameplay
+is already written in Creator by then (`07-tesselar-gameplay.md`), its Kotlin edited there (`05-kotlin-in-creator.md`), and
+its tests, version control, and debugging are Creator's (`06-rehearsals.md`, `08-git.md`, `09-debugger.md`). Tesselar is the
+advanced reference project: two Kubriko instances, a world authored as regions, its own cuboid model format, a version
+catalog, and code in `:gameplay` with `:app:desktop` beside the desktop `:editor:model` and `:editor:region` tools.
 
 **Every item here that changes Tesselar makes that change as part of the item**, never as a follow-up: the item is done only once
 Tesselar uses what it added, built and run against a `publishToMavenLocal` of this repository, in commits of its own following that
@@ -22,7 +24,7 @@ flattened Tesselar game replaces it.
 ## Playing it
 
 Its `:app:web`, `:app:android`, and `app/ios/iosApp` (with the shared `[iOS] Tesselar` scheme) and its four shared IntelliJ run
-configurations play from Creator through Entry points (`07-project-upkeep.md`), which tells `:editor:model` and `:editor:region` apart
+configurations play from Creator through Entry points (`04-project-upkeep.md`), which tells `:editor:model` and `:editor:region` apart
 as tools that run from the Tools menu. Checked by playing each target and running each tool from Creator.
 
 ## Its editors inside Creator
@@ -30,9 +32,11 @@ as tools that run from the Tools menu. Checked by playing each target and runnin
 **An asset editor extension point:** a project or plugin registers an editor for its own resource type, running with the project's
 classes, and Creator shows it in the center for that resource. A library change (in `tool-creator-api`, members added only with
 default implementations), released before Creator relies on it. Tesselar's model and region editors are the first editors it hosts,
-in place of running them as tools.
+in place of running them as tools. Hosted, the region editor places the project's Actor types and cast members from the
+sidebar as the Scene editor does, and the model editor's models and animations are what a type's Kotlin parent shows, so a
+species is made end to end without leaving the window: its model, its behavior, and where it lives.
 
-Scene editing is not planned for Tesselar: its levels are procedural regions, edited in its own region editor.
+Scene editing is not planned for Tesselar: its levels are regions, edited in its own region editor.
 
 ## Its rendering on the engine's
 
@@ -54,6 +58,25 @@ atlases) takes three steps, each of which is engine work first where Tesselar's 
 
 Its cuboid, terrain, shadow, water, and weather code stays its own.
 
+## All of its development
+
+The last check, repeated until it passes: an agent does each of these on Tesselar through Creator alone (its UI and its
+assistant's tools, headlessly), and anything that sends it to another tool becomes an item of the plan file it belongs to,
+done before the check runs again.
+
+- A new species, from its model and animations to its behavior and where the region places it.
+- A new side story with its cast, conversations, and beats, tried from each beat, with its rehearsals.
+- A change to how something is drawn (a shader's look, the grass, a light), tuned while the game plays.
+- A change to a mechanic behind a word (the path search, the car's handling), with its unit tests and a measurement.
+- A new settings entry in its Compose UI, with its strings.
+- A region painted and populated, and a model's variation added.
+- A Kubriko version raise through its version catalog.
+- The tests run, a failure read and fixed, the change committed on a branch, pushed, and merged.
+- The game played on the desktop, the web, an Android emulator, and an iOS simulator, with a problem found on one of them
+  looked into through the debugger.
+- Release builds exported for every target.
+
 ## Order
 
-Playing it first, then the rendering steps in order, then the asset editor extension point.
+Playing it first, then the asset editor extension point, then the rendering steps in order, then the check of all of its
+development, once `12-export.md` is done.

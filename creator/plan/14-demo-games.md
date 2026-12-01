@@ -19,7 +19,7 @@ builds and plays every one, and each comes with a short tour of what to look at 
 | 2 | Paddle and bricks (the Paddle template) | Collision, a score Manager type, text, sounds, and winning and losing |
 | 3 | Top-down space shooter | Spawning and removing Actors, keyboard and gamepad input, particles, and increasing difficulty |
 | 4 | Side-scrolling platformer | Physics, sprites and animation, a following camera, and several levels as Scenes |
-| 5 | Small adventure with menus | Title and pause menus, saved progress (persistence), Traits and custom Blocks, and some hand-written Kotlin next to the Blocks |
+| 5 | Small adventure with menus (from the Village fixture, `02-gameplay-in-words.md`) | Characters with states, rules, and routines, a cast, conversations, a storyline with saved progress, title and pause menus, custom Blocks, and some hand-written Kotlin given sentences of its own |
 
 Original games in common genres, with their own art and sounds (licensed for reuse, so users may ship games made from them). More can
 follow once these five work, such as one exported to every platform.
@@ -38,5 +38,5 @@ the table is the order of the work.
 
 ## Bundling
 
-The finished games ship inside Creator's installers (`04-installing-creator.md`) and are copied out on first open; the project list
+The finished games ship inside Creator's installers (`11-installing-creator.md`) and are copied out on first open; the project list
 shows them in a section of their own, each with its tour.
