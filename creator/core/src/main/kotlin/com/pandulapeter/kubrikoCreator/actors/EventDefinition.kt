@@ -31,6 +31,8 @@ import kotlinx.serialization.Serializable
  *   Blocks category.
  * @param icon The icon a [EventType.CUSTOM_BLOCK] is shown with; null for [CustomBlockIcon.BLOCK].
  * @param result What a [EventType.CUSTOM_BLOCK] works out for its callers, ended by a Result Block; null for none.
+ * @param kotlinBody Whether a [EventType.CUSTOM_BLOCK] is written in Kotlin instead of Blocks
+ *   ([com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies]).
  * @param locals The Event's local values ([LocalValues]): numbers, texts, and toggles its Blocks read and change as they do
  *   the type's Properties, starting from their initial values each time the Event runs. Left out of the file while empty.
  */
@@ -62,6 +64,9 @@ public data class EventDefinition(
     @SerialName("icon") val icon: CustomBlockIcon? = null,
     @Description("What a customBlock works out, which number or text values (of the type result) and result conditions read; a Result Block of its kind ends it. Left out for none.")
     @SerialName("result") val result: CustomBlockResult? = null,
+    @Description("Whether a customBlock is written in Kotlin, in a file of the project's own (set_custom_block_kotlin_body), rather than Blocks.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("kotlinBody") val kotlinBody: Boolean = false,
     @Description("Local values only its Blocks use (set_local_value).")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("locals") val locals: List<PropertyDefinition> = emptyList(),

@@ -634,10 +634,26 @@ public object EveryBlockTypes {
         texts = ScreenPosition.entries.map { ScreenTextDefinition("{score} {EveryManager.title} \"\$\" {missing}", it, size = 12.5f, color = 0x80FF0000) },
     )
 
+    /**
+     * The custom Block of format version 33 written in Kotlin, with a parameter of a kind its file imports and a result,
+     * and an Event reading that result.
+     */
+    val kotlinBodyEvents: List<EventDefinition> = listOf(
+        EventDefinition(
+            type = EventType.CUSTOM_BLOCK,
+            name = "shout",
+            description = "Says a word aloud",
+            parameters = listOf(PropertyDefinition.Text("word", "Hey"), PropertyDefinition.Key("hotkey", KeyChoice.ENTER)),
+            result = CustomBlockResult.TEXT,
+            kotlinBody = true,
+        ),
+        EventDefinition(type = EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetText("title", TextValue.Result("shout", arguments = listOf(BlockArgument.Text("word", TextValue.Fixed("Hi"))))))),
+    )
+
     val hud = ManagerTypeDefinition(
         name = "Hud",
         properties = properties,
-        events = everyEvent(everyManagerBlock),
+        events = everyEvent(everyManagerBlock) + kotlinBodyEvents,
         texts = listOf(ScreenTextDefinition("{EveryManager.score} / {score}"), ScreenTextDefinition()) + textOptionTexts + combinedConditionText + textAndToggleValueText + fontFileText,
         kotlinUi = """
             import androidx.compose.foundation.layout.Column

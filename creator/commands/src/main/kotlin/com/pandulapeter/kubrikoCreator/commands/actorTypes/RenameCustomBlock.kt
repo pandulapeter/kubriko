@@ -39,7 +39,7 @@ public object RenameCustomBlock : WriteCommand<RenameCustomBlock.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val target = context.customBlockTarget(input.actorType, input.oldName)
-        return context.changeCustomBlock(target) { type ->
+        return context.changeCustomBlock(target, newName = input.newName) { type ->
             (if (type.name in target.declarers) type.withCustomBlockDeclarationRenamed(input.oldName, input.newName) else type)
                 .let { if (it.name in target.callerTypes) it.withCustomBlockCallsRenamed(target.callers, input.newName) else it }
         }

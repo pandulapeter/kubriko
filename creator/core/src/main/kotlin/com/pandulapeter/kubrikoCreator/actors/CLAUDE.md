@@ -253,3 +253,8 @@
   the type's family may share a name with one either way. Each Event with any runs its Blocks in a `run { }` that declares
   them first, since several Events of one kind share one function, and local values of one name in two of them would
   otherwise clash.
+- A custom Block written in Kotlin (`kotlinBody`) is an extension function of its type's generated class in the project's
+  own `blocks` package (`KotlinBodies`), which the class doesn't declare, so every call, imported by name, reaches it; a
+  family's custom Blocks can't be, since an extension can't be overridden. Code generators name its import without the
+  package (`KotlinBodies.importOf`), which the file writers resolve. Its signature follows the custom Block through
+  `changeCustomBlock`, rewriting only the declaration, and a file that no longer declares it so is left to the user.

@@ -39,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
@@ -253,6 +254,7 @@ import kubriko.creator.generated.resources.command_set_actors_values
 import kubriko.creator.generated.resources.command_set_appearance
 import kubriko.creator.generated.resources.command_set_composable
 import kubriko.creator.generated.resources.command_set_custom_block_details
+import kubriko.creator.generated.resources.command_set_custom_block_kotlin_body
 import kubriko.creator.generated.resources.command_set_description
 import kubriko.creator.generated.resources.command_set_event_key
 import kubriko.creator.generated.resources.command_set_event_other_actor_type
@@ -326,6 +328,7 @@ private val commandTitles = mapOf(
     RenameCustomBlock.name to Res.string.command_rename_custom_block,
     SetCustomBlockDetails.name to Res.string.command_set_custom_block_details,
     SetLocalValue.name to Res.string.command_set_local_value,
+    SetCustomBlockKotlinBody.name to Res.string.command_set_custom_block_kotlin_body,
     AddParameter.name to Res.string.command_add_parameter,
     EditParameter.name to Res.string.command_edit_parameter,
     RemoveParameter.name to Res.string.command_remove_parameter,

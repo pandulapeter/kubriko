@@ -101,6 +101,7 @@ internal fun CustomBlockSection(
     CustomBlockReading(
         event = event,
         ownCategories = ownCategories,
+        typeName = scope.typeName,
         actions = actions,
     )
     ParametersHeader(

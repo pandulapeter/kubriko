@@ -58,6 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun CustomBlockReading(
     event: EventDefinition,
     ownCategories: List<String>,
+    typeName: String,
     actions: BlockTypeEditorActions,
 ) = Column(
     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -75,6 +76,7 @@ internal fun CustomBlockReading(
     sentenceRejection?.let { FieldErrorText(it.toFieldError()) }
     CategoryAndIcon(event, name, ownCategories, actions)
     ResultChoice(event, name, actions)
+    KotlinBodyChoice(event, typeName, actions)
 }
 
 /**

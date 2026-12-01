@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerComposables
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
@@ -82,6 +83,9 @@ class ProjectTemplateIntegrationTest {
                         val code = checkNotNull(store.codeLocation)
                         val composable = EveryBlockTypes.COMPOSABLE.substringAfterLast('.')
                         directory.resolve(ManagerComposables.pathOf(code, composable)).apply { parentFile.mkdirs() }.writeText(ManagerComposables.textOf(code, "Hud", composable))
+                        val shout = EveryBlockTypes.kotlinBodyEvents.first()
+                        directory.resolve(KotlinBodies.pathOf(code, "Hud", checkNotNull(shout.name))).apply { parentFile.mkdirs() }
+                            .writeText(KotlinBodies.textOf(code, "Hud", checkNotNull(shout.name), shout.parameters, shout.result, shout.description))
                         val sprites = SpriteFolderStore(directory, OwnWrites())
                         EveryBlockTypes.spriteSheets.forEach { (name, sheet) -> sprites.setSheet(name, sheet) }
                         EveryBlockTypes.all.forEach(store::save)

@@ -25,8 +25,11 @@ import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.context.RelationKind
@@ -78,11 +81,16 @@ internal fun CommandContext.declarationOf(target: CustomBlockTarget): EventDefin
     target.declarers.firstNotNullOf { declarer -> requireType(declarer).customBlocks.firstOrNull { it.name == target.name } }
 
 /**
- * Applies [change] to every type that declares or calls [target], as one step whose undo puts back each type it changed.
+ * Applies [change] to every type that declares or calls [target], as one step whose undo puts back each type it changed,
+ * and the files of its Kotlin bodies, whose signatures follow it ([kotlinBodyFilesAfter]) when it is called [newName].
  */
-internal suspend fun CommandContext.changeCustomBlock(target: CustomBlockTarget, change: (BlockTypeDefinition) -> BlockTypeDefinition): Applied {
-    val changed = (target.declarers + target.callerTypes).distinct().mapNotNull { name -> requireType(name).let { before -> change(before).takeIf { it != before } } }
-    return ReplaceTypes.apply(this, ReplaceTypes.Input(changed.ifEmpty { listOf(requireType(target.owner)) }))
+internal suspend fun CommandContext.changeCustomBlock(target: CustomBlockTarget, newName: String = target.name, change: (BlockTypeDefinition) -> BlockTypeDefinition): Applied {
+    val before = target.declarers.associateWith { requireType(it) }
+    val changed = (target.declarers + target.callerTypes).distinct().mapNotNull { name -> requireType(name).let { type -> change(type).takeIf { it != type } } }
+    val applied = ReplaceTypes.apply(this, ReplaceTypes.Input(changed.ifEmpty { listOf(requireType(target.owner)) }))
+    val files = kotlinBodyFilesAfter(before, target.name, newName).ifEmpty { return applied }
+    val filesApplied = ReplaceFiles.apply(this, ReplaceFiles.Input(files))
+    return applied.copy(inverse = Invocation(CompositeCommand, CompositeCommand.Input(listOfNotNull(filesApplied.inverse, applied.inverse))))
 }
 
 /**

@@ -30,7 +30,7 @@ public enum class PropertyKind(
     SOUND("String", "sound", { PropertyDefinition.Sound(it) }),
     MUSIC("String", "music", { PropertyDefinition.Music(it) }),
     SCENE("String", "scene", { PropertyDefinition.Scene(it) }),
-    KEY("Key", "key", { PropertyDefinition.Key(it) });
+    KEY("Key", "hotkey", { PropertyDefinition.Key(it) });
 
     /**
      * Whether a type's Property can be of this kind, rather than only a custom Block's parameter.

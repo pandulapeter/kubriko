@@ -141,7 +141,7 @@ internal fun CommandContext.validateEvent(typeName: String, eventIndex: Int): Re
  * Whether [this] Event has what only a custom Block has, which a file edited by hand may give another Event.
  */
 private val EventDefinition.hasCustomBlockFields
-    get() = name != null || description != null || parameters.isNotEmpty() || sentence != null || category != null || icon != null || result != null
+    get() = name != null || description != null || parameters.isNotEmpty() || sentence != null || category != null || icon != null || result != null || kotlinBody
 
 internal fun CommandContext.validateBlock(typeName: String, eventIndex: Int, blockIndex: Int): Rejection? = validateEvent(typeName, eventIndex) ?: run {
     val blocks = requireType(typeName).events[eventIndex].blocks
@@ -191,7 +191,8 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
  * Why [block] can't be in [event] of the type [scope] is about (whose Blocks read a custom Block's parameters too). A
  * Block may leave its Property or Actor type unchosen, but not name one that doesn't exist.
  */
-internal fun validateBlock(block: BlockDefinition, event: EventDefinition, scope: BlockScope): Rejection? = BlockKind.of(block).problemIn(event.type, scope.kind)?.let(::Rejection)
+internal fun validateBlock(block: BlockDefinition, event: EventDefinition, scope: BlockScope): Rejection? = Rejection(CommandProblem.BLOCK_IN_KOTLIN_BODY, event.name.orEmpty()).takeIf { event.kotlinBody }
+    ?: BlockKind.of(block).problemIn(event.type, scope.kind)?.let(::Rejection)
     ?: validateBlockValues(block, scope.forEvent(event))
 
 private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Rejection? = when {

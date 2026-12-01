@@ -16,8 +16,8 @@ words (`02-gameplay-in-words.md`, `03-story.md`) is built from it; Kubriko's Tra
 Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** custom Blocks (in the project, then Kotlin bodies, which
-`02-gameplay-in-words.md` → The project's own words widens), then custom Events (which take custom Blocks' parameters), then
+**Order:** custom Blocks in the project (whose Kotlin bodies `02-gameplay-in-words.md` → The project's own words
+widens), then custom Events (which take custom Blocks' parameters), then
 other Actors' Properties and acting on many Actors, the named Actor, creating with values, lists, and the rest of the parent
 types. Turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes come after
 `03-story.md`, since no gameplay waits for them. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
@@ -46,8 +46,8 @@ Custom Blocks on Actor types and Manager types exist (a `customBlock` Event with
 renames, deletes, usages, and their commands, and each reads as a sentence of its own, with its parameters as fields, in a
 palette category (one of the palette's, or the project's own) with an icon, and may work out a number, text, or toggle
 result (ended by a Result Block), which number and text values and a condition read. Every Event has local values too
-(`set_local_value`), and a parameter may be a number, text, toggle, color, Actor type, sound, music, Scene, or key. What
-the plan still asks of them:
+(`set_local_value`), a parameter may be a number, text, toggle, color, Actor type, sound, music, Scene, or key, and a custom
+Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_body`). What the plan still asks of them:
 
 - **In the project:** `.kubriko/blocks/<Name>.json` (Creator-owned, committed), for any Actor type: it acts on the Actor running
   it through what every generated Actor has (position, velocity, size, look, removal, which a generated interface every type
@@ -55,10 +55,6 @@ the plan still asks of them:
   function on that type. Generated into `GeneratedBlocks.kt` as top-level functions with that interface as their receiver.
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
-- **A Kotlin body** as the escape hatch: one function in the project's own sources
-  (`src/commonMain/kotlin/<package>/blocks/<Name>.kt`, a row of `../CLAUDE.md` → Files and ownership: Shared, written by its
-  command and then the user's), whose signature Creator writes from the parameters and keeps in step on a rename, and which the
-  generated call reaches. A `return` in a Kotlin Block ends the custom Block it sits in, as it ends an Event today.
 - **Placement:** today a Block that needs what only one Event knows (`other`, the edge) is a comment inside a custom Block,
   as in any other Event it doesn't belong to. A custom Block whose Blocks only work in some Events could instead carry the
   union of their `PlacementProblem`s, so the Palette offers it only where it compiles.

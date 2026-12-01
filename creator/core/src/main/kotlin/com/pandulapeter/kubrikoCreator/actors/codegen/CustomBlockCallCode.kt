@@ -84,14 +84,16 @@ internal object CustomBlockCallCode {
     }
 
     /**
-     * What a call of [call]'s custom Block imports: a color or key parameter's type, which its starting value names.
+     * What a call of [call]'s custom Block imports: a color or key parameter's type, which its starting value names, and
+     * its function, when it is written in Kotlin.
      */
-    fun importsOf(call: CallsCustomBlock, scope: BlockScope) = generatedCustomBlockOf(call, scope)?.parameters.orEmpty().let { parameters ->
+    fun importsOf(call: CallsCustomBlock, scope: BlockScope) = generatedCustomBlockOf(call, scope)?.let { signature ->
         listOfNotNull(
-            ColorValueCode.IMPORT.takeIf { parameters.any { it is PropertyDefinition.Color } },
-            BlockCodeGenerator.KEY_IMPORT.takeIf { parameters.any { it is PropertyDefinition.Key } },
+            ColorValueCode.IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Color } },
+            BlockCodeGenerator.KEY_IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Key } },
+            KotlinBodies.importOf(signature.name).takeIf { signature.kotlinBody },
         ).toSet()
-    }
+    }.orEmpty()
 
     /**
      * The custom Block [call] calls, if it gives what the call reads and its function is generated.

@@ -49,6 +49,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
@@ -183,6 +184,9 @@ internal class BlockTypeEditorActions(
     fun setCustomBlockResult(customBlock: String, result: CustomBlockResult?): Rejection? = onCommandIfValid(
         Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, result = SetCustomBlockDetails.ResultChoice.of(result))),
     )
+
+    fun setCustomBlockKotlinBody(customBlock: String, isKotlin: Boolean): Rejection? =
+        onCommandIfValid(Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input(name, customBlock, isKotlin)))
 
     fun setCustomBlockIcon(customBlock: String, icon: CustomBlockIcon) =
         dispatch(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, icon = icon)))

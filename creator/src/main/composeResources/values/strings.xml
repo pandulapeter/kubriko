@@ -1707,6 +1707,13 @@
     <string name="local_values_none">None yet: the + adds a number, text, or toggle only this Event uses, starting over each time it runs.</string>
     <string name="action_add_local_value">Add a local value</string>
     <string name="command_set_local_value">Change local value</string>
+    <string name="command_set_custom_block_kotlin_body">Write custom Block in Kotlin</string>
+    <string name="custom_block_kotlin_body">Written in Kotlin</string>
+    <string name="custom_block_kotlin_body_file">Its Kotlin is in %1$s, which is your code.</string>
+    <string name="error_command_kotlin_body_in_family">%1$s is in a family, whose custom Blocks are written in Blocks, since a child may replace them. Take it out of the family first.</string>
+    <string name="error_command_kotlin_body_has_blocks">%1$s has Blocks. Remove them first, or keep writing it in Blocks.</string>
+    <string name="error_command_kotlin_body_not_written">Kubriko Creator couldn't write %1$s, so nothing changed: %2$s</string>
+    <string name="error_command_block_in_kotlin_body">%1$s is written in Kotlin, so it takes no Blocks. Write it in Blocks again first.</string>
     <string name="error_command_property_kind_not_allowed">Only a custom Block's parameter can be a Scene or a key, not a Property.</string>
     <string name="error_command_local_nothing_to_set">Name the local value to change or remove, give the one to add, or both.</string>
     <string name="error_command_local_kind_not_allowed">A local value is a number, a text, or a toggle.</string>

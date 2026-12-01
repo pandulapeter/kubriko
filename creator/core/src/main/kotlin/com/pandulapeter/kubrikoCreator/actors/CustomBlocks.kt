@@ -25,6 +25,7 @@ public data class CustomBlockSignature(
     val category: String? = null,
     val icon: CustomBlockIcon? = null,
     val result: CustomBlockResult? = null,
+    val kotlinBody: Boolean = false,
 ) {
     /**
      * The palette category it is in, or null for one of the project's own, named by [category].
@@ -70,6 +71,7 @@ private fun signatureOf(owner: String, event: EventDefinition, replacesInherited
     category = event.category,
     icon = event.icon,
     result = event.result,
+    kotlinBody = event.kotlinBody,
 )
 
 /**

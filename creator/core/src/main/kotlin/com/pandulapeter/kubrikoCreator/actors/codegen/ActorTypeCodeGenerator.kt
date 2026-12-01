@@ -104,7 +104,7 @@ public object ActorTypeCodeGenerator {
         return GeneratedFile.withHeader(" from ${DefinitionPaths.definitionPath(definition)}", buildString {
             appendLine("package $packageName.$GENERATED_PACKAGE")
             appendLine()
-            imports.sorted().forEach { appendLine("import $it") }
+            imports.map { KotlinBodies.resolvedImport(it, packageName) }.sorted().forEach { appendLine("import $it") }
             appendLine()
             append(code)
         })

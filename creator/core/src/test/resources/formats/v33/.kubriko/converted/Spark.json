@@ -1,0 +1,12 @@
+{
+    "name": "Spark",
+    "description": "A spark the Spawner leaves behind.",
+    "shape": "rectangle",
+    "color": "#E03030",
+    "tintsSprite": false,
+    "width": 16.0,
+    "height": 16.0,
+    "staysInsideScene": false,
+    "properties": [],
+    "events": []
+}

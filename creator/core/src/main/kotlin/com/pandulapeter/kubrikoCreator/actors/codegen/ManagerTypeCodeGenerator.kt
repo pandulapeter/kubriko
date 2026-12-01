@@ -127,7 +127,7 @@ public object ManagerTypeCodeGenerator {
         return GeneratedFile.withHeader(" from ${DefinitionPaths.definitionPath(definition)}", buildString {
             appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
             appendLine()
-            imports.forEach { appendLine("import $it") }
+            imports.map { KotlinBodies.resolvedImport(it, packageName) }.sorted().forEach { appendLine("import $it") }
             appendLine()
             appendLine("/**")
             appendLine(" * @param isInSceneEditor True in the Scene editor, where its Events don't run, but Actors placed there can still use it.")

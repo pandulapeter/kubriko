@@ -130,6 +130,7 @@ internal fun CommandContext.validatePropertyAgainstParameters(typeName: String, 
 internal fun validateFamilyCustomBlocks(actorTypes: List<ActorTypeDefinition>, member: String): Rejection? {
     val family = ActorTypeFamily(actorTypes)
     val members = family.familyOf(family.rootOf(member)).mapNotNull(family::definitionOf)
+    if (members.size > 1) members.firstOrNull { definition -> definition.customBlocks.any { it.kotlinBody } }?.let { return Rejection(CommandProblem.KOTLIN_BODY_IN_FAMILY, it.name) }
     val signatures = HashMap<String, Pair<String, EventDefinition>>()
     members.forEach { definition ->
         val properties = family.propertiesOf(definition.name)

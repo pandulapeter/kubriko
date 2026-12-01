@@ -155,10 +155,12 @@ class FormatFixturesTest {
      * up to the current format doesn't make up.
      */
     private fun BlockTypeDefinition.asOf(version: Int): BlockTypeDefinition {
-        if (version >= 32) return this
-        val withoutSceneAndKeyParameters = withReferenceParametersOf(version = 31)
+        if (version >= 33) return this
+        if (version == 32) return withEvents(events - EveryBlockTypes.kotlinBodyEvents.toSet())
+        val withoutKotlinBodies = withEvents(events - EveryBlockTypes.kotlinBodyEvents.toSet())
+        val withoutSceneAndKeyParameters = withoutKotlinBodies.withReferenceParametersOf(version = 31)
         if (version == 31) return withoutSceneAndKeyParameters
-        val withoutReferenceParameters = withReferenceParametersOf(version = 30)
+        val withoutReferenceParameters = withoutKotlinBodies.withReferenceParametersOf(version = 30)
         if (version == 30) return withoutReferenceParameters
         val withoutLocals = withoutReferenceParameters.withEvents(withoutReferenceParameters.events.map { event -> event.copy(locals = emptyList(), blocks = event.blocks.without(EveryBlockTypes.localValueBlocks)) })
         if (version == 29) return withoutLocals
