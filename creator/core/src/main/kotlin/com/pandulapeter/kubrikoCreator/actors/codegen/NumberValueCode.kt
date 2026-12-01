@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
@@ -33,8 +34,8 @@ internal object NumberValueCode {
     private const val SCENES = BlockCodeGenerator.SCENES_FIELD
 
     /**
-     * [value] as a `Float`. A Property that doesn't exist (renamed, deleted, or not chosen yet) reads as 0, so that the
-     * generated code always compiles.
+     * [value] as a `Float`. A Property that doesn't exist (renamed, deleted, or not chosen yet), and a custom Block's
+     * result that doesn't, reads as 0, so that the generated code always compiles.
      */
     fun float(value: NumberValue, scope: BlockScope): String = when (value) {
         is NumberValue.Fixed -> BlockCodeGenerator.floatLiteral(value.value)
@@ -49,6 +50,7 @@ internal object NumberValueCode {
         }
         is NumberValue.Property -> propertyOf(value, scope) ?: "0f"
         is NumberValue.Edge -> edgeOf(value.edge).let { edge -> if (value.offset == 0f) edge else "($edge ${if (value.offset < 0f) "-" else "+"} ${BlockCodeGenerator.floatLiteral(abs(value.offset))})" }
+        is NumberValue.Result -> CustomBlockCallCode.expressionOf(value, scope) ?: CustomBlockCallCode.defaultOf(CustomBlockResult.NUMBER)
         is NumberValue.BetweenEdges -> "$SCENES.randomBetweenEdges(${ScenesCodeGenerator.edgeConstantOf(value.from)}, ${BlockCodeGenerator.floatLiteral(value.fromOffset)}, " +
             "${ScenesCodeGenerator.edgeConstantOf(value.to)}, ${BlockCodeGenerator.floatLiteral(value.toOffset)})"
     }
@@ -65,7 +67,7 @@ internal object NumberValueCode {
             wholeRange(from, to).let { range -> if (range.first == range.last) range.first.toString() else wholeRandom(range) }
         }
         is NumberValue.Property -> propertyOf(value, scope)?.let { "$it.toInt().coerceAtLeast($minimum)" } ?: minimum.toString()
-        is NumberValue.Edge, is NumberValue.BetweenEdges -> "${float(value, scope)}.toInt().coerceAtLeast($minimum)"
+        is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> "${float(value, scope)}.toInt().coerceAtLeast($minimum)"
     }
 
     /**

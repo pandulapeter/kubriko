@@ -20,10 +20,12 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
+import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_value
@@ -89,12 +91,13 @@ internal fun ConditionParameters(
                 onValueChange = { onConditionChange(condition.copy(value = it)) },
                 offersEdges = !isForText,
                 offersRandom = !isForText,
+                offersResults = !isForText,
             )
         }
         is ConditionDefinition.Text -> {
             PropertyChoice(PropertyReference(condition.property, PropertyKind.TEXT, condition.manager), scope) { onConditionChange(condition.copy(property = it.name, manager = it.manager)) }
             YesNoChoice(condition.isEqual, Res.string.condition_is, Res.string.condition_is_not) { onConditionChange(condition.copy(isEqual = it)) }
-            TextValueField(condition.value, scope, fieldWidth = 140.dp) { onConditionChange(condition.copy(value = it)) }
+            TextValueField(condition.value, scope, fieldWidth = 140.dp, offersResults = !isForText) { onConditionChange(condition.copy(value = it)) }
         }
         is ConditionDefinition.Toggle -> {
             PropertyChoice(PropertyReference(condition.property, PropertyKind.TOGGLE, condition.manager), scope) { onConditionChange(condition.copy(property = it.name, manager = it.manager)) }
@@ -102,6 +105,10 @@ internal fun ConditionParameters(
             ToggleValueField(condition.isOn, scope, onValueChange = { onConditionChange(condition.copy(isOn = it)) }) { isOn ->
                 YesNoChoice(isOn, Res.string.condition_is_on, Res.string.condition_is_off) { onConditionChange(condition.copy(isOn = ToggleValue.Fixed(it))) }
             }
+        }
+        is ConditionDefinition.Result -> {
+            CustomBlockCallFields(condition.call, CustomBlockResult.TOGGLE, scope) { onConditionChange(condition.withCall(it)) }
+            YesNoChoice(condition.isOn, Res.string.condition_is_on, Res.string.condition_is_off) { onConditionChange(condition.copy(isOn = it)) }
         }
         is ConditionDefinition.KeyHeld -> {
             KeyChoiceButton(

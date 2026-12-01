@@ -18,7 +18,7 @@ public val ConditionDefinition.propertyReference: PropertyReference?
         is ConditionDefinition.Text -> PropertyReference(property, PropertyKind.TEXT, manager)
         is ConditionDefinition.Toggle -> PropertyReference(property, PropertyKind.TOGGLE, manager)
         is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.Chance,
-        is ConditionDefinition.Paused, is ConditionDefinition.Combined,
+        is ConditionDefinition.Paused, is ConditionDefinition.Combined, is ConditionDefinition.Result,
         -> null
     }
 
@@ -58,7 +58,7 @@ public fun ConditionDefinition.withPropertyReference(manager: String?, name: Str
     is ConditionDefinition.Text -> copy(manager = manager, property = name)
     is ConditionDefinition.Toggle -> copy(manager = manager, property = name)
     is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.Chance,
-    is ConditionDefinition.Paused, is ConditionDefinition.Combined,
+    is ConditionDefinition.Paused, is ConditionDefinition.Combined, is ConditionDefinition.Result,
     -> this
 }
 

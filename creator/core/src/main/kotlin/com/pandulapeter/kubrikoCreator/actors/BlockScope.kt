@@ -25,6 +25,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param customBlocks The custom Blocks the type's Blocks call without naming a Manager type ([customBlocksCalledBy]).
  * @param customBlockCalls What the project's custom Blocks call, where calls are validated, or null where they aren't.
  * @param customBlock The custom Block whose Blocks these are ([forEvent]), or null for an Event's.
+ * @param customBlockResult What the custom Block whose Blocks these are works out, if it has a result.
  * @param isAnimated Whether the Actor type's sprite is cut into frames (any member's, in a family, whose base class runs
  *   every member's Blocks), so that the animation Blocks have frames to play.
  */
@@ -44,6 +45,7 @@ public data class BlockScope(
     val customBlocks: List<CustomBlockSignature> = emptyList(),
     val customBlockCalls: CustomBlockCalls? = null,
     val customBlock: CustomBlockCalls.Key? = null,
+    val customBlockResult: CustomBlockResult? = null,
 ) {
     /**
      * The custom Block a call names: one of [manager]'s, or of the type itself (its own, or one it inherits) if it is null
@@ -64,6 +66,7 @@ public data class BlockScope(
         else -> copy(
             properties = event.parameters + properties,
             customBlock = event.name?.let { name -> customBlockCalls?.keyOf(typeName, name) },
+            customBlockResult = event.result,
         )
     }
 
@@ -97,6 +100,13 @@ public data class BlockScope(
      * clashes with nothing.
      */
     internal fun managerField(manager: String) = managerFieldOf(manager)
+
+    /**
+     * The custom Block [call] runs, if it exists and gives what the call reads of it: its result of that kind, if it
+     * reads one.
+     */
+    public fun customBlockCalledBy(call: CallsCustomBlock): CustomBlockSignature? =
+        customBlockOf(call.block, call.manager)?.takeIf { call.readsResult == null || it.result == call.readsResult }
 
     /**
      * The other Manager types whose Properties [references] read, of those that exist, which the generated class looks up.

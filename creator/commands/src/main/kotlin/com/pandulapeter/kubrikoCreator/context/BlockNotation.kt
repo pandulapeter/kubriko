@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
+import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -58,6 +59,7 @@ internal object BlockNotation {
         EventType.ACTOR_REMOVED -> "When an Actor of ${event.otherActorType ?: NONE} is removed"
         EventType.CUSTOM_BLOCK -> "Custom Block ${name(event.name.orEmpty())}" +
             (if (event.parameters.isEmpty()) "" else event.parameters.joinToString(prefix = " taking ") { "${it.name} (${PropertyKind.of(it).name.lowercase()}, ${initialValue(it)} if left out)" }) +
+            (event.result?.let { ", working out a ${it.kind.name.lowercase()}" } ?: "") +
             (event.sentence?.let { ", reading ${text(it)}" } ?: "")
     }
 
@@ -152,8 +154,10 @@ internal object BlockNotation {
         BlockDefinition.Else -> "Else"
         is BlockDefinition.Repeat -> "Repeat ${value(block.times)} times"
         BlockDefinition.End -> "End"
-        is BlockDefinition.CallBlock -> "Run custom Block ${name(block.block)}" + (block.manager?.let { " of $it" } ?: "") +
-            (if (block.arguments.isEmpty()) "" else block.arguments.joinToString(prefix = " with ") { "${it.parameter} ${of(it)}" })
+        is BlockDefinition.CallBlock -> "Run custom Block ${call(block)}"
+        is BlockDefinition.ResultNumber -> "Work out ${value(block.value)} (the result)"
+        is BlockDefinition.ResultText -> "Work out ${text(block.value)} (the result)"
+        is BlockDefinition.ResultToggle -> "Work out ${toggle(block.value)} (the result)"
         is BlockDefinition.Log -> "Write to the console ${text(block.message)}"
         is BlockDefinition.Kotlin -> "Run Kotlin code ${text(block.code)}"
     }
@@ -169,15 +173,23 @@ internal object BlockNotation {
         }
     }
 
-    private fun of(argument: BlockArgument) = when (argument) {
+    private fun of(argument: BlockArgument): String = when (argument) {
         is BlockArgument.Number -> value(argument.value)
         is BlockArgument.Text -> text(argument.value)
-        is BlockArgument.Toggle -> when (val value = argument.value) {
-            is ToggleValue.Fixed -> if (value.isOn) "on" else "off"
-            is ToggleValue.Property -> "on or off as ${property(value.property, value.manager)} is"
-        }
+        is BlockArgument.Toggle -> toggle(argument.value)
         is BlockArgument.Color -> color(argument.value)
     }
+
+    private fun toggle(value: ToggleValue) = when (value) {
+        is ToggleValue.Fixed -> if (value.isOn) "on" else "off"
+        is ToggleValue.Property -> "on or off as ${property(value.property, value.manager)} is"
+    }
+
+    /**
+     * A call of a custom Block: `explode of Game with strength 3`.
+     */
+    private fun call(call: CallsCustomBlock): String = name(call.block) + (call.manager?.let { " of $it" } ?: "") +
+        (if (call.arguments.isEmpty()) "" else call.arguments.joinToString(prefix = " with ") { "${it.parameter} ${of(it)}" })
 
     private fun of(easing: AnimationEasing) = when (easing) {
         AnimationEasing.LINEAR -> "evenly"
@@ -198,6 +210,7 @@ internal object BlockNotation {
         is ConditionDefinition.Distance -> "the distance to the nearest Actor of ${actorType(condition.actorType)} ${of(condition.comparison)} ${value(condition.value)}"
         is ConditionDefinition.ActorCount -> "the number of Actors of ${condition.actorType.ifEmpty { NONE }} ${of(condition.comparison)} ${value(condition.value)}"
         is ConditionDefinition.Chance -> "by chance (${value(condition.percent)}%)"
+        is ConditionDefinition.Result -> "the result of ${call(condition)} ${if (condition.isOn) "is on" else "is off"}"
         is ConditionDefinition.Paused -> if (condition.isPaused) "the game is paused" else "the game isn't paused"
         is ConditionDefinition.Combined -> condition.conditions.joinToString(if (condition.isAll) " and " else " or ") { "(${of(it)})" }.ifEmpty { if (condition.isAll) "always" else "never" }
     }
@@ -236,12 +249,13 @@ internal object BlockNotation {
      * A number a Block takes: `200`, `a random number from 1 to 5`, `speed of Game`, `the right edge + 50`, or
      * `a random number from the top edge to the bottom edge`.
      */
-    fun value(value: NumberValue) = when (value) {
+    fun value(value: NumberValue): String = when (value) {
         is NumberValue.Fixed -> number(value.value)
         is NumberValue.Random -> "a random ${if (value.isWhole) "whole " else ""}number from ${number(value.from)} to ${number(value.to)}"
         is NumberValue.Property -> property(value.property, value.manager)
         is NumberValue.Edge -> edge(value.edge, value.offset)
         is NumberValue.BetweenEdges -> "a random number from ${edge(value.from, value.fromOffset)} to ${edge(value.to, value.toOffset)}"
+        is NumberValue.Result -> "the result of ${call(value)}"
     }
 
     private fun edge(edge: SceneEdge, offset: Float) = "the ${edge.name.lowercase()} edge" + when {
@@ -264,9 +278,10 @@ internal object BlockNotation {
     /**
      * A text a Block or a condition takes: `"Game over"`, or `title of Game`.
      */
-    private fun text(value: TextValue) = when (value) {
+    private fun text(value: TextValue): String = when (value) {
         is TextValue.Fixed -> text(value.text)
         is TextValue.Property -> property(value.property, value.manager)
+        is TextValue.Result -> "the result of ${call(value)}"
     }
 
     private fun text(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""

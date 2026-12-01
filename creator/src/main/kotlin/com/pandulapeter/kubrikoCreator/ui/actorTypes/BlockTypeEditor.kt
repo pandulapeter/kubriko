@@ -203,6 +203,7 @@ private fun EditorPalette(
 ) = BlockPalette(
     modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
     eventType = event?.type,
+    result = event?.result,
     typeKind = scope.kind,
     customBlocks = remember(scope, event) { callableCustomBlocks(scope).filterNot { event != null && it.isCalledFrom(event) } },
     dragState = dragState,

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
@@ -55,12 +56,14 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Blocks the selected Event of a type of [typeKind] can use; clicking one adds it to the end of the Event. Each of
+ * The Blocks the selected Event of a type of [typeKind] can use (a Result Block only in a custom Block with that
+ * [result]); clicking one adds it to the end of the Event. Each of
  * [customBlocks] is offered as a call in its category, and in the Custom Blocks one, which lists them all.
  */
 @Composable
 internal fun BlockPalette(
     eventType: EventType?,
+    result: CustomBlockResult?,
     typeKind: BlockTypeKind,
     customBlocks: List<CallableCustomBlock>,
     dragState: BlockDragState,
@@ -96,7 +99,7 @@ internal fun BlockPalette(
         style = MaterialTheme.typography.labelLarge,
         color = tab.accent.color,
     )
-    val entries = remember(tab, eventType, typeKind, customBlocks) { paletteEntriesOf(tab, eventType, typeKind, customBlocks) }
+    val entries = remember(tab, eventType, result, typeKind, customBlocks) { paletteEntriesOf(tab, eventType, typeKind, customBlocks, result) }
     if (entries.isEmpty()) {
         Text(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),

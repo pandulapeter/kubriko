@@ -375,7 +375,7 @@ public object EveryBlockTypes {
      * The Blocks of the Events format version 17 added, besides the key held Event of Spacebar, which has every Block.
      */
     val moreEventBlocks: List<BlockDefinition>
-        get() = listOf(BlockDefinition.Log("Again"), BlockDefinition.AddActor(ActorTypeValue.Fixed("EveryBlock"))) + callBlocks
+        get() = listOf(BlockDefinition.Log("Again"), BlockDefinition.AddActor(ActorTypeValue.Fixed("EveryBlock"))) + callBlocks + resultBlocks
 
     /**
      * The custom Blocks of format version 27 that every type has (an Actor type's child replacing its parent's): one
@@ -408,7 +408,56 @@ public object EveryBlockTypes {
             ),
         ),
         EventDefinition(type = EventType.CUSTOM_BLOCK, name = "doNothing", category = "flow"),
-    )
+    ) + resultCustomBlocks
+
+    /**
+     * The custom Blocks of format version 29 that work out a result, of each kind: a number ended inside an if Block and
+     * after it, a text, and a toggle, which also holds a Result Block of another kind.
+     */
+    val resultCustomBlocks: List<EventDefinition>
+        get() = listOf(
+            EventDefinition(
+                type = EventType.CUSTOM_BLOCK,
+                name = "measure",
+                parameters = listOf(PropertyDefinition.Number("by", initialValue = 2f)),
+                result = CustomBlockResult.NUMBER,
+                blocks = listOf(
+                    BlockDefinition.If(ConditionDefinition.Toggle("isShielded")),
+                    BlockDefinition.ResultNumber(NumberValue.Property("by")),
+                    BlockDefinition.End,
+                    BlockDefinition.ResultNumber(NumberValue.Property("score")),
+                ),
+            ),
+            EventDefinition(type = EventType.CUSTOM_BLOCK, name = "label", result = CustomBlockResult.TEXT, blocks = listOf(BlockDefinition.ResultText(TextValue.Property("title")))),
+            EventDefinition(
+                type = EventType.CUSTOM_BLOCK,
+                name = "ready",
+                result = CustomBlockResult.TOGGLE,
+                blocks = listOf(BlockDefinition.ResultNumber(NumberValue.Fixed(1f)), BlockDefinition.ResultToggle(ToggleValue.Property("isShielded"))),
+            ),
+        )
+
+    /**
+     * Values and conditions of format version 29 reading those results: one nested in another's argument, a Manager
+     * type's, one of a custom Block without that result, one of a custom Block that doesn't exist, and a Result Block
+     * outside a custom Block.
+     */
+    val resultBlocks: List<BlockDefinition>
+        get() = listOf(
+            BlockDefinition.SetNumber(
+                property = "score",
+                value = NumberValue.Result("measure", arguments = listOf(BlockArgument.Number("by", NumberValue.Result("measure", manager = "EveryManager")))),
+            ),
+            BlockDefinition.SetText(property = "title", value = TextValue.Result("label")),
+            BlockDefinition.If(ConditionDefinition.Result("ready")),
+            BlockDefinition.Log("Ready"),
+            BlockDefinition.End,
+            BlockDefinition.If(ConditionDefinition.Result("ready", manager = "EveryManager", isOn = false)),
+            BlockDefinition.End,
+            BlockDefinition.SetNumber(property = "score", value = NumberValue.Result("label")),
+            BlockDefinition.SetText(property = "title", value = TextValue.Result("missing")),
+            BlockDefinition.ResultToggle(),
+        )
 
     /**
      * Calls of the custom Blocks above: giving every parameter a value (of a Property, too), giving one nothing, one

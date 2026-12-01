@@ -12,33 +12,80 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 
 /**
  * The call of a custom Block's function ([EventFunctions]): every parameter in its order, given what the call says or,
  * where it says nothing (or something of another kind), the parameter's starting value, so a call made before a
- * parameter was added still compiles. A call of a custom Block that doesn't exist, or isn't generated, is a comment.
+ * parameter was added still compiles. A call Block of a custom Block that doesn't exist, or isn't generated, is a
+ * comment, and a value or condition reading a result it doesn't have reads its kind's default.
  */
 internal object CustomBlockCallCode {
 
     fun of(block: BlockDefinition.CallBlock, scope: BlockScope): BlockCode {
-        val signature = scope.customBlockOf(block.block, block.manager)
-            ?.takeIf { GeneratedCode.isCustomBlockGenerated(it.name, it.parameters) }
+        val expression = expressionOf(block, scope)
             ?: return BlockCode(listOf(if (block.block.isEmpty()) "// Choose a custom Block for this Block." else "// There is no custom Block called ${block.block} to call."))
-        val receiver = if (scope.isOwn(block.manager)) "" else scope.managerField(checkNotNull(block.manager)) + "."
-        val arguments = signature.parameters.map { parameter ->
-            val argument = block.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
-            expressionOf(checkNotNull(argument), scope)
-        }
         return BlockCode(
-            lines = listOf(arguments.joinToString(prefix = "$receiver${signature.name}(", postfix = ")")),
-            imports = if (signature.parameters.any { it is PropertyDefinition.Color }) setOf(ColorValueCode.IMPORT) else emptySet(),
+            lines = listOf(expression),
+            imports = importsOf(block, scope),
             managers = BlockCodeGenerator.managersReachedBy(block.manager, scope),
         )
     }
 
-    private fun expressionOf(argument: BlockArgument, scope: BlockScope) = when (argument) {
+    /**
+     * [call] as a Kotlin expression, or null if the custom Block it calls doesn't exist, isn't generated, or has no
+     * result of the kind it reads.
+     */
+    fun expressionOf(call: CallsCustomBlock, scope: BlockScope): String? {
+        val signature = scope.customBlockCalledBy(call)?.takeIf { GeneratedCode.isCustomBlockGenerated(it.name, it.parameters) } ?: return null
+        val receiver = if (scope.isOwn(call.manager)) "" else scope.managerField(checkNotNull(call.manager)) + "."
+        val arguments = signature.parameters.map { parameter ->
+            val argument = call.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
+            argumentExpression(checkNotNull(argument), scope)
+        }
+        return arguments.joinToString(prefix = "$receiver${signature.name}(", postfix = ")")
+    }
+
+    /**
+     * A Result Block ([block]) ends its custom Block with what it works out, if that is the custom Block's result, and is
+     * a comment otherwise, so a custom Block whose result changed by hand still compiles.
+     */
+    fun resultOf(block: BlockDefinition, scope: BlockScope): BlockCode {
+        val (result, value) = when (block) {
+            is BlockDefinition.ResultNumber -> CustomBlockResult.NUMBER to NumberValueCode.float(block.value, scope)
+            is BlockDefinition.ResultText -> CustomBlockResult.TEXT to TextAndToggleValueCode.text(block.value, scope)
+            is BlockDefinition.ResultToggle -> CustomBlockResult.TOGGLE to TextAndToggleValueCode.toggle(block.value, scope)
+            else -> throw IllegalArgumentException("$block is no Result Block.")
+        }
+        return BlockCode(listOf(if (scope.customBlockResult == result) "return $value" else "// This Result Block only works in a custom Block whose result is a ${result.kind.name.lowercase()}."))
+    }
+
+    /**
+     * What a value or a condition reading the [result] of a custom Block it can't call reads instead.
+     */
+    fun defaultOf(result: CustomBlockResult) = when (result) {
+        CustomBlockResult.NUMBER -> "0f"
+        CustomBlockResult.TEXT -> "\"\""
+        CustomBlockResult.TOGGLE -> "false"
+    }
+
+    /**
+     * The Manager types [calls] reach, of those whose custom Block they can call, which the generated class looks up.
+     */
+    fun managersOf(calls: List<CallsCustomBlock>, scope: BlockScope) = calls.mapNotNullTo(HashSet()) { call ->
+        call.manager?.takeIf { !scope.isOwn(it) && scope.customBlockCalledBy(call) != null }
+    }
+
+    /**
+     * What a call of [call]'s custom Block imports: a color parameter's type, which its starting value names.
+     */
+    fun importsOf(call: CallsCustomBlock, scope: BlockScope) =
+        if (scope.customBlockCalledBy(call)?.parameters.orEmpty().any { it is PropertyDefinition.Color }) setOf(ColorValueCode.IMPORT) else emptySet()
+
+    private fun argumentExpression(argument: BlockArgument, scope: BlockScope) = when (argument) {
         is BlockArgument.Number -> NumberValueCode.float(argument.value, scope)
         is BlockArgument.Text -> TextAndToggleValueCode.text(argument.value, scope)
         is BlockArgument.Toggle -> TextAndToggleValueCode.toggle(argument.value, scope)

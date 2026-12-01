@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -62,7 +63,16 @@ class RenamingFollowsReferencesTest {
         RelationKind.SAVES_REFERENCE_TO,
         RelationKind.MENTIONS,
     )
-    private val managerTypeKinds = setOf(RelationKind.CHANGES, RelationKind.READS, RelationKind.READS_VALUE, RelationKind.GIVES_VALUES_TO, RelationKind.CALLS, RelationKind.MENTIONS)
+    private val managerTypeKinds = setOf(
+        RelationKind.CHANGES,
+        RelationKind.READS,
+        RelationKind.READS_VALUE,
+        RelationKind.GIVES_VALUES_TO,
+        RelationKind.CALLS,
+        RelationKind.READS_RESULT,
+        RelationKind.CHECKS_RESULT,
+        RelationKind.MENTIONS,
+    )
     private val sceneKinds = setOf(RelationKind.GOES_TO, RelationKind.STARTS_WITH, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val propertyKinds = setOf(RelationKind.READS, RelationKind.READS_VALUE, RelationKind.CHANGES)
     private val pageKinds = setOf(RelationKind.MENTIONS)
@@ -70,7 +80,7 @@ class RenamingFollowsReferencesTest {
     private val fontKinds = setOf(RelationKind.WRITES_IN, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val audioKinds = setOf(RelationKind.PLAYS, RelationKind.STARTS_AS, RelationKind.SAVES_REFERENCE_TO, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val timerKinds = setOf(RelationKind.USES_TIMER, RelationKind.NAMES_IN_KOTLIN)
-    private val customBlockKinds = setOf(RelationKind.DECLARES, RelationKind.CALLS, RelationKind.NAMES_IN_KOTLIN)
+    private val customBlockKinds = setOf(RelationKind.DECLARES, RelationKind.CALLS, RelationKind.READS_RESULT, RelationKind.NAMES_IN_KOTLIN)
 
     /**
      * What a folder holds isn't named in it, so renaming the folder has nothing to follow: it moves its contents
@@ -139,7 +149,15 @@ class RenamingFollowsReferencesTest {
 
     @Test
     fun renamingAManagerTypeFollowsEveryReferenceToIt() = runTest {
-        val game = ManagerTypeDefinition(name = "Game", properties = listOf(PropertyDefinition.Number("score")), events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "reset")))
+        val game = ManagerTypeDefinition(
+            name = "Game",
+            properties = listOf(PropertyDefinition.Number("score")),
+            events = listOf(
+                EventDefinition(EventType.CUSTOM_BLOCK, name = "reset"),
+                EventDefinition(EventType.CUSTOM_BLOCK, name = "level", result = CustomBlockResult.NUMBER),
+                EventDefinition(EventType.CUSTOM_BLOCK, name = "ready", result = CustomBlockResult.TOGGLE),
+            ),
+        )
         val hud = ManagerTypeDefinition(
             name = "Hud",
             texts = listOf(
@@ -149,7 +167,7 @@ class RenamingFollowsReferencesTest {
         )
         val player = ActorTypeDefinition(
             name = "Player",
-            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetNumber("score", NumberValue.Fixed(1f), manager = "Game"), BlockDefinition.If(ConditionDefinition.Number("score", value = NumberValue.Fixed(3f), manager = "Game")), BlockDefinition.End, BlockDefinition.SetVelocity(x = NumberValue.Property("score", manager = "Game")), BlockDefinition.CallBlock("reset", manager = "Game")))),
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetNumber("score", NumberValue.Fixed(1f), manager = "Game"), BlockDefinition.If(ConditionDefinition.Number("score", value = NumberValue.Fixed(3f), manager = "Game")), BlockDefinition.End, BlockDefinition.SetVelocity(x = NumberValue.Property("score", manager = "Game")), BlockDefinition.CallBlock("reset", manager = "Game"), BlockDefinition.SetVelocity(y = NumberValue.Result("level", manager = "Game")), BlockDefinition.If(ConditionDefinition.Result("ready", manager = "Game")), BlockDefinition.End))),
         )
         val context = commandContext(game, hud, player)
         context.writeFile("src/commonMain/composeResources/files/scenes/level.json", """[{"typeId":"Game","state":"{\"score\":2.0}"}]""")
@@ -286,15 +304,18 @@ class RenamingFollowsReferencesTest {
         val enemy = ActorTypeDefinition(
             name = "Enemy",
             events = listOf(
-                EventDefinition(EventType.CUSTOM_BLOCK, name = "explode", parameters = listOf(strength)),
-                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strength", NumberValue.Fixed(2f)))))),
+                EventDefinition(EventType.CUSTOM_BLOCK, name = "explode", parameters = listOf(strength), result = CustomBlockResult.NUMBER),
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strength", NumberValue.Fixed(2f)))), BlockDefinition.SetVelocity(x = NumberValue.Result("explode"))),
+                ),
             ),
         )
         val boss = ActorTypeDefinition(
             name = "Boss",
             parent = "Enemy",
             events = listOf(
-                EventDefinition(EventType.CUSTOM_BLOCK, name = "explode", parameters = listOf(strength), blocks = listOf(BlockDefinition.RunParentEvent)),
+                EventDefinition(EventType.CUSTOM_BLOCK, name = "explode", parameters = listOf(strength), result = CustomBlockResult.NUMBER, blocks = listOf(BlockDefinition.RunParentEvent)),
                 EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Kotlin("explode(1f)"))),
             ),
         )

@@ -153,8 +153,12 @@ class FormatFixturesTest {
      * up to the current format doesn't make up.
      */
     private fun BlockTypeDefinition.asOf(version: Int): BlockTypeDefinition {
-        if (version >= 28) return this
-        val withoutReading = withEvents(events.map { it.copy(sentence = null, category = null, icon = null) })
+        if (version >= 29) return this
+        val withoutResults = withEvents(
+            events.filterNot { it in EveryBlockTypes.resultCustomBlocks }.map { event -> event.copy(blocks = event.blocks.without(EveryBlockTypes.resultBlocks)) },
+        )
+        if (version == 28) return withoutResults
+        val withoutReading = withoutResults.withEvents(withoutResults.events.map { it.copy(sentence = null, category = null, icon = null) })
         if (version == 27) return withoutReading
         val withoutCustomBlocks = withoutReading.withEvents(withoutReading.events.filterNot { it.type.isCustomBlock }.map { event -> event.copy(blocks = event.blocks.without(EveryBlockTypes.callBlocks)) })
         if (version >= 25) return withoutCustomBlocks

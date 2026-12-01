@@ -10,7 +10,9 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
@@ -37,12 +39,14 @@ internal object EventFunctions {
 
     /**
      * @param imports What the parameters of [signature] import, for every file that declares or overrides it.
+     * @param result What a custom Block's function returns, which it ends with its default unless its last Block does.
      */
     data class Function(
         val signature: String,
         val call: String,
         val imports: Set<String> = emptySet(),
         val isCustomBlock: Boolean = false,
+        val result: CustomBlockResult? = null,
     )
 
     /**
@@ -67,14 +71,16 @@ internal object EventFunctions {
         EventType.TIMER_FINISHED -> event.trigger.timer?.takeIf(TimerNaming::isValid)?.let { Function("${timer(it)}($DELTA_TIME_PARAMETER)", "${timer(it)}($DELTA_TIME)") }
         EventType.ACTOR_ADDED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorAdded(it)}()", "${actorAdded(it)}()") }
         EventType.ACTOR_REMOVED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorRemoved(it)}()", "${actorRemoved(it)}()") }
-        EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event) }?.let { name -> customBlock(name, event.parameters) }
+        EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event) }?.let { name -> customBlock(name, event.parameters, event.result) }
     }
 
-    private fun customBlock(name: String, parameters: List<PropertyDefinition>) = Function(
-        signature = parameters.joinToString(prefix = "$name(", postfix = ")") { "${it.name}: ${PropertyKind.of(it).kotlinType}" },
+    private fun customBlock(name: String, parameters: List<PropertyDefinition>, result: CustomBlockResult?) = Function(
+        signature = parameters.joinToString(prefix = "$name(", postfix = ")") { "${it.name}: ${PropertyKind.of(it).kotlinType}" } +
+            (result?.let { ": ${it.kind.kotlinType}" } ?: ""),
         call = parameters.joinToString(prefix = "$name(", postfix = ")") { it.name },
         imports = if (parameters.any { it is PropertyDefinition.Color }) setOf(COLOR_IMPORT) else emptySet(),
         isCustomBlock = true,
+        result = result,
     )
 
     /**
@@ -96,7 +102,25 @@ internal object EventFunctions {
             appendLine("$INDENT${INDENT}var $parameter = $parameter")
         }
         events.forEach { event -> eventCode(event.blocks, event.type, scope.forEvent(event)).lines.forEach { appendLine(INDENT.repeat(2) + it) } }
+        function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
+            appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
+        }
         appendLine("    }")
+    }
+
+    /**
+     * Whether the last Block of [event] runs whenever the Blocks before it end and returns its [result], so nothing may
+     * follow it.
+     */
+    private fun endsWithResult(event: EventDefinition, result: CustomBlockResult): Boolean {
+        val last = event.blocks.lastOrNull() ?: return false
+        val isResult = when (last) {
+            is BlockDefinition.ResultNumber -> result == CustomBlockResult.NUMBER
+            is BlockDefinition.ResultText -> result == CustomBlockResult.TEXT
+            is BlockDefinition.ResultToggle -> result == CustomBlockResult.TOGGLE
+            else -> false
+        }
+        return isResult && BlockNesting.of(event.blocks).first.last().depth == 0
     }
 
     /**

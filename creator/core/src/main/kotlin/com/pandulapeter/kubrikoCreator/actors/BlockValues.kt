@@ -28,42 +28,66 @@ public interface ValueTransform {
     public fun sound(value: SoundValue): SoundValue = value
 
     public fun music(value: MusicValue): MusicValue = value
+
+    /**
+     * A call of a custom Block that a value or a condition makes for its [result], with its arguments already transformed.
+     */
+    public fun call(call: CustomBlockCall, result: CustomBlockResult?): CustomBlockCall = call
+
+    /**
+     * Each condition, once its values and the conditions it combines are transformed.
+     */
+    public fun condition(condition: ConditionDefinition): ConditionDefinition = condition
 }
+
+/**
+ * [value] transformed by [this], after the values its custom Block's call gives the parameters, if it makes one.
+ */
+private fun ValueTransform.numberOf(value: NumberValue): NumberValue =
+    number(if (value is NumberValue.Result) value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.NUMBER)) else value)
+
+private fun ValueTransform.textOf(value: TextValue): TextValue =
+    text(if (value is TextValue.Result) value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.TEXT)) else value)
+
+private fun CustomBlockCall.withArgumentValues(transform: ValueTransform) = copy(arguments = arguments.map { it.withValues(transform) })
 
 /**
  * [this] Block with each value it takes, in the order its fields are declared, replaced by what [transform] makes of it.
  */
 public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinition = when (this) {
-    is BlockDefinition.SetVelocity -> copy(x = transform.number(x), y = transform.number(y))
-    is BlockDefinition.AddToVelocity -> copy(x = transform.number(x), y = transform.number(y))
-    is BlockDefinition.MoveInDirection -> copy(direction = transform.number(direction), speed = transform.number(speed))
-    is BlockDefinition.MoveWithKeys -> copy(speed = transform.number(speed))
-    is BlockDefinition.JumpTo -> copy(x = transform.number(x), y = transform.number(y))
-    is BlockDefinition.SetNumber -> copy(value = transform.number(value))
-    is BlockDefinition.ChangeNumber -> copy(by = transform.number(by))
-    is BlockDefinition.SetText -> copy(value = transform.text(value))
+    is BlockDefinition.SetVelocity -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
+    is BlockDefinition.AddToVelocity -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
+    is BlockDefinition.MoveInDirection -> copy(direction = transform.numberOf(direction), speed = transform.numberOf(speed))
+    is BlockDefinition.MoveWithKeys -> copy(speed = transform.numberOf(speed))
+    is BlockDefinition.JumpTo -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
+    is BlockDefinition.SetNumber -> copy(value = transform.numberOf(value))
+    is BlockDefinition.ChangeNumber -> copy(by = transform.numberOf(by))
+    is BlockDefinition.SetText -> copy(value = transform.textOf(value))
     is BlockDefinition.SetToggle -> copy(value = transform.toggle(value))
     is BlockDefinition.SetColorProperty -> copy(value = transform.color(value))
-    is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType), x = transform.number(x), y = transform.number(y))
-    is BlockDefinition.MoveTowardsNearest -> copy(actorType = transform.actorType(actorType), speed = transform.number(speed))
-    is BlockDefinition.StartTimer -> copy(seconds = transform.number(seconds))
-    is BlockDefinition.SetFrame -> copy(frame = transform.number(frame))
-    is BlockDefinition.SetAnimation -> copy(speed = transform.number(speed))
+    is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType), x = transform.numberOf(x), y = transform.numberOf(y))
+    is BlockDefinition.MoveTowardsNearest -> copy(actorType = transform.actorType(actorType), speed = transform.numberOf(speed))
+    is BlockDefinition.StartTimer -> copy(seconds = transform.numberOf(seconds))
+    is BlockDefinition.SetFrame -> copy(frame = transform.numberOf(frame))
+    is BlockDefinition.SetAnimation -> copy(speed = transform.numberOf(speed))
     is BlockDefinition.SetColor -> copy(colors = colors.map(transform::color))
-    is BlockDefinition.SetOpacity -> copy(percent = transform.number(percent))
-    is BlockDefinition.ChangeOpacity -> copy(by = transform.number(by))
-    is BlockDefinition.SetSize -> copy(width = transform.number(width), height = transform.number(height))
-    is BlockDefinition.SetScale -> copy(scale = transform.number(scale))
-    is BlockDefinition.ChangeScale -> copy(by = transform.number(by))
-    is BlockDefinition.Animate -> copy(value = value.withValues(transform), seconds = transform.number(seconds))
-    is BlockDefinition.Repeat -> copy(times = transform.number(times))
-    is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound), volume = transform.number(volume))
-    is BlockDefinition.PlayMusic -> copy(music = transform.music(music), volume = transform.number(volume))
-    is BlockDefinition.MoveCamera -> copy(x = transform.number(x), y = transform.number(y))
-    is BlockDefinition.ShakeCamera -> copy(strength = transform.number(strength), durationInMilliseconds = transform.number(durationInMilliseconds))
-    is BlockDefinition.ZoomCamera -> copy(zoom = transform.number(zoom))
+    is BlockDefinition.SetOpacity -> copy(percent = transform.numberOf(percent))
+    is BlockDefinition.ChangeOpacity -> copy(by = transform.numberOf(by))
+    is BlockDefinition.SetSize -> copy(width = transform.numberOf(width), height = transform.numberOf(height))
+    is BlockDefinition.SetScale -> copy(scale = transform.numberOf(scale))
+    is BlockDefinition.ChangeScale -> copy(by = transform.numberOf(by))
+    is BlockDefinition.Animate -> copy(value = value.withValues(transform), seconds = transform.numberOf(seconds))
+    is BlockDefinition.Repeat -> copy(times = transform.numberOf(times))
+    is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound), volume = transform.numberOf(volume))
+    is BlockDefinition.PlayMusic -> copy(music = transform.music(music), volume = transform.numberOf(volume))
+    is BlockDefinition.MoveCamera -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
+    is BlockDefinition.ShakeCamera -> copy(strength = transform.numberOf(strength), durationInMilliseconds = transform.numberOf(durationInMilliseconds))
+    is BlockDefinition.ZoomCamera -> copy(zoom = transform.numberOf(zoom))
     is BlockDefinition.If -> copy(condition = condition.withValues(transform))
     is BlockDefinition.CallBlock -> copy(arguments = arguments.map { it.withValues(transform) })
+    is BlockDefinition.ResultNumber -> copy(value = transform.numberOf(value))
+    is BlockDefinition.ResultText -> copy(value = transform.textOf(value))
+    is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))
     BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
     BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
     BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, BlockDefinition.Else,
@@ -75,29 +99,32 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
  * [this] condition with each value it takes, those of the conditions it combines too, replaced by what [transform] makes
  * of it.
  */
-public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionDefinition = when (this) {
-    is ConditionDefinition.Number -> copy(value = transform.number(value))
-    is ConditionDefinition.Velocity -> copy(value = transform.number(value))
-    is ConditionDefinition.ActorCount -> copy(value = transform.number(value))
-    is ConditionDefinition.Distance -> copy(actorType = transform.actorType(actorType), value = transform.number(value))
-    is ConditionDefinition.Chance -> copy(percent = transform.number(percent))
-    is ConditionDefinition.Text -> copy(value = transform.text(value))
+public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionDefinition = transform.condition(
+    when (this) {
+    is ConditionDefinition.Number -> copy(value = transform.numberOf(value))
+    is ConditionDefinition.Velocity -> copy(value = transform.numberOf(value))
+    is ConditionDefinition.ActorCount -> copy(value = transform.numberOf(value))
+    is ConditionDefinition.Distance -> copy(actorType = transform.actorType(actorType), value = transform.numberOf(value))
+    is ConditionDefinition.Chance -> copy(percent = transform.numberOf(percent))
+    is ConditionDefinition.Text -> copy(value = transform.textOf(value))
     is ConditionDefinition.Toggle -> copy(isOn = transform.toggle(isOn))
     is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withValues(transform) })
+    is ConditionDefinition.Result -> withCall(transform.call(call.withArgumentValues(transform), CustomBlockResult.TOGGLE))
     is ConditionDefinition.KeyHeld, is ConditionDefinition.Paused -> this
-}
+    },
+)
 
-private fun BlockArgument.withValues(transform: ValueTransform) = when (this) {
-    is BlockArgument.Number -> copy(value = transform.number(value))
-    is BlockArgument.Text -> copy(value = transform.text(value))
+internal fun BlockArgument.withValues(transform: ValueTransform) = when (this) {
+    is BlockArgument.Number -> copy(value = transform.numberOf(value))
+    is BlockArgument.Text -> copy(value = transform.textOf(value))
     is BlockArgument.Toggle -> copy(value = transform.toggle(value))
     is BlockArgument.Color -> copy(value = transform.color(value))
 }
 
 private fun AnimatedValue.withValues(transform: ValueTransform) = when (this) {
-    is AnimatedValue.Scale -> copy(from = transform.number(from), to = transform.number(to))
-    is AnimatedValue.Opacity -> copy(from = transform.number(from), to = transform.number(to))
-    is AnimatedValue.Position -> copy(x = transform.number(x), y = transform.number(y))
+    is AnimatedValue.Scale -> copy(from = transform.numberOf(from), to = transform.numberOf(to))
+    is AnimatedValue.Opacity -> copy(from = transform.numberOf(from), to = transform.numberOf(to))
+    is AnimatedValue.Position -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
     is AnimatedValue.Color -> copy(from = transform.color(from), to = transform.color(to))
 }
 
@@ -223,4 +250,6 @@ internal fun managerRenaming(oldName: String, newName: String): ValueTransform =
     override fun sound(value: SoundValue) = value.withManagerRenamed(oldName, newName)
 
     override fun music(value: MusicValue) = value.withManagerRenamed(oldName, newName)
+
+    override fun call(call: CustomBlockCall, result: CustomBlockResult?) = if (call.manager == oldName) call.copy(manager = newName) else call
 }

@@ -132,7 +132,8 @@ internal class ProjectReferences(
                 null, is BlockDefinition.Log -> if ((relation.place as? RelationPlace.Text)?.isCondition == true) conditionUsage(relation.place, relation.subject, ::usage) else usage(UsageEffect.PLACEHOLDER_TO_TEXT)
                 else -> error("${block::class.simpleName} doesn't read a Property.")
             }
-            RelationKind.READS_VALUE -> usage(UsageEffect.VALUE_TO_FIXED)
+            RelationKind.READS_VALUE, RelationKind.READS_RESULT -> usage(UsageEffect.VALUE_TO_FIXED)
+            RelationKind.CHECKS_RESULT -> conditionUsage(relation.place, relation.subject, ::usage)
         }
     }
 
@@ -144,13 +145,14 @@ internal class ProjectReferences(
     private fun conditionUsage(place: RelationPlace, subject: RelationSubject, usage: (UsageEffect, Int) -> Usage): Usage {
         val deletedProperties = setOfNotNull(subject as? RelationSubject.Property)
         val deletedTypes = setOfNotNull((subject as? RelationSubject.Type)?.name)
+        val deletedCustomBlocks = setOfNotNull(subject as? RelationSubject.CustomBlock)
         return when (place) {
-            is RelationPlace.Type -> if (relations.conditionWithout((blockAt(place) as BlockDefinition.If).condition, place.name, deletedProperties, deletedTypes) != null) {
+            is RelationPlace.Type -> if (relations.conditionWithout((blockAt(place) as BlockDefinition.If).condition, place.name, deletedProperties, deletedTypes, deletedCustomBlocks) != null) {
                 usage(UsageEffect.CONDITION_DROPPED, 0)
             } else {
                 usage(UsageEffect.SECTION_REMOVED, sectionOf(place).count() - 1)
             }
-            is RelationPlace.Text -> if (relations.conditionWithout(checkNotNull(textAt(place).shownWhen), place.manager, deletedProperties, deletedTypes) != null) {
+            is RelationPlace.Text -> if (relations.conditionWithout(checkNotNull(textAt(place).shownWhen), place.manager, deletedProperties, deletedTypes, deletedCustomBlocks) != null) {
                 usage(UsageEffect.CONDITION_DROPPED, 0)
             } else {
                 usage(UsageEffect.TEXT_REMOVED, 0)

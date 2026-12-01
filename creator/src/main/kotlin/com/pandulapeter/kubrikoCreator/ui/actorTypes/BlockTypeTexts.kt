@@ -70,6 +70,7 @@ import kubriko.creator.generated.resources.ic_play
 import kubriko.creator.generated.resources.ic_refresh
 import kubriko.creator.generated.resources.ic_remove_other
 import kubriko.creator.generated.resources.ic_scene
+import kubriko.creator.generated.resources.ic_send
 import kubriko.creator.generated.resources.ic_shake
 import kubriko.creator.generated.resources.ic_sound
 import kubriko.creator.generated.resources.ic_sprite
@@ -181,6 +182,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.END -> Res.drawable.ic_end
         BlockKind.RUN_PARENT_EVENT -> Res.drawable.ic_actor_type
         BlockKind.CALL_BLOCK -> Res.drawable.ic_custom_block
+        BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT, BlockKind.RESULT_TOGGLE -> Res.drawable.ic_send
         BlockKind.LOG -> Res.drawable.ic_console
         BlockKind.KOTLIN -> Res.drawable.ic_code
     }

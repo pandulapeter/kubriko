@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
@@ -24,6 +25,7 @@ internal object TextAndToggleValueCode {
     fun text(value: TextValue, scope: BlockScope): String = when (value) {
         is TextValue.Fixed -> stringLiteral(value.text)
         is TextValue.Property -> value.propertyReference?.takeIf { scope.hasProperty(it) }?.let { BlockCodeGenerator.propertyExpression(it, scope) } ?: "\"\""
+        is TextValue.Result -> CustomBlockCallCode.expressionOf(value, scope) ?: CustomBlockCallCode.defaultOf(CustomBlockResult.TEXT)
     }
 
     fun toggle(value: ToggleValue, scope: BlockScope): String = when (value) {

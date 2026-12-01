@@ -28,13 +28,13 @@ public data class NumberLimits(
     public operator fun contains(number: Float): Boolean = number in minimum..maximum
 
     /**
-     * Whether the field takes [value]: a fixed number, or both ends of a random one, within the limits. A Property's value
-     * or an edge can't be checked before the game runs, so the generated code keeps it within them instead.
+     * Whether the field takes [value]: a fixed number, or both ends of a random one, within the limits. A Property's value,
+     * an edge, or a custom Block's result can't be checked before the game runs, so the generated code keeps it within them instead.
      */
     public operator fun contains(value: NumberValue): Boolean = when (value) {
         is NumberValue.Fixed -> value.value in this
         is NumberValue.Random -> value.from in this && value.to in this
-        is NumberValue.Property, is NumberValue.Edge, is NumberValue.BetweenEdges -> true
+        is NumberValue.Property, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> true
     }
 
     /**

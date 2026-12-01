@@ -34,7 +34,7 @@ public class CustomBlockCalls(
                 type.customBlocks.forEach { event ->
                     val source = keyOf(type.name, checkNotNull(event.name))
                     val targets = getOrPut(source, ::HashSet)
-                    event.blocks.forEach { block -> calledBy(type.name, block)?.let(targets::add) }
+                    event.blocks.forEach { block -> block.customBlockCalls.forEach { call -> calledBy(type.name, call)?.let(targets::add) } }
                 }
             }
         }
@@ -46,10 +46,10 @@ public class CustomBlockCalls(
     public fun keyOf(typeName: String, name: String): Key = Key(customBlockOwnerOf(typeName, name, types, family), name)
 
     /**
-     * The custom Block [block] calls, if it is a call naming one, from the type [typeName].
+     * The custom Block [call] calls from the type [typeName], if it names one.
      */
-    public fun calledBy(typeName: String, block: BlockDefinition): Key? = (block as? BlockDefinition.CallBlock)?.block?.ifEmpty { null }?.let { name ->
-        block.manager?.let { Key(it, name) } ?: keyOf(typeName, name)
+    public fun calledBy(typeName: String, call: CallsCustomBlock): Key? = call.block.ifEmpty { null }?.let { name ->
+        call.manager?.let { Key(it, name) } ?: keyOf(typeName, name)
     }
 
     /**

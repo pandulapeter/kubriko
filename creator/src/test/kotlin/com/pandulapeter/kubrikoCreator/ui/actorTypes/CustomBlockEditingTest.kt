@@ -9,10 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
@@ -22,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -196,5 +199,36 @@ class CustomBlockEditingTest {
         onNodeWithText("Combat").assertExists()
         saveSnapshot("custom-block-section-reading")
         assertEquals(listOf("movement", "actors", "properties", "flow", "timers", "scenes", "audio", "camera", "custom", "code", "Combat", null), categoryChoicesOf(listOf("Combat")))
+    }
+
+    @Test
+    fun aValueCanReadACustomBlocksResultAndTheSectionSaysWhatItWorksOut() = uiTest(width = 640) {
+        val half = EventDefinition(EventType.CUSTOM_BLOCK, name = "half", parameters = listOf(strength), result = CustomBlockResult.NUMBER, sentence = "Half of {strength}")
+        val withResult = enemy.copy(events = listOf(explode, half))
+        val resultScope = BlockScope.of(withResult, listOf(withResult, game))
+        showing {
+            Column {
+                BlockRow(
+                    block = BlockDefinition.SetNumber("health", NumberValue.Result("half", arguments = listOf(BlockArgument.Number("strength", NumberValue.Fixed(6f))))),
+                    nesting = BlockNesting(0, BlockNesting.Role.PLAIN),
+                    scope = resultScope,
+                    index = 0,
+                    dragState = BlockDragState(onDrop = { _, _ -> }),
+                    onBlockChange = {},
+                    onRemove = {},
+                )
+                CustomBlockSection(half, emptyList(), resultScope, BlockTypeEditorActions(withResult, onCommand = { _, _ -> }, onCommandIfValid = { null }))
+            }
+        }
+        assertEquals(2, onAllNodesWithText("half").fetchSemanticsNodes().size, "The call names it, and so does its section.")
+        onNodeWithText("Half of").assertExists()
+        onNodeWithText("6").assertExists()
+        onNodeWithText("A number").assertExists()
+        saveSnapshot("custom-block-result")
+        assertEquals(
+            listOf(BlockDefinition.ResultNumber()),
+            paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.FLOW), EventType.CUSTOM_BLOCK, BlockTypeKind.ACTOR, emptyList(), CustomBlockResult.NUMBER).filter { BlockKind.of(it).name.startsWith("RESULT") },
+        )
+        assertEquals(emptyList(), paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.FLOW), EventType.CUSTOM_BLOCK, BlockTypeKind.ACTOR, emptyList()).filter { BlockKind.of(it).name.startsWith("RESULT") })
     }
 }

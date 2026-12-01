@@ -15,7 +15,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * A number a Block takes: a fixed number, a random number between two, the value of a number Property, where an edge of
- * the Scene is, or a random number between two edges. Every number field of every Block is one, so any of them can be any
+ * the Scene is, a random number between two edges, or what a custom Block works out. Every number field of every Block is one, so any of them can be any
  * of these, worked out each time the Block runs.
  *
  * A fixed number is written as a bare JSON number, as every number field was before it could be anything else, and the
@@ -75,12 +75,28 @@ public sealed interface NumberValue {
         @SerialName("toOffset") val toOffset: Float = 0f,
     ) : NumberValue
 
+    @Serializable
+    @SerialName("result")
+    @Description("What a customBlock whose result is a number works out, called each time the Block runs.")
+    public data class Result(
+        @Description("As callBlock's.")
+        @SerialName("block") override val block: String = "",
+        @Description("As callBlock's.")
+        @SerialName("manager") override val manager: String? = null,
+        @Description("As callBlock's.")
+        @SerialName("arguments") override val arguments: List<BlockArgument> = emptyList(),
+    ) : NumberValue, CallsCustomBlock {
+        override val readsResult: CustomBlockResult get() = CustomBlockResult.NUMBER
+
+        public fun withCall(call: CustomBlockCall): Result = Result(call.block, call.manager, call.arguments)
+    }
+
     public companion object {
 
         /**
          * How a schema that doesn't list the kinds of numbers names them, after the field's own description.
          */
-        internal const val SUMMARY = "A number, or a random, property, edge, or betweenEdges number value (get_block_catalog's numberValue describes them)."
+        internal const val SUMMARY = "A number, or a random, property, edge, betweenEdges, or result number value (get_block_catalog's numberValue describes them)."
     }
 }
 
@@ -108,7 +124,7 @@ public val NumberValue.isFinite: Boolean
     get() = when (this) {
         is NumberValue.Fixed -> value.isFinite()
         is NumberValue.Random -> from.isFinite() && to.isFinite()
-        is NumberValue.Property -> true
+        is NumberValue.Property, is NumberValue.Result -> true
         is NumberValue.Edge -> offset.isFinite()
         is NumberValue.BetweenEdges -> fromOffset.isFinite() && toOffset.isFinite()
     }
@@ -125,7 +141,7 @@ public val NumberValue.readsEdges: Boolean
 public fun NumberValue.readsEdgeAcross(axis: Axis): Boolean = when (this) {
     is NumberValue.Edge -> edge.axis != axis
     is NumberValue.BetweenEdges -> from.axis != axis || to.axis != axis
-    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property -> false
+    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Result -> false
 }
 
 /**

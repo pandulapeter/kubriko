@@ -418,11 +418,39 @@ public sealed interface BlockDefinition {
     @Description("Runs a custom Block (a customBlock Event) here, giving its parameters values: one of the type's own or inherited, or a Manager type's in manager. A parameter left out gets its initialValue.")
     public data class CallBlock(
         @Description("The name of the custom Block.")
-        @SerialName("block") val block: String = "",
+        @SerialName("block") override val block: String = "",
         @Description("The Manager type whose custom Block it calls, or left out for the type's own (or, in an Actor type, one it inherits).")
-        @SerialName("manager") val manager: String? = null,
+        @SerialName("manager") override val manager: String? = null,
         @Description("At most one per parameter.")
-        @SerialName("arguments") val arguments: List<BlockArgument> = emptyList(),
+        @SerialName("arguments") override val arguments: List<BlockArgument> = emptyList(),
+    ) : BlockDefinition, CallsCustomBlock {
+        override val readsResult: CustomBlockResult? get() = null
+
+        public fun withCall(call: CustomBlockCall): CallBlock = CallBlock(call.block, call.manager, call.arguments)
+    }
+
+    @Serializable
+    @SerialName("resultNumber")
+    @Description("Ends a customBlock whose result is a number, working out value.")
+    public data class ResultNumber(
+        @Description("The number.")
+        @SerialName("value") val value: NumberValue = NumberValue.Fixed(0f),
+    ) : BlockDefinition
+
+    @Serializable
+    @SerialName("resultText")
+    @Description("Ends a customBlock whose result is a text, working out value.")
+    public data class ResultText(
+        @Description("The text.")
+        @SerialName("value") val value: TextValue = TextValue.Fixed(""),
+    ) : BlockDefinition
+
+    @Serializable
+    @SerialName("resultToggle")
+    @Description("Ends a customBlock whose result is a toggle, working out value; in an if Block to work it out from a condition.")
+    public data class ResultToggle(
+        @Description("True for on, false for off, or a property toggle value.")
+        @SerialName("value") val value: ToggleValue = ToggleValue.Fixed(true),
     ) : BlockDefinition
 
     @Serializable
@@ -435,49 +463,9 @@ public sealed interface BlockDefinition {
 
     @Serializable
     @SerialName("kotlin")
-    @Description("Kotlin statements inserted verbatim into the Event, in a scope of their own, for anything the other Blocks can't express. In scope: the type's Properties (number Properties are Floats), actorManager, and viewportManager, and in an Actor type also velocity (a SceneOffset in scene units per second), body (the BoxBody of the Actor), color, and opacity (a Float from 0 to 1). Also deltaTimeInMilliseconds (an Int) in every-frame, key-held, edge-touched, left-the-Scene, and Timer Events, kubriko in added-to-the-Scene and game-started Events, and other (the Actor collided with) in collision Events. `return` ends this Event's Blocks, and those of the type's later Events of the same kind. Leading import lines become imports of the generated file. println doesn't reach the console; use the log Block (Logger.log reaches it only from the desktop).")
+    @Description("Kotlin statements inserted verbatim into the Event, in a scope of their own, for anything the other Blocks can't express. In scope: the type's Properties (number Properties are Floats), actorManager, and viewportManager, and in an Actor type also velocity (a SceneOffset in scene units per second), body (the BoxBody of the Actor), color, and opacity (a Float from 0 to 1). Also deltaTimeInMilliseconds (an Int) in every-frame, key-held, edge-touched, left-the-Scene, and Timer Events, kubriko in added-to-the-Scene and game-started Events, and other (the Actor collided with) in collision Events. `return` ends this Event's Blocks, and those of the type's later Events of the same kind; in a customBlock with a result, it returns one. Leading import lines become imports of the generated file. println doesn't reach the console; use the log Block (Logger.log reaches it only from the desktop).")
     public data class Kotlin(
         @Description("The Kotlin statements.")
         @SerialName("code") val code: String = "",
     ) : BlockDefinition
 }
-
-private const val PROPERTY_DESCRIPTION = "The name of one of the Properties of this kind, of the type itself or of the Manager type in manager."
-internal const val VOLUME_DESCRIPTION = "How loud, from 0 (silent) to 100 percent (as recorded). Not an edge."
-
-/**
- * The volume an audio Block plays at unless it says otherwise, in percent.
- */
-public const val FULL_VOLUME: Float = 100f
-
-/**
- * The width and height a Set the size Block starts as, in scene units, those of a new Actor type.
- */
-public const val DEFAULT_SIZE: Float = 80f
-
-/**
- * The zoom that shows a Scene at its size, in percent: what a Zoom the camera Block starts as.
- */
-public const val FULL_ZOOM: Float = 100f
-
-/**
- * The smallest zoom a Zoom the camera Block takes, in percent, since the camera can't zoom to nothing.
- */
-public const val MINIMUM_ZOOM: Float = 1f
-
-/**
- * How far a new Shake the camera Block moves the camera at most, in scene units.
- */
-public const val DEFAULT_SHAKE_STRENGTH: Float = 8f
-
-/**
- * How long a new Shake the camera Block shakes it, in milliseconds.
- */
-public const val DEFAULT_SHAKE_DURATION: Float = 300f
-
-internal const val SOUND_DESCRIPTION = "The sound: a .wav file's path from composeResources, like files/sounds/hit.wav, or a property sound value."
-/**
- * How a music field is described to the AI, which the command that changes a Scene's settings uses too.
- */
-public const val MUSIC_DESCRIPTION: String = "The music: an .mp3 file's path from composeResources, like files/music/theme.mp3, or a property music value."
-internal const val MANAGER_DESCRIPTION = "The Manager type whose Property it uses. Left out for a Property of the type itself."

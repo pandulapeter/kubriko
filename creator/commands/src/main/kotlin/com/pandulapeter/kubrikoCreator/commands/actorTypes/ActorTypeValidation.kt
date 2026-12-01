@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
@@ -39,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
 import com.pandulapeter.kubrikoCreator.actors.areEdgesAlong
+import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedArgb
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.isFinite
@@ -204,6 +206,7 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
     ((block as? BlockDefinition.Animate)?.value as? AnimatedValue.Color)?.let { listOf(it.from, it.to).all { color -> color.fixedArgb?.let(ColorHex::isOpaque) != false } } == false ->
         Rejection(CommandProblem.ANIMATED_COLOR_NOT_OPAQUE)
     block is BlockDefinition.If && block.condition.unknownKey != null -> unknownKey(checkNotNull(block.condition.unknownKey))
+    block.resultGiven?.let { it != scope.customBlockResult } == true -> Rejection(PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK)
     else -> block.timerName?.let(TimerNaming::validate)?.let(::Rejection) ?: validateBlockReferences(block, scope)
 }
 
@@ -219,6 +222,18 @@ private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): 
 private fun validateValueReferences(block: BlockDefinition, scope: BlockScope) =
     (((block as? BlockDefinition.If)?.condition?.propertyReferences ?: listOfNotNull(block.propertyReference)) + block.valuePropertyReferences)
         .firstNotNullOfOrNull { reference -> validatePropertyReference(reference, scope) }
+        ?: block.customBlockCalls.firstNotNullOfOrNull { call -> if (call.readsResult == null) null else validateCall(call, scope) }
+
+/**
+ * What [this] Block ends its custom Block with, if it is a Result Block.
+ */
+private val BlockDefinition.resultGiven: CustomBlockResult?
+    get() = when (this) {
+        is BlockDefinition.ResultNumber -> CustomBlockResult.NUMBER
+        is BlockDefinition.ResultText -> CustomBlockResult.TEXT
+        is BlockDefinition.ResultToggle -> CustomBlockResult.TOGGLE
+        else -> null
+    }
 
 /**
  * Why a Block can't play the sound at [path], if this project has none there.
@@ -411,6 +426,7 @@ private val BlockDefinition.areNumbersValid
         is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
         is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
         is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock,
+        is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
         -> true
     }
 
@@ -430,6 +446,7 @@ private val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
         is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
         is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock,
+        is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
         -> numberValues.none { it is NumberValue.BetweenEdges && it.from.axis != it.to.axis }
     }
 

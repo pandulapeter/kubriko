@@ -10,7 +10,9 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventType
 
 /**
@@ -55,15 +57,32 @@ internal sealed interface PaletteTab {
 internal val CallableCustomBlock.ownCategory: String? get() = signature.category.takeIf { signature.paletteCategory == null }
 
 /**
- * What [tab] offers in an Event of [eventType] of a type of [typeKind]: a new Block of each kind it has there, then a call
- * of each of [customBlocks] in it; the Custom Blocks tab lists every custom Block, wherever it is.
+ * What [tab] offers in an Event of [eventType] of a type of [typeKind]: a new Block of each kind it has there (a Result
+ * Block only for a custom Block with its [result]), then a call of each of [customBlocks] in it; the Custom Blocks tab
+ * lists every custom Block, wherever it is.
  */
-internal fun paletteEntriesOf(tab: PaletteTab, eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>): List<BlockDefinition> = when (tab) {
+internal fun paletteEntriesOf(
+    tab: PaletteTab,
+    eventType: EventType,
+    typeKind: BlockTypeKind,
+    customBlocks: List<CallableCustomBlock>,
+    result: CustomBlockResult? = null,
+): List<BlockDefinition> = when (tab) {
     is PaletteTab.BuiltIn -> if (tab.category == BlockCategory.CUSTOM) {
         customBlocks.map(CallableCustomBlock::toCall)
     } else {
-        tab.category.kinds.filter { it.isAvailableIn(eventType, typeKind) }.map { it.createDefault() } +
+        tab.category.kinds.filter { it.isAvailableIn(eventType, typeKind) && it.givesResultOf(result) }.map { it.createDefault() } +
             customBlocks.filter { it.signature.paletteCategory == tab.category.id }.map(CallableCustomBlock::toCall)
     }
     is PaletteTab.Own -> customBlocks.filter { it.ownCategory == tab.name }.map(CallableCustomBlock::toCall)
+}
+
+/**
+ * Whether a Block of this kind belongs in a custom Block with [result]: a Result Block only where it is of its kind.
+ */
+private fun BlockKind.givesResultOf(result: CustomBlockResult?) = when (this) {
+    BlockKind.RESULT_NUMBER -> result == CustomBlockResult.NUMBER
+    BlockKind.RESULT_TEXT -> result == CustomBlockResult.TEXT
+    BlockKind.RESULT_TOGGLE -> result == CustomBlockResult.TOGGLE
+    else -> true
 }

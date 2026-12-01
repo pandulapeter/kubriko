@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
+import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
@@ -102,10 +103,11 @@ public object BlockCodeGenerator {
             kind.onlyIn != null && kind.onlyIn != eventType -> BlockCode(listOfNotNull(kind.misplacedComment))
             else -> emittedCode(block, scope).let { code ->
                 val values = block.values
+                val calls = block.customBlockCalls
                 code.copy(
                     needs = code.needs + NumberValueCode.needsOf(values.numbers),
-                    imports = if (values.colors.isEmpty()) code.imports else code.imports + ColorValueCode.IMPORT,
-                    managers = code.managers + scope.managersReading(values.propertyReferences),
+                    imports = (if (values.colors.isEmpty()) code.imports else code.imports + ColorValueCode.IMPORT) + calls.flatMap { CustomBlockCallCode.importsOf(it, scope) },
+                    managers = code.managers + scope.managersReading(values.propertyReferences) + CustomBlockCallCode.managersOf(calls, scope),
                 )
             }
         }
@@ -183,6 +185,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.Repeat -> BlockCode(listOf("repeat(${NumberValueCode.whole(block.times, scope)}) {"))
         BlockDefinition.Else, BlockDefinition.End -> BlockCode.NONE
         is BlockDefinition.CallBlock -> CustomBlockCallCode.of(block, scope)
+        is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle -> CustomBlockCallCode.resultOf(block, scope)
         is BlockDefinition.Log -> logCode(block, scope)
         is BlockDefinition.Kotlin -> kotlinCode(block, scope)
     }

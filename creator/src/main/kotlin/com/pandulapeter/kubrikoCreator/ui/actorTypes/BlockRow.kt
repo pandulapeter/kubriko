@@ -59,7 +59,6 @@ import kubriko.creator.generated.resources.block_else_stray
 import kubriko.creator.generated.resources.block_end_stray
 import kubriko.creator.generated.resources.block_parameter_by
 import kubriko.creator.generated.resources.block_parameter_code
-import kubriko.creator.generated.resources.block_parameter_looping
 import kubriko.creator.generated.resources.block_parameter_message
 import kubriko.creator.generated.resources.block_parameter_opacity
 import kubriko.creator.generated.resources.block_parameter_relative
@@ -67,7 +66,6 @@ import kubriko.creator.generated.resources.block_parameter_repeating
 import kubriko.creator.generated.resources.block_parameter_seconds
 import kubriko.creator.generated.resources.block_parameter_speed
 import kubriko.creator.generated.resources.block_parameter_times
-import kubriko.creator.generated.resources.block_parameter_volume
 import kubriko.creator.generated.resources.block_parameter_x
 import kubriko.creator.generated.resources.block_parameter_y
 import kubriko.creator.generated.resources.block_parameter_zoom
@@ -233,27 +231,7 @@ private fun InlineParameters(
     }
     is BlockDefinition.StopTimer -> TimerChoice(block.timer, scope.timerNames, { onBlockChange(block.copy(timer = it)) })
     is BlockDefinition.GoToScene -> SceneChoice(block.scene, scope.sceneNames) { onBlockChange(block.copy(scene = it)) }
-    is BlockDefinition.PlaySound -> FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        SoundValueField(block.sound, scope) { onBlockChange(block.copy(sound = it)) }
-        PercentField(Res.string.block_parameter_volume, block.volume, scope, { onBlockChange(block.copy(volume = it)) }, limits = NumberLimits.VOLUME)
-    }
-    is BlockDefinition.PlayMusic -> FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-        MusicValueField(block.music, scope) { onBlockChange(block.copy(music = it)) }
-        LabeledSwitch(
-            label = stringResource(Res.string.block_parameter_looping),
-            checked = block.isLooping,
-            onCheckedChange = { onBlockChange(block.copy(isLooping = it)) },
-        )
-        PercentField(Res.string.block_parameter_volume, block.volume, scope, { onBlockChange(block.copy(volume = it)) }, limits = NumberLimits.VOLUME)
-    }
+    is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic -> AudioBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.PauseGame -> MenuButton(
         label = stringResource(block.action.title),
         options = PauseAction.entries,
@@ -284,6 +262,7 @@ private fun InlineParameters(
     is BlockDefinition.ShakeCamera -> ShakeCameraParameters(block, scope, onBlockChange)
     is BlockDefinition.ZoomCamera -> PercentField(Res.string.block_parameter_zoom, block.zoom, scope, { onBlockChange(block.copy(zoom = it)) }, limits = NumberLimits.ZOOM)
     is BlockDefinition.CallBlock -> CallBlockParameters(block, scope, onBlockChange)
+    is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle -> ResultBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.Log -> BufferedTextField(
         modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
         value = block.message,
@@ -310,7 +289,7 @@ private val BlockKind.hasInlineParameters
         BlockKind.SET_VELOCITY, BlockKind.ADD_TO_VELOCITY, BlockKind.MOVE_IN_DIRECTION, BlockKind.MOVE_WITH_KEYS, BlockKind.JUMP_TO, BlockKind.SET_NUMBER, BlockKind.CHANGE_NUMBER,
         BlockKind.SET_TEXT, BlockKind.SET_TOGGLE, BlockKind.SET_COLOR_PROPERTY, BlockKind.ADD_ACTOR, BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.START_TIMER,
         BlockKind.STOP_TIMER, BlockKind.GO_TO_SCENE, BlockKind.PAUSE_GAME, BlockKind.PLAY_SOUND, BlockKind.PLAY_MUSIC,
-        BlockKind.IF, BlockKind.REPEAT, BlockKind.CALL_BLOCK, BlockKind.LOG, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR,
+        BlockKind.IF, BlockKind.REPEAT, BlockKind.CALL_BLOCK, BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT, BlockKind.RESULT_TOGGLE, BlockKind.LOG, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR,
         BlockKind.SET_OPACITY, BlockKind.CHANGE_OPACITY, BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE, BlockKind.ANIMATE, BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA,
         -> true
     }

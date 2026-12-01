@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -54,11 +55,11 @@ internal fun validateParameters(parameters: List<PropertyDefinition>, scope: Blo
 }
 
 /**
- * Why [block] can't call what it calls from the Blocks [scope] is about: a custom Block that isn't there, a parameter it
- * doesn't have or of another kind, one given twice, or a call that would run the custom Block it is in again. One left
- * unchosen is allowed, as a Property is.
+ * Why [block] can't call what it calls from the Blocks [scope] is about: a custom Block that isn't there, one without the
+ * result a value or a condition reads, a parameter it doesn't have or of another kind, one given twice, or a call that
+ * would run the custom Block it is in again. One left unchosen is allowed, as a Property is.
  */
-internal fun validateCall(block: BlockDefinition.CallBlock, scope: BlockScope): Rejection? {
+internal fun validateCall(block: CallsCustomBlock, scope: BlockScope): Rejection? {
     if (block.block.isEmpty()) return null
     val manager = block.manager
     if (manager != null && scope.propertiesOf(manager) == null) return missingManagerType(manager, scope.managerTypes.map { it.name }, scope.actorTypeNames)
@@ -71,6 +72,7 @@ internal fun validateCall(block: BlockDefinition.CallBlock, scope: BlockScope): 
         owner,
         block.block,
     )
+    block.readsResult?.takeIf { it != signature.result }?.let { return Rejection(CommandProblem.RESULT_NOT_GIVEN, signature.name, it.kind.serialName) }
     block.arguments.forEachIndexed { index, argument ->
         val parameter = signature.parameters.firstOrNull { it.name == argument.parameter } ?: return SimilarNames.rejection(
             LookupProblem.PARAMETER_UNKNOWN,
@@ -111,15 +113,17 @@ internal fun CommandContext.validatePropertyAgainstParameters(typeName: String, 
 internal fun validateFamilyCustomBlocks(actorTypes: List<ActorTypeDefinition>, member: String): Rejection? {
     val family = ActorTypeFamily(actorTypes)
     val members = family.familyOf(family.rootOf(member)).mapNotNull(family::definitionOf)
-    val signatures = HashMap<String, Pair<String, List<PropertyDefinition>>>()
+    val signatures = HashMap<String, Pair<String, EventDefinition>>()
     members.forEach { definition ->
         val properties = family.propertiesOf(definition.name)
         definition.customBlocks.forEach { block ->
             val name = checkNotNull(block.name)
             block.parameters.firstOrNull { parameter -> properties.any { it.name.equals(parameter.name, ignoreCase = true) } }
                 ?.let { return Rejection(CommandProblem.PROPERTY_IS_PARAMETER, definition.name, it.name) }
-            val (declarer, parameters) = signatures.getOrPut(name) { definition.name to block.parameters }
-            if (!haveSameSignature(parameters, block.parameters)) return Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, declarer, name)
+            val (declarer, declaration) = signatures.getOrPut(name) { definition.name to block }
+            if (!haveSameSignature(declaration.parameters, block.parameters) || declaration.result != block.result) {
+                return Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, declarer, name)
+            }
         }
     }
     return null

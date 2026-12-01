@@ -18,10 +18,14 @@ public data class CustomBlockCallers(
     val manager: String?,
 ) {
     /**
-     * Whether [block] in a type called [typeName] calls this custom Block.
+     * Whether [call], made in a type called [typeName], calls this custom Block.
      */
-    public fun isCalledBy(typeName: String, block: BlockDefinition): Boolean = block is BlockDefinition.CallBlock && block.block == name &&
-        (block.manager == manager || (manager == typeName && block.manager == null))
+    public fun isCalledBy(typeName: String, call: CustomBlockCall): Boolean = call.block == name && (call.manager == manager || (manager == typeName && call.manager == null))
+
+    /**
+     * Whether [block] in a type called [typeName] makes a call of this custom Block, itself or in a value it takes.
+     */
+    public fun isCalledBy(typeName: String, block: BlockDefinition): Boolean = block.customBlockCalls.any { isCalledBy(typeName, it.call) }
 
     /**
      * The receiver Kotlin in a type called [typeName] calls the custom Block's function on: none (or `this`) for its own,
@@ -38,11 +42,12 @@ public fun BlockTypeDefinition.withCustomBlockDeclarationRenamed(oldName: String
 )
 
 /**
- * [this] type with the calls of [callers] calling [newName] instead, its Kotlin calling the function too (only where it
+ * [this] type with the calls of [callers] (in Blocks and in the values they take) calling [newName] instead, its Kotlin
+ * calling the function too (only where it
  * calls it, so a local of the same name keeps its name).
  */
 public fun BlockTypeDefinition.withCustomBlockCallsRenamed(callers: CustomBlockCallers, newName: String): BlockTypeDefinition =
-    withBlocks { if (callers.isCalledBy(name, it)) (it as BlockDefinition.CallBlock).copy(block = newName) else it }
+    withBlocks { block -> block.withCustomBlockCalls { call, _ -> if (callers.isCalledBy(name, call)) call.copy(block = newName) else call } }
         .withKotlinCode { KotlinIdentifiers.withRenamed(it, callers.name, newName, callers.receiverIn(name), isCallOnly = true) }
 
 /**
@@ -66,10 +71,8 @@ public fun BlockTypeDefinition.withParameterRenamed(customBlock: String, oldName
  * [this] type with the calls of [callers] giving the parameter [newName] what they gave [oldName].
  */
 public fun BlockTypeDefinition.withArgumentsRenamed(callers: CustomBlockCallers, oldName: String, newName: String): BlockTypeDefinition = withBlocks { block ->
-    if (callers.isCalledBy(name, block)) {
-        (block as BlockDefinition.CallBlock).copy(arguments = block.arguments.map { if (it.parameter == oldName) it.withParameter(newName) else it })
-    } else {
-        block
+    block.withCustomBlockCalls { call, _ ->
+        if (callers.isCalledBy(name, call)) call.copy(arguments = call.arguments.map { if (it.parameter == oldName) it.withParameter(newName) else it }) else call
     }
 }
 
@@ -111,7 +114,7 @@ public fun BlockTypeDefinition.withParameterRemoved(customBlock: String, paramet
  * [this] type without the arguments the calls of [callers] give the parameter [parameter].
  */
 public fun BlockTypeDefinition.withArgumentsRemoved(callers: CustomBlockCallers, parameter: String): BlockTypeDefinition = withBlocks { block ->
-    if (callers.isCalledBy(name, block)) (block as BlockDefinition.CallBlock).copy(arguments = block.arguments.filter { it.parameter != parameter }) else block
+    block.withCustomBlockCalls { call, _ -> if (callers.isCalledBy(name, call)) call.copy(arguments = call.arguments.filter { it.parameter != parameter }) else call }
 }
 
 /**

@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -26,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.ValueTransform
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReference
+import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.withValues
@@ -97,7 +99,7 @@ internal class ReferenceCleanup(
                         UsageEffect.CONDITION_DROPPED -> {
                             // What is left of the or with everything deleted, which one subject's usage can't know.
                             val block = types.first { it.name == place.name }.events[eventIndex].blocks[checkNotNull(blockIndex)] as BlockDefinition.If
-                            val condition = relations.conditionWithout(block.condition, place.name, deleted.properties, deleted.types)
+                            val condition = relations.conditionWithout(block.condition, place.name, deleted.properties, deleted.types, deleted.customBlocks)
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
                         UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.MENTION_TO_TEXT,
@@ -111,7 +113,7 @@ internal class ReferenceCleanup(
                     UsageEffect.FONT_CLEARED -> removal.clearedFonts += place.textIndex
                     UsageEffect.CONDITION_DROPPED -> {
                         val text = (types.first { it.name == place.manager } as ManagerTypeDefinition).texts[place.textIndex]
-                        val condition = relations.conditionWithout(checkNotNull(text.shownWhen), place.manager, deleted.properties, deleted.types)
+                        val condition = relations.conditionWithout(checkNotNull(text.shownWhen), place.manager, deleted.properties, deleted.types, deleted.customBlocks)
                         if (condition == null) removal.removedTexts += place.textIndex else removal.textConditions[place.textIndex] = condition
                     }
                     else -> Unit
@@ -179,8 +181,13 @@ internal class ReferenceCleanup(
     private fun fixingDeletedValues(typeName: String, deleted: Deleted, isOpaque: Boolean) = object : ValueTransform {
         fun definitionRead(manager: String?, property: String) = deletedPropertyRead(typeName, manager, property, deleted)
 
-        override fun number(value: NumberValue) = (value as? NumberValue.Property)?.let { definitionRead(it.manager, it.property) }
-            ?.let { NumberValue.Fixed((it.definition as? PropertyDefinition.Number)?.initialValue ?: 0f) } ?: value
+        fun isDeletedCall(call: CallsCustomBlock) = call.manager in deleted.types || relations.customBlockOf(typeName, call.call) in deleted.customBlocks
+
+        override fun number(value: NumberValue) = when {
+            value is NumberValue.Result && isDeletedCall(value) -> NumberValue.Fixed(0f)
+            else -> (value as? NumberValue.Property)?.let { definitionRead(it.manager, it.property) }
+                ?.let { NumberValue.Fixed((it.definition as? PropertyDefinition.Number)?.initialValue ?: 0f) } ?: value
+        }
 
         override fun color(value: ColorValue) = (value as? ColorValue.Property)?.let { definitionRead(it.manager, it.property) }
             ?.let { (it.definition as? PropertyDefinition.Color)?.initialValue ?: PropertyDefinition.Color(value.property).initialValue }
@@ -189,8 +196,11 @@ internal class ReferenceCleanup(
         override fun actorType(value: ActorTypeValue) = (value as? ActorTypeValue.Property)?.let { definitionRead(it.manager, it.property) }
             ?.let { ActorTypeValue.Fixed((it.definition as? PropertyDefinition.ActorType)?.initialValue.orEmpty()) } ?: value
 
-        override fun text(value: TextValue) = (value as? TextValue.Property)?.let { definitionRead(it.manager, it.property) }
-            ?.let { TextValue.Fixed((it.definition as? PropertyDefinition.Text)?.initialValue.orEmpty()) } ?: value
+        override fun text(value: TextValue) = when {
+            value is TextValue.Result && isDeletedCall(value) -> TextValue.Fixed("")
+            else -> (value as? TextValue.Property)?.let { definitionRead(it.manager, it.property) }
+                ?.let { TextValue.Fixed((it.definition as? PropertyDefinition.Text)?.initialValue.orEmpty()) } ?: value
+        }
 
         override fun toggle(value: ToggleValue) = (value as? ToggleValue.Property)?.let { definitionRead(it.manager, it.property) }
             ?.let { ToggleValue.Fixed((it.definition as? PropertyDefinition.Toggle)?.initialValue ?: false) } ?: value
@@ -226,12 +236,14 @@ internal class ReferenceCleanup(
         val properties: Set<RelationSubject.Property>,
         val types: Set<String>,
         val files: Set<String>,
+        val customBlocks: Set<RelationSubject.CustomBlock>,
     )
 
     private fun deletedBy(usages: List<Usage>) = Deleted(
         properties = usages.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.Property },
         types = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name },
         files = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Resource)?.path },
+        customBlocks = usages.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.CustomBlock },
     )
 
     private fun Removal.removeSection(typeName: String, eventIndex: Int, blockIndex: Int) {
@@ -262,15 +274,18 @@ internal class ReferenceCleanup(
 
 /**
  * [condition] of the type [typeName] without the conditions that check what is deleted ([ConditionDefinition.without]): a
- * Property of [properties] or of a Manager type of [types], or the count of, or the distance to, an Actor type of [types].
+ * Property of [properties] or of a Manager type of [types], the count of, or the distance to, an Actor type of [types],
+ * or the result of a custom Block of [customBlocks] (or of a Manager type of [types]).
  */
 internal fun ProjectRelations.conditionWithout(
     condition: ConditionDefinition,
     typeName: String,
     properties: Set<RelationSubject.Property>,
     types: Set<String>,
+    customBlocks: Set<RelationSubject.CustomBlock>,
 ) = condition.without { part ->
     val reference = part.propertyReference
     (reference != null && (reference.manager in types || propertyOf(typeName, reference.manager, reference.name) in properties)) || part.actorTypeReference in types ||
-        part.measuredActorTypes.any { it in types }
+        part.measuredActorTypes.any { it in types } ||
+        (part is ConditionDefinition.Result && (part.manager in types || customBlockOf(typeName, part.call) in customBlocks))
 }

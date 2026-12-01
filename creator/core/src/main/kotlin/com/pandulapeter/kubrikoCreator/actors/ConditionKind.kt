@@ -27,6 +27,7 @@ public enum class ConditionKind(
     DISTANCE({ ConditionDefinition.Distance() }, needsActor = true),
     CHANCE({ ConditionDefinition.Chance() }),
     PAUSED({ ConditionDefinition.Paused() }),
+    RESULT({ ConditionDefinition.Result() }),
     COMBINED({ ConditionDefinition.Combined() }, isAvailableForTexts = true);
 
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = !needsActor || kind == BlockTypeKind.ACTOR
@@ -43,6 +44,7 @@ public enum class ConditionKind(
             is ConditionDefinition.Distance -> DISTANCE
             is ConditionDefinition.Chance -> CHANCE
             is ConditionDefinition.Paused -> PAUSED
+            is ConditionDefinition.Result -> RESULT
             is ConditionDefinition.Combined -> COMBINED
         }
     }

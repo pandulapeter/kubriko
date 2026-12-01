@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSentence
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -31,13 +32,19 @@ import kotlinx.serialization.Serializable
 public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> {
     override val name: String = "set_custom_block_details"
     override val description: String = "Sets how a custom Block of a block-built Actor type or Manager type reads: what it does in one short line, " +
-        "the sentence its calls read as, its palette category, and its icon. What is left out stays as it is; an empty text takes it away."
+        "the sentence its calls read as, its palette category, its icon, and what it works out (its result). What is left out stays as it is; an empty text takes it away."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
     override fun mergeKey(input: Input): String = "$name:${input.actorType}:${input.customBlock}:" +
-        listOfNotNull(input.description?.let { "description" }, input.sentence?.let { "sentence" }, input.category?.let { "category" }, input.icon?.let { "icon" }).joinToString(",")
+        listOfNotNull(
+            input.description?.let { "description" },
+            input.sentence?.let { "sentence" },
+            input.category?.let { "category" },
+            input.icon?.let { "icon" },
+            input.result?.let { "result" },
+        ).joinToString(",")
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomBlock(input.actorType, input.customBlock) ?: when {
         input.description != null && (input.description.length > SetDescription.MAXIMUM_LENGTH || '\n' in input.description) ->
@@ -46,7 +53,7 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
         else -> null
     } ?: input.category?.takeIf { it.length > CustomBlockCategories.MAXIMUM_LENGTH || '\n' in it }?.let {
         Rejection(CommandProblem.CATEGORY_INVALID, CustomBlockCategories.MAXIMUM_LENGTH.toString())
-    }
+    } ?: input.result?.let { context.validateResultChange(context.customBlockTarget(input.actorType, input.customBlock), it.result) }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val target = context.customBlockTarget(input.actorType, input.customBlock)
@@ -59,6 +66,7 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
                     sentence = if (input.sentence == null) event.sentence else input.sentence.trim().ifEmpty { null },
                     category = if (input.category == null) event.category else category,
                     icon = if (input.icon == null) event.icon else input.icon.takeIf { it != CustomBlockIcon.BLOCK },
+                    result = if (input.result == null) event.result else input.result.result,
                 )
             }
         }
@@ -77,6 +85,29 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
         return placeholders.groupingBy { it }.eachCount().entries.firstOrNull { it.value > 1 }?.let { Rejection(CommandProblem.SENTENCE_PARAMETER_REPEATED, it.key) }
     }
 
+    /**
+     * What a custom Block works out, as the tool takes it: none, too.
+     */
+    @Serializable
+    public enum class ResultChoice(public val result: CustomBlockResult?) {
+        @SerialName("none")
+        NONE(null),
+
+        @SerialName("number")
+        NUMBER(CustomBlockResult.NUMBER),
+
+        @SerialName("text")
+        TEXT(CustomBlockResult.TEXT),
+
+        @SerialName("toggle")
+        TOGGLE(CustomBlockResult.TOGGLE),
+        ;
+
+        public companion object {
+            public fun of(result: CustomBlockResult?): ResultChoice = entries.first { it.result == result }
+        }
+    }
+
     @Serializable
     public data class Input(
         @Description(Descriptions.TYPE_NAME)
@@ -91,5 +122,7 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
         @SerialName("category") val category: String? = null,
         @Description("Its icon.")
         @SerialName("icon") val icon: CustomBlockIcon? = null,
+        @Description("What it works out for number or text values (of the type result) and result conditions, ended by a Result Block of its kind, or none.")
+        @SerialName("result") val result: ResultChoice? = null,
     )
 }

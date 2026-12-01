@@ -13,13 +13,18 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockCall
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
+import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
@@ -124,11 +129,35 @@ internal class ProjectRelations(
             is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
             is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale,
             is BlockDefinition.Animate, BlockDefinition.Else, is BlockDefinition.Repeat, BlockDefinition.End,
+            is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
             -> Unit
         }
         block.valuePropertyReferences.forEach { reference ->
             if (reference.name.isNotEmpty()) add(Relation(place, RelationKind.READS_VALUE, propertyOf(typeName, reference.manager, reference.name)))
         }
+        addResultReads(typeName, place, block.customBlockCalls)
+    }
+
+    /**
+     * The custom Blocks whose results [calls] read or check, and the Manager types they belong to.
+     */
+    private fun MutableList<Relation>.addResultReads(typeName: String, place: RelationPlace, calls: List<CallsCustomBlock>) {
+        calls.forEach { call ->
+            val kind = when (call.readsResult) {
+                null -> return@forEach
+                CustomBlockResult.TOGGLE -> RelationKind.CHECKS_RESULT
+                CustomBlockResult.NUMBER, CustomBlockResult.TEXT -> RelationKind.READS_RESULT
+            }
+            customBlockOf(typeName, call.call)?.let { add(Relation(place, kind, it)) }
+            call.manager?.let { add(Relation(place, kind, RelationSubject.Type(it))) }
+        }
+    }
+
+    /**
+     * The custom Block [call] reaches from [typeName], known by its owner ([customBlockOwnerOf]), if it names one.
+     */
+    fun customBlockOf(typeName: String, call: CustomBlockCall): RelationSubject.CustomBlock? = call.block.ifEmpty { null }?.let { name ->
+        RelationSubject.CustomBlock(call.manager ?: customBlockOwnerOf(typeName, name, types, family), name)
     }
 
     /**
@@ -139,6 +168,7 @@ internal class ProjectRelations(
         condition.valuePropertyReferences.forEach { reference ->
             if (reference.name.isNotEmpty()) add(Relation(place, RelationKind.READS_VALUE, propertyOf(typeName, reference.manager, reference.name)))
         }
+        addResultReads(typeName, place, condition.customBlockCalls)
     }
 
     private fun MutableList<Relation>.addCheckedBy(typeName: String, place: RelationPlace, condition: ConditionDefinition) {

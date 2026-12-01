@@ -59,13 +59,16 @@ class NumberValueKindTest {
     fun aWholeFieldShowsAndOffersOneRandomKind() {
         assertEquals(NumberValueKind.RANDOM, NumberValueKind.of(NumberValue.Random(isWhole = true), isWholeField = true))
         assertEquals(NumberValueKind.RANDOM_WHOLE, NumberValueKind.of(NumberValue.Random(isWhole = true), isWholeField = false))
-        assertEquals(listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.PROPERTY), NumberValueKind.offeredBy(isWholeField = true))
+        assertEquals(listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.PROPERTY, NumberValueKind.RESULT), NumberValueKind.offeredBy(isWholeField = true))
         assertEquals(NumberValueKind.entries, NumberValueKind.offeredBy(isWholeField = false))
         assertEquals(
-            listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.RANDOM_WHOLE, NumberValueKind.PROPERTY),
+            listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.RANDOM_WHOLE, NumberValueKind.PROPERTY, NumberValueKind.RESULT),
             NumberValueKind.offeredBy(isWholeField = false, offersEdges = false),
         )
-        assertEquals(listOf(NumberValueKind.FIXED, NumberValueKind.PROPERTY), NumberValueKind.offeredBy(isWholeField = false, offersEdges = false, offersRandom = false))
+        assertEquals(
+            listOf(NumberValueKind.FIXED, NumberValueKind.PROPERTY),
+            NumberValueKind.offeredBy(isWholeField = false, offersEdges = false, offersRandom = false, offersResults = false),
+        )
     }
 
     @Test

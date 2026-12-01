@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
@@ -177,6 +178,10 @@ internal class BlockTypeEditorActions(
 
     fun setCustomBlockCategory(customBlock: String, category: String): Rejection? =
         onCommandIfValid(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, category = category)))
+
+    fun setCustomBlockResult(customBlock: String, result: CustomBlockResult?): Rejection? = onCommandIfValid(
+        Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, result = SetCustomBlockDetails.ResultChoice.of(result))),
+    )
 
     fun setCustomBlockIcon(customBlock: String, icon: CustomBlockIcon) =
         dispatch(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, icon = icon)))

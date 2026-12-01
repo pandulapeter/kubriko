@@ -19,15 +19,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
+import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.NumberField
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.ic_custom_block
 import kubriko.creator.generated.resources.ic_edge
 import kubriko.creator.generated.resources.ic_number
 import kubriko.creator.generated.resources.ic_property
@@ -46,6 +49,7 @@ import kubriko.creator.generated.resources.scene_edge_bottom
 import kubriko.creator.generated.resources.scene_edge_left
 import kubriko.creator.generated.resources.scene_edge_right
 import kubriko.creator.generated.resources.scene_edge_top
+import kubriko.creator.generated.resources.value_result
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,6 +62,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param axis Which axis the field is a position (or a velocity) on, if it is one: only that axis's edges are offered.
  * @param offersEdges False for a field that is no position (a direction or a speed), which offers no edges.
  * @param offersRandom False for a field read on every frame, where a random number would change on every frame.
+ * @param offersResults False for a field a text's condition compares with, which only follows Compose state.
  * @param limits Which numbers the field takes; a number typed outside them isn't reported, and a kind chosen for it starts
  *   within them.
  * @param numberWidth How wide each number is, its field growing by its label's width.
@@ -72,6 +77,7 @@ internal fun NumberValueField(
     axis: Axis? = null,
     offersEdges: Boolean = true,
     offersRandom: Boolean = true,
+    offersResults: Boolean = true,
     limits: NumberLimits = NumberLimits.ANY,
     numberWidth: Dp = NUMBER_WIDTH,
 ) = Row(
@@ -83,7 +89,7 @@ internal fun NumberValueField(
     MenuIconButton(
         icon = kind.icon,
         label = Res.string.number_value_kind,
-        options = NumberValueKind.offeredBy(isWhole, offersEdges, offersRandom),
+        options = NumberValueKind.offeredBy(isWhole, offersEdges, offersRandom, offersResults),
         optionText = { stringResource(it.title) },
         optionIcon = { it.icon },
         onSelected = { if (it != kind) onValueChange(it.of(value, isWhole, axis, limits)) },
@@ -129,6 +135,10 @@ internal fun NumberValueField(
             FieldName(Res.string.number_value_to)
             EdgeWithOffset(value.to, value.toOffset, axis ?: value.from.axis, numberWidth) { edge, offset -> onValueChange(value.copy(to = edge, toOffset = offset)) }
         }
+        is NumberValue.Result -> {
+            FieldName(label)
+            CustomBlockCallFields(value.call, CustomBlockResult.NUMBER, scope) { onValueChange(value.withCall(it)) }
+        }
     }
 }
 
@@ -170,6 +180,7 @@ private val NumberValueKind.icon
         NumberValueKind.RANDOM, NumberValueKind.RANDOM_WHOLE -> Res.drawable.ic_random
         NumberValueKind.PROPERTY -> Res.drawable.ic_property
         NumberValueKind.EDGE, NumberValueKind.BETWEEN_EDGES -> Res.drawable.ic_edge
+        NumberValueKind.RESULT -> Res.drawable.ic_custom_block
     }
 
 private val NumberValueKind.title
@@ -180,6 +191,7 @@ private val NumberValueKind.title
         NumberValueKind.PROPERTY -> Res.string.number_value_property
         NumberValueKind.EDGE -> Res.string.number_value_edge
         NumberValueKind.BETWEEN_EDGES -> Res.string.number_value_between_edges
+        NumberValueKind.RESULT -> Res.string.value_result
     }
 
 private val SceneEdge.title

@@ -45,6 +45,7 @@ import kotlin.reflect.KClass
  * @param fixedKind The kind of JSON primitive a fixed value is.
  * @param noun What the value is called in errors, with its article: "a color value".
  * @param fixedForm How a fixed value is written, for errors: "#RRGGBB".
+ * @param objectVariants The other kinds of value written as objects, beside a Property's, by the `type` naming them.
  */
 @OptIn(ExperimentalSerializationApi::class, InternalSerializationApi::class)
 internal abstract class FixedOrPropertySerializer<V : Any, P : V>(
@@ -56,7 +57,21 @@ internal abstract class FixedOrPropertySerializer<V : Any, P : V>(
     private val propertySerializer: KSerializer<P>,
     private val noun: String,
     private val fixedForm: String,
+    private val objectVariants: List<ObjectVariant<out V>> = emptyList(),
 ) : KSerializer<V> {
+
+    /**
+     * A kind of value written as an object whose `type` is [name].
+     */
+    class ObjectVariant<T : Any>(
+        val name: String,
+        val valueClass: KClass<T>,
+        val serializer: KSerializer<T>,
+    )
+
+    private val objectTypes = (listOf(PROPERTY_NAME) + objectVariants.map { it.name }).let { names ->
+        if (names.size == 1) names.single() else names.dropLast(1).joinToString() + " or " + names.last()
+    }
 
     override val descriptor: SerialDescriptor = checkNotNull(valueClass.qualifiedName).let { serialName ->
         buildSerialDescriptor(serialName, PolymorphicKind.SEALED) {
@@ -67,6 +82,7 @@ internal abstract class FixedOrPropertySerializer<V : Any, P : V>(
                 buildSerialDescriptor("$serialName<${valueClass.simpleName}>", SerialKind.CONTEXTUAL) {
                     element(fixedName, PrimitiveSerialDescriptor("$serialName.$fixedName", fixedKind))
                     element(PROPERTY_NAME, propertySerializer.descriptor)
+                    objectVariants.forEach { element(it.name, it.serializer.descriptor) }
                 },
             )
         }
@@ -82,16 +98,17 @@ internal abstract class FixedOrPropertySerializer<V : Any, P : V>(
      */
     protected abstract fun decodeFixed(json: Json, element: JsonPrimitive): V
 
-    protected fun notAValue(element: JsonElement): SerializationException = SerializationException("$element isn't $noun: it is $fixedForm, or an object of the type $PROPERTY_NAME.")
+    protected fun notAValue(element: JsonElement): SerializationException = SerializationException("$element isn't $noun: it is $fixedForm, or an object of the type $objectTypes.")
 
     final override fun serialize(encoder: Encoder, value: V) {
         val json = (encoder as? JsonEncoder)?.json ?: throw SerializationException("${noun.capitalized()} is only written as JSON.")
         encoder.encodeJsonElement(
-            if (propertyClass.isInstance(value)) {
-                @Suppress("UNCHECKED_CAST")
-                JsonObject(mapOf(TYPE_KEY to JsonPrimitive(PROPERTY_NAME)) + json.encodeToJsonElement(propertySerializer, value as P).jsonObject)
-            } else {
-                encodeFixed(json, value)
+            when {
+                propertyClass.isInstance(value) -> {
+                    @Suppress("UNCHECKED_CAST")
+                    JsonObject(mapOf(TYPE_KEY to JsonPrimitive(PROPERTY_NAME)) + json.encodeToJsonElement(propertySerializer, value as P).jsonObject)
+                }
+                else -> objectVariants.firstOrNull { it.valueClass.isInstance(value) }?.let { variant -> variant.encode(json, value) } ?: encodeFixed(json, value)
             },
         )
     }
@@ -102,14 +119,19 @@ internal abstract class FixedOrPropertySerializer<V : Any, P : V>(
             is JsonPrimitive -> decodeFixed(json, element)
             is JsonObject -> when (val type = (element[TYPE_KEY] as? JsonPrimitive)?.contentOrNull) {
                 PROPERTY_NAME -> json.decodeFromJsonElement(propertySerializer, JsonObject(element - TYPE_KEY))
-                null -> throw SerializationException("${noun.capitalized()} written as an object needs a type: $PROPERTY_NAME.")
-                else -> throw SerializationException("There is no ${noun.substringAfter(' ')} of the type '$type': it is $fixedForm, or an object of the type $PROPERTY_NAME.")
+                null -> throw SerializationException("${noun.capitalized()} written as an object needs a type: $objectTypes.")
+                else -> objectVariants.firstOrNull { it.name == type }?.let { json.decodeFromJsonElement(it.serializer, JsonObject(element - TYPE_KEY)) }
+                    ?: throw SerializationException("There is no ${noun.substringAfter(' ')} of the type '$type': it is $fixedForm, or an object of the type $objectTypes.")
             }
             else -> throw notAValue(element)
         }
     }
 
     private fun String.capitalized() = replaceFirstChar { it.uppercaseChar() }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : Any> ObjectVariant<T>.encode(json: Json, value: Any): JsonObject =
+        JsonObject(mapOf(TYPE_KEY to JsonPrimitive(name)) + json.encodeToJsonElement(serializer, value as T).jsonObject)
 
     private companion object {
         const val TYPE_KEY = "type"

@@ -71,6 +71,9 @@ public enum class BlockKind(
     REPEAT({ BlockDefinition.Repeat() }),
     END({ BlockDefinition.End }),
     CALL_BLOCK({ BlockDefinition.CallBlock() }),
+    RESULT_NUMBER({ BlockDefinition.ResultNumber() }, onlyIn = EventType.CUSTOM_BLOCK, misplacedComment = RESULT_OUTSIDE_CUSTOM_BLOCK, otherEventProblem = PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK),
+    RESULT_TEXT({ BlockDefinition.ResultText() }, onlyIn = EventType.CUSTOM_BLOCK, misplacedComment = RESULT_OUTSIDE_CUSTOM_BLOCK, otherEventProblem = PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK),
+    RESULT_TOGGLE({ BlockDefinition.ResultToggle() }, onlyIn = EventType.CUSTOM_BLOCK, misplacedComment = RESULT_OUTSIDE_CUSTOM_BLOCK, otherEventProblem = PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK),
     LOG({ BlockDefinition.Log() }),
     KOTLIN({ BlockDefinition.Kotlin() });
 
@@ -139,8 +142,13 @@ public enum class BlockKind(
             is BlockDefinition.Repeat -> REPEAT
             BlockDefinition.End -> END
             is BlockDefinition.CallBlock -> CALL_BLOCK
+            is BlockDefinition.ResultNumber -> RESULT_NUMBER
+            is BlockDefinition.ResultText -> RESULT_TEXT
+            is BlockDefinition.ResultToggle -> RESULT_TOGGLE
             is BlockDefinition.Log -> LOG
             is BlockDefinition.Kotlin -> KOTLIN
         }
     }
 }
+
+private const val RESULT_OUTSIDE_CUSTOM_BLOCK = "// A Result Block only works in a custom Block with a result of its kind."

@@ -240,3 +240,11 @@
   follow it as they follow a Log Block's; one naming no parameter (a file edited by hand) shows as written. A category is
   a `PaletteCategory` ID or a name of the project's own, stored in the spelling the project already uses
   (`CustomBlockCategories.canonicalOf`), so one category is never two tabs.
+- A custom Block's result (`EventDefinition.result`) makes its function return a value, ended by a Result Block of its
+  kind (any other is a comment) or by its kind's default, which the function ends with unless its last Block, outside
+  every section, returns. Number and text values and a condition (`NumberValue.Result`, `TextValue.Result`,
+  `ConditionDefinition.Result`) call it with arguments, as a call Block does, so every call shares one shape
+  (`CallsCustomBlock`): `withValues` reaches the values inside a call's arguments, and `customBlockCalls` and
+  `withCustomBlockCalls` reach every call of a Block however deep, which recursion checks, renames, argument edits, and
+  deletes all go through. A value reading a result the custom Block doesn't give reads its default. A text's condition
+  can't read one, since it isn't Compose state.

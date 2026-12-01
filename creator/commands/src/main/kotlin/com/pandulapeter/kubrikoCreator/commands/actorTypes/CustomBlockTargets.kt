@@ -10,16 +10,21 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCallers
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.customBlockCallersOf
+import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.customBlockDeclarersOf
 import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
@@ -74,4 +79,25 @@ internal fun CommandContext.declarationOf(target: CustomBlockTarget): EventDefin
 internal suspend fun CommandContext.changeCustomBlock(target: CustomBlockTarget, change: (BlockTypeDefinition) -> BlockTypeDefinition): Applied {
     val changed = (target.declarers + target.callerTypes).distinct().mapNotNull { name -> requireType(name).let { before -> change(before).takeIf { it != before } } }
     return ReplaceTypes.apply(this, ReplaceTypes.Input(changed.ifEmpty { listOf(requireType(target.owner)) }))
+}
+
+/**
+ * Why [target] can't change what it works out to [result]: a Result Block of what it works out now would be left in it,
+ * or a value or a condition still reads it.
+ */
+internal fun CommandContext.validateResultChange(target: CustomBlockTarget, result: CustomBlockResult?): Rejection? {
+    val current = declarationOf(target).result
+    if (current == result) return null
+    target.declarers.firstOrNull { declarer -> requireType(declarer).customBlocks.any { it.name == target.name && it.blocks.any { block -> block.givesResult(current) } } }
+        ?.let { return Rejection(CommandProblem.RESULT_BLOCKS_LEFT, it, checkNotNull(current).kind.serialName) }
+    return target.callerTypes.firstOrNull { caller ->
+        requireType(caller).events.any { event -> event.blocks.any { block -> block.customBlockCalls.any { it.readsResult != null && target.callers.isCalledBy(caller, it.call) } } }
+    }?.let { Rejection(CommandProblem.RESULT_STILL_READ, it, target.name) }
+}
+
+private fun BlockDefinition.givesResult(result: CustomBlockResult?) = when (this) {
+    is BlockDefinition.ResultNumber -> result == CustomBlockResult.NUMBER
+    is BlockDefinition.ResultText -> result == CustomBlockResult.TEXT
+    is BlockDefinition.ResultToggle -> result == CustomBlockResult.TOGGLE
+    else -> false
 }

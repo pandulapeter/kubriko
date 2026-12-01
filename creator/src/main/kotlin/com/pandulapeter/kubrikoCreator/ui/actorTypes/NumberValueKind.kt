@@ -27,6 +27,7 @@ internal enum class NumberValueKind {
     PROPERTY,
     EDGE,
     BETWEEN_EDGES,
+    RESULT,
     ;
 
     /**
@@ -46,7 +47,7 @@ internal enum class NumberValueKind {
         FIXED -> when (value) {
             is NumberValue.Fixed -> value
             is NumberValue.Random -> NumberValue.Fixed(limits.clamp(if (isWholeField) value.from.roundToInt().toFloat() else value.from))
-            is NumberValue.Property, is NumberValue.Edge, is NumberValue.BetweenEdges -> NumberValue.Fixed(limits.clamp(0f))
+            is NumberValue.Property, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> NumberValue.Fixed(limits.clamp(0f))
         }
         RANDOM, RANDOM_WHOLE -> when (value) {
             is NumberValue.Fixed -> if (value.value == 0f) {
@@ -55,19 +56,20 @@ internal enum class NumberValueKind {
                 limits.newRandom(from = min(0f, value.value), to = max(0f, value.value), isWhole = this == RANDOM_WHOLE)
             }
             is NumberValue.Random -> value.copy(from = limits.clamp(value.from), to = limits.clamp(value.to), isWhole = this == RANDOM_WHOLE)
-            is NumberValue.Property, is NumberValue.Edge, is NumberValue.BetweenEdges -> limits.newRandom(from = 0f, to = 1f, isWhole = this == RANDOM_WHOLE)
+            is NumberValue.Property, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> limits.newRandom(from = 0f, to = 1f, isWhole = this == RANDOM_WHOLE)
         }
         PROPERTY -> value as? NumberValue.Property ?: NumberValue.Property()
         EDGE -> when (value) {
             is NumberValue.Edge -> value
             is NumberValue.BetweenEdges -> NumberValue.Edge(value.from, value.fromOffset)
-            is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property -> NumberValue.Edge(SceneEdge.firstOf(axis ?: Axis.HORIZONTAL))
+            is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Result -> NumberValue.Edge(SceneEdge.firstOf(axis ?: Axis.HORIZONTAL))
         }
         BETWEEN_EDGES -> when (value) {
             is NumberValue.BetweenEdges -> value
             is NumberValue.Edge -> NumberValue.BetweenEdges(from = value.edge, fromOffset = value.offset, to = value.edge.opposite)
-            is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property -> SceneEdge.firstOf(axis ?: Axis.HORIZONTAL).let { NumberValue.BetweenEdges(from = it, to = it.opposite) }
+            is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Result -> SceneEdge.firstOf(axis ?: Axis.HORIZONTAL).let { NumberValue.BetweenEdges(from = it, to = it.opposite) }
         }
+        RESULT -> value as? NumberValue.Result ?: NumberValue.Result()
     }
 
     companion object {
@@ -76,13 +78,14 @@ internal enum class NumberValueKind {
          * The kinds a field offers: one that only takes whole numbers draws whole numbers anyway, so it offers one random
          * kind, and counts things rather than placing them, so it offers no edges, and neither does one that is no
          * position (a direction or a speed); one that already holds an edge still shows it. One read on every frame (the
-         * speed of Move with keys) offers no random kind, since it would change on every frame.
+         * speed of Move with keys) offers no random kind, since it would change on every frame, and one a text's condition
+         * compares with offers no custom Block's result, which isn't Compose state.
          */
-        fun offeredBy(isWholeField: Boolean, offersEdges: Boolean = true, offersRandom: Boolean = true) = when {
-            isWholeField -> listOf(FIXED, RANDOM, PROPERTY)
+        fun offeredBy(isWholeField: Boolean, offersEdges: Boolean = true, offersRandom: Boolean = true, offersResults: Boolean = true) = when {
+            isWholeField -> listOf(FIXED, RANDOM, PROPERTY, RESULT)
             offersEdges -> entries
-            else -> listOf(FIXED, RANDOM, RANDOM_WHOLE, PROPERTY)
-        }.filter { offersRandom || (it != RANDOM && it != RANDOM_WHOLE) }
+            else -> listOf(FIXED, RANDOM, RANDOM_WHOLE, PROPERTY, RESULT)
+        }.filter { (offersRandom || (it != RANDOM && it != RANDOM_WHOLE)) && (offersResults || it != RESULT) }
 
         fun of(value: NumberValue, isWholeField: Boolean) = when (value) {
             is NumberValue.Fixed -> FIXED
@@ -90,6 +93,7 @@ internal enum class NumberValueKind {
             is NumberValue.Property -> PROPERTY
             is NumberValue.Edge -> EDGE
             is NumberValue.BetweenEdges -> BETWEEN_EDGES
+            is NumberValue.Result -> RESULT
         }
     }
 }

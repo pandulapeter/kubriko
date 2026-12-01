@@ -292,7 +292,9 @@ input's serial descriptor (`JsonSchema`, `@Description` on every property).
   Manager type), as Timers are by their family, so asking through any type of the family reaches the same one. A change to
   one (`rename_custom_block`, the parameter commands) changes every type declaring it, which all take the same parameters,
   and every call reaching it, as one `ReplaceTypes` step; deleting one is `deleteWithUsages`, taking the children's
-  replacements and the calls with it. The type editor's scope holds no `CustomBlockCalls`, which would go stale with the
+  replacements and the calls with it, a value reading its result becoming its kind's default and a condition checking
+  it going as a deleted Property's does. Its result changes only while no Result Block of the old kind is left in it and
+  nothing reads it (`validateResultChange`), so a change never leaves a value reading what isn't there. The type editor's scope holds no `CustomBlockCalls`, which would go stale with the
   Blocks it isn't built again for; only commands validate calls.
 - **Batches** (`place_actors`, `remove_actors`, `restore_actors`, `set_actors_values`, `set_actors_state`) are one undo step each,
   and name no Actor twice and at least one. Paged reads (`read_scene`, and the listings through `folderPage`) keep large games readable.

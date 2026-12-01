@@ -128,6 +128,24 @@ public sealed interface ConditionDefinition {
     ) : ConditionDefinition
 
     @Serializable
+    @SerialName("result")
+    @Description("Checks what a customBlock whose result is a toggle works out.")
+    public data class Result(
+        @Description("As callBlock's.")
+        @SerialName("block") override val block: String = "",
+        @Description("As callBlock's.")
+        @SerialName("manager") override val manager: String? = null,
+        @Description("As callBlock's.")
+        @SerialName("arguments") override val arguments: List<BlockArgument> = emptyList(),
+        @Description("True to check that it is on, false that it is off.")
+        @SerialName("isOn") val isOn: Boolean = true,
+    ) : ConditionDefinition, CallsCustomBlock {
+        override val readsResult: CustomBlockResult get() = CustomBlockResult.TOGGLE
+
+        public fun withCall(call: CustomBlockCall): Result = copy(block = call.block, manager = call.manager, arguments = call.arguments)
+    }
+
+    @Serializable
     @SerialName("paused")
     @Description("Checks whether the game is paused by a pause Block. Most useful in a Manager type's key pressed and released Events, which still run while it is.")
     public data class Paused(

@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STATE_M
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.managersReachedBy
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.propertyExpression
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
+import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.values
 
@@ -44,7 +45,12 @@ internal object ConditionCode {
         return if (code.lines.single() == "false") {
             code
         } else {
-            code.copy(needs = code.needs + NumberValueCode.needsOf(values.numbers), managers = code.managers + scope.managersReading(valueReferences))
+            val calls = condition.customBlockCalls
+            code.copy(
+                needs = code.needs + NumberValueCode.needsOf(values.numbers),
+                imports = code.imports + calls.flatMap { CustomBlockCallCode.importsOf(it, scope) } + (if (values.colors.isEmpty()) emptySet() else setOf(ColorValueCode.IMPORT)),
+                managers = code.managers + scope.managersReading(valueReferences) + CustomBlockCallCode.managersOf(calls, scope),
+            )
         }
     }
 
@@ -87,6 +93,7 @@ internal object ConditionCode {
             } else {
                 BlockCode(listOf((!condition.isHeld).toString()))
             }
+            is ConditionDefinition.Result -> BlockCode(listOf(CustomBlockCallCode.expressionOf(condition, scope)?.let { if (condition.isOn) it else "!$it" } ?: "false"))
             is ConditionDefinition.Velocity -> BlockCode(
                 lines = listOf("velocity.${if (condition.axis == Axis.HORIZONTAL) "x" else "y"} ${condition.comparison.operator} ${NumberValueCode.sceneUnit(condition.value, scope)}"),
                 needs = setOf(BlockNeed.MOVEMENT),

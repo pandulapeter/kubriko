@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PaletteCategory
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -38,12 +39,18 @@ import kubriko.creator.generated.resources.custom_block_category
 import kubriko.creator.generated.resources.custom_block_category_name
 import kubriko.creator.generated.resources.custom_block_category_new
 import kubriko.creator.generated.resources.custom_block_icon
+import kubriko.creator.generated.resources.custom_block_result
+import kubriko.creator.generated.resources.custom_block_result_none
+import kubriko.creator.generated.resources.custom_block_result_number
+import kubriko.creator.generated.resources.custom_block_result_text
+import kubriko.creator.generated.resources.custom_block_result_toggle
 import kubriko.creator.generated.resources.custom_block_sentence
 import kubriko.creator.generated.resources.custom_block_sentence_hint
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How a custom Block reads on its calls and in the palette: its sentence, its category, and its icon.
+ * How a custom Block reads on its calls and in the palette (its sentence, its category, and its icon), and what it works
+ * out for them.
  *
  * @param ownCategories The categories of the project's own the custom Blocks it can see are in, offered beside the palette's.
  */
@@ -67,6 +74,43 @@ internal fun CustomBlockReading(
     )
     sentenceRejection?.let { FieldErrorText(it.toFieldError()) }
     CategoryAndIcon(event, name, ownCategories, actions)
+    ResultChoice(event, name, actions)
+}
+
+/**
+ * What the custom Block works out for its callers, if anything, refused while what it would leave behind still needs it.
+ */
+@Composable
+private fun ResultChoice(
+    event: EventDefinition,
+    name: String,
+    actions: BlockTypeEditorActions,
+) {
+    var rejection by remember(name, event.result) { mutableStateOf<Rejection?>(null) }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(Res.string.custom_block_result),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        MenuButton(
+            label = stringResource(resultTitle(event.result)),
+            options = listOf(null) + CustomBlockResult.entries,
+            optionText = { stringResource(resultTitle(it)) },
+            onSelected = { if (it != event.result) rejection = actions.setCustomBlockResult(name, it) },
+        )
+    }
+    rejection?.let { FieldErrorText(it.toFieldError()) }
+}
+
+private fun resultTitle(result: CustomBlockResult?) = when (result) {
+    null -> Res.string.custom_block_result_none
+    CustomBlockResult.NUMBER -> Res.string.custom_block_result_number
+    CustomBlockResult.TEXT -> Res.string.custom_block_result_text
+    CustomBlockResult.TOGGLE -> Res.string.custom_block_result_toggle
 }
 
 @Composable

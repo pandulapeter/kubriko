@@ -114,6 +114,9 @@ class BlockCodeTest {
             BlockKind.REPEAT to Expected(),
             BlockKind.END to Expected(),
             BlockKind.CALL_BLOCK to Expected(),
+            BlockKind.RESULT_NUMBER to Expected(),
+            BlockKind.RESULT_TEXT to Expected(),
+            BlockKind.RESULT_TOGGLE to Expected(),
             BlockKind.LOG to Expected(imports = setOf(logger)),
             BlockKind.KOTLIN to Expected(),
         )

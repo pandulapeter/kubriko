@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
@@ -68,6 +69,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         name = name ?: if (type.isCustomBlock) CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, customBlockNames) else null,
         description = customBlockDescription,
         parameters = parameters,
+        result = result.takeIf { type.isCustomBlock },
         blocks = blocks,
     )
 
@@ -89,6 +91,8 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         @SerialName("description") val customBlockDescription: String? = null,
         @Description("A customBlock's parameters (number, text, toggle, or color, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
         @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
+        @Description("What a customBlock works out for number or text values (of the type result) and result conditions, ended by a Result Block of its kind; none if left out.")
+        @SerialName("result") val result: CustomBlockResult? = null,
         @Description("The Blocks the Event runs, in order.")
         @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
         @Description("Where the Event goes in the Event list, starting from 0. Last if left out.")

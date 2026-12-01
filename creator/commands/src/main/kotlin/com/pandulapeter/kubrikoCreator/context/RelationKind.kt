@@ -82,6 +82,17 @@ public enum class RelationKind(
     CALLS("calls"),
 
     /**
+     * A number or text value working out a custom Block's result (and so reaching the Manager type it belongs to, if
+     * any), which becomes its kind's default without it.
+     */
+    READS_RESULT("reads the result of"),
+
+    /**
+     * A condition checking a custom Block's toggle result (and so reaching the Manager type it belongs to, if any).
+     */
+    CHECKS_RESULT("checks the result of"),
+
+    /**
      * A customBlock Event declaring a custom Block (an Actor type's child replacing its parent's too), which only
      * [ProjectReferences] reports.
      */

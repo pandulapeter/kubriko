@@ -108,6 +108,9 @@ import kubriko.creator.generated.resources.error_command_resource_source_extensi
 import kubriko.creator.generated.resources.error_command_resource_source_unreadable
 import kubriko.creator.generated.resources.error_command_resource_taken
 import kubriko.creator.generated.resources.error_command_resource_unchanged
+import kubriko.creator.generated.resources.error_command_result_blocks_left
+import kubriko.creator.generated.resources.error_command_result_not_given
+import kubriko.creator.generated.resources.error_command_result_still_read
 import kubriko.creator.generated.resources.error_command_scale_negative
 import kubriko.creator.generated.resources.error_command_scene_actor_not_block_built
 import kubriko.creator.generated.resources.error_command_scene_actor_not_created
@@ -168,6 +171,7 @@ import org.jetbrains.compose.resources.StringResource
  */
 internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.CUSTOM_BLOCK_RECURSION, CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, CommandProblem.ARGUMENT_OF_OTHER_KIND, CommandProblem.ARGUMENT_REPEATED, CommandProblem.PARAMETER_KIND_NOT_ALLOWED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_TAKEN, CommandProblem.PARAMETER_IS_PROPERTY, CommandProblem.PROPERTY_IS_PARAMETER, CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY,
+    CommandProblem.RESULT_NOT_GIVEN, CommandProblem.RESULT_STILL_READ, CommandProblem.RESULT_BLOCKS_LEFT,
     CommandProblem.SENTENCE_INVALID, CommandProblem.SENTENCE_PARAMETER_UNKNOWN, CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS, CommandProblem.SENTENCE_PARAMETER_REPEATED, CommandProblem.CATEGORY_INVALID,
     -> customBlockResource()
     CommandProblem.NUMBER_EDGE_ACROSS, CommandProblem.NUMBER_EDGE_NOT_TAKEN, CommandProblem.OPACITY_OUT_OF_RANGE, CommandProblem.VOLUME_OUT_OF_RANGE, CommandProblem.ZOOM_OUT_OF_RANGE, CommandProblem.SHAKE_NEGATIVE, CommandProblem.SIZE_NEGATIVE,
@@ -348,6 +352,9 @@ private fun CommandProblem.customBlockResource(): StringResource = when (this) {
     CommandProblem.PARAMETER_IS_PROPERTY -> Res.string.error_command_parameter_is_property
     CommandProblem.PROPERTY_IS_PARAMETER -> Res.string.error_command_property_is_parameter
     CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY -> Res.string.error_command_custom_block_signature_in_family
+    CommandProblem.RESULT_NOT_GIVEN -> Res.string.error_command_result_not_given
+    CommandProblem.RESULT_STILL_READ -> Res.string.error_command_result_still_read
+    CommandProblem.RESULT_BLOCKS_LEFT -> Res.string.error_command_result_blocks_left
     CommandProblem.SENTENCE_INVALID -> Res.string.error_command_sentence_invalid
     CommandProblem.SENTENCE_PARAMETER_UNKNOWN -> Res.string.error_command_sentence_parameter_unknown
     CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS -> Res.string.error_command_sentence_parameter_unknown_no_parameters

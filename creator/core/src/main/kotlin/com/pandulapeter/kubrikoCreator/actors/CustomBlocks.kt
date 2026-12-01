@@ -24,6 +24,7 @@ public data class CustomBlockSignature(
     val sentence: String? = null,
     val category: String? = null,
     val icon: CustomBlockIcon? = null,
+    val result: CustomBlockResult? = null,
 ) {
     /**
      * The palette category it is in, or null for one of the project's own, named by [category].
@@ -68,6 +69,7 @@ private fun signatureOf(owner: String, event: EventDefinition, replacesInherited
     sentence = event.sentence,
     category = event.category,
     icon = event.icon,
+    result = event.result,
 )
 
 /**

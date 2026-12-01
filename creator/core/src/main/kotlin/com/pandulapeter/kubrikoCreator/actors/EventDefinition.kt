@@ -30,6 +30,7 @@ import kotlinx.serialization.Serializable
  * @param category The palette category a [EventType.CUSTOM_BLOCK] is in ([CustomBlockCategories]); null for the Custom
  *   Blocks category.
  * @param icon The icon a [EventType.CUSTOM_BLOCK] is shown with; null for [CustomBlockIcon.BLOCK].
+ * @param result What a [EventType.CUSTOM_BLOCK] works out for its callers, ended by a Result Block; null for none.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -57,6 +58,8 @@ public data class EventDefinition(
     @SerialName("category") val category: String? = null,
     @Description("A customBlock's icon.")
     @SerialName("icon") val icon: CustomBlockIcon? = null,
+    @Description("What a customBlock works out, which number or text values (of the type result) and result conditions read; a Result Block of its kind ends it. Left out for none.")
+    @SerialName("result") val result: CustomBlockResult? = null,
     @Description("The Blocks the Event runs, in order.")
     @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
 ) {

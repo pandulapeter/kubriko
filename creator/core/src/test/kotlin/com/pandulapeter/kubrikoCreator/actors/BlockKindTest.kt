@@ -41,7 +41,7 @@ class BlockKindTest {
     }
 
     @Test
-    fun everyOtherBlockIsOfferedInEveryEvent() = (BlockKind.entries - BlockKind.BOUNCE_OFF_EDGE - BlockKind.BOUNCE_OFF_OTHER - BlockKind.REMOVE_OTHER - BlockKind.MOVE_WITH_KEYS).forEach { kind ->
+    fun everyOtherBlockIsOfferedInEveryEvent() = (BlockKind.entries.filter { it.onlyIn == null }).forEach { kind ->
         EventType.entries.forEach { assertTrue(kind.isAvailableIn(it, BlockTypeKind.ACTOR), "${kind.name} in ${it.name}") }
     }
 
@@ -52,6 +52,9 @@ class BlockKindTest {
             BlockKind.BOUNCE_OFF_OTHER to (EventType.COLLISION to "// Bounce off it only works in a collision Event."),
             BlockKind.REMOVE_OTHER to (EventType.COLLISION to "// Remove the other Actor only works in a collision Event."),
             BlockKind.MOVE_WITH_KEYS to (EventType.EVERY_FRAME to "// Move with keys only works in an every frame Event."),
+            BlockKind.RESULT_NUMBER to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
+            BlockKind.RESULT_TEXT to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
+            BlockKind.RESULT_TOGGLE to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
         )
         BlockKind.entries.forEach { kind ->
             assertEquals(expected[kind]?.first, kind.onlyIn, kind.name)

@@ -52,7 +52,8 @@ public object AssistantSystemPrompt {
         |Blocks can do, or for when the user asks for code: look for Blocks that do it together first, and when you do
         |write Kotlin, tell the user which Block was missing. Before adding the same run of Blocks to a third place, make
         |it a custom Block (a customBlock Event, with parameters for what differs) and call it with callBlock: on a parent
-        |Actor type for its family, or on a Manager type for the whole game.
+        |Actor type for its family, or on a Manager type for the whole game. A check or a calculation used in several places is
+        |a custom Block with a result, read as a number or text value or a condition.
         |
         |The game's notes (AGENTS.md) are how to work on this project, for every agent: its conventions and what to avoid.
         |The game's design belongs in the screenplay instead; if the notes hold design, offer once to move it to pages. When a

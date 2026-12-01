@@ -14,7 +14,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * A text a Block or a condition takes: a fixed text, or the value of a text Property, as [NumberValue] is for numbers.
+ * A text a Block or a condition takes: a fixed text, the value of a text Property, or what a custom Block works out, as
+ * [NumberValue] is for numbers.
  *
  * A fixed text is written as a bare string, as those fields were before they could be anything else, and a Property's as
  * an object naming its kind in `type` ([TextValueSerializer]).
@@ -37,8 +38,24 @@ public sealed interface TextValue {
         @SerialName("manager") val manager: String? = null,
     ) : TextValue
 
+    @Serializable
+    @SerialName("result")
+    @Description("What a customBlock whose result is a text works out, called each time the Block runs.")
+    public data class Result(
+        @Description("As callBlock's.")
+        @SerialName("block") override val block: String = "",
+        @Description("As callBlock's.")
+        @SerialName("manager") override val manager: String? = null,
+        @Description("As callBlock's.")
+        @SerialName("arguments") override val arguments: List<BlockArgument> = emptyList(),
+    ) : TextValue, CallsCustomBlock {
+        override val readsResult: CustomBlockResult get() = CustomBlockResult.TEXT
+
+        public fun withCall(call: CustomBlockCall): Result = Result(call.block, call.manager, call.arguments)
+    }
+
     public companion object {
-        internal const val SUMMARY = "A text, or a property text value: {\"type\": \"property\", \"property\": name, \"manager\": its Manager type or left out}."
+        internal const val SUMMARY = "A text, a property text value {\"type\": \"property\", \"property\", \"manager\"}, or a result one {\"type\": \"result\", \"block\", \"manager\", \"arguments\"} as callBlock takes them."
     }
 }
 
