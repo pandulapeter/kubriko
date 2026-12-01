@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -55,6 +57,8 @@ import kubriko.creator.generated.resources.actor_type_properties_empty
 import kubriko.creator.generated.resources.assistant_prompt_describe_actor_type
 import kubriko.creator.generated.resources.assistant_prompt_describe_manager_type
 import kubriko.creator.generated.resources.manager_type_properties_empty
+import kubriko.creator.generated.resources.project_custom_blocks
+import kubriko.creator.generated.resources.project_custom_blocks_hint
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -106,16 +110,23 @@ internal fun BlockTypeEditor(
     val propertyKeys = remember(propertyItemKeys, definition.properties) { propertyItemKeys.update(definition.properties) }
     val blockDrop = rememberBlockEventDrop(name, definition, eventIndex, eventKeys, actions)
     val dragState = blockDrop.dragState
+    // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
+    val isProject = name == ProjectCustomBlocks.TYPE_NAME
     Column {
-        TypeDetails(
-            definition = definition,
-            inheritance = inheritance,
-            isChangedByHand = isChangedByHand,
-            flashKey = highlight?.key?.takeIf { highlight.eventIndex == null && highlight.property == null },
-            onTypeSelected = onTypeSelected,
-            actions = actions,
-        )
-        HorizontalDivider()
+        if (!isProject) {
+            TypeDetails(
+                definition = definition,
+                inheritance = inheritance,
+                isChangedByHand = isChangedByHand,
+                flashKey = highlight?.key?.takeIf { highlight.eventIndex == null && highlight.property == null },
+                onTypeSelected = onTypeSelected,
+                actions = actions,
+            )
+            HorizontalDivider()
+        } else {
+            ProjectCustomBlocksHeader()
+            HorizontalDivider()
+        }
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
@@ -124,24 +135,11 @@ internal fun BlockTypeEditor(
                 modifier = Modifier.fillMaxSize(),
                 columns = columns,
                 typeName = name,
-                details = { columnModifier ->
-                    PropertiesColumn(
-                        modifier = columnModifier,
-                        definition = definition,
-                        scope = scope,
-                        sprites = sprites,
-                        fonts = fonts,
-                        propertyKeys = propertyKeys,
-                        inheritedProperties = inheritance.properties,
-                        inheritedPropertyOwners = inheritance.propertyOwners,
-                        actions = actions,
-                        flashedProperty = highlight?.property?.let { property -> highlight.key to property },
-                    )
-                },
+                details = if (isProject) null else { columnModifier -> DetailsColumn(columnModifier, definition, scope, sprites, fonts, propertyKeys, inheritance, actions, highlight) },
                 events = { columnModifier ->
                     EventList(
                         modifier = columnModifier,
-                        typeKind = definition.kind,
+                        eventTypes = if (isProject) listOf(EventType.CUSTOM_BLOCK) else EventType.entries.filter { it.isAvailableIn(definition.kind) },
                         events = definition.events,
                         keys = eventKeys,
                         isRecentlyAdded = eventSelection::isRecentlyAdded,
@@ -212,6 +210,7 @@ private fun EditorPalette(
     customBlocks = remember(scope, event) { callableCustomBlocks(scope).filterNot { event != null && it.isCalledFrom(event) } },
     dragState = dragState,
     onBlockSelected = onBlockSelected,
+    takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,
 )
 
 /**
@@ -401,5 +400,50 @@ private fun DragPreview(dragState: BlockDragState) {
         icon = dragged.kind.icon,
         tint = dragged.kind.category.accent.color,
         text = stringResource(dragged.kind.title),
+    )
+}
+
+/**
+ * The column of the type's appearance (or texts and Kotlin UI) and Properties, with [highlight]'s Property flashing.
+ */
+@Composable
+private fun DetailsColumn(
+    modifier: Modifier,
+    definition: BlockTypeDefinition,
+    scope: BlockScope,
+    sprites: SpriteChoices,
+    fonts: List<String>,
+    propertyKeys: List<Long>,
+    inheritance: Inheritance,
+    actions: BlockTypeEditorActions,
+    highlight: ActorTypeHighlight?,
+) = PropertiesColumn(
+    modifier = modifier,
+    definition = definition,
+    scope = scope,
+    sprites = sprites,
+    fonts = fonts,
+    propertyKeys = propertyKeys,
+    inheritedProperties = inheritance.properties,
+    inheritedPropertyOwners = inheritance.propertyOwners,
+    actions = actions,
+    flashedProperty = highlight?.property?.let { property -> highlight.key to property },
+)
+
+/**
+ * What the project's own custom Blocks are, shown where a type shows its name and appearance.
+ */
+@Composable
+private fun ProjectCustomBlocksHeader() = Column(
+    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+) {
+    Text(
+        text = stringResource(Res.string.project_custom_blocks),
+        style = MaterialTheme.typography.titleSmall,
+    )
+    Text(
+        text = stringResource(Res.string.project_custom_blocks_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

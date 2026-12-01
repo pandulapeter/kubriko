@@ -466,6 +466,7 @@ private fun WorkspaceCenterOf(
     selection = selection,
     sceneEditing = sceneEditing,
     blockTypes = blockTypes,
+    projectBlocks = controller.blockTypes?.projectBlocks?.collectAsState()?.value.orEmpty(),
     resources = resources,
     sceneNames = sceneNames,
     sceneDescriptions = controller.scenes.descriptions.current.collectAsState().value,

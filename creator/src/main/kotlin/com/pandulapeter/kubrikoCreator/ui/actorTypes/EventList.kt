@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
@@ -58,13 +57,14 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Events of an Actor type or Manager type, as in GameMaker's object window: selecting one shows its Blocks next to it.
  *
+ * @param eventTypes The kinds of Events that can be added.
  * @param keys The Events' [ListItemKeys], index by index.
  * @param isRecentlyAdded Whether the Event of a key was just added, so it is pointed out.
  * @param blockDrop Where the Blocks dragged in the editor are dropped into another Event, or null if they can't be here.
  */
 @Composable
 internal fun EventList(
-    typeKind: BlockTypeKind,
+    eventTypes: List<EventType>,
     events: List<EventDefinition>,
     keys: List<Long>,
     isRecentlyAdded: (Long) -> Boolean,
@@ -90,7 +90,7 @@ internal fun EventList(
         MenuIconButton(
             icon = Res.drawable.ic_add,
             label = Res.string.action_add_event,
-            options = EventType.entries.filter { it.isAvailableIn(typeKind) },
+            options = eventTypes,
             optionText = { stringResource(it.title) },
             optionIcon = { it.icon },
             onSelected = onAdded,

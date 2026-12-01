@@ -352,7 +352,7 @@ public class BlockTypesController(
                     _convertedNames.value = loaded.convertedNames
                     _projectBlocks.value = loaded.projectBlocks
                     setTypes(loaded.types)
-                    if (_selectedName.value !in loaded.types.map { it.name }) _selectedName.value = null
+                    if (_selectedName.value.let { it != ProjectCustomBlocks.TYPE_NAME && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
                     queue(PendingWrite.Regenerate)
                 }
                 return

@@ -59,16 +59,11 @@ Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_
   1. The store (done): `.kubriko/blocks` loaded, saved, and deleted through `BlockTypesController` (`projectBlocks`,
      `putProjectBlock`, `deleteProjectBlock`), unreadable files reported as types' are, the watcher, generation merging
      them, and format 34 with fixtures.
-  2. Commands, through a stand-in type: the reserved name `project` (no type can have it, since types start with an
-     uppercase letter) resolves in `requireType` and `validateType` to an Actor type with no Properties whose Events are the
-     project custom Blocks, and `put` on it writes them back (`putProjectBlock` / `deleteProjectBlock` for what changed), so
-     every custom Block and Block command (`add_event`, renames, parameters, details, locals, Blocks) works on them with
-     undo, validated against what every Actor type has. Then: `customBlocksCalledBy` offers them to every Actor type that
-     doesn't declare or inherit one of the name, and `CustomBlockCalls` follows them for recursion; a project custom Block's
-     name may not be a type's custom Block's and the other way round; `CustomBlockTarget` counts every Actor type calling
-     one as a caller, so renames, parameter edits, and deletes reach them; relations, references, cleanup, and health checks
-     walk them; timers and Kotlin bodies are refused in them for now; converting a type that calls one to code keeps the
-     merged functions in its class, so it needs no refusal.
+  2. Commands (done): the reserved name `project` resolves in `BlockTypes.get` / `put` to a stand-in Actor type holding them
+     (`ProjectCustomBlocks.standIn`), which commands accept only where they opt in (`validateType(allowsProject)`): Events,
+     Blocks, and custom Blocks. Actor types' scopes offer them, names stay apart from types' custom Blocks, owners and
+     callers resolve to the stand-in, and references, cleanup, and health checks see it (`typesWithProject`). Timers and
+     Kotlin bodies are refused in them.
   3. UI: a Blocks group in the sidebar with the project's custom Blocks, opening the Event editor on one, and the Palette's
      custom Block entries offering them in every Actor type.
   4. The AI: the tools list, the Block catalog, and the digest name them.

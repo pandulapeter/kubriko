@@ -13,10 +13,13 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.accent
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.drawable
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.icon
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -50,6 +53,7 @@ import kubriko.creator.generated.resources.new_manager_type_hint
 import kubriko.creator.generated.resources.new_page_hint
 import kubriko.creator.generated.resources.new_resource_hint
 import kubriko.creator.generated.resources.new_scene_hint
+import kubriko.creator.generated.resources.project_custom_blocks
 import kubriko.creator.generated.resources.resource_group_actor_types
 import kubriko.creator.generated.resources.resource_group_fonts
 import kubriko.creator.generated.resources.resource_group_manager_types
@@ -154,6 +158,20 @@ internal fun LazyListScope.folderTreeSection(
             onNewFolder = { onNamingChange(SidebarNaming.NewFolder(group, "")) },
             subfolderActions = tree.subfolderActions(groupKey),
         )
+    }
+    if (group == FolderGroup.ACTOR_TYPES && isCreating) {
+        item(key = "$groupKey-project-blocks") {
+            // The project's own custom Blocks, which every Actor type calls, edited as one type's Events are.
+            SidebarItem(
+                modifier = sidebarItemMotion(),
+                icon = CustomBlockIcon.BLOCK.drawable,
+                text = stringResource(Res.string.project_custom_blocks),
+                onClick = { actions.onSelected(group, ProjectCustomBlocks.TYPE_NAME) },
+                isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME,
+                depth = indent,
+                accent = Accent.EVENT,
+            )
+        }
     }
     if (isCreating && naming == SidebarNaming.NewItem(group)) {
         item(key = newItemKey(groupKey)) {

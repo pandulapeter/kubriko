@@ -58,7 +58,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Blocks the selected Event of a type of [typeKind] can use (a Result Block only in a custom Block with that
  * [result]); clicking one adds it to the end of the Event. Each of
- * [customBlocks] is offered as a call in its category, and in the Custom Blocks one, which lists them all.
+ * [customBlocks] is offered as a call in its category, and in the Custom Blocks one, which lists them all. The timer
+ * Blocks are offered only where Blocks [takesTimers], which the project's own custom Blocks don't.
  */
 @Composable
 internal fun BlockPalette(
@@ -69,6 +70,7 @@ internal fun BlockPalette(
     dragState: BlockDragState,
     onBlockSelected: (BlockDefinition) -> Unit,
     modifier: Modifier = Modifier,
+    takesTimers: Boolean = true,
 ) = Column(
     modifier = modifier,
 ) {
@@ -86,7 +88,7 @@ internal fun BlockPalette(
         )
         return@Column
     }
-    val tabs = remember(eventType, typeKind, customBlocks) { PaletteTab.availableIn(eventType, typeKind, customBlocks) }
+    val tabs = remember(eventType, typeKind, customBlocks, takesTimers) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers) }
     val tab = tabs.firstOrNull { it.key == requestedTab } ?: tabs.first()
     CategoryTabs(
         tabs = tabs,

@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import java.util.IdentityHashMap
 
@@ -55,15 +56,17 @@ internal class TypeEditorContextCache {
         types: List<BlockTypeDefinition>,
         sceneNames: List<String>,
         audioFiles: AudioFiles?,
+        projectBlocks: List<EventDefinition> = emptyList(),
     ): TypeEditorContext {
         val family = familyOf(types)
-        val scopeKey = listOf(family, definition.name, sceneNames, audioFiles)
+        val scopeKey = listOf(family, definition.name, sceneNames, audioFiles, projectBlocks)
         val scope = scope?.takeIf { scopeKey == this.scopeKey } ?: BlockScope.of(
             definition = definition,
             types = types,
             sceneNames = sceneNames,
             audioFiles = audioFiles,
             family = family,
+            projectBlocks = projectBlocks,
         ).copy(managerTypes = managerTypes, customBlockCalls = null).also {
             this.scopeKey = scopeKey
             this.scope = it

@@ -1713,6 +1713,8 @@
     <string name="custom_block_kotlin_body_file">Its Kotlin is in %1$s, which is your code.</string>
     <string name="error_command_kotlin_body_in_family">%1$s is in a family, whose custom Blocks are written in Blocks, since a child may replace them. Take it out of the family first.</string>
     <string name="error_command_kotlin_body_has_blocks">%1$s has Blocks. Remove them first, or keep writing it in Blocks.</string>
+    <string name="project_custom_blocks">Shared custom Blocks</string>
+    <string name="project_custom_blocks_hint">Every Actor type can call these as its own. Their Blocks reach what every Actor has and the Managers, but no type's own Properties: hand those in as parameters.</string>
     <string name="error_command_project_takes_custom_blocks">The project's own Blocks are custom Blocks only: add other Events to an Actor type or a Manager type.</string>
     <string name="error_command_project_block_timer">A project custom Block can't start or stop a timer, which would be each calling type's own: give the timer to a type's custom Block instead.</string>
     <string name="error_command_project_block_kotlin_body">A project custom Block can't be written in Kotlin yet: write it in Blocks, or use a Kotlin Block inside it.</string>

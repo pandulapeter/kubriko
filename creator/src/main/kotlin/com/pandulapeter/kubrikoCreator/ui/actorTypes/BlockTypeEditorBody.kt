@@ -53,13 +53,13 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The type editor's columns as [columns] arranges them: side by side when there is room, otherwise with the [details]
  * (and then the [palette]) as tabs beside the [events], so the selected Event's [blocks] always keep theirs. The tab
- * shown is kept per type ([typeName]).
+ * shown is kept per type ([typeName]). The project's own custom Blocks have no [details] (null).
  */
 @Composable
 internal fun BlockTypeEditorBody(
     columns: BlockTypeEditorColumns,
     typeName: String,
-    details: @Composable (Modifier) -> Unit,
+    details: (@Composable (Modifier) -> Unit)?,
     events: @Composable (Modifier) -> Unit,
     blocks: @Composable (Modifier) -> Unit,
     palette: @Composable (Modifier) -> Unit,
@@ -67,19 +67,21 @@ internal fun BlockTypeEditorBody(
 ) = Row(
     modifier = modifier,
 ) {
-    if (columns.folded == Folded.NONE) {
-        details(Modifier.width(columns.properties).fillMaxHeight())
-        VerticalDivider()
+    if (columns.folded == Folded.NONE || (details == null && columns.folded == Folded.DETAILS)) {
+        details?.let {
+            it(Modifier.width(columns.properties).fillMaxHeight())
+            VerticalDivider()
+        }
         events(Modifier.width(columns.events).fillMaxHeight())
     } else {
         TabbedColumn(
             modifier = Modifier.width(columns.events).fillMaxHeight(),
             typeName = typeName,
-            tabs = if (columns.folded == Folded.DETAILS) EditorTab.entries - EditorTab.PALETTE else EditorTab.entries,
+            tabs = EditorTab.entries.filter { tab -> (tab != EditorTab.PALETTE || columns.folded != Folded.DETAILS) && (tab != EditorTab.DETAILS || details != null) },
         ) { tab, tabModifier ->
             when (tab) {
                 EditorTab.EVENTS -> events(tabModifier)
-                EditorTab.DETAILS -> details(tabModifier)
+                EditorTab.DETAILS -> details?.invoke(tabModifier)
                 EditorTab.PALETTE -> palette(tabModifier)
             }
         }

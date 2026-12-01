@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PaletteCategory
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
 import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText
@@ -76,7 +77,8 @@ internal fun CustomBlockReading(
     sentenceRejection?.let { FieldErrorText(it.toFieldError()) }
     CategoryAndIcon(event, name, ownCategories, actions)
     ResultChoice(event, name, actions)
-    KotlinBodyChoice(event, typeName, actions)
+    // The project's own can't be written in Kotlin yet, since no one type's file would hold it.
+    if (typeName != ProjectCustomBlocks.TYPE_NAME) KotlinBodyChoice(event, typeName, actions)
 }
 
 /**

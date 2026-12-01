@@ -38,13 +38,14 @@ internal sealed interface PaletteTab {
 
         /**
          * The tabs an Event of [eventType] of a type of [typeKind] shows: each category with a Block for it or a custom
-         * Block of [customBlocks] in it, and after the Custom Blocks one, those of the project's own, by name.
+         * Block of [customBlocks] in it, and after the Custom Blocks one, those of the project's own, by name; the Timers
+         * one only where Blocks [takesTimers].
          */
-        fun availableIn(eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>): List<PaletteTab> {
+        fun availableIn(eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>, takesTimers: Boolean = true): List<PaletteTab> {
             val available = BlockCategory.availableIn(eventType, typeKind).toSet()
             val withCustomBlocks = customBlocks.mapNotNullTo(HashSet()) { it.signature.paletteCategory?.let(BlockCategory::of) }
             val own = customBlocks.mapNotNull { it.ownCategory }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER).map(::Own)
-            return BlockCategory.entries.filter { it in available || it in withCustomBlocks }.flatMap { category ->
+            return BlockCategory.entries.filter { (it in available || it in withCustomBlocks) && (takesTimers || it != BlockCategory.TIMERS) }.flatMap { category ->
                 if (category == BlockCategory.CUSTOM) listOf(BuiltIn(category)) + own else listOf(BuiltIn(category))
             }
         }
