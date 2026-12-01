@@ -12,20 +12,25 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
+import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
+import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -108,5 +113,15 @@ class ProjectCustomBlockCommandsTest {
         CreateActorType.apply(context, ActorTypeDefinition("Wall", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "dash"))))
         assertNotNull(RenameCustomBlock.validate(context, RenameCustomBlock.Input("Enemy", "spin", "dash")))
         assertNull(RenameCustomBlock.validate(context, RenameCustomBlock.Input("Enemy", "spin", "twirl")))
+    }
+
+    @Test
+    fun theNameOfAFileThatCantBeReadStaysTaken() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(enemy)).apply {
+            unreadableFiles = listOf(UnreadableBlockTypeFile(DefinitionPaths.projectBlockPath("shake"), BlockTypeFileProblem.Unparsable("Broken.")))
+        }
+        val context = commandContext(blockTypes = blockTypesController(repository = repository))
+        assertNotNull(AddEvent.validate(context, AddEvent.Input(project, EventType.CUSTOM_BLOCK, name = "shake")))
+        assertNull(AddEvent.validate(context, AddEvent.Input(project, EventType.CUSTOM_BLOCK, name = "spin")))
     }
 }
