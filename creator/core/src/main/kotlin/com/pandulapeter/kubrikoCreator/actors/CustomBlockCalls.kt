@@ -53,6 +53,12 @@ public class CustomBlockCalls(
     }
 
     /**
+     * A custom Block that can run itself again through what it calls, if any, which only a change outside the call
+     * Blocks' validation (a new parent) can make.
+     */
+    public fun firstRecursive(): Key? = calls.entries.firstOrNull { (key, callees) -> callees.any { reaches(it, key) } }?.key
+
+    /**
      * Whether running [from] can run [to]: it is [to], or calls it, or calls what does.
      */
     public fun reaches(from: Key, to: Key): Boolean {

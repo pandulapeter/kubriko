@@ -49,7 +49,7 @@ public object EditParameter : WriteCommand<EditParameter.Input> {
         } else {
             target.declarers.firstNotNullOfOrNull { declarer ->
                 validateParameters(parameters.map { if (it.name == input.parameter) input.newParameter else it }, context.scopeOf(context.requireType(declarer)))
-            }
+            } ?: context.validateParameterAgainstFamily(input.actorType, input.newParameter.name).takeIf { input.newParameter.name != input.parameter }
         }
     }
 

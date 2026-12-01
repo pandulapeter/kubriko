@@ -1681,4 +1681,5 @@
     <string name="command_remove_parameter">Remove parameter</string>
     <string name="command_delete_custom_block">Delete custom Block</string>
     <string name="quick_open_custom_block">Custom Block of %1$s</string>
+    <string name="error_command_custom_block_recursion_in_family">With this parent, the custom Block %1$s would run itself again through what it calls, which never ends. Change its calls first.</string>
 </resources>

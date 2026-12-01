@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -206,6 +207,52 @@ class CustomBlockCommandsTest {
         assertEquals(
             Rejection(CommandProblem.PROPERTY_IS_PARAMETER, "Enemy", "strength"),
             EditProperty.validate(context, EditProperty.Input("Enemy", "health", PropertyDefinition.Number("strength"))),
+        )
+    }
+
+    @Test
+    fun aNewTypeMayHaveCustomBlocksButNotTwoOfOneNameNorOnesItsFamilyTakesOtherwise() = runTest {
+        val context = commandContext(enemy, game)
+        assertNull(CreateManagerType.validate(context, ManagerTypeDefinition("Score", events = listOf(explode.copy(blocks = emptyList())))))
+        assertEquals(
+            Rejection(NameProblem.CUSTOM_BLOCK_TAKEN),
+            CreateManagerType.validate(context, ManagerTypeDefinition("Score", events = listOf(explode.copy(blocks = emptyList()), explode.copy(blocks = emptyList())))),
+        )
+        assertEquals(
+            Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, "Enemy", "explode"),
+            CreateActorType.validate(context, ActorTypeDefinition("Boss", parent = "Enemy", events = listOf(explode.copy(parameters = listOf(PropertyDefinition.Text("label")), blocks = emptyList())))),
+        )
+    }
+
+    @Test
+    fun aCustomBlockCantBeRenamedOrNamedAfterAnotherOfItsFamily() = runTest {
+        val hide = EventDefinition(EventType.CUSTOM_BLOCK, name = "hide")
+        val context = commandContext(enemy, bat.copy(events = bat.events + hide))
+        assertEquals(Rejection(NameProblem.CUSTOM_BLOCK_TAKEN), RenameCustomBlock.validate(context, RenameCustomBlock.Input("Enemy", "explode", "hide")))
+        AddEvent.apply(context, AddEvent.Input("Enemy", EventType.CUSTOM_BLOCK))
+        AddEvent.apply(context, AddEvent.Input("Bat", EventType.CUSTOM_BLOCK))
+        assertEquals(listOf("explode", "doSomething"), context.blockTypes!!["Enemy"]!!.events.mapNotNull { it.name })
+        assertEquals(listOf("explode", "hide", "doSomething2"), context.blockTypes["Bat"]!!.events.mapNotNull { it.name })
+    }
+
+    @Test
+    fun aNewParentThatWouldMakeCustomBlocksRunThemselvesIsRefused() = runTest {
+        val foo = EventDefinition(EventType.CUSTOM_BLOCK, name = "foo", blocks = listOf(BlockDefinition.CallBlock("bar")))
+        val parent = ActorTypeDefinition("Parent", events = listOf(foo, EventDefinition(EventType.CUSTOM_BLOCK, name = "bar")))
+        val other = ActorTypeDefinition("Other", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "foo")))
+        val child = ActorTypeDefinition("Child", parent = "Other", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "bar", blocks = listOf(BlockDefinition.CallBlock("foo")))))
+        val context = commandContext(parent, other, child)
+        assertEquals(CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, SetParent.validate(context, SetParent.Input("Child", "Parent"))?.reason)
+        assertNull(SetParent.validate(context, SetParent.Input("Child", null)))
+    }
+
+    @Test
+    fun aParameterCantTakeTheNameOfAPropertyOfItsFamily() = runTest {
+        val context = commandContext(enemy, bat.copy(properties = listOf(PropertyDefinition.Number("armor"))))
+        assertEquals(Rejection(CommandProblem.PARAMETER_IS_PROPERTY, "Bat", "armor"), AddParameter.validate(context, AddParameter.Input("Enemy", "explode", PropertyDefinition.Number("armor"))))
+        assertEquals(
+            Rejection(CommandProblem.PARAMETER_IS_PROPERTY, "Bat", "armor"),
+            EditParameter.validate(context, EditParameter.Input("Enemy", "explode", "strength", PropertyDefinition.Number("armor"))),
         )
     }
 }

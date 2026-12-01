@@ -11,14 +11,12 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
-import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -44,7 +42,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
         ?: context.requireType(input.actorType).let { definition ->
-            val event = input.eventIn(definition)
+            val event = input.eventIn(context.familyCustomBlockNames(definition.name))
             validateEvent(event, context.scopeOf(definition))
                 ?: if (event.type.isCustomBlock && definition is ActorTypeDefinition) context.validateFamilyCustomBlocksWith(definition.copy(events = definition.events + event)) else null
         }
@@ -54,16 +52,20 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
         val eventIndex = input.index?.coerceIn(0, definition.events.size) ?: definition.events.size
-        context.requireBlockTypes.put(definition.withEventInserted(eventIndex, input.eventIn(definition)))
+        context.requireBlockTypes.put(definition.withEventInserted(eventIndex, input.eventIn(context.familyCustomBlockNames(definition.name))))
         return Applied(inverse = Invocation(RemoveEvent, RemoveEvent.Input(input.actorType, eventIndex)))
     }
 
-    private fun Input.eventIn(definition: BlockTypeDefinition) = EventDefinition(
+    /**
+     * The Event the input describes, a custom Block named after none of [customBlockNames] (its family's) unless it is
+     * given a name.
+     */
+    private fun Input.eventIn(customBlockNames: List<String>) = EventDefinition(
         type = type,
         key = key ?: KeyChoice.SPACE.takeIf { type.takesKey },
         otherActorType = otherActorType,
         timer = timer ?: TimerNaming.DEFAULT_NAME.takeIf { type == EventType.TIMER_FINISHED },
-        name = name ?: if (type.isCustomBlock) CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, definition.customBlocks.mapNotNull { it.name }) else null,
+        name = name ?: if (type.isCustomBlock) CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, customBlockNames) else null,
         description = customBlockDescription,
         parameters = parameters,
         blocks = blocks,

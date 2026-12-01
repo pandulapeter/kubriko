@@ -148,4 +148,27 @@ class CustomBlocksTest {
             .withCustomBlockCallsRenamed(callers, "restart")
         assertEquals(BlockDefinition.Kotlin("gameManager.restart()\nreset()"), renamed.events.single().blocks.single())
     }
+
+    @Test
+    fun aReferenceOfAnotherKindToARemovedParameterIsLeftAlone() {
+        val misread = BlockDefinition.SetText("label", TextValue.Property("strength"))
+        val type = ActorTypeDefinition("Enemy", events = listOf(customBlock("explode", listOf(strength), listOf(misread))))
+        assertEquals(listOf(misread), type.withParameterRemoved("explode", "strength").events.single().blocks)
+    }
+
+    @Test
+    fun aRenamedCustomBlocksKotlinCallsFollowButALocalOfItsNameDoesNot() {
+        val code = "val boost = 2f\nboost()\nthis.boost ()"
+        val type = ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin(code)))))
+        val renamed = type.withCustomBlockCallsRenamed(CustomBlockCallers("boost", manager = null), "jump")
+        assertEquals(BlockDefinition.Kotlin("val boost = 2f\njump()\nthis.jump ()"), renamed.events.single().blocks.single())
+    }
+
+    @Test
+    fun aTwoStepRecursionIsFoundWhereverItComesFrom() {
+        val ping = customBlock("ping", blocks = listOf(BlockDefinition.CallBlock("pong")))
+        val pong = customBlock("pong", blocks = listOf(BlockDefinition.CallBlock("ping")))
+        assertTrue(CustomBlockCalls(listOf(ActorTypeDefinition("Ball", events = listOf(ping, pong)))).firstRecursive() != null)
+        assertNull(CustomBlockCalls(listOf(ActorTypeDefinition("Ball", events = listOf(ping, customBlock("pong"))))).firstRecursive())
+    }
 }

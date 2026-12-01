@@ -47,11 +47,23 @@ public object KotlinIdentifiers {
      * [code] with [oldName] renamed to [newName] wherever it has no receiver (or `this`), or, if [receiver] is given,
      * wherever it is a member of that plain identifier, as in `receiver.oldName`.
      */
-    internal fun withRenamed(code: String, oldName: String, newName: String, receiver: String? = null): String {
+    internal fun withRenamed(code: String, oldName: String, newName: String, receiver: String? = null, isCallOnly: Boolean = false): String {
         if (oldName == newName || oldName !in code) return code
-        val matches = find(code).filter { it.name == oldName && if (receiver == null) it.receiver == null || it.receiver == THIS else it.receiver == receiver }
+        val matches = find(code).filter { it.name == oldName && isReachedThrough(it, receiver) && (!isCallOnly || isCall(code, it)) }
         return matches.foldRight(code) { occurrence, renamed -> renamed.replaceRange(occurrence.range, newName) }
     }
+
+    /**
+     * Whether [occurrence] has no receiver (or `this`), or, if [receiver] is given, is a member of that plain identifier.
+     */
+    public fun isReachedThrough(occurrence: Occurrence, receiver: String?): Boolean =
+        if (receiver == null) occurrence.receiver == null || occurrence.receiver == THIS else occurrence.receiver == receiver
+
+    /**
+     * Whether [occurrence] in [code] is called: an opening parenthesis follows it, after any spaces.
+     */
+    public fun isCall(code: String, occurrence: Occurrence): Boolean =
+        code.substring(occurrence.range.last + 1).trimStart().startsWith("(")
 
     private const val THIS = "this"
 

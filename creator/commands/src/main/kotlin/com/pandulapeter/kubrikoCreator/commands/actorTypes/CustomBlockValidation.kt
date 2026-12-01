@@ -14,6 +14,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -29,17 +31,12 @@ import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 
 /**
  * Why the custom Block [event] can't be one of the type [scope] is about, as far as the type alone tells: its name (one
- * the type's own other custom Blocks don't have; one it inherits it replaces), and its parameters.
- *
- * @param replacedName The name of the custom Block it replaces in the type, when it is an edit of one.
+ * [otherNames], the type's other custom Blocks, don't have; one it inherits it replaces), and its parameters. Its
+ * family's other members are checked by [validateFamilyCustomBlocks].
  */
-internal fun validateCustomBlock(event: EventDefinition, scope: BlockScope, replacedName: String? = null): Rejection? {
-    val ownNames = scope.customBlocks.filter { it.owner == scope.typeName }.map { it.name }.filter { it != replacedName }
-    return CustomBlockNaming.validate(event.name.orEmpty(), ownNames)?.let(::Rejection)
+internal fun validateCustomBlock(event: EventDefinition, scope: BlockScope, otherNames: List<String>): Rejection? =
+    CustomBlockNaming.validate(event.name.orEmpty(), otherNames)?.let(::Rejection)
         ?: validateParameters(event.parameters, scope)
-        ?: scope.customBlocks.firstOrNull { it.name == event.name && it.owner != scope.typeName && !haveSameSignature(it.parameters, event.parameters) }
-            ?.let { Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, it.owner, it.name) }
-}
 
 /**
  * Why [parameters] can't be a custom Block's of the type [scope] is about: a parameter of a kind a call can't give, named
@@ -134,3 +131,31 @@ internal fun validateFamilyCustomBlocks(actorTypes: List<ActorTypeDefinition>, m
  */
 internal fun CommandContext.validateFamilyCustomBlocksWith(changed: ActorTypeDefinition): Rejection? =
     validateFamilyCustomBlocks(requireBlockTypes.actorTypes.value.map { if (it.name == changed.name) changed else it }, changed.name)
+
+/**
+ * Why the types [actorTypes] (as they would be after a change of parents) can't keep their custom Blocks' calls: one
+ * could run its own custom Block again, now that the calls reach the new family's.
+ */
+internal fun validateNoRecursion(types: List<BlockTypeDefinition>): Rejection? =
+    CustomBlockCalls(types).firstRecursive()?.let { Rejection(CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, it.name) }
+
+/**
+ * Every custom Block name of the family of [typeName] (of the Manager type itself), which a new or renamed custom Block
+ * may not take, so it never turns into another one's replacement by its name alone.
+ */
+internal fun CommandContext.familyCustomBlockNames(typeName: String): List<String> {
+    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val members = if (requireType(typeName) is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
+    return members.flatMap { member -> requireType(member).customBlocks.mapNotNull { it.name } }.distinct()
+}
+
+/**
+ * Why a parameter of a custom Block of [typeName] can't be called [parameterName]: a type of its family has a Property of
+ * that name, which the parameter would hide, as [validatePropertyAgainstParameters] says the other way round.
+ */
+internal fun CommandContext.validateParameterAgainstFamily(typeName: String, parameterName: String): Rejection? {
+    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val members = if (requireType(typeName) is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
+    return members.firstOrNull { member -> requireType(member).properties.any { it.name.equals(parameterName, ignoreCase = true) } }
+        ?.let { Rejection(CommandProblem.PARAMETER_IS_PROPERTY, it, parameterName) }
+}

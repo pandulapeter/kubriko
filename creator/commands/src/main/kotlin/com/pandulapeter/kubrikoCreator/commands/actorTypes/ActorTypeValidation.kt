@@ -152,9 +152,10 @@ internal fun validateSize(width: Float, height: Float) = if (width.isFinite() &&
 
 /**
  * Why [event] can't be part of the type [scope] is about. The Actor type its Event reacts to may only be one of the
- * scope's.
+ * scope's, and a custom Block may not take one of [otherCustomBlockNames] (by default the type's own, for an Event
+ * the type doesn't have yet).
  */
-internal fun validateEvent(event: EventDefinition, scope: BlockScope): Rejection? {
+internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCustomBlockNames: List<String> = scope.customBlocks.filter { it.owner == scope.typeName }.map { it.name }): Rejection? {
     val key = event.key
     val timer = event.timer
     val otherActorType = event.otherActorType
@@ -167,7 +168,7 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope): Rejection
         !event.type.isCustomBlock && (event.name != null || event.description != null || event.parameters.isNotEmpty()) -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
         else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: when {
             otherActorType != null && otherActorType !in scope.actorTypeNames -> missingActorType(otherActorType, scope)
-            event.type.isCustomBlock -> validateCustomBlock(event, scope) ?: event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
+            event.type.isCustomBlock -> validateCustomBlock(event, scope, otherCustomBlockNames) ?: event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
             else -> event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
         }
     }
@@ -317,7 +318,11 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
         ?: definition.properties.indices.firstNotNullOfOrNull { index ->
             validateProperty(definition.properties[index], definition.properties.take(index), definition.kind, scope.actorTypeNames, scope.managerTypes.map { it.name }, audioFiles = scope.audioFiles)
         }
-        ?: definition.events.firstNotNullOfOrNull { validateEvent(it, scope) }
+        ?: definition.events.withIndex().firstNotNullOfOrNull { (index, event) ->
+            val otherNames = definition.events.filterIndexed { otherIndex, other -> otherIndex != index && other.type.isCustomBlock }.mapNotNull { it.name }
+            validateEvent(event, scope, otherNames)
+        }
+        ?: actorType?.let { validateFamilyCustomBlocks(requireBlockTypes.actorTypes.value + it, it.name) }
         ?: (definition as? ManagerTypeDefinition)?.texts?.firstNotNullOfOrNull { validateText(it, scope) ?: it.fontFile?.let(::validateFont) }
 }
 

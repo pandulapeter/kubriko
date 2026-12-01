@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
-import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockCallsRenamed
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockDeclarationRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -29,15 +28,13 @@ import kotlinx.serialization.Serializable
 public object RenameCustomBlock : WriteCommand<RenameCustomBlock.Input> {
     override val name: String = "rename_custom_block"
     override val description: String = "Renames a custom Block of a block-built Actor type or Manager type, with every callBlock Block calling it and the Kotlin calling its function. " +
-        "In an Actor type's family it is renamed in every type declaring or replacing it."
+        "In an Actor type's family it is renamed in every type declaring or replacing it, and may not take the name of any custom Block of the family."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomBlock(input.actorType, input.oldName) ?: run {
-        val target = context.customBlockTarget(input.actorType, input.oldName)
-        val taken = target.declarers.flatMap { declarer -> context.requireType(declarer).customBlocks.mapNotNull { it.name } }.filter { it != input.oldName }
-        CustomBlockNaming.validate(input.newName, taken)?.let(::Rejection)
+        CustomBlockNaming.validate(input.newName, context.familyCustomBlockNames(input.actorType).filter { it != input.oldName })?.let(::Rejection)
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

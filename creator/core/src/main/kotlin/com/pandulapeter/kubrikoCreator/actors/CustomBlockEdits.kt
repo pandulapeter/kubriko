@@ -38,11 +38,12 @@ public fun BlockTypeDefinition.withCustomBlockDeclarationRenamed(oldName: String
 )
 
 /**
- * [this] type with the calls of [callers] calling [newName] instead, its Kotlin calling the function too.
+ * [this] type with the calls of [callers] calling [newName] instead, its Kotlin calling the function too (only where it
+ * calls it, so a local of the same name keeps its name).
  */
 public fun BlockTypeDefinition.withCustomBlockCallsRenamed(callers: CustomBlockCallers, newName: String): BlockTypeDefinition =
     withBlocks { if (callers.isCalledBy(name, it)) (it as BlockDefinition.CallBlock).copy(block = newName) else it }
-        .withKotlinCode { KotlinIdentifiers.withRenamed(it, callers.name, newName, callers.receiverIn(name)) }
+        .withKotlinCode { KotlinIdentifiers.withRenamed(it, callers.name, newName, callers.receiverIn(name), isCallOnly = true) }
 
 /**
  * [this] type with the parameter [oldName] of its custom Blocks called [customBlock] called [newName], their Blocks (and
@@ -137,7 +138,7 @@ private fun BlockTypeDefinition.withCustomBlockEvents(customBlock: String, chang
  * What every value reading the parameter [parameter] becomes once it is gone: its starting value.
  */
 private fun startingValueOf(parameter: PropertyDefinition): ValueTransform = object : ValueTransform {
-    fun isIt(reference: PropertyReference?) = reference != null && reference.manager == null && reference.name == parameter.name
+    fun isIt(reference: PropertyReference?) = reference != null && reference.manager == null && reference.name == parameter.name && reference.kind == PropertyKind.of(parameter)
 
     override fun number(value: NumberValue) = if (isIt(value.propertyReference)) NumberValue.Fixed((parameter as PropertyDefinition.Number).initialValue) else value
 

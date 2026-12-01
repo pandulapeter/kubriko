@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
@@ -99,10 +100,19 @@ internal object EventFunctions {
     }
 
     /**
-     * The parameters of the custom Block [event] that its Blocks set (an if Block only checks its Property), which Kotlin only lets a local variable be.
+     * The parameters of the custom Block [event] that its Blocks set (an if Block only checks its Property) or its Kotlin
+     * names (and may assign), which Kotlin only lets a local variable be.
      */
     private fun changedParametersOf(event: EventDefinition) = if (event.type.isCustomBlock) {
-        event.parameters.map { it.name }.filter { parameter -> event.blocks.any { block -> block !is BlockDefinition.If && block.propertyReference?.let { it.manager == null && it.name == parameter } == true } }
+        event.parameters.map { it.name }.filter { parameter ->
+            event.blocks.any { block ->
+                when (block) {
+                    is BlockDefinition.If -> false
+                    is BlockDefinition.Kotlin -> KotlinIdentifiers.find(block.code).any { it.name == parameter && KotlinIdentifiers.isReachedThrough(it, receiver = null) }
+                    else -> block.propertyReference?.let { it.manager == null && it.name == parameter } == true
+                }
+            }
+        }
     } else {
         emptyList()
     }

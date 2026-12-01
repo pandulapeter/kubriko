@@ -30,7 +30,7 @@ internal fun customBlockUsagesOf(subject: RelationSubject.CustomBlock, types: Li
     val isManagerType = types.firstOrNull { it.name == subject.owner } is ManagerTypeDefinition
     val managerField = BlockScope.managerFieldOf(subject.owner)
     fun isCalling(typeName: String, code: String) = KotlinIdentifiers.find(code).any { occurrence ->
-        occurrence.name == subject.name && when (occurrence.receiver) {
+        occurrence.name == subject.name && KotlinIdentifiers.isCall(code, occurrence) && when (occurrence.receiver) {
             null, "this" -> typeName in callers
             else -> isManagerType && occurrence.receiver == managerField
         }

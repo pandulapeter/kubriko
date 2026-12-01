@@ -965,4 +965,19 @@ class ActorTypeCodeGeneratorTest {
         assertFalse("update(" in code)
         assertFalse("actorManager" in code)
     }
+
+    @Test
+    fun aCustomBlocksParameterItsBlocksOrKotlinChangeIsALocalVariable() {
+        val custom = EventDefinition(
+            EventType.CUSTOM_BLOCK,
+            name = "explode",
+            parameters = listOf(PropertyDefinition.Number("strength"), PropertyDefinition.Number("radius"), PropertyDefinition.Number("delay")),
+            blocks = listOf(BlockDefinition.Kotlin("strength += 1f"), BlockDefinition.ChangeNumber("radius", NumberValue.Fixed(2f))),
+        )
+        val code = ActorTypeCodeGenerator.generateActorType(ActorTypeDefinition(name = "Bomb", events = listOf(custom)), "com.example")
+        assertTrue("    private fun explode(strength: Float, radius: Float, delay: Float) {" in code)
+        assertTrue("        var strength = strength" in code)
+        assertTrue("        var radius = radius" in code)
+        assertFalse("var delay" in code)
+    }
 }
