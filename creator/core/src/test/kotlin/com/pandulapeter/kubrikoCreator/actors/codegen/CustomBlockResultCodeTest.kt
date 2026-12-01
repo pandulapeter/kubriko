@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import kotlin.test.Test
@@ -123,5 +124,18 @@ class CustomBlockResultCodeTest {
         )
         assertContains(code, "name = \"\"")
         assertFalse("gameManager" in code, code)
+    }
+
+    @Test
+    fun aSceneParameterNamingNoneGoesNowhere() {
+        val travel = EventDefinition(
+            type = EventType.CUSTOM_BLOCK,
+            name = "travel",
+            parameters = listOf(PropertyDefinition.Scene("to")),
+            blocks = listOf(BlockDefinition.GoToScene(SceneValue.Property("to")), BlockDefinition.GoToScene("cave")),
+        )
+        val code = generate(travel)
+        assertContains(code, "to.let { _scene -> if (_scene.isNotEmpty()) generatedScenes.goTo(_scene) }")
+        assertContains(code, "generatedScenes.goTo(\"cave\")")
     }
 }
