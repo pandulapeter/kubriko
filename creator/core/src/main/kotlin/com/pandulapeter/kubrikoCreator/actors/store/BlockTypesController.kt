@@ -184,7 +184,13 @@ public class BlockTypesController(
     /**
      * The types whose changes aren't on disk yet, sorted.
      */
-    internal fun unsavedNames() = (inFlight + pendingWrites).mapNotNull { (it.subject as? FailedWrite.Subject.Type)?.name }.distinct().sorted()
+    internal fun unsavedNames() = (inFlight + pendingWrites).mapNotNull { write ->
+        when (val subject = write.subject) {
+            is FailedWrite.Subject.Type -> subject.name
+            is FailedWrite.Subject.ProjectBlock -> DefinitionPaths.projectBlockPath(subject.name)
+            else -> null
+        }
+    }.distinct().sorted()
 
     override fun unsavedWrites(): UnsavedWrites = UnsavedWrites(
         subjects = unsavedNames().joinToString().ifEmpty { (_failure.value?.subject as? FailedWrite.Subject.Folder)?.path },

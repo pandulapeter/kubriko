@@ -805,4 +805,12 @@ class BlockTypesControllerTest {
         controller.reload()
         assertEquals(listOf("wobble", "alpha", "beta"), controller.projectBlocks.value.map { it.name })
     }
+
+    @Test
+    fun aSharedCustomBlockNotYetWrittenIsNamedAsUnsaved() = runTest {
+        val repository = FakeBlockTypeRepository().apply { failingNames += "spin" }
+        val controller = createController(repository)
+        controller.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "spin"))
+        assertEquals(".kubriko/blocks/spin.json", controller.unsavedWrites().subjects)
+    }
 }
