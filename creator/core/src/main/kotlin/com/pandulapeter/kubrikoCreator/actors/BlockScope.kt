@@ -147,7 +147,8 @@ public data class BlockScope(
 
         /**
          * The scope of [definition] in a project with [types], [sceneNames], and [audioFiles], whose Actor types make up
-         * [family] (passed in when many scopes of one project are made, since building it costs more than the scope).
+         * [family] (passed in when many scopes of one project are made, since building it costs more than the scope), offering an
+         * Actor type the project custom Blocks of [projectBlocks] it doesn't declare or inherit one of the name of.
          */
         public fun of(
             definition: BlockTypeDefinition,
@@ -155,6 +156,7 @@ public data class BlockScope(
             sceneNames: List<String>? = null,
             audioFiles: AudioFiles? = null,
             family: ActorTypeFamily = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>()),
+            projectBlocks: List<EventDefinition> = emptyList(),
         ): BlockScope {
             val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
             val timerNames = if (definition is ActorTypeDefinition) {
@@ -164,7 +166,12 @@ public data class BlockScope(
                 definition.timerNames
             }
             return scopeOf(definition, actorTypes.map { it.name }, types.filterIsInstance<ManagerTypeDefinition>(), sceneNames, audioFiles, family, timerNames)
-                .copy(customBlocks = customBlocksCalledBy(definition, family), customBlockCalls = CustomBlockCalls(types, family))
+                .copy(
+                    customBlocks = customBlocksCalledBy(definition, family).let { declared ->
+                        if (definition is ActorTypeDefinition && definition.name != ProjectCustomBlocks.TYPE_NAME) declared + ProjectCustomBlocks.signaturesCalledBy(declared, projectBlocks) else declared
+                    },
+                    customBlockCalls = CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family),
+                )
         }
 
         /**

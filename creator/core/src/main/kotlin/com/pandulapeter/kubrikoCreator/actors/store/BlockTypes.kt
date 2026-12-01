@@ -88,7 +88,8 @@ public interface BlockTypes {
     public fun deleteProjectBlock(name: String)
 
     /**
-     * The Actor type or Manager type called [name].
+     * The Actor type or Manager type called [name], or for [ProjectCustomBlocks.TYPE_NAME] the stand-in holding the project
+     * custom Blocks ([ProjectCustomBlocks.standIn]), which [put] writes back.
      */
     public operator fun get(name: String): BlockTypeDefinition?
 
@@ -97,7 +98,8 @@ public interface BlockTypes {
     public fun managerType(name: String): ManagerTypeDefinition?
 
     /**
-     * Adds [definition], or replaces the type of the same name.
+     * Adds [definition], or replaces the type of the same name; for the stand-in of [ProjectCustomBlocks.TYPE_NAME], makes
+     * its custom Blocks the project's.
      */
     @EditorMutation
     public fun put(definition: BlockTypeDefinition)

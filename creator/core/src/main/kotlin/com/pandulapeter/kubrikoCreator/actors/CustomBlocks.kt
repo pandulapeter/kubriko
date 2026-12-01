@@ -58,7 +58,7 @@ public fun customBlocksCalledBy(definition: BlockTypeDefinition, family: ActorTy
 /**
  * The custom Blocks [definition] declares, as calls see them.
  */
-public fun signaturesOf(definition: ManagerTypeDefinition): List<CustomBlockSignature> =
+public fun signaturesOf(definition: BlockTypeDefinition): List<CustomBlockSignature> =
     definition.customBlocks.distinctBy { it.name }.map { signatureOf(definition.name, it, replacesInherited = false) }
 
 private fun signatureOf(owner: String, event: EventDefinition, replacesInherited: Boolean) = CustomBlockSignature(
@@ -83,12 +83,16 @@ public fun haveSameSignature(parameters: List<PropertyDefinition>, other: List<P
 
 /**
  * The type that owns the custom Block [name] that [typeName] calls as its own: a Manager type itself, or the topmost type
- * of an Actor type's ancestors (or itself) declaring it, whose children's replace it; [typeName] if none does.
+ * of an Actor type's ancestors (or itself) declaring it, whose children's replace it; for an Actor type none of which
+ * does, the stand-in of the project custom Blocks when [types] hold one declaring it ([ProjectCustomBlocks.withStandIn]);
+ * [typeName] otherwise.
  */
 public fun customBlockOwnerOf(typeName: String, name: String, types: List<BlockTypeDefinition>, family: ActorTypeFamily): String {
     val definition = types.firstOrNull { it.name == typeName } as? ActorTypeDefinition ?: return typeName
     return (family.ancestorsOf(definition.name).reversed() + definition.name)
-        .firstOrNull { candidate -> (if (candidate == typeName) definition else family.definitionOf(candidate))?.customBlocks?.any { it.name == name } == true } ?: typeName
+        .firstOrNull { candidate -> (if (candidate == typeName) definition else family.definitionOf(candidate))?.customBlocks?.any { it.name == name } == true }
+        ?: ProjectCustomBlocks.TYPE_NAME.takeIf { types.any { type -> type.name == ProjectCustomBlocks.TYPE_NAME && type.customBlocks.any { it.name == name } } }
+        ?: typeName
 }
 
 /**
@@ -103,7 +107,10 @@ public fun customBlockDeclarersOf(owner: String, name: String, types: List<Block
 /**
  * The types whose Blocks reach the custom Blocks [owner] owns without naming a Manager type: [owner] and, for
  * an Actor type, its descendants (which inherit it unless one of them replaced it, whose calls still reach the same
- * custom Block).
+ * custom Block); for the stand-in of the project custom Blocks, every Actor type.
  */
-public fun customBlockCallersOf(owner: String, types: List<BlockTypeDefinition>, family: ActorTypeFamily): List<String> =
-    if (types.firstOrNull { it.name == owner } is ActorTypeDefinition) family.familyOf(owner) else listOf(owner)
+public fun customBlockCallersOf(owner: String, types: List<BlockTypeDefinition>, family: ActorTypeFamily): List<String> = when {
+    owner == ProjectCustomBlocks.TYPE_NAME -> types.filterIsInstance<ActorTypeDefinition>().map { it.name }
+    types.firstOrNull { it.name == owner } is ActorTypeDefinition -> family.familyOf(owner)
+    else -> listOf(owner)
+}

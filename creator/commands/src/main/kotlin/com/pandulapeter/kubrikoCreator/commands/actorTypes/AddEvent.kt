@@ -16,11 +16,13 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -41,14 +43,17 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.index ?: context.blockTypes?.get(input.actorType)?.events?.lastIndex)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType, allowsProject = true)
+        ?: Rejection(CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS).takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME && !input.type.isCustomBlock }
+        // A project custom Block may not share a name with any Actor type's, which the type's scope can't tell.
+        ?: input.name?.takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME }?.let { CustomBlockNaming.validate(it, context.familyCustomBlockNames(ProjectCustomBlocks.TYPE_NAME))?.let(::Rejection) }
         ?: context.requireType(input.actorType).let { definition ->
             val event = input.eventIn(context.familyCustomBlockNames(definition.name))
             validateEvent(event, context.scopeOf(definition))
                 ?: if (event.type.isCustomBlock && definition is ActorTypeDefinition) context.validateFamilyCustomBlocksWith(definition.copy(events = definition.events + event)) else null
         }
 
-    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType, allowsProject = true)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)

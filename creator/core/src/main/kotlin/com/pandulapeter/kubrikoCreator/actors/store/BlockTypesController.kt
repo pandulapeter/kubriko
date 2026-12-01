@@ -202,17 +202,35 @@ public class BlockTypesController(
 
     override val takenNames: List<String> get() = _types.value.map { it.name } + _unreadableFiles.value.map { it.name } + _convertedNames.value
 
-    override operator fun get(name: String): BlockTypeDefinition? = _types.value.firstOrNull { it.name == name }
+    override operator fun get(name: String): BlockTypeDefinition? = if (name == ProjectCustomBlocks.TYPE_NAME) {
+        ProjectCustomBlocks.standIn(_projectBlocks.value)
+    } else {
+        _types.value.firstOrNull { it.name == name }
+    }
 
-    override fun actorType(name: String): ActorTypeDefinition? = get(name) as? ActorTypeDefinition
+    override fun actorType(name: String): ActorTypeDefinition? = _types.value.firstOrNull { it.name == name } as? ActorTypeDefinition
 
-    override fun managerType(name: String): ManagerTypeDefinition? = get(name) as? ManagerTypeDefinition
+    override fun managerType(name: String): ManagerTypeDefinition? = _types.value.firstOrNull { it.name == name } as? ManagerTypeDefinition
 
     @EditorMutation
     override fun putProjectBlock(block: EventDefinition) {
         val name = checkNotNull(block.name)
-        _projectBlocks.value = (_projectBlocks.value.filter { it.name != name } + block).sortedBy { it.name }
-        queue(PendingWrite.SaveProjectBlock(block))
+        val blocks = _projectBlocks.value
+        val index = blocks.indexOfFirst { it.name == name }
+        putProjectBlocks(if (index < 0) blocks + block else blocks.toMutableList().also { it[index] = block })
+    }
+
+    /**
+     * Makes [blocks] the project custom Blocks, in their order, deleting the files of those gone before writing those
+     * changed, so a name changing only its case keeps its file.
+     */
+    private fun putProjectBlocks(blocks: List<EventDefinition>) {
+        val kept = blocks.filter { it.type.isCustomBlock && it.name != null }
+        val before = _projectBlocks.value
+        _projectBlocks.value = kept
+        val keptNames = kept.mapTo(HashSet()) { it.name }
+        before.mapNotNull { it.name }.filter { it !in keptNames }.forEach { queue(PendingWrite.DeleteProjectBlock(it)) }
+        kept.filter { it !in before }.forEach { queue(PendingWrite.SaveProjectBlock(it)) }
     }
 
     @EditorMutation
@@ -223,6 +241,7 @@ public class BlockTypesController(
 
     @EditorMutation
     override fun put(definition: BlockTypeDefinition) {
+        if (definition.name == ProjectCustomBlocks.TYPE_NAME) return putProjectBlocks(definition.events)
         // A type moved out of a folder leaves the folder behind, empty or not.
         get(definition.name)?.takeIf { it.folder.isNotEmpty() && it.folder != definition.folder }?.let { previous ->
             emptyFolders = emptyFolders.withFolder(previous.kind, previous.folder)

@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
@@ -82,14 +83,18 @@ internal fun CommandContext.requireManagerType(name: String) = checkNotNull(bloc
 /**
  * What the Blocks of [definition] can refer to.
  */
-internal fun CommandContext.scopeOf(definition: BlockTypeDefinition) = BlockScope.of(definition, requireBlockTypes.types.value, scenes.names(), audioFiles())
+internal fun CommandContext.scopeOf(definition: BlockTypeDefinition) = requireBlockTypes.let { blockTypes ->
+    BlockScope.of(definition, blockTypes.types.value, scenes.names(), audioFiles(), projectBlocks = blockTypes.projectBlocks.value)
+}
 
 /**
- * Why there is no Actor type or Manager type called [name] to change.
+ * Why there is no Actor type or Manager type called [name] to change; the stand-in of the project custom Blocks
+ * ([ProjectCustomBlocks.TYPE_NAME]) is one only for a command changing Events and Blocks, which [allowsProject].
  */
-internal fun CommandContext.validateType(name: String): Rejection? = when {
+internal fun CommandContext.validateType(name: String, allowsProject: Boolean = false): Rejection? = when {
     blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
-    blockTypes[name] == null -> SimilarNames.rejection(LookupProblem.TYPE_MISSING, LookupProblem.TYPE_MISSING_SIMILAR, name, blockTypes.types.value.map { it.name }, name)
+    name == ProjectCustomBlocks.TYPE_NAME && allowsProject -> null
+    name == ProjectCustomBlocks.TYPE_NAME || blockTypes[name] == null -> SimilarNames.rejection(LookupProblem.TYPE_MISSING, LookupProblem.TYPE_MISSING_SIMILAR, name, blockTypes.types.value.map { it.name }, name)
     else -> null
 }
 
@@ -128,7 +133,7 @@ internal fun missingManagerType(name: String, managerTypeNames: List<String>, ac
     SimilarNames.rejection(LookupProblem.MANAGER_TYPE_MISSING, LookupProblem.MANAGER_TYPE_MISSING_SIMILAR, name, managerTypeNames, name)
 }
 
-internal fun CommandContext.validateEvent(typeName: String, eventIndex: Int): Rejection? = validateType(typeName) ?: run {
+internal fun CommandContext.validateEvent(typeName: String, eventIndex: Int): Rejection? = validateType(typeName, allowsProject = true) ?: run {
     val events = requireType(typeName).events
     when {
         eventIndex in events.indices -> null
@@ -168,7 +173,7 @@ internal fun validateSize(width: Float, height: Float) = if (width.isFinite() &&
  * scope's, and a custom Block may not take one of [otherCustomBlockNames] (by default the type's own, for an Event
  * the type doesn't have yet).
  */
-internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCustomBlockNames: List<String> = scope.customBlocks.filter { it.owner == scope.typeName }.map { it.name }): Rejection? {
+internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCustomBlockNames: List<String> = scope.customBlocks.filter { it.owner == scope.typeName || it.owner == ProjectCustomBlocks.TYPE_NAME }.map { it.name }): Rejection? {
     val key = event.key
     val timer = event.timer
     val otherActorType = event.otherActorType
@@ -192,6 +197,8 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
  * Block may leave its Property or Actor type unchosen, but not name one that doesn't exist.
  */
 internal fun validateBlock(block: BlockDefinition, event: EventDefinition, scope: BlockScope): Rejection? = Rejection(CommandProblem.BLOCK_IN_KOTLIN_BODY, event.name.orEmpty()).takeIf { event.kotlinBody }
+    // A project custom Block's timer would be each calling type's own, which nothing there could tell.
+    ?: Rejection(CommandProblem.PROJECT_BLOCK_TIMER).takeIf { scope.typeName == ProjectCustomBlocks.TYPE_NAME && (block is BlockDefinition.StartTimer || block is BlockDefinition.StopTimer) }
     ?: BlockKind.of(block).problemIn(event.type, scope.kind)?.let(::Rejection)
     ?: validateBlockValues(block, scope.forEvent(event))
 

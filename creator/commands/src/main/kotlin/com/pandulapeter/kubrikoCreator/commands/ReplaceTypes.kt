@@ -30,7 +30,7 @@ internal object ReplaceTypes : WriteCommand<ReplaceTypes.Input> {
 
     override fun targets(context: CommandContext, input: Input) = input.definitions.mapTo(LinkedHashSet()) { CommandTarget.BlockType(it.name) }
 
-    override fun validate(context: CommandContext, input: Input) = input.definitions.firstNotNullOfOrNull { context.validateType(it.name) }
+    override fun validate(context: CommandContext, input: Input) = input.definitions.firstNotNullOfOrNull { context.validateType(it.name, allowsProject = true) }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val previous = input.definitions.map { context.requireType(it.name) }

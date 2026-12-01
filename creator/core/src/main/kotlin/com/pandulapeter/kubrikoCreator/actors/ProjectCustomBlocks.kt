@@ -22,6 +22,33 @@ public object ProjectCustomBlocks {
     public const val FOLDER: String = "blocks"
 
     /**
+     * What the commands call the stand-in type holding them ([standIn]): no type can have it, since a type's name starts
+     * with an uppercase letter.
+     */
+    public const val TYPE_NAME: String = "project"
+
+    /**
+     * An Actor type with no Properties whose Events are [blocks], in their order, through which commands change them as
+     * they change a type's custom Blocks, checked against what every Actor type has.
+     */
+    public fun standIn(blocks: List<EventDefinition>): ActorTypeDefinition = ActorTypeDefinition(name = TYPE_NAME, events = blocks)
+
+    /**
+     * [types] with the stand-in of [blocks] ([standIn]) among them when there are any, for what follows references
+     * across the project (relations, usages, and cleanup), which then reach the project custom Blocks and their calls.
+     */
+    public fun withStandIn(types: List<BlockTypeDefinition>, blocks: List<EventDefinition>): List<BlockTypeDefinition> = if (blocks.isEmpty()) types else types + standIn(blocks)
+
+    /**
+     * The signatures of the custom Blocks of [blocks] an Actor type whose own and inherited ones are [declared] calls: those
+     * of a name it doesn't declare or inherit.
+     */
+    public fun signaturesCalledBy(declared: List<CustomBlockSignature>, blocks: List<EventDefinition>): List<CustomBlockSignature> {
+        val names = declared.mapTo(HashSet()) { it.name }
+        return signaturesOf(standIn(blocks)).filter { it.name !in names }
+    }
+
+    /**
      * [types] with each Actor type declaring the custom Blocks of [blocks] its Blocks call, directly or through others of
      * [blocks], unless it declares or inherits one of that name: a parent's copy serves its children, so a child calling
      * one too doesn't declare it again.

@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
@@ -167,12 +168,16 @@ internal fun validateNoRecursion(types: List<BlockTypeDefinition>): Rejection? =
 
 /**
  * Every custom Block name of the family of [typeName] (of the Manager type itself), which a new or renamed custom Block
- * may not take, so it never turns into another one's replacement by its name alone.
+ * may not take, so it never turns into another one's replacement by its name alone. An Actor type's and the project's own
+ * custom Blocks ([ProjectCustomBlocks]) don't share names either, since the project's are called as the type's own.
  */
 internal fun CommandContext.familyCustomBlockNames(typeName: String): List<String> {
+    val projectNames = requireBlockTypes.projectBlocks.value.mapNotNull { it.name }
+    if (typeName == ProjectCustomBlocks.TYPE_NAME) return (projectNames + requireBlockTypes.actorTypes.value.flatMap { type -> type.customBlocks.mapNotNull { it.name } }).distinct()
     val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
-    val members = if (requireType(typeName) is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    return members.flatMap { member -> requireType(member).customBlocks.mapNotNull { it.name } }.distinct()
+    val isActorType = requireType(typeName) is ActorTypeDefinition
+    val members = if (isActorType) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
+    return (members.flatMap { member -> requireType(member).customBlocks.mapNotNull { it.name } } + if (isActorType) projectNames else emptyList()).distinct()
 }
 
 /**

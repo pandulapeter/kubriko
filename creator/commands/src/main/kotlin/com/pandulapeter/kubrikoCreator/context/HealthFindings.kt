@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
  * What about the open project is worth a look ([HealthChecks]), among every Scene, those that can't be read too.
  */
 public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
-    val types = blockTypes?.types?.value.orEmpty()
+    val types = typesWithProject()
     val sceneCounts = sceneCounts(types, withMusic = true)
     val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(project.rootDirectory)?.firstScene to screenplayFindings() }
     return HealthChecks.of(types, ProjectRelations(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio) + screenplay
@@ -27,7 +27,7 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
  * What in the open project names something that no longer exists ([MissingReferenceChecks]).
  */
 public suspend fun CommandContext.missingReferences(): List<HealthFinding> {
-    val types = blockTypes?.types?.value.orEmpty()
+    val types = typesWithProject()
     val sceneCounts = sceneCounts(types, withMusic = true)
     return withContext(ioDispatcher) { MissingReferenceChecks.of(types, ProjectRelations(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio) }
 }

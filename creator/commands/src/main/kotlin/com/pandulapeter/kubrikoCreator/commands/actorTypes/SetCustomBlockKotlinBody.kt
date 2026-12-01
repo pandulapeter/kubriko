@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.withCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -57,6 +58,7 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
         val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
         when {
             !input.isKotlin || declaration.kotlinBody -> null
+            target.owner == ProjectCustomBlocks.TYPE_NAME -> Rejection(CommandProblem.PROJECT_BLOCK_KOTLIN_BODY)
             context.requireBlockTypes.codeLocation == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
             context.requireType(target.owner) is ActorTypeDefinition && family.familyOf(family.rootOf(target.owner)).size > 1 -> Rejection(CommandProblem.KOTLIN_BODY_IN_FAMILY, target.owner)
             declaration.blocks.isNotEmpty() -> Rejection(CommandProblem.KOTLIN_BODY_HAS_BLOCKS, target.name)

@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -98,7 +99,13 @@ internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>
 /**
  * The relations between the parts of the open project.
  */
-internal suspend fun CommandContext.projectRelations() = ProjectRelations(types = blockTypes?.types?.value.orEmpty(), scenes = sceneTypeCounts())
+internal suspend fun CommandContext.projectRelations() = ProjectRelations(types = typesWithProject(), scenes = sceneTypeCounts())
+
+/**
+ * The project's types with the stand-in of its custom Blocks among them ([ProjectCustomBlocks.withStandIn]).
+ */
+internal fun CommandContext.typesWithProject(): List<BlockTypeDefinition> =
+    blockTypes?.let { ProjectCustomBlocks.withStandIn(it.types.value, it.projectBlocks.value) }.orEmpty()
 
 /**
  * Everything that refers to the parts of the open project, with the hand-written Kotlin files only when those can name
@@ -111,7 +118,7 @@ internal suspend fun CommandContext.projectReferences(subject: RelationSubject):
  * in the file a page links to to mention each.
  */
 internal suspend fun CommandContext.projectReferences(subjects: List<RelationSubject>): List<ProjectReferences> {
-    val types = blockTypes?.types?.value.orEmpty()
+    val types = typesWithProject()
     // A Scene's Actors refer to nothing but types and, through what they save and the Scene's settings, audio files.
     val sceneCounts = if (subjects.any { it is RelationSubject.Type || it.isAudio }) sceneCounts(types, withMusic = subjects.any { it.isMusic }) else SceneCounts.NONE
     return withContext(ioDispatcher) {

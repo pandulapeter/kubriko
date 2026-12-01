@@ -21,6 +21,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
@@ -340,5 +342,13 @@ class HealthChecksTest {
         val types = listOf(hunter, ghost)
         val findings = HealthChecks.of(types, ProjectRelations(types, mapOf("main" to mapOf("Hunter" to 1))), listOf("main"))
         assertEquals(listOf(HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Ghost"))), findings.filter { it.kind == HealthFinding.Kind.UNUSED_ACTOR_TYPE })
+    }
+
+    @Test
+    fun theStandInOfTheProjectsCustomBlocksIsNoUnusedActorType() {
+        val spin = EventDefinition(EventType.CUSTOM_BLOCK, name = "spin", blocks = listOf(BlockDefinition.If(ConditionDefinition.ActorCount("Ghost", Comparison.GREATER, NumberValue.Fixed(0f))), BlockDefinition.End))
+        val types = ProjectCustomBlocks.withStandIn(listOf(ActorTypeDefinition("Ghost")), listOf(spin))
+        val findings = HealthChecks.of(types, ProjectRelations(types, emptyMap()), listOf("main"))
+        assertEquals(listOf(RelationSubject.Type("Ghost")), findings.filter { it.kind == HealthFinding.Kind.UNUSED_ACTOR_TYPE }.map { it.subject })
     }
 }

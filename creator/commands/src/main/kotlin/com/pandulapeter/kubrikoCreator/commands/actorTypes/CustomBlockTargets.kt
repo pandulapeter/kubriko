@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
@@ -16,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockCallers
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.customBlockCallersOf
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
@@ -53,7 +55,7 @@ internal class CustomBlockTarget(
 /**
  * Why [typeName] has no custom Block called [name] of its own or inherited to change.
  */
-internal fun CommandContext.validateCustomBlock(typeName: String, name: String): Rejection? = validateType(typeName) ?: run {
+internal fun CommandContext.validateCustomBlock(typeName: String, name: String): Rejection? = validateType(typeName, allowsProject = true) ?: run {
     val names = scopeOf(requireType(typeName)).customBlocks.map { it.name }
     if (name in names) null else SimilarNames.rejection(LookupProblem.CUSTOM_BLOCK_UNKNOWN, LookupProblem.CUSTOM_BLOCK_UNKNOWN_SIMILAR, name, names, typeName, name)
 }
@@ -64,6 +66,13 @@ internal fun CommandContext.validateCustomBlock(typeName: String, name: String):
 internal fun CommandContext.customBlockTarget(typeName: String, name: String): CustomBlockTarget {
     val types = requireBlockTypes.types.value
     val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val isProjects = typeName == ProjectCustomBlocks.TYPE_NAME ||
+        (types.firstOrNull { it.name == typeName } is ActorTypeDefinition && customBlockDeclarersOf(customBlockOwnerOf(typeName, name, types, family), name, types, family).isEmpty())
+    if (isProjects) {
+        // Every Actor type may call it, unless it declares one of the name, whose calls don't reach the project's.
+        val callers = requireBlockTypes.actorTypes.value.map { it.name }.filter { caller -> customBlockDeclarersOf(customBlockOwnerOf(caller, name, types, family), name, types, family).isEmpty() }
+        return CustomBlockTarget(ProjectCustomBlocks.TYPE_NAME, name, listOf(ProjectCustomBlocks.TYPE_NAME), listOf(ProjectCustomBlocks.TYPE_NAME) + callers, CustomBlockCallers(name, manager = null))
+    }
     val owner = customBlockOwnerOf(typeName, name, types, family)
     val isManagerType = types.firstOrNull { it.name == owner } is ManagerTypeDefinition
     return CustomBlockTarget(

@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
@@ -38,7 +39,8 @@ internal object HealthChecks {
         firstScene: String? = null,
         sceneSavedAudio: Map<String, SavedAudio> = emptyMap(),
     ): List<HealthFinding> {
-        val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
+        // The stand-in of the project custom Blocks is no type of the game, though what its Blocks name is checked.
+        val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { it.name != ProjectCustomBlocks.TYPE_NAME }
         val family = ActorTypeFamily(actorTypes)
         // A type or Scene a custom Block is given, or one of its parameters starts as, may be added or gone to through it.
         val handedOn = setOf(RelationKind.READS_VALUE, RelationKind.STARTS_AS)
