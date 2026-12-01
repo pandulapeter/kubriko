@@ -69,7 +69,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         name = name ?: if (type.isCustomBlock) CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, customBlockNames) else null,
         description = customBlockDescription,
         parameters = parameters,
-        result = result.takeIf { type.isCustomBlock },
+        result = result,
         blocks = blocks,
     )
 

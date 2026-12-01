@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -90,6 +91,10 @@ class CustomBlockCommandsTest {
         assertEquals(Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, "Enemy", "explode"), added("Bat", explode.copy(parameters = emptyList(), blocks = emptyList())))
         assertNull(added("Bat", explode.copy(blocks = listOf(BlockDefinition.RunParentEvent))))
         assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED), added("Game", EventDefinition(EventType.EVERY_FRAME, name = "explode")))
+        assertEquals(
+            Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED),
+            AddEvent.validate(context, AddEvent.Input("Game", EventType.EVERY_FRAME, result = CustomBlockResult.NUMBER)),
+        )
         assertNull(added("Game", explode.copy(name = "hit", blocks = listOf(BlockDefinition.Log("{strength}")))))
     }
 

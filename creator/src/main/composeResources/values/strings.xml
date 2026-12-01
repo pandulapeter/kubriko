@@ -1646,7 +1646,7 @@
     <string name="error_custom_block_name_characters">A custom Block's name uses only letters and numbers, with no spaces or other signs.</string>
     <string name="error_custom_block_name_reserved">That name is already used by the generated code (names starting with on, get, set, or is followed by a capital letter are too). Try another one.</string>
     <string name="error_custom_block_name_taken">This type already has a custom Block with that name, or one differing only in capital letters.</string>
-    <string name="error_placement_custom_block_fields_not_allowed">Only a custom Block has a name, a description, and parameters.</string>
+    <string name="error_placement_custom_block_fields_not_allowed">Only a custom Block has a name, a description, parameters, a sentence, a category, an icon, and a result.</string>
     <string name="error_command_custom_block_unknown">%1$s has no custom Block called %2$s.</string>
     <string name="error_command_custom_block_unknown_similar">%1$s has no custom Block called %2$s. Close matches: %3$s.</string>
     <string name="error_command_parameter_unknown">The custom Block %1$s has no parameter called %2$s.</string>
