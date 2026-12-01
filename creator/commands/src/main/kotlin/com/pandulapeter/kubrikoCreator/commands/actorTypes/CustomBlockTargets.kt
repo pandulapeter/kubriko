@@ -29,6 +29,10 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
+import com.pandulapeter.kubrikoCreator.context.RelationKind
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.context.UsagePlace
+import com.pandulapeter.kubrikoCreator.context.customBlockUsagesOf
 
 /**
  * A custom Block as the commands changing it see it: the type that owns it ([customBlockOwnerOf]), the types declaring it
@@ -83,17 +87,29 @@ internal suspend fun CommandContext.changeCustomBlock(target: CustomBlockTarget,
 
 /**
  * Why [target] can't change what it works out to [result]: a Result Block of what it works out now would be left in it,
- * or a value or a condition still reads it.
+ * a value or a condition still reads it, or Kotlin would stop compiling: a Kotlin Block of it returning (with a value or
+ * without, which the function's new type may not take), or, once it works out something else, Kotlin calling it, which
+ * may use what it works out now.
  */
 internal fun CommandContext.validateResultChange(target: CustomBlockTarget, result: CustomBlockResult?): Rejection? {
     val current = declarationOf(target).result
     if (current == result) return null
-    target.declarers.firstOrNull { declarer -> requireType(declarer).customBlocks.any { it.name == target.name && it.blocks.any { block -> block.givesResult(current) } } }
-        ?.let { return Rejection(CommandProblem.RESULT_BLOCKS_LEFT, it, checkNotNull(current).kind.serialName) }
-    return target.callerTypes.firstOrNull { caller ->
+    val declarations = target.declarers.flatMap { declarer -> requireType(declarer).customBlocks.filter { it.name == target.name }.map { declarer to it } }
+    declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block.givesResult(current) } }
+        ?.let { (declarer, _) -> return Rejection(CommandProblem.RESULT_BLOCKS_LEFT, declarer, checkNotNull(current).kind.serialName) }
+    declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block is BlockDefinition.Kotlin && returnStatement.containsMatchIn(block.code) } }
+        ?.let { (declarer, _) -> return Rejection(CommandProblem.RESULT_RETURNED_IN_KOTLIN, declarer, target.name) }
+    target.callerTypes.firstOrNull { caller ->
         requireType(caller).events.any { event -> event.blocks.any { block -> block.customBlockCalls.any { it.readsResult != null && target.callers.isCalledBy(caller, it.call) } } }
-    }?.let { Rejection(CommandProblem.RESULT_STILL_READ, it, target.name) }
+    }?.let { return Rejection(CommandProblem.RESULT_STILL_READ, it, target.name) }
+    if (current == null) return null
+    val types = requireBlockTypes.types.value
+    return customBlockUsagesOf(RelationSubject.CustomBlock(target.owner, target.name), types, ActorTypeFamily(requireBlockTypes.actorTypes.value))
+        .firstOrNull { it.kind == RelationKind.NAMES_IN_KOTLIN }
+        ?.let { usage -> Rejection(CommandProblem.RESULT_CALLED_IN_KOTLIN, ((usage.place as? UsagePlace.InModel)?.place?.owner as? RelationSubject.Type)?.name ?: target.owner, target.name) }
 }
+
+private val returnStatement = Regex("\\breturn\\b")
 
 private fun BlockDefinition.givesResult(result: CustomBlockResult?) = when (this) {
     is BlockDefinition.ResultNumber -> result == CustomBlockResult.NUMBER

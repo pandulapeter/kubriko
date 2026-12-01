@@ -115,7 +115,9 @@ import kubriko.creator.generated.resources.error_command_resource_source_unreada
 import kubriko.creator.generated.resources.error_command_resource_taken
 import kubriko.creator.generated.resources.error_command_resource_unchanged
 import kubriko.creator.generated.resources.error_command_result_blocks_left
+import kubriko.creator.generated.resources.error_command_result_called_in_kotlin
 import kubriko.creator.generated.resources.error_command_result_not_given
+import kubriko.creator.generated.resources.error_command_result_returned_in_kotlin
 import kubriko.creator.generated.resources.error_command_result_still_read
 import kubriko.creator.generated.resources.error_command_scale_negative
 import kubriko.creator.generated.resources.error_command_scene_actor_not_block_built
@@ -177,7 +179,7 @@ import org.jetbrains.compose.resources.StringResource
  */
 internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.CUSTOM_BLOCK_RECURSION, CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, CommandProblem.ARGUMENT_OF_OTHER_KIND, CommandProblem.ARGUMENT_REPEATED, CommandProblem.PARAMETER_KIND_NOT_ALLOWED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_TAKEN, CommandProblem.PARAMETER_IS_PROPERTY, CommandProblem.PROPERTY_IS_PARAMETER, CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY,
-    CommandProblem.RESULT_NOT_GIVEN, CommandProblem.RESULT_STILL_READ, CommandProblem.RESULT_BLOCKS_LEFT,
+    CommandProblem.RESULT_NOT_GIVEN, CommandProblem.RESULT_STILL_READ, CommandProblem.RESULT_BLOCKS_LEFT, CommandProblem.RESULT_RETURNED_IN_KOTLIN, CommandProblem.RESULT_CALLED_IN_KOTLIN,
     CommandProblem.LOCAL_NOTHING_TO_SET, CommandProblem.LOCAL_KIND_NOT_ALLOWED, CommandProblem.LOCAL_TAKEN, CommandProblem.LOCAL_IS_PROPERTY, CommandProblem.PROPERTY_IS_LOCAL, CommandProblem.LOCAL_STILL_CHECKED,
     CommandProblem.SENTENCE_INVALID, CommandProblem.SENTENCE_PARAMETER_UNKNOWN, CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS, CommandProblem.SENTENCE_PARAMETER_REPEATED, CommandProblem.CATEGORY_INVALID,
     -> customBlockResource()
@@ -368,6 +370,8 @@ private fun CommandProblem.customBlockResource(): StringResource = when (this) {
     CommandProblem.RESULT_NOT_GIVEN -> Res.string.error_command_result_not_given
     CommandProblem.RESULT_STILL_READ -> Res.string.error_command_result_still_read
     CommandProblem.RESULT_BLOCKS_LEFT -> Res.string.error_command_result_blocks_left
+    CommandProblem.RESULT_RETURNED_IN_KOTLIN -> Res.string.error_command_result_returned_in_kotlin
+    CommandProblem.RESULT_CALLED_IN_KOTLIN -> Res.string.error_command_result_called_in_kotlin
     CommandProblem.SENTENCE_INVALID -> Res.string.error_command_sentence_invalid
     CommandProblem.SENTENCE_PARAMETER_UNKNOWN -> Res.string.error_command_sentence_parameter_unknown
     CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS -> Res.string.error_command_sentence_parameter_unknown_no_parameters

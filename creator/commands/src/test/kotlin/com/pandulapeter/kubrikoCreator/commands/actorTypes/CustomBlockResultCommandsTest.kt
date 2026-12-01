@@ -101,4 +101,21 @@ class CustomBlockResultCommandsTest {
         context.assertRoundTrip(Invocation(RenameCustomBlock, RenameCustomBlock.Input("Enemy", "distance", "gap"))) { context.blockTypes!!.types.value }
         assertEquals(listOf("gap", "near"), context.blockTypes!!["Enemy"]!!.events.last().blocks.flatMap { block -> block.customBlockCalls.map { it.block } })
     }
+
+    @Test
+    fun theResultDoesNotChangeUnderKotlinReturningFromItOrCallingIt() = runTest {
+        val returning = commandContext(enemy.copy(events = listOf(distance.copy(blocks = listOf(BlockDefinition.Kotlin("if (health < 0f) return"))))), game)
+        assertEquals(
+            Rejection(CommandProblem.RESULT_RETURNED_IN_KOTLIN, "Enemy", "distance"),
+            SetCustomBlockDetails.validate(returning, SetCustomBlockDetails.Input("Enemy", "distance", result = SetCustomBlockDetails.ResultChoice.TEXT)),
+        )
+        val calling = enemy.copy(events = listOf(distance.copy(blocks = emptyList()), EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("health = distance()")))))
+        val context = commandContext(calling, game)
+        assertEquals(
+            Rejection(CommandProblem.RESULT_CALLED_IN_KOTLIN, "Enemy", "distance"),
+            SetCustomBlockDetails.validate(context, SetCustomBlockDetails.Input("Enemy", "distance", result = SetCustomBlockDetails.ResultChoice.NONE)),
+        )
+        val withoutResult = commandContext(calling.copy(events = listOf(distance.copy(blocks = emptyList(), result = null), calling.events[1])), game)
+        assertNull(SetCustomBlockDetails.validate(withoutResult, SetCustomBlockDetails.Input("Enemy", "distance", result = SetCustomBlockDetails.ResultChoice.NUMBER)))
+    }
 }

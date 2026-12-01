@@ -1667,6 +1667,8 @@
     <string name="error_command_custom_block_signature_in_family">%1$s has a custom Block called %2$s that takes other parameters or works out something else. Every custom Block of one name in a family takes the same parameters, in the same order, and works out the same.</string>
     <string name="error_command_result_not_given">%1$s works out no %2$s, so a value or a condition can't read one from it. Give it a %2$s result first, or call another custom Block.</string>
     <string name="error_command_result_still_read">%1$s reads what %2$s works out. Change it first, or keep the result.</string>
+    <string name="error_command_result_returned_in_kotlin">A Kotlin Block of %1$s's %2$s returns, which would stop compiling once it works out something else. Change it first.</string>
+    <string name="error_command_result_called_in_kotlin">Kotlin in %1$s calls %2$s and may use what it works out. Change it first, or keep the result.</string>
     <string name="error_command_result_blocks_left">%1$s still has Result Blocks of a %2$s. Remove them first, or keep the result.</string>
     <string name="delete_confirmation_title_custom_block">Delete the custom Block %1$s?</string>
     <string name="custom_block_of_type">The custom Block %1$s of %2$s</string>
