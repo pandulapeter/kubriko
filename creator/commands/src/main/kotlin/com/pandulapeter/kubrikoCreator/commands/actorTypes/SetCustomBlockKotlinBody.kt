@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -36,7 +37,8 @@ import java.io.IOException
 
 /**
  * Writes a custom Block in Kotlin, or in Blocks again. Turning its Kotlin body on makes its file
- * ([KotlinBodies.pathOf]) unless one is there, which is the user's from then on, so undoing removes it only while it
+ * ([KotlinBodies.pathOf]) unless one is there (whose declaration it brings up to the custom Block's signature), which is the
+ * user's from then on, so undoing removes it only while it
  * still holds what it was made with ([RemoveCreatedFile]); turning it off leaves the file as it is.
  */
 @OptIn(EditorMutation::class)
@@ -83,8 +85,30 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
             file?.let { withContext(context.ioDispatcher) { runCatching { ReplaceFiles.delete(context, it) }.exceptionOrNull()?.let(exception::addSuppressed) } }
             throw exception
         }
-        if (file == null) return applied
+        if (file == null) return applied.withSignatureFollowed(context, path, target.owner, target.name, KotlinBodies.signatureOf(target.owner, target.name, declaration.parameters, declaration.result))
         return applied.copy(inverse = Invocation(CompositeCommand, CompositeCommand.Input(listOfNotNull(Invocation(RemoveCreatedFile, RemoveCreatedFile.Input(path, bytes)), applied.inverse))))
+    }
+
+    /**
+     * [this] change with the declaration in the file at [path], which was there already and may predate changes made while
+     * the custom Block was written in Blocks, made [signature]; a file no longer declaring it is left to the user.
+     */
+    private suspend fun Applied.withSignatureFollowed(context: CommandContext, path: String, typeName: String, name: String, signature: String): Applied {
+        val changed = try {
+            withContext(context.ioDispatcher) {
+                val text = File(context.project.rootDirectory, path).readText()
+                KotlinBodies.withSignature(text, typeName, name, signature)?.withLineBreaksOf(text)?.takeIf { it != text }
+            }
+        } catch (_: IOException) {
+            null
+        } ?: return this
+        val filesApplied = try {
+            ReplaceFiles.apply(context, ReplaceFiles.Input(mapOf(path to changed.toByteArray())))
+        } catch (exception: IOException) {
+            inverse?.apply(context)
+            return Applied.failed(Rejection(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, path, exception.message ?: exception.toString()))
+        }
+        return copy(inverse = Invocation(CompositeCommand, CompositeCommand.Input(listOfNotNull(filesApplied.inverse, inverse))))
     }
 
     @Serializable

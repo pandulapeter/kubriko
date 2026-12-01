@@ -33,6 +33,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class KotlinBodyCommandsTest {
     private val location = GeneratedCodeLocation("src/commonMain/kotlin", "com.example.game")
@@ -119,5 +120,14 @@ class KotlinBodyCommandsTest {
             directory.setWritable(true)
         }
         assertEquals("half", context.blockTypes!!["Game"]!!.events.single().name)
+    }
+
+    @Test
+    fun writingItInKotlinAgainBringsAnOlderFilesDeclarationUpToDate() = runTest {
+        val context = context(game.copy(events = listOf(half.copy(parameters = half.parameters + PropertyDefinition.Text("label")))))
+        context.file().apply { parentFile.mkdirs() }.writeText(KotlinBodies.textOf(location, "Game", "half", half.parameters, half.result, null).replace("return 0f", "return of"))
+        context.assertRoundTrip(Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input("Game", "half", isKotlin = true))) { context.file().readText() }
+        SetCustomBlockKotlinBody.apply(context, SetCustomBlockKotlinBody.Input("Game", "half", isKotlin = true))
+        assertTrue("fun Game.half(of: Float, label: String): Float {\n    return of" in context.file().readText())
     }
 }
