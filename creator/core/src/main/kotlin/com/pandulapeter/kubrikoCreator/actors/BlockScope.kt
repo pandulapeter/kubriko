@@ -58,13 +58,14 @@ public data class BlockScope(
     }
 
     /**
-     * The scope the Blocks of [event] run in: for a custom Block, its parameters are values they read and change as they
-     * read the type's Properties, and come first, as a Kotlin parameter hides a property of the same name.
+     * The scope the Blocks of [event] run in: a custom Block's parameters and every Event's local values are values they
+     * read and change as they read the type's Properties, and come first, as a Kotlin parameter or local hides a property
+     * of the same name.
      */
     public fun forEvent(event: EventDefinition): BlockScope = when {
-        !event.type.isCustomBlock -> this
+        !event.type.isCustomBlock -> if (event.locals.isEmpty()) this else copy(properties = event.locals + properties)
         else -> copy(
-            properties = event.parameters + properties,
+            properties = event.parameters + event.locals + properties,
             customBlock = event.name?.let { name -> customBlockCalls?.keyOf(typeName, name) },
             customBlockResult = event.result,
         )

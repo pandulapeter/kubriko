@@ -43,7 +43,10 @@ import com.pandulapeter.kubrikoCreator.foundation.ColorHex
  */
 internal object BlockNotation {
 
-    fun of(event: EventDefinition): String = when (event.type) {
+    fun of(event: EventDefinition): String = trigger(event) +
+        (if (event.locals.isEmpty()) "" else event.locals.joinToString(prefix = ", with local values ") { "${it.name} (${PropertyKind.of(it).name.lowercase()}, from ${initialValue(it)})" })
+
+    private fun trigger(event: EventDefinition): String = when (event.type) {
         EventType.GAME_STARTED -> "When the game starts"
         EventType.ADDED_TO_SCENE -> "When added to the Scene"
         EventType.EVERY_FRAME -> "Every frame"

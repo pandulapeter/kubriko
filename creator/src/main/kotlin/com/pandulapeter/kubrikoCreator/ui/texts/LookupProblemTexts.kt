@@ -32,6 +32,8 @@ import kubriko.creator.generated.resources.error_command_font_missing
 import kubriko.creator.generated.resources.error_command_font_missing_similar
 import kubriko.creator.generated.resources.error_command_game_key_unknown_similar
 import kubriko.creator.generated.resources.error_command_index_invalid
+import kubriko.creator.generated.resources.error_command_local_unknown
+import kubriko.creator.generated.resources.error_command_local_unknown_similar
 import kubriko.creator.generated.resources.error_command_manager_type_is_actor_type
 import kubriko.creator.generated.resources.error_command_manager_type_missing
 import kubriko.creator.generated.resources.error_command_manager_type_missing_similar
@@ -129,6 +131,8 @@ internal fun LookupProblem.toResource(): StringResource = when (this) {
     LookupProblem.UNKNOWN_SIMILAR -> Res.string.error_command_unknown_similar
     LookupProblem.CUSTOM_BLOCK_UNKNOWN -> Res.string.error_command_custom_block_unknown
     LookupProblem.CUSTOM_BLOCK_UNKNOWN_SIMILAR -> Res.string.error_command_custom_block_unknown_similar
+    LookupProblem.LOCAL_UNKNOWN -> Res.string.error_command_local_unknown
+    LookupProblem.LOCAL_UNKNOWN_SIMILAR -> Res.string.error_command_local_unknown_similar
     LookupProblem.PARAMETER_UNKNOWN -> Res.string.error_command_parameter_unknown
     LookupProblem.PARAMETER_UNKNOWN_SIMILAR -> Res.string.error_command_parameter_unknown_similar
 }

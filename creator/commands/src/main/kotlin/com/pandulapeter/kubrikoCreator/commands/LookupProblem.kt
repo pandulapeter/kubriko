@@ -68,6 +68,8 @@ public enum class LookupProblem(override val english: String) : DomainText {
     TIMER_UNKNOWN_SIMILAR("%1\$s has no Timer called %2\$s. Close matches: %3\$s."),
     CUSTOM_BLOCK_UNKNOWN("%1\$s has no custom Block called %2\$s."),
     CUSTOM_BLOCK_UNKNOWN_SIMILAR("%1\$s has no custom Block called %2\$s. Close matches: %3\$s."),
+    LOCAL_UNKNOWN("The Event %1\$s has no local value called %2\$s."),
+    LOCAL_UNKNOWN_SIMILAR("The Event %1\$s has no local value called %2\$s. Close matches: %3\$s."),
     PARAMETER_UNKNOWN("The custom Block %1\$s has no parameter called %2\$s."),
     PARAMETER_UNKNOWN_SIMILAR("The custom Block %1\$s has no parameter called %2\$s. Close matches: %3\$s."),
     TYPE_MISSING("There's no Actor type or Manager type called %1\$s."),

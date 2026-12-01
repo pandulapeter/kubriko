@@ -16,7 +16,7 @@ words (`02-gameplay-in-words.md`, `03-story.md`) is built from it; Kubriko's Tra
 Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** custom Blocks (local values, more parameter kinds, in the project, then Kotlin bodies, which
+**Order:** custom Blocks (more parameter kinds, in the project, then Kotlin bodies, which
 `02-gameplay-in-words.md` → The project's own words widens), then custom Events (which take custom Blocks' parameters), then
 other Actors' Properties and acting on many Actors, the named Actor, creating with values, lists, and the rest of the parent
 types. Turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes come after
@@ -45,7 +45,8 @@ Custom Blocks on Actor types and Manager types exist (a `customBlock` Event with
 `core/.../actors/CLAUDE.md`), with number, text, toggle, and color parameters, families replacing them, recursion refused,
 renames, deletes, usages, and their commands, and each reads as a sentence of its own, with its parameters as fields, in a
 palette category (one of the palette's, or the project's own) with an icon, and may work out a number, text, or toggle
-result (ended by a Result Block), which number and text values and a condition read. What the plan still asks of them:
+result (ended by a Result Block), which number and text values and a condition read. Every Event has local values too
+(`set_local_value`). What the plan still asks of them:
 
 - **In the project:** `.kubriko/blocks/<Name>.json` (Creator-owned, committed), for any Actor type: it acts on the Actor running
   it through what every generated Actor has (position, velocity, size, look, removal, which a generated interface every type
@@ -53,8 +54,6 @@ result (ended by a Result Block), which number and text values and a condition r
   function on that type. Generated into `GeneratedBlocks.kt` as top-level functions with that interface as their receiver.
 - **More parameter kinds:** key, sound, sprite, Actor type, and Scene (an Actor type or Scene as the generated ID), each with
   a default.
-- **Local values:** temporary number, text, and toggle values inside one Event or custom Block (generated as local `var`s), for
-  calculations that don't belong in a Property.
 - **A Kotlin body** as the escape hatch: one function in the project's own sources
   (`src/commonMain/kotlin/<package>/blocks/<Name>.kt`, a row of `../CLAUDE.md` → Files and ownership: Shared, written by its
   command and then the user's), whose signature Creator writes from the parameters and keeps in step on a rename, and which the

@@ -248,3 +248,8 @@
   `withCustomBlockCalls` reach every call of a Block however deep, which recursion checks, renames, argument edits, and
   deletes all go through. A value reading a result the custom Block doesn't give reads its default. A text's condition
   can't read one, since it isn't Compose state.
+- An Event's local values (`EventDefinition.locals`) are what its Blocks read and change as they do Properties, as a
+  custom Block's parameters are (`BlockScope.forEvent`, `withOwnValueRenamed`, `withOwnValueRemoved`), so no Property of
+  the type's family may share a name with one either way. Each Event with any runs its Blocks in a `run { }` that declares
+  them first, since several Events of one kind share one function, and local values of one name in two of them would
+  otherwise clash.

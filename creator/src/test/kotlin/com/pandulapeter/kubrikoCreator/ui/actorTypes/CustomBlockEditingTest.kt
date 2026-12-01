@@ -231,4 +231,16 @@ class CustomBlockEditingTest {
         )
         assertEquals(emptyList(), paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.FLOW), EventType.CUSTOM_BLOCK, BlockTypeKind.ACTOR, emptyList()).filter { BlockKind.of(it).name.startsWith("RESULT") })
     }
+
+    @Test
+    fun anEventShowsItsLocalValuesAndOffersToAddOne() = uiTest(width = 520) {
+        val event = EventDefinition(EventType.EVERY_FRAME, locals = listOf(PropertyDefinition.Number("count", 2f), PropertyDefinition.Toggle("isDone")))
+        showing {
+            LocalValuesSection(event, 0, scope, BlockTypeEditorActions(enemy, onCommand = { _, _ -> }, onCommandIfValid = { null }))
+        }
+        onNodeWithText("Local values").assertExists()
+        onNodeWithText("count").assertExists()
+        onNodeWithText("isDone").assertExists()
+        saveSnapshot("local-values")
+    }
 }

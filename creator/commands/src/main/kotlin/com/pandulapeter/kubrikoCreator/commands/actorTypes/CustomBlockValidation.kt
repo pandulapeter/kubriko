@@ -95,14 +95,17 @@ private fun BlockScope.isOwnManager(manager: String?) = manager == null || manag
 
 /**
  * Why [parameterName] can't be the name of a Property of [typeName]: a custom Block of its family has a parameter of that
- * name, which would hide the Property in its Blocks.
+ * name, or an Event a local value, which would hide the Property in its Blocks.
  */
 internal fun CommandContext.validatePropertyAgainstParameters(typeName: String, parameterName: String): Rejection? {
     val definition = requireType(typeName)
     val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
     val members = if (definition is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    return members.firstOrNull { member -> requireType(member).customBlocks.any { block -> block.parameters.any { it.name.equals(parameterName, ignoreCase = true) } } }
+    fun List<PropertyDefinition>.names() = any { it.name.equals(parameterName, ignoreCase = true) }
+    return members.firstOrNull { member -> requireType(member).customBlocks.any { block -> block.parameters.names() } }
         ?.let { Rejection(CommandProblem.PROPERTY_IS_PARAMETER, it, parameterName) }
+        ?: members.firstOrNull { member -> requireType(member).events.any { event -> event.locals.names() } }
+            ?.let { Rejection(CommandProblem.PROPERTY_IS_LOCAL, it, parameterName) }
 }
 
 /**
@@ -116,6 +119,10 @@ internal fun validateFamilyCustomBlocks(actorTypes: List<ActorTypeDefinition>, m
     val signatures = HashMap<String, Pair<String, EventDefinition>>()
     members.forEach { definition ->
         val properties = family.propertiesOf(definition.name)
+        definition.events.forEach { event ->
+            event.locals.firstOrNull { local -> properties.any { it.name.equals(local.name, ignoreCase = true) } }
+                ?.let { return Rejection(CommandProblem.LOCAL_IS_PROPERTY, definition.name, it.name) }
+        }
         definition.customBlocks.forEach { block ->
             val name = checkNotNull(block.name)
             block.parameters.firstOrNull { parameter -> properties.any { it.name.equals(parameter.name, ignoreCase = true) } }

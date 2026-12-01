@@ -52,6 +52,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
@@ -193,6 +194,16 @@ internal class BlockTypeEditorActions(
 
     fun renameParameter(customBlock: String, parameter: PropertyDefinition, newName: String): Rejection? =
         onCommandIfValid(Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter.name, parameter.withName(newName))))
+
+    fun addLocalValue(eventIndex: Int, local: PropertyDefinition) = dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, value = local)))
+
+    fun editLocalValue(eventIndex: Int, local: String, newLocal: PropertyDefinition) =
+        dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local, newLocal)))
+
+    fun renameLocalValue(eventIndex: Int, local: PropertyDefinition, newName: String): Rejection? =
+        onCommandIfValid(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local.name, local.withName(newName))))
+
+    fun removeLocalValue(eventIndex: Int, local: String) = dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local)))
 
     fun removeParameter(customBlock: String, parameter: String) = dispatch(Invocation(RemoveParameter, RemoveParameter.Input(name, customBlock, parameter)))
 

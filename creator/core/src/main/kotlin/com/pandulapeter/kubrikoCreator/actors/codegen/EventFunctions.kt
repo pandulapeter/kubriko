@@ -101,11 +101,22 @@ internal object EventFunctions {
             appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
             appendLine("$INDENT${INDENT}var $parameter = $parameter")
         }
-        events.forEach { event -> eventCode(event.blocks, event.type, scope.forEvent(event)).lines.forEach { appendLine(INDENT.repeat(2) + it) } }
+        events.forEach { event -> codeOf(event, scope).forEach { appendLine(INDENT.repeat(2) + it) } }
         function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
         }
         appendLine("    }")
+    }
+
+    /**
+     * The lines of [event]'s Blocks, in a scope of their own that declares its local values first, if it has any, so two
+     * Events of one function may have local values of one name.
+     */
+    private fun codeOf(event: EventDefinition, scope: BlockScope): List<String> {
+        val lines = eventCode(event.blocks, event.type, scope.forEvent(event)).lines
+        if (event.locals.isEmpty()) return lines
+        val declarations = event.locals.map { "var ${it.name} = ${BlockCodeGenerator.initialValueLiteral(it)}" }
+        return listOf("run {") + (declarations + lines).map { if (it.isEmpty()) it else INDENT + it } + "}"
     }
 
     /**

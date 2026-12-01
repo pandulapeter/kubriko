@@ -10,7 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
-import com.pandulapeter.kubrikoCreator.actors.isParameterCheckedOrNamedInKotlin
+import com.pandulapeter.kubrikoCreator.actors.isOwnValueCheckedOrNamedInKotlin
 import com.pandulapeter.kubrikoCreator.actors.withArgumentsRemoved
 import com.pandulapeter.kubrikoCreator.actors.withParameterRemoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -38,7 +38,7 @@ public object RemoveParameter : WriteCommand<RemoveParameter.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateParameter(input.actorType, input.customBlock, input.parameter) ?: run {
         val target = context.customBlockTarget(input.actorType, input.customBlock)
         target.declarers.firstOrNull { declarer ->
-            context.requireType(declarer).customBlocks.any { it.name == input.customBlock && isParameterCheckedOrNamedInKotlin(it, input.parameter) }
+            context.requireType(declarer).customBlocks.any { it.name == input.customBlock && isOwnValueCheckedOrNamedInKotlin(it, input.parameter) }
         }?.let { Rejection(CommandProblem.PARAMETER_STILL_CHECKED, input.parameter, it) }
     }
 

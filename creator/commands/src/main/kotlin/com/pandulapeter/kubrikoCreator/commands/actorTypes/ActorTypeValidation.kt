@@ -132,6 +132,12 @@ internal fun CommandContext.validateEvent(typeName: String, eventIndex: Int): Re
     }
 }
 
+/**
+ * Whether [this] Event has what only a custom Block has, which a file edited by hand may give another Event.
+ */
+private val EventDefinition.hasCustomBlockFields
+    get() = name != null || description != null || parameters.isNotEmpty() || sentence != null || category != null || icon != null || result != null
+
 internal fun CommandContext.validateBlock(typeName: String, eventIndex: Int, blockIndex: Int): Rejection? = validateEvent(typeName, eventIndex) ?: run {
     val blocks = requireType(typeName).events[eventIndex].blocks
     when {
@@ -167,8 +173,8 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
         key?.isKnown == false -> unknownKey(key)
         otherActorType != null && !event.type.takesActorType -> Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED)
         timer != null && event.type != EventType.TIMER_FINISHED -> Rejection(PlacementProblem.TIMER_NOT_ALLOWED)
-        !event.type.isCustomBlock && (event.name != null || event.description != null || event.parameters.isNotEmpty()) -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
-        else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: when {
+        !event.type.isCustomBlock && event.hasCustomBlockFields -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
+        else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope) ?: when {
             otherActorType != null && otherActorType !in scope.actorTypeNames -> missingActorType(otherActorType, scope)
             event.type.isCustomBlock -> validateCustomBlock(event, scope, otherCustomBlockNames) ?: event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
             else -> event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }

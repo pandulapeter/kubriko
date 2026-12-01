@@ -242,7 +242,7 @@ public fun ManagerTypeDefinition.withTextReplaced(index: Int, text: ScreenTextDe
  */
 public fun ManagerTypeDefinition.withTextRemoved(index: Int): ManagerTypeDefinition = copy(texts = texts.filterIndexed { textIndex, _ -> textIndex != index })
 
-private fun BlockTypeDefinition.withEvent(eventIndex: Int, change: (EventDefinition) -> EventDefinition) = if (eventIndex in events.indices) {
+internal fun BlockTypeDefinition.withEvent(eventIndex: Int, change: (EventDefinition) -> EventDefinition) = if (eventIndex in events.indices) {
     withEvents(events.mapIndexed { index, event -> if (index == eventIndex) change(event) else event })
 } else {
     this

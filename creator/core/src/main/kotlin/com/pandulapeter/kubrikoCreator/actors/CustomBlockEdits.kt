@@ -54,18 +54,12 @@ public fun BlockTypeDefinition.withCustomBlockCallsRenamed(callers: CustomBlockC
  * [this] type with the parameter [oldName] of its custom Blocks called [customBlock] called [newName], their Blocks (and
  * Kotlin) reading and changing it following.
  */
-public fun BlockTypeDefinition.withParameterRenamed(customBlock: String, oldName: String, newName: String): BlockTypeDefinition = withEvents(
-    events.map { event ->
-        if (!event.type.isCustomBlock || event.name != customBlock) return@map event
-        event.copy(
-            parameters = event.parameters.map { if (it.name == oldName) it.withName(newName) else it },
-            sentence = event.sentence?.let { CustomBlockSentence.withParameterRenamed(it, oldName, newName) },
-            blocks = event.blocks.map { block ->
-                if (block is BlockDefinition.Kotlin) block.copy(code = KotlinIdentifiers.withRenamed(block.code, oldName, newName)) else block.withPropertyRenamed(oldName, newName)
-            },
-        )
-    },
-)
+public fun BlockTypeDefinition.withParameterRenamed(customBlock: String, oldName: String, newName: String): BlockTypeDefinition = withCustomBlockEvents(customBlock) { event ->
+    event.copy(
+        parameters = event.parameters.map { if (it.name == oldName) it.withName(newName) else it },
+        sentence = event.sentence?.let { CustomBlockSentence.withParameterRenamed(it, oldName, newName) },
+    ).withOwnValueRenamed(oldName, newName)
+}
 
 /**
  * [this] type with the calls of [callers] giving the parameter [newName] what they gave [oldName].
@@ -96,18 +90,10 @@ public fun BlockTypeDefinition.withParameterInserted(customBlock: String, index:
  */
 public fun BlockTypeDefinition.withParameterRemoved(customBlock: String, parameter: String): BlockTypeDefinition = withCustomBlockEvents(customBlock) { event ->
     val removed = event.parameters.firstOrNull { it.name == parameter } ?: return@withCustomBlockEvents event
-    val fixed = startingValueOf(removed)
     event.copy(
         parameters = event.parameters - removed,
         sentence = event.sentence?.let { CustomBlockSentence.withParameterAsText(it, parameter) },
-        blocks = event.blocks.mapNotNull { block ->
-            when {
-                block !is BlockDefinition.If && block.propertyReference?.let { it.manager == null && it.name == parameter } == true -> null
-                block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message) { it.manager == null && it.name == parameter })
-                else -> block.withValues(fixed)
-            }
-        },
-    )
+    ).withOwnValueRemoved(removed)
 }
 
 /**
@@ -124,33 +110,6 @@ public fun BlockTypeDefinition.withArgumentsRemoved(callers: CustomBlockCallers,
 public fun BlockTypeDefinition.withCustomBlockDetails(customBlock: String, change: (EventDefinition) -> EventDefinition): BlockTypeDefinition =
     withCustomBlockEvents(customBlock, change)
 
-/**
- * Whether a Block of [event] checks its parameter [parameter] in a condition, or Kotlin names it, which removing the
- * parameter can't change for them.
- */
-public fun isParameterCheckedOrNamedInKotlin(event: EventDefinition, parameter: String): Boolean = event.blocks.any { block ->
-    when (block) {
-        is BlockDefinition.If -> block.condition.propertyReferences.any { it.manager == null && it.name == parameter }
-        is BlockDefinition.Kotlin -> KotlinIdentifiers.find(block.code).any { it.name == parameter && (it.receiver == null || it.receiver == "this") }
-        else -> false
-    }
-}
-
 private fun BlockTypeDefinition.withCustomBlockEvents(customBlock: String, change: (EventDefinition) -> EventDefinition) = withEvents(
     events.map { if (it.type.isCustomBlock && it.name == customBlock) change(it) else it },
 )
-
-/**
- * What every value reading the parameter [parameter] becomes once it is gone: its starting value.
- */
-private fun startingValueOf(parameter: PropertyDefinition): ValueTransform = object : ValueTransform {
-    fun isIt(reference: PropertyReference?) = reference != null && reference.manager == null && reference.name == parameter.name && reference.kind == PropertyKind.of(parameter)
-
-    override fun number(value: NumberValue) = if (isIt(value.propertyReference)) NumberValue.Fixed((parameter as PropertyDefinition.Number).initialValue) else value
-
-    override fun color(value: ColorValue) = if (isIt(value.propertyReference)) ColorValue.Fixed((parameter as PropertyDefinition.Color).initialValue) else value
-
-    override fun text(value: TextValue) = if (isIt(value.propertyReference)) TextValue.Fixed((parameter as PropertyDefinition.Text).initialValue) else value
-
-    override fun toggle(value: ToggleValue) = if (isIt(value.propertyReference)) ToggleValue.Fixed((parameter as PropertyDefinition.Toggle).initialValue) else value
-}

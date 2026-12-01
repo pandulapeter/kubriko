@@ -112,8 +112,8 @@ class CustomBlocksTest {
         val removed = type.withParameterRemoved("explode", "strength").events.single()
         assertEquals(emptyList(), removed.parameters)
         assertEquals(listOf(BlockDefinition.SetNumber("score", NumberValue.Fixed(3f)), BlockDefinition.Log("strength {score}")), removed.blocks)
-        assertFalse(isParameterCheckedOrNamedInKotlin(event, "strength"))
-        assertTrue(isParameterCheckedOrNamedInKotlin(event.copy(blocks = listOf(BlockDefinition.Kotlin("println(strength)"))), "strength"))
+        assertFalse(isOwnValueCheckedOrNamedInKotlin(event, "strength"))
+        assertTrue(isOwnValueCheckedOrNamedInKotlin(event.copy(blocks = listOf(BlockDefinition.Kotlin("println(strength)"))), "strength"))
     }
 
     @Test

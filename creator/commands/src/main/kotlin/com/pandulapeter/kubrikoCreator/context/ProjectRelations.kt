@@ -89,10 +89,10 @@ internal class ProjectRelations(
                 val kind = if (event.type == EventType.COLLISION) RelationKind.COLLIDES_WITH else RelationKind.REACTS_TO
                 add(Relation(RelationPlace.Type(type.name, eventIndex), kind, RelationSubject.Type(it)))
             }
-            val parameters = if (event.type.isCustomBlock) event.parameters.mapTo(HashSet()) { it.name } else emptySet()
+            val parameters = (if (event.type.isCustomBlock) event.parameters else emptyList()).plus(event.locals).mapTo(HashSet()) { it.name }
             event.blocks.forEachIndexed { blockIndex, block ->
                 val relations = buildList { addRelationsOf(type.name, RelationPlace.Type(type.name, eventIndex, blockIndex), block) }
-                // A custom Block's parameters are read like the type's Properties, but no Property has their names.
+                // A custom Block's parameters and an Event's local values are read like the type's Properties, but no Property has their names.
                 addAll(if (parameters.isEmpty()) relations else relations.filterNot { (it.subject as? RelationSubject.Property)?.let { subject -> subject.owner == type.name && subject.name in parameters } == true })
             }
         }

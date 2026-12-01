@@ -438,6 +438,30 @@ public object EveryBlockTypes {
         )
 
     /**
+     * The local values of format version 30, one of each kind, which a removed from the Scene Event has.
+     */
+    val localValues: List<PropertyDefinition> = listOf(
+        PropertyDefinition.Number("count", initialValue = 2f),
+        PropertyDefinition.Text("message", initialValue = "Bye \"\$you\""),
+        PropertyDefinition.Toggle("isDone"),
+    )
+
+    /**
+     * Blocks reading, changing, checking, and showing those local values, and Kotlin assigning one.
+     */
+    val localValueBlocks: List<BlockDefinition>
+        get() = listOf(
+            BlockDefinition.ChangeNumber("count", NumberValue.Property("score")),
+            BlockDefinition.SetText("message", TextValue.Property("title")),
+            BlockDefinition.SetToggle("isDone", ToggleValue.Property("isShielded")),
+            BlockDefinition.If(ConditionDefinition.Toggle("isDone")),
+            BlockDefinition.Log("{message}: {count}"),
+            BlockDefinition.End,
+            BlockDefinition.SetNumber("score", NumberValue.Property("count")),
+            BlockDefinition.Kotlin("count += 1f"),
+        )
+
+    /**
      * Values and conditions of format version 29 reading those results: one nested in another's argument, a Manager
      * type's, one of a custom Block without that result, one of a custom Block that doesn't exist, and a Result Block
      * outside a custom Block.
@@ -494,7 +518,7 @@ public object EveryBlockTypes {
             // Format version 17's: every Block while a key is held, and a few where they are released and as the Actor goes.
             EventType.KEY_HELD -> listOf(EventDefinition(type = type, key = KeyChoice.SPACE, blocks = blocks), EventDefinition(type = type, key = KeyChoice.A, blocks = moreEventBlocks))
             EventType.KEY_RELEASED -> listOf(KeyChoice.SPACE, KeyChoice.A).map { EventDefinition(type = type, key = it, blocks = moreEventBlocks) }
-            EventType.REMOVED_FROM_SCENE -> listOf(EventDefinition(type = type, blocks = moreEventBlocks + BlockDefinition.RemoveSelf))
+            EventType.REMOVED_FROM_SCENE -> listOf(EventDefinition(type = type, locals = localValues, blocks = moreEventBlocks + BlockDefinition.RemoveSelf + localValueBlocks))
             EventType.COLLISION -> listOf("EveryBlock", "Ball").map { EventDefinition(type = type, otherActorType = it, blocks = blocks + blocks) }
             EventType.TIMER_FINISHED -> listOf("timer1", "spawnEnemy", "timer1").map { EventDefinition(type = type, timer = it, blocks = blocks) }
             // A type without children, a family's topmost type, one inside it, and one that doesn't exist; and one with no Blocks.

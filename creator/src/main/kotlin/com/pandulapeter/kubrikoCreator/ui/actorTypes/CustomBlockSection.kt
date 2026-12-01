@@ -117,7 +117,7 @@ internal fun CustomBlockSection(
     val propertyNames = scope.properties.map { it.name }
     event.parameters.forEach { parameter ->
         val otherParameterNames = event.parameters.map { it.name }.filter { it != parameter.name }
-        ParameterRow(
+        NamedValueRow(
             parameter = parameter,
             isValidName = { PropertyNaming.validate(it, otherParameterNames + propertyNames, scope.kind) == null },
             onChange = { actions.editParameter(name, parameter.name, it) },
@@ -145,53 +145,4 @@ private fun ParametersHeader(onAdded: (PropertyKind) -> Unit) = Row(
         optionIcon = { it.icon },
         onSelected = onAdded,
     )
-}
-
-/**
- * One parameter: its kind, its name (renamed with what reads it and every call once it is typed), and what it starts as.
- */
-@Composable
-private fun ParameterRow(
-    parameter: PropertyDefinition,
-    isValidName: (String) -> Boolean,
-    onChange: (PropertyDefinition) -> Unit,
-    onRename: (String) -> Rejection?,
-    onRemove: () -> Unit,
-) {
-    val hover = rememberHoverRevealState()
-    val menu = rememberRightClickMenuState()
-    var renameRejection by remember(parameter.name) { mutableStateOf<Rejection?>(null) }
-    Column(
-        modifier = Modifier.fillMaxWidth().hoverReveal(hover).rightClickMenu(menu),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                modifier = Modifier.size(16.dp),
-                painter = painterResource(PropertyKind.of(parameter).icon),
-                contentDescription = stringResource(PropertyKind.of(parameter).title),
-                tint = MaterialTheme.colorScheme.tertiary,
-            )
-            CommittedNameField(
-                modifier = Modifier.weight(1f),
-                name = parameter.name,
-                label = Res.string.property_name,
-                isValid = isValidName,
-                onRename = onRename,
-                rejection = renameRejection,
-                onRejectionChange = { renameRejection = it },
-            )
-            Box {
-                IconActionButton(modifier = Modifier.revealedWhen(hover.isActive), icon = Res.drawable.ic_close, label = Res.string.action_remove, onClick = onRemove)
-                RightClickMenu(menu, listOf(ContextAction(stringResource(Res.string.action_remove), Res.drawable.ic_close, isDestructive = true, onClick = onRemove)))
-            }
-        }
-        renameRejection?.let { FieldErrorText(it.toFieldError(), Modifier.padding(start = 22.dp)) }
-        Box(modifier = Modifier.padding(start = 22.dp)) {
-            InitialValueField(parameter, ReferenceChoices(), onChange)
-        }
-    }
 }

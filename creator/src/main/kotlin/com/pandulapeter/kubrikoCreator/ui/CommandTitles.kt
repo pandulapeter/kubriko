@@ -42,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
@@ -258,6 +259,7 @@ import kubriko.creator.generated.resources.command_set_event_other_actor_type
 import kubriko.creator.generated.resources.command_set_event_timer
 import kubriko.creator.generated.resources.command_set_game_notes
 import kubriko.creator.generated.resources.command_set_kotlin_ui
+import kubriko.creator.generated.resources.command_set_local_value
 import kubriko.creator.generated.resources.command_set_movement
 import kubriko.creator.generated.resources.command_set_palette
 import kubriko.creator.generated.resources.command_set_parent
@@ -323,6 +325,7 @@ private val commandTitles = mapOf(
     DeleteTimer.name to Res.string.command_delete_timer,
     RenameCustomBlock.name to Res.string.command_rename_custom_block,
     SetCustomBlockDetails.name to Res.string.command_set_custom_block_details,
+    SetLocalValue.name to Res.string.command_set_local_value,
     AddParameter.name to Res.string.command_add_parameter,
     EditParameter.name to Res.string.command_edit_parameter,
     RemoveParameter.name to Res.string.command_remove_parameter,

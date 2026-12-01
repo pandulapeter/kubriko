@@ -31,6 +31,8 @@ import kotlinx.serialization.Serializable
  *   Blocks category.
  * @param icon The icon a [EventType.CUSTOM_BLOCK] is shown with; null for [CustomBlockIcon.BLOCK].
  * @param result What a [EventType.CUSTOM_BLOCK] works out for its callers, ended by a Result Block; null for none.
+ * @param locals The Event's local values ([LocalValues]): numbers, texts, and toggles its Blocks read and change as they do
+ *   the type's Properties, starting from their initial values each time the Event runs. Left out of the file while empty.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -60,6 +62,9 @@ public data class EventDefinition(
     @SerialName("icon") val icon: CustomBlockIcon? = null,
     @Description("What a customBlock works out, which number or text values (of the type result) and result conditions read; a Result Block of its kind ends it. Left out for none.")
     @SerialName("result") val result: CustomBlockResult? = null,
+    @Description("Local values only its Blocks use (set_local_value).")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("locals") val locals: List<PropertyDefinition> = emptyList(),
     @Description("The Blocks the Event runs, in order.")
     @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
 ) {

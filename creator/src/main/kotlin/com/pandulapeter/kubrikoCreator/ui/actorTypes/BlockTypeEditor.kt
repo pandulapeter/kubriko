@@ -172,7 +172,10 @@ internal fun BlockTypeEditor(
                         highlight = highlight?.takeIf { it.eventIndex == eventIndex },
                         listIdentity = name to eventIndex?.let(eventKeys::get),
                         scrollToEndRequest = blockListScrollToEndRequest,
-                        customBlockSection = { CustomBlockSection(it, definition.customBlocks.mapNotNull { other -> other.name }.filter { other -> other != it.name }, scope, actions) },
+                        eventSection = { shown ->
+                            if (shown.type.isCustomBlock) CustomBlockSection(shown, definition.customBlocks.mapNotNull { other -> other.name }.filter { other -> other != shown.name }, scope, actions)
+                            eventIndex?.let { LocalValuesSection(shown, it, scope, actions) }
+                        },
                     )
                 },
                 palette = { columnModifier ->

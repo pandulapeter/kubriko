@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.DistanceConditionMigration
 import com.pandulapeter.kubrikoCreator.actors.store.EdgeValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.FontFilesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.KotlinBlockImportsMigration
+import com.pandulapeter.kubrikoCreator.actors.store.LocalValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ManagerFieldMigration
 import com.pandulapeter.kubrikoCreator.actors.store.MoreEventsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.NumberValuesMigration
@@ -134,6 +135,7 @@ public class ProjectFormat(
             CustomBlocksMigration,
             CustomBlockReadingMigration,
             CustomBlockResultsMigration,
+            LocalValuesMigration,
         )
 
         /**
