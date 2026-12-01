@@ -132,10 +132,11 @@ class CustomBlockResultCommandsTest {
 
     @Test
     fun onlyAReturnEndingTheFunctionCounts() {
-        assertTrue(returnsFromFunction("if (health < 0f) return"))
-        assertTrue(returnsFromFunction("return 5f // done"))
-        assertFalse(returnsFromFunction("list.forEach { if (it < 0) return@forEach }"))
-        assertFalse(returnsFromFunction("// return early\nprintln(\"return\")"))
-        assertFalse(returnsFromFunction("/* return */ val text = \"\"\"return\"\"\""))
+        assertTrue(returnsFromFunction("if (health < 0f) return", "half"))
+        assertTrue(returnsFromFunction("return 5f // done", "half"))
+        assertFalse(returnsFromFunction("list.forEach { if (it < 0) return@forEach }", "half"))
+        assertTrue(returnsFromFunction("list.forEach { if (it > 0) return@half }", "half"))
+        assertFalse(returnsFromFunction("// return early\nprintln(\"return\")", "half"))
+        assertFalse(returnsFromFunction("/* return */ val text = \"\"\"return\"\"\"", "half"))
     }
 }

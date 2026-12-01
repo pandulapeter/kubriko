@@ -105,7 +105,7 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
     val declarations = target.declarers.flatMap { declarer -> requireType(declarer).customBlocks.filter { it.name == target.name }.map { declarer to it } }
     declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block.givesResult(current) } }
         ?.let { (declarer, _) -> return Rejection(CommandProblem.RESULT_BLOCKS_LEFT, declarer, checkNotNull(current).kind.serialName) }
-    declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block is BlockDefinition.Kotlin && returnsFromFunction(block.code) } }
+    declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block is BlockDefinition.Kotlin && returnsFromFunction(block.code, target.name) } }
         ?.let { (declarer, _) -> return Rejection(CommandProblem.RESULT_RETURNED_IN_KOTLIN, declarer, target.name) }
     target.callerTypes.firstOrNull { caller ->
         requireType(caller).events.any { event -> event.blocks.any { block -> block.customBlockCalls.any { it.readsResult != null && target.callers.isCalledBy(caller, it.call) } } }
@@ -118,10 +118,12 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
 }
 
 /**
- * Whether [code] has a `return` that ends the function it is in: not one in a comment or a string, nor a labeled one
- * (`return@forEach`), which only ends a lambda.
+ * Whether [code] has a `return` that ends the function it is in, called [functionName]: not one in a comment or a string,
+ * nor one labeled with another name (`return@forEach`), which only ends a lambda.
  */
-internal fun returnsFromFunction(code: String): Boolean = returnStatement.containsMatchIn(code.replace(commentOrString, " "))
+internal fun returnsFromFunction(code: String, functionName: String): Boolean = code.replace(commentOrString, " ").let { uncommented ->
+    returnStatement.containsMatchIn(uncommented) || Regex("\\breturn@" + Regex.escape(functionName) + "\\b").containsMatchIn(uncommented)
+}
 
 private val commentOrString = Regex("//[^\\n]*|/\\*[\\s\\S]*?\\*/|\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\])+'")
 
