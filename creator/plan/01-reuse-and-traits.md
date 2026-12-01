@@ -49,10 +49,22 @@ result (ended by a Result Block), which number and text values and a condition r
 (`set_local_value`), a parameter may be a number, text, toggle, color, Actor type, sound, music, Scene, or key, and a custom
 Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_body`). What the plan still asks of them:
 
-- **In the project:** `.kubriko/blocks/<Name>.json` (Creator-owned, committed), for any Actor type: it acts on the Actor running
-  it through what every generated Actor has (position, velocity, size, look, removal, which a generated interface every type
-  implements gives it) and on Managers' Properties. What a type keeps for itself reaches it through a parameter or a
-  function on that type. Generated into `GeneratedBlocks.kt` as top-level functions with that interface as their receiver.
+- **In the project:** `.kubriko/blocks/<name>.json` (Creator-owned, committed, one custom Block's Event each), for any Actor
+  type, which calls it by name as if it declared it. Decided 2026-12-01: rather than top-level functions on a generated
+  interface, each is generated into every Actor type that calls it, directly or through another (`ProjectCustomBlocks.mergedInto`,
+  done, tested), unless the type declares or inherits one of that name, so its Blocks reach exactly what the calling class has
+  (Managers, velocity, removal) through today's generation, and a parent's copy serves its children. Its own Blocks see what
+  every Actor type has: no type's Properties (a type's own reaches it through a parameter), Managers' Properties and custom
+  Blocks, and other project custom Blocks. Still to build, in order:
+  1. The store: load, save, and delete `.kubriko/blocks`, unreadable files reported as types' are, the watcher, a format raise
+     with fixtures, and `BlockTypesController` holding them and regenerating with them merged.
+  2. Commands: the custom Block commands address one with no type (`actorType` left out), validated against an Actor scope
+     with no Properties; `create_custom_block` / `delete_custom_block` for the project's; a name may not repeat a type's
+     custom Block's; calls from Actor types resolve to it; renames, parameter edits, and deletes reach every type's calls;
+     relations, references, health checks, and converting to code (refused while a type calls one) know them.
+  3. UI: a Blocks group in the sidebar with the project's custom Blocks, opening the Event editor on one, and the Palette's
+     custom Block entries offering them in every Actor type.
+  4. The AI: the tools list and digest name them; `EveryBlockTypes`, the goldens, and the integration test call one.
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
 - **Placement:** today a Block that needs what only one Event knows (`other`, the edge) is a comment inside a custom Block,
