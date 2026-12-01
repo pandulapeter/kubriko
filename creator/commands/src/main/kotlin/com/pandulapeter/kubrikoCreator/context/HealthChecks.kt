@@ -38,11 +38,13 @@ internal object HealthChecks {
     ): List<HealthFinding> {
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
         val family = ActorTypeFamily(actorTypes)
-        val instantiated = relations.all.filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS }.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name }
+        // A type or Scene a custom Block is given, or a value starts as, may be added or gone to through it.
+        val handedOn = setOf(RelationKind.READS_VALUE, RelationKind.STARTS_AS)
+        val instantiated = relations.all.filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS || it.kind in handedOn }.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name }
         fun isPresent(name: String) = name in instantiated || family.descendantsOf(name).any { it in instantiated }
         val read = relations.all.filter { it.kind == RelationKind.READS || it.kind == RelationKind.READS_VALUE }.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.Property }
         val kotlin = types.flatMap { type -> type.events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.Kotlin>().map { it.code } + listOfNotNull((type as? ManagerTypeDefinition)?.kotlinUi) }
-        val reached = relations.all.filter { it.kind == RelationKind.GOES_TO }.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Scene)?.name }
+        val reached = relations.all.filter { it.kind == RelationKind.GOES_TO || it.kind in handedOn }.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Scene)?.name }
         val declared = types.associate { it.name to it.properties.mapTo(HashSet()) { property -> property.name } }
         fun rootOwnerOf(owner: String, name: String) = (listOf(owner) + family.ancestorsOf(owner)).lastOrNull { declared[it]?.contains(name) == true } ?: owner
         val readByRoot = read.mapTo(HashSet()) { RelationSubject.Property(rootOwnerOf(it.owner, it.name), it.name) }

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -21,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -311,5 +313,23 @@ class HealthChecksTest {
             ),
             MissingReferenceChecks.of(emptyList(), ProjectRelations(emptyList(), emptyMap()), listOf("level"), AudioFiles(music = listOf("files/music/theme.mp3")), sceneSavedAudio = saved),
         )
+    }
+
+    @Test
+    fun aSceneOrAnActorTypeOnlyACustomBlockIsGivenIsNotReportedUnused() {
+        val travel = EventDefinition(
+            EventType.CUSTOM_BLOCK,
+            name = "travel",
+            parameters = listOf(PropertyDefinition.Scene("to"), PropertyDefinition.ActorType("spawned")),
+            blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Property("spawned")), BlockDefinition.GoToScene(SceneValue.Property("to"))),
+        )
+        val caller = EventDefinition(
+            EventType.GAME_STARTED,
+            blocks = listOf(BlockDefinition.CallBlock("travel", arguments = listOf(BlockArgument.Scene("to", SceneValue.Fixed("secret")), BlockArgument.ActorType("spawned", ActorTypeValue.Fixed("Ghost"))))),
+        )
+        val guide = ManagerTypeDefinition("Guide", events = listOf(travel, caller))
+        val ghost = ActorTypeDefinition("Ghost")
+        val findings = HealthChecks.of(listOf(guide, ghost), ProjectRelations(listOf(guide, ghost), mapOf("main" to emptyMap(), "secret" to emptyMap())), listOf("main", "secret"), firstScene = "main")
+        assertEquals(emptyList(), findings.filter { it.kind == HealthFinding.Kind.UNREACHED_SCENE || it.kind == HealthFinding.Kind.UNUSED_ACTOR_TYPE })
     }
 }
