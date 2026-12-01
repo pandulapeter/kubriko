@@ -40,6 +40,12 @@ Custom Blocks category, and the custom Block section above its Blocks. What the 
 in its order; the user asked on 2026-12-01 for an MVP as soon as possible, so prefer what a beginner's game needs (results,
 local values, more parameter kinds, the project's own custom Blocks) over the rest.
 
+Its review ran at medium (930054263..a1d2a1ac8) and all nine findings are fixed with tests: new types with custom Blocks
+were refused, a child created with a mismatched custom Block passed, renames and default names could collide across a
+family, a new parent could make custom Blocks recurse, removing a parameter could crash on a reference of another kind,
+Kotlin assigning to a parameter didn't compile, parameters weren't checked against the whole family's Properties, and a
+rename rewrote Kotlin locals of the custom Block's name.
+
 Not verified in the real app yet (all covered by unit and offscreen tests, none by a person or a live agent):
 
 - Custom Blocks in the real app: adding one from the Events list, renaming it and its parameters in the section above its
