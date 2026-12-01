@@ -168,15 +168,21 @@ internal fun validateNoRecursion(types: List<BlockTypeDefinition>): Rejection? =
     CustomBlockCalls(types).firstRecursive()?.let { Rejection(CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, it.name) }
 
 /**
+ * The names of the shared custom Blocks, with those of their files that couldn't be read, which keep their names, since a
+ * save would otherwise fail on them until they are fixed.
+ */
+internal fun CommandContext.sharedCustomBlockNames(): List<String> =
+    requireBlockTypes.projectBlocks.value.mapNotNull { it.name } +
+        requireBlockTypes.unreadableFiles.value.filter { it.path.startsWith(DefinitionPaths.PROJECT_BLOCKS_DIRECTORY + "/") }.map { it.name }
+
+/**
  * Every custom Block name of the family of [typeName] (of the Manager type itself), which a new or renamed custom Block
  * may not take, so it never turns into another one's replacement by its name alone. An Actor type's and the project's own
  * custom Blocks ([ProjectCustomBlocks]) don't share names either, since the project's are called as the type's own, and
  * neither takes the name of a project custom Block's file that couldn't be read.
  */
 internal fun CommandContext.familyCustomBlockNames(typeName: String): List<String> {
-    // A file that couldn't be read keeps its name, which a save would otherwise fail on until it is fixed.
-    val unreadableNames = requireBlockTypes.unreadableFiles.value.filter { it.path.startsWith(DefinitionPaths.PROJECT_BLOCKS_DIRECTORY + "/") }.map { it.name }
-    val projectNames = requireBlockTypes.projectBlocks.value.mapNotNull { it.name } + unreadableNames
+    val projectNames = sharedCustomBlockNames()
     if (typeName == ProjectCustomBlocks.TYPE_NAME) return (projectNames + requireBlockTypes.actorTypes.value.flatMap { type -> type.customBlocks.mapNotNull { it.name } }).distinct()
     val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
     val isActorType = requireType(typeName) is ActorTypeDefinition

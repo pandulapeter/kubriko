@@ -123,6 +123,7 @@ class ProjectCustomBlockCommandsTest {
         val context = commandContext(blockTypes = blockTypesController(repository = repository))
         assertNotNull(AddEvent.validate(context, AddEvent.Input(project, EventType.CUSTOM_BLOCK, name = "shake")))
         assertNull(AddEvent.validate(context, AddEvent.Input(project, EventType.CUSTOM_BLOCK, name = "spin")))
+        assertNotNull(CreateActorType.validate(context, ActorTypeDefinition("Bat", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "shake")))))
     }
 
     @Test

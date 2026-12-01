@@ -352,7 +352,7 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
     val scope = BlockScope.of(definition, types, scenes.names(), audioFiles(), projectBlocks = projectBlocks)
     val actorType = definition as? ActorTypeDefinition
     // An Actor type calls the shared custom Blocks as its own, so it may not declare one of their names.
-    val sharedNames = if (actorType != null) projectBlocks.mapNotNull { it.name } else emptyList()
+    val sharedNames = if (actorType != null) sharedCustomBlockNames() else emptyList()
     // Only the command writing a custom Block in Kotlin makes the file its calls need.
     definition.events.firstOrNull { it.kotlinBody }?.let { return Rejection(CommandProblem.KOTLIN_BODY_NOT_MADE, it.name.orEmpty()) }
     return actorType?.let { validateSize(it.width, it.height) }
