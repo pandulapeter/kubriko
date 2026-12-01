@@ -56,15 +56,22 @@ Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_
   (Managers, velocity, removal) through today's generation, and a parent's copy serves its children. Its own Blocks see what
   every Actor type has: no type's Properties (a type's own reaches it through a parameter), Managers' Properties and custom
   Blocks, and other project custom Blocks. Still to build, in order:
-  1. The store: load, save, and delete `.kubriko/blocks`, unreadable files reported as types' are, the watcher, a format raise
-     with fixtures, and `BlockTypesController` holding them and regenerating with them merged.
-  2. Commands: the custom Block commands address one with no type (`actorType` left out), validated against an Actor scope
-     with no Properties; `create_custom_block` / `delete_custom_block` for the project's; a name may not repeat a type's
-     custom Block's; calls from Actor types resolve to it; renames, parameter edits, and deletes reach every type's calls;
-     relations, references, health checks, and converting to code (refused while a type calls one) know them.
+  1. The store (done): `.kubriko/blocks` loaded, saved, and deleted through `BlockTypesController` (`projectBlocks`,
+     `putProjectBlock`, `deleteProjectBlock`), unreadable files reported as types' are, the watcher, generation merging
+     them, and format 34 with fixtures.
+  2. Commands, through a stand-in type: the reserved name `project` (no type can have it, since types start with an
+     uppercase letter) resolves in `requireType` and `validateType` to an Actor type with no Properties whose Events are the
+     project custom Blocks, and `put` on it writes them back (`putProjectBlock` / `deleteProjectBlock` for what changed), so
+     every custom Block and Block command (`add_event`, renames, parameters, details, locals, Blocks) works on them with
+     undo, validated against what every Actor type has. Then: `customBlocksCalledBy` offers them to every Actor type that
+     doesn't declare or inherit one of the name, and `CustomBlockCalls` follows them for recursion; a project custom Block's
+     name may not be a type's custom Block's and the other way round; `CustomBlockTarget` counts every Actor type calling
+     one as a caller, so renames, parameter edits, and deletes reach them; relations, references, cleanup, and health checks
+     walk them; timers and Kotlin bodies are refused in them for now; converting a type that calls one to code keeps the
+     merged functions in its class, so it needs no refusal.
   3. UI: a Blocks group in the sidebar with the project's custom Blocks, opening the Event editor on one, and the Palette's
      custom Block entries offering them in every Actor type.
-  4. The AI: the tools list and digest name them; `EveryBlockTypes`, the goldens, and the integration test call one.
+  4. The AI: the tools list, the Block catalog, and the digest name them.
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
 - **Placement:** today a Block that needs what only one Event knows (`other`, the edge) is a comment inside a custom Block,

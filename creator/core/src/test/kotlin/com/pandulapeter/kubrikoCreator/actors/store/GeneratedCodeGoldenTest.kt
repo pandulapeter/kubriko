@@ -45,6 +45,7 @@ class GeneratedCodeGoldenTest {
         EveryBlockTypes.spriteSheets.forEach { (name, sheet) -> sprites.setSheet(name, sheet) }
         val store = assertNotNull(BlockTypeStore.open(root))
         EveryBlockTypes.all.forEach(store::save)
+        EveryBlockTypes.projectBlocks.forEach(store::saveProjectBlock)
         store.regenerateAll()
         val generated = File(root, store.generatedPath).walkTopDown().filter { it.isFile }.associate { "${it.name}.txt" to it.readText() }
         if (System.getenv("KUBRIKO_CREATOR_UPDATE_GOLDEN") == "true") {

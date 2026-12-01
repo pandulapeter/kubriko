@@ -89,6 +89,7 @@ class ProjectTemplateIntegrationTest {
                         val sprites = SpriteFolderStore(directory, OwnWrites())
                         EveryBlockTypes.spriteSheets.forEach { (name, sheet) -> sprites.setSheet(name, sheet) }
                         EveryBlockTypes.all.forEach(store::save)
+                        EveryBlockTypes.projectBlocks.forEach(store::saveProjectBlock)
                         // A type converted to code is built too, its class now the user's, leaning on the generated code.
                         val converted = EveryBlockTypes.everyBlockInEveryEvent.copy(name = CONVERTED_TYPE)
                         store.save(converted)

@@ -567,6 +567,34 @@ public object EveryBlockTypes {
         }
     }
 
+    /**
+     * The project custom Blocks of format version 34: one taking a parameter, which its Blocks read, calling the other,
+     * whose Kotlin uses what only the Actor types calling it have.
+     */
+    val projectBlocks: List<EventDefinition> = listOf(
+        EventDefinition(
+            type = EventType.CUSTOM_BLOCK,
+            name = "spin",
+            description = "Spins it",
+            parameters = listOf(PropertyDefinition.Number("turns", initialValue = 2f)),
+            blocks = listOf(BlockDefinition.Log("{turns}"), BlockDefinition.CallBlock("wobble")),
+        ),
+        EventDefinition(
+            type = EventType.CUSTOM_BLOCK,
+            name = "wobble",
+            blocks = listOf(BlockDefinition.Kotlin(code = "if (velocity.x > 0f.sceneUnit) velocity = SceneOffset.Zero")),
+        ),
+    )
+
+    /**
+     * The Events of format version 34 calling [projectBlocks]: one in a type with no family, and one in a family's last
+     * generation, whose parents don't call it.
+     */
+    val projectBlockCallEvents: Map<String, EventDefinition> = mapOf(
+        "EveryBlock" to EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.CallBlock("spin", arguments = listOf(BlockArgument.Number("turns", NumberValue.Property("score")))))),
+        "EveryGrandchild" to EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.CallBlock("wobble"))),
+    )
+
     val everyBlockInEveryEvent = ActorTypeDefinition(
         name = "EveryBlock",
         shape = ActorShape.RECTANGLE,
@@ -574,7 +602,7 @@ public object EveryBlockTypes {
         tintsSprite = true,
         staysInsideScene = true,
         properties = properties + PropertyDefinition.Number("every"),
-        events = everyEvent(everyBlock),
+        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock"),
     )
 
     /**
@@ -602,7 +630,10 @@ public object EveryBlockTypes {
             parent = "EveryChild",
             sprite = "drawable/every-block.png",
             properties = listOf(PropertyDefinition.Toggle("isLast")),
-            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop, BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true))))),
+            events = listOf(
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop, BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)))),
+                projectBlockCallEvents.getValue("EveryGrandchild"),
+            ),
         ),
     )
 

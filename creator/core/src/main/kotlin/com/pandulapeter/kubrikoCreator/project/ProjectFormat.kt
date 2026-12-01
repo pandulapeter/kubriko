@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.LocalValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ManagerFieldMigration
 import com.pandulapeter.kubrikoCreator.actors.store.MoreEventsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.NumberValuesMigration
+import com.pandulapeter.kubrikoCreator.actors.store.ProjectBlocksMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ProjectSettingsReader
 import com.pandulapeter.kubrikoCreator.actors.store.ReferenceParametersMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ReservedPropertyMigration
@@ -142,6 +143,7 @@ public class ProjectFormat(
             ReferenceParametersMigration,
             SceneAndKeyParametersMigration,
             KotlinBodiesMigration,
+            ProjectBlocksMigration,
         )
 
         /**

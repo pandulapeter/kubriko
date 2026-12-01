@@ -63,6 +63,7 @@ class FormatFixturesTest {
         assertEquals(emptyList(), loaded.unreadableFiles)
         assertEquals(knownTypes, loaded.types)
         assertEquals(listOf("Spark"), loaded.convertedNames)
+        assertEquals(EveryBlockTypes.projectBlocks, loaded.projectBlocks)
         val textsBefore = textsOf(project)
         assertEquals(ProjectFormatStatus.Writable, ProjectFormat(project, "test").prepare())
         assertEquals(textsBefore, textsOf(project))
@@ -76,6 +77,13 @@ class FormatFixturesTest {
             File(fixture, BlockTypeStore.SETTINGS_FILE).copyTo(File(project, BlockTypeStore.SETTINGS_FILE))
             BlockTypeStore.open(project)!!.save(type)
             val path = DefinitionPaths.definitionPath(type)
+            assertEquals(File(fixture, path).readText(), File(project, path).readText(), "$path is written differently.")
+        }
+        EveryBlockTypes.projectBlocks.forEach { block ->
+            val project = testDirectory()
+            File(fixture, BlockTypeStore.SETTINGS_FILE).copyTo(File(project, BlockTypeStore.SETTINGS_FILE))
+            BlockTypeStore.open(project)!!.saveProjectBlock(block)
+            val path = DefinitionPaths.projectBlockPath(checkNotNull(block.name))
             assertEquals(File(fixture, path).readText(), File(project, path).readText(), "$path is written differently.")
         }
     }
@@ -132,6 +140,7 @@ class FormatFixturesTest {
             val loaded = BlockTypeStore.open(project)!!.load()
             assertEquals(emptyList(), loaded.unreadableFiles, "v$version has unreadable files.")
             assertEquals(knownTypes.map { it.asOf(version) }, loaded.types, "v$version isn't brought up to the current format.")
+            assertEquals(emptyList(), loaded.projectBlocks, "v$version had no project custom Blocks.")
             val settings = settingsJson.decodeFromString(
                 CreatorProjectSettings.serializer(),
                 File(project, BlockTypeStore.SETTINGS_FILE).readText(),
@@ -155,6 +164,11 @@ class FormatFixturesTest {
      * up to the current format doesn't make up.
      */
     private fun BlockTypeDefinition.asOf(version: Int): BlockTypeDefinition {
+        if (version >= 34) return this
+        return withEvents(events - EveryBlockTypes.projectBlockCallEvents.values.toSet()).asOfBeforeProjectBlocks(version)
+    }
+
+    private fun BlockTypeDefinition.asOfBeforeProjectBlocks(version: Int): BlockTypeDefinition {
         if (version >= 33) return this
         if (version == 32) return withEvents(events - EveryBlockTypes.kotlinBodyEvents.toSet())
         val withoutKotlinBodies = withEvents(events - EveryBlockTypes.kotlinBodyEvents.toSet())
