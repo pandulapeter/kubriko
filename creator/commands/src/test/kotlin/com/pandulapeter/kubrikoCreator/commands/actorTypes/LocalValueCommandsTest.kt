@@ -70,4 +70,15 @@ class LocalValueCommandsTest {
         assertEquals(Rejection(CommandProblem.LOCAL_STILL_CHECKED, "count"), SetLocalValue.validate(context, SetLocalValue.Input("Enemy", 0, "count")))
         assertEquals(Rejection(CommandProblem.PROPERTY_IS_LOCAL, "Enemy", "count"), AddProperty.validate(context, AddProperty.Input("Bat", PropertyDefinition.Number("count"))))
     }
+
+    @Test
+    fun aParameterCantTakeTheNameOfALocalValueOfItsCustomBlock() = runTest {
+        val withLocal = enemy.copy(events = listOf(enemy.events[0], enemy.events[1].copy(locals = listOf(PropertyDefinition.Number("power")))))
+        val context = commandContext(withLocal, bat)
+        assertEquals(Rejection(CommandProblem.LOCAL_TAKEN, "power"), AddParameter.validate(context, AddParameter.Input("Enemy", "hit", PropertyDefinition.Number("power"))))
+        assertEquals(
+            Rejection(CommandProblem.LOCAL_TAKEN, "power"),
+            EditParameter.validate(context, EditParameter.Input("Enemy", "hit", "damage", PropertyDefinition.Number("power"))),
+        )
+    }
 }

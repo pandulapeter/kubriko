@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.LocalValues
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -38,6 +39,14 @@ internal fun validateLocalValues(event: EventDefinition, scope: BlockScope): Rej
         else -> PropertyNaming.validate(local.name, emptyList(), scope.kind)?.let(::Rejection)
     }
 }
+
+/**
+ * Why a parameter of [target] can't be called [name]: one of its declarations has a local value of that name, which would
+ * hide the parameter in its Blocks.
+ */
+internal fun CommandContext.validateParameterAgainstLocals(target: CustomBlockTarget, name: String): Rejection? = target.declarers
+    .firstOrNull { declarer -> requireType(declarer).customBlocks.any { it.name == target.name && it.locals.any { local -> local.name.equals(name, ignoreCase = true) } } }
+    ?.let { Rejection(CommandProblem.LOCAL_TAKEN, name) }
 
 /**
  * Why the Event at [eventIndex] of [typeName] has no local value called [name] to change.

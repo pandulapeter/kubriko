@@ -37,7 +37,7 @@ public object AddParameter : WriteCommand<AddParameter.Input> {
         target.declarers.firstNotNullOfOrNull { declarer ->
             val parameters = context.declarationOf(target).parameters
             validateParameters(parameters + input.parameter, context.scopeOf(context.requireType(declarer)))
-        } ?: context.validateParameterAgainstFamily(input.actorType, input.parameter.name)
+        } ?: context.validateParameterAgainstLocals(target, input.parameter.name) ?: context.validateParameterAgainstFamily(input.actorType, input.parameter.name)
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
