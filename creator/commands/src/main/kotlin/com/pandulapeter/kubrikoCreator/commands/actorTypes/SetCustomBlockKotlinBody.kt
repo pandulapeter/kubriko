@@ -54,8 +54,8 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
         val declaration = context.declarationOf(target)
         val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
         when {
-            context.requireBlockTypes.codeLocation == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
             !input.isKotlin || declaration.kotlinBody -> null
+            context.requireBlockTypes.codeLocation == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
             context.requireType(target.owner) is ActorTypeDefinition && family.familyOf(family.rootOf(target.owner)).size > 1 -> Rejection(CommandProblem.KOTLIN_BODY_IN_FAMILY, target.owner)
             declaration.blocks.isNotEmpty() -> Rejection(CommandProblem.KOTLIN_BODY_HAS_BLOCKS, target.name)
             else -> null

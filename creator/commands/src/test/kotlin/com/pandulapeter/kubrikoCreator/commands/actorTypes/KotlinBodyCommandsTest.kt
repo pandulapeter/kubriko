@@ -87,4 +87,10 @@ class KotlinBodyCommandsTest {
         assertNull(AddParameter.apply(context, AddParameter.Input("Game", "split", PropertyDefinition.Text("other"))).failure, "A file no longer declaring it is left to the user.")
         assertEquals("// Rewritten by hand\n", context.file("split").readText())
     }
+
+    @Test
+    fun aCustomBlockGoesBackToBlocksEvenWhereNoCodeIsFound() = runTest {
+        val context = commandContext(blockTypes = blockTypesController(repository = FakeBlockTypeRepository(listOf(game.copy(events = listOf(half.copy(kotlinBody = true)))), codeLocation = null)))
+        assertNull(SetCustomBlockKotlinBody.validate(context, SetCustomBlockKotlinBody.Input("Game", "half", isKotlin = false)))
+    }
 }
