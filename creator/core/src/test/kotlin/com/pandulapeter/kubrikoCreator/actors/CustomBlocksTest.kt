@@ -171,4 +171,30 @@ class CustomBlocksTest {
         assertTrue(CustomBlockCalls(listOf(ActorTypeDefinition("Ball", events = listOf(ping, pong)))).firstRecursive() != null)
         assertNull(CustomBlockCalls(listOf(ActorTypeDefinition("Ball", events = listOf(ping, customBlock("pong"))))).firstRecursive())
     }
+
+    @Test
+    fun aRemovedParameterOfAnyKindLeavesItsStartingValueWhereItWasRead() {
+        val event = EventDefinition(
+            EventType.CUSTOM_BLOCK,
+            name = "travel",
+            parameters = listOf(PropertyDefinition.Sound("cry", "files/sounds/hit.wav"), PropertyDefinition.Scene("to", "cave"), PropertyDefinition.Key("hotkey", KeyChoice.ENTER)),
+            blocks = listOf(
+                BlockDefinition.PlaySound(SoundValue.Property("cry")),
+                BlockDefinition.If(ConditionDefinition.KeyHeld(KeyValue.Property("hotkey"))),
+                BlockDefinition.GoToScene(SceneValue.Property("to")),
+                BlockDefinition.End,
+            ),
+        )
+        val type = ManagerTypeDefinition("Game", events = listOf(event))
+        val removed = type.withParameterRemoved("travel", "cry").withParameterRemoved("travel", "to").withParameterRemoved("travel", "hotkey").events.single()
+        assertEquals(
+            listOf(
+                BlockDefinition.PlaySound(SoundValue.Fixed("files/sounds/hit.wav")),
+                BlockDefinition.If(ConditionDefinition.KeyHeld(KeyValue.Fixed(KeyChoice.ENTER))),
+                BlockDefinition.GoToScene(SceneValue.Fixed("cave")),
+                BlockDefinition.End,
+            ),
+            removed.blocks,
+        )
+    }
 }
