@@ -49,30 +49,30 @@ class ListDragStateTest {
 
     @Test
     fun aBlockLetGoOutsideTheListIsDroppedOutsideWhereItWasLetGo() {
-        state.start(DraggedBlock.New(BlockKind.STOP), Offset(50f, 60f))
+        state.start(DraggedBlock.New(BlockKind.STOP.createDefault()), Offset(50f, 60f))
         state.moveTo(Offset(500f, 20f))
         state.end()
         assertEquals(emptyList(), drops)
-        assertEquals(listOf<Pair<DraggedBlock, Offset>>(DraggedBlock.New(BlockKind.STOP) to Offset(500f, 20f)), dropsOutside)
+        assertEquals(listOf<Pair<DraggedBlock, Offset>>(DraggedBlock.New(BlockKind.STOP.createDefault()) to Offset(500f, 20f)), dropsOutside)
         state.end()
         assertEquals(1, dropsOutside.size)
     }
 
     @Test
     fun aBlockDroppedOverTheListLandsInTheGapUnderThePointer() {
-        state.start(DraggedBlock.New(BlockKind.STOP), Offset(500f, 500f))
+        state.start(DraggedBlock.New(BlockKind.STOP.createDefault()), Offset(500f, 500f))
         assertNull(state.gap)
         state.moveTo(Offset(50f, 60f))
         assertEquals(1, state.gap)
         state.end()
-        assertEquals(listOf<Pair<DraggedBlock, Int>>(DraggedBlock.New(BlockKind.STOP) to 1), drops)
+        assertEquals(listOf<Pair<DraggedBlock, Int>>(DraggedBlock.New(BlockKind.STOP.createDefault()) to 1), drops)
         assertNull(state.dragged)
     }
 
     @Test
     fun rowsScrolledOutOfTheListCountBeforeTheLaidOutOnes() {
         state.laidOutRows = { LaidOutRows(10, listOf(-20f..40f, 50f..90f)) }
-        state.start(DraggedBlock.New(BlockKind.STOP), Offset(50f, 5f))
+        state.start(DraggedBlock.New(BlockKind.STOP.createDefault()), Offset(50f, 5f))
         assertEquals(10, state.gap)
         state.moveTo(Offset(50f, 80f))
         assertEquals(12, state.gap)
@@ -83,7 +83,7 @@ class ListDragStateTest {
     @Test
     fun theListScrollsWhileABlockIsDraggedNearItsEdges() {
         assertEquals(0f, state.autoScrollStep(edge = 40f, maximumStep = 10f), "nothing is dragged")
-        state.start(DraggedBlock.New(BlockKind.STOP), Offset(50f, 150f))
+        state.start(DraggedBlock.New(BlockKind.STOP.createDefault()), Offset(50f, 150f))
         assertEquals(0f, state.autoScrollStep(edge = 40f, maximumStep = 10f))
         state.moveTo(Offset(50f, 0f))
         assertEquals(-10f, state.autoScrollStep(edge = 40f, maximumStep = 10f))
@@ -111,7 +111,7 @@ class ListDragStateTest {
     fun aClickRightAfterADragIsTheDragsRelease() {
         now = 1_000_000_000L
         assertFalse(state.isClickAfterDrag)
-        state.start(DraggedBlock.New(BlockKind.STOP), Offset(150f, 10f))
+        state.start(DraggedBlock.New(BlockKind.STOP.createDefault()), Offset(150f, 10f))
         state.end()
         assertTrue(state.isClickAfterDrag)
         now += 400_000_000L

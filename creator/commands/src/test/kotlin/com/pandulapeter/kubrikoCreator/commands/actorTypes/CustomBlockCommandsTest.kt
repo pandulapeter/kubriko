@@ -1,0 +1,211 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands.actorTypes
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.LookupProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class CustomBlockCommandsTest {
+    private val strength = PropertyDefinition.Number("strength", 3f)
+    private val explode = EventDefinition(
+        EventType.CUSTOM_BLOCK,
+        name = "explode",
+        parameters = listOf(strength),
+        blocks = listOf(BlockDefinition.ChangeNumber("health", NumberValue.Property("strength")), BlockDefinition.Log("Boom {strength}")),
+    )
+    private val enemy = ActorTypeDefinition(
+        name = "Enemy",
+        properties = listOf(PropertyDefinition.Number("health")),
+        events = listOf(
+            explode,
+            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strength", NumberValue.Fixed(5f)))))),
+        ),
+    )
+    private val bat = ActorTypeDefinition(
+        name = "Bat",
+        parent = "Enemy",
+        events = listOf(
+            explode.copy(blocks = listOf(BlockDefinition.RunParentEvent)),
+            EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.CallBlock("explode"), BlockDefinition.Kotlin("explode(1f)"))),
+        ),
+    )
+    private val wall = ActorTypeDefinition(
+        name = "Wall",
+        events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("reset", manager = "Game")))),
+    )
+    private val game = ManagerTypeDefinition(
+        name = "Game",
+        events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "reset")),
+    )
+
+    @Test
+    fun aNewCustomBlockGetsAFreeNameAndItsUndoRemovesIt() = runTest {
+        val context = commandContext(enemy, game)
+        context.assertRoundTrip(Invocation(AddEvent, AddEvent.Input("Game", EventType.CUSTOM_BLOCK))) { context.blockTypes!!["Game"]!!.events }
+        AddEvent.apply(context, AddEvent.Input("Game", EventType.CUSTOM_BLOCK, parameters = listOf(PropertyDefinition.Text("label"))))
+        assertEquals(listOf("reset", "doSomething", "doSomething2"), context.blockTypes!!["Game"]!!.events.map { it.name })
+        assertEquals(listOf(PropertyDefinition.Text("label")), context.blockTypes["Game"]!!.events.last().parameters)
+    }
+
+    @Test
+    fun aCustomBlocksNameAndParametersAreChecked() = runTest {
+        val context = commandContext(enemy, bat.copy(events = bat.events.drop(1)), game)
+        fun added(type: String, event: EventDefinition) = AddEvent.validate(
+            context,
+            AddEvent.Input(type, event.type, name = event.name, parameters = event.parameters, blocks = event.blocks),
+        )
+        assertEquals(Rejection(NameProblem.CUSTOM_BLOCK_TAKEN), added("Enemy", explode))
+        assertEquals(Rejection(NameProblem.CUSTOM_BLOCK_RESERVED), added("Enemy", explode.copy(name = "update")))
+        assertEquals(Rejection(CommandProblem.PARAMETER_KIND_NOT_ALLOWED), added("Game", explode.copy(name = "spawn", parameters = listOf(PropertyDefinition.ActorType("type")), blocks = emptyList())))
+        assertEquals(Rejection(CommandProblem.PARAMETER_IS_PROPERTY, "Enemy", "health"), added("Enemy", explode.copy(name = "hit", parameters = listOf(PropertyDefinition.Number("health")))))
+        assertEquals(Rejection(CommandProblem.PARAMETER_TAKEN), added("Game", explode.copy(name = "hit", parameters = listOf(strength, PropertyDefinition.Text("Strength")), blocks = emptyList())))
+        assertEquals(Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, "Enemy", "explode"), added("Bat", explode.copy(parameters = emptyList(), blocks = emptyList())))
+        assertNull(added("Bat", explode.copy(blocks = listOf(BlockDefinition.RunParentEvent))))
+        assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED), added("Game", EventDefinition(EventType.EVERY_FRAME, name = "explode")))
+        assertNull(added("Game", explode.copy(name = "hit", blocks = listOf(BlockDefinition.Log("{strength}")))))
+    }
+
+    @Test
+    fun aCustomBlocksBlocksReadItsParametersButNoOtherEventsDo() = runTest {
+        val context = commandContext(enemy)
+        val setStrength = BlockDefinition.SetNumber("strength", NumberValue.Fixed(1f))
+        assertNull(AddBlock.validate(context, AddBlock.Input("Enemy", 0, setStrength)))
+        assertEquals(Rejection(PlacementProblem.NUMBER_PROPERTY_MISSING, "strength", "Enemy"), AddBlock.validate(context, AddBlock.Input("Enemy", 1, setStrength)))
+    }
+
+    @Test
+    fun aCallIsCheckedAgainstWhatItCalls() = runTest {
+        val context = commandContext(enemy, game, wall)
+        fun call(block: BlockDefinition.CallBlock, eventIndex: Int = 1) = AddBlock.validate(context, AddBlock.Input("Enemy", eventIndex, block))
+        assertNull(call(BlockDefinition.CallBlock()))
+        assertNull(call(BlockDefinition.CallBlock("reset", manager = "Game")))
+        assertEquals(Rejection(LookupProblem.CUSTOM_BLOCK_UNKNOWN_SIMILAR, "Enemy", "explod", "explode"), call(BlockDefinition.CallBlock("explod")))
+        assertEquals(Rejection(LookupProblem.CUSTOM_BLOCK_UNKNOWN, "Game", "explode"), call(BlockDefinition.CallBlock("explode", manager = "Game")))
+        assertEquals(Rejection(LookupProblem.MANAGER_TYPE_IS_ACTOR_TYPE, "Wall"), call(BlockDefinition.CallBlock("reset", manager = "Wall")))
+        assertEquals(
+            Rejection(LookupProblem.PARAMETER_UNKNOWN_SIMILAR, "explode", "strenght", "strength"),
+            call(BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strenght")))),
+        )
+        assertEquals(
+            Rejection(CommandProblem.ARGUMENT_OF_OTHER_KIND, "strength", "explode", "number"),
+            call(BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Text("strength", TextValue.Fixed("big"))))),
+        )
+        assertEquals(
+            Rejection(CommandProblem.ARGUMENT_REPEATED, "strength"),
+            call(BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strength"), BlockArgument.Number("strength")))),
+        )
+        assertEquals(Rejection(CommandProblem.CUSTOM_BLOCK_RECURSION, "explode"), call(BlockDefinition.CallBlock("explode"), eventIndex = 0))
+    }
+
+    @Test
+    fun aCallReachingItsOwnCustomBlockThroughOthersIsRefused() = runTest {
+        val ping = EventDefinition(EventType.CUSTOM_BLOCK, name = "ping", blocks = listOf(BlockDefinition.CallBlock("pong")))
+        val pong = EventDefinition(EventType.CUSTOM_BLOCK, name = "pong", blocks = listOf(BlockDefinition.CallBlock("tick", manager = "Game")))
+        val tick = EventDefinition(EventType.CUSTOM_BLOCK, name = "tick")
+        val context = commandContext(ActorTypeDefinition("Ball", events = listOf(ping, pong)), ManagerTypeDefinition("Game", events = listOf(tick)))
+        assertEquals(Rejection(CommandProblem.CUSTOM_BLOCK_RECURSION, "ping"), AddBlock.validate(context, AddBlock.Input("Ball", 1, BlockDefinition.CallBlock("ping"))))
+        assertNull(AddBlock.validate(context, AddBlock.Input("Ball", 0, BlockDefinition.CallBlock("tick", manager = "Game"))))
+    }
+
+    @Test
+    fun renamingACustomBlockRenamesItsFamilysDeclarationsCallsAndKotlin() = runTest {
+        val context = commandContext(enemy, bat, wall, game)
+        context.assertRoundTrip(Invocation(RenameCustomBlock, RenameCustomBlock.Input("Bat", "explode", "blast"))) { context.blockTypes!!.types.value }
+        assertEquals("blast", context.blockTypes!!["Enemy"]!!.events[0].name)
+        assertEquals("blast", (context.blockTypes["Enemy"]!!.events[1].blocks.single() as BlockDefinition.CallBlock).block)
+        assertEquals(listOf(BlockDefinition.CallBlock("blast"), BlockDefinition.Kotlin("blast(1f)")), context.blockTypes["Bat"]!!.events[1].blocks)
+        assertEquals(Rejection(NameProblem.CUSTOM_BLOCK_TAKEN), RenameCustomBlock.validate(commandContext(enemy.copy(events = enemy.events + game.events)), RenameCustomBlock.Input("Enemy", "explode", "reset")))
+    }
+
+    @Test
+    fun renamingAManagersCustomBlockRenamesTheCallsNamingIt() = runTest {
+        val context = commandContext(wall, game)
+        RenameCustomBlock.apply(context, RenameCustomBlock.Input("Game", "reset", "restart"))
+        assertEquals(BlockDefinition.CallBlock("restart", manager = "Game"), context.blockTypes!!["Wall"]!!.events.single().blocks.single())
+        assertEquals("restart", context.blockTypes["Game"]!!.events.single().name)
+    }
+
+    @Test
+    fun aParameterChangesInEveryDeclarationAndItsRenameReachesTheCalls() = runTest {
+        val context = commandContext(enemy, bat)
+        context.assertRoundTrip(Invocation(AddParameter, AddParameter.Input("Bat", "explode", PropertyDefinition.Text("label")))) { context.blockTypes!!.types.value }
+        listOf("Enemy", "Bat").forEach { assertEquals(listOf(strength, PropertyDefinition.Text("label")), context.blockTypes!![it]!!.events[0].parameters) }
+        val rename = EditParameter.Input("Enemy", "explode", "strength", PropertyDefinition.Number("power", 7f))
+        context.assertRoundTrip(Invocation(EditParameter, rename)) { context.blockTypes!!.types.value }
+        val enemyAfter = context.blockTypes!!["Enemy"]!!
+        assertEquals(PropertyDefinition.Number("power", 7f), enemyAfter.events[0].parameters[0])
+        assertEquals(listOf(BlockDefinition.ChangeNumber("health", NumberValue.Property("power")), BlockDefinition.Log("Boom {power}")), enemyAfter.events[0].blocks)
+        assertEquals("power", (enemyAfter.events[1].blocks.single() as BlockDefinition.CallBlock).arguments.single().parameter)
+        assertEquals(
+            Rejection(CommandProblem.PROPERTY_KIND_CHANGED),
+            EditParameter.validate(context, EditParameter.Input("Enemy", "explode", "power", PropertyDefinition.Text("power"))),
+        )
+    }
+
+    @Test
+    fun aRemovedParameterLeavesItsStartingValueAndItsCallsGiveItNothing() = runTest {
+        val context = commandContext(enemy, bat)
+        context.assertRoundTrip(Invocation(RemoveParameter, RemoveParameter.Input("Enemy", "explode", "strength"))) { context.blockTypes!!.types.value }
+        val enemyAfter = context.blockTypes!!["Enemy"]!!
+        assertEquals(emptyList(), enemyAfter.events[0].parameters)
+        assertEquals(listOf(BlockDefinition.ChangeNumber("health", NumberValue.Fixed(3f)), BlockDefinition.Log("Boom strength")), enemyAfter.events[0].blocks)
+        assertEquals(BlockDefinition.CallBlock("explode"), enemyAfter.events[1].blocks.single())
+        assertEquals(emptyList(), context.blockTypes["Bat"]!!.events[0].parameters)
+    }
+
+    @Test
+    fun aParameterAnIfBlockChecksIsNotRemoved() = runTest {
+        val checking = enemy.copy(events = listOf(explode.copy(blocks = listOf(BlockDefinition.If(ConditionDefinition.Number("strength")), BlockDefinition.End))))
+        assertEquals(
+            Rejection(CommandProblem.PARAMETER_STILL_CHECKED, "strength", "Enemy"),
+            RemoveParameter.validate(commandContext(checking), RemoveParameter.Input("Enemy", "explode", "strength")),
+        )
+    }
+
+    @Test
+    fun deletingACustomBlockDeletesItsReplacementsAndCallsButLeavesKotlin() = runTest {
+        val context = commandContext(enemy, bat, wall, game)
+        context.assertRoundTrip(Invocation(DeleteCustomBlock, DeleteCustomBlock.Input("Bat", "explode"))) { context.blockTypes!!.types.value }
+        assertEquals(listOf(EventType.EVERY_FRAME), context.blockTypes!!["Enemy"]!!.events.map { it.type })
+        assertEquals(emptyList(), context.blockTypes["Enemy"]!!.events.single().blocks)
+        assertEquals(listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Kotlin("explode(1f)")))), context.blockTypes["Bat"]!!.events)
+        assertEquals(wall, context.blockTypes["Wall"])
+    }
+
+    @Test
+    fun aPropertyCantTakeTheNameOfAParameterOfItsFamily() = runTest {
+        val context = commandContext(enemy, bat)
+        assertEquals(Rejection(CommandProblem.PROPERTY_IS_PARAMETER, "Enemy", "strength"), AddProperty.validate(context, AddProperty.Input("Bat", PropertyDefinition.Number("strength"))))
+        assertEquals(
+            Rejection(CommandProblem.PROPERTY_IS_PARAMETER, "Enemy", "strength"),
+            EditProperty.validate(context, EditProperty.Input("Enemy", "health", PropertyDefinition.Number("strength"))),
+        )
+    }
+}

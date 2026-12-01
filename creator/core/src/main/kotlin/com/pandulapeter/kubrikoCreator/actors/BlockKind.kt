@@ -70,6 +70,7 @@ public enum class BlockKind(
     ELSE({ BlockDefinition.Else }),
     REPEAT({ BlockDefinition.Repeat() }),
     END({ BlockDefinition.End }),
+    CALL_BLOCK({ BlockDefinition.CallBlock() }),
     LOG({ BlockDefinition.Log() }),
     KOTLIN({ BlockDefinition.Kotlin() });
 
@@ -137,6 +138,7 @@ public enum class BlockKind(
             BlockDefinition.Else -> ELSE
             is BlockDefinition.Repeat -> REPEAT
             BlockDefinition.End -> END
+            is BlockDefinition.CallBlock -> CALL_BLOCK
             is BlockDefinition.Log -> LOG
             is BlockDefinition.Kotlin -> KOTLIN
         }

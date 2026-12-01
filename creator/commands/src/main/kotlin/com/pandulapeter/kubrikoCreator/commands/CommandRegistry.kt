@@ -11,13 +11,16 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetBlockCatalog
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetCodeConversion
@@ -27,11 +30,14 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReadActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDescription
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
@@ -254,6 +260,12 @@ public class CommandRegistry(
                 SetEventTimer,
                 RenameTimer,
                 DeleteTimer,
+                RenameCustomBlock,
+                SetCustomBlockDescription,
+                AddParameter,
+                EditParameter,
+                RemoveParameter,
+                DeleteCustomBlock,
                 SetEventOtherActorType,
                 AddBlock,
                 EditBlock,

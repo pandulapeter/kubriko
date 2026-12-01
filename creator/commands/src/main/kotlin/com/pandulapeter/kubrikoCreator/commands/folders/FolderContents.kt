@@ -142,6 +142,6 @@ private fun placeOf(subject: RelationSubject): UsagePlace = when (subject) {
     is RelationSubject.Scene -> UsagePlace.InModel(RelationPlace.Scene(subject.name))
     is RelationSubject.Page -> UsagePlace.Markdown(PageNaming.pathOf(subject.name))
     is RelationSubject.Resource -> UsagePlace.ResourceFile(subject.path)
-    is RelationSubject.Property, is RelationSubject.Timer, is RelationSubject.Image, is RelationSubject.Folder ->
+    is RelationSubject.Property, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.Image, is RelationSubject.Folder ->
         error("A folder holds no ${subject::class.simpleName}.")
 }

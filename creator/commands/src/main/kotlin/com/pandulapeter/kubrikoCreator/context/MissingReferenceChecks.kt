@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 
 /**
@@ -39,12 +40,14 @@ internal object MissingReferenceChecks {
     ): List<HealthFinding> {
         val typeNames = types.mapTo(HashSet()) { it.name }
         val declared = types.associate { type -> type.name to type.properties.mapTo(HashSet()) { it.name } }
+        val customBlocks = types.associate { type -> type.name to type.customBlocks.mapNotNullTo(HashSet()) { it.name } }
         val scenes = sceneNames.toHashSet()
         val missingRelations = relations.all.filter { relation ->
             when (val subject = relation.subject) {
                 is RelationSubject.Type -> relation.kind != RelationKind.PLACES && relation.kind != RelationKind.NAMES_IN_KOTLIN && subject.name !in typeNames
                 is RelationSubject.Scene -> subject.name !in scenes
                 is RelationSubject.Property -> declared[subject.owner]?.contains(subject.name) != true
+                is RelationSubject.CustomBlock -> customBlocks[subject.owner]?.contains(subject.name) != true
                 is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Folder -> false
             }
         }.map { finding(it.place, it.subject.toString()) }

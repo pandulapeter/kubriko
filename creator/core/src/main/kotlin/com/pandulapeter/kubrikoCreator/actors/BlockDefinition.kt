@@ -414,6 +414,18 @@ public sealed interface BlockDefinition {
     public data object End : BlockDefinition
 
     @Serializable
+    @SerialName("callBlock")
+    @Description("Runs a custom Block (a customBlock Event) here, giving its parameters values: one of the type's own or inherited, or a Manager type's in manager. A parameter left out gets its initialValue.")
+    public data class CallBlock(
+        @Description("The name of the custom Block.")
+        @SerialName("block") val block: String = "",
+        @Description("The Manager type whose custom Block it calls, or left out for the type's own (or, in an Actor type, one it inherits).")
+        @SerialName("manager") val manager: String? = null,
+        @Description("At most one per parameter.")
+        @SerialName("arguments") val arguments: List<BlockArgument> = emptyList(),
+    ) : BlockDefinition
+
+    @Serializable
     @SerialName("log")
     @Description("Writes a line to Kubriko Creator's console while the game runs, with the type as its source. The way to see what happens in the game: println doesn't reach the console.")
     public data class Log(

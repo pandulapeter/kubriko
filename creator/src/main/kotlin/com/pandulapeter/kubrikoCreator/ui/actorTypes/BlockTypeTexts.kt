@@ -26,6 +26,7 @@ import kubriko.creator.generated.resources.event_actor_added
 import kubriko.creator.generated.resources.event_actor_removed
 import kubriko.creator.generated.resources.event_added_to_scene
 import kubriko.creator.generated.resources.event_collision
+import kubriko.creator.generated.resources.event_custom_block
 import kubriko.creator.generated.resources.event_edge_touched
 import kubriko.creator.generated.resources.event_every_frame
 import kubriko.creator.generated.resources.event_game_started
@@ -47,6 +48,7 @@ import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_collision
 import kubriko.creator.generated.resources.ic_condition
 import kubriko.creator.generated.resources.ic_console
+import kubriko.creator.generated.resources.ic_custom_block
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_direction
 import kubriko.creator.generated.resources.ic_edge
@@ -117,6 +119,7 @@ internal val EventType.title: StringResource
         EventType.TIMER_FINISHED -> Res.string.event_timer_finished
         EventType.ACTOR_ADDED -> Res.string.event_actor_added
         EventType.ACTOR_REMOVED -> Res.string.event_actor_removed
+        EventType.CUSTOM_BLOCK -> Res.string.event_custom_block
     }
 
 internal val EventType.icon: DrawableResource
@@ -132,6 +135,7 @@ internal val EventType.icon: DrawableResource
         EventType.TIMER_FINISHED -> Res.drawable.ic_timer
         EventType.ACTOR_ADDED -> Res.drawable.ic_add_actor
         EventType.ACTOR_REMOVED -> Res.drawable.ic_remove_other
+        EventType.CUSTOM_BLOCK -> Res.drawable.ic_custom_block
     }
 
 internal val BlockKind.icon: DrawableResource
@@ -176,6 +180,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.REPEAT -> Res.drawable.ic_loop
         BlockKind.END -> Res.drawable.ic_end
         BlockKind.RUN_PARENT_EVENT -> Res.drawable.ic_actor_type
+        BlockKind.CALL_BLOCK -> Res.drawable.ic_custom_block
         BlockKind.LOG -> Res.drawable.ic_console
         BlockKind.KOTLIN -> Res.drawable.ic_code
     }

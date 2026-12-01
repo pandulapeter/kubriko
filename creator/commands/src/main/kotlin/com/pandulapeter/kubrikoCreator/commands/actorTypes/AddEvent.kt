@@ -9,11 +9,16 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.withEventInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -31,28 +36,36 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object AddEvent : WriteCommand<AddEvent.Input> {
     override val name: String = "add_event"
-    override val description: String = "Adds an Event to a block-built Actor type or Manager type, optionally with its Blocks. A key Event reacts to the space key unless another key is given."
+    override val description: String = "Adds an Event to a block-built Actor type or Manager type, optionally with its Blocks. A key Event reacts to the space key unless another key is given. " +
+        "A customBlock is the type's own Block, like GameMaker's scripts: Blocks run wherever a callBlock Block calls it, so a run of Blocks used in several places is written once."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.index ?: context.blockTypes?.get(input.actorType)?.events?.lastIndex)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
-        ?: validateEvent(input.event, context.scopeOf(context.requireType(input.actorType)))
+        ?: context.requireType(input.actorType).let { definition ->
+            val event = input.eventIn(definition)
+            validateEvent(event, context.scopeOf(definition))
+                ?: if (event.type.isCustomBlock && definition is ActorTypeDefinition) context.validateFamilyCustomBlocksWith(definition.copy(events = definition.events + event)) else null
+        }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
         val eventIndex = input.index?.coerceIn(0, definition.events.size) ?: definition.events.size
-        context.requireBlockTypes.put(definition.withEventInserted(eventIndex, input.event))
+        context.requireBlockTypes.put(definition.withEventInserted(eventIndex, input.eventIn(definition)))
         return Applied(inverse = Invocation(RemoveEvent, RemoveEvent.Input(input.actorType, eventIndex)))
     }
 
-    private val Input.event get() = EventDefinition(
+    private fun Input.eventIn(definition: BlockTypeDefinition) = EventDefinition(
         type = type,
         key = key ?: KeyChoice.SPACE.takeIf { type.takesKey },
         otherActorType = otherActorType,
         timer = timer ?: TimerNaming.DEFAULT_NAME.takeIf { type == EventType.TIMER_FINISHED },
+        name = name ?: if (type.isCustomBlock) CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, definition.customBlocks.mapNotNull { it.name }) else null,
+        description = customBlockDescription,
+        parameters = parameters,
         blocks = blocks,
     )
 
@@ -68,6 +81,12 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         @SerialName("otherActorType") val otherActorType: String? = null,
         @Description("The name of the Timer a timerFinished Event reacts to, like spawnEnemy: a letter, then letters and digits, starting lowercase; timer unless another one is given. Only timerFinished Events have one.")
         @SerialName("timer") val timer: String? = null,
+        @Description("A customBlock's name, like explode, which callBlock Blocks call it by; doSomething unless another one is given. A child's customBlock of its parent's name replaces it, taking the same parameters.")
+        @SerialName("name") val name: String? = null,
+        @Description("What a customBlock does, in one short line.")
+        @SerialName("description") val customBlockDescription: String? = null,
+        @Description("A customBlock's parameters (number, text, toggle, or color, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
+        @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
         @Description("The Blocks the Event runs, in order.")
         @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
         @Description("Where the Event goes in the Event list, starting from 0. Last if left out.")

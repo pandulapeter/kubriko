@@ -11,6 +11,10 @@ package com.pandulapeter.kubrikoCreator.ui.texts
 
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.error_custom_block_name_characters
+import kubriko.creator.generated.resources.error_custom_block_name_first_character
+import kubriko.creator.generated.resources.error_custom_block_name_reserved
+import kubriko.creator.generated.resources.error_custom_block_name_taken
 import kubriko.creator.generated.resources.error_document_in_left_out_folder
 import kubriko.creator.generated.resources.error_document_in_screenplay
 import kubriko.creator.generated.resources.error_document_name_characters
@@ -77,4 +81,8 @@ internal fun NameProblem.toResource(): StringResource = when (this) {
     NameProblem.RESOURCE_FIRST_CHARACTER -> Res.string.error_resource_name_first_character
     NameProblem.RESOURCE_CHARACTERS -> Res.string.error_resource_name_characters
     NameProblem.DOCUMENT_END -> Res.string.error_document_name_end
+    NameProblem.CUSTOM_BLOCK_FIRST_CHARACTER -> Res.string.error_custom_block_name_first_character
+    NameProblem.CUSTOM_BLOCK_CHARACTERS -> Res.string.error_custom_block_name_characters
+    NameProblem.CUSTOM_BLOCK_RESERVED -> Res.string.error_custom_block_name_reserved
+    NameProblem.CUSTOM_BLOCK_TAKEN -> Res.string.error_custom_block_name_taken
 }

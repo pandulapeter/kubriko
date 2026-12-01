@@ -375,7 +375,58 @@ public object EveryBlockTypes {
      * The Blocks of the Events format version 17 added, besides the key held Event of Spacebar, which has every Block.
      */
     val moreEventBlocks: List<BlockDefinition>
-        get() = listOf(BlockDefinition.Log("Again"), BlockDefinition.AddActor(ActorTypeValue.Fixed("EveryBlock")))
+        get() = listOf(BlockDefinition.Log("Again"), BlockDefinition.AddActor(ActorTypeValue.Fixed("EveryBlock"))) + callBlocks
+
+    /**
+     * The custom Blocks of format version 27 that every type has (an Actor type's child replacing its parent's): one
+     * taking a parameter of every kind, which its Blocks read, set, check, and show, and one taking nothing, with no
+     * Blocks.
+     */
+    fun customBlocks(blocks: List<BlockDefinition>) = listOf(
+        EventDefinition(
+            type = EventType.CUSTOM_BLOCK,
+            name = "explode",
+            description = "Blows it up",
+            parameters = listOf(
+                PropertyDefinition.Number("strength", initialValue = 3f),
+                PropertyDefinition.Text("label", initialValue = "Boom \"\$\""),
+                PropertyDefinition.Toggle("isLoud", initialValue = true),
+                PropertyDefinition.Color("flash", initialValue = 0xFFFF8000),
+            ),
+            blocks = blocks + listOf(
+                BlockDefinition.ChangeNumber("strength", by = NumberValue.Property("score")),
+                BlockDefinition.SetText("label", TextValue.Property("title")),
+                BlockDefinition.If(ConditionDefinition.Toggle("isLoud")),
+                BlockDefinition.Log("{label}: {strength}"),
+                BlockDefinition.End,
+                BlockDefinition.SetColorProperty("tint", ColorValue.Property("flash")),
+                BlockDefinition.Kotlin("if (strength > 10f) return"),
+            ),
+        ),
+        EventDefinition(type = EventType.CUSTOM_BLOCK, name = "doNothing"),
+    )
+
+    /**
+     * Calls of the custom Blocks above: giving every parameter a value (of a Property, too), giving one nothing, one
+     * naming a Manager type's (its own, in that Manager type), one of a custom Block that doesn't exist, and one with
+     * none chosen.
+     */
+    val callBlocks: List<BlockDefinition>
+        get() = listOf(
+            BlockDefinition.CallBlock(
+                block = "explode",
+                arguments = listOf(
+                    BlockArgument.Number("strength", NumberValue.Property("score")),
+                    BlockArgument.Text("label", TextValue.Fixed("Hi")),
+                    BlockArgument.Toggle("isLoud", ToggleValue.Property("isShielded")),
+                    BlockArgument.Color("flash", ColorValue.Property("tint")),
+                ),
+            ),
+            BlockDefinition.CallBlock(block = "doNothing"),
+            BlockDefinition.CallBlock(block = "explode", manager = "EveryManager", arguments = listOf(BlockArgument.Number("strength", NumberValue.Random(1f, 2f)))),
+            BlockDefinition.CallBlock(block = "missing"),
+            BlockDefinition.CallBlock(),
+        )
 
     fun everyEvent(blocks: List<BlockDefinition>) = EventType.entries.flatMap { type ->
         when (type) {
@@ -397,6 +448,7 @@ public object EveryBlockTypes {
             EventType.ACTOR_ADDED -> listOf("EveryBlock", "EveryParent", "EveryChild", "Missing").map { EventDefinition(type = type, otherActorType = it, blocks = blocks) } +
                 EventDefinition(type = type, otherActorType = "EveryGrandchild")
             EventType.ACTOR_REMOVED -> listOf("EveryChild", "EveryBlock", "EveryChild").map { EventDefinition(type = type, otherActorType = it, blocks = blocks) }
+            EventType.CUSTOM_BLOCK -> customBlocks(blocks)
             else -> listOf(EventDefinition(type = type, blocks = blocks))
         }
     }

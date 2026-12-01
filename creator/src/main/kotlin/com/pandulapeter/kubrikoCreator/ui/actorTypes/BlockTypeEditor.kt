@@ -30,12 +30,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
@@ -149,7 +152,7 @@ internal fun BlockTypeEditor(
                         onSelected = { eventSelection.select(eventKeys[it]) },
                         onAdded = { type -> actions.addEvent(type, selectAddedEvent) },
                         onMoved = actions::moveEvent,
-                        onRemoved = actions::removeEvent,
+                        onRemoved = { actions.removeEvent(it, scope) },
                         highlight = highlight,
                     )
                 },
@@ -169,27 +172,42 @@ internal fun BlockTypeEditor(
                         highlight = highlight?.takeIf { it.eventIndex == eventIndex },
                         listIdentity = name to eventIndex?.let(eventKeys::get),
                         scrollToEndRequest = blockListScrollToEndRequest,
+                        customBlockSection = { CustomBlockSection(it, definition.customBlocks.mapNotNull { other -> other.name }.filter { other -> other != it.name }, scope, actions) },
                     )
                 },
                 palette = { columnModifier ->
-                    BlockPalette(
-                        modifier = columnModifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
-                        eventType = event?.type,
-                        typeKind = definition.kind,
-                        dragState = dragState,
-                        onBlockKindSelected = { kind ->
-                            eventIndex?.let {
-                                actions.addBlock(it, kind)
-                                blockListScrollToEndRequest++
-                            }
-                        },
-                    )
+                    EditorPalette(columnModifier, event, scope, dragState) { block ->
+                        eventIndex?.let {
+                            actions.addBlock(it, block)
+                            blockListScrollToEndRequest++
+                        }
+                    }
                 },
             )
         }
     }
     DragPreview(dragState)
 }
+
+/**
+ * The palette of the Blocks [event] (none while no Event is shown) can use, offering every custom Block of [scope] but the
+ * one [event] is, which would run itself.
+ */
+@Composable
+private fun EditorPalette(
+    modifier: Modifier,
+    event: EventDefinition?,
+    scope: BlockScope,
+    dragState: BlockDragState,
+    onBlockSelected: (BlockDefinition) -> Unit,
+) = BlockPalette(
+    modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
+    eventType = event?.type,
+    typeKind = scope.kind,
+    customBlocks = remember(scope, event) { callableCustomBlocks(scope).filterNot { event != null && it.isCalledFrom(event) } },
+    dragState = dragState,
+    onBlockSelected = onBlockSelected,
+)
 
 /**
  * The Blocks dragged in the type [name]'s editor, which outlive the definitions they are composed with, so they drop into
@@ -217,7 +235,7 @@ private fun rememberBlockEventDrop(
             onDrop = { block, gap ->
                 currentEventIndex?.let { index ->
                     when (block) {
-                        is DraggedBlock.New -> currentActions.addBlock(index, block.kind, gap)
+                        is DraggedBlock.New -> currentActions.addBlock(index, block.block, gap)
                         is DraggedBlock.Existing -> if (currentDefinition.events.getOrNull(index)?.blocks?.getOrNull(block.index) == block.block) {
                             currentActions.moveBlock(index, block.index, gap)
                         }
@@ -226,7 +244,7 @@ private fun rememberBlockEventDrop(
             },
             onDropInto = { block, targetIndex, onSuccess ->
                 when (block) {
-                    is DraggedBlock.New -> currentActions.addBlock(targetIndex, block.kind, onSuccess = onSuccess)
+                    is DraggedBlock.New -> currentActions.addBlock(targetIndex, block.block, onSuccess = onSuccess)
                     is DraggedBlock.Existing -> currentEventIndex?.let { currentActions.moveBlockToEvent(it, block.index, targetIndex, onSuccess) }
                 }
             },

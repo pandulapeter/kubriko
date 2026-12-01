@@ -37,6 +37,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
 import com.pandulapeter.kubrikoCreator.ui.components.fullBleed
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_property_of_manager
+import kubriko.creator.generated.resources.custom_block_of_type
 import kubriko.creator.generated.resources.game_map_actor_types
 import kubriko.creator.generated.resources.game_map_empty
 import kubriko.creator.generated.resources.game_map_hint
@@ -224,4 +225,5 @@ private fun subjectText(subject: RelationSubject) = when (subject) {
     is RelationSubject.Resource -> subject.path
     is RelationSubject.Folder -> subject.path
     is RelationSubject.Timer -> stringResource(Res.string.timer_of_type, subject.name, subject.owner)
+    is RelationSubject.CustomBlock -> stringResource(Res.string.custom_block_of_type, subject.name, subject.owner)
 }

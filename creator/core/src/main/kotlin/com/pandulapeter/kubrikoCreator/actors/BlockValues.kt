@@ -63,6 +63,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.ShakeCamera -> copy(strength = transform.number(strength), durationInMilliseconds = transform.number(durationInMilliseconds))
     is BlockDefinition.ZoomCamera -> copy(zoom = transform.number(zoom))
     is BlockDefinition.If -> copy(condition = condition.withValues(transform))
+    is BlockDefinition.CallBlock -> copy(arguments = arguments.map { it.withValues(transform) })
     BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
     BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
     BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, BlockDefinition.Else,
@@ -84,6 +85,13 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
     is ConditionDefinition.Toggle -> copy(isOn = transform.toggle(isOn))
     is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withValues(transform) })
     is ConditionDefinition.KeyHeld, is ConditionDefinition.Paused -> this
+}
+
+private fun BlockArgument.withValues(transform: ValueTransform) = when (this) {
+    is BlockArgument.Number -> copy(value = transform.number(value))
+    is BlockArgument.Text -> copy(value = transform.text(value))
+    is BlockArgument.Toggle -> copy(value = transform.toggle(value))
+    is BlockArgument.Color -> copy(value = transform.color(value))
 }
 
 private fun AnimatedValue.withValues(transform: ValueTransform) = when (this) {

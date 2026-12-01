@@ -94,15 +94,15 @@ class CloseMatchesTest {
         val scope = context.scopeOf(paddle)
         assertEquals(
             Rejection(PlacementProblem.NUMBER_PROPERTY_MISSING_SIMILAR, "sped", "Paddle", "speed"),
-            validateBlock(BlockDefinition.SetNumber("sped", NumberValue.Fixed(1f)), EventType.EVERY_FRAME, scope),
+            validateBlock(BlockDefinition.SetNumber("sped", NumberValue.Fixed(1f)), EventDefinition(EventType.EVERY_FRAME), scope),
         )
         assertEquals(
             Rejection(PlacementProblem.TEXT_PROPERTY_OF_OTHER_KIND, "speed", "Paddle"),
-            validateBlock(BlockDefinition.SetText("speed"), EventType.EVERY_FRAME, scope),
+            validateBlock(BlockDefinition.SetText("speed"), EventDefinition(EventType.EVERY_FRAME), scope),
         )
         assertEquals(
             Rejection(LookupProblem.SCENE_MISSING_SIMILAR, "first", "levels/first"),
-            validateBlock(BlockDefinition.GoToScene("first"), EventType.EVERY_FRAME, scope),
+            validateBlock(BlockDefinition.GoToScene("first"), EventDefinition(EventType.EVERY_FRAME), scope),
         )
         assertEquals(
             Rejection(LookupProblem.GAME_KEY_UNKNOWN_SIMILAR, "Space", "Spacebar, Backspace"),

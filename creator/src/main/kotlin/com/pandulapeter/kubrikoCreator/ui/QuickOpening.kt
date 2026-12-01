@@ -25,6 +25,7 @@ import java.io.File
 internal fun SelectionController.open(target: QuickOpenTarget, rootDirectory: File) {
     when (target) {
         is QuickOpenTarget.Property -> selectType(target.type, RevealedPlace.InType(target.type, property = target.name))
+        is QuickOpenTarget.CustomBlock -> selectType(target.type, RevealedPlace.InType(target.type, eventIndex = target.eventIndex))
         is QuickOpenTarget.File -> when (val mention = target.mention) {
             is Mention.Sprite -> ResourceKind.pathFromComposeResources(mention.path)?.takeIf { ResourceKind.of(it) == ResourceKind.SPRITE }?.let(::openSprite) ?: open(mention, rootDirectory)
             else -> open(mention, rootDirectory)

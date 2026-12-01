@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
@@ -54,16 +55,19 @@ internal class ProjectReferences(
     private val family by lazy { ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>()) }
 
     /**
-     * Every usage of [subject] outside itself, in the order of the project: Kubriko Creator's model first, then the
+     * Every usage of [asked] outside itself, in the order of the project: Kubriko Creator's model first, then the
      * game's settings, then hand-written Kotlin, then the pages mentioning it.
      */
-    fun usagesOf(subject: RelationSubject): List<Usage> = buildList {
+    fun usagesOf(asked: RelationSubject): List<Usage> = buildList {
+        // A custom Block is one subject whichever type of its family it was asked about through, as a Timer is.
+        val subject = if (asked is RelationSubject.CustomBlock) asked.copy(owner = customBlockOwnerOf(asked.owner, asked.name, types, family)) else asked
         relations.to(subject)
             .filterNot { subject is RelationSubject.Type && it.place.owner == subject }
             .distinct()
             .forEach { relation -> add(usageOf(relation)) }
         if (subject is RelationSubject.Resource) addAll(resourceUsagesOf(subject, types, sceneMusic))
         if (subject is RelationSubject.Timer) addAll(timerUsagesOf(subject, types, family))
+        if (subject is RelationSubject.CustomBlock) addAll(customBlockUsagesOf(subject, types, family))
         val savedName = (subject as? RelationSubject.Type)?.name ?: (subject as? RelationSubject.Resource)?.path
         if (savedName != null) {
             sceneSavedReferences.toSortedMap().forEach { (scene, counts) ->
@@ -119,10 +123,10 @@ internal class ProjectReferences(
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)
             RelationKind.GIVES_VALUES_TO -> usage(UsageEffect.SCENE_VALUES_REMOVED)
             RelationKind.NAMES_IN_KOTLIN -> usage(UsageEffect.KOTLIN_TO_CHANGE)
-            RelationKind.ADDS, RelationKind.MOVES_TOWARDS, RelationKind.GOES_TO, RelationKind.CHANGES -> usage(UsageEffect.BLOCK_REMOVED)
+            RelationKind.ADDS, RelationKind.MOVES_TOWARDS, RelationKind.GOES_TO, RelationKind.CHANGES, RelationKind.CALLS -> usage(UsageEffect.BLOCK_REMOVED)
             RelationKind.STARTS_WITH -> usage(UsageEffect.PREVENTS_DELETING)
             RelationKind.MENTIONS -> usage(UsageEffect.MENTION_TO_TEXT)
-            RelationKind.DRAWN_AS, RelationKind.WRITES_IN, RelationKind.PLAYS, RelationKind.SHOWS, RelationKind.USES_TIMER, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")
+            RelationKind.DRAWN_AS, RelationKind.WRITES_IN, RelationKind.PLAYS, RelationKind.SHOWS, RelationKind.USES_TIMER, RelationKind.DECLARES, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")
             RelationKind.READS -> when (val block = blockAt(relation.place)) {
                 is BlockDefinition.If -> conditionUsage(relation.place, relation.subject, ::usage)
                 null, is BlockDefinition.Log -> if ((relation.place as? RelationPlace.Text)?.isCondition == true) conditionUsage(relation.place, relation.subject, ::usage) else usage(UsageEffect.PLACEHOLDER_TO_TEXT)
@@ -219,7 +223,7 @@ internal class ProjectReferences(
                 addAll(kotlinNamingScene(subject))
                 return@buildList
             }
-            is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Folder -> return@buildList
+            is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.Folder -> return@buildList
         }
         types.forEach { type ->
             if (subject is RelationSubject.Type && type.name == subject.name) return@forEach
@@ -263,7 +267,7 @@ internal class ProjectReferences(
         is RelationSubject.Type -> Regex("\\b" + Regex.escape(subject.name) + "\\b")::containsMatchIn
         is RelationSubject.Scene -> sceneString(subject.name).let { quoted -> { text -> quoted in text } }
         is RelationSubject.Resource -> resourceNaming(subject)
-        is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.Folder -> { _ -> false }
+        is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
     }
 
     private fun blockAt(place: RelationPlace) = (place as? RelationPlace.Type)?.let { type ->

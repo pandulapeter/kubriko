@@ -153,8 +153,10 @@ class FormatFixturesTest {
      * up to the current format doesn't make up.
      */
     private fun BlockTypeDefinition.asOf(version: Int): BlockTypeDefinition {
-        if (version >= 25) return this
-        val withoutComposable = (this as? ManagerTypeDefinition)?.copy(composable = null) ?: this
+        if (version >= 27) return this
+        val withoutCustomBlocks = withEvents(events.filterNot { it.type.isCustomBlock }.map { event -> event.copy(blocks = event.blocks.without(EveryBlockTypes.callBlocks)) })
+        if (version >= 25) return withoutCustomBlocks
+        val withoutComposable = (withoutCustomBlocks as? ManagerTypeDefinition)?.copy(composable = null) ?: withoutCustomBlocks
         if (version == 24) return withoutComposable
         val withoutFontFiles = (withoutComposable as? ManagerTypeDefinition)?.let { it.copy(texts = it.texts - EveryBlockTypes.fontFileText) } ?: withoutComposable
         if (version == 23) return withoutFontFiles

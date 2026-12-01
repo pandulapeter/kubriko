@@ -1,0 +1,148 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.ui.actorTypes
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockKind
+import com.pandulapeter.kubrikoCreator.actors.BlockNesting
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.ToggleValue
+import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
+import com.pandulapeter.kubrikoCreator.testing.showing
+import com.pandulapeter.kubrikoCreator.testing.uiTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalTestApi::class)
+class CustomBlockEditingTest {
+    private val strength = PropertyDefinition.Number("strength", 3f)
+    private val isLoud = PropertyDefinition.Toggle("isLoud", true)
+    private val explode = EventDefinition(EventType.CUSTOM_BLOCK, name = "explode", description = "Blows it up", parameters = listOf(strength, isLoud))
+    private val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "reset")))
+    private val enemy = ActorTypeDefinition("Enemy", properties = listOf(PropertyDefinition.Number("health")), events = listOf(explode))
+    private val scope = BlockScope.of(enemy, listOf(enemy, game))
+
+    @Test
+    fun aCallShowsWhatItCallsAndAValueForEachParameter() = uiTest(width = 640) {
+        var block by mutableStateOf(BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strength", NumberValue.Fixed(8f)))))
+        showing {
+            BlockRow(
+                block = block,
+                nesting = BlockNesting(0, BlockNesting.Role.PLAIN),
+                scope = scope,
+                index = 0,
+                dragState = BlockDragState(onDrop = { _, _ -> }),
+                onBlockChange = { block = it as BlockDefinition.CallBlock },
+                onRemove = {},
+            )
+        }
+        onNodeWithText("Run a custom Block").assertExists()
+        onNodeWithText("explode").assertExists()
+        onNodeWithText("strength").assertExists()
+        onNodeWithText("8").assertExists()
+        onNodeWithText("isLoud").assertExists()
+        saveSnapshot("call-block")
+        onNodeWithText("explode").performClick()
+        onNodeWithText("reset of Game").performClick()
+        waitForIdle()
+        assertEquals(BlockDefinition.CallBlock("reset", manager = "Game"), block)
+    }
+
+    @Test
+    fun aCallOfACustomBlockThatIsGoneSaysSo() = uiTest(width = 520) {
+        showing {
+            CallBlockParameters(BlockDefinition.CallBlock("vanish"), scope) {}
+        }
+        onNodeWithText("vanish no longer exists").assertExists()
+    }
+
+    @Test
+    fun theSectionShowsTheNameDescriptionAndParameters() = uiTest(width = 520) {
+        showing {
+            CustomBlockSection(
+                event = explode,
+                otherNames = emptyList(),
+                scope = scope,
+                actions = BlockTypeEditorActions(enemy, onCommand = { _, _ -> }, onCommandIfValid = { null }),
+            )
+        }
+        onNodeWithText("Blows it up").assertExists()
+        onNodeWithText("Parameters").assertExists()
+        onNodeWithText("3").assertExists()
+        saveSnapshot("custom-block-section")
+    }
+
+    @Test
+    fun aParameterlessCustomBlockSaysWhatParametersAreFor() = uiTest(width = 520) {
+        showing {
+            CustomBlockSection(
+                event = explode.copy(parameters = emptyList()),
+                otherNames = emptyList(),
+                scope = scope,
+                actions = BlockTypeEditorActions(enemy, onCommand = { _, _ -> }, onCommandIfValid = { null }),
+            )
+        }
+        onNodeWithText("No parameters yet", substring = true).assertExists()
+    }
+
+    @Test
+    fun thePaletteOffersACallOfEveryCustomBlockButTheOneItIsIn() {
+        val callables = callableCustomBlocks(scope)
+        assertEquals(
+            listOf(CallableCustomBlock(CustomBlockSignature("Enemy", "explode", listOf(strength, isLoud), "Blows it up"), null), CallableCustomBlock(CustomBlockSignature("Game", "reset", emptyList(), null), "Game")),
+            callables,
+        )
+        assertEquals(
+            listOf(BlockDefinition.CallBlock("explode"), BlockDefinition.CallBlock("reset", manager = "Game")),
+            paletteEntriesOf(BlockCategory.CUSTOM, EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables),
+        )
+        assertTrue(callables.first().isCalledFrom(explode))
+        assertTrue(BlockKind.STOP.createDefault() in paletteEntriesOf(BlockCategory.MOVEMENT, EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables))
+    }
+
+    @Test
+    fun aChosenCustomBlockKeepsTheValuesItsParametersStillTake() {
+        val call = BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strength", NumberValue.Fixed(8f)), BlockArgument.Toggle("isLoud", ToggleValue.Fixed(false))))
+        val other = CallableCustomBlock(CustomBlockSignature("Boss", "explode", listOf(PropertyDefinition.Text("strength"), isLoud), null), "Boss")
+        assertEquals(BlockDefinition.CallBlock("explode", manager = "Boss", arguments = listOf(BlockArgument.Toggle("isLoud", ToggleValue.Fixed(false)))), call.calling(other))
+    }
+
+    @Test
+    fun removingACustomBlockFromTheListDeletesItWithItsCallsUnlessItReplacesAnInheritedOne() {
+        val dispatched = mutableListOf<Invocation<*>>()
+        BlockTypeEditorActions(enemy, onCommand = { invocation, _ -> dispatched += invocation }, onCommandIfValid = { null }).removeEvent(0, scope)
+        val boss = ActorTypeDefinition("Boss", parent = "Enemy", events = listOf(explode))
+        val bossScope = BlockScope.of(boss, listOf(enemy, boss, game))
+        BlockTypeEditorActions(boss, onCommand = { invocation, _ -> dispatched += invocation }, onCommandIfValid = { null }).removeEvent(0, bossScope)
+        assertEquals<List<Invocation<*>>>(
+            listOf(Invocation(DeleteCustomBlock, DeleteCustomBlock.Input("Enemy", "explode")), Invocation(RemoveEvent, RemoveEvent.Input("Boss", 0))),
+            dispatched,
+        )
+    }
+}

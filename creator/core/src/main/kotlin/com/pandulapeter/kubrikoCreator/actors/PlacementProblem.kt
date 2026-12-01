@@ -41,6 +41,7 @@ public enum class PlacementProblem(override val english: String) : DomainText {
     KEY_NOT_ALLOWED("Only the key Events (keyPressed, keyReleased, and keyHeld) have a key."),
     OTHER_ACTOR_TYPE_NOT_ALLOWED("Only a When it collides with (collision), When an Actor is added (actorAdded), or When an Actor is removed (actorRemoved) Event has another Actor type."),
     TIMER_NOT_ALLOWED("Only a When a Timer finishes (timerFinished) Event has a Timer."),
+    CUSTOM_BLOCK_FIELDS_NOT_ALLOWED("Only a custom Block (customBlock) has a name, a description, and parameters."),
     NUMBER_PROPERTY_MISSING("%2\$s has no number Property called %1\$s."),
     TEXT_PROPERTY_MISSING("%2\$s has no text Property called %1\$s."),
     TOGGLE_PROPERTY_MISSING("%2\$s has no toggle Property called %1\$s."),

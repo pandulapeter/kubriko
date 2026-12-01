@@ -9,13 +9,17 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.eventCode
+import com.pandulapeter.kubrikoCreator.actors.propertyReference
 
 /**
  * The functions the generated classes run their Events in: one per kind of Event (and key, other Actor type, or Timer),
@@ -24,7 +28,9 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.eventCo
  * call, so those stay small however many Blocks the Events have. A standalone Actor type's and a Manager type's are
  * private, a family's are the hooks its Actor types override.
  *
- * Each takes what its caller has that an Event can use, so a Kotlin Block compiles the same wherever it is.
+ * Each takes what its caller has that an Event can use, so a Kotlin Block compiles the same wherever it is. A custom
+ * Block's is the function its calls call, named after it and taking its parameters, so it is the one function a Manager
+ * type's other types reach, and is public there.
  */
 internal object EventFunctions {
 
@@ -35,6 +41,7 @@ internal object EventFunctions {
         val signature: String,
         val call: String,
         val imports: Set<String> = emptySet(),
+        val isCustomBlock: Boolean = false,
     )
 
     /**
@@ -59,7 +66,15 @@ internal object EventFunctions {
         EventType.TIMER_FINISHED -> event.trigger.timer?.takeIf(TimerNaming::isValid)?.let { Function("${timer(it)}($DELTA_TIME_PARAMETER)", "${timer(it)}($DELTA_TIME)") }
         EventType.ACTOR_ADDED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorAdded(it)}()", "${actorAdded(it)}()") }
         EventType.ACTOR_REMOVED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorRemoved(it)}()", "${actorRemoved(it)}()") }
+        EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event) }?.let { name -> customBlock(name, event.parameters) }
     }
+
+    private fun customBlock(name: String, parameters: List<PropertyDefinition>) = Function(
+        signature = parameters.joinToString(prefix = "$name(", postfix = ")") { "${it.name}: ${PropertyKind.of(it).kotlinType}" },
+        call = parameters.joinToString(prefix = "$name(", postfix = ")") { it.name },
+        imports = if (parameters.any { it is PropertyDefinition.Color }) setOf(COLOR_IMPORT) else emptySet(),
+        isCustomBlock = true,
+    )
 
     /**
      * Writes [function] with [modifiers] (such as `private`), running the code of [events] in order, each in [scope],
@@ -74,9 +89,22 @@ internal object EventFunctions {
     ) {
         imports += function.imports
         appendLine()
-        appendLine("    $modifiers fun ${function.signature} {")
-        events.forEach { event -> eventCode(event.blocks, event.type, scope).lines.forEach { appendLine(INDENT.repeat(2) + it) } }
+        appendLine("    ${if (modifiers.isEmpty()) "" else "$modifiers "}fun ${function.signature} {")
+        events.flatMap { event -> changedParametersOf(event) }.distinct().forEach { parameter ->
+            appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
+            appendLine("$INDENT${INDENT}var $parameter = $parameter")
+        }
+        events.forEach { event -> eventCode(event.blocks, event.type, scope.forEvent(event)).lines.forEach { appendLine(INDENT.repeat(2) + it) } }
         appendLine("    }")
+    }
+
+    /**
+     * The parameters of the custom Block [event] that its Blocks set (an if Block only checks its Property), which Kotlin only lets a local variable be.
+     */
+    private fun changedParametersOf(event: EventDefinition) = if (event.type.isCustomBlock) {
+        event.parameters.map { it.name }.filter { parameter -> event.blocks.any { block -> block !is BlockDefinition.If && block.propertyReference?.let { it.manager == null && it.name == parameter } == true } }
+    } else {
+        emptyList()
     }
 
     const val ADDED = "onAddedToScene"
@@ -89,6 +117,7 @@ internal object EventFunctions {
     private const val DELTA_TIME_PARAMETER = "$DELTA_TIME: Int"
     private const val KUBRIKO_PARAMETER = "kubriko: Kubriko"
     private const val KUBRIKO_IMPORT = "com.pandulapeter.kubriko.Kubriko"
+    private const val COLOR_IMPORT = "androidx.compose.ui.graphics.Color"
     private const val EDGE_ARGUMENTS = "isTouchingLeftEdge, isTouchingRightEdge, isTouchingTopEdge, isTouchingBottomEdge"
     private const val EDGE_PARAMETERS = "isTouchingLeftEdge: Boolean, isTouchingRightEdge: Boolean, isTouchingTopEdge: Boolean, isTouchingBottomEdge: Boolean"
 

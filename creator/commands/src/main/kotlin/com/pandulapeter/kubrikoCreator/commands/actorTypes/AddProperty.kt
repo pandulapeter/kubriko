@@ -41,6 +41,7 @@ public object AddProperty : WriteCommand<AddProperty.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
         ?: context.requireType(input.actorType).let { type -> context.validateProperty(input.property, type.properties, type.kind) }
         ?: context.validateInheritedKind(input.actorType, input.property)
+        ?: context.validatePropertyAgainstParameters(input.actorType, input.property.name)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)

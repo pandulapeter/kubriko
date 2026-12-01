@@ -47,6 +47,15 @@ internal sealed interface QuickOpenTarget {
         val isOfManagerType: Boolean,
         val name: String,
     ) : QuickOpenTarget
+
+    /**
+     * A custom Block, by the type declaring it and its Event's index there.
+     */
+    data class CustomBlock(
+        val type: String,
+        val isOfManagerType: Boolean,
+        val eventIndex: Int,
+    ) : QuickOpenTarget
 }
 
 /**
@@ -59,7 +68,7 @@ internal data class QuickOpenMatch(
 
 /**
  * Everything quick open offers, in the order the sidebar shows it: the types, the Scenes, the pages, the documents, the
- * files, and then every type's own Properties.
+ * files, and then every type's own Properties, then its own custom Blocks.
  */
 internal fun quickOpenItemsOf(
     blockTypes: List<BlockTypeDefinition>,
@@ -70,6 +79,8 @@ internal fun quickOpenItemsOf(
 } + blockTypes.sortedBy { it.name.lowercase() }.flatMap { type ->
     type.properties.map { property ->
         QuickOpenItem(property.name, type.name, QuickOpenTarget.Property(type.name, type is ManagerTypeDefinition, property.name))
+    } + type.events.mapIndexedNotNull { index, event ->
+        event.name?.takeIf { event.type.isCustomBlock }?.let { name -> QuickOpenItem(name, type.name, QuickOpenTarget.CustomBlock(type.name, type is ManagerTypeDefinition, index)) }
     }
 }
 

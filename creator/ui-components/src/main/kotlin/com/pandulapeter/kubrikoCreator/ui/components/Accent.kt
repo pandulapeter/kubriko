@@ -35,6 +35,7 @@ public enum class Accent(
     FLOW(Color(0xFFC2185B), Color(0xFFFF7EB6)),
     TIMERS(Color(0xFF0288A8), Color(0xFF4DD0E1)),
     AUDIO(Color(0xFF2E8B3E), Color(0xFF6FD67F)),
+    CUSTOM_BLOCKS(Color(0xFFD35F23), Color(0xFFFFA270)),
     ACTION(Color(0xFF2E9E4F), Color(0xFF43B866)),
     ;
 

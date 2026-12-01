@@ -182,6 +182,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.If -> ConditionCode.of(block.condition, scope).let { condition -> condition.copy(lines = listOf("if (${condition.lines.single()}) {")) }
         is BlockDefinition.Repeat -> BlockCode(listOf("repeat(${NumberValueCode.whole(block.times, scope)}) {"))
         BlockDefinition.Else, BlockDefinition.End -> BlockCode.NONE
+        is BlockDefinition.CallBlock -> CustomBlockCallCode.of(block, scope)
         is BlockDefinition.Log -> logCode(block, scope)
         is BlockDefinition.Kotlin -> kotlinCode(block, scope)
     }

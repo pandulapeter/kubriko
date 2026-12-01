@@ -36,63 +36,39 @@ What parent Actor types (`ActorTypeFamily`, `set_parent`) still lack:
 
 ## Custom Blocks
 
-The user's own Blocks: a named list of Blocks with parameters and an optional result, shown in the Palette and on the Event's
-card exactly like a built-in one, like GameMaker's scripts. They serve three needs with one feature: a long run of Blocks that
-repeats (a "die" sequence of a sound, a burst, a score change, and a removal) becomes one readable Block; behavior Creator has no
-Block for is written once, named, and reused instead of pasted as Kotlin Blocks; and the AI extends the Block set for the
-project it works in. Each is generated into an ordinary Kotlin function, with no interpreter, so a custom Block costs what the
-same Blocks written inline cost.
+Custom Blocks on Actor types and Manager types exist (a `customBlock` Event with parameters, called by `callBlock`; see
+`core/.../actors/CLAUDE.md`), with number, text, toggle, and color parameters, families replacing them, recursion refused,
+renames, deletes, usages, and their commands. What the plan still asks of them:
 
-The ladder the editor, the docs, and the system prompt (`AssistantSystemPrompt`) keep: a built-in Block, then a custom Block the
-project already has, then a new custom Block built from Blocks, then a custom Block with a Kotlin body, and a Kotlin Block only for
-code that is truly used once. Kotlin stays the last resort, and when it is needed it arrives named, with parameters, and tested
-(`09-rehearsals.md`), rather than as a verbatim snippet.
-
-- **Where one lives** decides what it reaches:
-  - **On an Actor type:** a method of its Actors, reaching the type's Properties, Timers, and look, inherited by children and
-    overridable (the parent's runs through "Run the parent's Block"). Generated on the class (and the family's base class).
-  - **On a Manager type:** game-wide (`Game.resetLevel()`), callable from any type through the Manager, as its Properties are now.
-  - **In the project:** `.kubriko/blocks/<Name>.json` (Creator-owned, committed), for any Actor type: it acts on the Actor running
-    it through what every generated Actor has (position, velocity, size, look, removal, which a generated interface every type
-    implements gives it) and on Managers' Properties. What a type keeps for itself reaches it through a parameter or a
-    function on that type. Generated into `GeneratedBlocks.kt` as top-level functions with that interface as their receiver.
+- **In the project:** `.kubriko/blocks/<Name>.json` (Creator-owned, committed), for any Actor type: it acts on the Actor running
+  it through what every generated Actor has (position, velocity, size, look, removal, which a generated interface every type
+  implements gives it) and on Managers' Properties. What a type keeps for itself reaches it through a parameter or a
+  function on that type. Generated into `GeneratedBlocks.kt` as top-level functions with that interface as their receiver.
 - **The sentence:** each has one, with its parameters as fields ("Shake the camera by {strength} for {seconds} seconds"), a
-  Palette category (one of the built-in ones, or the project's own), an icon, and a description the Palette and the AI's
-  catalog show, so a custom Block reads like the rest and the Block card needs no special case.
-- **Parameters:** number, text, toggle, key, color, sound, sprite, Actor type, and Scene, each with a default, so dropping one in
-  works at once. A number parameter takes the shared value type (`NumberValue`: a number, a random range, a
-  Property, an edge), so "Spawn a Drifter at {y}" is called with a random y. Generated as primitive parameters (an Actor type or
-  Scene as the generated ID), so no call boxes or allocates.
+  Palette category (one of the built-in ones, or the project's own), and an icon, so a custom Block reads like the rest; today
+  every one is in the Custom Blocks category, shown by its name.
+- **More parameter kinds:** key, sound, sprite, Actor type, and Scene (an Actor type or Scene as the generated ID), each with
+  a default.
 - **Results:** a number, text, or toggle result, ended by a "Result" Block. A number or text result is one more source of the shared
   value type ("the distance to the Player"), and a toggle result a Condition ("If it is on the ground"), so a check written once
   is used everywhere.
 - **Local values:** temporary number, text, and toggle values inside one Event or custom Block (generated as local `var`s), for
   calculations that don't belong in a Property.
-- **The body** is Blocks by default, edited in the center like an Event, with the parameters and local values as values its
-  Blocks take. A **Kotlin body** is the escape hatch: one function in the project's own sources
+- **A Kotlin body** as the escape hatch: one function in the project's own sources
   (`src/commonMain/kotlin/<package>/blocks/<Name>.kt`, a row of `../CLAUDE.md` → Files and ownership: Shared, written by its
   command and then the user's), whose signature Creator writes from the parameters and keeps in step on a rename, and which the
-  generated call reaches. A `return` in a Kotlin Block ends the custom Block it sits in, as it ends an Event today, so a result
-  never changes what an existing Kotlin Block's `return` does.
-- **Placement** follows from the body: a custom Block whose Blocks only work in some Events (`other` in a collision, a Manager
-  type's texts) carries the union of their `PlacementProblem`s, so the Palette offers it only where it compiles. A custom Block that
-  reaches itself through others is rejected, so a beginner never meets a stack overflow; Repeat is the loop.
+  generated call reaches. A `return` in a Kotlin Block ends the custom Block it sits in, as it ends an Event today.
+- **Placement:** today a Block that needs what only one Event knows (`other`, the edge) is a comment inside a custom Block,
+  as in any other Event it doesn't belong to. A custom Block whose Blocks only work in some Events could instead carry the
+  union of their `PlacementProblem`s, so the Palette offers it only where it compiles.
 - **From existing Blocks:** "Turn into a Block" on a selected run of Blocks (the editor's multi-select) moves them into a new custom
   Block, offers the values the user picks as parameters, and offers to replace the same run wherever else it appears, in one undo
-  step. "Put the Blocks back" reverses it at one call or every one. Deleting a custom Block that is still called offers that instead.
-- **Renames and references** follow as for Properties: a renamed custom Block or parameter changes every call and its Kotlin body
-  (`KotlinIdentifiers`), find usages (`ProjectReferences`) lists the calls, quick open (`QuickOpenItems`) offers each by
-  the type it is on, as it offers Properties, and a call to a deleted one shows on its card and in the health checks, as a
-  missing choice does.
-- **The AI:** commands (`:creator:commands`, each with its tool, validation, and inverse) to create, edit, and delete custom Blocks,
-  their parameters, and their bodies; `get_block_catalog` lists the project's own beside the built-in ones; the digest names them
-  in one line. The system prompt keeps the ladder above: before adding the same Blocks to a third place it makes a custom Block,
-  and when it writes Kotlin it writes a Kotlin body with parameters and a test rather than a Kotlin Block, unless the code is used
-  once.
-- **Tested:** generator tests for each place one lives, every parameter kind, results as values and Conditions, and a Kotlin body;
-  `EveryBlockTypes` calls one of each; `GeneratedCodeGoldenTest` pins them; the allocation rules hold for a call in `update`;
-  `EvalSet` gains requests that should end in a custom Block ("make all three enemies explode the same way") and one that
-  should end in a Kotlin body rather than a Kotlin Block.
+  step. "Put the Blocks back" reverses it at one call or every one.
+- **The AI:** `get_block_catalog` lists the project's own beside the built-in ones; the digest names them in one line. When it
+  writes Kotlin it writes a Kotlin body with parameters and a test rather than a Kotlin Block, unless the code is used once.
+  `EvalSet` gains requests that should end in a custom Block ("make all three enemies explode the same way") and one that should
+  end in a Kotlin body rather than a Kotlin Block (recorded by `EvalSetLiveTest` once a live run can be spent on it).
+- **Tested:** each of the above lands with generator tests, `EveryBlockTypes` using it, and `GeneratedCodeGoldenTest` pinning it.
 
 **Sharing between projects:** "Add to my Blocks" copies a project custom Block (and its Kotlin body) into a library in Creator's
 settings folder, which every project's Palette offers in a My Blocks category; using one copies it into the project, so a project

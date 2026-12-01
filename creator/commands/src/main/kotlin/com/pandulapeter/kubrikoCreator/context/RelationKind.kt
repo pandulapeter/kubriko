@@ -77,6 +77,17 @@ public enum class RelationKind(
     USES_TIMER("uses"),
 
     /**
+     * A callBlock Block running a custom Block (and so reaching the Manager type it belongs to, if any).
+     */
+    CALLS("calls"),
+
+    /**
+     * A customBlock Event declaring a custom Block (an Actor type's child replacing its parent's too), which only
+     * [ProjectReferences] reports.
+     */
+    DECLARES("declares"),
+
+    /**
      * An Actor type's sprite, which only [ProjectReferences] reports.
      */
     DRAWN_AS("is drawn as"),

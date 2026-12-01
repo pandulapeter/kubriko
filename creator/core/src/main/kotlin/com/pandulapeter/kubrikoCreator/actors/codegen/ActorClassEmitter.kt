@@ -97,7 +97,7 @@ internal class ActorClassEmitter(
      * The functions the class runs its Events in, in the order of [ActorTypeFeatures.generatedEvents].
      */
     private val functions = features.generatedEvents
-        .filter { role.isFamily || it.blocks.isNotEmpty() }
+        .filter { role.isFamily || it.blocks.isNotEmpty() || it.type.isCustomBlock }
         .mapNotNull { EventFunctions.of(it, scope) }
         .distinct()
 

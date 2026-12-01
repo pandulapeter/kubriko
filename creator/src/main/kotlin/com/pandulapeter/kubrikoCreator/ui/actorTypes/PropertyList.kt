@@ -221,11 +221,11 @@ private fun PropertyRow(
                 contentDescription = stringResource(PropertyKind.of(property).title),
                 tint = MaterialTheme.colorScheme.tertiary,
             )
-            PropertyNameField(
+            CommittedNameField(
                 modifier = Modifier.weight(1f),
                 name = property.name,
-                otherNames = otherNames,
-                typeKind = typeKind,
+                label = Res.string.property_name,
+                isValid = { PropertyNaming.validate(it, otherNames, typeKind) == null },
                 onRename = onRename,
                 rejection = renameRejection,
                 onRejectionChange = { renameRejection = it },
@@ -246,105 +246,7 @@ private fun PropertyRow(
             modifier = Modifier.padding(start = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            when (property) {
-                is PropertyDefinition.Number -> NumberField(
-                    modifier = Modifier.fillMaxWidth(),
-                    label = Res.string.property_initial_value,
-                    value = property.initialValue,
-                    onValueChange = { onChange(property.copy(initialValue = it)) },
-                )
-                is PropertyDefinition.Text -> BufferedTextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = property.initialValue,
-                    onValueChange = { onChange(property.copy(initialValue = it)) },
-                    label = stringResource(Res.string.property_initial_value),
-                )
-                is PropertyDefinition.Toggle -> LabeledSwitch(
-                    modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(Res.string.property_toggle_initially_on),
-                    checked = property.initialValue,
-                    onCheckedChange = { onChange(property.copy(initialValue = it)) },
-                )
-                is PropertyDefinition.Color -> ColorField(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = property.initialValue,
-                    onColorChange = { onChange(property.copy(initialValue = it)) },
-                )
-                is PropertyDefinition.ActorType -> ActorTypeChoice(
-                    actorType = property.initialValue,
-                    actorTypeNames = choices.actorTypeNames,
-                    onSelected = { onChange(property.copy(initialValue = it)) },
-                    isNoneOffered = true,
-                )
-                is PropertyDefinition.Sound -> AudioFileChoice(property.initialValue, choices.audioFiles?.sounds, Res.string.block_sound_choose, Res.string.audio_sounds_none_yet, canChooseNone = true) {
-                    onChange(property.copy(initialValue = it))
-                }
-                is PropertyDefinition.Music -> AudioFileChoice(property.initialValue, choices.audioFiles?.music, Res.string.block_music_choose, Res.string.audio_music_none_yet, canChooseNone = true) {
-                    onChange(property.copy(initialValue = it))
-                }
-            }
+            InitialValueField(property, choices, onChange)
         }
     }
 }
-
-/**
- * Keeps whatever is being typed, and renames the Property once its name is done: on Enter, when the field loses the
- * focus, or when it leaves the screen. Renaming rewrites every Scene holding the type's Actors, so it never happens per
- * keystroke, and each name typed renames it once, though leaving the screen also loses the focus. A rename refused on
- * Enter is handed to [onRejectionChange] to show; Escape, or leaving the field with a name the Property can't have,
- * brings its name back.
- */
-@Composable
-private fun PropertyNameField(
-    name: String,
-    otherNames: List<String>,
-    typeKind: BlockTypeKind,
-    onRename: (String) -> Rejection?,
-    rejection: Rejection?,
-    onRejectionChange: (Rejection?) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var text by remember(name) { mutableStateOf(name) }
-    var renamedTo by remember(name) { mutableStateOf<String?>(null) }
-    val restore = {
-        text = name
-        onRejectionChange(null)
-    }
-    val finish by rememberUpdatedState { isLeaving: Boolean ->
-        val newName = renamedPropertyName(text, name, otherNames, typeKind)
-        when {
-            newName == null -> restore()
-            newName == renamedTo -> Unit
-            else -> {
-                val rejected = onRename(newName)
-                when {
-                    rejected == null -> renamedTo = newName
-                    isLeaving -> restore()
-                    else -> onRejectionChange(rejected)
-                }
-            }
-        }
-    }
-    DisposableEffect(Unit) {
-        onDispose { finish(true) }
-    }
-    CompactTextField(
-        modifier = modifier
-            .onFocusChanged { if (!it.isFocused) finish(true) }
-            .confirmingOnEnter(onConfirm = { finish(false) }, onCancel = restore),
-        value = text,
-        onValueChange = {
-            text = it
-            onRejectionChange(null)
-        },
-        label = stringResource(Res.string.property_name),
-        isError = rejection != null || PropertyNaming.validate(text, otherNames, typeKind) != null,
-    )
-}
-
-/**
- * What a Property called [name] is renamed to once [text] is done being typed: [text], if it differs and is a name the
- * Property can have beside [otherNames], or null.
- */
-internal fun renamedPropertyName(text: String, name: String, otherNames: List<String>, typeKind: BlockTypeKind): String? =
-    text.takeIf { it != name && PropertyNaming.validate(it, otherNames, typeKind) == null }

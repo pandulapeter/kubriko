@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AnimatedValue
 import com.pandulapeter.kubrikoCreator.actors.AnimationEasing
 import com.pandulapeter.kubrikoCreator.actors.Axis
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
@@ -23,6 +24,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.actors.SteeringKeys
 import com.pandulapeter.kubrikoCreator.actors.TextValue
@@ -53,6 +56,17 @@ internal object BlockNotation {
         EventType.TIMER_FINISHED -> "When Timer ${event.timer ?: NONE} finishes"
         EventType.ACTOR_ADDED -> "When an Actor of ${event.otherActorType ?: NONE} is added"
         EventType.ACTOR_REMOVED -> "When an Actor of ${event.otherActorType ?: NONE} is removed"
+        EventType.CUSTOM_BLOCK -> "Custom Block ${name(event.name.orEmpty())}" +
+            (if (event.parameters.isEmpty()) "" else event.parameters.joinToString(prefix = " taking ") { "${it.name} (${PropertyKind.of(it).name.lowercase()}, ${initialValue(it)} if left out)" })
+    }
+
+    private fun initialValue(parameter: PropertyDefinition) = when (parameter) {
+        is PropertyDefinition.Number -> number(parameter.initialValue)
+        is PropertyDefinition.Text -> text(parameter.initialValue)
+        is PropertyDefinition.Toggle -> if (parameter.initialValue) "on" else "off"
+        is PropertyDefinition.Color -> ColorHex.format(parameter.initialValue)
+        is PropertyDefinition.ActorType -> name(parameter.initialValue)
+        is PropertyDefinition.AudioFile -> name(parameter.initialValue)
     }
 
     /**
@@ -137,6 +151,8 @@ internal object BlockNotation {
         BlockDefinition.Else -> "Else"
         is BlockDefinition.Repeat -> "Repeat ${value(block.times)} times"
         BlockDefinition.End -> "End"
+        is BlockDefinition.CallBlock -> "Run custom Block ${name(block.block)}" + (block.manager?.let { " of $it" } ?: "") +
+            (if (block.arguments.isEmpty()) "" else block.arguments.joinToString(prefix = " with ") { "${it.parameter} ${of(it)}" })
         is BlockDefinition.Log -> "Write to the console ${text(block.message)}"
         is BlockDefinition.Kotlin -> "Run Kotlin code ${text(block.code)}"
     }
@@ -150,6 +166,16 @@ internal object BlockNotation {
             animated.x.readsEdges || animated.y.readsEdges -> "by ${point(animated.x, animated.y)} (an edge is the Scene's own)"
             else -> "by ${point(animated.x, animated.y)}"
         }
+    }
+
+    private fun of(argument: BlockArgument) = when (argument) {
+        is BlockArgument.Number -> value(argument.value)
+        is BlockArgument.Text -> text(argument.value)
+        is BlockArgument.Toggle -> when (val value = argument.value) {
+            is ToggleValue.Fixed -> if (value.isOn) "on" else "off"
+            is ToggleValue.Property -> "on or off as ${property(value.property, value.manager)} is"
+        }
+        is BlockArgument.Color -> color(argument.value)
     }
 
     private fun of(easing: AnimationEasing) = when (easing) {

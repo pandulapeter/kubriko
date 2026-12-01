@@ -248,7 +248,7 @@ private fun BlockTypeDefinition.withEvent(eventIndex: Int, change: (EventDefinit
     this
 }
 
-private fun BlockTypeDefinition.withBlocks(change: (BlockDefinition) -> BlockDefinition) = withEvents(
+internal fun BlockTypeDefinition.withBlocks(change: (BlockDefinition) -> BlockDefinition) = withEvents(
     events.map { event -> event.copy(blocks = event.blocks.map(change)) },
 )
 
@@ -277,7 +277,7 @@ private fun BlockTypeDefinition.withTexts(change: (ScreenTextDefinition) -> Scre
  * The code of its Kotlin Blocks and, for a Manager type, its Kotlin UI changed by [change], except the import lines it
  * starts with.
  */
-private fun BlockTypeDefinition.withKotlinCode(change: (String) -> String): BlockTypeDefinition {
+internal fun BlockTypeDefinition.withKotlinCode(change: (String) -> String): BlockTypeDefinition {
     val statementsChange = { code: String -> withStatementsChanged(code, change) }
     return withBlocks { if (it is BlockDefinition.Kotlin) it.copy(code = statementsChange(it.code)) else it }.let { changed ->
         when (changed) {

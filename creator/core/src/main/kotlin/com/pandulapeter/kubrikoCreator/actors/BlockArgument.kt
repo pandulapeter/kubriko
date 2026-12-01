@@ -1,0 +1,115 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors
+
+import com.pandulapeter.kubrikoCreator.schema.Description
+import com.pandulapeter.kubrikoCreator.schema.SummarizedSchema
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * What a call ([BlockDefinition.CallBlock]) gives one parameter of the custom Block it calls, of the parameter's kind, worked
+ * out in the caller (so a Property it reads is the caller's) each time the call runs.
+ */
+@Serializable
+@Description("A value for one parameter; one left out gets its initialValue.")
+@SummarizedSchema("The parameter's kind, with parameter (its name) and value: a number, a text, true or false, or a color as #RRGGBB, as the other Blocks take them (a property value too).")
+public sealed interface BlockArgument {
+
+    /**
+     * The name of the parameter.
+     */
+    public val parameter: String
+
+    /**
+     * The kind of parameter it is for.
+     */
+    public val kind: PropertyKind
+
+    public fun withParameter(parameter: String): BlockArgument
+
+    @Serializable
+    @SerialName("number")
+    @Description("A number parameter's value.")
+    public data class Number(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The number.")
+        @SerialName("value") val value: NumberValue = NumberValue.Fixed(0f),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.NUMBER
+
+        override fun withParameter(parameter: String): Number = copy(parameter = parameter)
+    }
+
+    @Serializable
+    @SerialName("text")
+    @Description("A text parameter's value.")
+    public data class Text(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The text.")
+        @SerialName("value") val value: TextValue = TextValue.Fixed(""),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.TEXT
+
+        override fun withParameter(parameter: String): Text = copy(parameter = parameter)
+    }
+
+    @Serializable
+    @SerialName("toggle")
+    @Description("A toggle parameter's value.")
+    public data class Toggle(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("Whether it is on.")
+        @SerialName("value") val value: ToggleValue = ToggleValue.Fixed(false),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.TOGGLE
+
+        override fun withParameter(parameter: String): Toggle = copy(parameter = parameter)
+    }
+
+    @Serializable
+    @SerialName("color")
+    @Description("A color parameter's value.")
+    public data class Color(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The color.")
+        @SerialName("value") val value: ColorValue = ColorValue.Fixed(0xFFFFFFFF),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.COLOR
+
+        override fun withParameter(parameter: String): Color = copy(parameter = parameter)
+    }
+
+    public companion object {
+
+        /**
+         * The kinds a custom Block's parameter can be.
+         */
+        public val PARAMETER_KINDS: List<PropertyKind> = listOf(PropertyKind.NUMBER, PropertyKind.TEXT, PropertyKind.TOGGLE, PropertyKind.COLOR)
+
+        /**
+         * An argument for [parameter] holding the value it has when a call leaves it out, or null for a kind a parameter
+         * can't be.
+         */
+        public fun defaultOf(parameter: PropertyDefinition): BlockArgument? = when (parameter) {
+            is PropertyDefinition.Number -> Number(parameter.name, NumberValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.Text -> Text(parameter.name, TextValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.Toggle -> Toggle(parameter.name, ToggleValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.Color -> Color(parameter.name, ColorValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.ActorType, is PropertyDefinition.AudioFile -> null
+        }
+    }
+}
+
+private const val PARAMETER_DESCRIPTION = "The parameter's name."

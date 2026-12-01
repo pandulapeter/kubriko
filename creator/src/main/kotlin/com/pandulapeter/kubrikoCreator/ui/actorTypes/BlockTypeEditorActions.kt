@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -19,26 +20,33 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDescription
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
@@ -122,13 +130,53 @@ internal class BlockTypeEditorActions(
     fun addEvent(type: EventType, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type)), onAdded)
 
     fun overrideEvent(event: EventDefinition, onAdded: () -> Unit) = dispatch(
-        Invocation(AddEvent, AddEvent.Input(name, event.type, event.key, event.otherActorType, event.timer, listOf(BlockDefinition.RunParentEvent))),
+        Invocation(
+            AddEvent,
+            AddEvent.Input(
+                actorType = name,
+                type = event.type,
+                key = event.key,
+                otherActorType = event.otherActorType,
+                timer = event.timer,
+                name = event.name,
+                customBlockDescription = event.description,
+                parameters = event.parameters,
+                blocks = listOf(BlockDefinition.RunParentEvent),
+            ),
+        ),
         onAdded,
     )
 
     fun moveEvent(index: Int, targetIndex: Int) = dispatch(Invocation(MoveEvent, MoveEvent.Input(name, index, targetIndex)))
 
-    fun removeEvent(index: Int) = dispatch(Invocation(RemoveEvent, RemoveEvent.Input(name, index)))
+    /**
+     * Removes the Event at [index]; a custom Block that is the type's own (not replacing an inherited one, which then
+     * comes back) is deleted with its calls instead, after the confirmation every delete waits for.
+     */
+    fun removeEvent(index: Int, scope: BlockScope) {
+        val customBlock = definition.events.getOrNull(index)?.takeIf { it.type.isCustomBlock }?.name
+        val signature = customBlock?.let { name -> scope.customBlocks.firstOrNull { it.name == name } }
+        if (signature != null && signature.owner == name && !signature.replacesInherited && definition.customBlocks.count { it.name == customBlock } == 1) {
+            dispatch(Invocation(DeleteCustomBlock, DeleteCustomBlock.Input(name, customBlock)))
+        } else {
+            dispatch(Invocation(RemoveEvent, RemoveEvent.Input(name, index)))
+        }
+    }
+
+    fun renameCustomBlock(oldName: String, newName: String): Rejection? = onCommandIfValid(Invocation(RenameCustomBlock, RenameCustomBlock.Input(name, oldName, newName)))
+
+    fun setCustomBlockDescription(customBlock: String, description: String) =
+        dispatch(Invocation(SetCustomBlockDescription, SetCustomBlockDescription.Input(name, customBlock, description)))
+
+    fun addParameter(customBlock: String, parameter: PropertyDefinition) = dispatch(Invocation(AddParameter, AddParameter.Input(name, customBlock, parameter)))
+
+    fun editParameter(customBlock: String, parameter: String, newParameter: PropertyDefinition) =
+        dispatch(Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter, newParameter)))
+
+    fun renameParameter(customBlock: String, parameter: PropertyDefinition, newName: String): Rejection? =
+        onCommandIfValid(Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter.name, parameter.withName(newName))))
+
+    fun removeParameter(customBlock: String, parameter: String) = dispatch(Invocation(RemoveParameter, RemoveParameter.Input(name, customBlock, parameter)))
 
     fun setEventKey(eventIndex: Int, key: KeyChoice) = dispatch(Invocation(SetEventKey, SetEventKey.Input(name, eventIndex, key)))
 
@@ -143,11 +191,10 @@ internal class BlockTypeEditorActions(
     fun deleteTimer(timer: String) = dispatch(Invocation(DeleteTimer, DeleteTimer.Input(name, timer)))
 
     /**
-     * Adds a Block of [kind] at [gap], or last; an if or repeat Block comes with its end Block, as one step, so what is
+     * Adds [block] at [gap], or last; an if or repeat Block comes with its end Block, as one step, so what is
      * added after it goes inside its section.
      */
-    fun addBlock(eventIndex: Int, kind: BlockKind, gap: Int? = null, onSuccess: () -> Unit = {}) {
-        val block = kind.createDefault()
+    fun addBlock(eventIndex: Int, block: BlockDefinition, gap: Int? = null, onSuccess: () -> Unit = {}) {
         val event = definition.events.getOrNull(eventIndex)
         if (event != null && (block is BlockDefinition.If || block is BlockDefinition.Repeat)) {
             dispatch(Invocation(ReplaceBlocks, ReplaceBlocks.Input(name, eventIndex, gap ?: event.blocks.size, blocks = listOf(block, BlockDefinition.End))), onSuccess)

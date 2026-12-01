@@ -113,6 +113,7 @@ class BlockCodeTest {
             BlockKind.ELSE to Expected(),
             BlockKind.REPEAT to Expected(),
             BlockKind.END to Expected(),
+            BlockKind.CALL_BLOCK to Expected(),
             BlockKind.LOG to Expected(imports = setOf(logger)),
             BlockKind.KOTLIN to Expected(),
         )

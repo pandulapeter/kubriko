@@ -27,6 +27,8 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
 
     public fun parentOf(name: String): String? = parents[name]
 
+    public fun definitionOf(name: String): ActorTypeDefinition? = byName[name]
+
     /**
      * The ancestors of [name], its parent first.
      */

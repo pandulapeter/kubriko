@@ -50,7 +50,7 @@ public object MoveBlock : WriteCommand<MoveBlock.Input> {
         val moving = BlockNesting.movingBetweenEvents(blocks, input.blockIndex) ?: return Rejection(CommandProblem.BLOCK_SECTION_MARKER_BETWEEN_EVENTS)
         if (moving.isUnendedSection && input.targetIndex != target.blocks.size) return Rejection(CommandProblem.BLOCK_SECTION_UNENDED_NOT_LAST)
         val scope = context.scopeOf(definition)
-        return moving.indexes.firstNotNullOfOrNull { validateBlock(blocks[it], target.type, scope) }
+        return moving.indexes.firstNotNullOfOrNull { validateBlock(blocks[it], target, scope) }
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

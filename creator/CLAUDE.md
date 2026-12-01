@@ -163,7 +163,7 @@ Besides its tests passing, a change:
 
 | Path | Owner | When changed elsewhere |
 |---|---|---|
-| `.kubriko/actors/**/*.json`, `.kubriko/managers/**/*.json` | Creator | Reloaded within a second; code regenerated. |
+| `.kubriko/actors/**/*.json`, `.kubriko/managers/**/*.json` (with the types' custom Blocks, as Events) | Creator | Reloaded within a second; code regenerated. |
 | `.kubriko/converted/*.json` (the Actor types converted to code) | Creator | Reloaded with the definitions within a second. Each is its type's definition as it was converted, which the generated code still counts in what it gives the game (the sprites it loads, the sounds, the plugins' Managers, the counts) without generating a class for it, since its class, now the user's, still uses all that; deleting one ends that. Its name stays taken. One that can't be read stops regeneration, as a definition file does. |
 | `.kubriko/sprites/**/*.json` (the sprites' folders and sheets) | Creator | Read again with the resource tree within a second. A directory is a folder and `<sprite>.json` puts a sprite in it; a sprite without one is in no folder. The file also holds how the sprite is cut into frames (`SpriteSheet`, through `set_sprite_sheet`), and a change to that, whoever made it, regenerates the types (`ProjectChanges.onSpriteSheets`, compared with what the first scan read). |
 | `.kubriko/fonts/**/*.json` (the fonts' folders) | Creator | Read again with the resource tree within a second, as the sprites' folders are. |
@@ -288,6 +288,12 @@ input's serial descriptor (`JsonSchema`, `@Description` on every property).
   and once in the console (`MissingReferencesReport`, only for what starts dangling within seconds of a change outside
   Creator, so neither the types loading at opening nor a placeholder typed halfway is reported as deleted). Undoing a
   creation deletes only the thing (`keepsUsages`), leaving what referred to it before as it was.
+- **Custom Blocks** are known by their owner (`customBlockOwnerOf`: the topmost type of a family declaring one, or a
+  Manager type), as Timers are by their family, so asking through any type of the family reaches the same one. A change to
+  one (`rename_custom_block`, the parameter commands) changes every type declaring it, which all take the same parameters,
+  and every call reaching it, as one `ReplaceTypes` step; deleting one is `deleteWithUsages`, taking the children's
+  replacements and the calls with it. The type editor's scope holds no `CustomBlockCalls`, which would go stale with the
+  Blocks it isn't built again for; only commands validate calls.
 - **Batches** (`place_actors`, `remove_actors`, `restore_actors`, `set_actors_values`, `set_actors_state`) are one undo step each,
   and name no Actor twice and at least one. Paged reads (`read_scene`, and the listings through `folderPage`) keep large games readable.
 

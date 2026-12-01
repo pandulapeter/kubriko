@@ -95,7 +95,7 @@ private suspend fun CommandContext.scenesWithout(subject: RelationSubject, usage
         is RelationSubject.Resource -> withContext(ioDispatcher) {
             scenesWithAudioReplaced((scenesWith(UsageEffect.MUSIC_CLEARED) + scenesWith(UsageEffect.SAVED_REFERENCE_CLEARED)).distinct(), subject.path, "")
         }
-        is RelationSubject.Scene, is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.Folder -> emptyMap()
+        is RelationSubject.Scene, is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.Folder -> emptyMap()
     }
 }
 

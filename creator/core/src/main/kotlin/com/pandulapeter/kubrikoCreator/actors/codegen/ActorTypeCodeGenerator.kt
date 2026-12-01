@@ -31,6 +31,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.floatLi
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.initialValueLiteral
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.unitLiteral
+import com.pandulapeter.kubrikoCreator.actors.customBlocksCalledBy
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.sheetOf
 
@@ -78,6 +79,7 @@ public object ActorTypeCodeGenerator {
             managerTypes = managerTypes,
             baseClassNames = family.namesWithChildren,
             isAnimated = spriteSheets.sheetOf(definition) != null,
+            customBlocks = customBlocksCalledBy(definition, family),
         )
         val role = ActorClassEmitter.Role.STANDALONE
         val features = ActorTypeFeatures(

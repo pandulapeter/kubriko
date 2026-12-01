@@ -33,25 +33,19 @@ review (`README.md`) ran and what it fixed; one that stopped before the review s
 
 ## Next
 
-Start `01-reuse-and-traits.md` (blocks is done and gone, the files renumbered): read its Order section first.
-
-Done on 2026-11-23, each reviewed at medium with every finding fixed in a commit of its own (abbddd89a..58c82248c):
-- **Scene editor ghosts:** an Actor type's added Event ran in the Scene editor, so every change to an Actor (created again)
-  ran its Blocks again, and a spawner left another Actor behind each time; it now runs only in the game (`isInSceneEditor`,
-  read safely where a game lacks `GeneratedScenes`). A changed Actor keeps its place among those of its layer and drawing
-  order (`SceneView` creates again the ones after it). An empty part of the Scene is a checkerboard, so white or black
-  Actors show (the white Ball was invisible on the white canvas). `SceneEditingTest` checks all of it end to end. One
-  review finding was answered by design: the editor shows Actors as placed, not as their added Event changes them, as
-  Manager types' Events already don't run there.
-- **Convert to code** (format 26): `get_code_conversion` and `convert_to_code`, a header button and the changed-by-hand
-  notice's offer, through a diff dialog with Commit first. Its definition stays in `.kubriko/converted`, so the generated
-  code keeps its sprite, sounds, plugins, and counts (the user chose this over refusing or generating standalone code). The
-  integration test converts a copy of the every-Block type and builds it.
-- **The Paddle template:** the tutorial's game from Blocks (Ball, Paddle, Floor, and a Game Manager type with the score and
-  a game over that Enter plays again from), its sounds made as WAV files at creation (`TemplateSound`); `PaddleGameTest`
-  plays it end to end, and the integration test builds it.
+Carry on with `01-reuse-and-traits.md` → Custom Blocks, whose first part landed on 2026-12-01 (format 27): custom Blocks on
+Actor types and Manager types (a `customBlock` Event called by `callBlock`), with number, text, toggle, and color parameters,
+a child's replacing its parent's, recursion refused, renames, deletes, usages, quick open, seven commands, the Palette's
+Custom Blocks category, and the custom Block section above its Blocks. What the plan file still lists for them comes next,
+in its order; the user asked on 2026-12-01 for an MVP as soon as possible, so prefer what a beginner's game needs (results,
+local values, more parameter kinds, the project's own custom Blocks) over the rest.
 
 Not verified in the real app yet (all covered by unit and offscreen tests, none by a person or a live agent):
+
+- Custom Blocks in the real app: adding one from the Events list, renaming it and its parameters in the section above its
+  Blocks, calling it from the Palette's Custom Blocks category, and a played game running it (the integration test compiles
+  every case and `GeneratedCodeGoldenTest` pins the code, but nothing plays one); and the AI making one through
+  `add_event` and `callBlock`.
 
 - Converting an Actor type to code in the real app: the header's button, the changed-by-hand notice's offer, the dialog's
   Commit first, and the project opened in IntelliJ afterwards; and the AI doing it through the two tools.

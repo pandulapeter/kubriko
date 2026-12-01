@@ -54,7 +54,7 @@ internal object ActorFamilyCodeGenerator {
         val hookOf = { event: EventDefinition -> EventFunctions.of(event, rootScope) }
         val ownScope = generatedFamily.scopeOf(name)
         val imports = definition.events.filter { hookOf(it) != null }
-            .fold(BlockCode.NONE) { code, event -> code + eventCode(event.blocks, event.type, ownScope) }
+            .fold(BlockCode.NONE) { code, event -> code + eventCode(event.blocks, event.type, ownScope.forEvent(event)) }
             .imports.toMutableSet()
         val code = buildString {
             if (name == root) {

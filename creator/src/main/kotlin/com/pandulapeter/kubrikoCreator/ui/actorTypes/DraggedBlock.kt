@@ -20,8 +20,10 @@ internal sealed interface DraggedBlock {
     val kind: BlockKind
 
     data class New(
-        override val kind: BlockKind,
-    ) : DraggedBlock
+        val block: BlockDefinition,
+    ) : DraggedBlock {
+        override val kind get() = BlockKind.of(block)
+    }
 
     data class Existing(
         val index: Int,

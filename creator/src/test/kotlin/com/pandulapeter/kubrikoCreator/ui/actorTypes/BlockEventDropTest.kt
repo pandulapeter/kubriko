@@ -133,10 +133,10 @@ class BlockEventDropTest {
 
     @Test
     fun aNewBlockFromThePaletteGoesIntoAnyEventThatAllowsItTheShownOneToo() {
-        dropAt(DraggedBlock.New(BlockKind.STOP), Offset(50f, 10f))
-        dropAt(DraggedBlock.New(BlockKind.REMOVE_OTHER), Offset(50f, 60f))
-        dropAt(DraggedBlock.New(BlockKind.REMOVE_OTHER), Offset(50f, 100f))
-        assertEquals(listOf<Pair<DraggedBlock, Int>>(DraggedBlock.New(BlockKind.STOP) to 0, DraggedBlock.New(BlockKind.REMOVE_OTHER) to 1), dropsInto)
+        dropAt(DraggedBlock.New(BlockKind.STOP.createDefault()), Offset(50f, 10f))
+        dropAt(DraggedBlock.New(BlockKind.REMOVE_OTHER.createDefault()), Offset(50f, 60f))
+        dropAt(DraggedBlock.New(BlockKind.REMOVE_OTHER.createDefault()), Offset(50f, 100f))
+        assertEquals(listOf<Pair<DraggedBlock, Int>>(DraggedBlock.New(BlockKind.STOP.createDefault()) to 0, DraggedBlock.New(BlockKind.REMOVE_OTHER.createDefault()) to 1), dropsInto)
     }
 
     @Test
@@ -160,6 +160,6 @@ class BlockEventDropTest {
         assertEquals(BlockDrop.ACCEPTED, blockDropOf(stop, 0, stopKinds, 1, events[1], BlockTypeKind.ACTOR))
         assertEquals(BlockDrop.REFUSED, blockDropOf(stop, 0, stopKinds, 5, null, BlockTypeKind.ACTOR))
         assertEquals(BlockDrop.REFUSED, blockDropOf(stop, 0, null, 1, events[1], BlockTypeKind.ACTOR))
-        assertEquals(BlockDrop.REFUSED, blockDropOf(DraggedBlock.New(BlockKind.STOP), null, listOf(BlockKind.STOP), 0, events[0], BlockTypeKind.MANAGER))
+        assertEquals(BlockDrop.REFUSED, blockDropOf(DraggedBlock.New(BlockKind.STOP.createDefault()), null, listOf(BlockKind.STOP), 0, events[0], BlockTypeKind.MANAGER))
     }
 }

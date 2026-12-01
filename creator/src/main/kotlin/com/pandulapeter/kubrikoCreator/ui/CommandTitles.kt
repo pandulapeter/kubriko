@@ -12,13 +12,16 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetBlockCatalog
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetCodeConversion
@@ -28,11 +31,14 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReadActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDescription
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
@@ -141,6 +147,7 @@ import kubriko.creator.generated.resources.command_add_block
 import kubriko.creator.generated.resources.command_add_document_to_screenplay
 import kubriko.creator.generated.resources.command_add_event
 import kubriko.creator.generated.resources.command_add_page_image
+import kubriko.creator.generated.resources.command_add_parameter
 import kubriko.creator.generated.resources.command_add_property
 import kubriko.creator.generated.resources.command_add_resource
 import kubriko.creator.generated.resources.command_add_text
@@ -158,6 +165,7 @@ import kubriko.creator.generated.resources.command_create_page
 import kubriko.creator.generated.resources.command_create_scene
 import kubriko.creator.generated.resources.command_create_sprite
 import kubriko.creator.generated.resources.command_delete_actor_type
+import kubriko.creator.generated.resources.command_delete_custom_block
 import kubriko.creator.generated.resources.command_delete_document
 import kubriko.creator.generated.resources.command_delete_folder
 import kubriko.creator.generated.resources.command_delete_manager_type
@@ -171,6 +179,7 @@ import kubriko.creator.generated.resources.command_draw_pixels
 import kubriko.creator.generated.resources.command_edit_block
 import kubriko.creator.generated.resources.command_edit_document
 import kubriko.creator.generated.resources.command_edit_page
+import kubriko.creator.generated.resources.command_edit_parameter
 import kubriko.creator.generated.resources.command_edit_property
 import kubriko.creator.generated.resources.command_edit_sprite
 import kubriko.creator.generated.resources.command_edit_sprite_frames
@@ -221,9 +230,11 @@ import kubriko.creator.generated.resources.command_remove_actor
 import kubriko.creator.generated.resources.command_remove_actors
 import kubriko.creator.generated.resources.command_remove_block
 import kubriko.creator.generated.resources.command_remove_event
+import kubriko.creator.generated.resources.command_remove_parameter
 import kubriko.creator.generated.resources.command_remove_property
 import kubriko.creator.generated.resources.command_remove_text
 import kubriko.creator.generated.resources.command_rename_actor_type
+import kubriko.creator.generated.resources.command_rename_custom_block
 import kubriko.creator.generated.resources.command_rename_folder
 import kubriko.creator.generated.resources.command_rename_manager_type
 import kubriko.creator.generated.resources.command_rename_resource
@@ -240,6 +251,7 @@ import kubriko.creator.generated.resources.command_set_actors_state
 import kubriko.creator.generated.resources.command_set_actors_values
 import kubriko.creator.generated.resources.command_set_appearance
 import kubriko.creator.generated.resources.command_set_composable
+import kubriko.creator.generated.resources.command_set_custom_block_description
 import kubriko.creator.generated.resources.command_set_description
 import kubriko.creator.generated.resources.command_set_event_key
 import kubriko.creator.generated.resources.command_set_event_other_actor_type
@@ -309,6 +321,12 @@ private val commandTitles = mapOf(
     RenameActorType.name to Res.string.command_rename_actor_type,
     RenameTimer.name to Res.string.command_rename_timer,
     DeleteTimer.name to Res.string.command_delete_timer,
+    RenameCustomBlock.name to Res.string.command_rename_custom_block,
+    SetCustomBlockDescription.name to Res.string.command_set_custom_block_description,
+    AddParameter.name to Res.string.command_add_parameter,
+    EditParameter.name to Res.string.command_edit_parameter,
+    RemoveParameter.name to Res.string.command_remove_parameter,
+    DeleteCustomBlock.name to Res.string.command_delete_custom_block,
     SetAppearance.name to Res.string.command_set_appearance,
     SetMovement.name to Res.string.command_set_movement,
     SetEventKey.name to Res.string.command_set_event_key,

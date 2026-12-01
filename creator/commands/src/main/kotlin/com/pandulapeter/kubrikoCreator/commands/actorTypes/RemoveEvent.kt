@@ -26,7 +26,7 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RemoveEvent : WriteCommand<RemoveEvent.Input> {
     override val name: String = "remove_event"
-    override val description: String = "Removes an Event and its Blocks from a block-built Actor type or Manager type."
+    override val description: String = "Removes an Event and its Blocks from a block-built Actor type or Manager type. A custom Block's calls stay, calling nothing, so use delete_custom_block to remove them with it."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.eventIndex)
@@ -46,6 +46,9 @@ public object RemoveEvent : WriteCommand<RemoveEvent.Input> {
                     key = event.key,
                     otherActorType = event.otherActorType,
                     timer = event.timer,
+                    name = event.name,
+                    customBlockDescription = event.description,
+                    parameters = event.parameters,
                     blocks = event.blocks,
                     index = input.eventIndex,
                 ),

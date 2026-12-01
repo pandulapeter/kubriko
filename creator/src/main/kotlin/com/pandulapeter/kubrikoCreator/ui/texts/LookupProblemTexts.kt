@@ -21,6 +21,8 @@ import kubriko.creator.generated.resources.error_command_block_missing
 import kubriko.creator.generated.resources.error_command_block_missing_none
 import kubriko.creator.generated.resources.error_command_blocks_count_too_large
 import kubriko.creator.generated.resources.error_command_blocks_none_to_remove
+import kubriko.creator.generated.resources.error_command_custom_block_unknown
+import kubriko.creator.generated.resources.error_command_custom_block_unknown_similar
 import kubriko.creator.generated.resources.error_command_document_missing
 import kubriko.creator.generated.resources.error_command_document_missing_similar
 import kubriko.creator.generated.resources.error_command_event_missing
@@ -40,6 +42,8 @@ import kubriko.creator.generated.resources.error_command_page_missing_similar
 import kubriko.creator.generated.resources.error_command_page_section_missing
 import kubriko.creator.generated.resources.error_command_page_section_missing_listed
 import kubriko.creator.generated.resources.error_command_page_section_missing_similar
+import kubriko.creator.generated.resources.error_command_parameter_unknown
+import kubriko.creator.generated.resources.error_command_parameter_unknown_similar
 import kubriko.creator.generated.resources.error_command_property_unknown
 import kubriko.creator.generated.resources.error_command_property_unknown_similar
 import kubriko.creator.generated.resources.error_command_relations_property_missing
@@ -123,4 +127,8 @@ internal fun LookupProblem.toResource(): StringResource = when (this) {
     LookupProblem.TYPE_MISSING_SIMILAR -> Res.string.error_command_type_missing_similar
     LookupProblem.UNKNOWN -> Res.string.error_command_unknown
     LookupProblem.UNKNOWN_SIMILAR -> Res.string.error_command_unknown_similar
+    LookupProblem.CUSTOM_BLOCK_UNKNOWN -> Res.string.error_command_custom_block_unknown
+    LookupProblem.CUSTOM_BLOCK_UNKNOWN_SIMILAR -> Res.string.error_command_custom_block_unknown_similar
+    LookupProblem.PARAMETER_UNKNOWN -> Res.string.error_command_parameter_unknown
+    LookupProblem.PARAMETER_UNKNOWN_SIMILAR -> Res.string.error_command_parameter_unknown_similar
 }

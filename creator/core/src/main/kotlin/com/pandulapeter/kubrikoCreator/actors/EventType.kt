@@ -75,7 +75,17 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
 
     @Description("On the frame after an Actor of the Event's other Actor type (or of a type inheriting from it) is removed, once per Actor; never for the Actors a Scene change takes away. Only Manager types have it.")
     @SerialName("actorRemoved")
-    ACTOR_REMOVED(PlacementProblem.EVENT_ACTOR_REMOVED_IN_ACTOR_TYPE);
+    ACTOR_REMOVED(PlacementProblem.EVENT_ACTOR_REMOVED_IN_ACTOR_TYPE),
+
+    @Description("Not something that happens: the type's own Block, named in name, run wherever a callBlock Block calls it, its Blocks reading its parameters. An Actor type's children inherit it; one of theirs of its name replaces it.")
+    @SerialName("customBlock")
+    CUSTOM_BLOCK;
+
+    /**
+     * Whether the Event is a custom Block, which runs when a Block calls it rather than when something happens.
+     */
+    public val isCustomBlock: Boolean
+        get() = this == CUSTOM_BLOCK
 
     /**
      * Whether the Event reacts to a key, which it names in `key`.
@@ -97,6 +107,6 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = when (this) {
         GAME_STARTED, ACTOR_ADDED, ACTOR_REMOVED -> kind == BlockTypeKind.MANAGER
         ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION -> kind == BlockTypeKind.ACTOR
-        EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED -> true
+        EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED, CUSTOM_BLOCK -> true
     }
 }

@@ -223,3 +223,15 @@
   sprites, sounds, plugins' Managers, collidable types, and counts its class uses are still generated.
 - `BlockTypeStore` writes only files whose code changed, never writes over a generated file changed by hand, and deletes the
   generated files of types that no longer exist unless they were changed by hand; the console names both.
+- A custom Block is an Event (`EventType.CUSTOM_BLOCK`, with its `name`, `description`, and `parameters`) rather than a
+  model of its own, so every walker of a type's Events (references, renames, deletes, the Block commands, undo, the
+  editor) reaches its Blocks unchanged. Its code is a function named after it (`EventFunctions`), public on a Manager
+  type, whose other types call it through the Manager's field, so its name may be no member the generated classes have
+  or inherit, nor start with what their hooks and Kotlin's accessors start with (`CustomBlockNaming`). Its parameters
+  are Properties to its Blocks (`BlockScope.forEvent` puts them first, as a Kotlin parameter hides a property of its
+  name), so no parameter is named like a Property of the type's family and no Property like a parameter; one its Blocks
+  set becomes a local `var`. A family's base class declares each custom Block's function once, so every custom Block of
+  one name in a family takes the same parameters; a child's replaces its parent's, and Run the parent's Event calls
+  `super`. A call that could run the custom Block it is in again is refused (`CustomBlockCalls`, which knows a custom
+  Block by its owner, so a child's replacement counts as its parent's), and a call gives each parameter it leaves out
+  its starting value, so calls made before a parameter was added still compile.

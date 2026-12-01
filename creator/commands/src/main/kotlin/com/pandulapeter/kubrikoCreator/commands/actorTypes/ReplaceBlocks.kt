@@ -40,7 +40,7 @@ public object ReplaceBlocks : WriteCommand<ReplaceBlocks.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.eventIndex, blockIndex = input.index)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = validateRange(context, input) ?: context.requireType(input.actorType).let { type ->
-        input.blocks.firstNotNullOfOrNull { validateBlock(it, type.events[input.eventIndex].type, context.scopeOf(type)) }
+        input.blocks.firstNotNullOfOrNull { validateBlock(it, type.events[input.eventIndex], context.scopeOf(type)) }
     }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = validateRange(context, input)

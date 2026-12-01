@@ -31,6 +31,7 @@ import kubriko.creator.generated.resources.error_placement_color_property_missin
 import kubriko.creator.generated.resources.error_placement_color_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_color_property_of_other_kind
 import kubriko.creator.generated.resources.error_placement_condition_not_allowed
+import kubriko.creator.generated.resources.error_placement_custom_block_fields_not_allowed
 import kubriko.creator.generated.resources.error_placement_event_actor_added_in_actor_type
 import kubriko.creator.generated.resources.error_placement_event_actor_removed_in_actor_type
 import kubriko.creator.generated.resources.error_placement_event_added_to_scene_in_manager_type
@@ -109,4 +110,5 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.MUSIC_PROPERTY_MISSING -> Res.string.error_placement_music_property_missing
     PlacementProblem.MUSIC_PROPERTY_MISSING_SIMILAR -> Res.string.error_placement_music_property_missing_similar
     PlacementProblem.MUSIC_PROPERTY_OF_OTHER_KIND -> Res.string.error_placement_music_property_of_other_kind
+    PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED -> Res.string.error_placement_custom_block_fields_not_allowed
 }

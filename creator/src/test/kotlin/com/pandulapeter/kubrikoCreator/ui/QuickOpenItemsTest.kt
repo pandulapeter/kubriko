@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -36,6 +38,16 @@ class QuickOpenItemsTest {
     fun everythingIsOfferedInTheSidebarsOrderWithTheTypesPropertiesLast() = assertEquals(
         listOf("Brick", "Game", "levels/Cave", "story", "brick.png", "bounce.wav", "Game.kt", "hits", "score"),
         items.map { it.title },
+    )
+
+    @Test
+    fun aCustomBlockOpensItsTypeAtItsEvent() = assertEquals(
+        listOf(QuickOpenItem("reset", "Game", QuickOpenTarget.CustomBlock("Game", isOfManagerType = true, eventIndex = 1))),
+        quickOpenItemsOf(
+            listOf(ManagerTypeDefinition(name = "Game", events = listOf(EventDefinition(EventType.EVERY_FRAME), EventDefinition(EventType.CUSTOM_BLOCK, name = "reset")))),
+            emptyMap(),
+            emptyList(),
+        ).filter { it.target is QuickOpenTarget.CustomBlock },
     )
 
     @Test

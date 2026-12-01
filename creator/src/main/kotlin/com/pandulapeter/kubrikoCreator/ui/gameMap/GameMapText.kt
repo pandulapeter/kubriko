@@ -14,9 +14,11 @@ import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.game_map_adds
+import kubriko.creator.generated.resources.game_map_calls
 import kubriko.creator.generated.resources.game_map_changes
 import kubriko.creator.generated.resources.game_map_collides_with
 import kubriko.creator.generated.resources.game_map_counts
+import kubriko.creator.generated.resources.game_map_declares
 import kubriko.creator.generated.resources.game_map_drawn_as
 import kubriko.creator.generated.resources.game_map_gives_values_to
 import kubriko.creator.generated.resources.game_map_goes_to
@@ -67,6 +69,8 @@ internal val RelationKind.label
         RelationKind.STARTS_WITH -> Res.string.game_map_starts_with
         RelationKind.MENTIONS -> Res.string.game_map_mentions
         RelationKind.USES_TIMER -> Res.string.game_map_uses_timer
+        RelationKind.CALLS -> Res.string.game_map_calls
+        RelationKind.DECLARES -> Res.string.game_map_declares
         RelationKind.DRAWN_AS -> Res.string.game_map_drawn_as
         RelationKind.WRITES_IN -> Res.string.game_map_writes_in
         RelationKind.PLAYS -> Res.string.game_map_plays

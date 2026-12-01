@@ -22,6 +22,9 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param ancestorNames The Actor type's ancestors, its parent first.
  * @param parentEventCall How the code of the Event being generated runs its parent's Event, or null where there is none.
  * @param timerNames The Timers the type uses, with those of its whole family for an Actor type, since they share them.
+ * @param customBlocks The custom Blocks the type's Blocks call without naming a Manager type ([customBlocksCalledBy]).
+ * @param customBlockCalls What the project's custom Blocks call, where calls are validated, or null where they aren't.
+ * @param customBlock The custom Block whose Blocks these are ([forEvent]), or null for an Event's.
  * @param isAnimated Whether the Actor type's sprite is cut into frames (any member's, in a family, whose base class runs
  *   every member's Blocks), so that the animation Blocks have frames to play.
  */
@@ -38,7 +41,37 @@ public data class BlockScope(
     val parentEventCall: String? = null,
     val timerNames: List<String> = emptyList(),
     val isAnimated: Boolean = false,
+    val customBlocks: List<CustomBlockSignature> = emptyList(),
+    val customBlockCalls: CustomBlockCalls? = null,
+    val customBlock: CustomBlockCalls.Key? = null,
 ) {
+    /**
+     * The custom Block a call names: one of [manager]'s, or of the type itself (its own, or one it inherits) if it is null
+     * or names the Manager type being generated; null if there is no such custom Block.
+     */
+    public fun customBlockOf(name: String, manager: String?): CustomBlockSignature? = if (isOwn(manager)) {
+        customBlocks.firstOrNull { it.name == name }
+    } else {
+        managerTypes.firstOrNull { it.name == manager }?.let(::signaturesOf)?.firstOrNull { it.name == name }
+    }
+
+    /**
+     * The scope the Blocks of [event] run in: for a custom Block, its parameters are values they read and change as they
+     * read the type's Properties, and come first, as a Kotlin parameter hides a property of the same name.
+     */
+    public fun forEvent(event: EventDefinition): BlockScope = when {
+        !event.type.isCustomBlock -> this
+        else -> copy(
+            properties = event.parameters + properties,
+            customBlock = event.name?.let { name -> customBlockCalls?.keyOf(typeName, name) },
+        )
+    }
+
+    /**
+     * Whether calling [called] from these Blocks would run the custom Block they belong to again from inside itself.
+     */
+    public fun wouldRecurse(called: CustomBlockCalls.Key): Boolean = customBlock != null && customBlockCalls?.reaches(called, customBlock) == true
+
     /**
      * The class Actors of [actorType] are instances of, its children's too: its base class if it has children.
      */
@@ -120,6 +153,7 @@ public data class BlockScope(
                 definition.timerNames
             }
             return scopeOf(definition, actorTypes.map { it.name }, types.filterIsInstance<ManagerTypeDefinition>(), sceneNames, audioFiles, family, timerNames)
+                .copy(customBlocks = customBlocksCalledBy(definition, family), customBlockCalls = CustomBlockCalls(types, family))
         }
 
         /**
@@ -130,7 +164,7 @@ public data class BlockScope(
             val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
             val managerTypes = types.filterIsInstance<ManagerTypeDefinition>()
             val timerNames = members.flatMap { it.timerNames }
-            return members.associate { it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames) }
+            return members.associate { it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames).copy(customBlocks = customBlocksCalledBy(it, family)) }
         }
 
         private fun scopeOf(

@@ -23,6 +23,8 @@ import kubriko.creator.generated.resources.error_command_actor_type_has_children
 import kubriko.creator.generated.resources.error_command_actors_empty
 import kubriko.creator.generated.resources.error_command_already_under_version_control
 import kubriko.creator.generated.resources.error_command_animated_color_not_opaque
+import kubriko.creator.generated.resources.error_command_argument_of_other_kind
+import kubriko.creator.generated.resources.error_command_argument_repeated
 import kubriko.creator.generated.resources.error_command_block_section_marker_between_events
 import kubriko.creator.generated.resources.error_command_block_section_unended_not_last
 import kubriko.creator.generated.resources.error_command_change_missing
@@ -43,6 +45,8 @@ import kubriko.creator.generated.resources.error_command_convert_manager_type
 import kubriko.creator.generated.resources.error_command_convert_named_elsewhere
 import kubriko.creator.generated.resources.error_command_convert_not_generated
 import kubriko.creator.generated.resources.error_command_convert_serialization_by_hand
+import kubriko.creator.generated.resources.error_command_custom_block_recursion
+import kubriko.creator.generated.resources.error_command_custom_block_signature_in_family
 import kubriko.creator.generated.resources.error_command_description_invalid
 import kubriko.creator.generated.resources.error_command_document_not_moved
 import kubriko.creator.generated.resources.error_command_document_taken
@@ -72,6 +76,10 @@ import kubriko.creator.generated.resources.error_command_page_invalid
 import kubriko.creator.generated.resources.error_command_page_not_moved
 import kubriko.creator.generated.resources.error_command_page_taken
 import kubriko.creator.generated.resources.error_command_page_too_long
+import kubriko.creator.generated.resources.error_command_parameter_is_property
+import kubriko.creator.generated.resources.error_command_parameter_kind_not_allowed
+import kubriko.creator.generated.resources.error_command_parameter_still_checked
+import kubriko.creator.generated.resources.error_command_parameter_taken
 import kubriko.creator.generated.resources.error_command_parent_cycle
 import kubriko.creator.generated.resources.error_command_parent_property_kind
 import kubriko.creator.generated.resources.error_command_plan_invalid
@@ -81,6 +89,7 @@ import kubriko.creator.generated.resources.error_command_play_target_missing
 import kubriko.creator.generated.resources.error_command_project_settings_empty
 import kubriko.creator.generated.resources.error_command_project_settings_unavailable
 import kubriko.creator.generated.resources.error_command_property_inherited
+import kubriko.creator.generated.resources.error_command_property_is_parameter
 import kubriko.creator.generated.resources.error_command_property_kind_changed
 import kubriko.creator.generated.resources.error_command_property_kind_in_descendant
 import kubriko.creator.generated.resources.error_command_property_value_invalid
@@ -152,6 +161,8 @@ import org.jetbrains.compose.resources.StringResource
  * The string the user is shown for this [CommandProblem].
  */
 internal fun CommandProblem.toResource(): StringResource = when (this) {
+    CommandProblem.CUSTOM_BLOCK_RECURSION, CommandProblem.ARGUMENT_OF_OTHER_KIND, CommandProblem.ARGUMENT_REPEATED, CommandProblem.PARAMETER_KIND_NOT_ALLOWED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_TAKEN, CommandProblem.PARAMETER_IS_PROPERTY, CommandProblem.PROPERTY_IS_PARAMETER, CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY,
+    -> customBlockResource()
     CommandProblem.NUMBER_EDGE_ACROSS, CommandProblem.NUMBER_EDGE_NOT_TAKEN, CommandProblem.OPACITY_OUT_OF_RANGE, CommandProblem.VOLUME_OUT_OF_RANGE, CommandProblem.ZOOM_OUT_OF_RANGE, CommandProblem.SHAKE_NEGATIVE, CommandProblem.SIZE_NEGATIVE,
     CommandProblem.ANIMATED_COLOR_NOT_OPAQUE, CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.COLORS_COUNT, CommandProblem.COLORS_NOT_OPAQUE, CommandProblem.NUMBER_INVALID,
     -> blockValueResource()
@@ -317,4 +328,17 @@ private fun CommandProblem.gameResource(): StringResource = when (this) {
     CommandProblem.GAME_NOT_RUNNING -> Res.string.error_game_not_running
     CommandProblem.GAME_UNSUPPORTED -> Res.string.error_game_unsupported
     else -> error("$this isn't about the game tools.")
+}
+
+private fun CommandProblem.customBlockResource(): StringResource = when (this) {
+    CommandProblem.CUSTOM_BLOCK_RECURSION -> Res.string.error_command_custom_block_recursion
+    CommandProblem.ARGUMENT_OF_OTHER_KIND -> Res.string.error_command_argument_of_other_kind
+    CommandProblem.ARGUMENT_REPEATED -> Res.string.error_command_argument_repeated
+    CommandProblem.PARAMETER_KIND_NOT_ALLOWED -> Res.string.error_command_parameter_kind_not_allowed
+    CommandProblem.PARAMETER_STILL_CHECKED -> Res.string.error_command_parameter_still_checked
+    CommandProblem.PARAMETER_TAKEN -> Res.string.error_command_parameter_taken
+    CommandProblem.PARAMETER_IS_PROPERTY -> Res.string.error_command_parameter_is_property
+    CommandProblem.PROPERTY_IS_PARAMETER -> Res.string.error_command_property_is_parameter
+    CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY -> Res.string.error_command_custom_block_signature_in_family
+    else -> error("$this isn't about custom Blocks.")
 }

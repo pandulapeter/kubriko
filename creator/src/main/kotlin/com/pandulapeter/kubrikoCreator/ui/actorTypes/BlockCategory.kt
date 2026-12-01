@@ -18,6 +18,7 @@ import kubriko.creator.generated.resources.block_category_actors
 import kubriko.creator.generated.resources.block_category_audio
 import kubriko.creator.generated.resources.block_category_camera
 import kubriko.creator.generated.resources.block_category_code
+import kubriko.creator.generated.resources.block_category_custom
 import kubriko.creator.generated.resources.block_category_flow
 import kubriko.creator.generated.resources.block_category_movement
 import kubriko.creator.generated.resources.block_category_properties
@@ -27,6 +28,7 @@ import kubriko.creator.generated.resources.ic_actor_type
 import kubriko.creator.generated.resources.ic_camera
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_condition
+import kubriko.creator.generated.resources.ic_custom_block
 import kubriko.creator.generated.resources.ic_property
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_sound
@@ -67,6 +69,7 @@ internal enum class BlockCategory(
     SCENES(Res.string.block_category_scenes, Res.drawable.ic_scene, Accent.SCENE, listOf(BlockKind.GO_TO_SCENE, BlockKind.RESTART_SCENE, BlockKind.PAUSE_GAME)),
     AUDIO(Res.string.block_category_audio, Res.drawable.ic_sound, Accent.AUDIO, listOf(BlockKind.PLAY_SOUND, BlockKind.PLAY_MUSIC, BlockKind.STOP_MUSIC)),
     CAMERA(Res.string.block_category_camera, Res.drawable.ic_camera, Accent.SCENE, listOf(BlockKind.FOLLOW_WITH_CAMERA, BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA)),
+    CUSTOM(Res.string.block_category_custom, Res.drawable.ic_custom_block, Accent.CUSTOM_BLOCKS, listOf(BlockKind.CALL_BLOCK)),
     CODE(Res.string.block_category_code, Res.drawable.ic_code, Accent.CODE, listOf(BlockKind.LOG, BlockKind.KOTLIN));
 
     companion object {

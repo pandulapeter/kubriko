@@ -115,7 +115,7 @@ internal fun missingActorType(name: String, actorTypeNames: List<String>, manage
     SimilarNames.rejection(LookupProblem.ACTOR_TYPE_MISSING, LookupProblem.ACTOR_TYPE_MISSING_SIMILAR, name, actorTypeNames, name)
 }
 
-private fun missingManagerType(name: String, managerTypeNames: List<String>, actorTypeNames: List<String>) = if (name in actorTypeNames) {
+internal fun missingManagerType(name: String, managerTypeNames: List<String>, actorTypeNames: List<String>) = if (name in actorTypeNames) {
     Rejection(LookupProblem.MANAGER_TYPE_IS_ACTOR_TYPE, name)
 } else {
     SimilarNames.rejection(LookupProblem.MANAGER_TYPE_MISSING, LookupProblem.MANAGER_TYPE_MISSING_SIMILAR, name, managerTypeNames, name)
@@ -164,19 +164,21 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope): Rejection
         key?.isKnown == false -> unknownKey(key)
         otherActorType != null && !event.type.takesActorType -> Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED)
         timer != null && event.type != EventType.TIMER_FINISHED -> Rejection(PlacementProblem.TIMER_NOT_ALLOWED)
+        !event.type.isCustomBlock && (event.name != null || event.description != null || event.parameters.isNotEmpty()) -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
         else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: when {
             otherActorType != null && otherActorType !in scope.actorTypeNames -> missingActorType(otherActorType, scope)
-            else -> event.blocks.firstNotNullOfOrNull { validateBlock(it, event.type, scope) }
+            event.type.isCustomBlock -> validateCustomBlock(event, scope) ?: event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
+            else -> event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
         }
     }
 }
 
 /**
- * Why [block] can't be in an Event of [eventType] of the type [scope] is about. A Block may leave its Property or Actor
- * type unchosen, but not name one that doesn't exist.
+ * Why [block] can't be in [event] of the type [scope] is about (whose Blocks read a custom Block's parameters too). A
+ * Block may leave its Property or Actor type unchosen, but not name one that doesn't exist.
  */
-internal fun validateBlock(block: BlockDefinition, eventType: EventType, scope: BlockScope): Rejection? = BlockKind.of(block).problemIn(eventType, scope.kind)?.let(::Rejection)
-    ?: validateBlockValues(block, scope)
+internal fun validateBlock(block: BlockDefinition, event: EventDefinition, scope: BlockScope): Rejection? = BlockKind.of(block).problemIn(event.type, scope.kind)?.let(::Rejection)
+    ?: validateBlockValues(block, scope.forEvent(event))
 
 private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Rejection? = when {
     block is BlockDefinition.If && block.condition.leaves.any { !ConditionKind.of(it).isAvailableIn(scope.kind) } -> Rejection(PlacementProblem.CONDITION_NOT_ALLOWED)
@@ -209,6 +211,7 @@ private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): 
         SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, block.scene, scope.sceneNames.orEmpty(), block.scene)
     block is BlockDefinition.PlaySound -> block.sound.fixedPath?.let { scope.audioFiles?.missingSound(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.PlayMusic -> block.music.fixedPath?.let { scope.audioFiles?.missingMusic(it) } ?: validateValueReferences(block, scope)
+    block is BlockDefinition.CallBlock -> validateCall(block, scope) ?: validateValueReferences(block, scope)
     else -> validateValueReferences(block, scope)
 }
 
@@ -402,7 +405,7 @@ private val BlockDefinition.areNumbersValid
         is BlockDefinition.Log, is BlockDefinition.Kotlin, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
         is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
         is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
-        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale,
+        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock,
         -> true
     }
 
@@ -421,7 +424,7 @@ private val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.Log, is BlockDefinition.Kotlin, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
         is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
         is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
-        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale,
+        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock,
         -> numberValues.none { it is NumberValue.BetweenEdges && it.from.axis != it.to.axis }
     }
 

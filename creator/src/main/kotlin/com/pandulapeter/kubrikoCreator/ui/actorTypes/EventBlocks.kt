@@ -75,6 +75,7 @@ internal fun EventBlocks(
     highlight: ActorTypeHighlight? = null,
     listIdentity: Any? = null,
     scrollToEndRequest: Int = 0,
+    customBlockSection: @Composable (EventDefinition) -> Unit = {},
 ) = Column(
     modifier = modifier,
 ) {
@@ -124,11 +125,12 @@ internal fun EventBlocks(
             else -> Unit
         }
     }
+    if (event.type.isCustomBlock) customBlockSection(event)
     HorizontalDivider()
     BlockList(
         blocks = event.blocks,
         listIdentity = listIdentity,
-        scope = scope,
+        scope = remember(scope, event) { scope.forEvent(event) },
         dragState = dragState,
         onBlockChange = onBlockChange,
         onBlockRemoved = onBlockRemoved,

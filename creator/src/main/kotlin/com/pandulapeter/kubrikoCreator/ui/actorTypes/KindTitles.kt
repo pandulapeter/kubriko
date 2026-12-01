@@ -18,6 +18,7 @@ import kubriko.creator.generated.resources.block_add_to_velocity
 import kubriko.creator.generated.resources.block_animate
 import kubriko.creator.generated.resources.block_bounce_off_edge
 import kubriko.creator.generated.resources.block_bounce_off_other
+import kubriko.creator.generated.resources.block_call_block
 import kubriko.creator.generated.resources.block_change_number
 import kubriko.creator.generated.resources.block_change_opacity
 import kubriko.creator.generated.resources.block_change_scale
@@ -122,6 +123,7 @@ internal val BlockKind.title: StringResource
         BlockKind.ELSE -> Res.string.block_else
         BlockKind.REPEAT -> Res.string.block_repeat
         BlockKind.END -> Res.string.block_end
+        BlockKind.CALL_BLOCK -> Res.string.block_call_block
         BlockKind.LOG -> Res.string.block_log
         BlockKind.KOTLIN -> Res.string.block_kotlin
     }

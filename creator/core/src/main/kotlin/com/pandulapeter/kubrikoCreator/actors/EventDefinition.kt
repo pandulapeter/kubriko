@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -20,7 +22,12 @@ import kotlinx.serialization.Serializable
  * @param otherActorType The Actor type a [EventType.COLLISION], [EventType.ACTOR_ADDED], or [EventType.ACTOR_REMOVED]
  *   Event reacts to ([EventType.takesActorType]); null for every other type, and until one is chosen.
  * @param timer The name of the Timer a [EventType.TIMER_FINISHED] Event reacts to ([TimerNaming]); null for every other type.
+ * @param name The name of a [EventType.CUSTOM_BLOCK] ([CustomBlockNaming]); null for every other type.
+ * @param parameters The values a [EventType.CUSTOM_BLOCK] takes, each with the value it has when a call leaves it out;
+ *   its Blocks read them as they read the type's Properties. Empty for every other type, and left out of the file while
+ *   empty, so the files of Events written before custom Blocks don't change.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @Description("Something an Actor reacts to, with the Blocks it runs when it happens.")
 public data class EventDefinition(
@@ -33,6 +40,13 @@ public data class EventDefinition(
     @Description("The name of the Timer a timerFinished Event reacts to, like spawnEnemy: a letter, then letters and digits, starting lowercase. Only timerFinished Events have one.")
     @Serializable(with = TimerNameSerializer::class)
     @SerialName("timer") val timer: String? = null,
+    @Description("A customBlock's name, like explode, which callBlock Blocks call it by.")
+    @SerialName("name") val name: String? = null,
+    @Description("What a customBlock does, in one short line.")
+    @SerialName("description") val description: String? = null,
+    @Description("A customBlock's parameters (number, text, toggle, or color, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
     @Description("The Blocks the Event runs, in order.")
     @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
 ) {
@@ -45,5 +59,6 @@ public data class EventDefinition(
             key = key.takeIf { type.takesKey },
             otherActorType = otherActorType.takeIf { type.takesActorType },
             timer = timer.takeIf { type == EventType.TIMER_FINISHED },
+            customBlock = name.takeIf { type.isCustomBlock },
         )
 }

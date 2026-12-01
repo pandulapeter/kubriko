@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.ColorPropertiesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.CombinedConditionsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ComposableMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ConvertedTypesMigration
+import com.pandulapeter.kubrikoCreator.actors.store.CustomBlocksMigration
 import com.pandulapeter.kubrikoCreator.actors.store.DistanceConditionMigration
 import com.pandulapeter.kubrikoCreator.actors.store.EdgeValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.FontFilesMigration
@@ -128,6 +129,7 @@ public class ProjectFormat(
             FontFilesMigration,
             ComposableMigration,
             ConvertedTypesMigration,
+            CustomBlocksMigration,
         )
 
         /**

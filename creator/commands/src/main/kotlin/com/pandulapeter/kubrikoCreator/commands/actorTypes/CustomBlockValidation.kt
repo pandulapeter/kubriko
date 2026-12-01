@@ -1,0 +1,136 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands.actorTypes
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.haveSameSignature
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.LookupProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.SimilarNames
+
+/**
+ * Why the custom Block [event] can't be one of the type [scope] is about, as far as the type alone tells: its name (one
+ * the type's own other custom Blocks don't have; one it inherits it replaces), and its parameters.
+ *
+ * @param replacedName The name of the custom Block it replaces in the type, when it is an edit of one.
+ */
+internal fun validateCustomBlock(event: EventDefinition, scope: BlockScope, replacedName: String? = null): Rejection? {
+    val ownNames = scope.customBlocks.filter { it.owner == scope.typeName }.map { it.name }.filter { it != replacedName }
+    return CustomBlockNaming.validate(event.name.orEmpty(), ownNames)?.let(::Rejection)
+        ?: validateParameters(event.parameters, scope)
+        ?: scope.customBlocks.firstOrNull { it.name == event.name && it.owner != scope.typeName && !haveSameSignature(it.parameters, event.parameters) }
+            ?.let { Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, it.owner, it.name) }
+}
+
+/**
+ * Why [parameters] can't be a custom Block's of the type [scope] is about: a parameter of a kind a call can't give, named
+ * as no Property may be, twice, or as one of the type's Properties (its family's too), which it would hide.
+ */
+internal fun validateParameters(parameters: List<PropertyDefinition>, scope: BlockScope): Rejection? = parameters.indices.firstNotNullOfOrNull { index ->
+    val parameter = parameters[index]
+    when {
+        PropertyKind.of(parameter) !in BlockArgument.PARAMETER_KINDS -> Rejection(CommandProblem.PARAMETER_KIND_NOT_ALLOWED)
+        parameter is PropertyDefinition.Number && !parameter.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
+        parameters.take(index).any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_TAKEN)
+        scope.properties.any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_IS_PROPERTY, scope.typeName, parameter.name)
+        else -> PropertyNaming.validate(parameter.name, emptyList(), scope.kind)?.let(::Rejection)
+    }
+}
+
+/**
+ * Why [block] can't call what it calls from the Blocks [scope] is about: a custom Block that isn't there, a parameter it
+ * doesn't have or of another kind, one given twice, or a call that would run the custom Block it is in again. One left
+ * unchosen is allowed, as a Property is.
+ */
+internal fun validateCall(block: BlockDefinition.CallBlock, scope: BlockScope): Rejection? {
+    if (block.block.isEmpty()) return null
+    val manager = block.manager
+    if (manager != null && scope.propertiesOf(manager) == null) return missingManagerType(manager, scope.managerTypes.map { it.name }, scope.actorTypeNames)
+    val owner = manager ?: scope.typeName
+    val signature = scope.customBlockOf(block.block, manager) ?: return SimilarNames.rejection(
+        LookupProblem.CUSTOM_BLOCK_UNKNOWN,
+        LookupProblem.CUSTOM_BLOCK_UNKNOWN_SIMILAR,
+        block.block,
+        if (scope.isOwnManager(manager)) scope.customBlocks.map { it.name } else scope.managerTypes.first { it.name == manager }.customBlocks.mapNotNull { it.name },
+        owner,
+        block.block,
+    )
+    block.arguments.forEachIndexed { index, argument ->
+        val parameter = signature.parameters.firstOrNull { it.name == argument.parameter } ?: return SimilarNames.rejection(
+            LookupProblem.PARAMETER_UNKNOWN,
+            LookupProblem.PARAMETER_UNKNOWN_SIMILAR,
+            argument.parameter,
+            signature.parameters.map { it.name },
+            signature.name,
+            argument.parameter,
+        )
+        if (PropertyKind.of(parameter) != argument.kind) {
+            return Rejection(CommandProblem.ARGUMENT_OF_OTHER_KIND, parameter.name, signature.name, PropertyKind.of(parameter).serialName)
+        }
+        if (block.arguments.take(index).any { it.parameter == argument.parameter }) return Rejection(CommandProblem.ARGUMENT_REPEATED, argument.parameter)
+    }
+    val called = scope.customBlockCalls?.calledBy(scope.typeName, block) ?: return null
+    return if (scope.wouldRecurse(called)) Rejection(CommandProblem.CUSTOM_BLOCK_RECURSION, signature.name) else null
+}
+
+private fun BlockScope.isOwnManager(manager: String?) = manager == null || manager == typeName
+
+/**
+ * Why [parameterName] can't be the name of a Property of [typeName]: a custom Block of its family has a parameter of that
+ * name, which would hide the Property in its Blocks.
+ */
+internal fun CommandContext.validatePropertyAgainstParameters(typeName: String, parameterName: String): Rejection? {
+    val definition = requireType(typeName)
+    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
+    val members = if (definition is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
+    return members.firstOrNull { member -> requireType(member).customBlocks.any { block -> block.parameters.any { it.name.equals(parameterName, ignoreCase = true) } } }
+        ?.let { Rejection(CommandProblem.PROPERTY_IS_PARAMETER, it, parameterName) }
+}
+
+/**
+ * Why the family [member] belongs to among [actorTypes] (as they would be after a change of parents) can't keep its custom
+ * Blocks: one of them has a parameter named like a Property its type has or inherits, or two of one name take other
+ * parameters.
+ */
+internal fun validateFamilyCustomBlocks(actorTypes: List<ActorTypeDefinition>, member: String): Rejection? {
+    val family = ActorTypeFamily(actorTypes)
+    val members = family.familyOf(family.rootOf(member)).mapNotNull(family::definitionOf)
+    val signatures = HashMap<String, Pair<String, List<PropertyDefinition>>>()
+    members.forEach { definition ->
+        val properties = family.propertiesOf(definition.name)
+        definition.customBlocks.forEach { block ->
+            val name = checkNotNull(block.name)
+            block.parameters.firstOrNull { parameter -> properties.any { it.name.equals(parameter.name, ignoreCase = true) } }
+                ?.let { return Rejection(CommandProblem.PROPERTY_IS_PARAMETER, definition.name, it.name) }
+            val (declarer, parameters) = signatures.getOrPut(name) { definition.name to block.parameters }
+            if (!haveSameSignature(parameters, block.parameters)) return Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, declarer, name)
+        }
+    }
+    return null
+}
+
+/**
+ * Why the family of the Actor type [changed] (as it would be with this change) can't keep its custom Blocks
+ * ([validateFamilyCustomBlocks]).
+ */
+internal fun CommandContext.validateFamilyCustomBlocksWith(changed: ActorTypeDefinition): Rejection? =
+    validateFamilyCustomBlocks(requireBlockTypes.actorTypes.value.map { if (it.name == changed.name) changed else it }, changed.name)

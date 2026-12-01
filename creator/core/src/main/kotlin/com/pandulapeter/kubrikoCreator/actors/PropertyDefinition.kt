@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
+import com.pandulapeter.kubrikoCreator.schema.SummarizedSchema
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -19,6 +20,11 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @Description("A value each Actor of the type keeps (like a score), saved in the Scene and editable per Actor there. The type property says what kind of value it is.")
+@SummarizedSchema(
+    "Its kind, with name (a lowercase letter, then letters and numbers, also its name in Kotlin) and initialValue (what it starts as, unless a Scene says " +
+        "otherwise; left out for its kind's default): a number, a text, a toggle (true or false), a color (#RRGGBB, or #AARRGGBB when it isn't opaque), " +
+        "an actorType (an Actor type's name, or empty for none), or a sound or music file (its path from composeResources, or empty for none).",
+)
 public sealed interface PropertyDefinition {
 
     /**

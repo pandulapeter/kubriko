@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
@@ -33,7 +34,7 @@ import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
  * @param scenes The number of Actors of each type ID that each Scene places, by the Scene's name.
  */
 internal class ProjectRelations(
-    types: List<BlockTypeDefinition>,
+    private val types: List<BlockTypeDefinition>,
     scenes: Map<String, Map<String, Int>>,
 ) {
     private val typeNames = types.mapTo(HashSet()) { it.name }
@@ -83,7 +84,12 @@ internal class ProjectRelations(
                 val kind = if (event.type == EventType.COLLISION) RelationKind.COLLIDES_WITH else RelationKind.REACTS_TO
                 add(Relation(RelationPlace.Type(type.name, eventIndex), kind, RelationSubject.Type(it)))
             }
-            event.blocks.forEachIndexed { blockIndex, block -> addRelationsOf(type.name, RelationPlace.Type(type.name, eventIndex, blockIndex), block) }
+            val parameters = if (event.type.isCustomBlock) event.parameters.mapTo(HashSet()) { it.name } else emptySet()
+            event.blocks.forEachIndexed { blockIndex, block ->
+                val relations = buildList { addRelationsOf(type.name, RelationPlace.Type(type.name, eventIndex, blockIndex), block) }
+                // A custom Block's parameters are read like the type's Properties, but no Property has their names.
+                addAll(if (parameters.isEmpty()) relations else relations.filterNot { (it.subject as? RelationSubject.Property)?.let { subject -> subject.owner == type.name && subject.name in parameters } == true })
+            }
         }
         if (type is ManagerTypeDefinition) {
             type.texts.forEachIndexed { index, text ->
@@ -102,6 +108,11 @@ internal class ProjectRelations(
             is BlockDefinition.GoToScene -> block.scene.ifEmpty { null }?.let { add(Relation(place, RelationKind.GOES_TO, RelationSubject.Scene(it))) }
             is BlockDefinition.Log -> addPlaceholders(typeName, place, block.message)
             is BlockDefinition.Kotlin -> addKotlinNames(place, block.code)
+            is BlockDefinition.CallBlock -> block.block.ifEmpty { null }?.let { name ->
+                val owner = block.manager ?: customBlockOwnerOf(typeName, name, types, family)
+                add(Relation(place, RelationKind.CALLS, RelationSubject.CustomBlock(owner, name)))
+                block.manager?.let { add(Relation(place, RelationKind.CALLS, RelationSubject.Type(it))) }
+            }
             is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty,
             -> block.propertyReference?.takeIf { it.name.isNotEmpty() }?.let { reference ->
                 add(Relation(place, RelationKind.CHANGES, propertyOf(typeName, reference.manager, reference.name)))

@@ -148,6 +148,7 @@ internal val RelationSubject.shownName: String
         is RelationSubject.Scene -> name
         is RelationSubject.Page -> name
         is RelationSubject.Timer -> name
+        is RelationSubject.CustomBlock -> name
         is RelationSubject.Resource -> path
         is RelationSubject.Image -> path
         is RelationSubject.Folder -> path

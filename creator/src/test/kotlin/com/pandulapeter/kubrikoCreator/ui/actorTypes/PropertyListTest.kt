@@ -31,6 +31,7 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -194,9 +195,10 @@ class PropertyListTest {
 
     @Test
     fun aNameIsRenamedToOnlyWhenItIsNewAndValid() {
-        assertEquals("pace", renamedPropertyName("pace", "speed", listOf("cry"), BlockTypeKind.ACTOR))
-        assertEquals(null, renamedPropertyName("speed", "speed", listOf("cry"), BlockTypeKind.ACTOR))
-        assertEquals(null, renamedPropertyName("cry", "speed", listOf("cry"), BlockTypeKind.ACTOR))
-        assertEquals(null, renamedPropertyName("", "speed", listOf("cry"), BlockTypeKind.ACTOR))
+        val isPropertyName = { name: String -> PropertyNaming.validate(name, listOf("cry"), BlockTypeKind.ACTOR) == null }
+        assertEquals("pace", renamedName("pace", "speed", isPropertyName))
+        assertEquals(null, renamedName("speed", "speed", isPropertyName))
+        assertEquals(null, renamedName("cry", "speed", isPropertyName))
+        assertEquals(null, renamedName("", "speed", isPropertyName))
     }
 }

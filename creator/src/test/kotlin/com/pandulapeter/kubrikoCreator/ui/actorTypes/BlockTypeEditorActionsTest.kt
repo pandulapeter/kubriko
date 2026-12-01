@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -78,7 +79,7 @@ class BlockTypeEditorActionsTest {
         actions.setEventKey(2, KeyChoice.A)
         actions.setEventTimer(1, "spawnBrick")
         actions.setEventOtherActorType(3, "Brick")
-        actions.removeEvent(1)
+        actions.removeEvent(1, BlockScope("Ball"))
 
         assertEquals<List<Invocation<*>>>(
             listOf(
@@ -95,8 +96,8 @@ class BlockTypeEditorActionsTest {
     fun anIfOrARepeatFromThePaletteComesWithItsEndBlock() {
         val actions = actionsOf(ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop, BlockDefinition.Stop)))))
 
-        actions.addBlock(0, BlockKind.IF)
-        actions.addBlock(0, BlockKind.REPEAT, gap = 1)
+        actions.addBlock(0, BlockKind.IF.createDefault())
+        actions.addBlock(0, BlockKind.REPEAT.createDefault(), gap = 1)
 
         assertEquals<List<Invocation<*>>>(
             listOf(
@@ -111,8 +112,8 @@ class BlockTypeEditorActionsTest {
     fun blockCommandsNameTheEventAndBlock() {
         val actions = actionsOf(ball)
 
-        actions.addBlock(0, BlockKind.STOP)
-        actions.addBlock(0, BlockKind.STOP, gap = 3)
+        actions.addBlock(0, BlockKind.STOP.createDefault())
+        actions.addBlock(0, BlockKind.STOP.createDefault(), gap = 3)
         actions.moveBlock(0, index = 2, gap = 2)
         actions.moveBlock(0, index = 2, gap = 3)
         actions.moveBlock(0, index = 2, gap = 0)
@@ -169,7 +170,7 @@ class BlockTypeEditorActionsTest {
         actionsOf(ball).overrideEvent(inherited) { added++ }
 
         assertEquals<List<Invocation<*>>>(
-            listOf(Invocation(AddEvent, AddEvent.Input("Ball", EventType.COLLISION, null, "Brick", null, listOf(BlockDefinition.RunParentEvent)))),
+            listOf(Invocation(AddEvent, AddEvent.Input("Ball", EventType.COLLISION, otherActorType = "Brick", blocks = listOf(BlockDefinition.RunParentEvent)))),
             dispatched,
         )
         assertEquals(0, added)

@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.context.KotlinBlockScopeChecks
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_property_of_manager
+import kubriko.creator.generated.resources.custom_block_of_type
 import kubriko.creator.generated.resources.health_collision_with_absent_type
 import kubriko.creator.generated.resources.health_count_of_absent_type
 import kubriko.creator.generated.resources.health_distance_to_absent_type
@@ -53,6 +54,7 @@ internal fun HealthFinding.text(): String {
         is RelationSubject.Resource -> subject.path
         is RelationSubject.Folder -> subject.path
         is RelationSubject.Timer -> stringResource(Res.string.timer_of_type, subject.name, subject.owner)
+        is RelationSubject.CustomBlock -> stringResource(Res.string.custom_block_of_type, subject.name, subject.owner)
     }
     return when (kind) {
         HealthFinding.Kind.UNUSED_ACTOR_TYPE -> stringResource(Res.string.health_unused_actor_type, subjectText)
