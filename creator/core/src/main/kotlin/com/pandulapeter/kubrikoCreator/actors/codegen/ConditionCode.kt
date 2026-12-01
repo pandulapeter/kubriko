@@ -93,7 +93,7 @@ internal object ConditionCode {
             } else {
                 BlockCode(listOf((!condition.isHeld).toString()))
             }
-            is ConditionDefinition.Result -> BlockCode(listOf(CustomBlockCallCode.expressionOf(condition, scope)?.let { if (condition.isOn) it else "!$it" } ?: "false"))
+            is ConditionDefinition.Result -> BlockCode(listOf(CustomBlockCallCode.expressionOf(condition, scope)?.let { if (condition.isOn) it else "!$it" } ?: (!condition.isOn).toString()))
             is ConditionDefinition.Velocity -> BlockCode(
                 lines = listOf("velocity.${if (condition.axis == Axis.HORIZONTAL) "x" else "y"} ${condition.comparison.operator} ${NumberValueCode.sceneUnit(condition.value, scope)}"),
                 needs = setOf(BlockNeed.MOVEMENT),

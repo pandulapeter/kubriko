@@ -91,12 +91,15 @@ class CustomBlockResultCodeTest {
                     BlockDefinition.SetText("name", TextValue.Result("missing", manager = "Game")),
                     BlockDefinition.If(ConditionDefinition.Result("half")),
                     BlockDefinition.End,
+                    BlockDefinition.If(ConditionDefinition.Result("half", isOn = false)),
+                    BlockDefinition.End,
                 ),
             ),
         )
         assertContains(code, "speed = 0f")
         assertContains(code, "name = \"\"")
         assertContains(code, "if (false) {")
+        assertContains(code, "if (true) {")
         assertFalse("gameManager" in code, code)
     }
 
