@@ -258,3 +258,11 @@
   family's custom Blocks can't be, since an extension can't be overridden. Code generators name its import without the
   package (`KotlinBodies.importOf`), which the file writers resolve. Its signature follows the custom Block through
   `changeCustomBlock`, rewriting only the declaration, and a file that no longer declares it so is left to the user.
+- The project's shared custom Blocks (`ProjectCustomBlocks`, `.kubriko/blocks/<name>.json`) are generated into every
+  Actor type that calls one, directly or through another, as if it declared it (`mergedInto`, which every regeneration
+  goes through), unless the type declares or inherits one of the name; so their Blocks reach what the calling class has,
+  and see only what every Actor type has. Commands reach them through a stand-in Actor type named `project`
+  (`standIn`), which `BlockTypes.get` and `put` resolve and only the Event, Block, and custom Block commands accept;
+  `customBlockOwnerOf` and `customBlockCallersOf` resolve to it when the stand-in is among the types
+  (`withStandIn`), which is how references and cleanup reach their calls. Their order is the stand-in's Event order,
+  which a reload keeps, since Event indices address them. Timers and Kotlin bodies aren't allowed in them yet.

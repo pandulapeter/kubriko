@@ -164,6 +164,7 @@ Besides its tests passing, a change:
 | Path | Owner | When changed elsewhere |
 |---|---|---|
 | `.kubriko/actors/**/*.json`, `.kubriko/managers/**/*.json` (with the types' custom Blocks, as Events) | Creator | Reloaded within a second; code regenerated. |
+| `.kubriko/blocks/*.json` (the shared custom Blocks, one Event each) | Creator | Reloaded with the definitions within a second; generated into the Actor types that call them. |
 | `.kubriko/converted/*.json` (the Actor types converted to code) | Creator | Reloaded with the definitions within a second. Each is its type's definition as it was converted, which the generated code still counts in what it gives the game (the sprites it loads, the sounds, the plugins' Managers, the counts) without generating a class for it, since its class, now the user's, still uses all that; deleting one ends that. Its name stays taken. One that can't be read stops regeneration, as a definition file does. |
 | `.kubriko/sprites/**/*.json` (the sprites' folders and sheets) | Creator | Read again with the resource tree within a second. A directory is a folder and `<sprite>.json` puts a sprite in it; a sprite without one is in no folder. The file also holds how the sprite is cut into frames (`SpriteSheet`, through `set_sprite_sheet`), and a change to that, whoever made it, regenerates the types (`ProjectChanges.onSpriteSheets`, compared with what the first scan read). |
 | `.kubriko/fonts/**/*.json` (the fonts' folders) | Creator | Read again with the resource tree within a second, as the sprites' folders are. |

@@ -16,8 +16,7 @@ words (`02-gameplay-in-words.md`, `03-story.md`) is built from it; Kubriko's Tra
 Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** custom Blocks in the project (whose Kotlin bodies `02-gameplay-in-words.md` → The project's own words
-widens), then custom Events (which take custom Blocks' parameters), then
+**Order:** custom Events (which take custom Blocks' parameters), then
 other Actors' Properties and acting on many Actors, the named Actor, creating with values, lists, and the rest of the parent
 types. Turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes come after
 `03-story.md`, since no gameplay waits for them. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
@@ -49,24 +48,11 @@ result (ended by a Result Block), which number and text values and a condition r
 (`set_local_value`), a parameter may be a number, text, toggle, color, Actor type, sound, music, Scene, or key, and a custom
 Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_body`). What the plan still asks of them:
 
-- **In the project:** `.kubriko/blocks/<name>.json` (Creator-owned, committed, one custom Block's Event each), for any Actor
-  type, which calls it by name as if it declared it. Decided 2026-12-01: rather than top-level functions on a generated
-  interface, each is generated into every Actor type that calls it, directly or through another (`ProjectCustomBlocks.mergedInto`,
-  done, tested), unless the type declares or inherits one of that name, so its Blocks reach exactly what the calling class has
-  (Managers, velocity, removal) through today's generation, and a parent's copy serves its children. Its own Blocks see what
-  every Actor type has: no type's Properties (a type's own reaches it through a parameter), Managers' Properties and custom
-  Blocks, and other project custom Blocks. Still to build, in order:
-  1. The store (done): `.kubriko/blocks` loaded, saved, and deleted through `BlockTypesController` (`projectBlocks`,
-     `putProjectBlock`, `deleteProjectBlock`), unreadable files reported as types' are, the watcher, generation merging
-     them, and format 34 with fixtures.
-  2. Commands (done): the reserved name `project` resolves in `BlockTypes.get` / `put` to a stand-in Actor type holding them
-     (`ProjectCustomBlocks.standIn`), which commands accept only where they opt in (`validateType(allowsProject)`): Events,
-     Blocks, and custom Blocks. Actor types' scopes offer them, names stay apart from types' custom Blocks, owners and
-     callers resolve to the stand-in, and references, cleanup, and health checks see it (`typesWithProject`). Timers and
-     Kotlin bodies are refused in them.
-  3. UI: a Blocks group in the sidebar with the project's custom Blocks, opening the Event editor on one, and the Palette's
-     custom Block entries offering them in every Actor type.
-  4. The AI: the tools list, the Block catalog, and the digest name them.
+- **Shared custom Blocks, what is left:** they exist (`.kubriko/blocks`, generated into each Actor type calling one, edited
+  through the Actor types group's "Shared custom Blocks" row and the `project` stand-in; see `actors/CLAUDE.md`). Still
+  refused in them: timers (each calling type would need its own) and Kotlin bodies (an extension of every calling class,
+  or of an interface they all implement). The sidebar opens them as one page rather than listing each, and
+  `find_usages` / `get_relations` don't take `project` yet.
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
 - **Placement:** today a Block that needs what only one Event knows (`other`, the edge) is a comment inside a custom Block,
@@ -75,8 +61,7 @@ Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_
 - **From existing Blocks:** "Turn into a Block" on a selected run of Blocks (the editor's multi-select) moves them into a new custom
   Block, offers the values the user picks as parameters, and offers to replace the same run wherever else it appears, in one undo
   step. "Put the Blocks back" reverses it at one call or every one.
-- **The AI:** `get_block_catalog` lists the project's own beside the built-in ones; the digest names them in one line. When it
-  writes Kotlin it writes a Kotlin body with parameters and a test rather than a Kotlin Block, unless the code is used once.
+- **The AI:** the digest names the shared custom Blocks (done). When it writes Kotlin it writes a Kotlin body with parameters and a test rather than a Kotlin Block, unless the code is used once.
   `EvalSet` gains requests that should end in a custom Block ("make all three enemies explode the same way") and one that should
   end in a Kotlin body rather than a Kotlin Block (recorded by `EvalSetLiveTest` once a live run can be spent on it).
 - **Tested:** each of the above lands with generator tests, `EveryBlockTypes` using it, and `GeneratedCodeGoldenTest` pinning it.

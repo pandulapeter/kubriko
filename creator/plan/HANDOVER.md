@@ -40,13 +40,9 @@ nothing in them is started: `02-gameplay-in-words.md`, `03-story.md`, `05-kotlin
 `07-tesselar-gameplay.md`; the Traits and templates moved to `13-traits-and-templates.md`. This replaces the same day's
 earlier ask for a beginner's MVP as what decides the order.
 
-Carry on with `01-reuse-and-traits.md` → Custom Blocks → In the project, which is not started: `.kubriko/blocks/<Name>.json`
-custom Blocks any Actor type calls, generated into `GeneratedBlocks.kt` as extension functions of an interface every
-generated Actor class implements. It is a new kind of file (store, watcher, format version, fixtures), that interface (what
-its Blocks may reach of the Actor, and how they reach Managers from a top-level function, which has no Manager fields),
-commands that address a project custom Block rather than a type and Event index, a sidebar group and editor, and the AI's
-tools and references, so it is several sessions of work; decide first how its Blocks reach Managers. What came before it
-landed on 2026-12-01, each with its tests, goldens, and a format raise:
+Custom Blocks in `01-reuse-and-traits.md` are done up to what that file still lists under Custom Blocks (shared custom
+Blocks' timers and Kotlin bodies, their own sidebar rows, a sprite parameter, placement, and "Turn into a Block"); next in
+its order are custom Events. Everything below landed on 2026-12-01, each with its tests, goldens, and a format raise:
 
 - How a custom Block reads (format 28): a sentence with its parameters as fields, a palette category (one of the palette's
   or the project's own, a tab of its own), and an icon (`set_custom_block_details`).
@@ -54,19 +50,24 @@ landed on 2026-12-01, each with its tests, goldens, and a format raise:
   condition; every call shares one shape (`CallsCustomBlock`), which recursion checks, renames, and deletes go through.
 - Local values on every Event (format 30, `set_local_value`).
 - Actor type, sound, and music parameters (format 31), then Scene and key ones (format 32, parameters only, read by the go
-  to Scene Block and the key held condition, which now take values). A sprite parameter waits for a Block that changes a
-  sprite.
+  to Scene Block and the key held condition, which now take values).
 - Kotlin bodies (format 33, `set_custom_block_kotlin_body`): an extension function in `blocks/<Type><Name>.kt` whose
-  signature follows the custom Block, for types in no family.
+  signature follows the custom Block and its type's renames, for types in no family.
+- Shared custom Blocks (format 34): `.kubriko/blocks/<name>.json`, generated into every Actor type that calls one rather
+  than as top-level functions on an interface (decided that day: the calling class already has the Managers and fields
+  its Blocks need), edited through the "Shared custom Blocks" row of the Actor types group, and changed by every Event,
+  Block, and custom Block command through the `project` stand-in type (`actors/CLAUDE.md`). The integration project calls
+  them, and its real build passed.
 
-Three medium reviews ran (920dcef7a..808c61b18, 808c61b18..422aa3fa9, and 422aa3fa9 to the Kotlin bodies' fixes); all
-23 findings are fixed, each with a test.
+Five medium reviews ran (the fourth over the shared custom Blocks' store and commands, the fifth over their UI, the
+fourth's fixes, and the AI); every finding is fixed, each with a test.
 
 Not verified in the real app yet (all covered by unit and offscreen tests, none by a person or a live agent):
 
 - Custom Blocks in the real app: adding one from the Events list, renaming it and its parameters in the section above its
-  Blocks, its sentence, category tabs, icon, result, local values, and Kotlin body, calling it from the Palette, and a
-  played game running it, a result read as a value included (the integration test compiles every case and
+  Blocks, its sentence, category tabs, icon, result, local values, and Kotlin body, a shared one made from the sidebar's
+  row and called from two Actor types, calling one from the Palette, and a played game running it, a result read as a
+  value included (the integration test compiles every case and
   `GeneratedCodeGoldenTest` pins the code, but nothing plays one; `PlayingBlocksTest` could); and the AI making one
   through `add_event`, `set_custom_block_details`, and `callBlock`.
 
