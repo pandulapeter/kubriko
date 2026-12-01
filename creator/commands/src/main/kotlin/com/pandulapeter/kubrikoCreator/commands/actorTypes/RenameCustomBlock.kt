@@ -34,7 +34,9 @@ public object RenameCustomBlock : WriteCommand<RenameCustomBlock.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomBlock(input.actorType, input.oldName) ?: run {
-        CustomBlockNaming.validate(input.newName, context.familyCustomBlockNames(input.actorType).filter { it != input.oldName })?.let(::Rejection)
+        // Through its owner, so a shared custom Block renamed through one of its callers is checked against every type.
+        val owner = context.customBlockTarget(input.actorType, input.oldName).owner
+        CustomBlockNaming.validate(input.newName, context.familyCustomBlockNames(owner).filter { it != input.oldName })?.let(::Rejection)
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

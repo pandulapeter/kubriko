@@ -101,4 +101,12 @@ class ProjectCustomBlockCommandsTest {
         assertNull(CreateActorType.validate(context, ActorTypeDefinition("Bat", events = listOf(callsSpin))))
         assertNotNull(CreateActorType.validate(context, ActorTypeDefinition("Bat", events = listOf(spin))))
     }
+
+    @Test
+    fun renamedThroughACallerItIsCheckedAgainstEveryActorType() = runTest {
+        val context = context(spin)
+        CreateActorType.apply(context, ActorTypeDefinition("Wall", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "dash"))))
+        assertNotNull(RenameCustomBlock.validate(context, RenameCustomBlock.Input("Enemy", "spin", "dash")))
+        assertNull(RenameCustomBlock.validate(context, RenameCustomBlock.Input("Enemy", "spin", "twirl")))
+    }
 }
