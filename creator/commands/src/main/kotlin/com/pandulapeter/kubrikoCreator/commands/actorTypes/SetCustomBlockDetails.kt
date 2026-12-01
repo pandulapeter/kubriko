@@ -57,7 +57,10 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val target = context.customBlockTarget(input.actorType, input.customBlock)
-        val category = input.category?.let { CustomBlockCategories.canonicalOf(it, CustomBlockCategories.ownCategoriesOf(context.requireBlockTypes.types.value)) }
+        val others = context.requireBlockTypes.types.value.map { type ->
+            if (type.name in target.declarers) type.withEvents(type.events.filterNot { it.type.isCustomBlock && it.name == target.name }) else type
+        }
+        val category = input.category?.let { CustomBlockCategories.canonicalOf(it, CustomBlockCategories.ownCategoriesOf(others)) }
         return context.changeCustomBlock(target) { type ->
             if (type.name !in target.declarers) return@changeCustomBlock type
             type.withCustomBlockDetails(input.customBlock) { event ->

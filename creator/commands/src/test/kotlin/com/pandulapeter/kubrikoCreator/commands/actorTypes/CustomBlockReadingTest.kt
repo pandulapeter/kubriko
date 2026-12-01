@@ -90,4 +90,14 @@ class CustomBlockReadingTest {
         RemoveParameter.apply(context, RemoveParameter.Input("Enemy", "shake", "seconds"))
         assertEquals("Shake by {power} for seconds seconds", context.blockTypes["Enemy"]!!.events.single().sentence)
     }
+
+    @Test
+    fun theOnlyCustomBlockOfACategoryCanChangeItsSpellingButOthersShareTheirs() = runTest {
+        val context = commandContext(enemy.copy(events = listOf(shake.copy(category = "Combat"))), game.copy(events = emptyList()))
+        SetCustomBlockDetails.apply(context, SetCustomBlockDetails.Input("Enemy", "shake", category = "combat"))
+        assertEquals("combat", context.blockTypes!!["Enemy"]!!.events.single().category)
+        val shared = commandContext(enemy.copy(events = listOf(shake.copy(category = "Combat"))), game)
+        SetCustomBlockDetails.apply(shared, SetCustomBlockDetails.Input("Enemy", "shake", category = "combat"))
+        assertEquals("Combat", shared.blockTypes!!["Enemy"]!!.events.single().category)
+    }
 }
