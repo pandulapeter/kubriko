@@ -343,6 +343,8 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
     val types = requireBlockTypes.types.value + definition
     val scope = BlockScope.of(definition, types, scenes.names(), audioFiles())
     val actorType = definition as? ActorTypeDefinition
+    // Only the command writing a custom Block in Kotlin makes the file its calls need.
+    definition.events.firstOrNull { it.kotlinBody }?.let { return Rejection(CommandProblem.KOTLIN_BODY_NOT_MADE, it.name.orEmpty()) }
     return actorType?.let { validateSize(it.width, it.height) }
         ?: actorType?.parent?.let { parent -> validateNewParent(definition.name, parent, actorType.properties) }
         ?: actorType?.sprite?.ifEmpty { null }?.let { validateSprite(it) }

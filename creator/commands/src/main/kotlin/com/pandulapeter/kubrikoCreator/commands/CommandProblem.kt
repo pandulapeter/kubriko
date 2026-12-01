@@ -136,6 +136,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     PROPERTY_IS_PARAMETER("A custom Block of %1\$s (or of its family) has a parameter called %2\$s, which would hide the Property. Name the Property differently."),
     KOTLIN_BODY_IN_FAMILY("%1\$s is in a family, whose custom Blocks are written in Blocks, since a child may replace them. Take it out of the family first."),
     KOTLIN_BODY_HAS_BLOCKS("%1\$s has Blocks. Remove them first, or keep writing it in Blocks."),
+    KOTLIN_BODY_NOT_MADE("%1\$s can't start out written in Kotlin: make the type with it in Blocks, then write it in Kotlin with set_custom_block_kotlin_body, which makes its file."),
     KOTLIN_BODY_FILE_TAKEN("There's already a file at %1\$s, so the custom Block's Kotlin can't move there. Give it another name, or move that file first."),
     KOTLIN_BODY_NOT_WRITTEN("Kubriko Creator couldn't write %1\$s, so nothing changed: %2\$s"),
     BLOCK_IN_KOTLIN_BODY("%1\$s is written in Kotlin, so it takes no Blocks. Write it in Blocks again first."),

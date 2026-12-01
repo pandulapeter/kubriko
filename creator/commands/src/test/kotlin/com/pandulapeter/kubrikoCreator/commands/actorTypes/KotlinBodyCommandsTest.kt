@@ -130,4 +130,12 @@ class KotlinBodyCommandsTest {
         SetCustomBlockKotlinBody.apply(context, SetCustomBlockKotlinBody.Input("Game", "half", isKotlin = true))
         assertTrue("fun Game.half(of: Float, label: String): Float {\n    return of" in context.file().readText())
     }
+
+    @Test
+    fun aNewTypeCantStartWithACustomBlockWrittenInKotlin() = runTest {
+        val context = context(game)
+        val made = ManagerTypeDefinition(name = "Level", events = listOf(half.copy(kotlinBody = true)))
+        assertEquals(Rejection(CommandProblem.KOTLIN_BODY_NOT_MADE, "half"), com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType.validate(context, made))
+        assertNull(com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType.validateRestoring(context, made), "Undo brings one back as it was.")
+    }
 }

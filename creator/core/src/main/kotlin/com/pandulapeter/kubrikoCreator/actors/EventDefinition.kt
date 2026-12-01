@@ -64,7 +64,7 @@ public data class EventDefinition(
     @SerialName("icon") val icon: CustomBlockIcon? = null,
     @Description("What a customBlock works out, which number or text values (of the type result) and result conditions read; a Result Block of its kind ends it. Left out for none.")
     @SerialName("result") val result: CustomBlockResult? = null,
-    @Description("Whether a customBlock is written in Kotlin, in a file of the project's own (set_custom_block_kotlin_body), rather than Blocks.")
+    @Description("Whether a customBlock is written in Kotlin; only set_custom_block_kotlin_body sets it, which makes its file.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("kotlinBody") val kotlinBody: Boolean = false,
     @Description("Local values only its Blocks use (set_local_value).")
