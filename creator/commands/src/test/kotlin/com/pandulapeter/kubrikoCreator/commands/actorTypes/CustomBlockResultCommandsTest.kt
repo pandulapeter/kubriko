@@ -31,7 +31,9 @@ import com.pandulapeter.kubrikoCreator.commands.commandContext
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class CustomBlockResultCommandsTest {
     private val distance = EventDefinition(
@@ -126,5 +128,14 @@ class CustomBlockResultCommandsTest {
         val context = commandContext(zoomer, game)
         DeleteCustomBlock.apply(context, DeleteCustomBlock.Input("Enemy", "distance"))
         assertEquals(BlockDefinition.ZoomCamera(NumberValue.Fixed(MINIMUM_ZOOM)), context.blockTypes!!["Enemy"]!!.events.single().blocks.single())
+    }
+
+    @Test
+    fun onlyAReturnEndingTheFunctionCounts() {
+        assertTrue(returnsFromFunction("if (health < 0f) return"))
+        assertTrue(returnsFromFunction("return 5f // done"))
+        assertFalse(returnsFromFunction("list.forEach { if (it < 0) return@forEach }"))
+        assertFalse(returnsFromFunction("// return early\nprintln(\"return\")"))
+        assertFalse(returnsFromFunction("/* return */ val text = \"\"\"return\"\"\""))
     }
 }

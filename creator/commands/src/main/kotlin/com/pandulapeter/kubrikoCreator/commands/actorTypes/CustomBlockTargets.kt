@@ -105,7 +105,7 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
     val declarations = target.declarers.flatMap { declarer -> requireType(declarer).customBlocks.filter { it.name == target.name }.map { declarer to it } }
     declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block.givesResult(current) } }
         ?.let { (declarer, _) -> return Rejection(CommandProblem.RESULT_BLOCKS_LEFT, declarer, checkNotNull(current).kind.serialName) }
-    declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block is BlockDefinition.Kotlin && returnStatement.containsMatchIn(block.code) } }
+    declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block is BlockDefinition.Kotlin && returnsFromFunction(block.code) } }
         ?.let { (declarer, _) -> return Rejection(CommandProblem.RESULT_RETURNED_IN_KOTLIN, declarer, target.name) }
     target.callerTypes.firstOrNull { caller ->
         requireType(caller).events.any { event -> event.blocks.any { block -> block.customBlockCalls.any { it.readsResult != null && target.callers.isCalledBy(caller, it.call) } } }
@@ -117,7 +117,15 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
         ?.let { usage -> Rejection(CommandProblem.RESULT_CALLED_IN_KOTLIN, ((usage.place as? UsagePlace.InModel)?.place?.owner as? RelationSubject.Type)?.name ?: target.owner, target.name) }
 }
 
-private val returnStatement = Regex("\\breturn\\b")
+/**
+ * Whether [code] has a `return` that ends the function it is in: not one in a comment or a string, nor a labeled one
+ * (`return@forEach`), which only ends a lambda.
+ */
+internal fun returnsFromFunction(code: String): Boolean = returnStatement.containsMatchIn(code.replace(commentOrString, " "))
+
+private val commentOrString = Regex("//[^\\n]*|/\\*[\\s\\S]*?\\*/|\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\])+'")
+
+private val returnStatement = Regex("\\breturn\\b(?!@)")
 
 private fun BlockDefinition.givesResult(result: CustomBlockResult?) = when (this) {
     is BlockDefinition.ResultNumber -> result == CustomBlockResult.NUMBER
