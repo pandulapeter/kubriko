@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
+import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 
@@ -83,21 +84,26 @@ public object KotlinBodies {
 
     /**
      * [text] with the declaration of the custom Block [oldName] of [typeName] made [signature]: its name, parameters, and
-     * result, keeping its body; or null when the file no longer declares it so.
+     * result, keeping its body, in which each parameter of [renamedParameters] (old names to new ones) is renamed too; or
+     * null when the file no longer declares it so. Comments and strings are never taken for code.
      */
-    public fun withSignature(text: String, typeName: String, oldName: String, signature: String): String? {
-        val start = Regex("fun\\s+" + Regex.escape(typeName) + "\\s*\\.\\s*" + Regex.escape(oldName) + "\\s*\\(").find(text) ?: return null
+    public fun withSignature(text: String, typeName: String, oldName: String, signature: String, renamedParameters: Map<String, String> = emptyMap()): String? {
+        val code = text.replace(commentOrString) { match -> match.value.replace(Regex("[^\\n]"), " ") }
+        val start = Regex("fun\\s+" + Regex.escape(typeName) + "\\s*\\.\\s*" + Regex.escape(oldName) + "\\s*\\(").find(code) ?: return null
         var depth = 0
         var index = start.range.last
-        while (index < text.length) {
-            when (text[index]) {
+        while (index < code.length) {
+            when (code[index]) {
                 '(' -> depth++
                 ')' -> if (--depth == 0) break
             }
             index++
         }
-        if (index >= text.length) return null
-        val bodyStart = generateSequence(index + 1) { it + 1 }.takeWhile { it < text.length }.firstOrNull { text[it] == '{' || text[it] == '=' } ?: return null
-        return text.substring(0, start.range.first) + signature + " " + text.substring(bodyStart)
+        if (index >= code.length) return null
+        val bodyStart = (index + 1 until code.length).firstOrNull { code[it] == '{' || code[it] == '=' } ?: return null
+        val body = renamedParameters.entries.fold(text.substring(bodyStart)) { renamed, (old, new) -> KotlinIdentifiers.withRenamed(renamed, old, new) }
+        return text.substring(0, start.range.first) + signature + " " + body
     }
+
+    private val commentOrString = Regex("//[^\\n]*|/\\*[\\s\\S]*?\\*/|\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\])+'")
 }

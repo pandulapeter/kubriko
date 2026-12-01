@@ -93,4 +93,31 @@ class KotlinBodyCommandsTest {
         val context = commandContext(blockTypes = blockTypesController(repository = FakeBlockTypeRepository(listOf(game.copy(events = listOf(half.copy(kotlinBody = true)))), codeLocation = null)))
         assertNull(SetCustomBlockKotlinBody.validate(context, SetCustomBlockKotlinBody.Input("Game", "half", isKotlin = false)))
     }
+
+    @Test
+    fun aRenamedParameterIsRenamedInItsBodyAndARenameOntoATakenFileIsRefused() = runTest {
+        val context = context(game.copy(events = listOf(half.copy(kotlinBody = true))))
+        val original = KotlinBodies.textOf(location, "Game", "half", half.parameters, half.result, null).replace("return 0f", "return of / 2f")
+        context.file().apply { parentFile.mkdirs() }.writeText(original)
+        EditParameter.apply(context, EditParameter.Input("Game", "half", "of", PropertyDefinition.Number("value", 4f)))
+        assertEquals(original.replace("half(of: Float)", "half(value: Float)").replace("return of / 2f", "return value / 2f"), context.file().readText())
+        context.file("split").writeText("// Mine\n")
+        assertEquals(Rejection(CommandProblem.KOTLIN_BODY_FILE_TAKEN, KotlinBodies.pathOf(location, "Game", "split")), RenameCustomBlock.apply(context, RenameCustomBlock.Input("Game", "half", "split")).failure)
+        assertEquals("half", context.blockTypes!!["Game"]!!.events.single().name)
+        assertEquals("// Mine\n", context.file("split").readText())
+    }
+
+    @Test
+    fun aFileThatCantBeWrittenLeavesTheCustomBlockAsItWas() = runTest {
+        val context = context(game.copy(events = listOf(half.copy(kotlinBody = true))))
+        context.file().apply { parentFile.mkdirs() }.writeText(KotlinBodies.textOf(location, "Game", "half", half.parameters, half.result, null))
+        val directory = context.file().parentFile
+        directory.setWritable(false)
+        try {
+            assertEquals(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, RenameCustomBlock.apply(context, RenameCustomBlock.Input("Game", "half", "split")).failure?.reason)
+        } finally {
+            directory.setWritable(true)
+        }
+        assertEquals("half", context.blockTypes!!["Game"]!!.events.single().name)
+    }
 }

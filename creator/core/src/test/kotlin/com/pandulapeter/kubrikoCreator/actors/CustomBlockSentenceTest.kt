@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSentence.Part
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -47,5 +48,14 @@ class CustomBlockSentenceTest {
             ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "c", category = "combat"), EventDefinition(EventType.EVERY_FRAME, category = "Ignored"))),
         )
         assertEquals(listOf("combat", "Story"), CustomBlockCategories.ownCategoriesOf(types))
+    }
+
+    @Test
+    fun aKotlinBodysDeclarationIsFoundPastCommentsAndStrings() {
+        val text = "// was: fun Game.half(of: Float)\nfun Game.half(of: Float, label: String = \")\"): Float {\n    return of\n}\n"
+        assertEquals(
+            "// was: fun Game.half(of: Float)\nfun Game.half(value: Float): Float {\n    return value\n}\n",
+            KotlinBodies.withSignature(text, "Game", "half", "fun Game.half(value: Float): Float", mapOf("of" to "value")),
+        )
     }
 }

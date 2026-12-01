@@ -36,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.context.customBlockUsagesOf
+import java.io.IOException
 
 /**
  * A custom Block as the commands changing it see it: the type that owns it ([customBlockOwnerOf]), the types declaring it
@@ -87,9 +88,18 @@ internal fun CommandContext.declarationOf(target: CustomBlockTarget): EventDefin
 internal suspend fun CommandContext.changeCustomBlock(target: CustomBlockTarget, newName: String = target.name, change: (BlockTypeDefinition) -> BlockTypeDefinition): Applied {
     val before = target.declarers.associateWith { requireType(it) }
     val changed = (target.declarers + target.callerTypes).distinct().mapNotNull { name -> requireType(name).let { type -> change(type).takeIf { it != type } } }
+    val files = when (val outcome = kotlinBodyFilesAfter(before, changed.associateBy { it.name }, target.name, newName)) {
+        is KotlinBodyFiles.Refused -> return Applied.failed(outcome.rejection)
+        is KotlinBodyFiles.Changed -> outcome.contents
+    }
     val applied = ReplaceTypes.apply(this, ReplaceTypes.Input(changed.ifEmpty { listOf(requireType(target.owner)) }))
-    val files = kotlinBodyFilesAfter(before, target.name, newName).ifEmpty { return applied }
-    val filesApplied = ReplaceFiles.apply(this, ReplaceFiles.Input(files))
+    if (files.isEmpty()) return applied
+    val filesApplied = try {
+        ReplaceFiles.apply(this, ReplaceFiles.Input(files))
+    } catch (exception: IOException) {
+        applied.inverse?.apply(this)
+        return Applied.failed(Rejection(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, files.keys.last(), exception.message ?: exception.toString()))
+    }
     return applied.copy(inverse = Invocation(CompositeCommand, CompositeCommand.Input(listOfNotNull(filesApplied.inverse, applied.inverse))))
 }
 
