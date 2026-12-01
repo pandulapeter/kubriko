@@ -332,4 +332,13 @@ class HealthChecksTest {
         val findings = HealthChecks.of(listOf(guide, ghost), ProjectRelations(listOf(guide, ghost), mapOf("main" to emptyMap(), "secret" to emptyMap())), listOf("main", "secret"), firstScene = "main")
         assertEquals(emptyList(), findings.filter { it.kind == HealthFinding.Kind.UNREACHED_SCENE || it.kind == HealthFinding.Kind.UNUSED_ACTOR_TYPE })
     }
+
+    @Test
+    fun anActorTypeAPropertyOnlyStartsAsIsStillReportedUnused() {
+        val hunter = ActorTypeDefinition("Hunter", properties = listOf(PropertyDefinition.ActorType("target", "Ghost")))
+        val ghost = ActorTypeDefinition("Ghost")
+        val types = listOf(hunter, ghost)
+        val findings = HealthChecks.of(types, ProjectRelations(types, mapOf("main" to mapOf("Hunter" to 1))), listOf("main"))
+        assertEquals(listOf(HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type("Ghost"))), findings.filter { it.kind == HealthFinding.Kind.UNUSED_ACTOR_TYPE })
+    }
 }

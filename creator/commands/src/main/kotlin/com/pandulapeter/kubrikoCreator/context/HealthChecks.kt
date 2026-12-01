@@ -17,6 +17,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
 
@@ -38,9 +40,11 @@ internal object HealthChecks {
     ): List<HealthFinding> {
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
         val family = ActorTypeFamily(actorTypes)
-        // A type or Scene a custom Block is given, or a value starts as, may be added or gone to through it.
+        // A type or Scene a custom Block is given, or one of its parameters starts as, may be added or gone to through it.
         val handedOn = setOf(RelationKind.READS_VALUE, RelationKind.STARTS_AS)
-        val instantiated = relations.all.filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS || it.kind in handedOn }.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name }
+        val startingParameters = types.flatMap { type -> type.customBlocks.flatMap { it.parameters } }.mapNotNull { (it as? PropertyDefinition.ActorType)?.initialValue }
+        val instantiated = relations.all.filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS || it.kind == RelationKind.READS_VALUE }
+            .mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name } + startingParameters
         fun isPresent(name: String) = name in instantiated || family.descendantsOf(name).any { it in instantiated }
         val read = relations.all.filter { it.kind == RelationKind.READS || it.kind == RelationKind.READS_VALUE }.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.Property }
         val kotlin = types.flatMap { type -> type.events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.Kotlin>().map { it.code } + listOfNotNull((type as? ManagerTypeDefinition)?.kotlinUi) }
