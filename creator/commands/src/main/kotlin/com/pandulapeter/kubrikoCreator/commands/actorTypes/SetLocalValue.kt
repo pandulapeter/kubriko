@@ -38,7 +38,7 @@ public object SetLocalValue : WriteCommand<SetLocalValue.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.eventIndex)
 
-    override fun mergeKey(input: Input): String = "$name:${input.actorType}:${input.eventIndex}:${input.value?.name}"
+    override fun mergeKey(input: Input): String = "$name:${input.actorType}:${input.eventIndex}:${input.local ?: input.value?.name}:${input.value == null}"
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         input.local == null && input.value == null -> Rejection(CommandProblem.LOCAL_NOTHING_TO_SET)

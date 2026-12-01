@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.commands.commandContext
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class LocalValueCommandsTest {
@@ -80,5 +81,16 @@ class LocalValueCommandsTest {
             Rejection(CommandProblem.LOCAL_TAKEN, "power"),
             EditParameter.validate(context, EditParameter.Input("Enemy", "hit", "damage", PropertyDefinition.Number("power"))),
         )
+    }
+
+    @Test
+    fun removingTwoLocalValuesIsTwoUndoStepsButTypingIntoOneIsOne() {
+        val removeA = SetLocalValue.mergeKey(SetLocalValue.Input("Enemy", 0, "a"))
+        assertNotEquals(removeA, SetLocalValue.mergeKey(SetLocalValue.Input("Enemy", 0, "b")))
+        assertEquals(
+            SetLocalValue.mergeKey(SetLocalValue.Input("Enemy", 0, "a", PropertyDefinition.Number("a", 1f))),
+            SetLocalValue.mergeKey(SetLocalValue.Input("Enemy", 0, "a", PropertyDefinition.Number("a", 12f))),
+        )
+        assertNotEquals(removeA, SetLocalValue.mergeKey(SetLocalValue.Input("Enemy", 0, "a", PropertyDefinition.Number("a", 1f))))
     }
 }
