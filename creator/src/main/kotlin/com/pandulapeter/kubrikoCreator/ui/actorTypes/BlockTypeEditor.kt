@@ -79,6 +79,7 @@ internal fun BlockTypeEditor(
     sprites: SpriteChoices,
     inheritance: Inheritance,
     fonts: List<String> = emptyList(),
+    ownCategories: List<String> = emptyList(),
     isChangedByHand: Boolean,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     currentDefinition: () -> BlockTypeDefinition?,
@@ -173,7 +174,7 @@ internal fun BlockTypeEditor(
                         listIdentity = name to eventIndex?.let(eventKeys::get),
                         scrollToEndRequest = blockListScrollToEndRequest,
                         eventSection = { shown ->
-                            if (shown.type.isCustomBlock) CustomBlockSection(shown, definition.customBlocks.mapNotNull { other -> other.name }.filter { other -> other != shown.name }, scope, actions)
+                            if (shown.type.isCustomBlock) CustomBlockSection(shown, definition.customBlocks.mapNotNull { other -> other.name }.filter { other -> other != shown.name }, scope, actions, ownCategories)
                             eventIndex?.let { LocalValuesSection(shown, it, scope, actions) }
                         },
                     )

@@ -277,6 +277,7 @@ private fun TypeEditorOf(
         sprites = sprites,
         fonts = fonts,
         inheritance = context.inheritance,
+        ownCategories = context.ownCategories,
         isChangedByHand = isChangedByHand,
         onCommand = onCommand,
         currentDefinition = { currentBlockType(definition.name) },

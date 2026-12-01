@@ -14,15 +14,18 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import java.util.IdentityHashMap
 
 /**
- * What the type editor is handed besides the type itself: what its Blocks can refer to, and what it inherits.
+ * What the type editor is handed besides the type itself: what its Blocks can refer to, what it inherits, and the palette
+ * categories of the project's own its custom Blocks can join.
  */
 internal data class TypeEditorContext(
     val scope: BlockScope,
     val inheritance: Inheritance,
+    val ownCategories: List<String> = emptyList(),
 )
 
 /**
@@ -44,6 +47,8 @@ internal class TypeEditorContextCache {
     private var scope: BlockScope? = null
     private var inheritanceKey: List<Any?>? = null
     private var inheritance: Inheritance? = null
+    private var ownCategoriesOf: List<BlockTypeDefinition>? = null
+    private var ownCategories: List<String> = emptyList()
 
     fun contextOf(
         definition: BlockTypeDefinition,
@@ -73,7 +78,11 @@ internal class TypeEditorContextCache {
             this.inheritanceKey = inheritanceKey
             this.inheritance = it
         }
-        return TypeEditorContext(scope, inheritance)
+        if (ownCategoriesOf !== types) {
+            ownCategoriesOf = types
+            ownCategories = CustomBlockCategories.ownCategoriesOf(types)
+        }
+        return TypeEditorContext(scope, inheritance, ownCategories)
     }
 
     /**

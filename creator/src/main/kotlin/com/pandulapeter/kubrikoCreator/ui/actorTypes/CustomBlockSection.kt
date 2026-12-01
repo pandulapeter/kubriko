@@ -66,6 +66,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param otherNames The names of the type's other custom Blocks, which it can't take.
  * @param scope The scope of the type, whose Properties no parameter may be named like.
+ * @param ownCategories The palette categories of the project's own, which it can join.
  */
 @Composable
 internal fun CustomBlockSection(
@@ -73,6 +74,7 @@ internal fun CustomBlockSection(
     otherNames: List<String>,
     scope: BlockScope,
     actions: BlockTypeEditorActions,
+    ownCategories: List<String> = emptyList(),
     modifier: Modifier = Modifier,
 ) = Column(
     modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
@@ -98,7 +100,7 @@ internal fun CustomBlockSection(
     )
     CustomBlockReading(
         event = event,
-        ownCategories = callableCustomBlocks(scope).mapNotNull { it.ownCategory }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER),
+        ownCategories = ownCategories,
         actions = actions,
     )
     ParametersHeader(

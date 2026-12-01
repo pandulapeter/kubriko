@@ -113,4 +113,10 @@ class TypeEditorContextCacheTest {
         assertEquals("Game", cache.contextOf(game, types, sceneNames, audioFiles).scope.typeName)
         assertEquals(Inheritance(), cache.contextOf(game, types, sceneNames, audioFiles).inheritance)
     }
+
+    @Test
+    fun aCustomBlockCanJoinEveryCategoryOfTheProjectsOwnEvenOneOnlyAnUnrelatedTypeUses() {
+        val wall = ActorTypeDefinition(name = "Wall", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "crumble", category = "Combat")))
+        assertEquals(listOf("Combat"), cache.contextOf(bat, types + wall, sceneNames, audioFiles).ownCategories)
+    }
 }
