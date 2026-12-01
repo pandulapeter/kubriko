@@ -89,7 +89,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         @SerialName("name") val name: String? = null,
         @Description("What a customBlock does, in one short line.")
         @SerialName("description") val customBlockDescription: String? = null,
-        @Description("A customBlock's parameters (number, text, toggle, color, actorType, sound, or music, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
+        @Description("A customBlock's parameters (number, text, toggle, color, actorType, sound, music, scene, or key, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
         @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
         @Description("What a customBlock works out for number or text values (of the type result) and result conditions, ended by a Result Block of its kind; none if left out.")
         @SerialName("result") val result: CustomBlockResult? = null,

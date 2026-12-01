@@ -52,7 +52,7 @@ public object AddParameter : WriteCommand<AddParameter.Input> {
         @SerialName("actorType") val actorType: String,
         @Description("The custom Block's name.")
         @SerialName("customBlock") val customBlock: String,
-        @Description("The parameter: a number, text, toggle, color, Actor type, sound, or music, named like a Property (but not like one of the type's), with the initialValue calls that leave it out give it.")
+        @Description("The parameter: a number, text, toggle, color, Actor type, sound, music, Scene, or key, named like a Property (but not like one of the type's), with the initialValue calls that leave it out give it.")
         @SerialName("parameter") val parameter: PropertyDefinition,
         @Description("Where it goes among the parameters, from 0. Last if left out.")
         @SerialName("index") val index: Int? = null,
