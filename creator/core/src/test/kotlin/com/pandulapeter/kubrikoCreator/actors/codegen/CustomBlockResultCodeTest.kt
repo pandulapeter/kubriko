@@ -108,4 +108,20 @@ class CustomBlockResultCodeTest {
         val code = generate(half.copy(name = "twice", blocks = listOf(BlockDefinition.ResultText(TextValue.Fixed("no")))))
         assertContains(code, "fun twice(of: Float): Float {\n        // This Result Block only works in a custom Block whose result is a text.\n        return 0f\n    }")
     }
+
+    @Test
+    fun aCallOfACustomBlockWhoseFunctionIsNotGeneratedLooksUpNoManager() {
+        val broken = game.copy(events = listOf(game.events.single().copy(parameters = listOf(PropertyDefinition.Color("tint"), PropertyDefinition.Color("Tint")))))
+        val code = ActorTypeCodeGenerator.generateActorType(
+            ActorTypeDefinition(
+                name = "Player",
+                properties = listOf(PropertyDefinition.Text("name")),
+                events = listOf(EventDefinition(type = EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetText("name", TextValue.Result("greeting", manager = "Game"))))),
+            ),
+            "com.example",
+            managerTypes = listOf(broken),
+        )
+        assertContains(code, "name = \"\"")
+        assertFalse("gameManager" in code, code)
+    }
 }

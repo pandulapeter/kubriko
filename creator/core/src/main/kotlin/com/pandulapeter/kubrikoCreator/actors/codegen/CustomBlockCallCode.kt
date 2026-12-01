@@ -40,7 +40,7 @@ internal object CustomBlockCallCode {
      * result of the kind it reads.
      */
     fun expressionOf(call: CallsCustomBlock, scope: BlockScope): String? {
-        val signature = scope.customBlockCalledBy(call)?.takeIf { GeneratedCode.isCustomBlockGenerated(it.name, it.parameters) } ?: return null
+        val signature = generatedCustomBlockOf(call, scope) ?: return null
         val receiver = if (scope.isOwn(call.manager)) "" else scope.managerField(checkNotNull(call.manager)) + "."
         val arguments = signature.parameters.map { parameter ->
             val argument = call.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
@@ -76,14 +76,20 @@ internal object CustomBlockCallCode {
      * The Manager types [calls] reach, of those whose custom Block they can call, which the generated class looks up.
      */
     fun managersOf(calls: List<CallsCustomBlock>, scope: BlockScope) = calls.mapNotNullTo(HashSet()) { call ->
-        call.manager?.takeIf { !scope.isOwn(it) && scope.customBlockCalledBy(call) != null }
+        call.manager?.takeIf { !scope.isOwn(it) && generatedCustomBlockOf(call, scope) != null }
     }
 
     /**
      * What a call of [call]'s custom Block imports: a color parameter's type, which its starting value names.
      */
     fun importsOf(call: CallsCustomBlock, scope: BlockScope) =
-        if (scope.customBlockCalledBy(call)?.parameters.orEmpty().any { it is PropertyDefinition.Color }) setOf(ColorValueCode.IMPORT) else emptySet()
+        if (generatedCustomBlockOf(call, scope)?.parameters.orEmpty().any { it is PropertyDefinition.Color }) setOf(ColorValueCode.IMPORT) else emptySet()
+
+    /**
+     * The custom Block [call] calls, if it gives what the call reads and its function is generated.
+     */
+    private fun generatedCustomBlockOf(call: CallsCustomBlock, scope: BlockScope) =
+        scope.customBlockCalledBy(call)?.takeIf { GeneratedCode.isCustomBlockGenerated(it.name, it.parameters) }
 
     private fun argumentExpression(argument: BlockArgument, scope: BlockScope) = when (argument) {
         is BlockArgument.Number -> NumberValueCode.float(argument.value, scope)
