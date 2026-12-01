@@ -396,7 +396,7 @@ public object EveryBlockTypes {
                 PropertyDefinition.Text("label", initialValue = "Boom \"\$\""),
                 PropertyDefinition.Toggle("isLoud", initialValue = true),
                 PropertyDefinition.Color("flash", initialValue = 0xFFFF8000),
-            ),
+            ) + referenceParameters,
             blocks = blocks + listOf(
                 BlockDefinition.ChangeNumber("strength", by = NumberValue.Property("score")),
                 BlockDefinition.SetText("label", TextValue.Property("title")),
@@ -405,10 +405,39 @@ public object EveryBlockTypes {
                 BlockDefinition.End,
                 BlockDefinition.SetColorProperty("tint", ColorValue.Property("flash")),
                 BlockDefinition.Kotlin("if (strength > 10f) return"),
-            ),
+            ) + referenceParameterBlocks,
         ),
         EventDefinition(type = EventType.CUSTOM_BLOCK, name = "doNothing", category = "flow"),
     ) + resultCustomBlocks
+
+    /**
+     * The parameters format version 31 added kinds for: an Actor type, a sound, and music, each starting as one.
+     */
+    val referenceParameters: List<PropertyDefinition> = listOf(
+        PropertyDefinition.ActorType("spawned", initialValue = "EveryBlock"),
+        PropertyDefinition.Sound("boomSound", initialValue = "files/sounds/hit.wav"),
+        PropertyDefinition.Music("song"),
+    )
+
+    /**
+     * Blocks of the custom Block reading those parameters.
+     */
+    val referenceParameterBlocks: List<BlockDefinition>
+        get() = listOf(
+            BlockDefinition.AddActor(ActorTypeValue.Property("spawned")),
+            BlockDefinition.PlaySound(SoundValue.Property("boomSound")),
+            BlockDefinition.PlayMusic(MusicValue.Property("song")),
+        )
+
+    /**
+     * What a call gives those parameters: a fixed one, and one of a Property of its kind.
+     */
+    val referenceArguments: List<BlockArgument>
+        get() = listOf(
+            BlockArgument.ActorType("spawned", ActorTypeValue.Fixed("EveryParent")),
+            BlockArgument.Sound("boomSound", SoundValue.Fixed("files/sounds/hit.wav")),
+            BlockArgument.Music("song", MusicValue.Property("theme")),
+        )
 
     /**
      * The custom Blocks of format version 29 that work out a result, of each kind: a number ended inside an if Block and
@@ -497,7 +526,7 @@ public object EveryBlockTypes {
                     BlockArgument.Text("label", TextValue.Fixed("Hi")),
                     BlockArgument.Toggle("isLoud", ToggleValue.Property("isShielded")),
                     BlockArgument.Color("flash", ColorValue.Property("tint")),
-                ),
+                ) + referenceArguments,
             ),
             BlockDefinition.CallBlock(block = "doNothing"),
             BlockDefinition.CallBlock(block = "explode", manager = "EveryManager", arguments = listOf(BlockArgument.Number("strength", NumberValue.Random(1f, 2f)))),

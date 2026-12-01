@@ -84,7 +84,6 @@ import kubriko.creator.generated.resources.error_command_page_not_moved
 import kubriko.creator.generated.resources.error_command_page_taken
 import kubriko.creator.generated.resources.error_command_page_too_long
 import kubriko.creator.generated.resources.error_command_parameter_is_property
-import kubriko.creator.generated.resources.error_command_parameter_kind_not_allowed
 import kubriko.creator.generated.resources.error_command_parameter_still_checked
 import kubriko.creator.generated.resources.error_command_parameter_taken
 import kubriko.creator.generated.resources.error_command_parent_cycle
@@ -178,7 +177,7 @@ import org.jetbrains.compose.resources.StringResource
  * The string the user is shown for this [CommandProblem].
  */
 internal fun CommandProblem.toResource(): StringResource = when (this) {
-    CommandProblem.CUSTOM_BLOCK_RECURSION, CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, CommandProblem.ARGUMENT_OF_OTHER_KIND, CommandProblem.ARGUMENT_REPEATED, CommandProblem.PARAMETER_KIND_NOT_ALLOWED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_TAKEN, CommandProblem.PARAMETER_IS_PROPERTY, CommandProblem.PROPERTY_IS_PARAMETER, CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY,
+    CommandProblem.CUSTOM_BLOCK_RECURSION, CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, CommandProblem.ARGUMENT_OF_OTHER_KIND, CommandProblem.ARGUMENT_REPEATED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_TAKEN, CommandProblem.PARAMETER_IS_PROPERTY, CommandProblem.PROPERTY_IS_PARAMETER, CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY,
     CommandProblem.RESULT_NOT_GIVEN, CommandProblem.RESULT_STILL_READ, CommandProblem.RESULT_BLOCKS_LEFT, CommandProblem.RESULT_RETURNED_IN_KOTLIN, CommandProblem.RESULT_CALLED_IN_KOTLIN,
     CommandProblem.LOCAL_NOTHING_TO_SET, CommandProblem.LOCAL_KIND_NOT_ALLOWED, CommandProblem.LOCAL_TAKEN, CommandProblem.LOCAL_IS_PROPERTY, CommandProblem.PROPERTY_IS_LOCAL, CommandProblem.LOCAL_STILL_CHECKED,
     CommandProblem.SENTENCE_INVALID, CommandProblem.SENTENCE_PARAMETER_UNKNOWN, CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS, CommandProblem.SENTENCE_PARAMETER_REPEATED, CommandProblem.CATEGORY_INVALID,
@@ -355,7 +354,6 @@ private fun CommandProblem.customBlockResource(): StringResource = when (this) {
     CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY -> Res.string.error_command_custom_block_recursion_in_family
     CommandProblem.ARGUMENT_OF_OTHER_KIND -> Res.string.error_command_argument_of_other_kind
     CommandProblem.ARGUMENT_REPEATED -> Res.string.error_command_argument_repeated
-    CommandProblem.PARAMETER_KIND_NOT_ALLOWED -> Res.string.error_command_parameter_kind_not_allowed
     CommandProblem.PARAMETER_STILL_CHECKED -> Res.string.error_command_parameter_still_checked
     CommandProblem.PARAMETER_TAKEN -> Res.string.error_command_parameter_taken
     CommandProblem.PARAMETER_IS_PROPERTY -> Res.string.error_command_parameter_is_property

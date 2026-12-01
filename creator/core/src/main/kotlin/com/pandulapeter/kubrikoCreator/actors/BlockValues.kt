@@ -119,6 +119,9 @@ internal fun BlockArgument.withValues(transform: ValueTransform) = when (this) {
     is BlockArgument.Text -> copy(value = transform.textOf(value))
     is BlockArgument.Toggle -> copy(value = transform.toggle(value))
     is BlockArgument.Color -> copy(value = transform.color(value))
+    is BlockArgument.ActorType -> copy(value = transform.actorType(value))
+    is BlockArgument.Sound -> copy(value = transform.sound(value))
+    is BlockArgument.Music -> copy(value = transform.music(value))
 }
 
 private fun AnimatedValue.withValues(transform: ValueTransform) = when (this) {
@@ -181,6 +184,18 @@ internal val BlockDefinition.values: CollectedValues
  */
 internal val ConditionDefinition.values: CollectedValues
     get() = CollectedValues().also { withValues(it) }
+
+/**
+ * The sound files [this] Block names by their paths in any of its values, those it gives a custom Block too.
+ */
+public val BlockDefinition.fixedSoundPaths: List<String>
+    get() = values.sounds.mapNotNull { it.fixedPath }
+
+/**
+ * The music files [this] Block names by their paths in any of its values, those it gives a custom Block too.
+ */
+public val BlockDefinition.fixedMusicPaths: List<String>
+    get() = values.music.mapNotNull { it.fixedPath }
 
 /**
  * Every number [this] Block takes, in the order its fields are declared.

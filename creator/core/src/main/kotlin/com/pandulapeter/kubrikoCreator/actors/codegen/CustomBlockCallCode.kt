@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -16,6 +17,9 @@ import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.PropertyReference
+import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.propertyReference
 
 /**
  * The call of a custom Block's function ([EventFunctions]): every parameter in its order, given what the call says or,
@@ -96,5 +100,21 @@ internal object CustomBlockCallCode {
         is BlockArgument.Text -> TextAndToggleValueCode.text(argument.value, scope)
         is BlockArgument.Toggle -> TextAndToggleValueCode.toggle(argument.value, scope)
         is BlockArgument.Color -> ColorValueCode.color(argument.value, scope)
+        is BlockArgument.ActorType -> when (val value = argument.value) {
+            is ActorTypeValue.Fixed -> value.name.takeIf { it in scope.actorTypeNames }?.let(BlockCodeGenerator::stringLiteral)
+            is ActorTypeValue.Property -> ActorTypeValueCode.nameExpression(value, scope)
+        } ?: "\"\""
+        is BlockArgument.Sound -> pathOf(argument.value.fixedPath, argument.value.propertyReference, scope)
+        is BlockArgument.Music -> pathOf(argument.value.fixedPath, argument.value.propertyReference, scope)
+    }
+
+    /**
+     * The path of an audio file an argument gives, as a Kotlin expression: the fixed one, what a Property holds, or an
+     * empty path, which `GeneratedAudio` plays nothing for.
+     */
+    private fun pathOf(fixed: String?, property: PropertyReference?, scope: BlockScope) = when {
+        fixed != null -> BlockCodeGenerator.stringLiteral(fixed)
+        property != null && scope.hasProperty(property) -> BlockCodeGenerator.propertyExpression(property, scope)
+        else -> "\"\""
     }
 }

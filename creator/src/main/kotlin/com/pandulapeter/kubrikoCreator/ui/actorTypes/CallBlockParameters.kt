@@ -248,4 +248,7 @@ private fun ArgumentValueField(
         scope = scope,
         onValueChange = { onArgumentChange(argument.copy(value = it)) },
     )
+    is BlockArgument.ActorType -> ActorTypeValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
+    is BlockArgument.Sound -> SoundValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
+    is BlockArgument.Music -> MusicValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
 }

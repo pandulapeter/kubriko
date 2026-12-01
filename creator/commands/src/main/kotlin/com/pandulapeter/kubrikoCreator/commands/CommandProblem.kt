@@ -130,7 +130,6 @@ public enum class CommandProblem(override val english: String) : DomainText {
     CUSTOM_BLOCK_RECURSION_IN_FAMILY("With this parent, the custom Block %1\$s would run itself again through what it calls, which never ends. Change its calls first."),
     ARGUMENT_OF_OTHER_KIND("The parameter %1\$s of %2\$s takes a %3\$s, so give it a %3\$s argument."),
     ARGUMENT_REPEATED("Give the parameter %1\$s one argument only."),
-    PARAMETER_KIND_NOT_ALLOWED("A custom Block's parameter is a number, a text, a toggle, or a color."),
     PARAMETER_STILL_CHECKED("An if Block or Kotlin of the custom Block in %2\$s still uses the parameter %1\$s. Change it first."),
     PARAMETER_TAKEN("This custom Block already has a parameter with that name, or one differing only in capital letters."),
     PARAMETER_IS_PROPERTY("%1\$s already has a Property called %2\$s (or one of its family has), which the parameter would hide. Name the parameter differently."),

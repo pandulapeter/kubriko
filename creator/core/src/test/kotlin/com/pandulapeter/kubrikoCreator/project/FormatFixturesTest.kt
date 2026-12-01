@@ -153,8 +153,19 @@ class FormatFixturesTest {
      * up to the current format doesn't make up.
      */
     private fun BlockTypeDefinition.asOf(version: Int): BlockTypeDefinition {
-        if (version >= 30) return this
-        val withoutLocals = withEvents(events.map { event -> event.copy(locals = emptyList(), blocks = event.blocks.without(EveryBlockTypes.localValueBlocks)) })
+        if (version >= 31) return this
+        val withoutReferenceParameters = withEvents(
+            events.map { event ->
+                event.copy(
+                    parameters = event.parameters - EveryBlockTypes.referenceParameters.toSet(),
+                    blocks = event.blocks.without(EveryBlockTypes.referenceParameterBlocks).map { block ->
+                        if (block is BlockDefinition.CallBlock) block.copy(arguments = block.arguments - EveryBlockTypes.referenceArguments.toSet()) else block
+                    },
+                )
+            },
+        )
+        if (version == 30) return withoutReferenceParameters
+        val withoutLocals = withoutReferenceParameters.withEvents(withoutReferenceParameters.events.map { event -> event.copy(locals = emptyList(), blocks = event.blocks.without(EveryBlockTypes.localValueBlocks)) })
         if (version == 29) return withoutLocals
         val withoutResults = withoutLocals.withEvents(
             withoutLocals.events.filterNot { it in EveryBlockTypes.resultCustomBlocks }.map { event -> event.copy(blocks = event.blocks.without(EveryBlockTypes.resultBlocks)) },
@@ -162,7 +173,7 @@ class FormatFixturesTest {
         if (version == 28) return withoutResults
         val withoutReading = withoutResults.withEvents(withoutResults.events.map { it.copy(sentence = null, category = null, icon = null) })
         if (version == 27) return withoutReading
-        val withoutCustomBlocks = withoutReading.withEvents(withoutReading.events.filterNot { it.type.isCustomBlock }.map { event -> event.copy(blocks = event.blocks.without(EveryBlockTypes.callBlocks)) })
+        val withoutCustomBlocks = withoutReading.withEvents(withoutReading.events.filterNot { it.type.isCustomBlock }.map { event -> event.copy(blocks = event.blocks.without(callBlocksWithoutReferenceArguments)) })
         if (version >= 25) return withoutCustomBlocks
         val withoutComposable = (withoutCustomBlocks as? ManagerTypeDefinition)?.copy(composable = null) ?: withoutCustomBlocks
         if (version == 24) return withoutComposable
@@ -218,6 +229,14 @@ class FormatFixturesTest {
         if (version == 4) return withFixedNumbers
         val withoutAnimation = withFixedNumbers.withEvents(withFixedNumbers.events.map { event -> event.copy(blocks = event.blocks.filterNot { it is BlockDefinition.SetFrame || it is BlockDefinition.SetAnimation }) })
         return if (withoutAnimation is ActorTypeDefinition) withoutAnimation.copy(tintsSprite = false) else withoutAnimation
+    }
+
+    /**
+     * [EveryBlockTypes.callBlocks] as a project of format version 30 or older holds them, without the arguments of the
+     * parameter kinds version 31 added.
+     */
+    private val callBlocksWithoutReferenceArguments = EveryBlockTypes.callBlocks.map { block ->
+        if (block is BlockDefinition.CallBlock) block.copy(arguments = block.arguments - EveryBlockTypes.referenceArguments.toSet()) else block
     }
 
     private fun List<BlockDefinition>.without(blocks: List<BlockDefinition>): List<BlockDefinition> {

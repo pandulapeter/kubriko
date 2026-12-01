@@ -125,13 +125,14 @@ public fun BlockTypeDefinition.withBlocksMovedToEvent(eventIndex: Int, blockInde
 }
 
 /**
- * Every collision Event, Block, text condition, Actor type reference Property's starting value, and Kotlin code that names
+ * Every collision Event, Block, text condition, Actor type reference Property's and parameter's starting value, and Kotlin code that names
  * [oldName] names [newName] instead.
  */
 internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newName: String) = withEvents(
     events.map { event ->
         event.copy(
             otherActorType = if (event.otherActorType == oldName) newName else event.otherActorType,
+            parameters = event.parameters.map { if (it is PropertyDefinition.ActorType && it.initialValue == oldName) it.copy(initialValue = newName) else it },
             blocks = event.blocks.map { it.withActorTypeRenamed(oldName, newName) },
         )
     },
@@ -149,7 +150,7 @@ public fun BlockTypeDefinition.withScenesRenamed(renamed: Map<String, String>): 
 }
 
 /**
- * The type drawn as, its texts drawn in, its Blocks playing, and its sound and music Properties starting as, the sprite,
+ * The type drawn as, its texts drawn in, its Blocks playing, and its sound and music Properties and parameters starting as, the sprite,
  * font, sound, or music at [newPath] (from `composeResources`) wherever they did the one at [oldPath].
  */
 public fun BlockTypeDefinition.withResourceRenamed(oldPath: String, newPath: String): BlockTypeDefinition {
@@ -158,15 +159,10 @@ public fun BlockTypeDefinition.withResourceRenamed(oldPath: String, newPath: Str
 
         override fun music(value: MusicValue) = if (value.fixedPath == oldPath) MusicValue.Fixed(newPath) else value
     }
+    fun PropertyDefinition.renamed() = if (this is PropertyDefinition.AudioFile && initialValue == oldPath) withInitialValue(newPath) else this
     val withBlocks = withBlocks { it.withValues(renaming) }.let { renamed ->
-        renamed.withProperties(
-            renamed.properties.map { property ->
-                when {
-                    property is PropertyDefinition.AudioFile && property.initialValue == oldPath -> property.withInitialValue(newPath)
-                    else -> property
-                }
-            },
-        )
+        renamed.withProperties(renamed.properties.map { it.renamed() })
+            .let { it.withEvents(it.events.map { event -> event.copy(parameters = event.parameters.map { parameter -> parameter.renamed() }) }) }
     }
     return when {
         withBlocks is ActorTypeDefinition && withBlocks.sprite == oldPath -> withBlocks.copy(sprite = newPath)

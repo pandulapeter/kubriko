@@ -57,6 +57,7 @@ internal fun NamedValueRow(
     onChange: (PropertyDefinition) -> Unit,
     onRename: (String) -> Rejection?,
     onRemove: () -> Unit,
+    choices: ReferenceChoices = ReferenceChoices(),
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
@@ -91,7 +92,7 @@ internal fun NamedValueRow(
         }
         renameRejection?.let { FieldErrorText(it.toFieldError(), Modifier.padding(start = 22.dp)) }
         Box(modifier = Modifier.padding(start = 22.dp)) {
-            InitialValueField(parameter, ReferenceChoices(), onChange)
+            InitialValueField(parameter, choices, onChange)
         }
     }
 }

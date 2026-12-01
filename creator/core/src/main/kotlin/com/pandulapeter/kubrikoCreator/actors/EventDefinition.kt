@@ -51,7 +51,7 @@ public data class EventDefinition(
     @SerialName("name") val name: String? = null,
     @Description("What a customBlock does, in one short line.")
     @SerialName("description") val description: String? = null,
-    @Description("A customBlock's parameters (number, text, toggle, or color, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
+    @Description("A customBlock's parameters (number, text, toggle, color, actorType, sound, or music, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
     @Description("What a customBlock's calls read as, each parameter as {name}.")

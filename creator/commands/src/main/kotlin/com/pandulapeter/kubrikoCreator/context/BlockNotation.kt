@@ -181,6 +181,9 @@ internal object BlockNotation {
         is BlockArgument.Text -> text(argument.value)
         is BlockArgument.Toggle -> toggle(argument.value)
         is BlockArgument.Color -> color(argument.value)
+        is BlockArgument.ActorType -> actorType(argument.value)
+        is BlockArgument.Sound -> argument.value.fixedPath?.let(::name) ?: argument.value.propertyReference?.let { "the sound in " + property(it.name, it.manager) } ?: NONE
+        is BlockArgument.Music -> argument.value.fixedPath?.let(::name) ?: argument.value.propertyReference?.let { "the music in " + property(it.name, it.manager) } ?: NONE
     }
 
     private fun toggle(value: ToggleValue) = when (value) {

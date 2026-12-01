@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
@@ -26,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
@@ -80,7 +82,7 @@ internal class ProjectRelations(
 
     private fun MutableList<Relation>.addRelationsOf(type: BlockTypeDefinition) {
         if (type is ActorTypeDefinition) type.parent?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.INHERITS_FROM, RelationSubject.Type(it))) }
-        type.properties.forEach { property ->
+        (type.properties + type.customBlocks.flatMap { it.parameters }).forEach { property ->
             (property as? PropertyDefinition.ActorType)?.initialValue?.ifEmpty { null }?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.STARTS_AS, RelationSubject.Type(it))) }
         }
         type.events.forEachIndexed { eventIndex, event ->
@@ -136,6 +138,9 @@ internal class ProjectRelations(
             if (reference.name.isNotEmpty()) add(Relation(place, RelationKind.READS_VALUE, propertyOf(typeName, reference.manager, reference.name)))
         }
         addResultReads(typeName, place, block.customBlockCalls)
+        block.customBlockCalls.forEach { call ->
+            call.arguments.forEach { argument -> (argument as? BlockArgument.ActorType)?.value?.fixedName?.let { add(Relation(place, RelationKind.READS_VALUE, RelationSubject.Type(it))) } }
+        }
     }
 
     /**

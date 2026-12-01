@@ -42,7 +42,9 @@ import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
 import com.pandulapeter.kubrikoCreator.actors.areEdgesAlong
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedArgb
+import com.pandulapeter.kubrikoCreator.actors.fixedMusicPaths
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.fixedSoundPaths
 import com.pandulapeter.kubrikoCreator.actors.isFinite
 import com.pandulapeter.kubrikoCreator.actors.leaves
 import com.pandulapeter.kubrikoCreator.actors.numberValues
@@ -228,6 +230,8 @@ private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): 
 private fun validateValueReferences(block: BlockDefinition, scope: BlockScope) =
     (((block as? BlockDefinition.If)?.condition?.propertyReferences ?: listOfNotNull(block.propertyReference)) + block.valuePropertyReferences)
         .firstNotNullOfOrNull { reference -> validatePropertyReference(reference, scope) }
+        ?: block.fixedSoundPaths.firstNotNullOfOrNull { scope.audioFiles?.missingSound(it) }
+        ?: block.fixedMusicPaths.firstNotNullOfOrNull { scope.audioFiles?.missingMusic(it) }
         ?: block.customBlockCalls.firstNotNullOfOrNull { call -> if (call.readsResult == null) null else validateCall(call, scope) }
 
 /**
@@ -412,74 +416,6 @@ internal fun validateText(text: ScreenTextDefinition, scope: BlockScope) = when 
 internal fun CommandContext.validateText(managerType: String, text: ScreenTextDefinition, previousFont: String? = null) =
     validateText(text, BlockScope.of(requireManagerType(managerType), requireBlockTypes.types.value, scenes.names(), audioFiles()))
         ?: text.fontFile?.takeIf { it != previousFont }?.let(::validateFont)
-
-/**
- * Whether every number [this] Block takes is finite and, where a field allows only some, within them. A Property's value
- * or an edge can't be checked before the game runs, so the generated code keeps it within them instead.
- */
-private val BlockDefinition.areNumbersValid
-    get() = numberValues.all { it.isFinite } && when (this) {
-        is BlockDefinition.If -> condition.leaves.all { (it as? ConditionDefinition.Chance)?.percent?.let(NumberLimits.PERCENT::contains) ?: true }
-        is BlockDefinition.Repeat -> times in NumberLimits.NON_NEGATIVE && times.isWholeWhenFixed
-        is BlockDefinition.StartTimer -> seconds in NumberLimits.NON_NEGATIVE
-        is BlockDefinition.Animate -> seconds in NumberLimits.NON_NEGATIVE
-        is BlockDefinition.SetFrame -> frame in NumberLimits.NON_NEGATIVE && frame.isWholeWhenFixed
-        is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.JumpTo, is BlockDefinition.AddActor,
-        is BlockDefinition.MoveTowardsNearest, is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetAnimation,
-        BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther,
-        is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is BlockDefinition.StopTimer, BlockDefinition.Else, BlockDefinition.End,
-        is BlockDefinition.Log, is BlockDefinition.Kotlin, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
-        is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
-        is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
-        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock,
-        is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
-        -> true
-    }
-
-private val BlockDefinition.areEdgesAlongTheirAxes
-    get() = when (this) {
-        is BlockDefinition.SetVelocity -> areEdgesAlong(x, y)
-        is BlockDefinition.AddToVelocity -> areEdgesAlong(x, y)
-        is BlockDefinition.JumpTo -> areEdgesAlong(x, y)
-        is BlockDefinition.AddActor -> areEdgesAlong(x, y)
-        is BlockDefinition.MoveCamera -> areEdgesAlong(x, y)
-        is BlockDefinition.Animate -> (value as? AnimatedValue.Position)?.let { areEdgesAlong(it.x, it.y) } ?: true
-        is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetAnimation,
-        is BlockDefinition.If, is BlockDefinition.Repeat, is BlockDefinition.StartTimer, is BlockDefinition.SetFrame,
-        BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther,
-        is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is BlockDefinition.StopTimer, BlockDefinition.Else, BlockDefinition.End,
-        is BlockDefinition.Log, is BlockDefinition.Kotlin, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
-        is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
-        is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
-        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock,
-        is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
-        -> numberValues.none { it is NumberValue.BetweenEdges && it.from.axis != it.to.axis }
-    }
-
-/**
- * The numbers of [this] Block that are a direction, a speed, an opacity, a volume, a size, a scale, a time, a shake's
- * strength, a zoom, or what a count or a distance is compared with, which an edge, a position, means nothing as.
- */
-private val BlockDefinition.edgelessNumberValues
-    get() = when (this) {
-        is BlockDefinition.MoveInDirection -> listOf(direction, speed)
-        is BlockDefinition.MoveTowardsNearest -> listOf(speed)
-        is BlockDefinition.MoveWithKeys -> listOf(speed)
-        is BlockDefinition.SetOpacity -> listOf(percent)
-        is BlockDefinition.PlaySound -> listOf(volume)
-        is BlockDefinition.PlayMusic -> listOf(volume)
-        is BlockDefinition.ChangeOpacity -> listOf(by)
-        is BlockDefinition.SetSize -> listOf(width, height)
-        is BlockDefinition.SetScale -> listOf(scale)
-        is BlockDefinition.ChangeScale -> listOf(by)
-        is BlockDefinition.ShakeCamera -> listOf(strength, durationInMilliseconds)
-        is BlockDefinition.ZoomCamera -> listOf(zoom)
-        is BlockDefinition.Animate -> if (value is AnimatedValue.Position) listOf(seconds) else value.numberValues + seconds
-        is BlockDefinition.If -> condition.leaves.mapNotNull { (it as? ConditionDefinition.ActorCount)?.value ?: (it as? ConditionDefinition.Distance)?.value }
-        else -> emptyList()
-    }
-
-private val NumberValue.isWholeWhenFixed get() = this !is NumberValue.Fixed || value == value.toLong().toFloat()
 
 /**
  * Why the Actor type [actorType] can't have [property]: one of its ancestors or descendants has a Property of that name

@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @Description("A value for one parameter; one left out gets its initialValue.")
-@SummarizedSchema("The parameter's kind, with parameter (its name) and value: a number, a text, true or false, or a color as #RRGGBB, as the other Blocks take them (a property value too).")
+@SummarizedSchema("The parameter's kind, with parameter (its name) and value of that kind, as the other Blocks take them (a property value too).")
 public sealed interface BlockArgument {
 
     /**
@@ -91,12 +91,62 @@ public sealed interface BlockArgument {
         override fun withParameter(parameter: String): Color = copy(parameter = parameter)
     }
 
+    @Serializable
+    @SerialName("actorType")
+    @Description("An Actor type parameter's value.")
+    public data class ActorType(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The Actor type.")
+        @SerialName("value") val value: ActorTypeValue = ActorTypeValue.Fixed(""),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.ACTOR_TYPE
+
+        override fun withParameter(parameter: String): ActorType = copy(parameter = parameter)
+    }
+
+    @Serializable
+    @SerialName("sound")
+    @Description("A sound parameter's value.")
+    public data class Sound(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The sound.")
+        @SerialName("value") val value: SoundValue = SoundValue.Fixed(""),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.SOUND
+
+        override fun withParameter(parameter: String): Sound = copy(parameter = parameter)
+    }
+
+    @Serializable
+    @SerialName("music")
+    @Description("A music parameter's value.")
+    public data class Music(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The music.")
+        @SerialName("value") val value: MusicValue = MusicValue.Fixed(""),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.MUSIC
+
+        override fun withParameter(parameter: String): Music = copy(parameter = parameter)
+    }
+
     public companion object {
 
         /**
          * The kinds a custom Block's parameter can be.
          */
-        public val PARAMETER_KINDS: List<PropertyKind> = listOf(PropertyKind.NUMBER, PropertyKind.TEXT, PropertyKind.TOGGLE, PropertyKind.COLOR)
+        public val PARAMETER_KINDS: List<PropertyKind> = listOf(
+            PropertyKind.NUMBER,
+            PropertyKind.TEXT,
+            PropertyKind.TOGGLE,
+            PropertyKind.COLOR,
+            PropertyKind.ACTOR_TYPE,
+            PropertyKind.SOUND,
+            PropertyKind.MUSIC,
+        )
 
         /**
          * An argument for [parameter] holding the value it has when a call leaves it out, or null for a kind a parameter
@@ -107,7 +157,9 @@ public sealed interface BlockArgument {
             is PropertyDefinition.Text -> Text(parameter.name, TextValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Toggle -> Toggle(parameter.name, ToggleValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Color -> Color(parameter.name, ColorValue.Fixed(parameter.initialValue))
-            is PropertyDefinition.ActorType, is PropertyDefinition.AudioFile -> null
+            is PropertyDefinition.ActorType -> ActorType(parameter.name, ActorTypeValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.Sound -> Sound(parameter.name, SoundValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.Music -> Music(parameter.name, MusicValue.Fixed(parameter.initialValue))
         }
     }
 }

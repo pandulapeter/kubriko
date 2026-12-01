@@ -46,14 +46,16 @@ Custom Blocks on Actor types and Manager types exist (a `customBlock` Event with
 renames, deletes, usages, and their commands, and each reads as a sentence of its own, with its parameters as fields, in a
 palette category (one of the palette's, or the project's own) with an icon, and may work out a number, text, or toggle
 result (ended by a Result Block), which number and text values and a condition read. Every Event has local values too
-(`set_local_value`). What the plan still asks of them:
+(`set_local_value`), and a parameter may be a number, text, toggle, color, Actor type, sound, or music. What the plan
+still asks of them:
 
 - **In the project:** `.kubriko/blocks/<Name>.json` (Creator-owned, committed), for any Actor type: it acts on the Actor running
   it through what every generated Actor has (position, velocity, size, look, removal, which a generated interface every type
   implements gives it) and on Managers' Properties. What a type keeps for itself reaches it through a parameter or a
   function on that type. Generated into `GeneratedBlocks.kt` as top-level functions with that interface as their receiver.
-- **More parameter kinds:** key, sound, sprite, Actor type, and Scene (an Actor type or Scene as the generated ID), each with
-  a default.
+- **More parameter kinds:** key, sprite, and Scene (a Scene as the generated ID), each with a default; Actor type,
+  sound, and music parameters exist. A key needs the key held condition to take a key value, a Scene the go to Scene
+  Block a Scene value, and a sprite a Block that changes an Actor's sprite, which no Block does yet.
 - **A Kotlin body** as the escape hatch: one function in the project's own sources
   (`src/commonMain/kotlin/<package>/blocks/<Name>.kt`, a row of `../CLAUDE.md` → Files and ownership: Shared, written by its
   command and then the user's), whose signature Creator writes from the parameters and keeps in step on a rename, and which the

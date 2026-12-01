@@ -16,7 +16,10 @@ import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.fixedMusicPaths
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.fixedSoundPaths
 import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
 
 /**
@@ -32,7 +35,7 @@ internal fun resourceUsagesOf(subject: RelationSubject.Resource, types: List<Blo
         if (type is ActorTypeDefinition && type.sprite == subject.path) {
             add(Usage(UsagePlace.InModel(RelationPlace.Type(type.name)), RelationKind.DRAWN_AS, subject, UsageEffect.SPRITE_CLEARED))
         }
-        if (type.properties.any { (it as? PropertyDefinition.AudioFile)?.initialValue == subject.path }) {
+        if ((type.properties + type.customBlocks.flatMap { it.parameters }).any { (it as? PropertyDefinition.AudioFile)?.initialValue == subject.path }) {
             add(Usage(UsagePlace.InModel(RelationPlace.Type(type.name)), RelationKind.STARTS_AS, subject, UsageEffect.STARTING_VALUE_CLEARED))
         }
         type.events.forEachIndexed { eventIndex, event ->
@@ -42,6 +45,8 @@ internal fun resourceUsagesOf(subject: RelationSubject.Resource, types: List<Blo
                     block is BlockDefinition.PlaySound && block.sound.fixedPath == subject.path -> add(Usage(place, RelationKind.PLAYS, subject, UsageEffect.BLOCK_REMOVED))
                     block is BlockDefinition.PlayMusic && block.music.fixedPath == subject.path -> add(Usage(place, RelationKind.PLAYS, subject, UsageEffect.BLOCK_REMOVED))
                     block is BlockDefinition.Kotlin && isNaming(block.code) -> add(Usage(place, RelationKind.NAMES_IN_KOTLIN, subject, UsageEffect.KOTLIN_TO_CHANGE))
+                    subject.path in block.fixedSoundPaths || subject.path in block.fixedMusicPaths ->
+                        add(Usage(place, RelationKind.PLAYS, subject, UsageEffect.VALUE_TO_FIXED))
                 }
             }
         }

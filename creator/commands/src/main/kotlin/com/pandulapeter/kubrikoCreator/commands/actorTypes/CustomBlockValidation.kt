@@ -46,7 +46,6 @@ internal fun validateCustomBlock(event: EventDefinition, scope: BlockScope, othe
 internal fun validateParameters(parameters: List<PropertyDefinition>, scope: BlockScope): Rejection? = parameters.indices.firstNotNullOfOrNull { index ->
     val parameter = parameters[index]
     when {
-        PropertyKind.of(parameter) !in BlockArgument.PARAMETER_KINDS -> Rejection(CommandProblem.PARAMETER_KIND_NOT_ALLOWED)
         parameter is PropertyDefinition.Number && !parameter.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
         parameters.take(index).any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_TAKEN)
         scope.properties.any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_IS_PROPERTY, scope.typeName, parameter.name)

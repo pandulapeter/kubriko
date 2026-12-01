@@ -28,6 +28,8 @@ import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.ValueTransform
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReference
 import com.pandulapeter.kubrikoCreator.actors.call
+import com.pandulapeter.kubrikoCreator.actors.fixedName
+import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.withFixedNumbersWithinLimits
@@ -149,15 +151,13 @@ internal class ReferenceCleanup(
             if (!removal.clearsStartingValues) {
                 changed
             } else {
-                changed.withProperties(
-                    changed.properties.map { property ->
-                        when {
-                            property is PropertyDefinition.ActorType && property.initialValue in deleted.types -> property.copy(initialValue = "")
-                            property is PropertyDefinition.AudioFile && property.initialValue in deleted.files -> property.withInitialValue("")
-                            else -> property
-                        }
-                    },
-                )
+                fun PropertyDefinition.cleared() = when {
+                    this is PropertyDefinition.ActorType && initialValue in deleted.types -> copy(initialValue = "")
+                    this is PropertyDefinition.AudioFile && initialValue in deleted.files -> withInitialValue("")
+                    else -> this
+                }
+                changed.withProperties(changed.properties.map { it.cleared() })
+                    .let { it.withEvents(it.events.map { event -> event.copy(parameters = event.parameters.map { parameter -> parameter.cleared() }) }) }
             }
         }
         return if (withEvents is ManagerTypeDefinition && withEvents.texts.isNotEmpty()) {
@@ -196,8 +196,12 @@ internal class ReferenceCleanup(
             ?.let { (it.definition as? PropertyDefinition.Color)?.initialValue ?: PropertyDefinition.Color(value.property).initialValue }
             ?.let { ColorValue.Fixed(if (isOpaque) ColorHex.opaque(it) else it) } ?: value
 
-        override fun actorType(value: ActorTypeValue) = (value as? ActorTypeValue.Property)?.let { definitionRead(it.manager, it.property) }
-            ?.let { ActorTypeValue.Fixed((it.definition as? PropertyDefinition.ActorType)?.initialValue.orEmpty()) } ?: value
+        override fun actorType(value: ActorTypeValue) = if (value.fixedName in deleted.types) {
+            ActorTypeValue.Fixed("")
+        } else {
+            (value as? ActorTypeValue.Property)?.let { definitionRead(it.manager, it.property) }
+                ?.let { ActorTypeValue.Fixed((it.definition as? PropertyDefinition.ActorType)?.initialValue.orEmpty()) } ?: value
+        }
 
         override fun text(value: TextValue) = when {
             value is TextValue.Result && isDeletedCall(value) -> TextValue.Fixed("")
@@ -208,11 +212,19 @@ internal class ReferenceCleanup(
         override fun toggle(value: ToggleValue) = (value as? ToggleValue.Property)?.let { definitionRead(it.manager, it.property) }
             ?.let { ToggleValue.Fixed((it.definition as? PropertyDefinition.Toggle)?.initialValue ?: false) } ?: value
 
-        override fun sound(value: SoundValue) = (value as? SoundValue.Property)?.let { definitionRead(it.manager, it.property) }
-            ?.let { SoundValue.Fixed((it.definition as? PropertyDefinition.Sound)?.initialValue.orEmpty()) } ?: value
+        override fun sound(value: SoundValue) = if (value.fixedPath in deleted.files) {
+            SoundValue.Fixed("")
+        } else {
+            (value as? SoundValue.Property)?.let { definitionRead(it.manager, it.property) }
+                ?.let { SoundValue.Fixed((it.definition as? PropertyDefinition.Sound)?.initialValue.orEmpty()) } ?: value
+        }
 
-        override fun music(value: MusicValue) = (value as? MusicValue.Property)?.let { definitionRead(it.manager, it.property) }
-            ?.let { MusicValue.Fixed((it.definition as? PropertyDefinition.Music)?.initialValue.orEmpty()) } ?: value
+        override fun music(value: MusicValue) = if (value.fixedPath in deleted.files) {
+            MusicValue.Fixed("")
+        } else {
+            (value as? MusicValue.Property)?.let { definitionRead(it.manager, it.property) }
+                ?.let { MusicValue.Fixed((it.definition as? PropertyDefinition.Music)?.initialValue.orEmpty()) } ?: value
+        }
     }
 
     /**

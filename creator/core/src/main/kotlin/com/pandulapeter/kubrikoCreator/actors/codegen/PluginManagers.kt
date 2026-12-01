@@ -19,6 +19,9 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.audioFile
+import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.values
 import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
 
 /**
@@ -66,7 +69,7 @@ internal data class PluginManagers(
                     .flatMap { listOf(definition.name) + family.familyOf(it.otherActorType!!) }
             }
             val pluginsInUse = PluginUse.of(definitions, family = family).mapTo(HashSet()) { it.artifact }
-            val properties = definitions.flatMap { it.properties }
+            val properties = definitions.flatMap { definition -> definition.properties + definition.customBlocks.flatMap { it.parameters } }
             val blocks = definitions.flatMap { definition ->
                 definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames) }
                     .flatMap { event -> event.blocks.filter { GeneratedCode.isGenerated(it, event.type, definition.kind) } }
@@ -75,11 +78,11 @@ internal data class PluginManagers(
                 collidableActorTypeNames = collidableActorTypeNames,
                 usesKeyboard = KubrikoArtifact.KEYBOARD_INPUT in pluginsInUse,
                 usesAudio = sceneMusic.isNotEmpty() || KubrikoArtifact.AUDIO_PLAYBACK in pluginsInUse,
-                // A Property's starting file is preloaded too; one set later loads as it first plays.
-                sounds = blocks.mapNotNullTo(sortedSetOf()) { (it as? BlockDefinition.PlaySound)?.audioFile } +
+                // A Property's and a parameter's starting file is preloaded too; one set later loads as it first plays.
+                sounds = blocks.flatMapTo(sortedSetOf()) { block -> block.values.sounds.mapNotNull { it.fixedPath } } +
                     properties.mapNotNull { (it as? PropertyDefinition.Sound)?.initialValue?.ifEmpty { null } },
                 usesSoundVolume = blocks.any { it is BlockDefinition.PlaySound && it.volume != NumberValue.Fixed(FULL_VOLUME) },
-                music = blocks.mapNotNullTo(sortedSetOf()) { (it as? BlockDefinition.PlayMusic)?.audioFile } + sceneMusic +
+                music = blocks.flatMapTo(sortedSetOf()) { block -> block.values.music.mapNotNull { it.fixedPath } } + sceneMusic +
                     properties.mapNotNull { (it as? PropertyDefinition.Music)?.initialValue?.ifEmpty { null } },
                 sprites = actorTypes.mapNotNullTo(sortedSetOf()) { type -> type.sprite?.let(SpriteFiles::accessorOf) },
             )

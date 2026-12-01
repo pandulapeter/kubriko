@@ -85,7 +85,6 @@ class CustomBlockCommandsTest {
         )
         assertEquals(Rejection(NameProblem.CUSTOM_BLOCK_TAKEN), added("Enemy", explode))
         assertEquals(Rejection(NameProblem.CUSTOM_BLOCK_RESERVED), added("Enemy", explode.copy(name = "update")))
-        assertEquals(Rejection(CommandProblem.PARAMETER_KIND_NOT_ALLOWED), added("Game", explode.copy(name = "spawn", parameters = listOf(PropertyDefinition.ActorType("type")), blocks = emptyList())))
         assertEquals(Rejection(CommandProblem.PARAMETER_IS_PROPERTY, "Enemy", "health"), added("Enemy", explode.copy(name = "hit", parameters = listOf(PropertyDefinition.Number("health")))))
         assertEquals(Rejection(CommandProblem.PARAMETER_TAKEN), added("Game", explode.copy(name = "hit", parameters = listOf(strength, PropertyDefinition.Text("Strength")), blocks = emptyList())))
         assertEquals(Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, "Enemy", "explode"), added("Bat", explode.copy(parameters = emptyList(), blocks = emptyList())))

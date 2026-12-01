@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.ManagerFieldMigration
 import com.pandulapeter.kubrikoCreator.actors.store.MoreEventsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.NumberValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ProjectSettingsReader
+import com.pandulapeter.kubrikoCreator.actors.store.ReferenceParametersMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ReservedPropertyMigration
 import com.pandulapeter.kubrikoCreator.actors.store.SceneLeavingMigration
 import com.pandulapeter.kubrikoCreator.actors.store.SizeAndScaleMigration
@@ -136,6 +137,7 @@ public class ProjectFormat(
             CustomBlockReadingMigration,
             CustomBlockResultsMigration,
             LocalValuesMigration,
+            ReferenceParametersMigration,
         )
 
         /**
