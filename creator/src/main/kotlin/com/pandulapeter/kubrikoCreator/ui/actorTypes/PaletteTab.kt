@@ -1,0 +1,69 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.ui.actorTypes
+
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.EventType
+
+/**
+ * A tab of the Block palette: one of its own categories, or one of the project's own that custom Blocks name.
+ */
+internal sealed interface PaletteTab {
+
+    /**
+     * What tells the tab apart across recompositions and Events, as a string so it can be saved.
+     */
+    val key: String
+
+    data class BuiltIn(val category: BlockCategory) : PaletteTab {
+        override val key: String get() = category.name
+    }
+
+    data class Own(val name: String) : PaletteTab {
+        override val key: String get() = "$OWN_PREFIX$name"
+    }
+
+    companion object {
+        private const val OWN_PREFIX = "own:"
+
+        /**
+         * The tabs an Event of [eventType] of a type of [typeKind] shows: each category with a Block for it or a custom
+         * Block of [customBlocks] in it, and after the Custom Blocks one, those of the project's own, by name.
+         */
+        fun availableIn(eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>): List<PaletteTab> {
+            val available = BlockCategory.availableIn(eventType, typeKind).toSet()
+            val withCustomBlocks = customBlocks.mapNotNullTo(HashSet()) { it.signature.paletteCategory?.let(BlockCategory::of) }
+            val own = customBlocks.mapNotNull { it.ownCategory }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER).map(::Own)
+            return BlockCategory.entries.filter { it in available || it in withCustomBlocks }.flatMap { category ->
+                if (category == BlockCategory.CUSTOM) listOf(BuiltIn(category)) + own else listOf(BuiltIn(category))
+            }
+        }
+    }
+}
+
+/**
+ * The category of the project's own this custom Block is in, or null for one of the palette's.
+ */
+internal val CallableCustomBlock.ownCategory: String? get() = signature.category.takeIf { signature.paletteCategory == null }
+
+/**
+ * What [tab] offers in an Event of [eventType] of a type of [typeKind]: a new Block of each kind it has there, then a call
+ * of each of [customBlocks] in it; the Custom Blocks tab lists every custom Block, wherever it is.
+ */
+internal fun paletteEntriesOf(tab: PaletteTab, eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>): List<BlockDefinition> = when (tab) {
+    is PaletteTab.BuiltIn -> if (tab.category == BlockCategory.CUSTOM) {
+        customBlocks.map(CallableCustomBlock::toCall)
+    } else {
+        tab.category.kinds.filter { it.isAvailableIn(eventType, typeKind) }.map { it.createDefault() } +
+            customBlocks.filter { it.signature.paletteCategory == tab.category.id }.map(CallableCustomBlock::toCall)
+    }
+    is PaletteTab.Own -> customBlocks.filter { it.ownCategory == tab.name }.map(CallableCustomBlock::toCall)
+}

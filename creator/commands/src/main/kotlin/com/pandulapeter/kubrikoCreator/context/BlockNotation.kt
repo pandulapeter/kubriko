@@ -57,7 +57,8 @@ internal object BlockNotation {
         EventType.ACTOR_ADDED -> "When an Actor of ${event.otherActorType ?: NONE} is added"
         EventType.ACTOR_REMOVED -> "When an Actor of ${event.otherActorType ?: NONE} is removed"
         EventType.CUSTOM_BLOCK -> "Custom Block ${name(event.name.orEmpty())}" +
-            (if (event.parameters.isEmpty()) "" else event.parameters.joinToString(prefix = " taking ") { "${it.name} (${PropertyKind.of(it).name.lowercase()}, ${initialValue(it)} if left out)" })
+            (if (event.parameters.isEmpty()) "" else event.parameters.joinToString(prefix = " taking ") { "${it.name} (${PropertyKind.of(it).name.lowercase()}, ${initialValue(it)} if left out)" }) +
+            (event.sentence?.let { ", reading ${text(it)}" } ?: "")
     }
 
     private fun initialValue(parameter: PropertyDefinition) = when (parameter) {

@@ -18,10 +18,18 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockSentence
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -33,6 +41,7 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_value
 import kubriko.creator.generated.resources.block_property_of_manager
 import kubriko.creator.generated.resources.custom_block_choose
+import kubriko.creator.generated.resources.custom_block_of_manager
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -48,6 +57,18 @@ internal data class CallableCustomBlock(
     fun toCall() = BlockDefinition.CallBlock(block = signature.name, manager = manager)
 
     /**
+     * Whether [call] calls it.
+     */
+    fun isCalledBy(call: BlockDefinition.CallBlock) = call.block == signature.name && call.manager == manager
+
+    /**
+     * The accent it is drawn with: its palette category's, or the Custom Blocks one for a category of the project's own.
+     */
+    val accent get() = (signature.paletteCategory?.let(BlockCategory::of) ?: BlockCategory.CUSTOM).accent
+
+    val icon get() = (signature.icon ?: CustomBlockIcon.BLOCK).drawable
+
+    /**
      * Whether it is the custom Block [event] is, which calling would run again from inside itself.
      */
     fun isCalledFrom(event: EventDefinition) = event.type.isCustomBlock && manager == null && event.name == signature.name
@@ -59,6 +80,43 @@ internal data class CallableCustomBlock(
 internal fun callableCustomBlocks(scope: BlockScope): List<CallableCustomBlock> =
     scope.customBlocks.map { CallableCustomBlock(it, manager = null) } +
         scope.managerTypes.filter { it.name != scope.typeName }.flatMap { manager -> signaturesOf(manager).map { CallableCustomBlock(it, manager.name) } }
+
+/**
+ * The accent [block] is drawn with: a call's is the custom Block's among [customBlocks] it calls, every other Block's
+ * its category's.
+ */
+internal fun blockAccent(block: BlockDefinition, customBlocks: List<CallableCustomBlock>) =
+    (block as? BlockDefinition.CallBlock)?.let { call -> customBlocks.firstOrNull { it.isCalledBy(call) } }?.accent ?: BlockKind.of(block).category.accent
+
+/**
+ * The icon [block] is drawn with, as [blockAccent] decides its accent.
+ */
+internal fun blockIcon(block: BlockDefinition, customBlocks: List<CallableCustomBlock>) =
+    (block as? BlockDefinition.CallBlock)?.let { call -> customBlocks.firstOrNull { it.isCalledBy(call) } }?.icon ?: BlockKind.of(block).icon
+
+/**
+ * How [callable] reads in the palette: its sentence, its parameters' names set apart, or its name; a Manager type's
+ * saying whose it is.
+ */
+@Composable
+internal fun readingOf(callable: CallableCustomBlock): AnnotatedString {
+    val sentence = callable.signature.sentence ?: return AnnotatedString(nameOf(callable))
+    val parameterStyle = SpanStyle(fontStyle = FontStyle.Italic, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val owner = callable.manager?.let { stringResource(Res.string.custom_block_of_manager, it) }
+    return buildAnnotatedString {
+        CustomBlockSentence.partsOf(sentence, callable.signature.parameters).forEach { part ->
+            when (part) {
+                is CustomBlockSentence.Part.Words -> append(part.text)
+                is CustomBlockSentence.Part.Parameter -> withStyle(parameterStyle) { append(part.parameter.name) }
+            }
+        }
+        owner?.let { withStyle(parameterStyle) { append(" $it") } }
+    }
+}
+
+@Composable
+private fun nameOf(callable: CallableCustomBlock) =
+    callable.manager?.let { stringResource(Res.string.block_property_of_manager, callable.signature.name, it) } ?: callable.signature.name
 
 /**
  * [block] calling [callable] instead, keeping what it gave the parameters the new one has of the same kind.
@@ -77,8 +135,9 @@ internal fun BlockDefinition.CallBlock.withArgument(parameter: PropertyDefinitio
 )
 
 /**
- * The parameters of a call Block: which custom Block it calls, and a value for each of its parameters, showing the
- * parameter's starting value until the call gives it another.
+ * The parameters of a call Block: which custom Block it calls, then its sentence with a field for each parameter it names,
+ * and a field for each other parameter, named after it, each showing the parameter's starting value until the call gives
+ * it another.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -92,10 +151,7 @@ internal fun CallBlockParameters(
     itemVerticalAlignment = Alignment.CenterVertically,
 ) {
     val callables = callableCustomBlocks(scope)
-    val chosen = callables.firstOrNull { it.signature.name == block.block && it.manager == block.manager }
-
-    @Composable
-    fun nameOf(callable: CallableCustomBlock) = callable.manager?.let { stringResource(Res.string.block_property_of_manager, callable.signature.name, it) } ?: callable.signature.name
+    val chosen = callables.firstOrNull { it.isCalledBy(block) }
     SearchableChoiceButton(
         label = when {
             chosen != null -> nameOf(chosen)
@@ -107,11 +163,26 @@ internal fun CallBlockParameters(
         onSelected = { onBlockChange(block.calling(it)) },
         isMissing = chosen == null && block.block.isNotEmpty(),
     )
-    chosen?.signature?.parameters?.forEach { parameter ->
-        val argument = block.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
-        if (argument != null) ArgumentField(parameter, argument, scope) { onBlockChange(block.withArgument(parameter, it)) }
+    val signature = chosen?.signature ?: return@FlowRow
+    val onArgumentChange = { parameter: PropertyDefinition, argument: BlockArgument -> onBlockChange(block.withArgument(parameter, argument)) }
+    signature.sentence?.let { sentence ->
+        CustomBlockSentence.partsOf(sentence, signature.parameters).forEach { part ->
+            when (part) {
+                is CustomBlockSentence.Part.Words -> Text(text = part.text.trim(), style = MaterialTheme.typography.bodyMedium)
+                is CustomBlockSentence.Part.Parameter -> argumentOf(block, part.parameter)?.let { ArgumentValueField(it, scope) { changed -> onArgumentChange(part.parameter, changed) } }
+            }
+        }
+    }
+    CustomBlockSentence.parametersAfter(signature.sentence, signature.parameters).forEach { parameter ->
+        argumentOf(block, parameter)?.let { ArgumentField(parameter, it, scope) { changed -> onArgumentChange(parameter, changed) } }
     }
 }
+
+/**
+ * What [block] gives [parameter]: its argument of the parameter's kind, or the parameter's starting value.
+ */
+private fun argumentOf(block: BlockDefinition.CallBlock, parameter: PropertyDefinition) =
+    block.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
 
 /**
  * The value a call gives [parameter], named after it.
@@ -131,21 +202,31 @@ private fun ArgumentField(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    when (argument) {
-        is BlockArgument.Number -> NumberValueField(
-            label = Res.string.block_parameter_value,
-            value = argument.value,
-            scope = scope,
-            onValueChange = { onArgumentChange(argument.copy(value = it)) },
-        )
-        is BlockArgument.Text -> TextValueField(argument.value, scope, fieldWidth = 140.dp) { onArgumentChange(argument.copy(value = it)) }
-        is BlockArgument.Toggle -> ToggleValueField(argument.value, scope, onValueChange = { onArgumentChange(argument.copy(value = it)) }) { isOn ->
-            Switch(checked = isOn, onCheckedChange = { onArgumentChange(argument.copy(value = ToggleValue.Fixed(it))) })
-        }
-        is BlockArgument.Color -> ColorValueField(
-            value = argument.value,
-            scope = scope,
-            onValueChange = { onArgumentChange(argument.copy(value = it)) },
-        )
+    ArgumentValueField(argument, scope, onArgumentChange)
+}
+
+/**
+ * The field of the value a call gives a parameter, of its kind.
+ */
+@Composable
+private fun ArgumentValueField(
+    argument: BlockArgument,
+    scope: BlockScope,
+    onArgumentChange: (BlockArgument) -> Unit,
+) = when (argument) {
+    is BlockArgument.Number -> NumberValueField(
+        label = Res.string.block_parameter_value,
+        value = argument.value,
+        scope = scope,
+        onValueChange = { onArgumentChange(argument.copy(value = it)) },
+    )
+    is BlockArgument.Text -> TextValueField(argument.value, scope, fieldWidth = 140.dp) { onArgumentChange(argument.copy(value = it)) }
+    is BlockArgument.Toggle -> ToggleValueField(argument.value, scope, onValueChange = { onArgumentChange(argument.copy(value = it)) }) { isOn ->
+        Switch(checked = isOn, onCheckedChange = { onArgumentChange(argument.copy(value = ToggleValue.Fixed(it))) })
     }
+    is BlockArgument.Color -> ColorValueField(
+        value = argument.value,
+        scope = scope,
+        onValueChange = { onArgumentChange(argument.copy(value = it)) },
+    )
 }

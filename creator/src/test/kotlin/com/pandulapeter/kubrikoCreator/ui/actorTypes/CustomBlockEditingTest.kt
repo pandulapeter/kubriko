@@ -120,10 +120,10 @@ class CustomBlockEditingTest {
         )
         assertEquals(
             listOf(BlockDefinition.CallBlock("explode"), BlockDefinition.CallBlock("reset", manager = "Game")),
-            paletteEntriesOf(BlockCategory.CUSTOM, EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables),
+            paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.CUSTOM), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables),
         )
         assertTrue(callables.first().isCalledFrom(explode))
-        assertTrue(BlockKind.STOP.createDefault() in paletteEntriesOf(BlockCategory.MOVEMENT, EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables))
+        assertTrue(BlockKind.STOP.createDefault() in paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.MOVEMENT), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables))
     }
 
     @Test
@@ -144,5 +144,57 @@ class CustomBlockEditingTest {
             listOf(Invocation(DeleteCustomBlock, DeleteCustomBlock.Input("Enemy", "explode")), Invocation(RemoveEvent, RemoveEvent.Input("Boss", 0))),
             dispatched,
         )
+    }
+
+    @Test
+    fun aCallWithASentenceReadsAsItWithItsParametersAsFields() = uiTest(width = 640) {
+        val shake = explode.copy(sentence = "Blow up with {strength}", category = "camera")
+        val shakeScope = BlockScope.of(enemy.copy(events = listOf(shake)), listOf(enemy.copy(events = listOf(shake)), game))
+        showing {
+            BlockRow(
+                block = BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strength", NumberValue.Fixed(8f)))),
+                nesting = BlockNesting(0, BlockNesting.Role.PLAIN),
+                scope = shakeScope,
+                index = 0,
+                dragState = BlockDragState(onDrop = { _, _ -> }),
+                onBlockChange = {},
+                onRemove = {},
+            )
+        }
+        onNodeWithText("Blow up with").assertExists()
+        onNodeWithText("8").assertExists()
+        onNodeWithText("strength").assertDoesNotExist()
+        onNodeWithText("isLoud").assertExists()
+        saveSnapshot("call-block-sentence")
+    }
+
+    @Test
+    fun customBlocksShowInTheirCategoryAndTheProjectsOwnCategoriesAreTabs() {
+        val moving = CallableCustomBlock(CustomBlockSignature("Enemy", "dash", emptyList(), null, category = "movement"), null)
+        val combat = CallableCustomBlock(CustomBlockSignature("Enemy", "hit", emptyList(), null, category = "Combat"), null)
+        val plain = CallableCustomBlock(CustomBlockSignature("Enemy", "wait", emptyList(), null), null)
+        val callables = listOf(moving, combat, plain)
+        val tabs = PaletteTab.availableIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, callables)
+        assertTrue(PaletteTab.BuiltIn(BlockCategory.MOVEMENT) in tabs)
+        assertEquals(tabs.indexOf(PaletteTab.BuiltIn(BlockCategory.CUSTOM)) + 1, tabs.indexOf(PaletteTab.Own("Combat")))
+        assertEquals(listOf(BlockDefinition.CallBlock("hit")), paletteEntriesOf(PaletteTab.Own("Combat"), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables))
+        assertEquals(BlockDefinition.CallBlock("dash"), paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.MOVEMENT), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables).last())
+        assertEquals(callables.map { it.toCall() }, paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.CUSTOM), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables))
+    }
+
+    @Test
+    fun theSectionShowsHowItReadsAndOffersEveryCategory() = uiTest(width = 520) {
+        showing {
+            CustomBlockSection(
+                event = explode.copy(sentence = "Blow up with {strength}", category = "Combat"),
+                otherNames = emptyList(),
+                scope = scope,
+                actions = BlockTypeEditorActions(enemy, onCommand = { _, _ -> }, onCommandIfValid = { null }),
+            )
+        }
+        onNodeWithText("Blow up with {strength}").assertExists()
+        onNodeWithText("Combat").assertExists()
+        saveSnapshot("custom-block-section-reading")
+        assertEquals(listOf("movement", "actors", "properties", "flow", "timers", "scenes", "audio", "camera", "custom", "code", "Combat", null), categoryChoicesOf(listOf("Combat")))
     }
 }

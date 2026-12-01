@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.PaletteCategory
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_category_actors
@@ -41,12 +42,14 @@ import org.jetbrains.compose.resources.StringResource
  * The tabs of the Block palette, as GameMaker groups its actions, so that only a few Blocks show at a time.
  */
 internal enum class BlockCategory(
+    val id: PaletteCategory,
     val title: StringResource,
     val icon: DrawableResource,
     val accent: Accent,
     val kinds: List<BlockKind>,
 ) {
     MOVEMENT(
+        PaletteCategory.MOVEMENT,
         Res.string.block_category_movement,
         Res.drawable.ic_velocity,
         Accent.MOVEMENT,
@@ -62,15 +65,15 @@ internal enum class BlockCategory(
             BlockKind.BOUNCE_OFF_OTHER,
         ),
     ),
-    ACTORS(Res.string.block_category_actors, Res.drawable.ic_actor_type, Accent.CAST, listOf(BlockKind.ADD_ACTOR, BlockKind.REMOVE_SELF, BlockKind.REMOVE_OTHER, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR, BlockKind.SET_OPACITY, BlockKind.CHANGE_OPACITY, BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE, BlockKind.ANIMATE)),
-    PROPERTIES(Res.string.block_category_properties, Res.drawable.ic_property, Accent.PROPERTIES, listOf(BlockKind.SET_NUMBER, BlockKind.CHANGE_NUMBER, BlockKind.SET_TEXT, BlockKind.SET_TOGGLE, BlockKind.SET_COLOR_PROPERTY)),
-    FLOW(Res.string.block_category_flow, Res.drawable.ic_condition, Accent.FLOW, listOf(BlockKind.IF, BlockKind.ELSE, BlockKind.REPEAT, BlockKind.END, BlockKind.RUN_PARENT_EVENT)),
-    TIMERS(Res.string.block_category_timers, Res.drawable.ic_timer, Accent.TIMERS, listOf(BlockKind.START_TIMER, BlockKind.STOP_TIMER)),
-    SCENES(Res.string.block_category_scenes, Res.drawable.ic_scene, Accent.SCENE, listOf(BlockKind.GO_TO_SCENE, BlockKind.RESTART_SCENE, BlockKind.PAUSE_GAME)),
-    AUDIO(Res.string.block_category_audio, Res.drawable.ic_sound, Accent.AUDIO, listOf(BlockKind.PLAY_SOUND, BlockKind.PLAY_MUSIC, BlockKind.STOP_MUSIC)),
-    CAMERA(Res.string.block_category_camera, Res.drawable.ic_camera, Accent.SCENE, listOf(BlockKind.FOLLOW_WITH_CAMERA, BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA)),
-    CUSTOM(Res.string.block_category_custom, Res.drawable.ic_custom_block, Accent.CUSTOM_BLOCKS, listOf(BlockKind.CALL_BLOCK)),
-    CODE(Res.string.block_category_code, Res.drawable.ic_code, Accent.CODE, listOf(BlockKind.LOG, BlockKind.KOTLIN));
+    ACTORS(PaletteCategory.ACTORS, Res.string.block_category_actors, Res.drawable.ic_actor_type, Accent.CAST, listOf(BlockKind.ADD_ACTOR, BlockKind.REMOVE_SELF, BlockKind.REMOVE_OTHER, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR, BlockKind.SET_OPACITY, BlockKind.CHANGE_OPACITY, BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE, BlockKind.ANIMATE)),
+    PROPERTIES(PaletteCategory.PROPERTIES, Res.string.block_category_properties, Res.drawable.ic_property, Accent.PROPERTIES, listOf(BlockKind.SET_NUMBER, BlockKind.CHANGE_NUMBER, BlockKind.SET_TEXT, BlockKind.SET_TOGGLE, BlockKind.SET_COLOR_PROPERTY)),
+    FLOW(PaletteCategory.FLOW, Res.string.block_category_flow, Res.drawable.ic_condition, Accent.FLOW, listOf(BlockKind.IF, BlockKind.ELSE, BlockKind.REPEAT, BlockKind.END, BlockKind.RUN_PARENT_EVENT)),
+    TIMERS(PaletteCategory.TIMERS, Res.string.block_category_timers, Res.drawable.ic_timer, Accent.TIMERS, listOf(BlockKind.START_TIMER, BlockKind.STOP_TIMER)),
+    SCENES(PaletteCategory.SCENES, Res.string.block_category_scenes, Res.drawable.ic_scene, Accent.SCENE, listOf(BlockKind.GO_TO_SCENE, BlockKind.RESTART_SCENE, BlockKind.PAUSE_GAME)),
+    AUDIO(PaletteCategory.AUDIO, Res.string.block_category_audio, Res.drawable.ic_sound, Accent.AUDIO, listOf(BlockKind.PLAY_SOUND, BlockKind.PLAY_MUSIC, BlockKind.STOP_MUSIC)),
+    CAMERA(PaletteCategory.CAMERA, Res.string.block_category_camera, Res.drawable.ic_camera, Accent.SCENE, listOf(BlockKind.FOLLOW_WITH_CAMERA, BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA)),
+    CUSTOM(PaletteCategory.CUSTOM, Res.string.block_category_custom, Res.drawable.ic_custom_block, Accent.CUSTOM_BLOCKS, listOf(BlockKind.CALL_BLOCK)),
+    CODE(PaletteCategory.CODE, Res.string.block_category_code, Res.drawable.ic_code, Accent.CODE, listOf(BlockKind.LOG, BlockKind.KOTLIN));
 
     companion object {
 
@@ -79,6 +82,8 @@ internal enum class BlockCategory(
          * Code is always one of them.
          */
         fun availableIn(eventType: EventType, typeKind: BlockTypeKind) = entries.filter { category -> category.kinds.any { it.isAvailableIn(eventType, typeKind) } }
+
+        fun of(id: PaletteCategory) = entries.first { it.id == id }
     }
 }
 

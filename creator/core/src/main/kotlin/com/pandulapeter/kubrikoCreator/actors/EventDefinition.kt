@@ -26,6 +26,10 @@ import kotlinx.serialization.Serializable
  * @param parameters The values a [EventType.CUSTOM_BLOCK] takes, each with the value it has when a call leaves it out;
  *   its Blocks read them as they read the type's Properties. Empty for every other type, and left out of the file while
  *   empty, so the files of Events written before custom Blocks don't change.
+ * @param sentence What a [EventType.CUSTOM_BLOCK] reads as on its calls ([CustomBlockSentence]); null for its name.
+ * @param category The palette category a [EventType.CUSTOM_BLOCK] is in ([CustomBlockCategories]); null for the Custom
+ *   Blocks category.
+ * @param icon The icon a [EventType.CUSTOM_BLOCK] is shown with; null for [CustomBlockIcon.BLOCK].
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
@@ -47,6 +51,12 @@ public data class EventDefinition(
     @Description("A customBlock's parameters (number, text, toggle, or color, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
+    @Description("What a customBlock's calls read as, each parameter as {name}.")
+    @SerialName("sentence") val sentence: String? = null,
+    @Description("A customBlock's palette category, as set_custom_block_details takes it.")
+    @SerialName("category") val category: String? = null,
+    @Description("A customBlock's icon.")
+    @SerialName("icon") val icon: CustomBlockIcon? = null,
     @Description("The Blocks the Event runs, in order.")
     @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
 ) {

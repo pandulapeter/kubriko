@@ -27,6 +27,7 @@ import kubriko.creator.generated.resources.error_command_argument_of_other_kind
 import kubriko.creator.generated.resources.error_command_argument_repeated
 import kubriko.creator.generated.resources.error_command_block_section_marker_between_events
 import kubriko.creator.generated.resources.error_command_block_section_unended_not_last
+import kubriko.creator.generated.resources.error_command_category_invalid
 import kubriko.creator.generated.resources.error_command_change_missing
 import kubriko.creator.generated.resources.error_command_changed_outside
 import kubriko.creator.generated.resources.error_command_changes_not_written
@@ -119,6 +120,10 @@ import kubriko.creator.generated.resources.error_command_scene_values_nothing_to
 import kubriko.creator.generated.resources.error_command_screenplay_settings_unreadable
 import kubriko.creator.generated.resources.error_command_screenplay_style
 import kubriko.creator.generated.resources.error_command_search_query_blank
+import kubriko.creator.generated.resources.error_command_sentence_invalid
+import kubriko.creator.generated.resources.error_command_sentence_parameter_repeated
+import kubriko.creator.generated.resources.error_command_sentence_parameter_unknown
+import kubriko.creator.generated.resources.error_command_sentence_parameter_unknown_no_parameters
 import kubriko.creator.generated.resources.error_command_shake_negative
 import kubriko.creator.generated.resources.error_command_size_invalid
 import kubriko.creator.generated.resources.error_command_size_negative
@@ -163,6 +168,7 @@ import org.jetbrains.compose.resources.StringResource
  */
 internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.CUSTOM_BLOCK_RECURSION, CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY, CommandProblem.ARGUMENT_OF_OTHER_KIND, CommandProblem.ARGUMENT_REPEATED, CommandProblem.PARAMETER_KIND_NOT_ALLOWED, CommandProblem.PARAMETER_STILL_CHECKED, CommandProblem.PARAMETER_TAKEN, CommandProblem.PARAMETER_IS_PROPERTY, CommandProblem.PROPERTY_IS_PARAMETER, CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY,
+    CommandProblem.SENTENCE_INVALID, CommandProblem.SENTENCE_PARAMETER_UNKNOWN, CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS, CommandProblem.SENTENCE_PARAMETER_REPEATED, CommandProblem.CATEGORY_INVALID,
     -> customBlockResource()
     CommandProblem.NUMBER_EDGE_ACROSS, CommandProblem.NUMBER_EDGE_NOT_TAKEN, CommandProblem.OPACITY_OUT_OF_RANGE, CommandProblem.VOLUME_OUT_OF_RANGE, CommandProblem.ZOOM_OUT_OF_RANGE, CommandProblem.SHAKE_NEGATIVE, CommandProblem.SIZE_NEGATIVE,
     CommandProblem.ANIMATED_COLOR_NOT_OPAQUE, CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.COLORS_COUNT, CommandProblem.COLORS_NOT_OPAQUE, CommandProblem.NUMBER_INVALID,
@@ -342,5 +348,10 @@ private fun CommandProblem.customBlockResource(): StringResource = when (this) {
     CommandProblem.PARAMETER_IS_PROPERTY -> Res.string.error_command_parameter_is_property
     CommandProblem.PROPERTY_IS_PARAMETER -> Res.string.error_command_property_is_parameter
     CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY -> Res.string.error_command_custom_block_signature_in_family
+    CommandProblem.SENTENCE_INVALID -> Res.string.error_command_sentence_invalid
+    CommandProblem.SENTENCE_PARAMETER_UNKNOWN -> Res.string.error_command_sentence_parameter_unknown
+    CommandProblem.SENTENCE_PARAMETER_UNKNOWN_NO_PARAMETERS -> Res.string.error_command_sentence_parameter_unknown_no_parameters
+    CommandProblem.SENTENCE_PARAMETER_REPEATED -> Res.string.error_command_sentence_parameter_repeated
+    CommandProblem.CATEGORY_INVALID -> Res.string.error_command_category_invalid
     else -> error("$this isn't about custom Blocks.")
 }

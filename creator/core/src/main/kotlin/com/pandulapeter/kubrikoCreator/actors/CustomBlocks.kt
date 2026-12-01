@@ -21,7 +21,15 @@ public data class CustomBlockSignature(
     val parameters: List<PropertyDefinition>,
     val description: String?,
     val replacesInherited: Boolean = false,
-)
+    val sentence: String? = null,
+    val category: String? = null,
+    val icon: CustomBlockIcon? = null,
+) {
+    /**
+     * The palette category it is in, or null for one of the project's own, named by [category].
+     */
+    val paletteCategory: PaletteCategory? get() = if (category == null) PaletteCategory.CUSTOM else PaletteCategory.of(category)
+}
 
 /**
  * The custom Blocks [this] type declares itself, in order, without an unnamed one a file edited by hand may hold.
@@ -41,7 +49,7 @@ public fun customBlocksCalledBy(definition: BlockTypeDefinition, family: ActorTy
         .distinctBy { it.first }
         .map { (name, event) ->
             val declarers = owners.filter { owner -> (if (owner == definition.name) definition else family.definitionOf(owner))?.customBlocks?.any { it.name == name } == true }
-            CustomBlockSignature(declarers.firstOrNull() ?: definition.name, name, event.parameters, event.description, replacesInherited = declarers.size > 1)
+            signatureOf(declarers.firstOrNull() ?: definition.name, event, replacesInherited = declarers.size > 1)
         }
 }
 
@@ -49,7 +57,18 @@ public fun customBlocksCalledBy(definition: BlockTypeDefinition, family: ActorTy
  * The custom Blocks [definition] declares, as calls see them.
  */
 public fun signaturesOf(definition: ManagerTypeDefinition): List<CustomBlockSignature> =
-    definition.customBlocks.distinctBy { it.name }.map { CustomBlockSignature(definition.name, checkNotNull(it.name), it.parameters, it.description) }
+    definition.customBlocks.distinctBy { it.name }.map { signatureOf(definition.name, it, replacesInherited = false) }
+
+private fun signatureOf(owner: String, event: EventDefinition, replacesInherited: Boolean) = CustomBlockSignature(
+    owner = owner,
+    name = checkNotNull(event.name),
+    parameters = event.parameters,
+    description = event.description,
+    replacesInherited = replacesInherited,
+    sentence = event.sentence,
+    category = event.category,
+    icon = event.icon,
+)
 
 /**
  * Whether [parameters] take the same values as [other]: the same names, of the same kinds, in the same order, which every

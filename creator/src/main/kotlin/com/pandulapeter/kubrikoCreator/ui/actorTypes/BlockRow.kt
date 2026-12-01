@@ -94,6 +94,8 @@ internal fun BlockRow(
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
+    val customBlocks = if (block is BlockDefinition.CallBlock) callableCustomBlocks(scope) else emptyList()
+    val accent = blockAccent(block, customBlocks)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -101,8 +103,8 @@ internal fun BlockRow(
             .alpha(if ((dragState.dragged as? DraggedBlock.Existing)?.index == index) 0.4f else 1f)
             .clip(MaterialTheme.shapes.small)
             .background(if (nesting.role == BlockNesting.Role.PLAIN) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
-            .accentEdge(BlockKind.of(block).category.accent.color)
-            .flashBackground(flashKey, BlockKind.of(block).category.accent.color)
+            .accentEdge(accent.color)
+            .flashBackground(flashKey, accent.color)
             .hoverReveal(hover)
             .rightClickMenu(menu)
             .padding(start = 8.dp, top = 2.dp, bottom = 6.dp),
@@ -121,9 +123,9 @@ internal fun BlockRow(
             )
             Icon(
                 modifier = Modifier.size(16.dp),
-                painter = painterResource(kind.icon),
+                painter = painterResource(blockIcon(block, customBlocks)),
                 contentDescription = null,
-                tint = kind.category.accent.color,
+                tint = accent.color,
             )
             Text(
                 modifier = Modifier.weight(1f),

@@ -16,7 +16,7 @@ words (`02-gameplay-in-words.md`, `03-story.md`) is built from it; Kubriko's Tra
 Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** custom Blocks (the sentence, results, local values, more parameter kinds, in the project, then Kotlin bodies, which
+**Order:** custom Blocks (results, local values, more parameter kinds, in the project, then Kotlin bodies, which
 `02-gameplay-in-words.md` → The project's own words widens), then custom Events (which take custom Blocks' parameters), then
 other Actors' Properties and acting on many Actors, the named Actor, creating with values, lists, and the rest of the parent
 types. Turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes come after
@@ -43,15 +43,13 @@ What parent Actor types (`ActorTypeFamily`, `set_parent`) still lack:
 
 Custom Blocks on Actor types and Manager types exist (a `customBlock` Event with parameters, called by `callBlock`; see
 `core/.../actors/CLAUDE.md`), with number, text, toggle, and color parameters, families replacing them, recursion refused,
-renames, deletes, usages, and their commands. What the plan still asks of them:
+renames, deletes, usages, and their commands, and each reads as a sentence of its own, with its parameters as fields, in a
+palette category (one of the palette's, or the project's own) with an icon. What the plan still asks of them:
 
 - **In the project:** `.kubriko/blocks/<Name>.json` (Creator-owned, committed), for any Actor type: it acts on the Actor running
   it through what every generated Actor has (position, velocity, size, look, removal, which a generated interface every type
   implements gives it) and on Managers' Properties. What a type keeps for itself reaches it through a parameter or a
   function on that type. Generated into `GeneratedBlocks.kt` as top-level functions with that interface as their receiver.
-- **The sentence:** each has one, with its parameters as fields ("Shake the camera by {strength} for {seconds} seconds"), a
-  Palette category (one of the built-in ones, or the project's own), and an icon, so a custom Block reads like the rest; today
-  every one is in the Custom Blocks category, shown by its name.
 - **More parameter kinds:** key, sound, sprite, Actor type, and Scene (an Actor type or Scene as the generated ID), each with
   a default.
 - **Results:** a number, text, or toggle result, ended by a "Result" Block. A number or text result is one more source of the shared

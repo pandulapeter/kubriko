@@ -54,6 +54,7 @@ public fun BlockTypeDefinition.withParameterRenamed(customBlock: String, oldName
         if (!event.type.isCustomBlock || event.name != customBlock) return@map event
         event.copy(
             parameters = event.parameters.map { if (it.name == oldName) it.withName(newName) else it },
+            sentence = event.sentence?.let { CustomBlockSentence.withParameterRenamed(it, oldName, newName) },
             blocks = event.blocks.map { block ->
                 if (block is BlockDefinition.Kotlin) block.copy(code = KotlinIdentifiers.withRenamed(block.code, oldName, newName)) else block.withPropertyRenamed(oldName, newName)
             },
@@ -88,13 +89,14 @@ public fun BlockTypeDefinition.withParameterInserted(customBlock: String, index:
 /**
  * [this] type without the parameter [parameter] of its custom Blocks called [customBlock]: their Blocks reading it read
  * its starting value instead, show it as text in a Log Block, and those setting it are gone. A condition checking it and
- * Kotlin naming it aren't changed, which the command removing it refuses.
+ * Kotlin naming it aren't changed, which the command removing it refuses. Its sentence names it as a word.
  */
 public fun BlockTypeDefinition.withParameterRemoved(customBlock: String, parameter: String): BlockTypeDefinition = withCustomBlockEvents(customBlock) { event ->
     val removed = event.parameters.firstOrNull { it.name == parameter } ?: return@withCustomBlockEvents event
     val fixed = startingValueOf(removed)
     event.copy(
         parameters = event.parameters - removed,
+        sentence = event.sentence?.let { CustomBlockSentence.withParameterAsText(it, parameter) },
         blocks = event.blocks.mapNotNull { block ->
             when {
                 block !is BlockDefinition.If && block.propertyReference?.let { it.manager == null && it.name == parameter } == true -> null
@@ -113,10 +115,11 @@ public fun BlockTypeDefinition.withArgumentsRemoved(callers: CustomBlockCallers,
 }
 
 /**
- * [this] type's custom Blocks called [customBlock] with [description].
+ * [this] type's custom Blocks called [customBlock] changed by [change]: what they say about themselves, never their name
+ * or parameters, which every call follows.
  */
-public fun BlockTypeDefinition.withCustomBlockDescription(customBlock: String, description: String?): BlockTypeDefinition =
-    withCustomBlockEvents(customBlock) { it.copy(description = description) }
+public fun BlockTypeDefinition.withCustomBlockDetails(customBlock: String, change: (EventDefinition) -> EventDefinition): BlockTypeDefinition =
+    withCustomBlockEvents(customBlock, change)
 
 /**
  * Whether a Block of [event] checks its parameter [parameter] in a condition, or Kotlin names it, which removing the

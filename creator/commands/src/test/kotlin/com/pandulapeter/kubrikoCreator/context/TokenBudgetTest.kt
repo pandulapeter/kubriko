@@ -94,9 +94,10 @@ class TokenBudgetTest {
          * The tools that take a Block list or a condition only the Blocks' or conditions' names, so get_block_catalog
          * describes them once. The texts' options (font, letters, and the condition they show while) are in every tool
          * taking a text, set_scene_values sets what a Scene gives the Manager types, and color, Actor type reference,
-         * sound, and music Properties are in every tool taking a Property or a Property's value.
+         * sound, and music Properties are in every tool taking a Property or a Property's value. A custom Block's icons are
+         * listed in every tool taking an Event and in set_custom_block_details.
          */
-        const val TOOL_LIST_BUDGET = 28_400
+        const val TOOL_LIST_BUDGET = 29_000
 
         /**
          * Color, Actor type reference, sound, and music Properties are in add_property's schema.

@@ -61,8 +61,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What a custom Block is, above its Blocks: its name (renamed with every call once it is typed), what it does, and its
- * parameters, each with the value a call that gives it nothing gets.
+ * What a custom Block is, above its Blocks: its name (renamed with every call once it is typed), what it does, how it
+ * reads, and its parameters, each with the value a call that gives it nothing gets.
  *
  * @param otherNames The names of the type's other custom Blocks, which it can't take.
  * @param scope The scope of the type, whose Properties no parameter may be named like.
@@ -95,6 +95,11 @@ internal fun CustomBlockSection(
         value = event.description.orEmpty(),
         onValueChange = { actions.setCustomBlockDescription(name, it) },
         label = stringResource(Res.string.custom_block_description),
+    )
+    CustomBlockReading(
+        event = event,
+        ownCategories = callableCustomBlocks(scope).mapNotNull { it.ownCategory }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER),
+        actions = actions,
     )
     ParametersHeader(
         onAdded = { kind ->

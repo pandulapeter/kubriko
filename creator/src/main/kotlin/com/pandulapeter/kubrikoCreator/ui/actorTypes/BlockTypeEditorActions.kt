@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
@@ -46,7 +47,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDescription
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
@@ -166,7 +167,19 @@ internal class BlockTypeEditorActions(
     fun renameCustomBlock(oldName: String, newName: String): Rejection? = onCommandIfValid(Invocation(RenameCustomBlock, RenameCustomBlock.Input(name, oldName, newName)))
 
     fun setCustomBlockDescription(customBlock: String, description: String) =
-        dispatch(Invocation(SetCustomBlockDescription, SetCustomBlockDescription.Input(name, customBlock, description)))
+        dispatch(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, description = description)))
+
+    /**
+     * Sets what the custom Block's calls read as, unless it names what isn't a parameter, which it says why instead.
+     */
+    fun setCustomBlockSentence(customBlock: String, sentence: String): Rejection? =
+        onCommandIfValid(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, sentence = sentence)))
+
+    fun setCustomBlockCategory(customBlock: String, category: String): Rejection? =
+        onCommandIfValid(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, category = category)))
+
+    fun setCustomBlockIcon(customBlock: String, icon: CustomBlockIcon) =
+        dispatch(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, icon = icon)))
 
     fun addParameter(customBlock: String, parameter: PropertyDefinition) = dispatch(Invocation(AddParameter, AddParameter.Input(name, customBlock, parameter)))
 

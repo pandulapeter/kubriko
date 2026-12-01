@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
@@ -49,14 +50,13 @@ import kubriko.creator.generated.resources.block_palette
 import kubriko.creator.generated.resources.block_palette_custom_blocks_none
 import kubriko.creator.generated.resources.block_palette_drag_hint
 import kubriko.creator.generated.resources.block_palette_hint
-import kubriko.creator.generated.resources.block_property_of_manager
 import kubriko.creator.generated.resources.ic_block
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Blocks the selected Event of a type of [typeKind] can use; clicking one adds it to the end of the Event. The custom
- * Blocks category has an entry for each of [customBlocks], each adding a call of it.
+ * The Blocks the selected Event of a type of [typeKind] can use; clicking one adds it to the end of the Event. Each of
+ * [customBlocks] is offered as a call in its category, and in the Custom Blocks one, which lists them all.
  */
 @Composable
 internal fun BlockPalette(
@@ -69,7 +69,7 @@ internal fun BlockPalette(
 ) = Column(
     modifier = modifier,
 ) {
-    var requestedCategory by rememberSaveable { mutableStateOf(BlockCategory.MOVEMENT) }
+    var requestedTab by rememberSaveable { mutableStateOf(PaletteTab.BuiltIn(BlockCategory.MOVEMENT).key) }
     PanelHeader(
         icon = Res.drawable.ic_block,
         title = stringResource(Res.string.block_palette),
@@ -83,20 +83,20 @@ internal fun BlockPalette(
         )
         return@Column
     }
-    val categories = BlockCategory.availableIn(eventType, typeKind)
-    val category = requestedCategory.takeIf { it in categories } ?: categories.first()
+    val tabs = remember(eventType, typeKind, customBlocks) { PaletteTab.availableIn(eventType, typeKind, customBlocks) }
+    val tab = tabs.firstOrNull { it.key == requestedTab } ?: tabs.first()
     CategoryTabs(
-        categories = categories,
-        selected = category,
-        onSelected = { requestedCategory = it },
+        tabs = tabs,
+        selected = tab,
+        onSelected = { requestedTab = it.key },
     )
     Text(
         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 2.dp),
-        text = stringResource(category.title),
+        text = tab.title(),
         style = MaterialTheme.typography.labelLarge,
-        color = category.accent.color,
+        color = tab.accent.color,
     )
-    val entries = remember(category, eventType, typeKind, customBlocks) { paletteEntriesOf(category, eventType, typeKind, customBlocks) }
+    val entries = remember(tab, eventType, typeKind, customBlocks) { paletteEntriesOf(tab, eventType, typeKind, customBlocks) }
     if (entries.isEmpty()) {
         Text(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
@@ -111,6 +111,7 @@ internal fun BlockPalette(
         items(entries) { block ->
             PaletteEntry(
                 block = block,
+                customBlocks = customBlocks,
                 dragState = dragState,
                 onClick = { if (!dragState.isClickAfterDrag) onBlockSelected(block) },
             )
@@ -126,46 +127,54 @@ internal fun BlockPalette(
 
 @Composable
 private fun CategoryTabs(
-    categories: List<BlockCategory>,
-    selected: BlockCategory,
-    onSelected: (BlockCategory) -> Unit,
+    tabs: List<PaletteTab>,
+    selected: PaletteTab,
+    onSelected: (PaletteTab) -> Unit,
 ) = FlowRow(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
     horizontalArrangement = Arrangement.Start,
 ) {
-    categories.forEach { category ->
-        val isSelected = category == selected
+    tabs.forEach { tab ->
+        val isSelected = tab == selected
         IconActionButton(
             modifier = Modifier
                 .clip(MaterialTheme.shapes.small)
-                .background(if (isSelected) category.accent.container else Color.Transparent)
+                .background(if (isSelected) tab.accent.container else Color.Transparent)
                 .semantics { this.selected = isSelected },
-            icon = category.icon,
-            label = category.title,
-            onClick = { onSelected(category) },
-            tint = if (isSelected) category.accent.color else category.accent.color.copy(alpha = 0.6f),
+            icon = tab.icon,
+            label = tab.title(),
+            onClick = { onSelected(tab) },
+            tint = if (isSelected) tab.accent.color else tab.accent.color.copy(alpha = 0.6f),
         )
     }
 }
 
-/**
- * What [category] offers in an Event of [eventType] of a type of [typeKind]: a new Block of each kind it has there, or for
- * the custom Blocks, a call of each of [customBlocks].
- */
-internal fun paletteEntriesOf(category: BlockCategory, eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>): List<BlockDefinition> =
-    if (category == BlockCategory.CUSTOM) {
-        customBlocks.map(CallableCustomBlock::toCall)
-    } else {
-        category.kinds.filter { it.isAvailableIn(eventType, typeKind) }.map { it.createDefault() }
+private val PaletteTab.accent
+    get() = when (this) {
+        is PaletteTab.BuiltIn -> category.accent
+        is PaletteTab.Own -> BlockCategory.CUSTOM.accent
     }
+
+private val PaletteTab.icon
+    get() = when (this) {
+        is PaletteTab.BuiltIn -> category.icon
+        is PaletteTab.Own -> BlockCategory.CUSTOM.icon
+    }
+
+@Composable
+private fun PaletteTab.title() = when (this) {
+    is PaletteTab.BuiltIn -> stringResource(category.title)
+    is PaletteTab.Own -> name
+}
 
 /**
  * A Block of the palette, a chip in its category's color like the card it becomes: a click adds it at the end of the
- * selected Event, a drag puts it where it is dropped. A call shows the custom Block it calls.
+ * selected Event, a drag puts it where it is dropped. A call shows the custom Block it calls, as it reads.
  */
 @Composable
 private fun PaletteEntry(
     block: BlockDefinition,
+    customBlocks: List<CallableCustomBlock>,
     dragState: BlockDragState,
     onClick: () -> Unit,
 ) = Row(
@@ -174,7 +183,7 @@ private fun PaletteEntry(
         .padding(horizontal = 8.dp, vertical = 2.dp)
         .clip(MaterialTheme.shapes.small)
         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-        .accentEdge(BlockKind.of(block).category.accent.color)
+        .accentEdge(blockAccent(block, customBlocks).color)
         .heightIn(min = 32.dp)
         .listDragSource(dragState) { DraggedBlock.New(block) }
         .clickable(onClick = onClick)
@@ -182,17 +191,15 @@ private fun PaletteEntry(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    val kind = BlockKind.of(block)
+    val callable = (block as? BlockDefinition.CallBlock)?.let { call -> customBlocks.firstOrNull { it.isCalledBy(call) } }
     Icon(
         modifier = Modifier.size(16.dp),
-        painter = painterResource(kind.icon),
+        painter = painterResource(blockIcon(block, customBlocks)),
         contentDescription = null,
-        tint = kind.category.accent.color,
+        tint = blockAccent(block, customBlocks).color,
     )
     Text(
-        text = (block as? BlockDefinition.CallBlock)?.let { call ->
-            call.manager?.let { stringResource(Res.string.block_property_of_manager, call.block, it) } ?: call.block
-        } ?: stringResource(kind.title),
+        text = callable?.let { readingOf(it) } ?: AnnotatedString(stringResource(BlockKind.of(block).title)),
         style = MaterialTheme.typography.bodyMedium,
     )
 }

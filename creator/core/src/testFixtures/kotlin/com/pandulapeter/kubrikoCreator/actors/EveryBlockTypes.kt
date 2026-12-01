@@ -380,13 +380,17 @@ public object EveryBlockTypes {
     /**
      * The custom Blocks of format version 27 that every type has (an Actor type's child replacing its parent's): one
      * taking a parameter of every kind, which its Blocks read, set, check, and show, and one taking nothing, with no
-     * Blocks.
+     * Blocks. Format version 28's reading: a sentence naming two of the parameters, a category of the project's own, and
+     * an icon on the first, and one of the palette's categories on the second.
      */
     fun customBlocks(blocks: List<BlockDefinition>) = listOf(
         EventDefinition(
             type = EventType.CUSTOM_BLOCK,
             name = "explode",
             description = "Blows it up",
+            sentence = "Blow it up by {strength}, saying {label}",
+            category = "Combat",
+            icon = CustomBlockIcon.SHAKE,
             parameters = listOf(
                 PropertyDefinition.Number("strength", initialValue = 3f),
                 PropertyDefinition.Text("label", initialValue = "Boom \"\$\""),
@@ -403,7 +407,7 @@ public object EveryBlockTypes {
                 BlockDefinition.Kotlin("if (strength > 10f) return"),
             ),
         ),
-        EventDefinition(type = EventType.CUSTOM_BLOCK, name = "doNothing"),
+        EventDefinition(type = EventType.CUSTOM_BLOCK, name = "doNothing", category = "flow"),
     )
 
     /**

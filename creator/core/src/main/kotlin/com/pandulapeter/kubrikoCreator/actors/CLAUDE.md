@@ -235,3 +235,8 @@
   `super`. A call that could run the custom Block it is in again is refused (`CustomBlockCalls`, which knows a custom
   Block by its owner, so a child's replacement counts as its parent's), and a call gives each parameter it leaves out
   its starting value, so calls made before a parameter was added still compile.
+- How a custom Block reads (its sentence, palette category, and icon) is the editor's and the AI's alone and never reaches
+  the generated code. The sentence's placeholders are `PropertyPlaceholders`' own, so a parameter's rename and removal
+  follow it as they follow a Log Block's; one naming no parameter (a file edited by hand) shows as written. A category is
+  a `PaletteCategory` ID or a name of the project's own, stored in the spelling the project already uses
+  (`CustomBlockCategories.canonicalOf`), so one category is never two tabs.
