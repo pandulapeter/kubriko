@@ -150,7 +150,8 @@ internal fun BlockTypeEditor(
                         selectedIndex = eventIndex,
                         onSelected = { eventSelection.select(eventKeys[it]) },
                         onAdded = { type -> actions.addEvent(type, selectAddedEvent) },
-                        onMoved = actions::moveEvent,
+                        // The shared custom Blocks' order isn't saved: their files load sorted by name.
+                        onMoved = if (isProject) null else actions::moveEvent,
                         onRemoved = { actions.removeEvent(it, scope) },
                         highlight = highlight,
                     )

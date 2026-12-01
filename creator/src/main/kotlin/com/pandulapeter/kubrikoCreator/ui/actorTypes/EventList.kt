@@ -58,6 +58,7 @@ import org.jetbrains.compose.resources.stringResource
  * The Events of an Actor type or Manager type, as in GameMaker's object window: selecting one shows its Blocks next to it.
  *
  * @param eventTypes The kinds of Events that can be added.
+ * @param onMoved Moves an Event, or null where Events keep their order, as the shared custom Blocks do.
  * @param keys The Events' [ListItemKeys], index by index.
  * @param isRecentlyAdded Whether the Event of a key was just added, so it is pointed out.
  * @param blockDrop Where the Blocks dragged in the editor are dropped into another Event, or null if they can't be here.
@@ -71,7 +72,7 @@ internal fun EventList(
     selectedIndex: Int?,
     onSelected: (Int) -> Unit,
     onAdded: (EventType) -> Unit,
-    onMoved: (index: Int, targetIndex: Int) -> Unit,
+    onMoved: ((index: Int, targetIndex: Int) -> Unit)?,
     onRemoved: (Int) -> Unit,
     modifier: Modifier = Modifier,
     highlight: ActorTypeHighlight? = null,
@@ -106,7 +107,7 @@ internal fun EventList(
     }
     key(listIdentity) {
         val currentOnMoved by rememberUpdatedState(onMoved)
-        val dragState = remember { ListDragState<Int>(onDrop = { index, gap -> moveTarget(index, gap)?.let { currentOnMoved(index, it) } }) }
+        val dragState = remember { ListDragState<Int>(onDrop = { index, gap -> moveTarget(index, gap)?.let { currentOnMoved?.invoke(index, it) } }) }
         val listState = rememberLazyListState()
         val draggedKey = rememberDraggedKey(dragState.dragged, keys)
         val gap = dragState.gap
@@ -122,7 +123,7 @@ internal fun EventList(
                         event = events[index],
                         index = index,
                         isSelected = index == selectedIndex,
-                        dragState = dragState,
+                        dragState = dragState.takeIf { onMoved != null },
                         isDropAbove = gap == index,
                         isDropBelow = gap == events.size && index == events.lastIndex,
                         onClick = { onSelected(index) },

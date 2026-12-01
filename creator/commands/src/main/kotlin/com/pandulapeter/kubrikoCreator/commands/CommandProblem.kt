@@ -138,6 +138,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     KOTLIN_BODY_IN_FAMILY("%1\$s is in a family, whose custom Blocks are written in Blocks, since a child may replace them. Take it out of the family first."),
     KOTLIN_BODY_HAS_BLOCKS("%1\$s has Blocks. Remove them first, or keep writing it in Blocks."),
     PROJECT_TAKES_CUSTOM_BLOCKS("The project's own Blocks are custom Blocks only: add other Events to an Actor type or a Manager type."),
+    PROJECT_BLOCK_NOT_MOVED("The shared custom Blocks keep their order, sorted by name."),
     PROJECT_BLOCK_TIMER("A project custom Block can't start or stop a timer, which would be each calling type's own: give the timer to a type's custom Block instead."),
     PROJECT_BLOCK_KOTLIN_BODY("A project custom Block can't be written in Kotlin yet: write it in Blocks, or use a Kotlin Block inside it."),
     KOTLIN_BODY_NOT_MADE("%1\$s can't start out written in Kotlin: make the type with it in Blocks, then write it in Kotlin with set_custom_block_kotlin_body, which makes its file."),

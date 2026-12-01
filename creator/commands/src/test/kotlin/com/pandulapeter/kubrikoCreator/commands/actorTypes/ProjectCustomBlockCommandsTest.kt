@@ -124,4 +124,10 @@ class ProjectCustomBlockCommandsTest {
         assertNotNull(AddEvent.validate(context, AddEvent.Input(project, EventType.CUSTOM_BLOCK, name = "shake")))
         assertNull(AddEvent.validate(context, AddEvent.Input(project, EventType.CUSTOM_BLOCK, name = "spin")))
     }
+
+    @Test
+    fun theSharedCustomBlocksKeepTheirOrder() = runTest {
+        val context = context(spin, EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble"))
+        assertEquals(Rejection(CommandProblem.PROJECT_BLOCK_NOT_MOVED), MoveEvent.validate(context, MoveEvent.Input(project, 0, 1)))
+    }
 }

@@ -62,7 +62,7 @@ internal fun EventListItem(
     event: EventDefinition,
     index: Int,
     isSelected: Boolean,
-    dragState: ListDragState<Int>,
+    dragState: ListDragState<Int>?,
     isDropAbove: Boolean,
     isDropBelow: Boolean,
     onClick: () -> Unit,
@@ -77,13 +77,13 @@ internal fun EventListItem(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 36.dp)
-            .alpha(if (dragState.dragged == index || blockDropLook == BlockDropLook.REFUSED) 0.4f else 1f)
+            .alpha(if (dragState?.dragged == index || blockDropLook == BlockDropLook.REFUSED) 0.4f else 1f)
             .then(if (isSelected) Modifier.background(Accent.EVENT.container) else Modifier)
             .then(if (blockDropLook == BlockDropLook.HOVERED) Modifier.border(DROP_LINE_THICKNESS, MaterialTheme.colorScheme.primary) else Modifier)
             .flashBackground(flashKey, Accent.EVENT.color)
             .dropLines(isDropAbove, isDropBelow)
-            .listDragSource(dragState) { index }
-            .clickable { if (!dragState.isClickAfterDrag) onClick() }
+            .then(if (dragState == null) Modifier else Modifier.listDragSource(dragState) { index })
+            .clickable { if (dragState?.isClickAfterDrag != true) onClick() }
             .hoverReveal(hover)
             .rightClickMenu(menu)
             .padding(start = 12.dp, end = 4.dp),
