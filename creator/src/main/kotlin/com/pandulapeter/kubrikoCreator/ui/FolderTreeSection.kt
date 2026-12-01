@@ -38,7 +38,9 @@ import kubriko.creator.generated.resources.action_new_actor_type
 import kubriko.creator.generated.resources.action_new_manager_type
 import kubriko.creator.generated.resources.action_new_page
 import kubriko.creator.generated.resources.action_new_scene
+import kubriko.creator.generated.resources.action_new_shared_custom_block
 import kubriko.creator.generated.resources.action_rename
+import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_font
@@ -92,6 +94,7 @@ internal class FolderTreeActions(
     val onRenameItem: (FolderGroup, name: String, newName: String) -> Rejection?,
     val onDeleteItem: (FolderGroup, name: String) -> Unit,
     val onFindUsages: (FolderGroup, name: String) -> Unit = { _, _ -> },
+    val onNewSharedCustomBlock: () -> Unit = {},
 )
 
 /**
@@ -172,6 +175,7 @@ internal fun LazyListScope.folderTreeSection(
                 isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME,
                 depth = indent,
                 accent = Accent.EVENT,
+                actions = listOf(ContextAction(stringResource(Res.string.action_new_shared_custom_block), Res.drawable.ic_add, onClick = actions.onNewSharedCustomBlock)),
             )
         }
     }

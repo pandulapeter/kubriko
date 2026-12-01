@@ -12,10 +12,13 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
@@ -94,6 +97,9 @@ internal fun rememberFolderTreeActions(
             }
         },
         onSelectionCleared = selection::clear,
+        onNewSharedCustomBlock = {
+            commands.dispatch(Invocation(AddEvent, AddEvent.Input(ProjectCustomBlocks.TYPE_NAME, EventType.CUSTOM_BLOCK))) { selection.selectType(ProjectCustomBlocks.TYPE_NAME) }
+        },
         onCreateItem = { group, name ->
             when (group) {
                 FolderGroup.ACTOR_TYPES -> creation.createActorType(name)

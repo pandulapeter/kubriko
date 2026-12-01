@@ -468,4 +468,34 @@ class ProjectSidebarTest {
     }
 
     private fun modulesOf(vararg modules: Pair<String, Boolean>) = modules.associate { (path, usesKubriko) -> path to ProjectModule(usesKubriko) }
+
+    @Test
+    fun theSharedCustomBlocksRowOffersANewOne() = uiTest(width = 300, height = 600) {
+        var newOnes = 0
+        showing {
+            ProjectSidebar(
+                modifier = Modifier.fillMaxSize(),
+                resources = resources,
+                folderGroups = folderGroups,
+                folderActions = folderActions.copyWithNewSharedCustomBlock { newOnes++ },
+                documentActions = noDocumentActions,
+                dragState = SidebarDragState(),
+            )
+        }
+        onNodeWithText("Shared custom Blocks").performMouseInput { rightClick() }
+        onNodeWithText("New shared custom Block").performClick()
+        assertEquals(1, newOnes)
+    }
+
+    private fun FolderTreeActions.copyWithNewSharedCustomBlock(onNew: () -> Unit) = FolderTreeActions(
+        onSelected = onSelected,
+        onSelectionCleared = onSelectionCleared,
+        onCreateItem = onCreateItem,
+        onCreateFolder = onCreateFolder,
+        onRenameFolder = onRenameFolder,
+        onDeleteFolder = onDeleteFolder,
+        onRenameItem = onRenameItem,
+        onDeleteItem = onDeleteItem,
+        onNewSharedCustomBlock = onNew,
+    )
 }
