@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
+import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.KEYBOARD_INPUT_MANAGER_FIELD
@@ -84,15 +85,13 @@ internal object ConditionCode {
                 ),
                 managers = managers,
             )
-            is ConditionDefinition.KeyHeld -> if (condition.key.isKnown) {
+            is ConditionDefinition.KeyHeld -> KeyValueCode.key(condition.key, scope)?.let { key ->
                 BlockCode(
-                    lines = listOf((if (condition.isHeld) "" else "!") + "$KEYBOARD_INPUT_MANAGER_FIELD.isKeyPressed(Key.${condition.key.composeKeyName})"),
+                    lines = listOf((if (condition.isHeld) "" else "!") + "$KEYBOARD_INPUT_MANAGER_FIELD.isKeyPressed($key)"),
                     needs = setOf(BlockNeed.KEYBOARD_INPUT_MANAGER),
-                    imports = setOf(KEY_IMPORT),
+                    imports = if (condition.key is KeyValue.Fixed) setOf(KEY_IMPORT) else emptySet(),
                 )
-            } else {
-                BlockCode(listOf((!condition.isHeld).toString()))
-            }
+            } ?: BlockCode(listOf((!condition.isHeld).toString()))
             is ConditionDefinition.Result -> BlockCode(listOf(CustomBlockCallCode.expressionOf(condition, scope)?.let { if (condition.isOn) it else "!$it" } ?: (!condition.isOn).toString()))
             is ConditionDefinition.Velocity -> BlockCode(
                 lines = listOf("velocity.${if (condition.axis == Axis.HORIZONTAL) "x" else "y"} ${condition.comparison.operator} ${NumberValueCode.sceneUnit(condition.value, scope)}"),

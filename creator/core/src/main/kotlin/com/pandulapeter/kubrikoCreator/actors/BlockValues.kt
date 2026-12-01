@@ -29,6 +29,10 @@ public interface ValueTransform {
 
     public fun music(value: MusicValue): MusicValue = value
 
+    public fun scene(value: SceneValue): SceneValue = value
+
+    public fun key(value: KeyValue): KeyValue = value
+
     /**
      * A call of a custom Block that a value or a condition makes for its [result], with its arguments already transformed.
      */
@@ -80,6 +84,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.Repeat -> copy(times = transform.numberOf(times))
     is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound), volume = transform.numberOf(volume))
     is BlockDefinition.PlayMusic -> copy(music = transform.music(music), volume = transform.numberOf(volume))
+    is BlockDefinition.GoToScene -> copy(scene = transform.scene(scene))
     is BlockDefinition.MoveCamera -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
     is BlockDefinition.ShakeCamera -> copy(strength = transform.numberOf(strength), durationInMilliseconds = transform.numberOf(durationInMilliseconds))
     is BlockDefinition.ZoomCamera -> copy(zoom = transform.numberOf(zoom))
@@ -89,7 +94,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.ResultText -> copy(value = transform.textOf(value))
     is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))
     BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
-    BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
+    BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
     BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, BlockDefinition.Else,
     BlockDefinition.End, is BlockDefinition.Log, is BlockDefinition.Kotlin,
     -> this
@@ -110,7 +115,8 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
     is ConditionDefinition.Toggle -> copy(isOn = transform.toggle(isOn))
     is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withValues(transform) })
     is ConditionDefinition.Result -> withCall(transform.call(call.withArgumentValues(transform), CustomBlockResult.TOGGLE))
-    is ConditionDefinition.KeyHeld, is ConditionDefinition.Paused -> this
+    is ConditionDefinition.KeyHeld -> copy(key = transform.key(key))
+    is ConditionDefinition.Paused -> this
     },
 )
 
@@ -122,6 +128,8 @@ internal fun BlockArgument.withValues(transform: ValueTransform) = when (this) {
     is BlockArgument.ActorType -> copy(value = transform.actorType(value))
     is BlockArgument.Sound -> copy(value = transform.sound(value))
     is BlockArgument.Music -> copy(value = transform.music(value))
+    is BlockArgument.Scene -> copy(value = transform.scene(value))
+    is BlockArgument.Key -> copy(value = transform.key(value))
 }
 
 private fun AnimatedValue.withValues(transform: ValueTransform) = when (this) {
@@ -143,6 +151,8 @@ internal class CollectedValues : ValueTransform {
     val toggles = ArrayList<ToggleValue>()
     val sounds = ArrayList<SoundValue>()
     val music = ArrayList<MusicValue>()
+    val scenes = ArrayList<SceneValue>()
+    val keys = ArrayList<KeyValue>()
 
     override fun number(value: NumberValue) = value.also(numbers::add)
 
@@ -158,6 +168,10 @@ internal class CollectedValues : ValueTransform {
 
     override fun music(value: MusicValue) = value.also(music::add)
 
+    override fun scene(value: SceneValue) = value.also(scenes::add)
+
+    override fun key(value: KeyValue) = value.also(keys::add)
+
     /**
      * The Properties the values read, of every kind, with or without a name chosen yet, in order by kind.
      */
@@ -170,6 +184,8 @@ internal class CollectedValues : ValueTransform {
             toggles.mapNotNullTo(this) { it.propertyReference }
             sounds.mapNotNullTo(this) { it.propertyReference }
             music.mapNotNullTo(this) { it.propertyReference }
+            scenes.mapNotNullTo(this) { it.propertyReference }
+            keys.mapNotNullTo(this) { it.propertyReference }
         }
 }
 
@@ -196,6 +212,18 @@ public val BlockDefinition.fixedSoundPaths: List<String>
  */
 public val BlockDefinition.fixedMusicPaths: List<String>
     get() = values.music.mapNotNull { it.fixedPath }
+
+/**
+ * The Scenes [this] Block names by their names in any of its values, those it gives a custom Block too.
+ */
+public val BlockDefinition.fixedSceneNames: List<String>
+    get() = values.scenes.mapNotNull { it.fixedName }
+
+/**
+ * The keys [this] Block names in any of its values, those it gives a custom Block too.
+ */
+public val BlockDefinition.fixedKeys: List<KeyChoice>
+    get() = values.keys.mapNotNull { it.fixedKey }
 
 /**
  * Every number [this] Block takes, in the order its fields are declared.
@@ -246,6 +274,10 @@ internal fun propertyRenaming(oldName: String, newName: String, manager: String?
     override fun sound(value: SoundValue) = value.withPropertyRenamed(oldName, newName, manager)
 
     override fun music(value: MusicValue) = value.withPropertyRenamed(oldName, newName, manager)
+
+    override fun scene(value: SceneValue) = value.withPropertyRenamed(oldName, newName, manager)
+
+    override fun key(value: KeyValue) = value.withPropertyRenamed(oldName, newName, manager)
 }
 
 /**
@@ -265,6 +297,10 @@ internal fun managerRenaming(oldName: String, newName: String): ValueTransform =
     override fun sound(value: SoundValue) = value.withManagerRenamed(oldName, newName)
 
     override fun music(value: MusicValue) = value.withManagerRenamed(oldName, newName)
+
+    override fun scene(value: SceneValue) = value.withManagerRenamed(oldName, newName)
+
+    override fun key(value: KeyValue) = value.withManagerRenamed(oldName, newName)
 
     override fun call(call: CustomBlockCall, result: CustomBlockResult?) = if (call.manager == oldName) call.copy(manager = newName) else call
 }

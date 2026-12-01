@@ -76,6 +76,6 @@ class ClaudeAgentTest {
          * About 13,000 tokens, which the system prompt costs on every request that misses the prompt cache; the Block
          * catalog it carries grows with every Block, Event, condition, and kind of value.
          */
-        const val SYSTEM_PROMPT_BUDGET_IN_CHARACTERS = 52_200
+        const val SYSTEM_PROMPT_BUDGET_IN_CHARACTERS = 52_600
     }
 }

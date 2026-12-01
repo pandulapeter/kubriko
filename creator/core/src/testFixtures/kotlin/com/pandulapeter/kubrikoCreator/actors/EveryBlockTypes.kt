@@ -411,12 +411,15 @@ public object EveryBlockTypes {
     ) + resultCustomBlocks
 
     /**
-     * The parameters format version 31 added kinds for: an Actor type, a sound, and music, each starting as one.
+     * The parameters format version 31 added kinds for (an Actor type, a sound, and music) and those of format version 32
+     * (a Scene and a key), each starting as one.
      */
     val referenceParameters: List<PropertyDefinition> = listOf(
         PropertyDefinition.ActorType("spawned", initialValue = "EveryBlock"),
         PropertyDefinition.Sound("boomSound", initialValue = "files/sounds/hit.wav"),
         PropertyDefinition.Music("song"),
+        PropertyDefinition.Scene("nextScene", initialValue = "main"),
+        PropertyDefinition.Key("trigger", initialValue = KeyChoice.ENTER),
     )
 
     /**
@@ -427,6 +430,9 @@ public object EveryBlockTypes {
             BlockDefinition.AddActor(ActorTypeValue.Property("spawned")),
             BlockDefinition.PlaySound(SoundValue.Property("boomSound")),
             BlockDefinition.PlayMusic(MusicValue.Property("song")),
+            BlockDefinition.If(ConditionDefinition.KeyHeld(KeyValue.Property("trigger"))),
+            BlockDefinition.GoToScene(SceneValue.Property("nextScene")),
+            BlockDefinition.End,
         )
 
     /**
@@ -437,6 +443,8 @@ public object EveryBlockTypes {
             BlockArgument.ActorType("spawned", ActorTypeValue.Fixed("EveryParent")),
             BlockArgument.Sound("boomSound", SoundValue.Fixed("files/sounds/hit.wav")),
             BlockArgument.Music("song", MusicValue.Property("theme")),
+            BlockArgument.Scene("nextScene", SceneValue.Fixed("main")),
+            BlockArgument.Key("trigger", KeyValue.Fixed(KeyChoice.A)),
         )
 
     /**

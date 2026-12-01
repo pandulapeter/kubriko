@@ -63,5 +63,11 @@ public enum class PlacementProblem(override val english: String) : DomainText {
     SOUND_PROPERTY_OF_OTHER_KIND("%2\$s has a Property called %1\$s, but it isn't a sound Property, so this Block can't use it. Use a Block for its kind, or another Property."),
     MUSIC_PROPERTY_MISSING("%2\$s has no music Property called %1\$s."),
     MUSIC_PROPERTY_MISSING_SIMILAR("%2\$s has no music Property called %1\$s. Close matches: %3\$s."),
+    SCENE_PROPERTY_MISSING("%2\$s has no Scene parameter called %1\$s."),
+    SCENE_PROPERTY_MISSING_SIMILAR("%2\$s has no Scene parameter called %1\$s. Close matches: %3\$s."),
+    SCENE_PROPERTY_OF_OTHER_KIND("%2\$s has a value called %1\$s, but it isn't a Scene parameter, so this Block can't use it. Use another one."),
+    KEY_PROPERTY_MISSING("%2\$s has no key parameter called %1\$s."),
+    KEY_PROPERTY_MISSING_SIMILAR("%2\$s has no key parameter called %1\$s. Close matches: %3\$s."),
+    KEY_PROPERTY_OF_OTHER_KIND("%2\$s has a value called %1\$s, but it isn't a key parameter, so this Block can't use it. Use another one."),
     MUSIC_PROPERTY_OF_OTHER_KIND("%2\$s has a Property called %1\$s, but it isn't a music Property, so this Block can't use it. Use a Block for its kind, or another Property."),
 }

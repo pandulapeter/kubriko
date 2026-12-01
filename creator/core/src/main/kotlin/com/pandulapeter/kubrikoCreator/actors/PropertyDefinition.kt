@@ -23,7 +23,8 @@ import kotlinx.serialization.Serializable
 @SummarizedSchema(
     "Its kind, with name (a lowercase letter, then letters and numbers, also its name in Kotlin) and initialValue (what it starts as, unless a Scene says " +
         "otherwise; left out for its kind's default): a number, a text, a toggle (true or false), a color (#RRGGBB, or #AARRGGBB when it isn't opaque), " +
-        "an actorType (an Actor type's name, or empty for none), or a sound or music file (its path from composeResources, or empty for none).",
+        "an actorType (an Actor type's name, or empty for none), a sound or music file (its path from composeResources, or empty for none), " +
+        "or, only as a custom Block's parameter, a scene (a Scene's name) or a key.",
 )
 public sealed interface PropertyDefinition {
 
@@ -120,6 +121,30 @@ public sealed interface PropertyDefinition {
         override fun withName(name: String): Music = copy(name = name)
 
         override fun withInitialValue(initialValue: String): Music = copy(initialValue = initialValue)
+    }
+
+    @Serializable
+    @SerialName("scene")
+    @Description("A Scene's name, or empty for none. Only a custom Block's parameter.")
+    public data class Scene(
+        @Description(NAME_DESCRIPTION)
+        @SerialName("name") override val name: String,
+        @Description(INITIAL_VALUE_DESCRIPTION)
+        @SerialName("initialValue") val initialValue: String = "",
+    ) : PropertyDefinition {
+        override fun withName(name: String): Scene = copy(name = name)
+    }
+
+    @Serializable
+    @SerialName("key")
+    @Description("A key. Only a custom Block's parameter.")
+    public data class Key(
+        @Description(NAME_DESCRIPTION)
+        @SerialName("name") override val name: String,
+        @Description(INITIAL_VALUE_DESCRIPTION)
+        @SerialName("initialValue") val initialValue: KeyChoice = KeyChoice.SPACE,
+    ) : PropertyDefinition {
+        override fun withName(name: String): Key = copy(name = name)
     }
 
     /**

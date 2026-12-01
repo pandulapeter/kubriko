@@ -18,4 +18,5 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 internal data class ReferenceChoices(
     val actorTypeNames: List<String> = emptyList(),
     val audioFiles: AudioFiles? = null,
+    val sceneNames: List<String>? = null,
 )

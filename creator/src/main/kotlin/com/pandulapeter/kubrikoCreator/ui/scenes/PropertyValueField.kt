@@ -98,6 +98,8 @@ internal fun PropertyValueField(
         onChange = onChange,
         modifier = modifier,
     )
+    // Only a custom Block's parameter can be a Scene or a key, never a Property a Scene keeps.
+    is PropertyDefinition.Scene, is PropertyDefinition.Key -> Unit
 }
 
 @Composable

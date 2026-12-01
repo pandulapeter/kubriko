@@ -116,7 +116,7 @@ internal fun LazyListScope.propertyListItems(
             MenuIconButton(
                 icon = Res.drawable.ic_add,
                 label = Res.string.action_add_property,
-                options = PropertyKind.entries,
+                options = PropertyKind.entries.filter { it.isPropertyKind },
                 optionText = { stringResource(it.title) },
                 optionIcon = { it.icon },
                 onSelected = { kind -> onAdded(kind.create(PropertyNaming.freeName(kind.defaultName, (properties + inheritedProperties).map { it.name }, typeKind))) },

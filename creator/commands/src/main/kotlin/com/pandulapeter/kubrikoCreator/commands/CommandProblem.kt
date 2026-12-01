@@ -134,6 +134,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     PARAMETER_TAKEN("This custom Block already has a parameter with that name, or one differing only in capital letters."),
     PARAMETER_IS_PROPERTY("%1\$s already has a Property called %2\$s (or one of its family has), which the parameter would hide. Name the parameter differently."),
     PROPERTY_IS_PARAMETER("A custom Block of %1\$s (or of its family) has a parameter called %2\$s, which would hide the Property. Name the Property differently."),
+    PROPERTY_KIND_NOT_ALLOWED("Only a custom Block's parameter can be a Scene or a key, not a Property."),
     LOCAL_NOTHING_TO_SET("Name the local value to change or remove, give the one to add, or both."),
     LOCAL_KIND_NOT_ALLOWED("A local value is a number, a text, or a toggle."),
     LOCAL_TAKEN("This Event already has a parameter or a local value called %1\$s, or one differing only in capital letters."),

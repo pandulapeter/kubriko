@@ -42,8 +42,11 @@ import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
 import com.pandulapeter.kubrikoCreator.actors.areEdgesAlong
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedArgb
+import com.pandulapeter.kubrikoCreator.actors.fixedKey
+import com.pandulapeter.kubrikoCreator.actors.fixedKeys
 import com.pandulapeter.kubrikoCreator.actors.fixedMusicPaths
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.fixedSceneNames
 import com.pandulapeter.kubrikoCreator.actors.fixedSoundPaths
 import com.pandulapeter.kubrikoCreator.actors.isFinite
 import com.pandulapeter.kubrikoCreator.actors.leaves
@@ -218,9 +221,10 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
     else -> block.timerName?.let(TimerNaming::validate)?.let(::Rejection) ?: validateBlockReferences(block, scope)
 }
 
-private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): Rejection? = block.actorTypeReferences.firstOrNull { it !in scope.actorTypeNames }?.let { missingActorType(it, scope) } ?: when {
-    block is BlockDefinition.GoToScene && block.scene.isNotEmpty() && scope.sceneNames?.contains(block.scene) == false ->
-        SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, block.scene, scope.sceneNames.orEmpty(), block.scene)
+private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): Rejection? = block.actorTypeReferences.firstOrNull { it !in scope.actorTypeNames }?.let { missingActorType(it, scope) }
+    ?: block.fixedSceneNames.firstOrNull { scope.sceneNames?.contains(it) == false }?.let {
+    SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it, scope.sceneNames.orEmpty(), it)
+} ?: block.fixedKeys.firstOrNull { !it.isKnown }?.let(::unknownKey) ?: when {
     block is BlockDefinition.PlaySound -> block.sound.fixedPath?.let { scope.audioFiles?.missingSound(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.PlayMusic -> block.music.fixedPath?.let { scope.audioFiles?.missingMusic(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.CallBlock -> validateCall(block, scope) ?: validateValueReferences(block, scope)
@@ -280,7 +284,7 @@ private fun validatePropertyReference(reference: PropertyReference, scope: Block
 /**
  * The first key [this] condition, or one it combines, checks that Compose doesn't know.
  */
-private val ConditionDefinition.unknownKey get() = leaves.firstNotNullOfOrNull { (it as? ConditionDefinition.KeyHeld)?.key?.takeUnless { key -> key.isKnown } }
+private val ConditionDefinition.unknownKey get() = leaves.firstNotNullOfOrNull { (it as? ConditionDefinition.KeyHeld)?.key?.fixedKey?.takeUnless { key -> key.isKnown } }
 
 private fun missingActorType(name: String, scope: BlockScope) = missingActorType(name, scope.actorTypeNames, scope.managerTypes.map { it.name })
 
@@ -305,6 +309,7 @@ internal fun validateProperty(
     audioFiles: AudioFiles? = null,
 ): Rejection? = PropertyNaming.validate(property.name, properties.map { it.name }.filter { it != replacedName }, kind)?.let(::Rejection)
     ?: when {
+        !PropertyKind.of(property).isPropertyKind -> Rejection(CommandProblem.PROPERTY_KIND_NOT_ALLOWED)
         property is PropertyDefinition.Number && !property.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
         property is PropertyDefinition.ActorType && property.initialValue.isNotEmpty() && property.initialValue !in actorTypeNames ->
             missingActorType(property.initialValue, actorTypeNames, managerTypeNames)

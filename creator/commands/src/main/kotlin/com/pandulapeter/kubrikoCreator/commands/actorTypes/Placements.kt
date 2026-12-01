@@ -48,6 +48,8 @@ internal val PropertyKind.missingProblem: PlacementProblem
         PropertyKind.ACTOR_TYPE -> PlacementProblem.ACTOR_TYPE_PROPERTY_MISSING
         PropertyKind.SOUND -> PlacementProblem.SOUND_PROPERTY_MISSING
         PropertyKind.MUSIC -> PlacementProblem.MUSIC_PROPERTY_MISSING
+        PropertyKind.SCENE -> PlacementProblem.SCENE_PROPERTY_MISSING
+        PropertyKind.KEY -> PlacementProblem.KEY_PROPERTY_MISSING
     }
 
 /**
@@ -63,6 +65,8 @@ internal val PropertyKind.missingSimilarProblem: PlacementProblem
         PropertyKind.ACTOR_TYPE -> PlacementProblem.ACTOR_TYPE_PROPERTY_MISSING_SIMILAR
         PropertyKind.SOUND -> PlacementProblem.SOUND_PROPERTY_MISSING_SIMILAR
         PropertyKind.MUSIC -> PlacementProblem.MUSIC_PROPERTY_MISSING_SIMILAR
+        PropertyKind.SCENE -> PlacementProblem.SCENE_PROPERTY_MISSING_SIMILAR
+        PropertyKind.KEY -> PlacementProblem.KEY_PROPERTY_MISSING_SIMILAR
     }
 
 /**
@@ -77,4 +81,6 @@ internal val PropertyKind.otherKindProblem: PlacementProblem
         PropertyKind.ACTOR_TYPE -> PlacementProblem.ACTOR_TYPE_PROPERTY_OF_OTHER_KIND
         PropertyKind.SOUND -> PlacementProblem.SOUND_PROPERTY_OF_OTHER_KIND
         PropertyKind.MUSIC -> PlacementProblem.MUSIC_PROPERTY_OF_OTHER_KIND
+        PropertyKind.SCENE -> PlacementProblem.SCENE_PROPERTY_OF_OTHER_KIND
+        PropertyKind.KEY -> PlacementProblem.KEY_PROPERTY_OF_OTHER_KIND
     }

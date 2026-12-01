@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.audioFile
@@ -73,9 +74,12 @@ public data class PluginUse(
             return uses.toList()
         }
 
-        private fun useOf(condition: ConditionDefinition, owner: String) = (condition as? ConditionDefinition.KeyHeld)?.key?.takeIf { it.isKnown }?.let { key ->
-            PluginUse(KubrikoArtifact.KEYBOARD_INPUT, PluginReason.KEY_HELD_CONDITION, owner, key.composeKeyName)
-        }
+        private fun useOf(condition: ConditionDefinition, owner: String) = (condition as? ConditionDefinition.KeyHeld)?.let { held ->
+            when (val key = held.key) {
+                is KeyValue.Fixed -> key.key.takeIf { it.isKnown }?.composeKeyName
+                is KeyValue.Property -> key.property.ifEmpty { null }
+            }
+        }?.let { key -> PluginUse(KubrikoArtifact.KEYBOARD_INPUT, PluginReason.KEY_HELD_CONDITION, owner, key) }
 
         /**
          * The use of a Block, whose [scope] is only built when it reads a Property.

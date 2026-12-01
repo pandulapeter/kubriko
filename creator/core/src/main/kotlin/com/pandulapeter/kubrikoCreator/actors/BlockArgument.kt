@@ -133,6 +133,34 @@ public sealed interface BlockArgument {
         override fun withParameter(parameter: String): Music = copy(parameter = parameter)
     }
 
+    @Serializable
+    @SerialName("scene")
+    @Description("A Scene parameter's value.")
+    public data class Scene(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The Scene.")
+        @SerialName("value") val value: SceneValue = SceneValue.Fixed(""),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.SCENE
+
+        override fun withParameter(parameter: String): Scene = copy(parameter = parameter)
+    }
+
+    @Serializable
+    @SerialName("key")
+    @Description("A key parameter's value.")
+    public data class Key(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The key.")
+        @SerialName("value") val value: KeyValue = KeyValue.Fixed(KeyChoice.SPACE),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.KEY
+
+        override fun withParameter(parameter: String): Key = copy(parameter = parameter)
+    }
+
     public companion object {
 
         /**
@@ -146,6 +174,8 @@ public sealed interface BlockArgument {
             PropertyKind.ACTOR_TYPE,
             PropertyKind.SOUND,
             PropertyKind.MUSIC,
+            PropertyKind.SCENE,
+            PropertyKind.KEY,
         )
 
         /**
@@ -160,6 +190,8 @@ public sealed interface BlockArgument {
             is PropertyDefinition.ActorType -> ActorType(parameter.name, ActorTypeValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Sound -> Sound(parameter.name, SoundValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Music -> Music(parameter.name, MusicValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.Scene -> Scene(parameter.name, SceneValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.Key -> Key(parameter.name, KeyValue.Fixed(parameter.initialValue))
         }
     }
 }

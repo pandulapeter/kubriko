@@ -23,11 +23,13 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
+import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
+import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SteeringKeys
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
@@ -73,6 +75,18 @@ internal object BlockNotation {
         is PropertyDefinition.Color -> ColorHex.format(parameter.initialValue)
         is PropertyDefinition.ActorType -> name(parameter.initialValue)
         is PropertyDefinition.AudioFile -> name(parameter.initialValue)
+        is PropertyDefinition.Scene -> name(parameter.initialValue)
+        is PropertyDefinition.Key -> parameter.initialValue.composeKeyName
+    }
+
+    private fun scene(value: SceneValue) = when (value) {
+        is SceneValue.Fixed -> name(value.name)
+        is SceneValue.Property -> "the Scene in " + property(value.property, value.manager)
+    }
+
+    private fun key(value: KeyValue) = when (value) {
+        is KeyValue.Fixed -> value.key.composeKeyName
+        is KeyValue.Property -> "the key in " + property(value.property, value.manager)
     }
 
     /**
@@ -125,7 +139,7 @@ internal object BlockNotation {
         is BlockDefinition.MoveTowardsNearest -> "Move towards the nearest ${actorType(block.actorType)} at speed ${value(block.speed)}"
         is BlockDefinition.StartTimer -> "Start Timer ${block.timer} for ${value(block.seconds)} s" + if (block.isRepeating) ", repeating" else ""
         is BlockDefinition.StopTimer -> "Stop Timer ${block.timer}"
-        is BlockDefinition.GoToScene -> "Go to Scene ${name(block.scene)}"
+        is BlockDefinition.GoToScene -> "Go to Scene ${scene(block.scene)}"
         BlockDefinition.RestartScene -> "Restart the Scene"
         is BlockDefinition.PauseGame -> when (block.action) {
             PauseAction.PAUSE -> "Pause the game"
@@ -183,6 +197,8 @@ internal object BlockNotation {
         is BlockArgument.Color -> color(argument.value)
         is BlockArgument.ActorType -> actorType(argument.value)
         is BlockArgument.Sound -> argument.value.fixedPath?.let(::name) ?: argument.value.propertyReference?.let { "the sound in " + property(it.name, it.manager) } ?: NONE
+        is BlockArgument.Scene -> scene(argument.value)
+        is BlockArgument.Key -> key(argument.value)
         is BlockArgument.Music -> argument.value.fixedPath?.let(::name) ?: argument.value.propertyReference?.let { "the music in " + property(it.name, it.manager) } ?: NONE
     }
 
@@ -211,7 +227,7 @@ internal object BlockNotation {
             is ToggleValue.Fixed -> "${property(condition.property, condition.manager)} ${if (isOn.isOn) "is on" else "is off"}"
             is ToggleValue.Property -> "${property(condition.property, condition.manager)} is on or off as ${property(isOn.property, isOn.manager)} is"
         }
-        is ConditionDefinition.KeyHeld -> "${condition.key.composeKeyName} ${if (condition.isHeld) "is held" else "isn't held"}"
+        is ConditionDefinition.KeyHeld -> "${key(condition.key)} ${if (condition.isHeld) "is held" else "isn't held"}"
         is ConditionDefinition.Velocity -> "the ${if (condition.axis == Axis.HORIZONTAL) "horizontal" else "vertical"} velocity ${of(condition.comparison)} ${value(condition.value)}"
         is ConditionDefinition.Distance -> "the distance to the nearest Actor of ${actorType(condition.actorType)} ${of(condition.comparison)} ${value(condition.value)}"
         is ConditionDefinition.ActorCount -> "the number of Actors of ${condition.actorType.ifEmpty { NONE }} ${of(condition.comparison)} ${value(condition.value)}"

@@ -49,8 +49,23 @@ internal fun validateParameters(parameters: List<PropertyDefinition>, scope: Blo
         parameter is PropertyDefinition.Number && !parameter.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
         parameters.take(index).any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_TAKEN)
         scope.properties.any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_IS_PROPERTY, scope.typeName, parameter.name)
-        else -> PropertyNaming.validate(parameter.name, emptyList(), scope.kind)?.let(::Rejection)
+        else -> PropertyNaming.validate(parameter.name, emptyList(), scope.kind)?.let(::Rejection) ?: validateStartingValue(parameter, scope)
     }
+}
+
+/**
+ * Why [parameter] can't start as what it does: an Actor type, a sound, music, or a Scene that isn't there, or a key Compose
+ * doesn't have. An empty one names none, which is fine.
+ */
+private fun validateStartingValue(parameter: PropertyDefinition, scope: BlockScope): Rejection? = when (parameter) {
+    is PropertyDefinition.ActorType -> parameter.initialValue.ifEmpty { null }?.takeIf { it !in scope.actorTypeNames }
+        ?.let { missingActorType(it, scope.actorTypeNames, scope.managerTypes.map { manager -> manager.name }) }
+    is PropertyDefinition.Sound -> parameter.initialValue.ifEmpty { null }?.let { scope.audioFiles?.missingSound(it) }
+    is PropertyDefinition.Music -> parameter.initialValue.ifEmpty { null }?.let { scope.audioFiles?.missingMusic(it) }
+    is PropertyDefinition.Scene -> parameter.initialValue.ifEmpty { null }?.takeIf { scope.sceneNames?.contains(it) == false }
+        ?.let { SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it, scope.sceneNames.orEmpty(), it) }
+    is PropertyDefinition.Key -> parameter.initialValue.takeUnless { it.isKnown }?.let(::unknownKey)
+    is PropertyDefinition.Number, is PropertyDefinition.Text, is PropertyDefinition.Toggle, is PropertyDefinition.Color -> null
 }
 
 /**

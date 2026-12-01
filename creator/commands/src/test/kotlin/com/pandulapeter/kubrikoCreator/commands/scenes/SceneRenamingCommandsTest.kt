@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -55,7 +56,7 @@ class SceneRenamingCommandsTest {
 
     private fun CommandContext.renames() = scenes.takeChanges().filterIsInstance<SceneChange.Moved>().map { it.oldName to it.newName }
 
-    private fun CommandContext.goToScene() = (blockTypes!!.actorType("Door")!!.events.single().blocks.single() as BlockDefinition.GoToScene).scene
+    private fun CommandContext.goToScene() = (blockTypes!!.actorType("Door")!!.events.single().blocks.single() as BlockDefinition.GoToScene).scene.fixedName
 
     @Test
     fun aRenamedSceneTakesItsGoToSceneBlocksAlongAndSaysWhereCodeStillNamesIt() = runTest {

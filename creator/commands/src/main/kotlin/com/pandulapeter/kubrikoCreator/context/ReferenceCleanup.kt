@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
+import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
@@ -153,6 +154,7 @@ internal class ReferenceCleanup(
             } else {
                 fun PropertyDefinition.cleared() = when {
                     this is PropertyDefinition.ActorType && initialValue in deleted.types -> copy(initialValue = "")
+                    this is PropertyDefinition.Scene && initialValue in deleted.scenes -> copy(initialValue = "")
                     this is PropertyDefinition.AudioFile && initialValue in deleted.files -> withInitialValue("")
                     else -> this
                 }
@@ -219,6 +221,8 @@ internal class ReferenceCleanup(
                 ?.let { SoundValue.Fixed((it.definition as? PropertyDefinition.Sound)?.initialValue.orEmpty()) } ?: value
         }
 
+        override fun scene(value: SceneValue) = if (value.fixedName in deleted.scenes) SceneValue.Fixed("") else value
+
         override fun music(value: MusicValue) = if (value.fixedPath in deleted.files) {
             MusicValue.Fixed("")
         } else {
@@ -252,6 +256,7 @@ internal class ReferenceCleanup(
         val types: Set<String>,
         val files: Set<String>,
         val customBlocks: Set<RelationSubject.CustomBlock>,
+        val scenes: Set<String>,
     )
 
     private fun deletedBy(usages: List<Usage>) = Deleted(
@@ -259,6 +264,7 @@ internal class ReferenceCleanup(
         types = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name },
         files = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Resource)?.path },
         customBlocks = usages.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.CustomBlock },
+        scenes = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Scene)?.name },
     )
 
     private fun Removal.removeSection(typeName: String, eventIndex: Int, blockIndex: Int) {

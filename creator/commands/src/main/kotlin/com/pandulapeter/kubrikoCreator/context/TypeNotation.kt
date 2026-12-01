@@ -42,6 +42,8 @@ internal object TypeNotation {
         is PropertyDefinition.ActorType -> "${property.name}: Actor type = ${property.initialValue.ifEmpty { "none" }}"
         is PropertyDefinition.Sound -> "${property.name}: sound = ${property.initialValue.ifEmpty { "none" }}"
         is PropertyDefinition.Music -> "${property.name}: music = ${property.initialValue.ifEmpty { "none" }}"
+        is PropertyDefinition.Scene -> "${property.name}: Scene = ${property.initialValue.ifEmpty { "none" }}"
+        is PropertyDefinition.Key -> "${property.name}: key = ${property.initialValue.composeKeyName}"
     }
 
     /**

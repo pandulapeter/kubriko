@@ -96,9 +96,10 @@ class TokenBudgetTest {
          * taking a text, set_scene_values sets what a Scene gives the Manager types, and color, Actor type reference,
          * sound, and music Properties are in every tool taking a Property or a Property's value. A custom Block's icons are
          * listed in every tool taking an Event and in set_custom_block_details, and every text value field says it may be a
-         * custom Block's result. Every tool taking an Event takes its local values too.
+         * custom Block's result. Every tool taking an Event takes its local values too, and a key or a Scene may be a
+         * custom Block's parameter's.
          */
-        const val TOOL_LIST_BUDGET = 30_200
+        const val TOOL_LIST_BUDGET = 30_500
 
         /**
          * Color, Actor type reference, sound, and music Properties are in add_property's schema.

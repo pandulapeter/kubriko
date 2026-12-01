@@ -84,10 +84,14 @@ internal object CustomBlockCallCode {
     }
 
     /**
-     * What a call of [call]'s custom Block imports: a color parameter's type, which its starting value names.
+     * What a call of [call]'s custom Block imports: a color or key parameter's type, which its starting value names.
      */
-    fun importsOf(call: CallsCustomBlock, scope: BlockScope) =
-        if (generatedCustomBlockOf(call, scope)?.parameters.orEmpty().any { it is PropertyDefinition.Color }) setOf(ColorValueCode.IMPORT) else emptySet()
+    fun importsOf(call: CallsCustomBlock, scope: BlockScope) = generatedCustomBlockOf(call, scope)?.parameters.orEmpty().let { parameters ->
+        listOfNotNull(
+            ColorValueCode.IMPORT.takeIf { parameters.any { it is PropertyDefinition.Color } },
+            BlockCodeGenerator.KEY_IMPORT.takeIf { parameters.any { it is PropertyDefinition.Key } },
+        ).toSet()
+    }
 
     /**
      * The custom Block [call] calls, if it gives what the call reads and its function is generated.
@@ -106,6 +110,8 @@ internal object CustomBlockCallCode {
         } ?: "\"\""
         is BlockArgument.Sound -> pathOf(argument.value.fixedPath, argument.value.propertyReference, scope)
         is BlockArgument.Music -> pathOf(argument.value.fixedPath, argument.value.propertyReference, scope)
+        is BlockArgument.Scene -> KeyValueCode.scene(argument.value, scope) ?: "\"\""
+        is BlockArgument.Key -> KeyValueCode.key(argument.value, scope) ?: "Key.Unknown"
     }
 
     /**

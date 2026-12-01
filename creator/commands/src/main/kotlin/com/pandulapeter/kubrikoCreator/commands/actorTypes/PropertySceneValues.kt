@@ -53,4 +53,5 @@ internal fun JsonElement.fits(kind: PropertyKind) = this is JsonPrimitive && whe
     PropertyKind.TOGGLE -> !isString && booleanOrNull != null
     PropertyKind.ACTOR_TYPE -> isString && (content.isEmpty() || BlockTypeNaming.isWellFormed(content))
     PropertyKind.COLOR -> !isString && longOrNull.let { it != null && (it == 0L || it !in Int.MIN_VALUE..Int.MAX_VALUE) }
+    PropertyKind.SCENE, PropertyKind.KEY -> false
 }

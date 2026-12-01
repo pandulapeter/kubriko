@@ -125,7 +125,7 @@ internal fun CustomBlockSection(
             onChange = { actions.editParameter(name, parameter.name, it) },
             onRename = { actions.renameParameter(name, parameter, it) },
             onRemove = { actions.removeParameter(name, parameter.name) },
-            choices = ReferenceChoices(scope.actorTypeNames, scope.audioFiles),
+            choices = ReferenceChoices(scope.actorTypeNames, scope.audioFiles, scope.sceneNames),
         )
     }
 }

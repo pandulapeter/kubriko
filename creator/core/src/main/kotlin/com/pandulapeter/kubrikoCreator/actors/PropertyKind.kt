@@ -28,7 +28,14 @@ public enum class PropertyKind(
     COLOR("Color", "tint", { PropertyDefinition.Color(it) }, savedType = "SerializableColor"),
     ACTOR_TYPE("String", "actorType", { PropertyDefinition.ActorType(it) }),
     SOUND("String", "sound", { PropertyDefinition.Sound(it) }),
-    MUSIC("String", "music", { PropertyDefinition.Music(it) });
+    MUSIC("String", "music", { PropertyDefinition.Music(it) }),
+    SCENE("String", "scene", { PropertyDefinition.Scene(it) }),
+    KEY("Key", "key", { PropertyDefinition.Key(it) });
+
+    /**
+     * Whether a type's Property can be of this kind, rather than only a custom Block's parameter.
+     */
+    public val isPropertyKind: Boolean get() = this != SCENE && this != KEY
 
     public companion object {
 
@@ -40,6 +47,8 @@ public enum class PropertyKind(
             is PropertyDefinition.ActorType -> ACTOR_TYPE
             is PropertyDefinition.Sound -> SOUND
             is PropertyDefinition.Music -> MUSIC
+            is PropertyDefinition.Scene -> SCENE
+            is PropertyDefinition.Key -> KEY
         }
     }
 }

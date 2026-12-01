@@ -224,6 +224,8 @@ internal val PropertyKind.icon: DrawableResource
         PropertyKind.ACTOR_TYPE -> Res.drawable.ic_actor_type
         PropertyKind.SOUND -> Res.drawable.ic_sound
         PropertyKind.MUSIC -> Res.drawable.ic_music
+        PropertyKind.SCENE -> Res.drawable.ic_scene
+        PropertyKind.KEY -> Res.drawable.ic_keyboard
     }
 
 internal val ScreenPosition.title: StringResource

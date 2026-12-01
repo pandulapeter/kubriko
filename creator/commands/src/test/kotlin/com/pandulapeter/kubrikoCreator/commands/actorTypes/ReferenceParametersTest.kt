@@ -15,12 +15,18 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.withResourceRenamed
+import com.pandulapeter.kubrikoCreator.actors.withScenesRenamed
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -78,5 +84,25 @@ class ReferenceParametersTest {
             Rejection(LookupProblem.SOUND_MISSING, "files/sounds/gone.wav"),
             validateBlock(call.copy(arguments = listOf(BlockArgument.Sound("cry", SoundValue.Fixed("files/sounds/gone.wav")))), event, scope),
         )
+    }
+
+    @Test
+    fun aScenesRenameReachesTheSceneParametersAndArgumentsNamingItAndOnlyAParameterCanBeASceneOrAKey() = runTest {
+        val travel = EventDefinition(
+            EventType.CUSTOM_BLOCK,
+            name = "travel",
+            parameters = listOf(PropertyDefinition.Scene("to", "cave"), PropertyDefinition.Key("key", KeyChoice.ENTER)),
+            blocks = listOf(BlockDefinition.If(ConditionDefinition.KeyHeld(KeyValue.Property("key"))), BlockDefinition.GoToScene(SceneValue.Property("to")), BlockDefinition.End),
+        )
+        val walker = ActorTypeDefinition(
+            name = "Walker",
+            events = listOf(travel, EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("travel", arguments = listOf(BlockArgument.Scene("to", SceneValue.Fixed("cave"))))))),
+        )
+        val renamed = walker.withScenesRenamed(mapOf("cave" to "grotto"))
+        assertEquals(PropertyDefinition.Scene("to", "grotto"), renamed.events.first().parameters.first())
+        assertEquals(BlockArgument.Scene("to", SceneValue.Fixed("grotto")), (renamed.events.last().blocks.single() as BlockDefinition.CallBlock).arguments.single())
+        val context = commandContext(walker)
+        assertEquals(Rejection(CommandProblem.PROPERTY_KIND_NOT_ALLOWED), AddProperty.validate(context, AddProperty.Input("Walker", PropertyDefinition.Scene("home"))))
+        assertEquals(Rejection(CommandProblem.LOCAL_KIND_NOT_ALLOWED), SetLocalValue.validate(context, SetLocalValue.Input("Walker", 1, value = PropertyDefinition.Key("held"))))
     }
 }

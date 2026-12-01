@@ -143,10 +143,20 @@ internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newN
 }
 
 /**
- * Every goToScene Block that goes to a Scene of [renamed] (each old name with its new one) goes to its new name instead.
+ * Every Block going to a Scene of [renamed] (each old name with its new one), and every Scene parameter starting as one,
+ * names its new name instead.
  */
-public fun BlockTypeDefinition.withScenesRenamed(renamed: Map<String, String>): BlockTypeDefinition = withBlocks { block ->
-    if (block is BlockDefinition.GoToScene && block.scene in renamed) block.copy(scene = renamed.getValue(block.scene)) else block
+public fun BlockTypeDefinition.withScenesRenamed(renamed: Map<String, String>): BlockTypeDefinition {
+    val renaming = object : ValueTransform {
+        override fun scene(value: SceneValue) = value.fixedName?.let(renamed::get)?.let(SceneValue::Fixed) ?: value
+    }
+    return withBlocks { it.withValues(renaming) }.let { type ->
+        type.withEvents(
+            type.events.map { event ->
+                event.copy(parameters = event.parameters.map { if (it is PropertyDefinition.Scene && it.initialValue in renamed) it.copy(initialValue = renamed.getValue(it.initialValue)) else it })
+            },
+        )
+    }
 }
 
 /**

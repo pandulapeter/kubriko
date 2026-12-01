@@ -67,11 +67,13 @@ public sealed interface ConditionDefinition {
     @SerialName("keyHeld")
     @Description("Checks whether a key is being held down.")
     public data class KeyHeld(
-        @Description("The key, " + KeyChoice.DESCRIPTION)
-        @SerialName("key") val key: KeyChoice = KeyChoice.SPACE,
+        @Description("The key.")
+        @SerialName("key") val key: KeyValue = KeyValue.Fixed(KeyChoice.SPACE),
         @Description("True to check that it is held, false to check that it isn't.")
         @SerialName("isHeld") val isHeld: Boolean = true,
-    ) : ConditionDefinition
+    ) : ConditionDefinition {
+        public constructor(key: KeyChoice, isHeld: Boolean = true) : this(KeyValue.Fixed(key), isHeld)
+    }
 
     @Serializable
     @SerialName("velocity")

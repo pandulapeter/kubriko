@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
@@ -17,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
@@ -153,17 +155,10 @@ class FormatFixturesTest {
      * up to the current format doesn't make up.
      */
     private fun BlockTypeDefinition.asOf(version: Int): BlockTypeDefinition {
-        if (version >= 31) return this
-        val withoutReferenceParameters = withEvents(
-            events.map { event ->
-                event.copy(
-                    parameters = event.parameters - EveryBlockTypes.referenceParameters.toSet(),
-                    blocks = event.blocks.without(EveryBlockTypes.referenceParameterBlocks).map { block ->
-                        if (block is BlockDefinition.CallBlock) block.copy(arguments = block.arguments - EveryBlockTypes.referenceArguments.toSet()) else block
-                    },
-                )
-            },
-        )
+        if (version >= 32) return this
+        val withoutSceneAndKeyParameters = withReferenceParametersOf(version = 31)
+        if (version == 31) return withoutSceneAndKeyParameters
+        val withoutReferenceParameters = withReferenceParametersOf(version = 30)
         if (version == 30) return withoutReferenceParameters
         val withoutLocals = withoutReferenceParameters.withEvents(withoutReferenceParameters.events.map { event -> event.copy(locals = emptyList(), blocks = event.blocks.without(EveryBlockTypes.localValueBlocks)) })
         if (version == 29) return withoutLocals
@@ -229,6 +224,27 @@ class FormatFixturesTest {
         if (version == 4) return withFixedNumbers
         val withoutAnimation = withFixedNumbers.withEvents(withFixedNumbers.events.map { event -> event.copy(blocks = event.blocks.filterNot { it is BlockDefinition.SetFrame || it is BlockDefinition.SetAnimation }) })
         return if (withoutAnimation is ActorTypeDefinition) withoutAnimation.copy(tintsSprite = false) else withoutAnimation
+    }
+
+    /**
+     * [this] type without the parameters (and the Blocks reading them, and the arguments given them) that came after
+     * format version [version]: version 31's Actor type, sound, and music ones from 30, and version 32's Scene and key
+     * ones from 31.
+     */
+    private fun BlockTypeDefinition.withReferenceParametersOf(version: Int): BlockTypeDefinition {
+        val laterParameters = EveryBlockTypes.referenceParameters.filter { version < 31 || it is PropertyDefinition.Scene || it is PropertyDefinition.Key }.toSet()
+        val laterArguments = EveryBlockTypes.referenceArguments.filter { version < 31 || it is BlockArgument.Scene || it is BlockArgument.Key }.toSet()
+        val laterBlocks = if (version < 31) EveryBlockTypes.referenceParameterBlocks else EveryBlockTypes.referenceParameterBlocks.drop(3)
+        return withEvents(
+            events.map { event ->
+                event.copy(
+                    parameters = event.parameters - laterParameters,
+                    blocks = event.blocks.without(laterBlocks).map { block ->
+                        if (block is BlockDefinition.CallBlock) block.copy(arguments = block.arguments - laterArguments) else block
+                    },
+                )
+            },
+        )
     }
 
     /**

@@ -78,7 +78,10 @@ internal object EventFunctions {
         signature = parameters.joinToString(prefix = "$name(", postfix = ")") { "${it.name}: ${PropertyKind.of(it).kotlinType}" } +
             (result?.let { ": ${it.kind.kotlinType}" } ?: ""),
         call = parameters.joinToString(prefix = "$name(", postfix = ")") { it.name },
-        imports = if (parameters.any { it is PropertyDefinition.Color }) setOf(COLOR_IMPORT) else emptySet(),
+        imports = listOfNotNull(
+            COLOR_IMPORT.takeIf { parameters.any { it is PropertyDefinition.Color } },
+            BlockCodeGenerator.KEY_IMPORT.takeIf { parameters.any { it is PropertyDefinition.Key } },
+        ).toSet(),
         isCustomBlock = true,
         result = result,
     )

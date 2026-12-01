@@ -71,4 +71,6 @@ internal fun InitialValueField(
         is PropertyDefinition.Music -> AudioFileChoice(property.initialValue, choices.audioFiles?.music, Res.string.block_music_choose, Res.string.audio_music_none_yet, canChooseNone = true) {
             onChange(property.copy(initialValue = it))
         }
+        is PropertyDefinition.Scene -> SceneChoice(property.initialValue, choices.sceneNames) { onChange(property.copy(initialValue = it)) }
+        is PropertyDefinition.Key -> KeyChoiceButton(key = property.initialValue, onSelected = { onChange(property.copy(initialValue = it)) })
     }

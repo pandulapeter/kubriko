@@ -149,11 +149,9 @@ public object BlockCodeGenerator {
         is BlockDefinition.MoveTowardsNearest -> moveTowardsNearestCode(block, scope)
         is BlockDefinition.StartTimer -> startTimerCode(block, scope)
         is BlockDefinition.StopTimer -> BlockCode(listOf(if (TimerNaming.isValid(block.timer)) "${TimerNaming.remainingField(block.timer)} = 0" else "// Give this Block's Timer a name made of letters and digits."))
-        is BlockDefinition.GoToScene -> if (block.scene.isNotEmpty()) {
-            BlockCode(listOf("$SCENES_FIELD.goTo(${stringLiteral(block.scene)})"), needs = setOf(BlockNeed.SCENES))
-        } else {
-            BlockCode(listOf("// Choose a Scene for this Block."))
-        }
+        is BlockDefinition.GoToScene -> KeyValueCode.scene(block.scene, scope)?.let { scene ->
+            BlockCode(listOf("$SCENES_FIELD.goTo($scene)"), needs = setOf(BlockNeed.SCENES))
+        } ?: BlockCode(listOf("// Choose a Scene for this Block."))
         BlockDefinition.RestartScene -> BlockCode(listOf("$SCENES_FIELD.restart()"), needs = setOf(BlockNeed.SCENES))
         is BlockDefinition.PauseGame -> BlockCode(
             lines = listOf(
@@ -472,6 +470,8 @@ public object BlockCodeGenerator {
         is PropertyDefinition.Color -> "Color(${colorLiteral(property.initialValue)})"
         is PropertyDefinition.ActorType -> stringLiteral(property.initialValue)
         is PropertyDefinition.AudioFile -> stringLiteral(property.initialValue)
+        is PropertyDefinition.Scene -> stringLiteral(property.initialValue)
+        is PropertyDefinition.Key -> KeyValueCode.literalOf(property.initialValue) ?: "Key.Unknown"
     }
 
     private fun offsetCode(x: NumberValue, y: NumberValue, scope: BlockScope) = "SceneOffset(${NumberValueCode.sceneUnit(x, scope)}, ${NumberValueCode.sceneUnit(y, scope)})"

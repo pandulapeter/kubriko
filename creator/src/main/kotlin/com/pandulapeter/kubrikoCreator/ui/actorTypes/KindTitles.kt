@@ -75,8 +75,10 @@ import kubriko.creator.generated.resources.condition_toggle
 import kubriko.creator.generated.resources.condition_velocity
 import kubriko.creator.generated.resources.property_kind_actor_type
 import kubriko.creator.generated.resources.property_kind_color
+import kubriko.creator.generated.resources.property_kind_key
 import kubriko.creator.generated.resources.property_kind_music
 import kubriko.creator.generated.resources.property_kind_number
+import kubriko.creator.generated.resources.property_kind_scene
 import kubriko.creator.generated.resources.property_kind_sound
 import kubriko.creator.generated.resources.property_kind_text
 import kubriko.creator.generated.resources.property_kind_toggle
@@ -159,4 +161,6 @@ internal val PropertyKind.title: StringResource
         PropertyKind.ACTOR_TYPE -> Res.string.property_kind_actor_type
         PropertyKind.SOUND -> Res.string.property_kind_sound
         PropertyKind.MUSIC -> Res.string.property_kind_music
+        PropertyKind.SCENE -> Res.string.property_kind_scene
+        PropertyKind.KEY -> Res.string.property_kind_key
     }

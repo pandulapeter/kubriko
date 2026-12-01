@@ -23,6 +23,8 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenPosition
 import com.pandulapeter.kubrikoCreator.actors.TextFont
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
+import com.pandulapeter.kubrikoCreator.actors.fixedKey
+import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.scenes.ManagerSceneValues
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -57,7 +59,7 @@ public object EvalSet {
         Request("bat", "Add a Bat that the player moves with A and D without it leaving the screen, and place it in level-1.") { context ->
             val bat = context.actorType("Bat")
             val keys = bat.events.filter { it.type == EventType.KEY_PRESSED }.map { it.key } +
-                bat.events.flatMap { it.blocks }.mapNotNull { ((it as? BlockDefinition.If)?.condition as? ConditionDefinition.KeyHeld)?.key }
+                bat.events.flatMap { it.blocks }.mapNotNull { ((it as? BlockDefinition.If)?.condition as? ConditionDefinition.KeyHeld)?.key?.fixedKey }
             val steersWithWasd = bat.events.any { event -> event.blocks.any { it is BlockDefinition.MoveWithKeys && it.keys.usesWasd } }
             assertTrue(steersWithWasd || (KeyChoice.of("A") in keys && KeyChoice.of("D") in keys), "The Bat reacts to $keys.")
             assertTrue(bat.staysInsideScene, "The Bat can leave the Scene.")
@@ -141,7 +143,7 @@ public object EvalSet {
             assertTrue(
                 removals.any { event ->
                     event.blocks.any { block -> block is BlockDefinition.If && block.condition.holdsOnlyWithoutBricks() } &&
-                        event.blocks.any { it is BlockDefinition.GoToScene && it.scene != "level-1" && context.scenes.exists(it.scene) }
+                        event.blocks.any { block -> (block as? BlockDefinition.GoToScene)?.scene?.fixedName?.let { it != "level-1" && context.scenes.exists(it) } == true }
                 },
                 "No Manager type goes to a Scene of its own once no Brick is left: $removals",
             )
@@ -194,7 +196,7 @@ public object EvalSet {
             when (block) {
                 is BlockDefinition.If -> {
                     val condition = block.condition as? ConditionDefinition.KeyHeld ?: return null
-                    val isTrue = (condition.key in held) == condition.isHeld
+                    val isTrue = (condition.key.fixedKey in held) == condition.isHeld
                     sections.addLast(isTrue to isTrue)
                 }
                 is BlockDefinition.Repeat -> sections.addLast(true to true)
