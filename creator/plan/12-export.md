@@ -95,8 +95,7 @@ console. iOS devices are `PlayTarget.Kind.IOS` too (by an `ios-device:` ID), wit
 which `WorkspaceController.play` runs through `SessionController.playElsewhere`, as `IosSimulatorPlayer` does. A device without a
 profile that allows it says what is missing rather than failing in Xcode's words. `devicectl` runs through `ToolProcesses`, as `adb`,
 `emulator`, `simctl`, and `xcodebuild` do, with `FakeToolProcesses` replaying recorded outputs, so the device list, the state of each
-launch, and every failure (no profile, install refused, and a crash) are unit tested; playing on a real device is in `HANDOVER.md` →
-Before a release.
+launch, and every failure (no profile, install refused, and a crash) are unit tested.
 
 ## Order
 

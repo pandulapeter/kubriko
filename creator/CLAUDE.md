@@ -82,8 +82,8 @@ model and code generators (`core/src/main/kotlin/com/pandulapeter/kubrikoCreator
   reach; an end-to-end scenario costs a real Creator, a Gradle build, and the agent's time looking at images, so one is added
   only for what they can't reach and could really break or be built wrong (a real build of an upgraded project, a played game's
   behaviour, processes and windows working together), never for a label, a menu entry, a field's validation, or a layout, and
-  a scenario checks several things in one Creator start. Only what needs hardware or an account no agent has goes to
-  `plan/HANDOVER.md` → Before a release.
+  a scenario checks several things in one Creator start. No list of checks is kept for a person: what needs hardware or an
+  account no agent has is covered as far as unit tests and recorded outputs reach.
 
 ## Modules
 
