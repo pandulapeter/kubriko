@@ -113,14 +113,14 @@ class KotlinBodyCommandsTest {
         val context = context(game.copy(events = listOf(half.copy(kotlinBody = true))))
         context.file().apply { parentFile.mkdirs() }.writeText(KotlinBodies.textOf(location, "Game", "half", half.parameters, half.result, null))
         val directory = context.file().parentFile
+        // A read-only folder keeps its files on Linux and macOS, while Windows ignores that and refuses deleting a read-only file instead.
         directory.setWritable(false)
+        context.file().setWritable(false)
         try {
-            // A read-only folder keeps its files on Linux and macOS, while Windows ignores that and refuses an open file instead.
-            context.file().inputStream().use {
-                assertEquals(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, RenameCustomBlock.apply(context, RenameCustomBlock.Input("Game", "half", "split")).failure?.reason)
-            }
+            assertEquals(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, RenameCustomBlock.apply(context, RenameCustomBlock.Input("Game", "half", "split")).failure?.reason)
         } finally {
             directory.setWritable(true)
+            context.file().setWritable(true)
         }
         assertEquals("half", context.blockTypes!!["Game"]!!.events.single().name)
     }
