@@ -19,27 +19,30 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubriko.uiComponents.rememberSyncedTextFieldState
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.action_clear_text
@@ -70,83 +73,77 @@ public fun CompactTextField(
     isClearable: Boolean = false,
     textWidth: Dp? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
-) {
-    val onClear = rememberOnClear(isClearable) { onValueChange("") }
-    BasicTextField(
-        modifier = modifier,
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = isSingleLine,
-        visualTransformation = if (isSecret) PasswordVisualTransformation() else VisualTransformation.None,
-        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        decorationBox = { innerTextField ->
-            Decoration(
-                isEmpty = value.isEmpty(),
-                label = label,
-                placeholder = placeholder,
-                isError = isError,
-                isSingleLine = isSingleLine,
-                isWrapping = isWrapping,
-                onClear = onClear,
-                textWidth = textWidth,
-                textStyle = textStyle,
-                innerTextField = innerTextField,
-            )
-        },
-    )
-}
+): Unit = CompactTextField(
+    state = rememberSyncedTextFieldState(value, onValueChange),
+    modifier = modifier,
+    label = label,
+    placeholder = placeholder,
+    isError = isError,
+    isSingleLine = isSingleLine,
+    isWrapping = isWrapping,
+    isSecret = isSecret,
+    isClearable = isClearable,
+    textWidth = textWidth,
+    textStyle = textStyle,
+)
 
 /**
- * The [CompactTextField] of a [TextFieldValue], for a caller that places the cursor or the selection itself.
+ * The [CompactTextField] of a [TextFieldState], for a caller that keeps the text, or places the cursor or the selection,
+ * itself. [inputTransformation] changes what is typed before it reaches [state].
  */
 @Composable
 public fun CompactTextField(
-    value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
+    state: TextFieldState,
     modifier: Modifier = Modifier,
     label: String? = null,
     placeholder: String? = null,
     isError: Boolean = false,
     isSingleLine: Boolean = true,
     isWrapping: Boolean = true,
+    isSecret: Boolean = false,
     isClearable: Boolean = false,
     textWidth: Dp? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    inputTransformation: InputTransformation? = null,
 ) {
-    val onClear = rememberOnClear(isClearable) { onValueChange(TextFieldValue()) }
-    BasicTextField(
-        modifier = modifier,
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = isSingleLine,
-        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-        decorationBox = { innerTextField ->
-            Decoration(
-                isEmpty = value.text.isEmpty(),
-                label = label,
-                placeholder = placeholder,
-                isError = isError,
-                isSingleLine = isSingleLine,
-                isWrapping = isWrapping,
-                onClear = onClear,
-                textWidth = textWidth,
-                textStyle = textStyle,
-                innerTextField = innerTextField,
-            )
-        },
-    )
-}
-
-/**
- * What a clearable [CompactTextField]'s clear button does, the same lambda across recompositions while [clear] reads
- * the latest callback, so typing doesn't recompose the button; null for a field that isn't clearable.
- */
-@Composable
-private fun rememberOnClear(isClearable: Boolean, clear: () -> Unit): (() -> Unit)? {
-    val latestClear by rememberUpdatedState(clear)
-    return remember(isClearable) { if (isClearable) ({ latestClear() }) else null }
+    val onClear = remember(state, isClearable) { if (isClearable) state::clearText else null }
+    val decorator = TextFieldDecorator { innerTextField ->
+        Decoration(
+            isEmpty = state.text.isEmpty(),
+            label = label,
+            placeholder = placeholder,
+            isError = isError,
+            isSingleLine = isSingleLine,
+            isWrapping = isWrapping,
+            onClear = onClear,
+            textWidth = textWidth,
+            textStyle = textStyle,
+            innerTextField = innerTextField,
+        )
+    }
+    val shownTextStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface)
+    val cursorBrush = SolidColor(MaterialTheme.colorScheme.primary)
+    if (isSecret) {
+        BasicSecureTextField(
+            state = state,
+            modifier = modifier,
+            inputTransformation = inputTransformation,
+            textStyle = shownTextStyle,
+            cursorBrush = cursorBrush,
+            decorator = decorator,
+            textObfuscationMode = TextObfuscationMode.Hidden,
+        )
+    } else {
+        BasicTextField(
+            state = state,
+            modifier = modifier,
+            inputTransformation = inputTransformation,
+            lineLimits = if (isSingleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
+            textStyle = shownTextStyle,
+            cursorBrush = cursorBrush,
+            decorator = decorator,
+        )
+    }
 }
 
 @Composable

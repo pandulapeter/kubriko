@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,8 +26,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -71,8 +72,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun PageChunkField(
-    value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
+    state: TextFieldState,
     onDone: () -> Unit,
     links: PageLinksState? = null,
     images: PageImageChoices? = null,
@@ -83,17 +83,21 @@ internal fun PageChunkField(
         .padding(8.dp),
     verticalArrangement = Arrangement.spacedBy(4.dp),
 ) {
-    val currentValue by rememberUpdatedState(value)
+    val value = state.value()
     val focusRequester = remember { FocusRequester() }
     var hasBeenFocused by remember { mutableStateOf(false) }
     var dismissedAt by remember { mutableStateOf<Int?>(null) }
     val suggestions = links?.let { remember(value, it.candidates, dismissedAt) { mentionSuggestionsOf(value, it.candidates, dismissedAt) } }
     var highlighted by remember(suggestions?.query) { mutableStateOf(0) }
     fun choose(candidate: MentionCandidate) {
-        if (links != null && suggestions != null) onValueChange(withMention(currentValue, suggestions.query, candidate, links.pagePath))
+        if (links != null && suggestions != null) state.change { withMention(it, suggestions.query, candidate, links.pagePath) }
     }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    PageFormattingBar(isMentionShown = links != null, images = images) { format -> onValueChange(format(currentValue)) }
+    LaunchedEffect(state) {
+        // Closing the suggestions lasts only as long as the mention they were for.
+        snapshotFlow { mentionQueryOf(state.value())?.start }.collect { start -> if (dismissedAt != null && start != dismissedAt) dismissedAt = null }
+    }
+    PageFormattingBar(isMentionShown = links != null, images = images) { format -> state.change(format) }
     MentionSuggestionsAnchor(
         suggestions = suggestions,
         highlighted = highlighted,
@@ -126,14 +130,9 @@ internal fun PageChunkField(
                         return@onPreviewKeyEvent true
                     }
                     val format = if (event.isMetaPressed || event.isCtrlPressed) shortcuts[event.key] else null
-                    format?.let { onValueChange(it(currentValue)) } != null
+                    format?.let { state.change(it) } != null
                 },
-            value = value,
-            onValueChange = { changed ->
-                // Closing the suggestions lasts only as long as the mention they were for.
-                if (dismissedAt != null && mentionQueryOf(changed)?.start != dismissedAt) dismissedAt = null
-                onValueChange(changed)
-            },
+            state = state,
             isSingleLine = false,
             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
         )
@@ -202,3 +201,16 @@ private val shortcuts: Map<Key, (TextFieldValue) -> TextFieldValue> = mapOf(
     Key.I to { value -> PageFormatting.wrapped(value, "*") },
     Key.K to PageFormatting::linked,
 )
+
+private fun TextFieldState.value() = TextFieldValue(text.toString(), selection)
+
+/**
+ * Makes the text and the selection what [change] makes of them, as one edit that undo takes back at once.
+ */
+private fun TextFieldState.change(change: (TextFieldValue) -> TextFieldValue) {
+    val changed = change(value())
+    edit {
+        replace(0, length, changed.text)
+        selection = changed.selection
+    }
+}

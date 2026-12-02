@@ -104,7 +104,7 @@ internal fun PageEditor(
     // What was typed in the last moment before the editor goes (another page or type is shown) is saved too.
     DisposableEffect(state) { onDispose { state.finish() } }
     val session = state.session
-    LaunchedEffect(session?.draft?.text) {
+    LaunchedEffect(session?.draft?.text?.toString()) {
         if (session != null) {
             delay(SAVE_DELAY_IN_MILLISECONDS)
             state.save()
@@ -135,8 +135,7 @@ internal fun PageEditor(
                 } else {
                     remember(session.frame) { PageChunks.of(session.frame.before) }.forEachIndexed { index, chunk -> RenderedChunk(chunk.text, links) { state.edit(state.indexOf(index, isAfter = false)) } }
                     PageChunkField(
-                        value = session.draft,
-                        onValueChange = state::onDraftChange,
+                        state = session.draft,
                         onDone = state::finish,
                         links = links,
                         images = images,

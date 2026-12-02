@@ -13,15 +13,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -32,7 +32,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.action_cancel
@@ -54,10 +53,11 @@ internal fun DescriptionDialog(
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var value by remember { mutableStateOf(TextFieldValue(initialDescription, TextRange(initialDescription.length))) }
+    val state = remember { TextFieldState(initialDescription, TextRange(initialDescription.length)) }
+    val descriptionLineOnly = remember(maximumLength) { DescriptionLineTransformation(maximumLength) }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    val save = { onSave(value.text.trim()) }
+    val save = { onSave(state.text.toString().trim()) }
     CreatorDialog(
         title = stringResource(Res.string.description_dialog_title, name),
         maxWidth = 520.dp,
@@ -78,14 +78,14 @@ internal fun DescriptionDialog(
                         if (isEnter && event.type == KeyEventType.KeyDown) save()
                         isEnter
                     },
-                value = value,
-                onValueChange = { value = it.copy(text = descriptionLine(it.text, maximumLength)) },
+                state = state,
+                inputTransformation = descriptionLineOnly,
                 placeholder = placeholder,
                 isSingleLine = false,
             )
             Text(
                 modifier = Modifier.align(Alignment.End),
-                text = stringResource(Res.string.description_length, value.text.length, maximumLength),
+                text = stringResource(Res.string.description_length, state.text.length, maximumLength),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -101,3 +101,18 @@ internal fun descriptionLine(text: String, maximumLength: Int): String = text
     .replace('\n', ' ')
     .replace('\r', ' ')
     .take(maximumLength)
+
+/**
+ * Keeps a description field's text as [descriptionLine] makes it, the selection where the text still has room for it.
+ */
+private class DescriptionLineTransformation(private val maximumLength: Int) : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val text = asCharSequence().toString()
+        val line = descriptionLine(text, maximumLength)
+        if (line != text) {
+            val previousSelection = selection
+            replace(0, length, line)
+            selection = TextRange(previousSelection.start.coerceAtMost(line.length), previousSelection.end.coerceAtMost(line.length))
+        }
+    }
+}

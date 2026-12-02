@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -70,6 +71,20 @@ class DescriptionPreviewTest {
         field.performKeyInput { pressKey(Key.Enter) }
         waitForIdle()
         assertEquals(listOf("The ball"), changes)
+    }
+
+    @Test
+    fun pastedLinesJoinIntoOneAndWhatIsTooLongIsCut() = uiTest {
+        val changes = mutableListOf<String>()
+        showing { DescriptionPreview(name = "Ball", description = null, maximumLength = 12, onDescriptionChange = { changes += it }) }
+        onNodeWithText("For").performClick()
+        onNode(hasSetTextAction()).performTextReplacement("The ball\nthe player bounces")
+        waitForIdle()
+        onNode(hasSetTextAction()).assertTextEquals("The ball the")
+        onNodeWithText("12 / 12").assertExists()
+        onNodeWithText("Save").performClick()
+        waitForIdle()
+        assertEquals(listOf("The ball the"), changes)
     }
 
     @Test

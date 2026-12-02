@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -58,6 +59,23 @@ class PageEditorTest {
         onNodeWithText("Bold").assertExists()
         saveSnapshot("page-editor-editing")
         assertEquals(emptyList(), saved)
+    }
+
+    @Test
+    fun theToolbarFormatsTheChunkTypedIntoAndTheChangeIsSaved() = uiTest(width = 900, height = 640) {
+        val saved = mutableListOf<String>()
+        showing { PageEditor(name = "hero", text = page, onTextChange = { saved += it }) }
+        onNodeWithText("Moves").performClick()
+        waitForIdle()
+        onNodeWithText("Heading").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).assertTextEquals("Moves")
+        onNodeWithText("Bold").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).assertTextEquals("Moves****")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        assertEquals(page.replace("## Moves", "Moves****"), saved.last())
     }
 
     @Test

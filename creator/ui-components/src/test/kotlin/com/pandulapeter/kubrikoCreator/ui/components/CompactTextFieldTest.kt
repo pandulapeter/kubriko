@@ -17,14 +17,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
@@ -98,6 +103,19 @@ class CompactTextFieldTest {
         val plainRoom = placeholders[1].getBoundsInRoot()
         assertTrue(plainRoom.width > clearableRoom.width, "The hidden clear button keeps no room")
         assertTrue(onNodeWithContentDescription("Clear").getBoundsInRoot().left >= clearableRoom.right, "The clear button overlaps the text")
+    }
+
+    @Test
+    fun aSecretFieldReportsWhatIsTypedAndIsAPasswordField() = uiTest {
+        var value by mutableStateOf("")
+        showing {
+            CompactTextField(value = value, onValueChange = { value = it }, modifier = Modifier.width(200.dp), isSecret = true)
+        }
+        onNode(hasSetTextAction()).performClick()
+        onNode(hasSetTextAction()).performTextInput("sk-secret")
+        waitForIdle()
+        assertEquals("sk-secret", value)
+        onNode(hasSetTextAction()).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Password))
     }
 
     @Test

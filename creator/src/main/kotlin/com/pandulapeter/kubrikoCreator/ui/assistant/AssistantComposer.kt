@@ -15,13 +15,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
@@ -30,8 +30,6 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.agentclientprotocol.model.AvailableCommand
@@ -69,16 +67,15 @@ internal fun AssistantComposer(
 ) = Column(
     modifier = modifier,
 ) {
-    var value by remember { mutableStateOf(TextFieldValue()) }
-    val text = value.text
+    val state = remember { TextFieldState() }
+    val text = state.text.toString()
     val completions = remember(text, commands, isAnswering) { if (isAnswering) emptyList() else slashCompletions(text, commands) }
     fun send() {
         if (!isEnabled || (isBusy && !isAnswering) || text.isBlank()) return
-        if (onSend(text.trim())) value = TextFieldValue()
+        if (onSend(text.trim())) state.clearText()
     }
     fun complete(command: AvailableCommand) {
-        val completed = "/${command.name} "
-        value = TextFieldValue(completed, TextRange(completed.length))
+        state.setTextAndPlaceCursorAtEnd("/${command.name} ")
     }
     completions.forEach { command ->
         SlashCommandRow(
@@ -102,8 +99,7 @@ internal fun AssistantComposer(
                         else -> false
                     }
                 },
-            value = value,
-            onValueChange = { value = it },
+            state = state,
             placeholder = stringResource(if (isAnswering) Res.string.assistant_input_answer_hint else Res.string.assistant_input_hint),
             isSingleLine = false,
         )

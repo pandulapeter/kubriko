@@ -9,7 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -33,20 +33,20 @@ class PageEditorStateTest {
     @Test
     fun aChunkIsTypedIntoInItsFrameAndSavedWhole() {
         state.edit(1)
-        assertEquals("A knight.", state.session?.draft?.text)
-        state.onDraftChange(TextFieldValue("A knight.\n\nWho jumps."))
+        assertEquals("A knight.", state.session?.draft?.text?.toString())
+        state.session!!.draft.setTextAndPlaceCursorAtEnd("A knight.\n\nWho jumps.")
         state.save()
         assertEquals(listOf("# The hero\n\nA knight.\n\nWho jumps.\n\n## Moves\n\nRuns.\n"), saved)
         state.onPageChanged(saved.last())
-        assertEquals("A knight.\n\nWho jumps.", state.session?.draft?.text)
+        assertEquals("A knight.\n\nWho jumps.", state.session?.draft?.text?.toString())
     }
 
     @Test
     fun goingToAChunkAfterTheOneTypedIntoFindsItInTheSavedPage() {
         state.edit(1)
-        state.onDraftChange(TextFieldValue("A knight.\n\nWho jumps."))
+        state.session!!.draft.setTextAndPlaceCursorAtEnd("A knight.\n\nWho jumps.")
         state.edit(state.indexOf(1, isAfter = true))
-        assertEquals("Runs.", state.session?.draft?.text)
+        assertEquals("Runs.", state.session?.draft?.text?.toString())
         assertEquals(1, saved.size)
     }
 
@@ -64,7 +64,7 @@ class PageEditorStateTest {
         state.finish()
         assertEquals(emptyList(), saved)
         state.append()
-        state.onDraftChange(TextFieldValue("## Planned"))
+        state.session!!.draft.setTextAndPlaceCursorAtEnd("## Planned")
         state.finish()
         assertEquals(page.trimEnd('\n') + "\n\n## Planned\n", saved.single())
     }
@@ -76,15 +76,15 @@ class PageEditorStateTest {
         windows.save()
         windows.onPageChanged(page.replace("\n", "\r\n"))
         assertEquals(emptyList(), saved)
-        assertEquals("A knight.", windows.session?.draft?.text)
+        assertEquals("A knight.", windows.session?.draft?.text?.toString())
     }
 
     @Test
     fun aNewChunkSavedOnceIsRemovedWhenItIsCleared() {
         state.append()
-        state.onDraftChange(TextFieldValue("Hello"))
+        state.session!!.draft.setTextAndPlaceCursorAtEnd("Hello")
         state.save()
-        state.onDraftChange(TextFieldValue(""))
+        state.session!!.draft.setTextAndPlaceCursorAtEnd("")
         state.finish()
         assertEquals(page, saved.last())
     }

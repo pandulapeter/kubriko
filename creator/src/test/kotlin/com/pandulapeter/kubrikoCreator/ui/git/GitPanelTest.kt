@@ -93,7 +93,7 @@ class GitPanelTest {
         saveSnapshot("git-short-window")
         onNodeWithText("Changes (60)").assertIsDisplayed()
         onNodeWithText("Type1").assertIsDisplayed()
-        val form = onNode(hasScrollAction() and !hasScrollToNodeAction()).getUnclippedBoundsInRoot()
+        val form = onNode(hasScrollAction() and !hasScrollToNodeAction() and !hasSetTextAction()).getUnclippedBoundsInRoot()
         val list = onNode(hasScrollToNodeAction()).getUnclippedBoundsInRoot()
         assertTrue(form.bottom - form.top <= (list.bottom - form.top) / 2)
         onNodeWithText("Commit the 60 changes").performScrollTo().assertIsDisplayed()

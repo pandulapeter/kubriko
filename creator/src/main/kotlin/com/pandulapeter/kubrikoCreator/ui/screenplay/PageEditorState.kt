@@ -9,11 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import com.pandulapeter.kubrikoCreator.screenplay.PageChunks
 import com.pandulapeter.kubrikoCreator.screenplay.PageText
@@ -35,7 +35,7 @@ internal class PageEditorState(
      */
     data class Session(
         val frame: PageChunks.Frame,
-        val draft: TextFieldValue,
+        val draft: TextFieldState,
         val isNew: Boolean = false,
     )
 
@@ -62,7 +62,7 @@ internal class PageEditorState(
     fun edit(index: Int) {
         finish()
         val chunk = PageChunks.of(text).getOrNull(index) ?: return
-        session = Session(PageChunks.frameOf(text, chunk), TextFieldValue(chunk.text, TextRange(chunk.text.length)))
+        session = Session(PageChunks.frameOf(text, chunk), TextFieldState(chunk.text, TextRange(chunk.text.length)))
     }
 
     /**
@@ -70,11 +70,7 @@ internal class PageEditorState(
      */
     fun append() {
         finish()
-        session = Session(PageChunks.appendingTo(text), TextFieldValue(""), isNew = true)
-    }
-
-    fun onDraftChange(draft: TextFieldValue) {
-        session = session?.copy(draft = draft)
+        session = Session(PageChunks.appendingTo(text), TextFieldState(), isNew = true)
     }
 
     /**
@@ -83,7 +79,7 @@ internal class PageEditorState(
     fun save() {
         val current = session ?: return
         if (current.isNew && current.draft.text.isBlank()) return
-        val composed = current.frame.compose(current.draft.text)
+        val composed = current.frame.compose(current.draft.text.toString())
         // Once saved, a new chunk is part of the page: clearing it removes it like any other.
         if (current.isNew) session = current.copy(isNew = false)
         if (composed == text) return
@@ -106,7 +102,7 @@ internal class PageEditorState(
      */
     fun currentSection(): String? {
         val current = session ?: return null
-        return PageText.sectionsOf(current.frame.before + current.draft.text).lastOrNull()?.heading
+        return PageText.sectionsOf(current.frame.before + current.draft.text.toString()).lastOrNull()?.heading
     }
 
     /**
@@ -116,6 +112,6 @@ internal class PageEditorState(
     fun indexOf(index: Int, isAfter: Boolean): Int {
         val current = session ?: return index
         if (!isAfter) return index
-        return PageChunks.of(current.frame.before).size + PageChunks.of(current.draft.text).size + index
+        return PageChunks.of(current.frame.before).size + PageChunks.of(current.draft.text.toString()).size + index
     }
 }
