@@ -43,7 +43,7 @@ class CustomEventCodeTest {
             listOf("generatedScenes.sendHit(GeneratedScenes.SEND_TO_EVERYONE, null, this, 3f, \"ouch\")"),
             lines(BlockDefinition.SendEvent("Hit", arguments = listOf(BlockArgument.Number("damage", NumberValue.Fixed(3f))))),
         )
-        assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_BIG_BRICK, null)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.ACTORS_OF_TYPE, actorType = "BigBrick")))
+        assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_ACTORS_BIG_BRICK, null)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.ACTORS_OF_TYPE, actorType = "BigBrick")))
         assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_ONE, this)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.THIS)))
         val collision = actorScope.copy(otherActor = BlockScope.OtherActor.COLLIDED)
         assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_ONE, other)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.OTHER), scope = collision))
@@ -83,6 +83,16 @@ class CustomEventCodeTest {
     }
 
     @Test
+    fun noActorTypeNameGivesTheReceiversOfEveryoneOrOfOne() {
+        listOf("One", "Everyone").forEach { name ->
+            val type = ActorTypeDefinition(name, events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
+            val sender = ActorTypeDefinition("Sender", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.ACTORS_OF_TYPE, actorType = name)))))
+            val constants = CustomEventDelivery.of(listOf(type, sender), listOf(hit), ActorTypeFamily(listOf(type, sender))).constants().map { it.trim().substringBefore(" =") }
+            assertEquals(constants.distinct(), constants, "$name gives a constant that is already there.")
+        }
+    }
+
+    @Test
     fun deliveringWalksTheActorsByIndexManagersFirstAndQueuesUnderAnInlineLockWithoutAllocatingOnceGrown() {
         val enemy = ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
         val spawner = ActorTypeDefinition("Spawner", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.ACTORS_OF_TYPE, actorType = "Enemy")))))
@@ -91,7 +101,7 @@ class CustomEventCodeTest {
         val code = ScenesCodeGenerator.generate("com.example.game", delivery = CustomEventDelivery.of(types, listOf(hit), ActorTypeFamily(listOf(enemy, spawner))))
         val send = code.substringAfter("    fun sendHit(").substringBefore("\n    }\n")
         assertTrue(send.indexOf("receivingGame.onHitReceived(") in 0 until send.indexOf("for (_index in _actors.indices)"), send)
-        assertContains(send, "SEND_TO_ENEMY -> _receiver is Enemy")
+        assertContains(send, "SEND_TO_ACTORS_ENEMY -> _receiver is Enemy")
         assertContains(code, "is Enemy -> if (!_receiver.isRemoved) _receiver.onHitReceived(_sender, damage, label)")
         assertContains(code, "    private inline fun <T> _withQueueLock(action: () -> T): T {")
         assertContains(code, "            if (_index == _queuedHit._receivers.size) {")

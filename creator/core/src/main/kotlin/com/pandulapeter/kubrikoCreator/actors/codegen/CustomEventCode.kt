@@ -47,9 +47,10 @@ internal object CustomEventCode {
     const val TO_ONE = "SEND_TO_ONE"
 
     /**
-     * The receivers' value of `GeneratedScenes` for the Actors of [actorType]: `SEND_TO_BIG_BRICK` for `BigBrick`.
+     * The receivers' value of `GeneratedScenes` for the Actors of [actorType]: `SEND_TO_ACTORS_BIG_BRICK` for `BigBrick`,
+     * which keeps the prefix so that no type's name gives [TO_EVERYONE] or [TO_ONE].
      */
-    fun toActorsOf(actorType: String) = "SEND_TO_" + ActorCountCode.constantOf(actorType).removePrefix("ACTORS_")
+    fun toActorsOf(actorType: String) = "SEND_TO_" + ActorCountCode.constantOf(actorType)
 
     /**
      * The function receiving [event]: its sender first, as `other`, if it has one, then its parameters.
