@@ -56,6 +56,7 @@ import kubriko.creator.generated.resources.error_command_custom_event_parameter_
 import kubriko.creator.generated.resources.error_command_custom_event_parameter_still_checked
 import kubriko.creator.generated.resources.error_command_custom_event_sender_used
 import kubriko.creator.generated.resources.error_command_custom_event_sent_by_manager
+import kubriko.creator.generated.resources.error_command_custom_event_sent_off_the_frame
 import kubriko.creator.generated.resources.error_command_description_invalid
 import kubriko.creator.generated.resources.error_command_document_not_moved
 import kubriko.creator.generated.resources.error_command_document_taken
@@ -209,7 +210,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.GAME_COMMAND_FAILED, CommandProblem.GAME_DURATION_INVALID, CommandProblem.GAME_KEYS_COUNT, CommandProblem.GAME_KEYS_OR_STEPS, CommandProblem.GAME_STEPS_COUNT,
     CommandProblem.GAME_STEPS_DURATION, CommandProblem.GAME_NO_ANSWER, CommandProblem.GAME_NOT_ON_DESKTOP, CommandProblem.GAME_NOT_RUNNING, CommandProblem.GAME_UNSUPPORTED,
     -> gameResource()
-    CommandProblem.CUSTOM_EVENT_LOOP, CommandProblem.CUSTOM_EVENT_SENT_BY_MANAGER, CommandProblem.CUSTOM_EVENT_SENDER_USED, CommandProblem.CUSTOM_EVENT_PARAMETER_STILL_CHECKED, CommandProblem.CUSTOM_EVENT_PARAMETER_IS_LOCAL, CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER,
+    CommandProblem.CUSTOM_EVENT_LOOP, CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, CommandProblem.CUSTOM_EVENT_SENT_BY_MANAGER, CommandProblem.CUSTOM_EVENT_SENDER_USED, CommandProblem.CUSTOM_EVENT_PARAMETER_STILL_CHECKED, CommandProblem.CUSTOM_EVENT_PARAMETER_IS_LOCAL, CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER,
     -> customEventResource()
     CommandProblem.FOLDER_EXISTS, CommandProblem.FOLDER_TOP, CommandProblem.FOLDER_INTO_ITSELF, CommandProblem.FOLDER_ALREADY_THERE, CommandProblem.FOLDER_NOT_EMPTY, CommandProblem.FILE_NOT_PUT_IN_FOLDER,
     -> folderResource()
@@ -384,6 +385,7 @@ private fun CommandProblem.folderResource(): StringResource = when (this) {
  */
 private fun CommandProblem.customEventResource(): StringResource = when (this) {
     CommandProblem.CUSTOM_EVENT_LOOP -> Res.string.error_command_custom_event_loop
+    CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME -> Res.string.error_command_custom_event_sent_off_the_frame
     CommandProblem.CUSTOM_EVENT_SENT_BY_MANAGER -> Res.string.error_command_custom_event_sent_by_manager
     CommandProblem.CUSTOM_EVENT_SENDER_USED -> Res.string.error_command_custom_event_sender_used
     CommandProblem.CUSTOM_EVENT_PARAMETER_STILL_CHECKED -> Res.string.error_command_custom_event_parameter_still_checked

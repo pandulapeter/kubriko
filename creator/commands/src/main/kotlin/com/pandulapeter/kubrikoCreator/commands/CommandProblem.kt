@@ -130,6 +130,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     CUSTOM_BLOCK_RECURSION("Calling %1\$s here would run this custom Block again from inside itself, which never ends. Use a Repeat Block to run Blocks several times."),
     CUSTOM_BLOCK_RECURSION_IN_FAMILY("With this parent, the custom Block %1\$s would run itself again through what it calls, which never ends. Change its calls first."),
     CUSTOM_EVENT_LOOP("Sending %1\$s here would run the Events receiving it again from inside themselves, which never ends. Send it from somewhere else."),
+    CUSTOM_EVENT_SENT_OFF_THE_FRAME("This would send %1\$s at once from a custom Block an Added to the Scene Event runs, which runs off the game's frame. Send it from that Event itself, which sends it at the start of the next frame."),
     CUSTOM_EVENT_SENT_BY_MANAGER("The Manager type %1\$s sends %2\$s, and only an Actor type can send a custom Event that tells who sent it. Change that Send Block first."),
     CUSTOM_EVENT_SENDER_USED("%1\$s sends to the Actor that sent %2\$s (other), so it has to keep telling who sent it. Change that Send Block first."),
     CUSTOM_EVENT_PARAMETER_STILL_CHECKED("An if Block or Kotlin of %2\$s, receiving the custom Event, still uses the parameter %1\$s. Change it first."),

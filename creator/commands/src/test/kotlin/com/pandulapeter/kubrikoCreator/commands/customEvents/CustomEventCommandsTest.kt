@@ -191,6 +191,26 @@ class CustomEventCommandsTest {
     }
 
     @Test
+    fun aCustomBlockAnAddedEventRunsCantSendAtOnceWhileTheEventItselfSendsForTheNextFrame() = runTest {
+        val ping = CustomEventDefinition("Ping")
+        val spawner = ActorTypeDefinition(
+            "Spawner",
+            events = listOf(
+                EventDefinition(EventType.CUSTOM_BLOCK, name = "announce", blocks = listOf(BlockDefinition.SendEvent("Ping"))),
+                EventDefinition(EventType.CUSTOM_BLOCK, name = "greet"),
+                EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.CallBlock("greet"))),
+                EventDefinition(EventType.EVERY_FRAME),
+            ),
+        )
+        val context = commandContext(spawner).also { it.blockTypes!!.putCustomEvent(ping) }
+        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, "Ping"), AddBlock.validate(context, AddBlock.Input("Spawner", 2, BlockDefinition.CallBlock("announce"))))
+        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, "Ping"), AddBlock.validate(context, AddBlock.Input("Spawner", 1, BlockDefinition.SendEvent("Ping"))))
+        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, "Ping"), AddBlock.validate(context, AddBlock.Input("Spawner", 1, BlockDefinition.CallBlock("announce"))))
+        assertNull(AddBlock.validate(context, AddBlock.Input("Spawner", 2, BlockDefinition.SendEvent("Ping"))), "The added Event's own Send waits for the next frame.")
+        assertNull(AddBlock.validate(context, AddBlock.Input("Spawner", 3, BlockDefinition.CallBlock("announce"))), "Every frame runs on the frame.")
+    }
+
+    @Test
     fun anEventChangesWhatItReceivesUnlessItsBlocksReadWhatTheNewOneLacks() = runTest {
         val context = context(hit, CustomEventDefinition("LevelUp"), CustomEventDefinition("Heal", parameters = listOf(damage)))
         val changed = context.assertRoundTrip(Invocation(SetEventCustomEvent, SetEventCustomEvent.Input("Enemy", 0, "Heal"))) { context.blockTypes!!["Enemy"]!!.events.single().customEvent }

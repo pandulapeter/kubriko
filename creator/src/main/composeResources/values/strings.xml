@@ -1797,6 +1797,7 @@
     <string name="error_command_custom_event_unknown_similar">There's no custom Event called %1$s. Close matches: %2$s.</string>
     <string name="error_command_custom_event_parameter_unknown">The custom Event %1$s has no parameter called %2$s.</string>
     <string name="error_command_custom_event_parameter_unknown_similar">The custom Event %1$s has no parameter called %2$s. Close matches: %3$s.</string>
+    <string name="error_command_custom_event_sent_off_the_frame">This would send %1$s at once from a custom Block an Added to the Scene Event runs, which runs off the game's frame. Send it from that Event itself, which sends it at the start of the next frame.</string>
     <string name="error_command_custom_event_loop">Sending %1$s here would run the Events receiving it again from inside themselves, which never ends. Send it from somewhere else.</string>
     <string name="error_command_custom_event_sent_by_manager">The Manager type %1$s sends %2$s, and only an Actor type can send a custom Event that tells who sent it. Change that Send Block first.</string>
     <string name="error_command_custom_event_sender_used">%1$s sends to the Actor that sent %2$s, so it has to keep telling who sent it. Change that Send Block first.</string>

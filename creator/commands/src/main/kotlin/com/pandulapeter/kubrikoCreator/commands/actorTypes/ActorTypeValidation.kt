@@ -66,6 +66,7 @@ import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateCallAgainstLoops
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateReceivingEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateSend
+import com.pandulapeter.kubrikoCreator.commands.customEvents.validateSendsOffTheFrame
 import com.pandulapeter.kubrikoCreator.commands.resources.gameResourcePaths
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 
@@ -205,6 +206,7 @@ internal fun validateBlock(block: BlockDefinition, event: EventDefinition, scope
     ?: BlockKind.of(block).problemIn(event.type, scope.kind)?.let(::Rejection)
     ?: scope.forEvent(event).let { eventScope ->
         validateBlockValues(block, eventScope) ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, eventScope) } ?: validateCallAgainstLoops(block, eventScope)
+            ?: validateSendsOffTheFrame(block, event.type, eventScope)
     }
 
 private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Rejection? = when {

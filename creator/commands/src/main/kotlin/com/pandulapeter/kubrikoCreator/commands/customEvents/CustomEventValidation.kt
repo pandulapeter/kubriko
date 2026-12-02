@@ -158,6 +158,21 @@ internal fun validateCallAgainstLoops(block: BlockDefinition, scope: BlockScope)
     }
 }
 
+/**
+ * Why [block], in an Event of [eventType] whose Blocks run in [scope], would send a custom Event at once off the game's
+ * frame: through a custom Block it calls from an Actor's added Event (whose own Sends wait for the next frame), or from a
+ * custom Block such an Event runs, which can't wait, since it is one function for every caller.
+ */
+internal fun validateSendsOffTheFrame(block: BlockDefinition, eventType: EventType, scope: BlockScope): Rejection? {
+    val graph = scope.customEventGraph ?: return null
+    val sent = when {
+        CustomEvents.isSentNextFrame(eventType, scope.kind) -> if (block is BlockDefinition.SendEvent) return null else graph.sendsOf(scope.typeName, listOf(block))
+        scope.customBlock?.let(graph::isRunOffTheFrame) == true -> graph.sendsOf(scope.typeName, listOf(block))
+        else -> return null
+    }
+    return sent.minOrNull()?.let { Rejection(CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, it) }
+}
+
 private fun validateArguments(block: BlockDefinition.SendEvent, event: CustomEventDefinition): Rejection? {
     block.arguments.forEachIndexed { index, argument ->
         val parameter = event.parameters.firstOrNull { it.name == argument.parameter } ?: return SimilarNames.rejection(
