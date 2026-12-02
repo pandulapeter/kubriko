@@ -1,0 +1,13 @@
+[
+  {"tool":"get_project_digest","arguments":{}},
+  {"tool":"read_actor_type","arguments":{"actorType":"Ball","eventIndex":2}},
+  {"tool":"read_actor_type","arguments":{"actorType":"Paddle","detail":"outline"}},
+  {"tool":"create_custom_event","arguments":{"name":"BrickBroken","description":"The Ball broke a Brick."}},
+  {"tool":"add_block","arguments":{"actorType":"Ball","eventIndex":2,"index":2,"block":{"type":"sendEvent","event":"BrickBroken","to":"everyone"}}},
+  {"tool":"add_event","arguments":{"actorType":"Paddle","type":"customEvent","customEvent":"BrickBroken","blocks":[{"type":"setColor","colors":["#FF5555","#FFAA33","#FFE14D","#55DD66","#33CCCC","#4D88FF","#AA66FF","#FF66CC"]}]}},
+  {"tool":"add_property","arguments":{"actorType":"Game","property":{"type":"number","name":"bricksBroken","initialValue":0}}},
+  {"tool":"add_event","arguments":{"actorType":"Game","type":"customEvent","customEvent":"BrickBroken","blocks":[{"type":"changeNumber","property":"bricksBroken","by":1},{"type":"log","message":"Bricks broken: {bricksBroken}"}]}},
+  {"tool":"start_game","arguments":{}},
+  {"tool":"replace_blocks","arguments":{"actorType":"Game","eventIndex":1,"index":1,"count":1}},
+  {"tool":"read_pages","arguments":{}}
+]

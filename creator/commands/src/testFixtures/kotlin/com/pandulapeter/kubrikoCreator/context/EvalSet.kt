@@ -149,6 +149,22 @@ public object EvalSet {
             )
         },
         Request(
+            "brick-broken-event",
+            "When the Ball breaks a Brick, the Paddle should turn a random color and Game should count it in a new bricksBroken number. Have the Ball send a custom Event that both of them receive, rather than changing them itself.",
+        ) { context ->
+            val customEvents = context.blockTypes!!.customEvents.value.map { it.name }
+            val sent = context.actorType("Ball").events.filter { it.type == EventType.COLLISION && it.otherActorType == "Brick" }
+                .flatMap { it.blocks }.filterIsInstance<BlockDefinition.SendEvent>().map { it.event }.filter { it in customEvents }
+            assertTrue(sent.isNotEmpty(), "The Ball sends no custom Event when it hits a Brick; the custom Events are $customEvents.")
+            fun received(type: String) = context.blockTypes!!.get(type)!!.events.filter { it.type == EventType.CUSTOM_EVENT && it.customEvent in sent }.flatMap { it.blocks }
+            assertTrue(received("Paddle").any { it is BlockDefinition.SetColor }, "The Paddle doesn't change its color when it receives $sent: ${received("Paddle")}")
+            val counted = context.managerType("Game").properties.filterIsInstance<PropertyDefinition.Number>().map { it.name }.filter { it.equals("bricksBroken", ignoreCase = true) }
+            assertTrue(
+                received("Game").any { it is BlockDefinition.ChangeNumber && it.property in counted && it.manager in setOf(null, "Game") },
+                "Game doesn't count the broken Bricks ($counted) when it receives $sent: ${received("Game")}",
+            )
+        },
+        Request(
             id = "shooter",
             text = "Make a side-scrolling shooter: the player's ship flies up and down on the left and shoots at aliens coming from the right, which explode when hit, with stars scrolling past behind.",
             isBlank = true,
