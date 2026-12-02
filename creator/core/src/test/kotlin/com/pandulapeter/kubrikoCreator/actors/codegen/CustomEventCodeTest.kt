@@ -107,6 +107,10 @@ class CustomEventCodeTest {
         assertContains(code, "            if (_index == _queuedHit._receivers.size) {")
         assertContains(code, "                    _queuedHit._sender[_index] = null\n")
         assertContains(code, "        _sendQueuedHit()\n")
+        val drain = code.substringAfter("    private fun _sendQueuedHit() {").substringBefore("\n    }\n")
+        assertContains(drain, "val _index = _queuedHit._read", message = "A receiver that throws mustn't make the next frame read the sends it already took.")
+        assertContains(drain, "_queuedHit._read = _index + 1\n")
+        assertFalse("var _index" in drain, drain)
         listOf("listOf(", "mutableListOf(", "ArrayList(", "forEach {", ".filter").forEach { assertFalse(it in send, "$it allocates in sendHit.") }
     }
 }

@@ -153,6 +153,8 @@ internal class CustomEventDelivery(
 
     /**
      * A queue of sends of [event], whose columns grow together: what is sent where, by whom, and each parameter.
+     * Delivering it reads from where it got to, so a receiver that throws leaves the sends before it delivered and the
+     * rest for the next frame.
      */
     private fun StringBuilder.appendQueue(event: CustomEventDefinition) {
         val queue = queueField(event.name)
@@ -160,6 +162,7 @@ internal class CustomEventDelivery(
         appendLine()
         appendLine("    private class ${queueClass(event.name)} {")
         appendLine("        var _count = 0")
+        appendLine("        var _read = 0")
         columns.forEach { (name, column) -> appendLine("        var $name = ${column.create}($INITIAL_CAPACITY)") }
         appendLine("    }")
         appendLine()
@@ -181,19 +184,20 @@ internal class CustomEventDelivery(
         appendLine("    }")
         appendLine()
         appendLine("    private fun ${sendQueuedFunction(event.name)}() {")
-        appendLine("        var _index = 0")
         appendLine("        while (true) {")
         columns.forEach { (name, column) -> appendLine("            var $name: ${column.type} = ${column.empty}") }
         appendLine("            val _isQueued = _withQueueLock {")
+        appendLine("                val _index = $queue._read")
         appendLine("                if (_index < $queue._count) {")
         columns.forEach { (name, column) ->
             appendLine("                    $name = ${column.load("$queue.$name[_index]")}")
             if (column.isReference) appendLine("                    $queue.$name[_index] = null")
         }
-        appendLine("                    _index++")
+        appendLine("                    $queue._read = _index + 1")
         appendLine("                    true")
         appendLine("                } else {")
         appendLine("                    $queue._count = 0")
+        appendLine("                    $queue._read = 0")
         appendLine("                    false")
         appendLine("                }")
         appendLine("            }")
