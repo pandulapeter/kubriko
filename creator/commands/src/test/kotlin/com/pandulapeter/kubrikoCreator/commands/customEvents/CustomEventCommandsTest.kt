@@ -130,6 +130,15 @@ class CustomEventCommandsTest {
     }
 
     @Test
+    fun anEmptyDescriptionClearsItAndNoneKeepsIt() = runTest {
+        val context = context(hit.copy(description = "a blow"))
+        val kept = context.assertRoundTrip(Invocation(SetCustomEventDetails, SetCustomEventDetails.Input("Hit", hasSender = false))) { context.customEvents().single() }
+        assertEquals("a blow", kept.description)
+        val cleared = context.assertRoundTrip(Invocation(SetCustomEventDetails, SetCustomEventDetails.Input("Hit", description = " "))) { context.customEvents().single().description }
+        assertNull(cleared)
+    }
+
+    @Test
     fun theSenderStaysWhileAReceiverSendsBackAndGoesWhileAManagerSends() = runTest {
         val sendsBack = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.OTHER)))
         val context = commandContext(enemy.copy(events = listOf(sendsBack)), player).also { it.blockTypes!!.putCustomEvent(hit) }

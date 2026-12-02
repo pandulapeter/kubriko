@@ -50,7 +50,7 @@ public object SetCustomEventDetails : WriteCommand<SetCustomEventDetails.Input> 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.requireCustomEvent(input.customEvent).let { event ->
         context.changeCustomEvent(
             event.copy(
-                description = input.description?.let { it.ifBlank { null } } ?: event.description,
+                description = if (input.description == null) event.description else input.description.ifBlank { null },
                 hasSender = input.hasSender ?: event.hasSender,
             ),
         )
