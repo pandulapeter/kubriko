@@ -12,6 +12,7 @@ package com.pandulapeter.kubriko.helpers.extensions
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.Image
@@ -24,6 +25,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class ImageBitmapExtensionsTest {
+    init {
+        registerSkiaGraphics()
+    }
 
     private fun bitmapOf(width: Int, height: Int, pixel: (Int, Int) -> Int): ImageBitmap {
         val bytes = ByteArray(width * height * 4)

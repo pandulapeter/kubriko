@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -27,6 +28,20 @@ class InputProblemTest {
     @Test
     fun aBlockWithoutATypeSaysSo() =
         assertEquals("A type is missing at 'block'.", problemOf("""{"actorType":"Ball","eventIndex":0,"block":{"x":1}}"""))
+
+    @Test
+    fun aNestedTypeThatIsMissingIsFoundWhereItIs() =
+        assertEquals(
+            "A type is missing at 'block.condition.conditions[1]'.",
+            problemOf("""{"actorType":"Ball","eventIndex":0,"block":{"type":"if","condition":{"type":"combined","conditions":[{"type":"toggle"},{"isAll":true}]}}}"""),
+        )
+
+    @Test
+    fun aNestedUnknownTypeIsNamedWhereItIs() =
+        assertEquals(
+            "There is no type called 'nope' at 'block.condition.conditions[0]'.",
+            problemOf("""{"actorType":"Ball","eventIndex":0,"block":{"type":"if","condition":{"type":"combined","conditions":[{"type":"nope"}]}}}"""),
+        )
 
     @Test
     fun anUnknownPropertyIsNamed() =
@@ -55,7 +70,9 @@ class InputProblemTest {
     fun anythingElseKeepsOnlyItsFirstLineWithoutTheOffset() =
         assertEquals("Something broke", InputProblem.describe("Unexpected JSON token at offset 12: Something broke\nJSON input: {}"))
 
-    private fun problemOf(input: String) = InputProblem.describe(
-        assertFailsWith<SerializationException> { json.decodeFromJsonElement(AddBlock.Input.serializer(), json.parseToJsonElement(input)) }.message,
-    )
+    private fun problemOf(input: String): String {
+        val arguments = json.parseToJsonElement(input).jsonObject
+        val failure = assertFailsWith<SerializationException> { json.decodeFromJsonElement(AddBlock.Input.serializer(), arguments) }
+        return InputProblem.describe(json, AddBlock.Input.serializer(), arguments, failure)
+    }
 }

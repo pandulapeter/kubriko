@@ -15,7 +15,7 @@ import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 /**
  * The Android versions tests write into projects.
  */
-val testAndroidVersions = AndroidVersions(gradlePlugin = "9.5.0", compileSdk = 37, minSdk = 29, activity = "1.13.0")
+val testAndroidVersions = AndroidVersions(gradlePlugin = "9.5.0", compileSdk = 37, compileSdkMinor = 1, minSdk = 29, activity = "1.13.0")
 
 /**
  * A [CreatorConfiguration] with fixed versions, for tests that create projects without building them.

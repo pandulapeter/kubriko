@@ -14,12 +14,14 @@ package com.pandulapeter.kubrikoCreator.foundation
  *
  * @param gradlePlugin The Android Gradle plugin's version.
  * @param compileSdk The Android API level the game compiles against and targets.
+ * @param compileSdkMinor The minor API level of [compileSdk] the game compiles against, which Compose's libraries can require.
  * @param minSdk The oldest Android API level the game runs on, which can't be older than Kubriko's.
  * @param activity The version of `androidx.activity`, whose `ComponentActivity` shows the game.
  */
 public data class AndroidVersions(
     val gradlePlugin: String,
     val compileSdk: Int,
+    val compileSdkMinor: Int,
     val minSdk: Int,
     val activity: String,
 )

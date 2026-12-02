@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 class CreatorConfigurationTest {
     private val bundled = properties(
         "kubrikoVersion" to "1.0.0", "kotlinVersion" to "2.4.21", "composeVersion" to "1.12.1", "gradleVersion" to "9.7.1",
-        "androidGradlePluginVersion" to "9.5.0", "androidCompileSdk" to "37", "androidMinSdk" to "29", "androidxActivityVersion" to "1.13.0",
+        "androidGradlePluginVersion" to "9.5.0", "androidCompileSdk" to "37", "androidCompileSdkMinor" to "1", "androidMinSdk" to "29", "androidxActivityVersion" to "1.13.0",
     )
 
     @Test

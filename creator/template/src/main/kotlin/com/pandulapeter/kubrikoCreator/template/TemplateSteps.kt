@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.template
 
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
+import com.pandulapeter.kubrikoCreator.project.VersionCatalog
 import com.pandulapeter.kubrikoCreator.template.UpgradedFile.WhenMissing
 
 /**
@@ -20,7 +21,9 @@ internal object TemplateSteps {
         UpgradedFile({ it.gamePath }, listOf(SceneWiringUpgrade, PluginManagersUpgrade, RunningInstancesUpgrade.GameStep, GameSettingsUpgrade.GameStep), WhenMissing.BY_HAND),
         UpgradedFile({ it.entryPointPath }, listOf(SceneEditorManagersUpgrade, RunningInstancesUpgrade.EntryPointStep), WhenMissing.BY_HAND),
         UpgradedFile({ it.mainPath }, listOf(LoggingSwitchUpgrade, FirstSceneOverrideUpgrade, GameIdentityUpgrade.MainStep), WhenMissing.BY_HAND),
-        UpgradedFile({ GameIdentity.BUILD_FILE }, listOf(GameIdentityUpgrade.BuildFileStep, GameSettingsUpgrade.BuildFileStep), WhenMissing.BY_HAND),
+        UpgradedFile({ GameIdentity.BUILD_FILE }, listOf(GameIdentityUpgrade.BuildFileStep, GameSettingsUpgrade.BuildFileStep, AndroidCompileSdkUpgrade.BuildFileStep), WhenMissing.BY_HAND),
+        UpgradedFile({ AndroidCompileSdkUpgrade.ANDROID_APP_BUILD_FILE }, listOf(AndroidCompileSdkUpgrade.BuildFileStep), WhenMissing.SKIP),
+        UpgradedFile({ VersionCatalog.FILE }, listOf(AndroidCompileSdkUpgrade.CatalogStep), WhenMissing.SKIP),
         UpgradedFile({ it.webMainPath }, listOf(PlaySwitchesUpgrade.WebStep, WebLocaleUpgrade.WebStep, GameSizeUpgrade.WebStep), WhenMissing.SKIP),
         UpgradedFile({ it.androidActivityPath }, listOf(PlaySwitchesUpgrade.AndroidStep, GameSizeUpgrade.AndroidStep), WhenMissing.SKIP),
         UpgradedFile({ it.iosViewControllerPath }, listOf(PlaySwitchesUpgrade.IosStep), WhenMissing.SKIP),

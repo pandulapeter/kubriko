@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -35,11 +36,14 @@ internal fun ZoomSlider(
     updateScaleFactor: (Float) -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val state = remember(minimumScaleFactor, maximumScaleFactor) {
+        SliderState(value = currentScaleFactor, trackRange = minimumScaleFactor..maximumScaleFactor)
+    }
+    state.value = currentScaleFactor
     Slider(
         modifier = modifier.height(24.dp),
-        value = currentScaleFactor,
+        state = state,
         onValueChange = updateScaleFactor,
-        valueRange = minimumScaleFactor..maximumScaleFactor,
         interactionSource = interactionSource,
         thumb = {
             Spacer(

@@ -32,6 +32,7 @@ import com.pandulapeter.kubriko.actor.traits.Batched
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import com.pandulapeter.kubriko.types.Scale
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
@@ -45,6 +46,9 @@ import kotlin.test.assertTrue
  * little differently.
  */
 class BatchedRenderingComparisonTest {
+    init {
+        registerSkiaGraphics()
+    }
 
     private val imageSize = 160
 

@@ -22,6 +22,7 @@ import com.pandulapeter.kubriko.actor.looks.SpriteLook
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.helpers.TriangleBatch
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,6 +32,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class BatchedLayerDrawerTest {
+    init {
+        registerSkiaGraphics()
+    }
 
     private val drawer = BatchedLayerDrawer()
     private val target = RecordingLayerTarget()

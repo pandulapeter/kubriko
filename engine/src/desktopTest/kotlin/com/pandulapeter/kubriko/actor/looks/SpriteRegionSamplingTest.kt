@@ -14,11 +14,15 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.pandulapeter.kubriko.helpers.TriangleBatch
+import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import kotlin.math.floor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class SpriteRegionSamplingTest {
+    init {
+        registerSkiaGraphics()
+    }
 
     private fun texelColumnsSampled(filterQuality: FilterQuality): Set<Int> {
         val look = SpriteLook(ImageBitmap(32, 8), srcOffset = IntOffset(0, 0), srcSize = IntSize(16, 8), filterQuality = filterQuality)

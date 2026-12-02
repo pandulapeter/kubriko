@@ -94,7 +94,7 @@ internal object AndroidTarget : TargetEdits {
     private fun targetBlock(packageName: String) = listOf(
         "android {",
         "    namespace = \"$packageName\"",
-        "    compileSdk = libs.versions.android.compileSdk.get().toInt()",
+        *AndroidCompileSdkUpgrade.COMPILE_SDK_BLOCK.map { "    $it" }.toTypedArray(),
         "    minSdk = libs.versions.android.minSdk.get().toInt()",
         "    androidResources.enable = true",
         "}",
@@ -125,6 +125,7 @@ internal object AndroidTarget : TargetEdits {
 
     private fun entries(files: TargetFiles) = listOf(
         CatalogEntry(VersionCatalog.VERSIONS, "android-compileSdk", "\"${files.android.compileSdk}\"", "libs.versions.android.compileSdk"),
+        CatalogEntry(VersionCatalog.VERSIONS, AndroidCompileSdkUpgrade.MINOR_ALIAS, "\"${files.android.compileSdkMinor}\"", "libs.versions.android.compileSdkMinor"),
         CatalogEntry(VersionCatalog.VERSIONS, "android-gradlePlugin", "\"${files.android.gradlePlugin}\"", "libs.versions.android.gradlePlugin"),
         CatalogEntry(VersionCatalog.VERSIONS, "android-minSdk", "\"${files.android.minSdk}\"", "libs.versions.android.minSdk"),
         CatalogEntry(VersionCatalog.VERSIONS, "androidx-activity", "\"${files.android.activity}\"", "libs.versions.androidx.activity"),

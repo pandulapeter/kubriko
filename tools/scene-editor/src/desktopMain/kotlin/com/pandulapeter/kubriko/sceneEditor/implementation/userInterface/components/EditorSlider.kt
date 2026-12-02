@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
@@ -55,9 +56,13 @@ internal fun EditorSlider(
             onValueChanged(value + add.value.toDifference())
         }
     }
+    val trackRange = valueRange?.let { if (valueRange.isEmpty()) null else valueRange } ?: -5f..5f
+    val sliderValue = if (valueRange == null) add.value else value
+    val state = remember(trackRange) { SliderState(value = sliderValue, trackRange = trackRange) }
+    state.value = sliderValue
     Slider(
         modifier = Modifier.height(16.dp),
-        value = if (valueRange == null) add.value else value,
+        state = state,
         onValueChange = {
             if (valueRange == null) {
                 add.value = it
@@ -68,7 +73,6 @@ internal fun EditorSlider(
         onValueChangeFinished = {
             add.value = 0f
         },
-        valueRange = valueRange?.let { if (valueRange.isEmpty()) null else valueRange } ?: -5f..5f,
         enabled = valueRange?.isEmpty() != true && enabled,
         interactionSource = interactionSource,
         thumb = {

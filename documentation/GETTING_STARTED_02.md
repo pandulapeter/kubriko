@@ -31,13 +31,14 @@ Compare these entries with [Kubriko's own version catalog](https://github.com/pa
 
 - `compose-multiplatform`
 - `kotlin`
-- `android-compileSdk` (only if your project supports Android)
+- `android-compileSdk` and `android-compileSdkMinor` (only if your project supports Android; Kubriko compiles against API 37.1, set with
+  `compileSdk { version = release(37) { minorApiLevel = 1 } }`)
 - `android-minSdk` (only if your project supports Android)
 
 > [!IMPORTANT]
 > Older versions can cause confusing build failures on some targets. If a platform suddenly refuses to compile after adding Kubriko, this is the first thing to check.
 > A too-low `android-compileSdk`, for example, fails with a wall of messages like *"requires libraries and applications that depend on it to compile against
-> version 37 or later of the Android APIs"*.
+> version 37.1 or later of the Android APIs"*.
 
 ### Adding the library
 

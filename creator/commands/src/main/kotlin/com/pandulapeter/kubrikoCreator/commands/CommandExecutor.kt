@@ -298,9 +298,9 @@ public class CommandExecutor(
         val input = try {
             json.decodeFromJsonElement(command.inputSerializer, arguments)
         } catch (exception: SerializationException) {
-            return rejectInput(name, command, exception, origin, clientName)
+            return rejectInput(name, command, arguments, exception, origin, clientName)
         } catch (exception: IllegalArgumentException) {
-            return rejectInput(name, command, exception, origin, clientName)
+            return rejectInput(name, command, arguments, exception, origin, clientName)
         }
         val step = AiStep(id = nextAiStepId++, toolName = name, target = command.target(context, input), isRunning = true, changesProject = command is WriteCommand, origin = origin, clientName = clientName)
         publish(step)
@@ -408,8 +408,8 @@ public class CommandExecutor(
         failure
     }
 
-    private fun rejectInput(name: String, command: EditorCommand<*>, exception: Exception, origin: AiStepOrigin?, clientName: String?): CommandOutcome {
-        val rejection = Rejection(CommandProblem.INPUT_INVALID, InputProblem.describe(exception.message))
+    private fun rejectInput(name: String, command: EditorCommand<*>, arguments: JsonObject, exception: Exception, origin: AiStepOrigin?, clientName: String?): CommandOutcome {
+        val rejection = Rejection(CommandProblem.INPUT_INVALID, InputProblem.describe(json, command.inputSerializer, arguments, exception))
         publish(AiStep(id = nextAiStepId++, toolName = name, target = null, isRunning = false, rejection = rejection, origin = origin, clientName = clientName))
         return CommandOutcome.Rejected(rejection)
     }

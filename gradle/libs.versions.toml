@@ -7,34 +7,35 @@
 # https://mozilla.org/MPL/2.0/.
 
 [versions]
-acp = "0.34.0" # https://github.com/agentclientprotocol/kotlin-sdk/releases
+acp = "0.35.0" # https://github.com/agentclientprotocol/kotlin-sdk/releases
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "29"
 androidx-activity = "1.13.0" # https://developer.android.com/jetpack/androidx/releases/activity
 androidx-core-splashScreen = "1.2.0" # https://developer.android.com/jetpack/androidx/releases/core
 androidx-navigationEvent = "1.1.0" # https://developer.android.com/jetpack/androidx/releases/navigationevent
-apache-commonsLang = "3.21.0" # https://github.com/apache/commons-lang/tags
-codingfeline-buildkonfig = "0.23.0" # https://github.com/yshrsmz/BuildKonfig/releases
+apache-commonsLang = "3.22.0" # https://github.com/apache/commons-lang/tags
+codingfeline-buildkonfig = "0.24.1" # https://github.com/yshrsmz/BuildKonfig/releases
 compose-lifecycle = "2.11.0" # https://github.com/JetBrains/compose-multiplatform/releases
-compose-material3 = "1.12.0-alpha03" # https://github.com/JetBrains/compose-multiplatform/releases
-compose-multiplatform = "1.12.2" # https://github.com/JetBrains/compose-multiplatform/releases
+compose-material3 = "1.13.0" # https://github.com/JetBrains/compose-multiplatform/releases
+compose-multiplatform = "1.13.0" # https://github.com/JetBrains/compose-multiplatform/releases
 google-material = "1.14.0" # https://github.com/material-components/material-components-android/releases
-gradle = "9.5.1" # https://developer.android.com/build/releases/gradle-plugin
+gradle = "9.5.3" # https://developer.android.com/build/releases/gradle-plugin
 jamepad = "2.30.0.0" # https://github.com/libgdx/jamepad/releases
 jbr-api = "1.12.0" # https://github.com/JetBrains/JetBrainsRuntimeApi/releases
 jlayer = "1.0.6" # https://github.com/umjammer/jlayer/releases
 kotlin = "2.4.21" # https://github.com/JetBrains/kotlin/releases
-gradle-toolingApi = "9.9.0" # https://gradle.org/releases/
+gradle-toolingApi = "9.9.3" # https://gradle.org/releases/
 jgit = "7.8.1.202611041320-r" # https://github.com/eclipse-jgit/jgit/tags
-ktor = "3.6.1" # https://github.com/ktorio/ktor/releases (also lifts the MCP SDK's own Ktor modules to this version)
+ktor = "3.6.2" # https://github.com/ktorio/ktor/releases (also lifts the MCP SDK's own Ktor modules to this version)
 kotlinx-coroutines = "1.11.0" # https://github.com/Kotlin/kotlinx.coroutines/releases
 kotlinx-datetime = "0.8.0" # https://github.com/Kotlin/kotlinx-datetime/releases
 kotlinx-immutable = "0.5.2" # https://github.com/Kotlin/kotlinx.collections.immutable/releases
 #noinspection UnusedVersionCatalogEntry
 ktlint = "1.8.0" # https://github.com/pinterest/ktlint/releases
-kotlinx-serialization = "1.12.0" # https://github.com/Kotlin/kotlinx.serialization/releases
+kotlinx-serialization = "1.13.0" # https://github.com/Kotlin/kotlinx.serialization/releases
 mcp = "0.16.0" # https://github.com/modelcontextprotocol/kotlin-sdk/releases
-spotless = "8.11.0" # https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md
+spotless = "8.12.0" # https://github.com/diffplug/spotless/blob/main/plugin-gradle/CHANGES.md
 vanniktech-publish = "0.37.0" # https://github.com/vanniktech/gradle-maven-publish-plugin/releases
 
 [libraries]

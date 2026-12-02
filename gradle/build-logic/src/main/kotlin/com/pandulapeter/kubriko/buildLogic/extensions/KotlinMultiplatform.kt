@@ -30,7 +30,11 @@ internal fun Project.configureKotlinMultiplatform(
     }
     extension.configure<KotlinMultiplatformAndroidLibraryTarget> {
         minSdk = libs.findVersion("android-minSdk").get().toString().toInt()
-        compileSdk = libs.findVersion("android-compileSdk").get().toString().toInt()
+        compileSdk {
+            version = release(libs.findVersion("android-compileSdk").get().toString().toInt()) {
+                minorApiLevel = libs.findVersion("android-compileSdkMinor").get().toString().toInt()
+            }
+        }
         androidResources.enable = true
         withHostTest { }
         packaging {

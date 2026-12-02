@@ -11,12 +11,16 @@ package com.pandulapeter.kubriko.implementation
 
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
+import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CanvasScaleTest {
+    init {
+        registerSkiaGraphics()
+    }
 
     @Test
     fun `an untransformed canvas covers one pixel per unit`() {

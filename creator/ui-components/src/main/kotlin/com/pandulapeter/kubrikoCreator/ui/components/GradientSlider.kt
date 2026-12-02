@@ -21,8 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,9 +65,11 @@ internal fun GradientSlider(
                 .then(if (isOverCheckerboard) Modifier.checkerboard() else Modifier)
                 .background(gradient),
         )
+        val state = remember { SliderState(value = value) }
+        state.value = value
         Slider(
             modifier = Modifier.fillMaxWidth().height(24.dp),
-            value = value,
+            state = state,
             onValueChange = onValueChange,
             thumb = {
                 Box(

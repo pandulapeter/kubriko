@@ -16,12 +16,16 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.toArgb
+import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Draws textured batches through the real Skia path and reads the pixels back. */
 class TriangleBatchSamplingTest {
+    init {
+        registerSkiaGraphics()
+    }
 
     private val red = Color.Red.toArgb()
     private val blue = Color.Blue.toArgb()

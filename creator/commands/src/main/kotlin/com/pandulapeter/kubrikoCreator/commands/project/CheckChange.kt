@@ -46,9 +46,9 @@ public object CheckChange : ReadCommand<CheckChange.Input> {
         val decoded = try {
             json.decodeFromJsonElement(command.inputSerializer, arguments)
         } catch (exception: SerializationException) {
-            return CommandOutcome.Rejected(Rejection(CommandProblem.INPUT_INVALID, InputProblem.describe(exception.message)))
+            return CommandOutcome.Rejected(Rejection(CommandProblem.INPUT_INVALID, InputProblem.describe(json, command.inputSerializer, arguments, exception)))
         } catch (exception: IllegalArgumentException) {
-            return CommandOutcome.Rejected(Rejection(CommandProblem.INPUT_INVALID, InputProblem.describe(exception.message)))
+            return CommandOutcome.Rejected(Rejection(CommandProblem.INPUT_INVALID, InputProblem.describe(json, command.inputSerializer, arguments, exception)))
         }
         (command.validate(context, decoded) ?: command.validateByAi(context, decoded))?.let { return CommandOutcome.Rejected(it) }
         val usages = Invocation(command, decoded).deletedSubject?.let { context.usagesOf(it) }.orEmpty()

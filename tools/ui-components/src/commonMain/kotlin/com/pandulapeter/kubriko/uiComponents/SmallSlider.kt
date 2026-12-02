@@ -23,6 +23,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -47,11 +48,12 @@ fun SmallSlider(
     valueRange: ClosedFloatingPointRange<Float>,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val state = remember(valueRange) { SliderState(value = value, trackRange = valueRange) }
+    state.value = value
     Slider(
         modifier = modifier.height(24.dp),
-        value = value,
+        state = state,
         onValueChange = onValueChanged,
-        valueRange = valueRange,
         interactionSource = interactionSource,
         thumb = {
             Spacer(

@@ -17,12 +17,16 @@ import com.pandulapeter.kubriko.actor.looks.SpriteLook
 import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
+import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /** Holds a frame of batched actors, moving and still, to zero allocations once the buffers have grown. */
 class BatchedLayerDrawerAllocationTest {
+    init {
+        registerSkiaGraphics()
+    }
 
     private val textures = List(3) { ImageBitmap(8, 8) }
     private val actors = List(200) { index ->

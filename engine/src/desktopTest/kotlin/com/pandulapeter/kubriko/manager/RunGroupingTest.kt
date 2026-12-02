@@ -15,11 +15,15 @@ import com.pandulapeter.kubriko.actor.looks.RectangleLook
 import com.pandulapeter.kubriko.actor.looks.SpriteLook
 import com.pandulapeter.kubriko.actor.traits.Batched
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
+import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class RunGroupingTest {
+    init {
+        registerSkiaGraphics()
+    }
 
     private val grouping = RunGrouping()
 

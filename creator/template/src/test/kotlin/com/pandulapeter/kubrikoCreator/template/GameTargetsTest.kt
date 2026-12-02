@@ -117,14 +117,17 @@ class GameTargetsTest {
         assertContains(build, "plugins {\n    alias(libs.plugins.android.application) apply false\n    alias(libs.plugins.android.kotlinMultiplatformLibrary)\n")
         assertContains(
             build,
-            "    jvm(\"desktop\")\n    android {\n        namespace = \"com.example.mygame\"\n        compileSdk = libs.versions.android.compileSdk.get().toInt()\n" +
+            "    jvm(\"desktop\")\n    android {\n        namespace = \"com.example.mygame\"\n        compileSdk {\n" +
+                "            version = release(libs.versions.android.compileSdk.get().toInt()) {\n" +
+                "                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()\n            }\n        }\n" +
                 "        minSdk = libs.versions.android.minSdk.get().toInt()\n        androidResources.enable = true\n    }\n",
         )
         assertContains(build, "        }\n        androidMain.dependencies {\n            implementation(libs.androidx.activity.compose)\n        }\n")
         val catalog = file("gradle/libs.versions.toml").readText()
-        assertContains(catalog, "[versions]\nandroid-compileSdk = \"37\"\nandroid-gradlePlugin = \"9.5.0\"\nandroid-minSdk = \"29\"\nandroidx-activity = \"1.13.0\"\ncompose-multiplatform")
+        assertContains(catalog, "[versions]\nandroid-compileSdk = \"37\"\nandroid-compileSdkMinor = \"1\"\nandroid-gradlePlugin = \"9.5.0\"\nandroid-minSdk = \"29\"\nandroidx-activity = \"1.13.0\"\ncompose-multiplatform")
         assertContains(catalog, "[plugins]\nandroid-application = { id = \"com.android.application\", version.ref = \"android-gradlePlugin\" }\n")
         assertContains(file("settings.gradle.kts").readText(), "}\n\ninclude(\":androidApp\")\n")
+        assertContains(file("androidApp/build.gradle.kts").readText(), "        minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()\n")
         assertEquals("sdk.dir=${sdk.path.replace("\\", "\\\\")}\n", file("local.properties").readText())
         assertContains(file("src/androidMain/kotlin/com/example/mygame/MainActivity.kt").readText(), "package com.example.mygame\n")
         assertTrue(targets.read()!!.single { it.target == GameTarget.ANDROID }.isOn)

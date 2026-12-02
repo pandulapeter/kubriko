@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import com.pandulapeter.kubriko.sprites.SpriteResource
 import com.pandulapeter.kubriko.sprites.TextureMipChainCache
+import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.skia.Bitmap
@@ -26,6 +27,9 @@ import kotlin.test.assertTrue
 
 /** Packs real bitmaps through Skia, checking the copied pixels and their padding one by one. */
 class CanvasAtlasPageBuilderTest {
+    init {
+        registerSkiaGraphics()
+    }
 
     @Test
     fun `sprites are copied exactly, padded by their own edges, with nothing between them`() {

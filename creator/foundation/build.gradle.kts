@@ -24,6 +24,7 @@ val generateCreatorProperties = tasks.register("generateCreatorProperties") {
         "gradleVersion" to libs.versions.gradle.toolingApi.get(),
         "androidGradlePluginVersion" to libs.versions.gradle.asProvider().get(),
         "androidCompileSdk" to libs.versions.android.compileSdk.get(),
+        "androidCompileSdkMinor" to libs.versions.android.compileSdkMinor.get(),
         "androidMinSdk" to libs.versions.android.minSdk.get(),
         "androidxActivityVersion" to libs.versions.androidx.activity.get(),
         "useMavenLocal" to (gradle.startParameter.projectProperties["creator.localKubriko"] == "true").toString(),

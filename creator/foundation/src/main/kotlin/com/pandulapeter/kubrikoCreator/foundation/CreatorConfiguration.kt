@@ -47,6 +47,7 @@ public data class CreatorConfiguration(
             android = AndroidVersions(
                 gradlePlugin = bundled.require("androidGradlePluginVersion"),
                 compileSdk = bundled.require("androidCompileSdk").toInt(),
+                compileSdkMinor = bundled.require("androidCompileSdkMinor").toInt(),
                 minSdk = bundled.require("androidMinSdk").toInt(),
                 activity = bundled.require("androidxActivityVersion"),
             ),
