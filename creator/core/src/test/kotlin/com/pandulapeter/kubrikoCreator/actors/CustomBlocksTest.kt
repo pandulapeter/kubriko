@@ -57,7 +57,7 @@ class CustomBlocksTest {
         val scope = BlockScope("Enemy", properties = listOf(PropertyDefinition.Number("health")))
         val event = customBlock("explode", listOf(strength))
         assertEquals(listOf(strength, PropertyDefinition.Number("health")), scope.forEvent(event).properties)
-        assertEquals(scope, scope.forEvent(EventDefinition(EventType.EVERY_FRAME)))
+        assertEquals(scope.copy(eventType = EventType.EVERY_FRAME), scope.forEvent(EventDefinition(EventType.EVERY_FRAME)))
         assertTrue(scope.forEvent(event).hasProperty(PropertyReference("strength", PropertyKind.NUMBER)))
     }
 

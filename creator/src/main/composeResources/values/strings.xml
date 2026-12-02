@@ -1843,4 +1843,5 @@
     <string name="health_unreceived_custom_event">%1$s: no Event receives it, so sending it does nothing.</string>
     <string name="health_unsent_custom_event">%1$s: nothing sends it, so the Events receiving it never run.</string>
     <string name="health_custom_event_loop">%1$s: the Events receiving it send it again at once, which never ends. Move a Send to another Event.</string>
+    <string name="send_next_frame">at the start of the next frame</string>
 </resources>

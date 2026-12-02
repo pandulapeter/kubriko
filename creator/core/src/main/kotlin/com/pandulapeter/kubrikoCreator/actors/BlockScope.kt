@@ -30,6 +30,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param otherActor What the Blocks reach as the other Actor ([OtherActor]), or null in an Event that knows none ([forEvent]).
  * @param customEventGraph What the project's custom Events send, where Send Blocks are validated, or null where they aren't.
  * @param receivedCustomEvent The custom Event the Event whose Blocks these are receives ([forEvent]), if it receives one.
+ * @param eventType The kind of Event whose Blocks these are ([forEvent]), or null where they are no one Event's.
  * @param isAnimated Whether the Actor type's sprite is cut into frames (any member's, in a family, whose base class runs
  *   every member's Blocks), so that the animation Blocks have frames to play.
  */
@@ -54,6 +55,7 @@ public data class BlockScope(
     val otherActor: OtherActor? = null,
     val customEventGraph: CustomEventGraph? = null,
     val receivedCustomEvent: String? = null,
+    val eventType: EventType? = null,
 ) {
     /**
      * The other Actor an Event's Blocks reach as `other`: the one collided with, whose class is known, or the sender of a
@@ -80,11 +82,13 @@ public data class BlockScope(
     }
 
     /**
-     * The scope the Blocks of [event] run in: a custom Block's parameters and every Event's local values are values they
-     * read and change as they read the type's Properties, and come first, as a Kotlin parameter or local hides a property
-     * of the same name.
+     * The scope the Blocks of [event] run in, knowing its [eventType]: a custom Block's parameters and every Event's local
+     * values are values they read and change as they read the type's Properties, and come first, as a Kotlin parameter or
+     * local hides a property of the same name.
      */
-    public fun forEvent(event: EventDefinition): BlockScope = when {
+    public fun forEvent(event: EventDefinition): BlockScope = withEventsValues(event).let { scope -> if (scope.eventType == event.type) scope else scope.copy(eventType = event.type) }
+
+    private fun withEventsValues(event: EventDefinition): BlockScope = when {
         event.type == EventType.COLLISION -> copy(properties = event.locals + properties, otherActor = OtherActor.COLLIDED)
         event.type.isCustomEvent -> customEventOf(event).let { received ->
             copy(

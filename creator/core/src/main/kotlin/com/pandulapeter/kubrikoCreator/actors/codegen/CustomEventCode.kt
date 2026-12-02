@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
+import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -105,7 +106,7 @@ internal object CustomEventCode {
             EventReceivers.OTHER -> if (scope.otherActor != null) OTHER else return comment("// Only a collision Event, or one receiving a custom Event that has a sender, has another Actor to send to.")
             EventReceivers.THIS -> if (scope.kind == BlockTypeKind.ACTOR) "this" else return comment("// Only an Actor type can send a custom Event to itself.")
         }
-        val function = if (isQueued(eventType, scope.kind)) queueFunction(event.name) else sendFunction(event.name)
+        val function = if (CustomEvents.isSentNextFrame(eventType, scope.kind)) queueFunction(event.name) else sendFunction(event.name)
         val arguments = listOf("${ScenesCodeGenerator.SCENES_NAME}.$receivers", actor) + listOfNotNull("this".takeIf { event.hasSender }) +
             CustomBlockCallCode.argumentsOf(event.parameters, block.arguments, scope)
         return BlockCode(
@@ -114,12 +115,6 @@ internal object CustomEventCode {
             imports = importsOf(event.parameters),
         )
     }
-
-    /**
-     * Whether a Send in an Event of [eventType] of a type of [kind] waits for the next frame: an Actor's added Event runs
-     * on Kubriko's own thread, while the game's frame may be running.
-     */
-    fun isQueued(eventType: EventType, kind: BlockTypeKind) = eventType == EventType.ADDED_TO_SCENE && kind == BlockTypeKind.ACTOR
 
     private fun comment(line: String) = BlockCode(listOf(line))
 

@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -139,7 +140,7 @@ internal fun validateSend(block: BlockDefinition.SendEvent, eventType: EventType
         block.to == EventReceivers.THIS && scope.kind != BlockTypeKind.ACTOR -> Rejection(PlacementProblem.SEND_TO_THIS_FROM_MANAGER)
         block.to == EventReceivers.OTHER && scope.otherActor == null -> Rejection(PlacementProblem.SEND_TO_OTHER_NOT_ALLOWED)
         else -> validateArguments(block, event) ?: Rejection(CommandProblem.CUSTOM_EVENT_LOOP, event.name).takeIf {
-            !(eventType == EventType.ADDED_TO_SCENE && scope.kind == BlockTypeKind.ACTOR) && scope.wouldLoop(setOf(event.name))
+            !CustomEvents.isSentNextFrame(eventType, scope.kind) && scope.wouldLoop(setOf(event.name))
         }
     }
 }

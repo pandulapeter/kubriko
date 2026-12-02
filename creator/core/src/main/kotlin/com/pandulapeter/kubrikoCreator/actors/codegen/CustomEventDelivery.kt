@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -259,7 +260,7 @@ internal class CustomEventDelivery(
                 .filter { (_, _, send) -> send.event in names }
             val targetedTypes = sends.mapNotNull { (_, _, send) -> send.actorType?.takeIf { send.to == EventReceivers.ACTORS_OF_TYPE && it in actorTypeNames } }
                 .distinct().associateWith(classOf)
-            val queuedEvents = sends.filter { (type, event, _) -> CustomEventCode.isQueued(event.type, type.kind) }.mapTo(HashSet()) { (_, _, send) -> send.event }
+            val queuedEvents = sends.filter { (type, event, _) -> CustomEvents.isSentNextFrame(event.type, type.kind) }.mapTo(HashSet()) { (_, _, send) -> send.event }
             return CustomEventDelivery(events, managerReceivers, actorReceivers, targetedTypes, queuedEvents)
         }
 

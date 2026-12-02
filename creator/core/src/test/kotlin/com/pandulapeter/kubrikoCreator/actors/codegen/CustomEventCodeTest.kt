@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -69,7 +70,7 @@ class CustomEventCodeTest {
      */
     @Test
     fun onlyAnActorsAddedEventWaitsForTheNextFrame() {
-        val queued = BlockTypeKind.entries.flatMap { kind -> EventType.entries.filter { CustomEventCode.isQueued(it, kind) }.map { kind to it } }
+        val queued = BlockTypeKind.entries.flatMap { kind -> EventType.entries.filter { CustomEvents.isSentNextFrame(it, kind) }.map { kind to it } }
         assertEquals(listOf(BlockTypeKind.ACTOR to EventType.ADDED_TO_SCENE), queued)
         assertEquals(listOf("generatedScenes.queueLevelUp(GeneratedScenes.SEND_TO_EVERYONE, null)"), lines(BlockDefinition.SendEvent("LevelUp"), EventType.ADDED_TO_SCENE))
         assertFalse("TickSource" in ManagerTypeCodeGenerator.generateWiring(listOf("Game"), "com.example.game"))

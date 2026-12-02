@@ -11,7 +11,9 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -89,6 +91,17 @@ class DigestTextTest {
         assertTrue(medium.length <= DigestText.BUDGET)
         assertContains(medium, "flies towards the player")
         assertFalse("health" in medium)
+    }
+
+    @Test
+    fun customEventsAreListedWithTheirParametersAndTheReferencesSayWhoSendsAndReceivesThem() {
+        val hit = CustomEventDefinition("Hit", description = "the ball hit something", parameters = listOf(PropertyDefinition.Number("damage", 1f)), hasSender = true)
+        val sender = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.ACTORS_OF_TYPE, actorType = "Brick")))))
+        val receiver = ActorTypeDefinition(name = "Brick", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
+        val text = DigestText.of(ProjectDigest.of(projectName = "game", types = listOf(sender, receiver), sceneCounts = emptyMap(), sceneDescriptions = emptyMap(), customEvents = listOf(hit)))
+        assertContains(text, "Custom Events, which sendEvent Blocks send and customEvent Events receive:\n- Custom Event Hit, reaching its sender as other, taking damage (number, 1 if left out): the ball hit something\n")
+        assertContains(text, "- Ball sends custom Event Hit; sends a custom Event to Brick.\n")
+        assertContains(text, "- Brick receives custom Event Hit.\n")
     }
 
     @Test
