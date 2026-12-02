@@ -26,9 +26,12 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import com.sun.nio.file.ExtendedOpenOption
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.io.File
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -113,14 +116,14 @@ class KotlinBodyCommandsTest {
         val context = context(game.copy(events = listOf(half.copy(kotlinBody = true))))
         context.file().apply { parentFile.mkdirs() }.writeText(KotlinBodies.textOf(location, "Game", "half", half.parameters, half.result, null))
         val directory = context.file().parentFile
-        // A read-only folder keeps its files on Linux and macOS, while Windows ignores that and refuses deleting a read-only file instead.
         directory.setWritable(false)
-        context.file().setWritable(false)
+        // A read-only folder keeps its files on Linux and macOS. Windows ignores it, and Java deletes read-only and open files there, but not one held open without sharing its deletion.
+        val held = if (System.getProperty("os.name").startsWith("Windows")) FileChannel.open(context.file().toPath(), StandardOpenOption.READ, ExtendedOpenOption.NOSHARE_DELETE) else null
         try {
             assertEquals(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, RenameCustomBlock.apply(context, RenameCustomBlock.Input("Game", "half", "split")).failure?.reason)
         } finally {
+            held?.close()
             directory.setWritable(true)
-            context.file().setWritable(true)
         }
         assertEquals("half", context.blockTypes!!["Game"]!!.events.single().name)
     }
