@@ -275,6 +275,7 @@
   Generated games tick from Compose's frames, on the thread key and pointer events arrive on, so only an Actor's added
   Event, which Kubriko runs on its own thread, sends for the next frame (`CustomEvents.isSentNextFrame`), through a queue
   of primitive arrays per custom Event, under a spinning lock held only to copy a send in or out, grown only while it
-  fills. A custom Event whose receivers would send it again at once, directly or through others and custom Blocks
+  fills. A custom Block such an Event runs, directly or through others, is one function for every caller and can't wait,
+  so the commands refuse a Send in it (`CustomEventGraph.isRunOffTheFrame`). A custom Event whose receivers would send it again at once, directly or through others and custom Blocks
   (`CustomEventGraph`), is refused by the commands, since it would never end; a queued Send can't loop. A family's base
   class declares each handler `open`, so a child overrides it and calls `super` as its other Events do.

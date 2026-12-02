@@ -40,27 +40,18 @@ nothing in them is started: `02-gameplay-in-words.md`, `03-story.md`, `05-kotlin
 `07-tesselar-gameplay.md`; the Traits and templates moved to `13-traits-and-templates.md`. This replaces the same day's
 earlier ask for a beginner's MVP as what decides the order.
 
-Custom Blocks in `01-reuse-and-traits.md` are done up to what that file still lists under Custom Blocks (shared custom
-Blocks' timers and Kotlin bodies, their own sidebar rows, a sprite parameter, placement, and "Turn into a Block"); next in
-its order are custom Events. Everything below landed on 2026-12-01, each with its tests, goldens, and a format raise:
+Custom Blocks and custom Events in `01-reuse-and-traits.md` are done up to what that file still lists under each; next in
+its order are other Actors' Properties and acting on many Actors. Custom Events landed on 2026-12-02 (`actors/CLAUDE.md`,
+`../CLAUDE.md` → Commands): `.kubriko/events/<Name>.json`, the Send Block and the `customEvent` Event, parameters and a
+sender, direct delivery through `GeneratedScenes` with only an Actor's added Event waiting for the next frame (the Send's
+card says so), loop refusal (`CustomEventGraph`), a selection of their own (sidebar row, quick open, the Game map, the AI's
+steps), health hints, the digest's References, and an eval request (`brick-broken-event`) the live agent solved with one.
+The integration project sends and receives them, and its real build passed.
 
-- How a custom Block reads (format 28): a sentence with its parameters as fields, a palette category (one of the palette's
-  or the project's own, a tab of its own), and an icon (`set_custom_block_details`).
-- Results (format 29): number, text, and toggle results ended by a Result Block, read by number and text values and a
-  condition; every call shares one shape (`CallsCustomBlock`), which recursion checks, renames, and deletes go through.
-- Local values on every Event (format 30, `set_local_value`).
-- Actor type, sound, and music parameters (format 31), then Scene and key ones (format 32, parameters only, read by the go
-  to Scene Block and the key held condition, which now take values).
-- Kotlin bodies (format 33, `set_custom_block_kotlin_body`): an extension function in `blocks/<Type><Name>.kt` whose
-  signature follows the custom Block and its type's renames, for types in no family.
-- Shared custom Blocks (format 34): `.kubriko/blocks/<name>.json`, generated into every Actor type that calls one rather
-  than as top-level functions on an interface (decided that day: the calling class already has the Managers and fields
-  its Blocks need), edited through the "Shared custom Blocks" row of the Actor types group, and changed by every Event,
-  Block, and custom Block command through the `project` stand-in type (`actors/CLAUDE.md`). The integration project calls
-  them, and its real build passed.
-
-Five medium reviews ran (the fourth over the shared custom Blocks' store and commands, the fifth over their UI, the
-fourth's fixes, and the AI); every finding is fixed, each with a test.
+A medium review ran over the whole of custom Events; its six findings are fixed, each with a test: an empty description
+now clears it, a Send can't run at once off the frame through a custom Block an added Event runs, renames reach the shared
+custom Blocks' Sends, per-type send constants can't clash with the built-in receivers, Kotlin naming `other` keeps the
+sender, and a receiver that throws no longer jams the queue.
 
 ## Working with the live app
 
