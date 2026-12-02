@@ -38,12 +38,13 @@ Typography uses `Public Sans Regular` across all Material3 text styles.
 | `SmallSlider` | Compact 24 dp tall slider | `value`, `onValueChanged`, `valueRange` |
 | `SmallSliderWithTitle` | `SmallSlider` with a label in a Row | `title: String` prepended left |
 | `SmallSwitch` | Compact labeled toggle switch | `title: String`, `isChecked`, `onCheckedChanged` |
-| `TextInput` | `BasicTextField` styled with theme colors | `value`, `onValueChanged`, `enabled`, `onFocusChanged` (balanced — also fires `false` on dispose if focused) |
+| `TextInput` | State-based `BasicTextField` styled with theme colors, through `rememberSyncedTextFieldState` | `value`, `onValueChanged`, `enabled`, `onFocusChanged` (balanced — also fires `false` on dispose if focused) |
 | `LoadingIndicator` | 24 dp circular progress, 3 dp stroke | — |
 | `LoadingOverlay` | Fullscreen overlay; shows `LoadingIndicator` bottom-start while loading; `modifier` applies to both the content and the overlay container | `shouldShowLoadingIndicator`, `content` slot |
 
 ## Utilities
 
+- `rememberSyncedTextFieldState(value, onValueChange)` — a `TextFieldState` that acts like a value-controlled field: it reports each edit, puts `value` back when the caller doesn't take an edit up within two frames (the caller's answer is composed in the frame after the edit), and replaces the text, keeping the selection, when `value` changes elsewhere. Compose deprecated the value-based `BasicTextField`; this is how a field keeps a `String` API on the state-based one.
 - `preloadedFont(FontResource)` — `@Composable` returning `State<Font?>`; null while loading. Used internally by `KubrikoTheme` to gate rendering.
 - `preloadedImageBitmap(DrawableResource)` — `State<ImageBitmap?>`, null while loading.
 - `preloadedImageVector(DrawableResource)` — `State<ImageVector?>`, null while loading. Used by `FloatingButton` to safely render icons.

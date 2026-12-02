@@ -41,6 +41,10 @@ kotlin {
                 implementation(libs.kotlin.reflect)
             }
         }
+        // The property editors' text fields are tested offscreen, which needs Compose's UI tests.
+        desktopTest.dependencies {
+            implementation(compose.desktop.uiTestJUnit4)
+        }
     }
 }
 

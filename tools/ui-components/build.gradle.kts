@@ -25,5 +25,10 @@ kotlin {
             api(libs.compose.material3)
             implementation(libs.compose.resources)
         }
+        // The text fields are tested offscreen, which needs Compose's UI tests and Skia's native library.
+        desktopTest.dependencies {
+            implementation(compose.desktop.uiTestJUnit4)
+            implementation(compose.desktop.currentOs)
+        }
     }
 }

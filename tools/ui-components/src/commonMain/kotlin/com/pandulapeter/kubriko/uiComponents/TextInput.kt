@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko.uiComponents
 
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,14 +56,12 @@ fun TextInput(
                 onFocusChanged(focusState.isFocused)
             }
         },
-        value = value,
+        state = rememberSyncedTextFieldState(value, onValueChanged),
         enabled = enabled,
-        onValueChange = onValueChanged,
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         textStyle = MaterialTheme.typography.bodySmall.copy(
             color = MaterialTheme.colorScheme.onSurface,
         ),
-        decorationBox = { innerTextField -> innerTextField() }
     )
 }

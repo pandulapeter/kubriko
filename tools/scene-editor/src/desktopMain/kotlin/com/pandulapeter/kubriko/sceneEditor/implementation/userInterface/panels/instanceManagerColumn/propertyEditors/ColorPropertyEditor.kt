@@ -18,20 +18,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.placeCursorAtEnd
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubriko.helpers.extensions.toHSV
 import com.pandulapeter.kubriko.sceneEditor.implementation.userInterface.LocalTextInputFocusReporter
@@ -121,30 +128,44 @@ private fun HexInput(
     onValueChanged: (Color) -> Unit,
 ) {
     val hexText = value.toHexString()
-    var textFieldValue by remember(hexText) { mutableStateOf(TextFieldValue(hexText, TextRange(hexText.length))) }
+    val state = remember { TextFieldState(hexText, TextRange(hexText.length)) }
+    val currentValue by rememberUpdatedState(value)
+    val currentOnValueChanged by rememberUpdatedState(onValueChanged)
     var isFocused by remember { mutableStateOf(false) }
     val focusReporter = LocalTextInputFocusReporter.current
     DisposableEffect(Unit) {
         onDispose { if (isFocused) focusReporter(false) }
     }
+    LaunchedEffect(hexText) {
+        if (state.text.toString() != hexText) state.setTextAndPlaceCursorAtEnd(hexText)
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { text ->
+            if (text != currentValue.toHexString()) text.parseHexColor(currentValue.alpha)?.let(currentOnValueChanged)
+        }
+    }
     BasicTextField(
-        modifier = modifier.onFocusChanged { state ->
-            if (state.isFocused != isFocused) {
-                isFocused = state.isFocused
-                focusReporter(state.isFocused)
+        modifier = modifier.onFocusChanged { focusState ->
+            if (focusState.isFocused != isFocused) {
+                isFocused = focusState.isFocused
+                focusReporter(focusState.isFocused)
             }
         },
-        value = textFieldValue,
-        onValueChange = { newValue ->
-            val sanitized = sanitizeHexInput(newValue.text)
-            textFieldValue = if (sanitized == newValue.text) newValue else TextFieldValue(sanitized, TextRange(sanitized.length))
-            sanitized.parseHexColor(value.alpha)?.let(onValueChanged)
-        },
-        singleLine = true,
+        state = state,
+        inputTransformation = HexInputTransformation,
+        lineLimits = TextFieldLineLimits.SingleLine,
         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
         textStyle = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurface),
-        decorationBox = { innerTextField -> innerTextField() },
     )
+}
+
+private val HexInputTransformation = InputTransformation {
+    val text = asCharSequence().toString()
+    val sanitized = sanitizeHexInput(text)
+    if (sanitized != text) {
+        replace(0, length, sanitized)
+        placeCursorAtEnd()
+    }
 }
 
 @Composable
