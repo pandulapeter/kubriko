@@ -66,6 +66,11 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
+            /* A message taller than a short window (a phone on its side) scrolls from its top instead of losing it. */
+            justify-content: safe center;
+            overflow-y: auto;
+            padding: 24px 0;
+            box-sizing: border-box;
             align-items: center;
             gap: 24px;
             z-index: 20;
@@ -85,6 +90,7 @@
         .loadingScreen img {
             width: 100px;
             height: 100px;
+            flex-shrink: 0;
         }
 
         .loadingProgress {
@@ -130,6 +136,44 @@
             text-align: center;
         }
 
+        /* A browser that cannot run the Showcase is told why, what it needs, and what to try, in a few short blocks. */
+        .loadingMessage h1 {
+            margin: 0 0 8px;
+            font-size: 18px;
+            line-height: 1.3;
+            font-weight: 600;
+        }
+
+        .loadingMessage p {
+            margin: 8px 0 0;
+        }
+
+        .loadingMessage dl {
+            display: grid;
+            grid-template-columns: auto auto;
+            justify-content: center;
+            column-gap: 16px;
+            row-gap: 2px;
+            margin: 8px 0 0;
+        }
+
+        .loadingMessage dt {
+            text-align: start;
+        }
+
+        .loadingMessage dd {
+            margin: 0;
+            text-align: end;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .loadingMessage a {
+            color: white;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
         .loadingMessage button {
             display: block;
             margin: 16px auto 0;
@@ -151,7 +195,7 @@
     <div class="loadingProgress" id="loadingProgress">
         <div></div>
     </div>
-    <p class="loadingMessage" id="loadingMessage" hidden></p>
+    <div class="loadingMessage" id="loadingMessage" role="alert" hidden></div>
 </div>
 <script type="text/javascript">
     // Reports download progress for the resources the app fetches before its first frame, then hands the page
@@ -233,6 +277,41 @@
             }
             loadingMessage.hidden = false;
         };
+        const element = (tag, content) => {
+            const result = document.createElement(tag);
+            result.textContent = content;
+            return result;
+        };
+        // No Reload button: reloading cannot help here, and it costs the whole download each time.
+        const showUnsupported = (title, explanation, browsers, hint) => {
+            showError('', false);
+            progressBar.hidden = true;
+            loadingMessage.appendChild(element('h1', title));
+            loadingMessage.appendChild(element('p', explanation));
+            if (browsers) {
+                const list = document.createElement('dl');
+                for (const [name, version] of browsers) {
+                    list.appendChild(element('dt', name));
+                    list.appendChild(element('dd', version));
+                }
+                loadingMessage.appendChild(list);
+            }
+            loadingMessage.appendChild(element('p', hint));
+            // The native builds draw without a browser's WebGL, so they may run where this page cannot.
+            const apps = element('p', 'Kubriko Showcase is also an app for phones and computers, on ');
+            const stores = [
+                ['Google Play', 'https://play.google.com/store/apps/details?id=com.pandulapeter.kubrikoShowcase'],
+                ['the App Store', 'https://apps.apple.com/app/id6743525729'],
+                ['Steam', 'https://store.steampowered.com/app/3585120/Kubriko_Showcase/'],
+            ];
+            stores.forEach(([name, address], index) => {
+                const link = element('a', name);
+                link.href = address;
+                apps.appendChild(link);
+                apps.appendChild(document.createTextNode(index === stores.length - 1 ? '.' : index === stores.length - 2 ? ', and ' : ', '));
+            });
+            loadingMessage.appendChild(apps);
+        };
         const showStartFailed = () => showError("Kubriko Showcase couldn't start. Check your connection and reload the page.", true);
         // Errors without the thrown object are benign ResizeObserver notices or sanitized cross-origin
         // "Script error." reports; errors from other origins or extension stacks are not the app's.
@@ -286,7 +365,13 @@
             }
         })();
         if (!isWasmSupported) {
-            showError("Your browser can't run Kubriko Showcase. Update it, or open this page in a recent version of Chrome, Edge, Firefox, or Safari (18.2 or newer).", false);
+            // The versions the probe above needs: Wasm GC and the legacy exception handling.
+            showUnsupported(
+                'This browser is too old for Kubriko Showcase',
+                'Kubriko Showcase needs one of these browsers, in this version or a later one:',
+                [['Chrome', '119'], ['Edge', '119'], ['Firefox', '120'], ['Safari', '18.2']],
+                "Updating the browser should fix this. On an iPhone or iPad, every browser uses Safari underneath, so it's iOS that needs updating, to 18.2 or later.",
+            );
             return;
         }
         // Without a WebGL 2 canvas, ComposeViewport writes a line of its own under the loading screen and returns
@@ -310,7 +395,12 @@
             }
         })();
         if (!canDraw) {
-            showError("Kubriko Showcase can't show its screen in this browser, because WebGL 2 graphics are turned off or not available on this device. Turning on hardware acceleration in the browser's settings may help; if it doesn't, the Showcase can't run on this device.", false);
+            showUnsupported(
+                "Kubriko Showcase can't show its screen here",
+                'WebGL 2 graphics are turned off in this browser or not available on this device.',
+                null,
+                "Turning on hardware acceleration in the browser's settings may help. If it doesn't, the Showcase can't run in a browser on this device.",
+            );
             return;
         }
         window.addEventListener('error', onError);
