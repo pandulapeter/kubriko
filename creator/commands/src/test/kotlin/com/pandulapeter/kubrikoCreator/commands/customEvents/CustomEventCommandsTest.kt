@@ -153,6 +153,12 @@ class CustomEventCommandsTest {
         val sendsBack = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.OTHER)))
         val context = commandContext(enemy.copy(events = listOf(sendsBack)), player).also { it.blockTypes!!.putCustomEvent(hit) }
         assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENDER_USED, "Enemy", "Hit"), SetCustomEventDetails.validate(context, SetCustomEventDetails.Input("Hit", hasSender = false)))
+        val namesOther = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.Kotlin("other.body.position = body.position")))
+        val kotlin = commandContext(enemy.copy(events = listOf(namesOther)), player).also { it.blockTypes!!.putCustomEvent(hit) }
+        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENDER_USED, "Enemy", "Hit"), SetCustomEventDetails.validate(kotlin, SetCustomEventDetails.Input("Hit", hasSender = false)))
+        val namesItsOwnOther = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.Kotlin("body.position = target.other")))
+        val unrelated = commandContext(enemy.copy(events = listOf(namesItsOwnOther)), player).also { it.blockTypes!!.putCustomEvent(hit) }
+        assertNull(SetCustomEventDetails.validate(unrelated, SetCustomEventDetails.Input("Hit", hasSender = false)), "Another object's other isn't the sender.")
         val levelUp = CustomEventDefinition("LevelUp")
         val managerSends = commandContext(game.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("LevelUp")))))).also {
             it.blockTypes!!.putCustomEvent(levelUp)
