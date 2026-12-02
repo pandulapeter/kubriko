@@ -266,3 +266,15 @@
   `customBlockOwnerOf` and `customBlockCallersOf` resolve to it when the stand-in is among the types
   (`withStandIn`), which is how references and cleanup reach their calls. Their order is the stand-in's Event order,
   which a reload keeps, since Event indices address them. Timers and Kotlin bodies aren't allowed in them yet.
+- Custom Events (`CustomEventDefinition`, `.kubriko/events/<Name>.json`, project-wide like the shared custom Blocks)
+  are sent by a Send Block and received by a `customEvent` Event, on any type. Their parameters are the custom Blocks'
+  parameter model, read by the receiving Event's Blocks as Properties (`BlockScope.forEvent`, as a custom Block's are), and
+  one sent by an Actor reaches it as `other`. `GeneratedScenes` delivers each through a function of its own
+  (`CustomEventDelivery`) calling every receiver's handler directly, Managers first in registration order, then the
+  Actors in the Scene's order, by index, so a send allocates nothing and runs its receivers before the Block after it.
+  Generated games tick from Compose's frames, on the thread key and pointer events arrive on, so only an Actor's added
+  Event, which Kubriko runs on its own thread, sends for the next frame (`CustomEvents.isSentNextFrame`), through a queue
+  of primitive arrays per custom Event, under a spinning lock held only to copy a send in or out, grown only while it
+  fills. A custom Event whose receivers would send it again at once, directly or through others and custom Blocks
+  (`CustomEventGraph`), is refused by the commands, since it would never end; a queued Send can't loop. A family's base
+  class declares each handler `open`, so a child overrides it and calls `super` as its other Events do.

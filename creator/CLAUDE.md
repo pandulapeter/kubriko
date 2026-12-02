@@ -165,6 +165,7 @@ Besides its tests passing, a change:
 |---|---|---|
 | `.kubriko/actors/**/*.json`, `.kubriko/managers/**/*.json` (with the types' custom Blocks, as Events) | Creator | Reloaded within a second; code regenerated. |
 | `.kubriko/blocks/*.json` (the shared custom Blocks, one Event each) | Creator | Reloaded with the definitions within a second; generated into the Actor types that call them. |
+| `.kubriko/events/*.json` (the custom Events, one each) | Creator | Reloaded with the definitions within a second; their names stay taken, as types' do, and `GeneratedScenes` delivers them. |
 | `.kubriko/converted/*.json` (the Actor types converted to code) | Creator | Reloaded with the definitions within a second. Each is its type's definition as it was converted, which the generated code still counts in what it gives the game (the sprites it loads, the sounds, the plugins' Managers, the counts) without generating a class for it, since its class, now the user's, still uses all that; deleting one ends that. Its name stays taken. One that can't be read stops regeneration, as a definition file does. |
 | `.kubriko/sprites/**/*.json` (the sprites' folders and sheets) | Creator | Read again with the resource tree within a second. A directory is a folder and `<sprite>.json` puts a sprite in it; a sprite without one is in no folder. The file also holds how the sprite is cut into frames (`SpriteSheet`, through `set_sprite_sheet`), and a change to that, whoever made it, regenerates the types (`ProjectChanges.onSpriteSheets`, compared with what the first scan read). |
 | `.kubriko/fonts/**/*.json` (the fonts' folders) | Creator | Read again with the resource tree within a second, as the sprites' folders are. |
@@ -298,6 +299,13 @@ input's serial descriptor (`JsonSchema`, `@Description` on every property).
   it going as a deleted Property's does. Its result changes only while no Result Block of the old kind is left in it and
   nothing reads it (`validateResultChange`), so a change never leaves a value reading what isn't there. The type editor's scope holds no `CustomBlockCalls`, which would go stale with the
   Blocks it isn't built again for; only commands validate calls.
+- **Custom Events** are project-wide, so their commands change every type sending or receiving one as one `ReplaceTypes`
+  step with the custom Events' own `ReplaceCustomEvents` (`changeCustomEvent`), a rename following the Kotlin calls of
+  their generated send and queue functions too. A Send is refused where it would make a custom Event send itself again
+  within the frame (`CustomEventGraph`), and a parameter's removal while a condition or Kotlin still reads it, as a custom
+  Block's is; an Event with no receivers or no senders is a health finding, not a rejection, since a sender may come
+  before its listeners. Their steps' target is the custom Event (`CommandTarget.CustomEvent`), which the editor shows in
+  the custom Events' own selection (`WorkspaceSelection.CustomEvents`, revealing the one by `RevealedPlace.CustomEvent`).
 - **Batches** (`place_actors`, `remove_actors`, `restore_actors`, `set_actors_values`, `set_actors_state`) are one undo step each,
   and name no Actor twice and at least one. Paged reads (`read_scene`, and the listings through `folderPage`) keep large games readable.
 
@@ -765,7 +773,7 @@ Creator's own Scene editor (the Scene files in core's `scenes/`, the runtime in 
   (`commonMain`, `main`) at the top, each platform's in a container with its Play menu icon (closed at first), and a folder
   for each package below the one all files share, merged with its only child folder while it holds nothing else (`ui.menu`).
   The package is the one each file declares (`KotlinPackages`), since Kotlin lets folders leave out the shared root package.
-- What the center shows is one `WorkspaceSelection` (a type, a Scene being prepared, open, or failed, a page, a document, a sprite, or nothing),
+- What the center shows is one `WorkspaceSelection` (a type, a Scene being prepared, open, or failed, a page, a document, a sprite, the custom Events, or nothing),
   changed only through `SelectionController`, the one place that pairs selecting a type with closing the Scene. Going to a place
   in it (a Block, a Property, a Scene's Actors) is the controller's `revealed`, set with the selection and forgotten once
   anything else is shown however that happens, so it never lights up again later; the editors light it up through the
