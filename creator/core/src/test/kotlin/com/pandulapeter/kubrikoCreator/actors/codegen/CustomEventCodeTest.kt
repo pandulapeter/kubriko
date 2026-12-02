@@ -1,0 +1,101 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.codegen
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventReceivers
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class CustomEventCodeTest {
+    private val hit = CustomEventDefinition("Hit", parameters = listOf(PropertyDefinition.Number("damage", 1f), PropertyDefinition.Text("label", "ouch")), hasSender = true)
+    private val levelUp = CustomEventDefinition("LevelUp")
+    private val actorScope = BlockScope("Player", actorTypeNames = listOf("Player", "BigBrick"), customEvents = listOf(hit, levelUp).associateBy { it.name })
+
+    private fun lines(block: BlockDefinition.SendEvent, eventType: EventType = EventType.EVERY_FRAME, scope: BlockScope = actorScope) = CustomEventCode.send(block, eventType, scope).lines
+
+    @Test
+    fun aSendCallsGeneratedScenesWithItsReceiversItsActorItsSenderAndEveryParameter() {
+        assertEquals(
+            listOf("generatedScenes.sendHit(GeneratedScenes.SEND_TO_EVERYONE, null, this, 3f, \"ouch\")"),
+            lines(BlockDefinition.SendEvent("Hit", arguments = listOf(BlockArgument.Number("damage", NumberValue.Fixed(3f))))),
+        )
+        assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_BIG_BRICK, null)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.ACTORS_OF_TYPE, actorType = "BigBrick")))
+        assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_ONE, this)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.THIS)))
+        val collision = actorScope.copy(otherActor = BlockScope.OtherActor.COLLIDED)
+        assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_ONE, other)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.OTHER), scope = collision))
+    }
+
+    @Test
+    fun aSendThatCantBeMadeWhereItIsBecomesAComment() {
+        val manager = actorScope.copy(typeName = "Game", kind = BlockTypeKind.MANAGER)
+        listOf(
+            lines(BlockDefinition.SendEvent()),
+            lines(BlockDefinition.SendEvent("Gone")),
+            lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.ACTORS_OF_TYPE)),
+            lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.ACTORS_OF_TYPE, actorType = "Deleted")),
+            lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.OTHER)),
+            lines(BlockDefinition.SendEvent("Hit"), scope = manager),
+            lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.THIS), scope = manager),
+        ).forEach { code -> assertTrue(code.single().startsWith("//"), "$code isn't a comment.") }
+    }
+
+    /**
+     * Generated games tick from Compose's frames (`KubrikoWiring` passes no `TickSource`), on the thread key events and
+     * pointer events arrive on too, so only an Actor's added Event, which Kubriko runs on its own thread, sends for the
+     * next frame.
+     */
+    @Test
+    fun onlyAnActorsAddedEventWaitsForTheNextFrame() {
+        val queued = BlockTypeKind.entries.flatMap { kind -> EventType.entries.filter { CustomEventCode.isQueued(it, kind) }.map { kind to it } }
+        assertEquals(listOf(BlockTypeKind.ACTOR to EventType.ADDED_TO_SCENE), queued)
+        assertEquals(listOf("generatedScenes.queueLevelUp(GeneratedScenes.SEND_TO_EVERYONE, null)"), lines(BlockDefinition.SendEvent("LevelUp"), EventType.ADDED_TO_SCENE))
+        assertFalse("TickSource" in ManagerTypeCodeGenerator.generateWiring(listOf("Game"), "com.example.game"))
+    }
+
+    @Test
+    fun aReceivingEventNamingNoGeneratedCustomEventGetsNoCode() {
+        val receiver = ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Gone"), EventDefinition(EventType.CUSTOM_EVENT, customEvent = "LevelUp")))
+        assertEquals(listOf(null, "LevelUp"), CustomEventCode.withReceivable(listOf(receiver), listOf(levelUp)).single().events.map { it.customEvent })
+    }
+
+    @Test
+    fun deliveringWalksTheActorsByIndexManagersFirstAndQueuesUnderAnInlineLockWithoutAllocatingOnceGrown() {
+        val enemy = ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
+        val spawner = ActorTypeDefinition("Spawner", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.ACTORS_OF_TYPE, actorType = "Enemy")))))
+        val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
+        val types: List<BlockTypeDefinition> = listOf(enemy, spawner, game)
+        val code = ScenesCodeGenerator.generate("com.example.game", delivery = CustomEventDelivery.of(types, listOf(hit), ActorTypeFamily(listOf(enemy, spawner))))
+        val send = code.substringAfter("    fun sendHit(").substringBefore("\n    }\n")
+        assertTrue(send.indexOf("receivingGame.onHitReceived(") in 0 until send.indexOf("for (_index in _actors.indices)"), send)
+        assertContains(send, "SEND_TO_ENEMY -> _receiver is Enemy")
+        assertContains(code, "is Enemy -> if (!_receiver.isRemoved) _receiver.onHitReceived(_sender, damage, label)")
+        assertContains(code, "    private inline fun <T> _withQueueLock(action: () -> T): T {")
+        assertContains(code, "            if (_index == _queuedHit._receivers.size) {")
+        assertContains(code, "                    _queuedHit._sender[_index] = null\n")
+        assertContains(code, "        _sendQueuedHit()\n")
+        listOf("listOf(", "mutableListOf(", "ArrayList(", "forEach {", ".filter").forEach { assertFalse(it in send, "$it allocates in sendHit.") }
+    }
+}
