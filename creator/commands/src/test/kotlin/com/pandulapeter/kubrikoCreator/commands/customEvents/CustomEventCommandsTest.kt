@@ -84,6 +84,16 @@ class CustomEventCommandsTest {
     }
 
     @Test
+    fun renamingOneOrItsParameterReachesTheSendsOfTheProjectsCustomBlocks() = runTest {
+        val context = context(hit).also {
+            it.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "spin", blocks = listOf(BlockDefinition.SendEvent("Hit", arguments = listOf(BlockArgument.Number("damage", NumberValue.Fixed(2f)))))))
+        }
+        fun projectSend() = context.blockTypes!!.projectBlocks.value.single().blocks.single() as BlockDefinition.SendEvent
+        assertEquals("Strike", context.assertRoundTrip(Invocation(RenameCustomEvent, RenameCustomEvent.Input("Hit", "Strike"))) { projectSend().event })
+        assertEquals("power", context.assertRoundTrip(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input("Strike", "damage", PropertyDefinition.Number("power", 1f)))) { projectSend().arguments.single().parameter })
+    }
+
+    @Test
     fun aParameterRenameReachesTheReceiversBlocksAndTheSendsArguments() = runTest {
         val context = context(hit)
         context.assertRoundTrip(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input("Hit", "damage", PropertyDefinition.Number("power", 1f)))) {
