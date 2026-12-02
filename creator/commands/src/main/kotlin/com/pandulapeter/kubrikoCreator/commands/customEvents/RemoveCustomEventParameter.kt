@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.isOwnValueCheckedOrNamedInKotlin
 import com.pandulapeter.kubrikoCreator.actors.receives
 import com.pandulapeter.kubrikoCreator.actors.withCustomEventParameterRemoved
@@ -32,7 +31,7 @@ public object RemoveCustomEventParameter : WriteCommand<RemoveCustomEventParamet
         "initialValue instead, and those setting it go. Refused while an if Block or Kotlin of one of those Events uses it; change those first."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.BlockType(CustomEvents.EDITOR_NAME)
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEventParameter(input.customEvent, input.parameter)
         ?: context.receiversOf(input.customEvent)

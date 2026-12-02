@@ -477,7 +477,7 @@ class ProjectSidebarTest {
                 modifier = Modifier.fillMaxSize(),
                 resources = resources,
                 folderGroups = folderGroups,
-                folderActions = folderActions.copyWithNewSharedCustomBlock { newOnes++ },
+                folderActions = folderActions.copyWith(onNew = { newOnes++ }),
                 documentActions = noDocumentActions,
                 dragState = SidebarDragState(),
             )
@@ -487,7 +487,27 @@ class ProjectSidebarTest {
         assertEquals(1, newOnes)
     }
 
-    private fun FolderTreeActions.copyWithNewSharedCustomBlock(onNew: () -> Unit) = FolderTreeActions(
+    @Test
+    fun theCustomEventsRowOpensThemAndShowsWhenTheyAreOpen() = uiTest(width = 300, height = 600) {
+        var opened = 0
+        var isSelected by mutableStateOf(false)
+        showing {
+            ProjectSidebar(
+                modifier = Modifier.fillMaxSize(),
+                resources = resources,
+                folderGroups = folderGroups.mapValues { (group, state) -> if (group == FolderGroup.ACTOR_TYPES) state.copy(isCustomEventsSelected = isSelected) else state },
+                folderActions = folderActions.copyWith(onCustomEventsSelected = { opened++ }),
+                documentActions = noDocumentActions,
+                dragState = SidebarDragState(),
+            )
+        }
+        onNodeWithText("Custom Events").performClick()
+        assertEquals(1, opened)
+        isSelected = true
+        saveSnapshot("sidebar-custom-events-selected")
+    }
+
+    private fun FolderTreeActions.copyWith(onNew: () -> Unit = {}, onCustomEventsSelected: () -> Unit = {}) = FolderTreeActions(
         onSelected = onSelected,
         onSelectionCleared = onSelectionCleared,
         onCreateItem = onCreateItem,
@@ -497,5 +517,6 @@ class ProjectSidebarTest {
         onRenameItem = onRenameItem,
         onDeleteItem = onDeleteItem,
         onNewSharedCustomBlock = onNew,
+        onCustomEventsSelected = onCustomEventsSelected,
     )
 }

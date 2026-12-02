@@ -244,6 +244,7 @@ public class CommandContext(
                 is CommandTarget.Scene -> sceneNames += target.name
                 is CommandTarget.Page -> pageNames += target.name
                 is CommandTarget.Document -> documentPaths += target.path
+                is CommandTarget.CustomEvent -> hashes[target] = blockTypes?.let { types -> types.customEvents.value.firstOrNull { it.name == target.name }.hashCode() }
                 else -> Unit
             }
         }

@@ -33,6 +33,7 @@ internal fun LazyListScope.healthSection(
     onSceneSelected: (String) -> Unit,
     onPageSelected: (String) -> Unit,
     onGameSettingsSelected: () -> Unit,
+    onCustomEventSelected: (String) -> Unit,
 ) {
     if (findings.isEmpty()) return
     item(key = "health") {
@@ -50,6 +51,7 @@ internal fun LazyListScope.healthSection(
                     is HealthFindingPlace.Scene -> onSceneSelected(place.name)
                     is HealthFindingPlace.Page -> onPageSelected(place.name)
                     HealthFindingPlace.GameSettings -> onGameSettingsSelected()
+                    is HealthFindingPlace.CustomEvent -> onCustomEventSelected(place.name)
                     null -> Unit
                 }
             },

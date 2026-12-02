@@ -364,6 +364,7 @@ public class CommandExecutor(
             is CommandTarget.Scene -> changed.name
             is CommandTarget.Page -> changed.name
             is CommandTarget.Document -> changed.path
+            is CommandTarget.CustomEvent -> changed.name
             else -> null
         }
     }

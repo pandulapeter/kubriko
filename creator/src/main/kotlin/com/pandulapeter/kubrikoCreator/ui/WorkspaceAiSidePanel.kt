@@ -65,6 +65,7 @@ internal fun WorkspaceAiSidePanel(
     onSceneSelected: (String) -> Unit,
     onPageSelected: (String) -> Unit,
     onDocumentSelected: (String) -> Unit,
+    onCustomEventSelected: (String) -> Unit,
     captureScreen: suspend () -> ByteArray?,
     width: PanelWidthState,
     screenplayOffer: ScreenplayOffer? = null,
@@ -113,6 +114,7 @@ internal fun WorkspaceAiSidePanel(
                 is CommandTarget.Scene -> onSceneSelected(target.name)
                 is CommandTarget.Page -> onPageSelected(target.name)
                 is CommandTarget.Document -> onDocumentSelected(target.path)
+                is CommandTarget.CustomEvent -> onCustomEventSelected(target.name)
                 else -> Unit
             }
         },
@@ -123,6 +125,7 @@ internal fun WorkspaceAiSidePanel(
         onSceneSelected = onSceneSelected,
         onPageSelected = onPageSelected,
         onGameSettingsSelected = { uiState.showProjectSettings(ProjectSettingsPage.GAME) },
+        onCustomEventSelected = onCustomEventSelected,
         attention = attention,
         captureScreenshot = captureScreenshot,
         isScreenplayOffered = screenplayOffer?.isShown?.collectAsState()?.value == true,

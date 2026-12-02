@@ -14,7 +14,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 
 /**
  * What the workspace's center shows: one type, one Scene (being prepared, open, or failed), one page of the screenplay, one
- * other Markdown document, one sprite in the sprite editor, or nothing.
+ * other Markdown document, one sprite in the sprite editor, the project's custom Events, or nothing.
  */
 public sealed interface WorkspaceSelection {
 
@@ -57,6 +57,11 @@ public sealed interface WorkspaceSelection {
     public data class Sprite(
         public val path: String,
     ) : WorkspaceSelection
+
+    /**
+     * The project's custom Events are shown in their editor, which chooses the one it shows itself (or the one revealed).
+     */
+    public data object CustomEvents : WorkspaceSelection
 }
 
 /**

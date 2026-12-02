@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.withCustomEventRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -31,7 +30,7 @@ public object RenameCustomEvent : WriteCommand<RenameCustomEvent.Input> {
         "generated functions (on<Name>Received, send<Name>, queue<Name>); hand-written Kotlin files are left as they are."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.BlockType(CustomEvents.EDITOR_NAME)
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.newName)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEvent(input.oldName)
         ?: CustomEventNaming.validate(input.newName, context.requireBlockTypes.takenNames.filter { it != input.oldName })?.let(::Rejection)

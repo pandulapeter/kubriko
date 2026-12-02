@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,8 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
+import com.pandulapeter.kubrikoCreator.workspace.Reveal
+import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_new_custom_event
 import kubriko.creator.generated.resources.custom_events
@@ -54,6 +57,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param types Every Actor type and Manager type, for who sends and receives each and the names a new one can't take.
  * @param onCommand Applies a command, calling its `onSuccess` unless it is rejected.
  * @param onCommandIfValid Applies a command unless it is rejected, returning why it was.
+ * @param revealed The place the user or the AI went to, which chooses the custom Event shown when it names one.
  */
 @Composable
 internal fun CustomEventsEditor(
@@ -62,8 +66,12 @@ internal fun CustomEventsEditor(
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     onCommandIfValid: (Invocation<*>) -> Rejection?,
     modifier: Modifier = Modifier,
+    revealed: Reveal? = null,
 ) = Row(modifier = modifier) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(revealed) {
+        (revealed?.place as? RevealedPlace.CustomEvent)?.let { selected = it.name }
+    }
     val shown = shownCustomEvent(customEvents, selected)
     CustomEventList(
         modifier = Modifier.width(220.dp).fillMaxHeight(),

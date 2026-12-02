@@ -104,6 +104,29 @@ class SelectionControllerTest {
     }
 
     @Test
+    fun theCustomEventsOpenInPlaceOfTheTypeWithTheOneAskedForRevealedEachTime() = runTest {
+        val controller = createController()
+        val selection = controller.selection
+        selection.openScene("level")
+        selection.selectType("Player")
+        selection.openCustomEvents("Hit")
+        assertEquals(WorkspaceSelection.CustomEvents, selection.current.value)
+        assertNull(controller.blockTypes!!.selectedName.value)
+        assertEquals(SceneEditingState.Closed, controller.sceneEditing.state.value)
+        assertEquals(RevealedPlace.CustomEvent("Hit"), selection.revealed.value?.place)
+        val first = selection.revealed.value
+        selection.openCustomEvents("Hit")
+        assertTrue(first !== selection.revealed.value, "going to the same custom Event again reveals it again")
+        selection.openCustomEvents()
+        assertNull(selection.revealed.value)
+        assertEquals(WorkspaceSelection.CustomEvents, selection.current.value)
+        selection.openCustomEvents("Hit")
+        assertTrue(selection.selectType("Player"))
+        assertEquals(WorkspaceSelection.BlockType("Player"), selection.current.value)
+        assertNull(selection.revealed.value)
+    }
+
+    @Test
     fun openingASceneDeselectsTheType() = runTest {
         val controller = createController()
         controller.selection.selectType("Player")

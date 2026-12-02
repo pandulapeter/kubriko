@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
@@ -57,6 +58,7 @@ import java.io.File
  * @param blockTypes The project's Block-built types, which Project settings says its libraries are used by, and quick
  *   open offers with their Properties.
  * @param resources The project's files, which quick open offers.
+ * @param customEvents The project's custom Events, which quick open offers.
  * @param pageNames The screenplay's pages, which quick open offers.
  * @param scenes The project's Scenes, which Project settings offers as the first one.
  * @param targets The platforms the game is built for, which Project settings turns on and off, or null if they can't be.
@@ -82,6 +84,7 @@ internal fun WorkspaceDialogs(
     resources: StateFlow<Map<ResourceGroup, List<ProjectResource>>>,
     pageNames: StateFlow<List<String>>,
     scenes: SceneStore,
+    customEvents: StateFlow<List<CustomEventDefinition>>? = null,
     targets: GameTargets?,
     history: StateFlow<CommandHistory>,
     gitState: StateFlow<GitState>,
@@ -145,7 +148,7 @@ internal fun WorkspaceDialogs(
     }
     if (uiState.isQuickOpenShown) {
         QuickOpenDialog(
-            items = rememberQuickOpenItems(blockTypes, resources, pageNames),
+            items = rememberQuickOpenItems(blockTypes, resources, pageNames, customEvents),
             onOpen = { target ->
                 uiState.hideQuickOpen()
                 selection.open(target, rootDirectory)
@@ -218,16 +221,19 @@ private fun PendingDeleteConfirmation(
 }
 
 /**
- * What quick open offers ([quickOpenItemsOf]), listed again only when the project's types, files, or pages change.
+ * What quick open offers ([quickOpenItemsOf]), listed again only when the project's types, files, pages, or custom
+ * Events change.
  */
 @Composable
 private fun rememberQuickOpenItems(
     blockTypes: StateFlow<List<BlockTypeDefinition>>?,
     resources: StateFlow<Map<ResourceGroup, List<ProjectResource>>>,
     pageNames: StateFlow<List<String>>,
+    customEvents: StateFlow<List<CustomEventDefinition>>?,
 ): List<QuickOpenItem> {
     val types = blockTypes?.collectAsState()?.value.orEmpty()
     val files by resources.collectAsState()
     val pages by pageNames.collectAsState()
-    return remember(types, files, pages) { quickOpenItemsOf(types, files, pages) }
+    val events = customEvents?.collectAsState()?.value.orEmpty()
+    return remember(types, files, pages, events) { quickOpenItemsOf(types, files, pages, events) }
 }

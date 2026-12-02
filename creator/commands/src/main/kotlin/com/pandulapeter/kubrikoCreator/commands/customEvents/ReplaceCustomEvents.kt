@@ -33,7 +33,7 @@ internal object ReplaceCustomEvents : WriteCommand<ReplaceCustomEvents.Input> {
     override val description = ""
     override val inputSerializer: KSerializer<Input> = NotATool("ReplaceCustomEvents")
 
-    override fun target(context: CommandContext, input: Input) = CommandTarget.BlockType(CustomEvents.EDITOR_NAME)
+    override fun target(context: CommandContext, input: Input): CommandTarget = (input.put.firstOrNull()?.name ?: input.delete.firstOrNull())?.let(CommandTarget::CustomEvent) ?: CommandTarget.Project
 
     override fun validate(context: CommandContext, input: Input) = Rejection(CommandProblem.NO_ACTOR_TYPES).takeIf { context.blockTypes == null }
 

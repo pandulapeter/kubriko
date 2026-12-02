@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -29,7 +28,7 @@ public object AddCustomEventParameter : WriteCommand<AddCustomEventParameter.Inp
         "Sends giving it nothing give it its initialValue, so existing Sends keep working."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.BlockType(CustomEvents.EDITOR_NAME)
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEvent(input.customEvent)
         ?: context.validateCustomEventParameters(input.customEvent, context.requireCustomEvent(input.customEvent).parameters + input.parameter)

@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.withCustomEventParameterRenamed
@@ -32,7 +31,7 @@ public object EditCustomEventParameter : WriteCommand<EditCustomEventParameter.I
         "that read it, and every Send giving it a value. Its kind can't change: remove it and add a new one instead."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.BlockType(CustomEvents.EDITOR_NAME)
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
 
     override fun mergeKey(input: Input): String = "$name:${input.customEvent}:${input.newParameter.name}"
 

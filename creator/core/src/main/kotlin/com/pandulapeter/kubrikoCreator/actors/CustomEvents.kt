@@ -21,12 +21,6 @@ public object CustomEvents {
     public const val FOLDER: String = "events"
 
     /**
-     * What the editor and the commands call the place the custom Events are edited in, as a type's are in its editor: no
-     * type can have it, since a type's name starts with an uppercase letter.
-     */
-    public const val EDITOR_NAME: String = "events"
-
-    /**
      * The names of the custom Events [type]'s own Events receive, without one left unchosen.
      */
     public fun receivedBy(type: BlockTypeDefinition): Set<String> = type.events.mapNotNullTo(LinkedHashSet()) { it.trigger.customEvent }

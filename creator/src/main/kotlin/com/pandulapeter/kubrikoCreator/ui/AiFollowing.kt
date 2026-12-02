@@ -34,6 +34,7 @@ internal fun AiStep.selectionToFollow(): WorkspaceSelection? = when (val target 
     is CommandTarget.Scene -> WorkspaceSelection.Scene(target.name)
     is CommandTarget.Page -> WorkspaceSelection.Page(target.name)
     is CommandTarget.Document -> WorkspaceSelection.Document(target.path)
+    is CommandTarget.CustomEvent -> WorkspaceSelection.CustomEvents
     CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
 }
 
@@ -65,13 +66,17 @@ internal fun AiStep.sidebarName() = when (val target = target) {
     is CommandTarget.Scene -> target.name
     is CommandTarget.Page -> target.name
     is CommandTarget.Document -> target.path
+    is CommandTarget.CustomEvent -> null
     CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
 }
 
 /**
- * Whether the editor has a place to go to for this step: an Actor type, a Manager type, a Scene, a page, or a document.
+ * Whether the editor has a place to go to for this step: an Actor type, a Manager type, a Scene, a page, a document, or a
+ * custom Event.
  */
-internal fun AiStep.canBeShown() = target.let { it is CommandTarget.BlockType || it is CommandTarget.Scene || it is CommandTarget.Page || it is CommandTarget.Document }
+internal fun AiStep.canBeShown() = target.let {
+    it is CommandTarget.BlockType || it is CommandTarget.Scene || it is CommandTarget.Page || it is CommandTarget.Document || it is CommandTarget.CustomEvent
+}
 
 /**
  * A step the user went back to from the assistant panel, which the editor shows until the AI makes another change. It

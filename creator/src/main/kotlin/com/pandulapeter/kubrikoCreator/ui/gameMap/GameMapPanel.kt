@@ -66,6 +66,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param pages The screenplay's pages, listed first, since they are the game's design.
  * @param onPageSelected Opens a page.
  * @param onGameSettingsSelected Opens the game's settings, which name the Scene it starts with.
+ * @param onCustomEventSelected Opens a custom Event.
  */
 @Composable
 internal fun GameMapPanel(
@@ -77,6 +78,7 @@ internal fun GameMapPanel(
     pages: List<PageSummary> = emptyList(),
     onPageSelected: (String) -> Unit = {},
     onGameSettingsSelected: () -> Unit = {},
+    onCustomEventSelected: (String) -> Unit = {},
 ) = Column(
     modifier = modifier,
 ) {
@@ -94,7 +96,7 @@ internal fun GameMapPanel(
             )
         }
         if (digest == null) return@LazyColumn
-        healthSection(findings, onTypeSelected, onSceneSelected, onPageSelected, onGameSettingsSelected)
+        healthSection(findings, onTypeSelected, onSceneSelected, onPageSelected, onGameSettingsSelected, onCustomEventSelected)
         if (pages.isEmpty() && digest.actorTypes.isEmpty() && digest.managerTypes.isEmpty() && digest.scenes.isEmpty()) {
             item { Text(stringResource(Res.string.game_map_empty), style = MaterialTheme.typography.bodySmall) }
         }

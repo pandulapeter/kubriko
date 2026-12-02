@@ -127,6 +127,24 @@ public class SelectionController internal constructor(
     public fun openSprite(path: String): Unit = openText(WorkspaceSelection.Sprite(path))
 
     /**
+     * Shows the project's custom Events, closing the Scene and deselecting the type, and the custom Event [name] among
+     * them, if given.
+     */
+    public fun openCustomEvents(name: String? = null) {
+        val reveal = name?.let { Reveal(RevealedPlace.CustomEvent(it)) }
+        if (current.value == WorkspaceSelection.CustomEvents) {
+            _revealed.value = reveal
+            return
+        }
+        leaving {
+            sceneEditing.close()
+            blockTypes?.select(null)
+            openText.value = WorkspaceSelection.CustomEvents
+            _revealed.value = reveal
+        }
+    }
+
+    /**
      * Shows nothing: closes the Scene and deselects the type.
      */
     public fun clear(): Unit = leaving {
@@ -152,5 +170,6 @@ public class SelectionController internal constructor(
     private fun RevealedPlace.isIn(selection: WorkspaceSelection) = when (this) {
         is RevealedPlace.InType -> selection == WorkspaceSelection.BlockType(type)
         is RevealedPlace.InScene -> selection == WorkspaceSelection.Scene(scene)
+        is RevealedPlace.CustomEvent -> selection == WorkspaceSelection.CustomEvents
     }
 }

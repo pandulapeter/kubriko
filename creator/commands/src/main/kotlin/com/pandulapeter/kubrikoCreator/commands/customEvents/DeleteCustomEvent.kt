@@ -35,7 +35,7 @@ public object DeleteCustomEvent : DeletingCommand<DeleteCustomEvent.Input> {
 
     override fun subject(input: Input): RelationSubject = RelationSubject.CustomEvent(input.name)
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.BlockType(CustomEvents.EDITOR_NAME)
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.name)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEvent(input.name)
 

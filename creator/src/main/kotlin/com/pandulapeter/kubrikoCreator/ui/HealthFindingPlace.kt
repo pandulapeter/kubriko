@@ -9,13 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 
 /**
- * Where in Kubriko Creator a [HealthFinding] is shown and fixed: the editor of a type (a Property's too), a Scene, or a
- * page, or the game's settings, which name the Scene the game starts with.
+ * Where in Kubriko Creator a [HealthFinding] is shown and fixed: the editor of a type (a Property's too), a Scene, a
+ * page, or a custom Event, or the game's settings, which name the Scene the game starts with.
  */
 internal sealed interface HealthFindingPlace {
     data class Type(val name: String) : HealthFindingPlace
@@ -23,6 +22,8 @@ internal sealed interface HealthFindingPlace {
     data class Scene(val name: String) : HealthFindingPlace
 
     data class Page(val name: String) : HealthFindingPlace
+
+    data class CustomEvent(val name: String) : HealthFindingPlace
 
     data object GameSettings : HealthFindingPlace
 }
@@ -39,7 +40,7 @@ internal val HealthFinding.place: HealthFindingPlace?
             is RelationSubject.Property -> HealthFindingPlace.Type(subject.owner)
             is RelationSubject.Timer -> HealthFindingPlace.Type(subject.owner)
             is RelationSubject.CustomBlock -> HealthFindingPlace.Type(subject.owner)
-            is RelationSubject.CustomEvent -> HealthFindingPlace.Type(CustomEvents.EDITOR_NAME)
+            is RelationSubject.CustomEvent -> HealthFindingPlace.CustomEvent(subject.name)
             is RelationSubject.Scene -> HealthFindingPlace.Scene(subject.name)
             is RelationSubject.Page -> HealthFindingPlace.Page(subject.name)
             is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Folder -> null

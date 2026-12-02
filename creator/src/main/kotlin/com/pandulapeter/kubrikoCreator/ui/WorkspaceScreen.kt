@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.WritersRoomRequest
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantController
 import com.pandulapeter.kubrikoCreator.commands.AiStep
+import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.screenplay.unusedImagesOf
 import com.pandulapeter.kubrikoCreator.mcp.McpController
@@ -185,7 +186,7 @@ private fun WorkspaceContent(
                     ProjectSidebar(
                         modifier = Modifier.sidePanel(sidebarWidth.widthIn(row)),
                         resources = resources,
-                        folderGroups = rememberFolderTreeGroupsOf(controller, blockTypes, selectedBlockTypeName, sceneNames, openSceneName, (selection as? WorkspaceSelection.Page)?.name),
+                        folderGroups = rememberFolderTreeGroupsOf(controller, blockTypes, selectedBlockTypeName, sceneNames, openSceneName, selection),
                         folderActions = rememberFolderTreeActions(controller.creation, controller.commands, controller.selection, uiState),
                         dragState = sidebarDragState,
                         documentActions = rememberDocumentActions(controller.creation, controller.commands, controller.selection, uiState),
@@ -284,14 +285,14 @@ private fun rememberFolderTreeGroupsOf(
     selectedTypeName: String?,
     sceneNames: List<String>,
     openSceneName: String?,
-    openPageName: String?,
+    selection: WorkspaceSelection,
 ): Map<FolderGroup, FolderTreeGroupState> {
     val blockTypesController = controller.blockTypes
     val typeFolders = blockTypesController?.folders?.collectAsState()?.value.orEmpty()
     val sceneFolders = controller.layout.collectAsState().value.sceneFolders
     val screenplay = controller.commands.context.screenplay
-    val pages = pageGroupState(screenplay.current.collectAsState().value, screenplay.currentFolders.collectAsState().value, openPageName)
-    return rememberFolderTreeGroups(types.takeIf { blockTypesController != null }, typeFolders, selectedTypeName, sceneNames, sceneFolders, openSceneName, pages)
+    val pages = pageGroupState(screenplay.current.collectAsState().value, screenplay.currentFolders.collectAsState().value, (selection as? WorkspaceSelection.Page)?.name)
+    return rememberFolderTreeGroups(types.takeIf { blockTypesController != null }, typeFolders, selectedTypeName, sceneNames, sceneFolders, openSceneName, pages, selection == WorkspaceSelection.CustomEvents)
 }
 
 /**
@@ -307,6 +308,7 @@ private fun WorkspaceDialogsOf(
     projectUpgrade = projectUpgrade,
     rootDirectory = controller.project.rootDirectory,
     blockTypes = controller.blockTypes?.types,
+    customEvents = controller.blockTypes?.customEvents,
     resources = controller.resources,
     pageNames = controller.commands.context.screenplay.current,
     scenes = controller.scenes,
@@ -411,6 +413,7 @@ private fun WorkspaceAiSidePanelOf(
     onSceneSelected = { controller.selection.openScene(it) },
     onPageSelected = controller.selection::openPage,
     onDocumentSelected = controller.selection::openDocument,
+    onCustomEventSelected = controller.selection::openCustomEvents,
     captureScreen = controller::captureGameScreen,
     width = width,
     screenplayOffer = controller.screenplayOffer,
@@ -439,6 +442,7 @@ private fun FollowingAiSteps(
             is WorkspaceSelection.Page -> controller.selection.openPage(target.name)
             is WorkspaceSelection.Document -> controller.selection.openDocument(target.path)
             is WorkspaceSelection.Sprite -> controller.selection.openSprite(target.path)
+            WorkspaceSelection.CustomEvents -> controller.selection.openCustomEvents((followedAiStep?.target as? CommandTarget.CustomEvent)?.name)
             WorkspaceSelection.None, null -> Unit
         }
     }

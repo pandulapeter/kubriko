@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.receives
@@ -33,7 +32,7 @@ public object SetCustomEventDetails : WriteCommand<SetCustomEventDetails.Input> 
     override val description: String = "Changes what a custom Event says about itself (its description) or whether it tells who sent it; what is left out stays as it is."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.BlockType(CustomEvents.EDITOR_NAME)
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
 
     override fun mergeKey(input: Input): String = "$name:${input.customEvent}:${input.description != null}:${input.hasSender != null}"
 

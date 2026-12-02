@@ -38,6 +38,8 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.EditCustomEventPara
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RemoveCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
+import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
+import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.CommittedNameField
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.NamedValueRow
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.icon
@@ -105,6 +107,7 @@ internal fun CustomEventDetails(
         )
     }
     renameRejection?.let { FieldErrorText(it.toFieldError()) }
+    HealthHintsList(HealthFindingPlace.CustomEvent(name))
     BufferedTextField(
         modifier = Modifier.fillMaxWidth(),
         value = customEvent.description.orEmpty(),

@@ -97,6 +97,7 @@ internal fun rememberFolderTreeActions(
             }
         },
         onSelectionCleared = selection::clear,
+        onCustomEventsSelected = { selection.openCustomEvents() },
         onNewSharedCustomBlock = {
             commands.dispatch(Invocation(AddEvent, AddEvent.Input(ProjectCustomBlocks.TYPE_NAME, EventType.CUSTOM_BLOCK))) { selection.selectType(ProjectCustomBlocks.TYPE_NAME) }
         },

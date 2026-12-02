@@ -50,6 +50,13 @@ public sealed interface CommandTarget {
         val path: String,
     ) : CommandTarget
 
+    /**
+     * One of the project's custom Events, by its name.
+     */
+    public data class CustomEvent(
+        val name: String,
+    ) : CommandTarget
+
     public data object VersionControl : CommandTarget
 
     public data object Game : CommandTarget

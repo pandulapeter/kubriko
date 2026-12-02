@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -48,6 +49,12 @@ class QuickOpenItemsTest {
             emptyMap(),
             emptyList(),
         ).filter { it.target is QuickOpenTarget.CustomBlock },
+    )
+
+    @Test
+    fun customEventsComeLastInOrderOfTheirNames() = assertEquals(
+        listOf(QuickOpenItem("Hit", null, QuickOpenTarget.CustomEvent("Hit")), QuickOpenItem("LevelUp", null, QuickOpenTarget.CustomEvent("LevelUp"))),
+        quickOpenItemsOf(types, resources, listOf("story"), listOf(CustomEventDefinition("LevelUp"), CustomEventDefinition("Hit"))).takeLast(2),
     )
 
     @Test

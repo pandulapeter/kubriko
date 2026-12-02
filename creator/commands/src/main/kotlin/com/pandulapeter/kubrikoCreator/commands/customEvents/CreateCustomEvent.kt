@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.commands.customEvents
 
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -34,7 +33,7 @@ public object CreateCustomEvent : WriteCommand<CreateCustomEvent.Input> {
         "reading its parameters like Properties. It is shared by every type, so one type tells others something happened without knowing who reacts."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
-    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.BlockType(CustomEvents.EDITOR_NAME)
+    override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.name)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when (val blockTypes = context.blockTypes) {
         null -> Rejection(CommandProblem.NO_ACTOR_TYPES)

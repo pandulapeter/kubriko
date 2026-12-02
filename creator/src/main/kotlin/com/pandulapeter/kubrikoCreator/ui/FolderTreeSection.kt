@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -76,12 +75,14 @@ import org.jetbrains.compose.resources.stringResource
  * @param selectedName The item shown in the center, if it is one of these.
  * @param root The folder holding everything shown, which isn't shown itself ([trimmedTo]): `sounds` while every sound
  *   is in it, so the Sounds group doesn't open on a folder of that name; empty for none.
+ * @param isCustomEventsSelected Whether the center shows the project's custom Events, whose row the Actor types group has.
  */
 internal data class FolderTreeGroupState(
     val items: List<Pair<String, String>>,
     val folders: Set<String>,
     val selectedName: String? = null,
     val root: String = "",
+    val isCustomEventsSelected: Boolean = false,
 )
 
 /**
@@ -98,6 +99,7 @@ internal class FolderTreeActions(
     val onDeleteItem: (FolderGroup, name: String) -> Unit,
     val onFindUsages: (FolderGroup, name: String) -> Unit = { _, _ -> },
     val onNewSharedCustomBlock: () -> Unit = {},
+    val onCustomEventsSelected: () -> Unit = {},
 )
 
 /**
@@ -165,7 +167,7 @@ internal fun LazyListScope.folderTreeSection(
             subfolderActions = tree.subfolderActions(groupKey),
         )
     }
-    if (group == FolderGroup.ACTOR_TYPES && isCreating) projectWideItems(groupKey, group, indent, state.selectedName, actions)
+    if (group == FolderGroup.ACTOR_TYPES && isCreating) projectWideItems(groupKey, group, indent, state, actions)
     if (isCreating && naming == SidebarNaming.NewItem(group)) {
         item(key = newItemKey(groupKey)) {
             SidebarNameField(
@@ -358,7 +360,7 @@ private fun LazyListScope.projectWideItems(
     groupKey: String,
     group: FolderGroup,
     indent: Int,
-    selectedName: String?,
+    state: FolderTreeGroupState,
     actions: FolderTreeActions,
 ) {
     item(key = "$groupKey-project-blocks") {
@@ -370,7 +372,7 @@ private fun LazyListScope.projectWideItems(
             icon = CustomBlockIcon.BLOCK.drawable,
             text = title,
             onClick = { actions.onSelected(group, ProjectCustomBlocks.TYPE_NAME) },
-            isSelected = selectedName == ProjectCustomBlocks.TYPE_NAME,
+            isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME,
             depth = indent,
             accent = Accent.EVENT,
             actions = listOf(ContextAction(stringResource(Res.string.action_new_shared_custom_block), Res.drawable.ic_add, onClick = actions.onNewSharedCustomBlock)),
@@ -383,8 +385,8 @@ private fun LazyListScope.projectWideItems(
             modifier = sidebarItemMotion(),
             icon = Res.drawable.ic_send,
             text = title,
-            onClick = { actions.onSelected(group, CustomEvents.EDITOR_NAME) },
-            isSelected = selectedName == CustomEvents.EDITOR_NAME,
+            onClick = actions.onCustomEventsSelected,
+            isSelected = state.isCustomEventsSelected,
             depth = indent,
             accent = Accent.EVENT,
         )

@@ -25,6 +25,7 @@ internal fun CommandTarget.notation(): String = when (this) {
     is CommandTarget.Scene -> RelationSubject.Scene(name).toString()
     is CommandTarget.Page -> "page $name"
     is CommandTarget.Document -> "document $path"
+    is CommandTarget.CustomEvent -> RelationSubject.CustomEvent(name).toString()
     CommandTarget.VersionControl -> "version control"
     CommandTarget.Game -> "the game"
     CommandTarget.Project -> "the project's files"

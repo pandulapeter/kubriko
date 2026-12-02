@@ -72,6 +72,7 @@ internal fun AiPanel(
     captureScreenshot: suspend (AttentionChip.Screenshot) -> ByteArray?,
     modifier: Modifier = Modifier,
     onGameSettingsSelected: () -> Unit = {},
+    onCustomEventSelected: (String) -> Unit = {},
     isScreenplayOffered: Boolean = false,
     onScreenplayOfferAnswered: () -> Unit = {},
     questions: List<UserQuestions.Question> = emptyList(),
@@ -114,6 +115,7 @@ internal fun AiPanel(
             onSceneSelected = onSceneSelected,
             onPageSelected = onPageSelected,
             onGameSettingsSelected = onGameSettingsSelected,
+            onCustomEventSelected = onCustomEventSelected,
             attention = attention,
             captureScreenshot = captureScreenshot,
             questions = questions,
@@ -138,6 +140,7 @@ private fun AiPanelContent(
     onSceneSelected: (String) -> Unit,
     onPageSelected: (String) -> Unit,
     onGameSettingsSelected: () -> Unit,
+    onCustomEventSelected: (String) -> Unit,
     attention: List<AttentionChip>,
     captureScreenshot: suspend (AttentionChip.Screenshot) -> ByteArray?,
     questions: List<UserQuestions.Question>,
@@ -180,6 +183,7 @@ private fun AiPanelContent(
             onSceneSelected = onSceneSelected,
             onPageSelected = onPageSelected,
             onGameSettingsSelected = onGameSettingsSelected,
+            onCustomEventSelected = onCustomEventSelected,
         )
     }
 }

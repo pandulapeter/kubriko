@@ -32,10 +32,11 @@ internal fun rememberFolderTreeGroups(
     sceneFolders: Set<String>,
     openSceneName: String?,
     pages: FolderTreeGroupState,
+    isCustomEventsSelected: Boolean = false,
 ): Map<FolderGroup, FolderTreeGroupState> {
     val sidebarTypes = remember(types) { types?.map(SidebarType::of) }
-    return remember(sidebarTypes, typeFolders, selectedTypeName, sceneNames, sceneFolders, openSceneName, pages) {
-        folderTreeGroups(sidebarTypes, typeFolders, selectedTypeName, sceneNames, sceneFolders, openSceneName, pages)
+    return remember(sidebarTypes, typeFolders, selectedTypeName, sceneNames, sceneFolders, openSceneName, pages, isCustomEventsSelected) {
+        folderTreeGroups(sidebarTypes, typeFolders, selectedTypeName, sceneNames, sceneFolders, openSceneName, pages, isCustomEventsSelected)
     }
 }
 
@@ -45,6 +46,7 @@ internal fun rememberFolderTreeGroups(
  *
  * @param openSceneName The Scene open in the center, if any.
  * @param pages The pages with their folders and the one open in the center ([pageGroupState]).
+ * @param isCustomEventsSelected Whether the center shows the project's custom Events.
  */
 internal fun folderTreeGroups(
     types: List<SidebarType>?,
@@ -54,10 +56,11 @@ internal fun folderTreeGroups(
     sceneFolders: Set<String>,
     openSceneName: String?,
     pages: FolderTreeGroupState = FolderTreeGroupState(emptyList(), emptySet(), null),
+    isCustomEventsSelected: Boolean = false,
 ): Map<FolderGroup, FolderTreeGroupState> = buildMap {
     put(FolderGroup.PAGES, pages)
     if (types != null) {
-        put(FolderGroup.ACTOR_TYPES, FolderTreeGroupState(types.filter { it.kind == BlockTypeKind.ACTOR }.map { it.name to it.folder }, typeFolders[FolderGroup.ACTOR_TYPES.kind].orEmpty(), selectedTypeName))
+        put(FolderGroup.ACTOR_TYPES, FolderTreeGroupState(types.filter { it.kind == BlockTypeKind.ACTOR }.map { it.name to it.folder }, typeFolders[FolderGroup.ACTOR_TYPES.kind].orEmpty(), selectedTypeName, isCustomEventsSelected = isCustomEventsSelected))
         put(FolderGroup.MANAGER_TYPES, FolderTreeGroupState(types.filter { it.kind == BlockTypeKind.MANAGER }.map { it.name to it.folder }, typeFolders[FolderGroup.MANAGER_TYPES.kind].orEmpty(), selectedTypeName))
     }
     put(FolderGroup.SCENES, FolderTreeGroupState(sceneNames.map { it to FolderPaths.parentOf(it) }, sceneFolders, openSceneName))

@@ -60,6 +60,15 @@ class HealthHintsTest {
     }
 
     @Test
+    fun aCustomEventsFindingIsShownInItsEditorAndNoTypes() {
+        val unsent = HealthFinding(HealthFinding.Kind.UNSENT_CUSTOM_EVENT, RelationSubject.CustomEvent("Hit"))
+        assertEquals(HealthFindingPlace.CustomEvent("Hit"), unsent.place)
+        val hints = healthHintsOf(findings = listOf(unsent), types = emptyList())
+        assertEquals(listOf(unsent), hints.ofPlace(HealthFindingPlace.CustomEvent("Hit")))
+        assertEquals(emptyList(), hints.ofPlace(HealthFindingPlace.Type("Hit")))
+    }
+
+    @Test
     fun aRowWithAHintShowsAQuietMarker() = uiTest(width = 360, height = 80) {
         showing {
             CompositionLocalProvider(LocalHealthHints provides HealthHints()) {

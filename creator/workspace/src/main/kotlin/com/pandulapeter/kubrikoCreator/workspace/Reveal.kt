@@ -33,6 +33,13 @@ public sealed interface RevealedPlace {
     ) : RevealedPlace
 
     /**
+     * The custom Event [name], in the custom Events' editor.
+     */
+    public data class CustomEvent(
+        val name: String,
+    ) : RevealedPlace
+
+    /**
      * Actors of a Scene, by their IDs.
      */
     public data class InScene(

@@ -1265,6 +1265,7 @@
     <string name="ai_target_scene">Scene %1$s</string>
     <string name="ai_target_page">The page %1$s</string>
     <string name="ai_target_document">The document %1$s</string>
+    <string name="ai_target_custom_event">The custom Event %1$s</string>
     <string name="ai_target_version_control">Version control</string>
     <string name="ai_target_game">The game</string>
     <string name="ai_target_project">The template files</string>
@@ -1788,6 +1789,7 @@
     <string name="command_remove_parameter">Remove parameter</string>
     <string name="command_delete_custom_block">Delete custom Block</string>
     <string name="quick_open_custom_block">Custom Block of %1$s</string>
+    <string name="quick_open_custom_event">Custom Event</string>
     <string name="error_command_custom_block_recursion_in_family">With this parent, the custom Block %1$s would run itself again through what it calls, which never ends. Change its calls first.</string>
     <string name="error_custom_event_name_reserved">A custom Event's name can't start with CollisionWith, which the collision Events' code uses.</string>
     <string name="error_custom_event_name_taken">There's already an Actor type, a Manager type, or a custom Event with that name.</string>
