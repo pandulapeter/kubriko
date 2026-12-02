@@ -115,7 +115,10 @@ class KotlinBodyCommandsTest {
         val directory = context.file().parentFile
         directory.setWritable(false)
         try {
-            assertEquals(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, RenameCustomBlock.apply(context, RenameCustomBlock.Input("Game", "half", "split")).failure?.reason)
+            // A read-only folder keeps its files on Linux and macOS, while Windows ignores that and refuses an open file instead.
+            context.file().inputStream().use {
+                assertEquals(CommandProblem.KOTLIN_BODY_NOT_WRITTEN, RenameCustomBlock.apply(context, RenameCustomBlock.Input("Game", "half", "split")).failure?.reason)
+            }
         } finally {
             directory.setWritable(true)
         }
