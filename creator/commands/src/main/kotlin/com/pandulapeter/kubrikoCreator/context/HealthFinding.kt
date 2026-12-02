@@ -13,7 +13,7 @@ package com.pandulapeter.kubrikoCreator.context
  * Something about the game worth a look, found from Kubriko Creator's model of it ([HealthChecks]): not necessarily a
  * mistake, but often one.
  *
- * @param subject What it is about: an Actor type, a Property, a Scene, a page, or an image.
+ * @param subject What it is about: an Actor type, a Property, a Scene, a page, an image, or a custom Event.
  * @param detail The Timer or the other Actor type it names, the place of the Block (`Ball#1.2`), or the Scene the game
  *   starts with, for the kinds that name one.
  * @param usage What a Kotlin Block uses that changed (`return`, or the name of a local it no longer has), or what a
@@ -125,6 +125,22 @@ public data class HealthFinding(
          * A Planned item of a page, [detail], mentioning what already exists, so it may be built ([ScreenplayChecks]).
          */
         PLANNED_MAY_BE_BUILT,
+
+        /**
+         * A custom Event no type has an Event receiving, so sending it does nothing ([CustomEventChecks]).
+         */
+        UNRECEIVED_CUSTOM_EVENT,
+
+        /**
+         * A custom Event no Block or Kotlin sends, so the Events receiving it never run ([CustomEventChecks]).
+         */
+        UNSENT_CUSTOM_EVENT,
+
+        /**
+         * A custom Event whose receivers send it again at once, directly or through others, which never ends: only a file
+         * edited by hand can make one, since the commands refuse it ([CustomEventChecks]).
+         */
+        CUSTOM_EVENT_LOOP,
     }
 
     override fun toString(): String = when (kind) {
@@ -136,6 +152,9 @@ public data class HealthFinding(
         }
         Kind.FIRST_SCENE_MISSING -> "$subject: the game starts with it, but it doesn't exist; create it, or choose another with set_project_settings' firstScene."
         Kind.UNREAD_PROPERTY -> "$subject: nothing reads it (no condition, Log Block, text, or Kotlin names it)."
+        Kind.UNRECEIVED_CUSTOM_EVENT -> "$subject: no customEvent Event receives it, so sending it does nothing."
+        Kind.UNSENT_CUSTOM_EVENT -> "$subject: no sendEvent Block sends it, so the Events receiving it never run."
+        Kind.CUSTOM_EVENT_LOOP -> "$subject: the Events receiving it send it again at once, which never ends; move a Send to another Event."
         Kind.TIMER_NEVER_STARTED -> "$subject: the timerFinished Event of $detail never fires, since no startTimer Block of its family starts it."
         Kind.COLLISION_WITH_ABSENT_TYPE -> "$subject: the collision Event with $detail never fires, since no Scene places $detail and no Block adds it."
         Kind.REACTION_TO_ABSENT_TYPE -> "$subject: the actorAdded and actorRemoved Events about $detail never fire, since no Scene places $detail and no Block adds it."

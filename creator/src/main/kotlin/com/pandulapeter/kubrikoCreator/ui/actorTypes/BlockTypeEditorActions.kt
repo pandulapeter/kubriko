@@ -50,6 +50,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
@@ -131,7 +132,7 @@ internal class BlockTypeEditorActions(
 
     fun removeComposable() = dispatch(Invocation(SetComposable, SetComposable.Input(name, "")))
 
-    fun addEvent(type: EventType, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type)), onAdded)
+    fun addEvent(type: EventType, customEvent: String? = null, onAdded: () -> Unit) = dispatch(Invocation(AddEvent, AddEvent.Input(name, type, customEvent = customEvent)), onAdded)
 
     fun overrideEvent(event: EventDefinition, onAdded: () -> Unit) = dispatch(
         Invocation(
@@ -218,6 +219,8 @@ internal class BlockTypeEditorActions(
     fun setEventOtherActorType(eventIndex: Int, other: String) = dispatch(
         Invocation(SetEventOtherActorType, SetEventOtherActorType.Input(name, eventIndex, other)),
     )
+
+    fun setEventCustomEvent(eventIndex: Int, customEvent: String) = dispatch(Invocation(SetEventCustomEvent, SetEventCustomEvent.Input(name, eventIndex, customEvent)))
 
     fun renameTimer(oldName: String, newName: String) = dispatch(Invocation(RenameTimer, RenameTimer.Input(name, oldName, newName)))
 

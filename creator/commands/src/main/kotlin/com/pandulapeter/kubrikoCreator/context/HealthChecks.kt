@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -38,6 +39,7 @@ internal object HealthChecks {
         sceneMusic: Map<String, String> = emptyMap(),
         firstScene: String? = null,
         sceneSavedAudio: Map<String, SavedAudio> = emptyMap(),
+        customEvents: List<CustomEventDefinition> = emptyList(),
     ): List<HealthFinding> {
         // The stand-in of the project custom Blocks is no type of the game, though what its Blocks name is checked.
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { it.name != ProjectCustomBlocks.TYPE_NAME }
@@ -89,6 +91,7 @@ internal object HealthChecks {
                 }
             }
             addAll(KotlinBlockScopeChecks.of(types, family))
+            addAll(CustomEventChecks.of(types, customEvents, kotlin))
             addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio))
         }
     }

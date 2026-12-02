@@ -40,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
@@ -270,6 +271,7 @@ import kubriko.creator.generated.resources.command_set_custom_block_details
 import kubriko.creator.generated.resources.command_set_custom_block_kotlin_body
 import kubriko.creator.generated.resources.command_set_custom_event_details
 import kubriko.creator.generated.resources.command_set_description
+import kubriko.creator.generated.resources.command_set_event_custom_event
 import kubriko.creator.generated.resources.command_set_event_key
 import kubriko.creator.generated.resources.command_set_event_other_actor_type
 import kubriko.creator.generated.resources.command_set_event_timer
@@ -358,6 +360,7 @@ private val commandTitles = mapOf(
     SetMovement.name to Res.string.command_set_movement,
     SetEventKey.name to Res.string.command_set_event_key,
     SetEventOtherActorType.name to Res.string.command_set_event_other_actor_type,
+    SetEventCustomEvent.name to Res.string.command_set_event_custom_event,
     SetEventTimer.name to Res.string.command_set_event_timer,
     SetParent.name to Res.string.command_set_parent,
     CreateFolder.name to Res.string.command_create_folder,

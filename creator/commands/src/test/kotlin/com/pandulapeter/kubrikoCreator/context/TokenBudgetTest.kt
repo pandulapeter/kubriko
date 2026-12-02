@@ -98,9 +98,10 @@ class TokenBudgetTest {
          * listed in every tool taking an Event and in set_custom_block_details, and every text value field says it may be a
          * custom Block's result. Every tool taking an Event takes its local values too, and a key or a Scene may be a
          * custom Block's parameter's. set_custom_block_kotlin_body writes a custom Block in Kotlin. Seven tools change the
-         * custom Events, three of them taking a parameter's whole schema, as add_parameter does.
+         * custom Events, three of them taking a parameter's whole schema, as add_parameter does, and
+         * set_event_custom_event changes which one an Event receives.
          */
-        const val TOOL_LIST_BUDGET = 32_600
+        const val TOOL_LIST_BUDGET = 32_800
 
         /**
          * Color, Actor type reference, sound, and music Properties are in add_property's schema, and add_event names the

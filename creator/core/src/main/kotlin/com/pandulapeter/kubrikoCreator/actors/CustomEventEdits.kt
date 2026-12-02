@@ -71,3 +71,8 @@ public fun BlockTypeDefinition.withCustomEventParameterRemoved(customEvent: Stri
  * Whether [this] Event receives the custom Event [customEvent].
  */
 public fun EventDefinition.receives(customEvent: String): Boolean = type.isCustomEvent && this.customEvent == customEvent
+
+/**
+ * [this] type with its Event at [eventIndex] receiving the custom Event [customEvent], or none.
+ */
+public fun BlockTypeDefinition.withEventCustomEvent(eventIndex: Int, customEvent: String?): BlockTypeDefinition = withEvent(eventIndex) { it.copy(customEvent = customEvent) }

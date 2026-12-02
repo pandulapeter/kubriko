@@ -1824,4 +1824,21 @@
     <string name="command_edit_custom_event_parameter">Edit custom Event parameter</string>
     <string name="command_remove_custom_event_parameter">Remove custom Event parameter</string>
     <string name="command_delete_custom_event">Delete custom Event</string>
+    <string name="custom_events">Custom Events</string>
+    <string name="custom_events_none">No custom Events yet. A custom Event is a message of the game's own, like Hit or LevelUp: one type sends it, and every type receiving it reacts.</string>
+    <string name="action_new_custom_event">New custom Event</string>
+    <string name="action_delete_custom_event">Delete custom Event</string>
+    <string name="custom_event_name">Name</string>
+    <string name="custom_event_description">What it means</string>
+    <string name="custom_event_has_sender">Tells who sent it (the receivers reach the sender as the other Actor)</string>
+    <string name="custom_event_parameters_none">No parameters. Each one is a value a Send gives it, which the receivers read like a Property.</string>
+    <string name="custom_event_sent_by">Sent by %1$s</string>
+    <string name="custom_event_sent_by_none">Nothing sends it yet.</string>
+    <string name="custom_event_received_by">Received by %1$s</string>
+    <string name="custom_event_received_by_none">Nothing receives it yet.</string>
+    <string name="event_custom_event_named">When it receives %1$s</string>
+    <string name="command_set_event_custom_event">Change received custom Event</string>
+    <string name="health_unreceived_custom_event">%1$s: no Event receives it, so sending it does nothing.</string>
+    <string name="health_unsent_custom_event">%1$s: nothing sends it, so the Events receiving it never run.</string>
+    <string name="health_custom_event_loop">%1$s: the Events receiving it send it again at once, which never ends. Move a Send to another Event.</string>
 </resources>

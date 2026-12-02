@@ -139,7 +139,7 @@ internal fun BlockTypeEditor(
                 events = { columnModifier ->
                     EventList(
                         modifier = columnModifier,
-                        eventTypes = if (isProject) listOf(EventType.CUSTOM_BLOCK) else EventType.entries.filter { it.isAvailableIn(definition.kind) },
+                        addableEvents = addableEventsOf(if (isProject) listOf(EventType.CUSTOM_BLOCK) else EventType.entries.filter { it.isAvailableIn(definition.kind) }, scope.customEvents.keys),
                         events = definition.events,
                         keys = eventKeys,
                         isRecentlyAdded = eventSelection::isRecentlyAdded,
@@ -149,7 +149,7 @@ internal fun BlockTypeEditor(
                         blockDrop = blockDrop,
                         selectedIndex = eventIndex,
                         onSelected = { eventSelection.select(eventKeys[it]) },
-                        onAdded = { type -> actions.addEvent(type, selectAddedEvent) },
+                        onAdded = { added -> actions.addEvent(added.type, added.customEvent, selectAddedEvent) },
                         // The shared custom Blocks' order isn't saved: their files load sorted by name.
                         onMoved = if (isProject) null else actions::moveEvent,
                         onRemoved = { actions.removeEvent(it, scope) },
@@ -166,6 +166,7 @@ internal fun BlockTypeEditor(
                         onTimerRename = actions::renameTimer,
                         onTimerDelete = actions::deleteTimer,
                         onOtherActorTypeChange = { other -> eventIndex?.let { actions.setEventOtherActorType(it, other) } },
+                        onCustomEventChange = { customEvent -> eventIndex?.let { actions.setEventCustomEvent(it, customEvent) } },
                         onBlockChange = { blockIndex, block -> eventIndex?.let { actions.editBlock(it, blockIndex, block) } },
                         dragState = dragState,
                         onBlockRemoved = { blockIndex -> eventIndex?.let { actions.removeBlock(it, blockIndex) } },

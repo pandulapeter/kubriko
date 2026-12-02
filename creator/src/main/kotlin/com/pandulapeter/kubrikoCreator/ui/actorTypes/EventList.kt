@@ -48,6 +48,7 @@ import kubriko.creator.generated.resources.action_override_event
 import kubriko.creator.generated.resources.actor_type_events
 import kubriko.creator.generated.resources.actor_type_events_empty
 import kubriko.creator.generated.resources.actor_type_inherited_events
+import kubriko.creator.generated.resources.custom_event_choose
 import kubriko.creator.generated.resources.event_collision_choose
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_event
@@ -57,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The Events of an Actor type or Manager type, as in GameMaker's object window: selecting one shows its Blocks next to it.
  *
- * @param eventTypes The kinds of Events that can be added.
+ * @param addableEvents The Events that can be added.
  * @param onMoved Moves an Event, or null where Events keep their order, as the shared custom Blocks do.
  * @param keys The Events' [ListItemKeys], index by index.
  * @param isRecentlyAdded Whether the Event of a key was just added, so it is pointed out.
@@ -65,13 +66,13 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun EventList(
-    eventTypes: List<EventType>,
+    addableEvents: List<AddableEvent>,
     events: List<EventDefinition>,
     keys: List<Long>,
     isRecentlyAdded: (Long) -> Boolean,
     selectedIndex: Int?,
     onSelected: (Int) -> Unit,
-    onAdded: (EventType) -> Unit,
+    onAdded: (AddableEvent) -> Unit,
     onMoved: ((index: Int, targetIndex: Int) -> Unit)?,
     onRemoved: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -91,9 +92,9 @@ internal fun EventList(
         MenuIconButton(
             icon = Res.drawable.ic_add,
             label = Res.string.action_add_event,
-            options = eventTypes,
-            optionText = { stringResource(it.title) },
-            optionIcon = { it.icon },
+            options = addableEvents,
+            optionText = { it.title },
+            optionIcon = { it.type.icon },
             onSelected = onAdded,
         )
     }
@@ -220,13 +221,14 @@ private fun InheritedEventItem(
 }
 
 /**
- * What tells apart Events of the same type: the key, the other Actor type, or the Timer.
+ * What tells apart Events of the same type: the key, the other Actor type, the Timer, or the custom Event received.
  */
 @Composable
 internal fun EventDefinition.detail(): String? = when (type) {
     EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> key?.text()
     EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> otherActorType ?: stringResource(Res.string.event_collision_choose)
     EventType.TIMER_FINISHED -> timer
+    EventType.CUSTOM_EVENT -> customEvent ?: stringResource(Res.string.custom_event_choose)
     EventType.CUSTOM_BLOCK -> name?.let { name -> parameters.joinToString(prefix = "$name(", postfix = ")") { it.name } }
     else -> null
 }

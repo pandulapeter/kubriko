@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -36,6 +37,7 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.TypeEditorContextCache
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.ProgressScreen
 import com.pandulapeter.kubrikoCreator.ui.components.fadeInOnChange
+import com.pandulapeter.kubrikoCreator.ui.customEvents.CustomEventsEditor
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneEditorPane
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneNotice
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
@@ -140,8 +142,11 @@ internal fun WorkspaceCenter(
     val selectedBlockType = (selection as? WorkspaceSelection.BlockType)?.let { selected ->
         if (selected.name == ProjectCustomBlocks.TYPE_NAME) ProjectCustomBlocks.standIn(projectBlocks) else blockTypes.firstOrNull { it.name == selected.name }
     }
+    val isCustomEventsSelected = (selection as? WorkspaceSelection.BlockType)?.name == CustomEvents.EDITOR_NAME
     // The selection follows the Scene state a dispatch later, so the type editor waits for the Scene to close too.
-    if (sceneEditing == SceneEditingState.Closed && selectedBlockType != null) {
+    if (sceneEditing == SceneEditingState.Closed && isCustomEventsSelected) {
+        CustomEventsEditor(customEvents, blockTypes, onCommand, onCommandIfValid, contentModifier)
+    } else if (sceneEditing == SceneEditingState.Closed && selectedBlockType != null) {
         TypeEditorOf(
             modifier = contentModifier,
             definition = selectedBlockType,

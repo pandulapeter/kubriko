@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
+import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -40,6 +41,7 @@ import kubriko.creator.generated.resources.action_new_page
 import kubriko.creator.generated.resources.action_new_scene
 import kubriko.creator.generated.resources.action_new_shared_custom_block
 import kubriko.creator.generated.resources.action_rename
+import kubriko.creator.generated.resources.custom_events
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_edit
@@ -48,6 +50,7 @@ import kubriko.creator.generated.resources.ic_music
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_search
+import kubriko.creator.generated.resources.ic_send
 import kubriko.creator.generated.resources.ic_sound
 import kubriko.creator.generated.resources.ic_sprite
 import kubriko.creator.generated.resources.new_actor_type_hint
@@ -162,23 +165,7 @@ internal fun LazyListScope.folderTreeSection(
             subfolderActions = tree.subfolderActions(groupKey),
         )
     }
-    if (group == FolderGroup.ACTOR_TYPES && isCreating) {
-        item(key = "$groupKey-project-blocks") {
-            // The project's own custom Blocks, which every Actor type calls, edited as one type's Events are; the sidebar's
-            // filter matches the row by its title, as it matches items by their names.
-            val title = stringResource(Res.string.project_custom_blocks)
-            if (matchesSidebarFilter(title, LocalSidebarFilter.current)) SidebarItem(
-                modifier = sidebarItemMotion(),
-                icon = CustomBlockIcon.BLOCK.drawable,
-                text = title,
-                onClick = { actions.onSelected(group, ProjectCustomBlocks.TYPE_NAME) },
-                isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME,
-                depth = indent,
-                accent = Accent.EVENT,
-                actions = listOf(ContextAction(stringResource(Res.string.action_new_shared_custom_block), Res.drawable.ic_add, onClick = actions.onNewSharedCustomBlock)),
-            )
-        }
-    }
+    if (group == FolderGroup.ACTOR_TYPES && isCreating) projectWideItems(groupKey, group, indent, state.selectedName, actions)
     if (isCreating && naming == SidebarNaming.NewItem(group)) {
         item(key = newItemKey(groupKey)) {
             SidebarNameField(
@@ -362,3 +349,44 @@ internal val FolderGroup.newItemHint
         FolderGroup.PAGES -> Res.string.new_page_hint
         FolderGroup.SPRITES, FolderGroup.FONTS, FolderGroup.SOUNDS, FolderGroup.MUSIC -> Res.string.new_resource_hint
     }
+
+/**
+ * The rows of what the whole project shares, under the Actor types: its own custom Blocks, which every Actor type calls,
+ * and its custom Events, which every type sends and receives.
+ */
+private fun LazyListScope.projectWideItems(
+    groupKey: String,
+    group: FolderGroup,
+    indent: Int,
+    selectedName: String?,
+    actions: FolderTreeActions,
+) {
+    item(key = "$groupKey-project-blocks") {
+        // The project's own custom Blocks, which every Actor type calls, edited as one type's Events are; the sidebar's
+        // filter matches the row by its title, as it matches items by their names.
+        val title = stringResource(Res.string.project_custom_blocks)
+        if (matchesSidebarFilter(title, LocalSidebarFilter.current)) SidebarItem(
+            modifier = sidebarItemMotion(),
+            icon = CustomBlockIcon.BLOCK.drawable,
+            text = title,
+            onClick = { actions.onSelected(group, ProjectCustomBlocks.TYPE_NAME) },
+            isSelected = selectedName == ProjectCustomBlocks.TYPE_NAME,
+            depth = indent,
+            accent = Accent.EVENT,
+            actions = listOf(ContextAction(stringResource(Res.string.action_new_shared_custom_block), Res.drawable.ic_add, onClick = actions.onNewSharedCustomBlock)),
+        )
+    }
+    item(key = "$groupKey-custom-events") {
+        // The project's custom Events, which every type sends and receives, edited in an editor of their own.
+        val title = stringResource(Res.string.custom_events)
+        if (matchesSidebarFilter(title, LocalSidebarFilter.current)) SidebarItem(
+            modifier = sidebarItemMotion(),
+            icon = Res.drawable.ic_send,
+            text = title,
+            onClick = { actions.onSelected(group, CustomEvents.EDITOR_NAME) },
+            isSelected = selectedName == CustomEvents.EDITOR_NAME,
+            depth = indent,
+            accent = Accent.EVENT,
+        )
+    }
+}

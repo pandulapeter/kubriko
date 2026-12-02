@@ -39,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
@@ -285,6 +286,7 @@ public class CommandRegistry(
                 SetLocalValue,
                 SetCustomBlockKotlinBody,
                 SetEventOtherActorType,
+                SetEventCustomEvent,
                 AddBlock,
                 EditBlock,
                 MoveBlock,

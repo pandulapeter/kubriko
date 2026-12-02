@@ -18,6 +18,7 @@ import kubriko.creator.generated.resources.block_property_of_manager
 import kubriko.creator.generated.resources.custom_block_of_type
 import kubriko.creator.generated.resources.health_collision_with_absent_type
 import kubriko.creator.generated.resources.health_count_of_absent_type
+import kubriko.creator.generated.resources.health_custom_event_loop
 import kubriko.creator.generated.resources.health_distance_to_absent_type
 import kubriko.creator.generated.resources.health_first_scene_missing
 import kubriko.creator.generated.resources.health_kotlin_block_removed_local
@@ -35,6 +36,8 @@ import kubriko.creator.generated.resources.health_unmentioned
 import kubriko.creator.generated.resources.health_unreached_scene
 import kubriko.creator.generated.resources.health_unreached_scene_not_first
 import kubriko.creator.generated.resources.health_unread_property
+import kubriko.creator.generated.resources.health_unreceived_custom_event
+import kubriko.creator.generated.resources.health_unsent_custom_event
 import kubriko.creator.generated.resources.health_unused_actor_type
 import kubriko.creator.generated.resources.health_unused_page_image
 import kubriko.creator.generated.resources.timer_of_type
@@ -63,6 +66,9 @@ internal fun HealthFinding.text(): String {
             ?: stringResource(Res.string.health_unreached_scene, subjectText)
         HealthFinding.Kind.FIRST_SCENE_MISSING -> stringResource(Res.string.health_first_scene_missing, subjectText)
         HealthFinding.Kind.UNREAD_PROPERTY -> stringResource(Res.string.health_unread_property, subjectText)
+        HealthFinding.Kind.UNRECEIVED_CUSTOM_EVENT -> stringResource(Res.string.health_unreceived_custom_event, subjectText)
+        HealthFinding.Kind.UNSENT_CUSTOM_EVENT -> stringResource(Res.string.health_unsent_custom_event, subjectText)
+        HealthFinding.Kind.CUSTOM_EVENT_LOOP -> stringResource(Res.string.health_custom_event_loop, subjectText)
         HealthFinding.Kind.TIMER_NEVER_STARTED -> stringResource(Res.string.health_timer_never_started, subjectText, detail.orEmpty())
         HealthFinding.Kind.COLLISION_WITH_ABSENT_TYPE -> stringResource(Res.string.health_collision_with_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.REACTION_TO_ABSENT_TYPE -> stringResource(Res.string.health_reaction_to_absent_type, subjectText, detail.orEmpty())

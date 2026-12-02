@@ -44,15 +44,17 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
+import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.custom_event_choose
 import kubriko.creator.generated.resources.event_blocks_empty
 import kubriko.creator.generated.resources.event_none_selected
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Blocks of the selected Event, in the order they run, under a header that also chooses the Event's key or other
- * Actor type.
+ * The Blocks of the selected Event, in the order they run, under a header that also chooses the Event's key, other
+ * Actor type, Timer, or the custom Event it receives.
  *
  * @param listIdentity What the Blocks belong to (the type and the Event), so that a change of it starts over instead of
  *   animating from the Blocks shown before.
@@ -68,6 +70,7 @@ internal fun EventBlocks(
     onTimerRename: (oldName: String, newName: String) -> Unit,
     onTimerDelete: (String) -> Unit,
     onOtherActorTypeChange: (String) -> Unit,
+    onCustomEventChange: (String) -> Unit,
     dragState: BlockDragState,
     onBlockChange: (blockIndex: Int, BlockDefinition) -> Unit,
     onBlockRemoved: (blockIndex: Int) -> Unit,
@@ -122,6 +125,7 @@ internal fun EventBlocks(
                 actorTypeNames = scope.actorTypeNames,
                 onSelected = onOtherActorTypeChange,
             )
+            EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), onCustomEventChange)
             else -> Unit
         }
     }
@@ -223,4 +227,23 @@ private fun DropIndicator(isVisible: Boolean) = Box(
         .fillMaxWidth()
         .height(3.dp)
         .background(if (isVisible) MaterialTheme.colorScheme.primary else Color.Transparent, MaterialTheme.shapes.small),
+)
+
+/**
+ * Which of the project's custom Events [customEvents] an Event receives.
+ */
+@Composable
+private fun CustomEventChoice(
+    customEvent: String,
+    customEvents: List<String>,
+    onSelected: (String) -> Unit,
+) = SearchableChoiceButton(
+    label = when {
+        isMissingChoice(customEvent, customEvents) -> missingChoiceLabel(customEvent)
+        else -> customEvent.ifEmpty { stringResource(Res.string.custom_event_choose) }
+    },
+    options = customEvents,
+    optionText = { it },
+    onSelected = onSelected,
+    isMissing = isMissingChoice(customEvent, customEvents),
 )

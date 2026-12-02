@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -178,6 +179,15 @@ class CustomEventCommandsTest {
         assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_LOOP, "Ping"), AddBlock.validate(context, AddBlock.Input("Echo", 1, BlockDefinition.SendEvent("Ping"))))
         assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_LOOP, "Ping"), AddBlock.validate(context, AddBlock.Input("Echo", 0, BlockDefinition.SendEvent("Ping"))))
         assertNull(AddBlock.validate(context, AddBlock.Input("Echo", 2, BlockDefinition.SendEvent("Ping"))), "An added Event's Send waits for the next frame.")
+    }
+
+    @Test
+    fun anEventChangesWhatItReceivesUnlessItsBlocksReadWhatTheNewOneLacks() = runTest {
+        val context = context(hit, CustomEventDefinition("LevelUp"), CustomEventDefinition("Heal", parameters = listOf(damage)))
+        val changed = context.assertRoundTrip(Invocation(SetEventCustomEvent, SetEventCustomEvent.Input("Enemy", 0, "Heal"))) { context.blockTypes!!["Enemy"]!!.events.single().customEvent }
+        assertEquals("Heal", changed)
+        assertNotNull(SetEventCustomEvent.validate(context, SetEventCustomEvent.Input("Enemy", 0, "LevelUp")), "Its Blocks read damage, which LevelUp hasn't.")
+        assertEquals(Rejection(PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED), SetEventCustomEvent.validate(context, SetEventCustomEvent.Input("Player", 0, "Hit")))
     }
 
     /**
