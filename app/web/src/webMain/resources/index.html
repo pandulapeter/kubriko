@@ -286,7 +286,31 @@
             }
         })();
         if (!isWasmSupported) {
-            showError("Your browser can't run Kubriko Showcase. Update it, or open this page in a recent version of Chrome, Edge, Firefox or Safari (18.2 or newer).", false);
+            showError("Your browser can't run Kubriko Showcase. Update it, or open this page in a recent version of Chrome, Edge, Firefox, or Safari (18.2 or newer).", false);
+            return;
+        }
+        // Without a WebGL 2 canvas, ComposeViewport writes a line of its own under the loading screen and returns
+        // without an error, which would leave the screen up forever. A browser recent enough to pass the probe above
+        // can still lack one: hardware acceleration switched off, or a graphics chip or driver the browser does not
+        // trust with WebGL 2, as on older phones. The probe's context is released at once, since a page may only
+        // hold a few.
+        const canDraw = (() => {
+            try {
+                const context = document.createElement('canvas').getContext('webgl2');
+                if (!context) {
+                    return false;
+                }
+                const loseContext = context.getExtension('WEBGL_lose_context');
+                if (loseContext) {
+                    loseContext.loseContext();
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        })();
+        if (!canDraw) {
+            showError("Kubriko Showcase can't show its screen in this browser, because WebGL 2 graphics are turned off or not available on this device. Turning on hardware acceleration in the browser's settings may help; if it doesn't, the Showcase can't run on this device.", false);
             return;
         }
         window.addEventListener('error', onError);
