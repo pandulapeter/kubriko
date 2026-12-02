@@ -55,6 +55,7 @@ internal fun HealthFinding.text(): String {
         is RelationSubject.Folder -> subject.path
         is RelationSubject.Timer -> stringResource(Res.string.timer_of_type, subject.name, subject.owner)
         is RelationSubject.CustomBlock -> stringResource(Res.string.custom_block_of_type, subject.name, subject.owner)
+        is RelationSubject.CustomEvent -> subject.name
     }
     return when (kind) {
         HealthFinding.Kind.UNUSED_ACTOR_TYPE -> stringResource(Res.string.health_unused_actor_type, subjectText)

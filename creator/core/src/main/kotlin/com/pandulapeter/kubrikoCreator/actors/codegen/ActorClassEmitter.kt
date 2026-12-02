@@ -83,12 +83,13 @@ internal class ActorClassEmitter(
         val isFamily: Boolean,
         val visibility: String,
         val functionModifiers: String,
+        val publicFunctionModifiers: String,
     ) {
         /** The final class of an Actor type without a parent or children. */
-        STANDALONE(isFamily = false, visibility = "private", functionModifiers = "private"),
+        STANDALONE(isFamily = false, visibility = "private", functionModifiers = "private", publicFunctionModifiers = ""),
 
         /** The abstract `<Name>Base` of the topmost Actor type of a family, followed by its final class. */
-        FAMILY_ROOT(isFamily = true, visibility = "protected", functionModifiers = "protected open"),
+        FAMILY_ROOT(isFamily = true, visibility = "protected", functionModifiers = "protected open", publicFunctionModifiers = "open"),
     }
 
     private val visibility = role.visibility
@@ -97,7 +98,7 @@ internal class ActorClassEmitter(
      * The functions the class runs its Events in, in the order of [ActorTypeFeatures.generatedEvents].
      */
     private val functions = features.generatedEvents
-        .filter { role.isFamily || it.blocks.isNotEmpty() || it.type.isCustomBlock }
+        .filter { role.isFamily || it.blocks.isNotEmpty() || it.type.isCustomBlock || it.type.isCustomEvent }
         .mapNotNull { EventFunctions.of(it, scope) }
         .distinct()
 
@@ -140,7 +141,7 @@ internal class ActorClassEmitter(
         appendKeyDispatches()
         appendCollisionDispatch()
         functions.forEach { function ->
-            appendFunction(role.functionModifiers, function, definition.events.filter { EventFunctions.of(it, scope) == function }, scope, imports)
+            appendFunction(if (function.isCustomEvent) role.publicFunctionModifiers else role.functionModifiers, function, definition.events.filter { EventFunctions.of(it, scope) == function }, scope, imports)
         }
         if (features.usesBounceOff) {
             imports += BOUNCE_OFF_IMPORTS

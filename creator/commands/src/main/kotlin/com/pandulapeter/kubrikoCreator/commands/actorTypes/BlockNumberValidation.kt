@@ -80,7 +80,7 @@ internal val BlockDefinition.areNumbersValid
         is BlockDefinition.Log, is BlockDefinition.Kotlin, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
         is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
         is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
-        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock,
+        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent,
         is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
         -> true
     }
@@ -100,7 +100,7 @@ internal val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.Log, is BlockDefinition.Kotlin, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
         is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
         is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
-        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock,
+        is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent,
         is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
         -> numberValues.none { it is NumberValue.BetweenEdges && it.from.axis != it.to.axis }
     }

@@ -46,6 +46,13 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.EditCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RemoveCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
@@ -146,6 +153,7 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminder
 import com.pandulapeter.kubrikoCreator.commands.screenplay.ViewPageImage
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.command_add_block
+import kubriko.creator.generated.resources.command_add_custom_event_parameter
 import kubriko.creator.generated.resources.command_add_document_to_screenplay
 import kubriko.creator.generated.resources.command_add_event
 import kubriko.creator.generated.resources.command_add_page_image
@@ -160,6 +168,7 @@ import kubriko.creator.generated.resources.command_commit
 import kubriko.creator.generated.resources.command_convert_to_code
 import kubriko.creator.generated.resources.command_create_actor_type
 import kubriko.creator.generated.resources.command_create_composable
+import kubriko.creator.generated.resources.command_create_custom_event
 import kubriko.creator.generated.resources.command_create_document
 import kubriko.creator.generated.resources.command_create_folder
 import kubriko.creator.generated.resources.command_create_manager_type
@@ -168,6 +177,7 @@ import kubriko.creator.generated.resources.command_create_scene
 import kubriko.creator.generated.resources.command_create_sprite
 import kubriko.creator.generated.resources.command_delete_actor_type
 import kubriko.creator.generated.resources.command_delete_custom_block
+import kubriko.creator.generated.resources.command_delete_custom_event
 import kubriko.creator.generated.resources.command_delete_document
 import kubriko.creator.generated.resources.command_delete_folder
 import kubriko.creator.generated.resources.command_delete_manager_type
@@ -179,6 +189,7 @@ import kubriko.creator.generated.resources.command_discard_changes
 import kubriko.creator.generated.resources.command_discard_changes_made_by_hand
 import kubriko.creator.generated.resources.command_draw_pixels
 import kubriko.creator.generated.resources.command_edit_block
+import kubriko.creator.generated.resources.command_edit_custom_event_parameter
 import kubriko.creator.generated.resources.command_edit_document
 import kubriko.creator.generated.resources.command_edit_page
 import kubriko.creator.generated.resources.command_edit_parameter
@@ -231,12 +242,14 @@ import kubriko.creator.generated.resources.command_remember_for_next_time
 import kubriko.creator.generated.resources.command_remove_actor
 import kubriko.creator.generated.resources.command_remove_actors
 import kubriko.creator.generated.resources.command_remove_block
+import kubriko.creator.generated.resources.command_remove_custom_event_parameter
 import kubriko.creator.generated.resources.command_remove_event
 import kubriko.creator.generated.resources.command_remove_parameter
 import kubriko.creator.generated.resources.command_remove_property
 import kubriko.creator.generated.resources.command_remove_text
 import kubriko.creator.generated.resources.command_rename_actor_type
 import kubriko.creator.generated.resources.command_rename_custom_block
+import kubriko.creator.generated.resources.command_rename_custom_event
 import kubriko.creator.generated.resources.command_rename_folder
 import kubriko.creator.generated.resources.command_rename_manager_type
 import kubriko.creator.generated.resources.command_rename_resource
@@ -255,6 +268,7 @@ import kubriko.creator.generated.resources.command_set_appearance
 import kubriko.creator.generated.resources.command_set_composable
 import kubriko.creator.generated.resources.command_set_custom_block_details
 import kubriko.creator.generated.resources.command_set_custom_block_kotlin_body
+import kubriko.creator.generated.resources.command_set_custom_event_details
 import kubriko.creator.generated.resources.command_set_description
 import kubriko.creator.generated.resources.command_set_event_key
 import kubriko.creator.generated.resources.command_set_event_other_actor_type
@@ -333,6 +347,13 @@ private val commandTitles = mapOf(
     EditParameter.name to Res.string.command_edit_parameter,
     RemoveParameter.name to Res.string.command_remove_parameter,
     DeleteCustomBlock.name to Res.string.command_delete_custom_block,
+    CreateCustomEvent.name to Res.string.command_create_custom_event,
+    RenameCustomEvent.name to Res.string.command_rename_custom_event,
+    SetCustomEventDetails.name to Res.string.command_set_custom_event_details,
+    AddCustomEventParameter.name to Res.string.command_add_custom_event_parameter,
+    EditCustomEventParameter.name to Res.string.command_edit_custom_event_parameter,
+    RemoveCustomEventParameter.name to Res.string.command_remove_custom_event_parameter,
+    DeleteCustomEvent.name to Res.string.command_delete_custom_event,
     SetAppearance.name to Res.string.command_set_appearance,
     SetMovement.name to Res.string.command_set_movement,
     SetEventKey.name to Res.string.command_set_event_key,

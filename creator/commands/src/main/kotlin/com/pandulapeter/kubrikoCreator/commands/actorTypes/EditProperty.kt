@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
 import com.pandulapeter.kubrikoCreator.schema.Description
@@ -55,7 +56,7 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
             } else {
                 context.validateProperty(input.newProperty, definition.properties, definition.kind, replacedName = input.property)
                     ?: (if (definition is ActorTypeDefinition && input.newProperty.name != input.property) context.validateFamilyRename(definition.name, input.property, input.newProperty.name) else null)
-                    ?: if (input.newProperty.name != input.property) context.validatePropertyAgainstParameters(definition.name, input.newProperty.name) else null
+                    ?: if (input.newProperty.name != input.property) context.validatePropertyAgainstParameters(definition.name, input.newProperty.name) ?: context.validatePropertyAgainstCustomEvents(definition.name, input.newProperty.name) else null
             }
         }
 

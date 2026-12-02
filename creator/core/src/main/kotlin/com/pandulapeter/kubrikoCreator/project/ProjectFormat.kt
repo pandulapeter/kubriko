@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.ConvertedTypesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.CustomBlockReadingMigration
 import com.pandulapeter.kubrikoCreator.actors.store.CustomBlockResultsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.CustomBlocksMigration
+import com.pandulapeter.kubrikoCreator.actors.store.CustomEventsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.DistanceConditionMigration
 import com.pandulapeter.kubrikoCreator.actors.store.EdgeValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.FontFilesMigration
@@ -144,6 +145,7 @@ public class ProjectFormat(
             SceneAndKeyParametersMigration,
             KotlinBodiesMigration,
             ProjectBlocksMigration,
+            CustomEventsMigration,
         )
 
         /**

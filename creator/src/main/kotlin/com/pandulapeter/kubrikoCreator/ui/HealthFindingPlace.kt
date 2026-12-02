@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 
@@ -38,6 +39,7 @@ internal val HealthFinding.place: HealthFindingPlace?
             is RelationSubject.Property -> HealthFindingPlace.Type(subject.owner)
             is RelationSubject.Timer -> HealthFindingPlace.Type(subject.owner)
             is RelationSubject.CustomBlock -> HealthFindingPlace.Type(subject.owner)
+            is RelationSubject.CustomEvent -> HealthFindingPlace.Type(CustomEvents.EDITOR_NAME)
             is RelationSubject.Scene -> HealthFindingPlace.Scene(subject.name)
             is RelationSubject.Page -> HealthFindingPlace.Page(subject.name)
             is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Folder -> null

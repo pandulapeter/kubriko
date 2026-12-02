@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
@@ -99,7 +100,12 @@ internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>
 /**
  * The relations between the parts of the open project.
  */
-internal suspend fun CommandContext.projectRelations() = ProjectRelations(types = typesWithProject(), scenes = sceneTypeCounts())
+internal suspend fun CommandContext.projectRelations() = ProjectRelations(types = typesWithProject(), scenes = sceneTypeCounts(), customEvents = customEvents())
+
+/**
+ * The project's custom Events.
+ */
+internal fun CommandContext.customEvents(): List<CustomEventDefinition> = blockTypes?.customEvents?.value.orEmpty()
 
 /**
  * The project's types with the stand-in of its custom Blocks among them ([ProjectCustomBlocks.withStandIn]).
@@ -128,7 +134,7 @@ internal suspend fun CommandContext.projectReferences(subjects: List<RelationSub
         // Documents are the user's, which Creator changes only when asked to, so only pages are cleaned up; and
         // pages are read only for what they can link to.
         val markdown = if (mentionedPaths.all { it == null }) emptyMap() else screenplayTexts().markdown.filterKeys { PageNaming.nameOf(it) != null }
-        val relations = ProjectRelations(types, sceneCounts.types)
+        val relations = ProjectRelations(types, sceneCounts.types, customEvents())
         mentionedPaths.map { mentionedPath ->
             ProjectReferences(
                 types = types,

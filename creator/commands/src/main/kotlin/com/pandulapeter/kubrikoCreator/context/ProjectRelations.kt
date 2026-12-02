@@ -18,6 +18,8 @@ import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCall
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -39,11 +41,19 @@ import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
  * an Actor type, a Manager type, a Property, or a Scene refers to, and what refers to it.
  *
  * @param scenes The number of Actors of each type ID that each Scene places, by the Scene's name.
+ * @param customEvents The project's custom Events, whose parameters the Events receiving them read like Properties.
  */
 internal class ProjectRelations(
     private val types: List<BlockTypeDefinition>,
     scenes: Map<String, Map<String, Int>>,
+    customEvents: List<CustomEventDefinition> = emptyList(),
 ) {
+    private val customEventParameters = customEvents.associate { event -> event.name to event.parameters }
+
+    /**
+     * The names of the project's custom Events.
+     */
+    val customEventNames: Set<String> = customEventParameters.keys
     private val typeNames = types.mapTo(HashSet()) { it.name }
     private val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
     private val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
@@ -92,7 +102,12 @@ internal class ProjectRelations(
                 val kind = if (event.type == EventType.COLLISION) RelationKind.COLLIDES_WITH else RelationKind.REACTS_TO
                 add(Relation(RelationPlace.Type(type.name, eventIndex), kind, RelationSubject.Type(it)))
             }
-            val parameters = (if (event.type.isCustomBlock) event.parameters else emptyList()).plus(event.locals).mapTo(HashSet()) { it.name }
+            event.trigger.customEvent?.let { add(Relation(RelationPlace.Type(type.name, eventIndex), RelationKind.RECEIVES, RelationSubject.CustomEvent(it))) }
+            val parameters = when {
+                event.type.isCustomBlock -> event.parameters
+                event.type.isCustomEvent -> event.customEvent?.let(customEventParameters::get).orEmpty()
+                else -> emptyList()
+            }.plus(event.locals).mapTo(HashSet()) { it.name }
             event.blocks.forEachIndexed { blockIndex, block ->
                 val relations = buildList { addRelationsOf(type.name, RelationPlace.Type(type.name, eventIndex, blockIndex), block) }
                 // A custom Block's parameters and an Event's local values are read like the type's Properties, but no Property has their names.
@@ -120,6 +135,10 @@ internal class ProjectRelations(
                 val owner = block.manager ?: customBlockOwnerOf(typeName, name, types, family)
                 add(Relation(place, RelationKind.CALLS, RelationSubject.CustomBlock(owner, name)))
                 block.manager?.let { add(Relation(place, RelationKind.CALLS, RelationSubject.Type(it))) }
+            }
+            is BlockDefinition.SendEvent -> block.event.ifEmpty { null }?.let { name ->
+                add(Relation(place, RelationKind.SENDS, RelationSubject.CustomEvent(name)))
+                block.actorType?.takeIf { block.to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }?.let { add(Relation(place, RelationKind.SENDS_TO, RelationSubject.Type(it))) }
             }
             is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty,
             -> block.propertyReference?.takeIf { it.name.isNotEmpty() }?.let { reference ->

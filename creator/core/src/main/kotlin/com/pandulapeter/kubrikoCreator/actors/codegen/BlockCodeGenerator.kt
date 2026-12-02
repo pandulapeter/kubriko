@@ -102,7 +102,7 @@ public object BlockCodeGenerator {
         return when {
             kind.needsActor && scope.kind != BlockTypeKind.ACTOR -> BlockCode(listOf("// This Block only works in an Actor type."))
             kind.onlyIn != null && kind.onlyIn != eventType -> BlockCode(listOfNotNull(kind.misplacedComment))
-            else -> emittedCode(block, scope).let { code ->
+            else -> emittedCode(block, eventType, scope).let { code ->
                 val values = block.values
                 val calls = block.customBlockCalls
                 code.copy(
@@ -116,6 +116,7 @@ public object BlockCodeGenerator {
 
     private fun emittedCode(
         block: BlockDefinition,
+        eventType: EventType,
         scope: BlockScope,
     ): BlockCode = when (block) {
         is BlockDefinition.SetVelocity -> movementCode("velocity = ${offsetCode(block.x, block.y, scope)}")
@@ -186,6 +187,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.Repeat -> BlockCode(listOf("repeat(${NumberValueCode.whole(block.times, scope)}) {"))
         BlockDefinition.Else, BlockDefinition.End -> BlockCode.NONE
         is BlockDefinition.CallBlock -> CustomBlockCallCode.of(block, scope)
+        is BlockDefinition.SendEvent -> CustomEventCode.send(block, eventType, scope)
         is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle -> CustomBlockCallCode.resultOf(block, scope)
         is BlockDefinition.Log -> logCode(block, scope)
         is BlockDefinition.Kotlin -> kotlinCode(block, scope)

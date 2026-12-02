@@ -71,6 +71,7 @@ public enum class BlockKind(
     REPEAT({ BlockDefinition.Repeat() }),
     END({ BlockDefinition.End }),
     CALL_BLOCK({ BlockDefinition.CallBlock() }),
+    SEND_EVENT({ BlockDefinition.SendEvent() }),
     RESULT_NUMBER({ BlockDefinition.ResultNumber() }, onlyIn = EventType.CUSTOM_BLOCK, misplacedComment = RESULT_OUTSIDE_CUSTOM_BLOCK, otherEventProblem = PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK),
     RESULT_TEXT({ BlockDefinition.ResultText() }, onlyIn = EventType.CUSTOM_BLOCK, misplacedComment = RESULT_OUTSIDE_CUSTOM_BLOCK, otherEventProblem = PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK),
     RESULT_TOGGLE({ BlockDefinition.ResultToggle() }, onlyIn = EventType.CUSTOM_BLOCK, misplacedComment = RESULT_OUTSIDE_CUSTOM_BLOCK, otherEventProblem = PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK),
@@ -142,6 +143,7 @@ public enum class BlockKind(
             is BlockDefinition.Repeat -> REPEAT
             BlockDefinition.End -> END
             is BlockDefinition.CallBlock -> CALL_BLOCK
+            is BlockDefinition.SendEvent -> SEND_EVENT
             is BlockDefinition.ResultNumber -> RESULT_NUMBER
             is BlockDefinition.ResultText -> RESULT_TEXT
             is BlockDefinition.ResultToggle -> RESULT_TOGGLE

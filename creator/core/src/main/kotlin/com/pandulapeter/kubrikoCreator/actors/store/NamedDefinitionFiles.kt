@@ -1,0 +1,126 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.io.IOException
+
+/**
+ * Project-wide definitions kept one file each in [directoryPath], named after the one it holds: the project's own custom
+ * Blocks and its custom Events.
+ *
+ * @param nameOf The name a definition holds, or null if it isn't one of the kind kept here ([notOfKind] says so).
+ * @param isValidName Whether a name can be one of the kind's.
+ */
+internal class NamedDefinitionFiles<T : Any>(
+    private val rootDirectory: File,
+    private val ownWrites: OwnWrites,
+    private val json: Json,
+    private val directoryPath: String,
+    private val serializer: KSerializer<T>,
+    private val nameOf: (T) -> String?,
+    private val isValidName: (String) -> Boolean,
+    private val notOfKind: String,
+) {
+    private val directory get() = File(rootDirectory, directoryPath)
+
+    /**
+     * Where the definition called [name] is kept.
+     */
+    fun fileOf(name: String) = File(directory, "$name.json")
+
+    /**
+     * Every definition that can be read, sorted by name, adding the files that can't to [unreadable]: one that isn't of
+     * the kind, is named other than its file, holds a name the kind can't have, or shares its name with another (ignoring
+     * case), so none of those is loaded.
+     */
+    fun read(unreadable: MutableList<UnreadableBlockTypeFile>): List<T> {
+        val readable = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
+            val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
+            val definition = try {
+                json.decodeFromString(serializer, file.readText())
+            } catch (exception: Exception) {
+                unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim().orEmpty()))
+                return@mapNotNull null
+            }
+            val name = nameOf(definition)
+            val problem = when {
+                name == null -> BlockTypeFileProblem.Unparsable(notOfKind)
+                name != file.nameWithoutExtension -> BlockTypeFileProblem.NameMismatch(name)
+                !isValidName(name) -> BlockTypeFileProblem.InvalidName(name)
+                else -> null
+            }
+            if (problem != null) unreadable += UnreadableBlockTypeFile(path, problem)
+            (path to definition).takeIf { problem == null }
+        }
+        val pathsByName = readable.groupBy({ checkNotNull(nameOf(it.second)).lowercase() }, { it.first })
+        return readable.mapNotNull { (path, definition) ->
+            val others = pathsByName.getValue(checkNotNull(nameOf(definition)).lowercase()) - path
+            if (others.isEmpty()) {
+                definition
+            } else {
+                unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.DuplicateName(others.sorted()))
+                null
+            }
+        }.sortedBy { nameOf(it) }
+    }
+
+    fun write(file: File, definition: T) {
+        file.parentFile.mkdirs()
+        file.writeTextAtomically(json.encodeToString(serializer, definition) + "\n")
+        ownWrites.record(file)
+    }
+
+    fun delete(file: File) {
+        if (!file.exists()) return
+        if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
+        ownWrites.record(file)
+    }
+
+    companion object {
+
+        /**
+         * The files of the project's own custom Blocks, each the Event of one.
+         */
+        fun projectBlocks(rootDirectory: File, ownWrites: OwnWrites, json: Json) = NamedDefinitionFiles(
+            rootDirectory = rootDirectory,
+            ownWrites = ownWrites,
+            json = json,
+            directoryPath = DefinitionPaths.PROJECT_BLOCKS_DIRECTORY,
+            serializer = EventDefinition.serializer(),
+            nameOf = { block -> block.name?.takeIf { block.type.isCustomBlock } },
+            isValidName = CustomBlockNaming::isValid,
+            notOfKind = "It isn't a custom Block.",
+        )
+
+        /**
+         * The files of the project's custom Events.
+         */
+        fun customEvents(rootDirectory: File, ownWrites: OwnWrites, json: Json) = NamedDefinitionFiles(
+            rootDirectory = rootDirectory,
+            ownWrites = ownWrites,
+            json = json,
+            directoryPath = DefinitionPaths.CUSTOM_EVENTS_DIRECTORY,
+            serializer = CustomEventDefinition.serializer(),
+            nameOf = CustomEventDefinition::name,
+            isValidName = CustomEventNaming::isValid,
+            notOfKind = "It isn't a custom Event.",
+        )
+    }
+}

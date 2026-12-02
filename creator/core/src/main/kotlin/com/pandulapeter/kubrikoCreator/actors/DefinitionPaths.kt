@@ -33,6 +33,16 @@ public object DefinitionPaths {
     public fun projectBlockPath(name: String): String = "$PROJECT_BLOCKS_DIRECTORY/$name.json"
 
     /**
+     * Where the project's custom Events ([CustomEvents]) are kept, one file each, relative to the project's folder.
+     */
+    public const val CUSTOM_EVENTS_DIRECTORY: String = "$CREATOR_DIRECTORY/${CustomEvents.FOLDER}"
+
+    /**
+     * Where the custom Event [name] is saved, relative to the project's folder.
+     */
+    public fun customEventPath(name: String): String = "$CUSTOM_EVENTS_DIRECTORY/$name.json"
+
+    /**
      * The folder in [CREATOR_DIRECTORY] that holds the definitions of types of [kind].
      */
     public fun definitionsFolder(kind: BlockTypeKind): String = when (kind) {

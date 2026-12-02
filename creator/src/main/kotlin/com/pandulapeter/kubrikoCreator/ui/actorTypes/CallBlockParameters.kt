@@ -204,10 +204,10 @@ private fun argumentOf(call: CustomBlockCall, parameter: PropertyDefinition) =
     call.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
 
 /**
- * The value a call gives [parameter], named after it.
+ * The value a call or a Send gives [parameter], named after it.
  */
 @Composable
-private fun ArgumentField(
+internal fun ArgumentField(
     parameter: PropertyDefinition,
     argument: BlockArgument,
     scope: BlockScope,

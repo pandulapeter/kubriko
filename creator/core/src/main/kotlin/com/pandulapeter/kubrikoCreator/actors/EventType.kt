@@ -79,7 +79,17 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
 
     @Description("Not something that happens: the type's own Block, named in name, run wherever a callBlock Block calls it, its Blocks reading its parameters. An Actor type's children inherit it; one of theirs of its name replaces it.")
     @SerialName("customBlock")
-    CUSTOM_BLOCK;
+    CUSTOM_BLOCK,
+
+    @Description("When a sendEvent Block sends the project's custom Event named in customEvent to this type's Actors (or Manager). Its Blocks read the custom Event's parameters like Properties, and, if it has a sender, reach the Actor that sent it as the other Actor.")
+    @SerialName("customEvent")
+    CUSTOM_EVENT;
+
+    /**
+     * Whether the Event reacts to one of the project's custom Events, which it names in `customEvent`.
+     */
+    public val isCustomEvent: Boolean
+        get() = this == CUSTOM_EVENT
 
     /**
      * Whether the Event is a custom Block, which runs when a Block calls it rather than when something happens.
@@ -107,6 +117,6 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = when (this) {
         GAME_STARTED, ACTOR_ADDED, ACTOR_REMOVED -> kind == BlockTypeKind.MANAGER
         ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION -> kind == BlockTypeKind.ACTOR
-        EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED, CUSTOM_BLOCK -> true
+        EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED, CUSTOM_BLOCK, CUSTOM_EVENT -> true
     }
 }

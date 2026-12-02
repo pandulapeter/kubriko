@@ -45,6 +45,13 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.EditCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RemoveCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
@@ -268,6 +275,13 @@ public class CommandRegistry(
                 EditParameter,
                 RemoveParameter,
                 DeleteCustomBlock,
+                CreateCustomEvent,
+                RenameCustomEvent,
+                SetCustomEventDetails,
+                AddCustomEventParameter,
+                EditCustomEventParameter,
+                RemoveCustomEventParameter,
+                DeleteCustomEvent,
                 SetLocalValue,
                 SetCustomBlockKotlinBody,
                 SetEventOtherActorType,

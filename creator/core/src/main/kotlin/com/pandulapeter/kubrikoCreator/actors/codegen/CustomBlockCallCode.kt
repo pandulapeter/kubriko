@@ -46,11 +46,16 @@ internal object CustomBlockCallCode {
     fun expressionOf(call: CallsCustomBlock, scope: BlockScope): String? {
         val signature = generatedCustomBlockOf(call, scope) ?: return null
         val receiver = if (scope.isOwn(call.manager)) "" else scope.managerField(checkNotNull(call.manager)) + "."
-        val arguments = signature.parameters.map { parameter ->
-            val argument = call.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
-            argumentExpression(checkNotNull(argument), scope)
-        }
-        return arguments.joinToString(prefix = "$receiver${signature.name}(", postfix = ")")
+        return argumentsOf(signature.parameters, call.arguments, scope).joinToString(prefix = "$receiver${signature.name}(", postfix = ")")
+    }
+
+    /**
+     * What a call gives each of [parameters], in their order: what [arguments] say for it or, where they say nothing (or
+     * something of another kind), its starting value.
+     */
+    fun argumentsOf(parameters: List<PropertyDefinition>, arguments: List<BlockArgument>, scope: BlockScope) = parameters.map { parameter ->
+        val argument = arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
+        argumentExpression(checkNotNull(argument), scope)
     }
 
     /**

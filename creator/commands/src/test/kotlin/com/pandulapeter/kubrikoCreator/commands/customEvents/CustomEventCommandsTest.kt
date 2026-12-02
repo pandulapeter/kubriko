@@ -1,0 +1,190 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands.customEvents
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventReceivers
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.LookupProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
+import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+@OptIn(EditorMutation::class)
+class CustomEventCommandsTest {
+    private val damage = PropertyDefinition.Number("damage", 1f)
+    private val hit = CustomEventDefinition("Hit", parameters = listOf(damage), hasSender = true)
+    private val receivesHit = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.ChangeNumber("health", NumberValue.Property("damage"))))
+    private val sendsHit = EventDefinition(
+        EventType.COLLISION,
+        otherActorType = "Enemy",
+        blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.OTHER, arguments = listOf(BlockArgument.Number("damage", NumberValue.Fixed(3f))))),
+    )
+    private val enemy = ActorTypeDefinition("Enemy", properties = listOf(PropertyDefinition.Number("health")), events = listOf(receivesHit))
+    private val player = ActorTypeDefinition("Player", events = listOf(sendsHit))
+    private val game = ManagerTypeDefinition("Game", properties = listOf(PropertyDefinition.Number("score")))
+
+    private fun TestScope.context(vararg customEvents: CustomEventDefinition): CommandContext = commandContext(enemy, player, game).also { context ->
+        customEvents.forEach { context.blockTypes!!.putCustomEvent(it) }
+    }
+
+    private fun CommandContext.customEvents() = blockTypes!!.customEvents.value
+
+    private fun CommandContext.sendOf(typeName: String) = blockTypes!![typeName]!!.events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.SendEvent>().single()
+
+    @Test
+    fun creatingOneTakesAFreeNameAndUndoes() = runTest {
+        val context = context(hit)
+        val created = context.assertRoundTrip(Invocation(CreateCustomEvent, CreateCustomEvent.Input("LevelUp", parameters = listOf(PropertyDefinition.Number("level"))))) { context.customEvents() }
+        assertEquals(listOf("Hit", "LevelUp"), created.map { it.name }.sorted())
+        assertEquals(Rejection(NameProblem.CUSTOM_EVENT_TAKEN), CreateCustomEvent.validate(context, CreateCustomEvent.Input("Enemy")))
+        assertNotNull(CreateCustomEvent.validate(context, CreateCustomEvent.Input("hit")), "A name differing only in case is taken.")
+        assertNotNull(CreateCustomEvent.validate(context, CreateCustomEvent.Input("Bad name")))
+    }
+
+    @Test
+    fun renamingOneReachesItsSendsAndReceivers() = runTest {
+        val context = context(hit)
+        val renamed = context.assertRoundTrip(Invocation(RenameCustomEvent, RenameCustomEvent.Input("Hit", "Strike"))) {
+            Triple(context.customEvents().map { it.name }, context.sendOf("Player").event, context.blockTypes!!["Enemy"]!!.events.single().customEvent)
+        }
+        assertEquals(Triple(listOf("Strike"), "Strike", "Strike"), renamed)
+        assertEquals(Rejection(LookupProblem.CUSTOM_EVENT_UNKNOWN, "Nope"), RenameCustomEvent.validate(context, RenameCustomEvent.Input("Nope", "Other")))
+    }
+
+    @Test
+    fun aParameterRenameReachesTheReceiversBlocksAndTheSendsArguments() = runTest {
+        val context = context(hit)
+        context.assertRoundTrip(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input("Hit", "damage", PropertyDefinition.Number("power", 1f)))) {
+            Triple(context.customEvents().single().parameters, context.sendOf("Player").arguments, context.blockTypes!!["Enemy"]!!.events.single().blocks)
+        }
+        EditCustomEventParameter.apply(context, EditCustomEventParameter.Input("Hit", "damage", PropertyDefinition.Number("power", 1f)))
+        assertEquals("power", context.sendOf("Player").arguments.single().parameter)
+        assertEquals(NumberValue.Property("power"), (context.blockTypes!!["Enemy"]!!.events.single().blocks.single() as BlockDefinition.ChangeNumber).by)
+        assertEquals(Rejection(CommandProblem.PROPERTY_KIND_CHANGED), EditCustomEventParameter.validate(context, EditCustomEventParameter.Input("Hit", "power", PropertyDefinition.Text("power"))))
+    }
+
+    @Test
+    fun aParameterCantHideAReceiversProperty() = runTest {
+        val context = context(hit)
+        assertEquals(
+            Rejection(CommandProblem.PARAMETER_IS_PROPERTY, "Enemy", "health"),
+            AddCustomEventParameter.validate(context, AddCustomEventParameter.Input("Hit", PropertyDefinition.Number("health"))),
+        )
+        assertEquals(
+            Rejection(CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER, "Enemy", "damage"),
+            AddProperty.validate(context, AddProperty.Input("Enemy", PropertyDefinition.Number("damage"))),
+        )
+        val added = context.assertRoundTrip(Invocation(AddCustomEventParameter, AddCustomEventParameter.Input("Hit", PropertyDefinition.Toggle("isCritical"), index = 0))) {
+            context.customEvents().single().parameters.map { it.name }
+        }
+        assertEquals(listOf("isCritical", "damage"), added)
+    }
+
+    @Test
+    fun removingAParameterTakesItsArgumentsAndIsRefusedWhileAnIfChecksIt() = runTest {
+        val context = context(hit)
+        val removed = context.assertRoundTrip(Invocation(RemoveCustomEventParameter, RemoveCustomEventParameter.Input("Hit", "damage"))) {
+            context.customEvents().single().parameters to context.sendOf("Player").arguments
+        }
+        assertEquals(emptyList<Any>() to emptyList(), removed)
+        val checking = commandContext(
+            enemy.copy(events = listOf(receivesHit.copy(blocks = listOf(BlockDefinition.If(ConditionDefinition.Number("damage", value = NumberValue.Fixed(2f))), BlockDefinition.End)))),
+            player,
+        ).also { it.blockTypes!!.putCustomEvent(hit) }
+        assertEquals(
+            Rejection(CommandProblem.CUSTOM_EVENT_PARAMETER_STILL_CHECKED, "damage", "Enemy"),
+            RemoveCustomEventParameter.validate(checking, RemoveCustomEventParameter.Input("Hit", "damage")),
+        )
+    }
+
+    @Test
+    fun theSenderStaysWhileAReceiverSendsBackAndGoesWhileAManagerSends() = runTest {
+        val sendsBack = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.OTHER)))
+        val context = commandContext(enemy.copy(events = listOf(sendsBack)), player).also { it.blockTypes!!.putCustomEvent(hit) }
+        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENDER_USED, "Enemy", "Hit"), SetCustomEventDetails.validate(context, SetCustomEventDetails.Input("Hit", hasSender = false)))
+        val levelUp = CustomEventDefinition("LevelUp")
+        val managerSends = commandContext(game.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("LevelUp")))))).also {
+            it.blockTypes!!.putCustomEvent(levelUp)
+        }
+        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENT_BY_MANAGER, "Game", "LevelUp"), SetCustomEventDetails.validate(managerSends, SetCustomEventDetails.Input("LevelUp", hasSender = true)))
+        val described = managerSends.assertRoundTrip(Invocation(SetCustomEventDetails, SetCustomEventDetails.Input("LevelUp", description = "The player got stronger."))) { managerSends.customEvents().single() }
+        assertEquals("The player got stronger.", described.description)
+    }
+
+    @Test
+    fun deletingOneTakesItsSendsAndReceiversAndUndoes() = runTest {
+        val context = context(hit)
+        val deleted = context.assertRoundTrip(Invocation(DeleteCustomEvent, DeleteCustomEvent.Input("Hit"))) {
+            Triple(context.customEvents(), context.blockTypes!!["Enemy"]!!.events, context.blockTypes!!["Player"]!!.events.single().blocks)
+        }
+        assertEquals(Triple(emptyList<CustomEventDefinition>(), emptyList<EventDefinition>(), emptyList<BlockDefinition>()), deleted)
+    }
+
+    @Test
+    fun aSendIsValidatedWhereItIsAdded() = runTest {
+        val context = context(hit, CustomEventDefinition("LevelUp"))
+        assertNull(AddBlock.validate(context, AddBlock.Input("Player", 0, BlockDefinition.SendEvent("Hit", EventReceivers.ACTORS_OF_TYPE, actorType = "Enemy"))))
+        assertEquals(Rejection(PlacementProblem.SEND_TO_OTHER_NOT_ALLOWED), sendRejectionIn(context, "Enemy", BlockDefinition.SendEvent("LevelUp", EventReceivers.OTHER)))
+        assertEquals(Rejection(PlacementProblem.SEND_WITH_SENDER_FROM_MANAGER, "Hit"), sendRejectionIn(context, "Game", BlockDefinition.SendEvent("Hit")))
+        assertEquals(Rejection(PlacementProblem.SEND_TO_THIS_FROM_MANAGER), sendRejectionIn(context, "Game", BlockDefinition.SendEvent("LevelUp", EventReceivers.THIS)))
+        assertEquals(Rejection(PlacementProblem.SEND_ACTOR_TYPE_NOT_ALLOWED), sendRejectionIn(context, "Game", BlockDefinition.SendEvent("LevelUp", actorType = "Enemy")))
+        assertNotNull(sendRejectionIn(context, "Game", BlockDefinition.SendEvent("Nope")))
+    }
+
+    @Test
+    fun aSendThatWouldRunItsOwnReceiversAgainIsRefused() = runTest {
+        val ping = CustomEventDefinition("Ping")
+        val pong = CustomEventDefinition("Pong")
+        val receiver = ActorTypeDefinition(
+            "Echo",
+            events = listOf(
+                EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Ping", blocks = listOf(BlockDefinition.SendEvent("Pong"))),
+                EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Pong"),
+                EventDefinition(EventType.ADDED_TO_SCENE),
+            ),
+        )
+        val context = commandContext(receiver).also { context -> listOf(ping, pong).forEach { context.blockTypes!!.putCustomEvent(it) } }
+        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_LOOP, "Ping"), AddBlock.validate(context, AddBlock.Input("Echo", 1, BlockDefinition.SendEvent("Ping"))))
+        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_LOOP, "Ping"), AddBlock.validate(context, AddBlock.Input("Echo", 0, BlockDefinition.SendEvent("Ping"))))
+        assertNull(AddBlock.validate(context, AddBlock.Input("Echo", 2, BlockDefinition.SendEvent("Ping"))), "An added Event's Send waits for the next frame.")
+    }
+
+    /**
+     * Why a new every frame Event of [typeName] can't take [send].
+     */
+    private suspend fun sendRejectionIn(context: CommandContext, typeName: String, send: BlockDefinition.SendEvent): Rejection? {
+        AddEvent.apply(context, AddEvent.Input(typeName, EventType.EVERY_FRAME))
+        return AddBlock.validate(context, AddBlock.Input(typeName, context.blockTypes!![typeName]!!.events.lastIndex, send))
+    }
+}

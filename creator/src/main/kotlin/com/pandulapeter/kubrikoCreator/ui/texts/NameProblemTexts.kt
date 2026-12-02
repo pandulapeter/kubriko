@@ -15,6 +15,8 @@ import kubriko.creator.generated.resources.error_custom_block_name_characters
 import kubriko.creator.generated.resources.error_custom_block_name_first_character
 import kubriko.creator.generated.resources.error_custom_block_name_reserved
 import kubriko.creator.generated.resources.error_custom_block_name_taken
+import kubriko.creator.generated.resources.error_custom_event_name_reserved
+import kubriko.creator.generated.resources.error_custom_event_name_taken
 import kubriko.creator.generated.resources.error_document_in_left_out_folder
 import kubriko.creator.generated.resources.error_document_in_screenplay
 import kubriko.creator.generated.resources.error_document_name_characters
@@ -85,4 +87,6 @@ internal fun NameProblem.toResource(): StringResource = when (this) {
     NameProblem.CUSTOM_BLOCK_CHARACTERS -> Res.string.error_custom_block_name_characters
     NameProblem.CUSTOM_BLOCK_RESERVED -> Res.string.error_custom_block_name_reserved
     NameProblem.CUSTOM_BLOCK_TAKEN -> Res.string.error_custom_block_name_taken
+    NameProblem.CUSTOM_EVENT_RESERVED -> Res.string.error_custom_event_name_reserved
+    NameProblem.CUSTOM_EVENT_TAKEN -> Res.string.error_custom_event_name_taken
 }

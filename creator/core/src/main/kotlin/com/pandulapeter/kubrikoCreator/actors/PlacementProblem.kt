@@ -70,4 +70,9 @@ public enum class PlacementProblem(override val english: String) : DomainText {
     KEY_PROPERTY_MISSING_SIMILAR("%2\$s has no key parameter called %1\$s. Close matches: %3\$s."),
     KEY_PROPERTY_OF_OTHER_KIND("%2\$s has a value called %1\$s, but it isn't a key parameter, so this Block can't use it. Use another one."),
     MUSIC_PROPERTY_OF_OTHER_KIND("%2\$s has a Property called %1\$s, but it isn't a music Property, so this Block can't use it. Use a Block for its kind, or another Property."),
+    SEND_WITH_SENDER_FROM_MANAGER("%1\$s tells who sent it, so only an Actor type can send it."),
+    SEND_TO_THIS_FROM_MANAGER("Only an Actor type can send a custom Event to itself (this)."),
+    SEND_TO_OTHER_NOT_ALLOWED("Only a When it collides with (collision) Event, or one receiving a custom Event that tells who sent it, has another Actor to send to (other)."),
+    SEND_ACTOR_TYPE_NOT_ALLOWED("Only a Send to the Actors of a type (actorsOfType) names an Actor type."),
+    CUSTOM_EVENT_NOT_ALLOWED("Only a When it receives (customEvent) Event has a custom Event."),
 }

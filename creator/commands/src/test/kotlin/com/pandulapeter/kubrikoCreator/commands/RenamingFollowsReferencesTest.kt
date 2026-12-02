@@ -15,7 +15,9 @@ import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
@@ -26,6 +28,8 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
@@ -35,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -48,6 +53,7 @@ import kotlin.test.assertTrue
  * Creator never rewrites. Each project here refers to what is renamed in every way [RelationKind] has for it, so that a
  * kind a rename misses fails here.
  */
+@OptIn(EditorMutation::class)
 class RenamingFollowsReferencesTest {
     private val actorTypeKinds = setOf(
         RelationKind.ADDS,
@@ -62,6 +68,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.STARTS_AS,
         RelationKind.SAVES_REFERENCE_TO,
         RelationKind.MENTIONS,
+        RelationKind.SENDS_TO,
     )
     private val managerTypeKinds = setOf(
         RelationKind.CHANGES,
@@ -87,10 +94,11 @@ class RenamingFollowsReferencesTest {
      * (`FolderCommandsTest`).
      */
     private val folderKinds = setOf(RelationKind.IS_IN)
+    private val customEventKinds = setOf(RelationKind.SENDS, RelationKind.RECEIVES, RelationKind.NAMES_IN_KOTLIN)
 
     @Test
     fun everyKindOfReferenceIsCoveredByARename() {
-        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + customBlockKinds + folderKinds)
+        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + customBlockKinds + folderKinds + customEventKinds)
     }
 
     private fun CommandContext.writeFile(path: String, text: String) = File(project.rootDirectory, path).apply { parentFile.mkdirs() }.writeText(text)
@@ -123,6 +131,7 @@ class RenamingFollowsReferencesTest {
                         BlockDefinition.Kotlin("println(Brick::class)"),
                         BlockDefinition.If(ConditionDefinition.Distance(ActorTypeValue.Fixed("Brick"))),
                         BlockDefinition.End,
+                        BlockDefinition.SendEvent("Shake", EventReceivers.ACTORS_OF_TYPE, actorType = "Brick"),
                     ),
                 ),
                 EventDefinition(EventType.COLLISION, otherActorType = "Brick"),
@@ -136,6 +145,7 @@ class RenamingFollowsReferencesTest {
         )
         val spawner = ActorTypeDefinition(name = "Spawner", properties = listOf(PropertyDefinition.ActorType("spawned", "Brick")))
         val context = commandContext(ball, brick, bigBrick, game, spawner)
+        context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Shake"))
         context.writeFile("src/commonMain/composeResources/files/scenes/level.json", """[{"typeId":"Brick","state":"{}"},{"typeId":"Spawner","state":"{\"spawned\":\"Brick\"}"}]""")
         context.scenes.refresh()
         context.writeFile("src/commonMain/kotlin/Game.kt", "val first = Brick()")
@@ -323,5 +333,24 @@ class RenamingFollowsReferencesTest {
         context.assertFollowed(RelationSubject.CustomBlock("Enemy", "explode"), RelationSubject.CustomBlock("Enemy", "blast"), customBlockKinds) {
             RenameCustomBlock.apply(context, RenameCustomBlock.Input("Boss", "explode", "blast"))
         }
+    }
+
+    @Test
+    fun renamingACustomEventFollowsEveryReferenceToIt() = runTest {
+        val damage = PropertyDefinition.Number("damage", 1f)
+        val enemy = ActorTypeDefinition(
+            name = "Enemy",
+            events = listOf(
+                EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.ChangeNumber("damage", NumberValue.Fixed(1f)))),
+                EventDefinition(EventType.COLLISION, otherActorType = "Enemy", blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.OTHER, arguments = listOf(BlockArgument.Number("damage", NumberValue.Fixed(2f)))))),
+                EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Kotlin("onHitReceived(null, 3f)"))),
+            ),
+        )
+        val context = commandContext(enemy)
+        context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Hit", parameters = listOf(damage)))
+        context.assertFollowed(RelationSubject.CustomEvent("Hit"), RelationSubject.CustomEvent("Strike"), customEventKinds) {
+            RenameCustomEvent.apply(context, RenameCustomEvent.Input("Hit", "Strike"))
+        }
+        assertEquals("onStrikeReceived(null, 3f)", (context.requireBlockTypes.types.value.single().events[2].blocks.single() as BlockDefinition.Kotlin).code)
     }
 }

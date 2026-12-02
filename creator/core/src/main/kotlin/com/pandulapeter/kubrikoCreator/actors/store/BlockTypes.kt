@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -60,8 +61,8 @@ public interface BlockTypes {
     public val convertedNames: StateFlow<List<String>>
 
     /**
-     * The names no new type may have: every type's, those of the files that couldn't be read, which would clash with it
-     * once fixed, and those of the types converted to code.
+     * The names no new type or custom Event may have: every type's, those of the files that couldn't be read, which would
+     * clash with it once fixed, those of the types converted to code, and every custom Event's.
      */
     public val takenNames: List<String>
 
@@ -87,6 +88,28 @@ public interface BlockTypes {
      */
     @EditorMutation
     public fun deleteProjectBlock(name: String)
+
+    /**
+     * The project's custom Events ([com.pandulapeter.kubrikoCreator.actors.CustomEvents]), sorted by name.
+     */
+    public val customEvents: StateFlow<List<CustomEventDefinition>>
+
+    /**
+     * The custom Event called [name], if there is one.
+     */
+    public fun customEvent(name: String): CustomEventDefinition? = customEvents.value.firstOrNull { it.name == name }
+
+    /**
+     * Adds the custom Event [event], or replaces the one of its name, and writes it.
+     */
+    @EditorMutation
+    public fun putCustomEvent(event: CustomEventDefinition)
+
+    /**
+     * Takes the custom Event [name] away, deleting its file.
+     */
+    @EditorMutation
+    public fun deleteCustomEvent(name: String)
 
     /**
      * The Actor type or Manager type called [name], or for [ProjectCustomBlocks.TYPE_NAME] the stand-in holding the project

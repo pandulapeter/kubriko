@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -56,6 +57,18 @@ public interface BlockTypeRepository {
     public fun deleteProjectBlock(name: String)
 
     /**
+     * Writes the custom Event [event] to its own file, named after it ([com.pandulapeter.kubrikoCreator.actors.CustomEvents]).
+     *
+     * @throws java.io.IOException If it can't be written, or its file couldn't be read when it was loaded.
+     */
+    public fun saveCustomEvent(event: CustomEventDefinition)
+
+    /**
+     * Deletes the file of the custom Event [name], if there is one.
+     */
+    public fun deleteCustomEvent(name: String)
+
+    /**
      * Turns the Actor type [definition] into the user's own code: its generated class is moved into the project's
      * package, and its definition and generated class go, while it stays recorded as converted, so the generated code
      * still gives the game what its class uses.
@@ -79,17 +92,17 @@ public interface BlockTypeRepository {
     /**
      * Brings the generated code of [definitions] (every type of the project, as they are now) in line with them and with
      * what this version of Kubriko Creator generates, except where it was changed by hand, unless that type is in
-     * [overwriting]. Code that didn't change isn't written, and generated files of types that no longer exist are deleted,
-     * unless they were changed by hand.
+     * [overwriting], sending and receiving the project's [customEvents]. Code that didn't change isn't written, and generated
+     * files of types that no longer exist are deleted, unless they were changed by hand.
      */
-    public fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String> = emptySet()): RegeneratedCode
+    public fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String> = emptySet(), customEvents: List<CustomEventDefinition> = emptyList()): RegeneratedCode
 
     /**
      * [regenerate] with the definitions [load] reads, or nothing while any can't be read, since code generated without a
      * type would break the build of the types that name it.
      */
     public fun regenerateAll(overwriting: Set<String> = emptySet()): RegeneratedCode = load().let { it.copy(types = ProjectCustomBlocks.mergedInto(it.types, it.projectBlocks)) }.let { loaded ->
-        if (loaded.unreadableFiles.isEmpty()) regenerate(loaded.types, overwriting) else RegeneratedCode()
+        if (loaded.unreadableFiles.isEmpty()) regenerate(loaded.types, overwriting, loaded.customEvents) else RegeneratedCode()
     }
 
     /**

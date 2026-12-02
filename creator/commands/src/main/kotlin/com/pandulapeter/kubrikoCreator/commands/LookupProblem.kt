@@ -74,6 +74,10 @@ public enum class LookupProblem(override val english: String) : DomainText {
     PARAMETER_UNKNOWN_SIMILAR("The custom Block %1\$s has no parameter called %2\$s. Close matches: %3\$s."),
     TYPE_MISSING("There's no Actor type or Manager type called %1\$s."),
     TYPE_MISSING_SIMILAR("There's no Actor type or Manager type called %1\$s. Close matches: %2\$s."),
+    CUSTOM_EVENT_UNKNOWN("There's no custom Event called %1\$s."),
+    CUSTOM_EVENT_UNKNOWN_SIMILAR("There's no custom Event called %1\$s. Close matches: %2\$s."),
+    CUSTOM_EVENT_PARAMETER_UNKNOWN("The custom Event %1\$s has no parameter called %2\$s."),
+    CUSTOM_EVENT_PARAMETER_UNKNOWN_SIMILAR("The custom Event %1\$s has no parameter called %2\$s. Close matches: %3\$s."),
     UNKNOWN("There's no command called %1\$s."),
     UNKNOWN_SIMILAR("There's no command called %1\$s. Close matches: %2\$s."),
 }

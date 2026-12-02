@@ -563,6 +563,8 @@ public object EveryBlockTypes {
                 EventDefinition(type = type, otherActorType = "EveryGrandchild")
             EventType.ACTOR_REMOVED -> listOf("EveryChild", "EveryBlock", "EveryChild").map { EventDefinition(type = type, otherActorType = it, blocks = blocks) }
             EventType.CUSTOM_BLOCK -> customBlocks(blocks)
+            // Format version 35's are in customEventEvents, which the types that receive them add.
+            EventType.CUSTOM_EVENT -> emptyList()
             else -> listOf(EventDefinition(type = type, blocks = blocks))
         }
     }
@@ -595,6 +597,84 @@ public object EveryBlockTypes {
         "EveryGrandchild" to EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.CallBlock("wobble"))),
     )
 
+    /**
+     * The custom Events of format version 35: one with a sender and a parameter of every kind, one without, and one
+     * nothing receives.
+     */
+    val customEvents: List<CustomEventDefinition> = listOf(
+        CustomEventDefinition(
+            name = "Hit",
+            description = "Something hit something",
+            parameters = listOf(
+                PropertyDefinition.Number("damage", initialValue = 1f),
+                PropertyDefinition.Text("label", "Ouch"),
+                PropertyDefinition.Toggle("isCritical"),
+                PropertyDefinition.Color("flash", 0xFFFF0000),
+                PropertyDefinition.ActorType("hitType", "EveryBlock"),
+                PropertyDefinition.Sound("hitNoise", "files/sounds/hit.wav"),
+                PropertyDefinition.Music("song"),
+                PropertyDefinition.Scene("level"),
+                PropertyDefinition.Key("hotkey", KeyChoice.ENTER),
+            ),
+            hasSender = true,
+        ),
+        CustomEventDefinition(name = "LevelUp", parameters = listOf(PropertyDefinition.Number("newLevel"))),
+        CustomEventDefinition(name = "Unheard"),
+    )
+
+    /**
+     * The Events of format version 35 sending and receiving [customEvents], by the type they are in: sends to everyone (one
+     * from an added Event, so queued), to the Actors of a type, to the other Actor, and to the Actor itself, ones that
+     * name nothing or nothing that exists, and receiving Events in a type with no family, in a family's topmost type and
+     * its last generation, and in a Manager type, one of them receiving what doesn't exist.
+     */
+    val customEventEvents: Map<String, List<EventDefinition>> = mapOf(
+        "EveryBlock" to listOf(
+            EventDefinition(
+                EventType.ADDED_TO_SCENE,
+                blocks = listOf(
+                    BlockDefinition.SendEvent("Hit", arguments = listOf(BlockArgument.Number("damage", NumberValue.Property("score")), BlockArgument.Text("label", TextValue.Fixed("Hi")))),
+                ),
+            ),
+            EventDefinition(
+                EventType.CUSTOM_EVENT,
+                customEvent = "Hit",
+                blocks = listOf(
+                    BlockDefinition.ChangeNumber("damage", by = NumberValue.Fixed(1f)),
+                    BlockDefinition.Log("{damage} {label}"),
+                    BlockDefinition.SendEvent("LevelUp", to = EventReceivers.THIS, arguments = listOf(BlockArgument.Number("newLevel", NumberValue.Property("damage")))),
+                    BlockDefinition.SendEvent("LevelUp", to = EventReceivers.OTHER),
+                    BlockDefinition.SendEvent("Unheard", to = EventReceivers.ACTORS_OF_TYPE, actorType = "EveryChild"),
+                ),
+            ),
+            EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Missing", blocks = listOf(BlockDefinition.Log("Never"))),
+            EventDefinition(EventType.COLLISION, otherActorType = "Ball", blocks = listOf(BlockDefinition.SendEvent("Hit", to = EventReceivers.OTHER))),
+            EventDefinition(
+                EventType.EVERY_FRAME,
+                blocks = listOf(
+                    BlockDefinition.SendEvent(),
+                    BlockDefinition.SendEvent("Missing"),
+                    BlockDefinition.SendEvent("Unheard", to = EventReceivers.ACTORS_OF_TYPE),
+                    BlockDefinition.SendEvent("Unheard", to = EventReceivers.OTHER),
+                ),
+            ),
+        ),
+        "EveryParent" to listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "LevelUp", blocks = listOf(BlockDefinition.Log("{newLevel}")))),
+        "EveryGrandchild" to listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.RemoveOther, BlockDefinition.BounceOffOther))),
+        "EveryManager" to listOf(
+            EventDefinition(EventType.CUSTOM_EVENT, customEvent = "LevelUp", blocks = listOf(BlockDefinition.SetNumber("score", NumberValue.Property("newLevel")))),
+            EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit"),
+            EventDefinition(
+                EventType.GAME_STARTED,
+                blocks = listOf(
+                    BlockDefinition.SendEvent("LevelUp", to = EventReceivers.ACTORS_OF_TYPE, actorType = "EveryParent", arguments = listOf(BlockArgument.Number("newLevel", NumberValue.Fixed(2f)))),
+                    BlockDefinition.SendEvent("Hit"),
+                    BlockDefinition.SendEvent("Unheard", to = EventReceivers.THIS),
+                ),
+            ),
+        ),
+    )
+
     val everyBlockInEveryEvent = ActorTypeDefinition(
         name = "EveryBlock",
         shape = ActorShape.RECTANGLE,
@@ -602,7 +682,7 @@ public object EveryBlockTypes {
         tintsSprite = true,
         staysInsideScene = true,
         properties = properties + PropertyDefinition.Number("every"),
-        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock"),
+        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock"),
     )
 
     /**
@@ -614,7 +694,7 @@ public object EveryBlockTypes {
         ActorTypeDefinition(
             name = "EveryParent",
             properties = properties,
-            events = everyEvent(everyBlock),
+            events = everyEvent(everyBlock) + customEventEvents.getValue("EveryParent"),
         ),
         ActorTypeDefinition(
             name = "EveryChild",
@@ -633,7 +713,7 @@ public object EveryBlockTypes {
             events = listOf(
                 EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop, BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)))),
                 projectBlockCallEvents.getValue("EveryGrandchild"),
-            ),
+            ) + customEventEvents.getValue("EveryGrandchild"),
         ),
     )
 
@@ -661,7 +741,7 @@ public object EveryBlockTypes {
     val everyManager = ManagerTypeDefinition(
         name = "EveryManager",
         properties = properties,
-        events = everyEvent(everyManagerBlock),
+        events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager"),
         texts = ScreenPosition.entries.map { ScreenTextDefinition("{score} {EveryManager.title} \"\$\" {missing}", it, size = 12.5f, color = 0x80FF0000) },
     )
 

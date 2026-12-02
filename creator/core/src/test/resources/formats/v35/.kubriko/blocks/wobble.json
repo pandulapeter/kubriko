@@ -1,0 +1,10 @@
+{
+    "type": "customBlock",
+    "name": "wobble",
+    "blocks": [
+        {
+            "type": "kotlin",
+            "code": "if (velocity.x > 0f.sceneUnit) velocity = SceneOffset.Zero"
+        }
+    ]
+}

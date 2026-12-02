@@ -33,6 +33,7 @@ import kubriko.creator.generated.resources.error_placement_color_property_missin
 import kubriko.creator.generated.resources.error_placement_color_property_of_other_kind
 import kubriko.creator.generated.resources.error_placement_condition_not_allowed
 import kubriko.creator.generated.resources.error_placement_custom_block_fields_not_allowed
+import kubriko.creator.generated.resources.error_placement_custom_event_not_allowed
 import kubriko.creator.generated.resources.error_placement_event_actor_added_in_actor_type
 import kubriko.creator.generated.resources.error_placement_event_actor_removed_in_actor_type
 import kubriko.creator.generated.resources.error_placement_event_added_to_scene_in_manager_type
@@ -55,6 +56,10 @@ import kubriko.creator.generated.resources.error_placement_other_actor_type_not_
 import kubriko.creator.generated.resources.error_placement_scene_property_missing
 import kubriko.creator.generated.resources.error_placement_scene_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_scene_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_send_actor_type_not_allowed
+import kubriko.creator.generated.resources.error_placement_send_to_other_not_allowed
+import kubriko.creator.generated.resources.error_placement_send_to_this_from_manager
+import kubriko.creator.generated.resources.error_placement_send_with_sender_from_manager
 import kubriko.creator.generated.resources.error_placement_sound_property_missing
 import kubriko.creator.generated.resources.error_placement_sound_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_sound_property_of_other_kind
@@ -125,4 +130,9 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.MUSIC_PROPERTY_MISSING_SIMILAR -> Res.string.error_placement_music_property_missing_similar
     PlacementProblem.MUSIC_PROPERTY_OF_OTHER_KIND -> Res.string.error_placement_music_property_of_other_kind
     PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED -> Res.string.error_placement_custom_block_fields_not_allowed
+    PlacementProblem.SEND_WITH_SENDER_FROM_MANAGER -> Res.string.error_placement_send_with_sender_from_manager
+    PlacementProblem.SEND_TO_THIS_FROM_MANAGER -> Res.string.error_placement_send_to_this_from_manager
+    PlacementProblem.SEND_TO_OTHER_NOT_ALLOWED -> Res.string.error_placement_send_to_other_not_allowed
+    PlacementProblem.SEND_ACTOR_TYPE_NOT_ALLOWED -> Res.string.error_placement_send_actor_type_not_allowed
+    PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED -> Res.string.error_placement_custom_event_not_allowed
 }

@@ -74,8 +74,9 @@ class ClaudeAgentTest {
     private companion object {
         /**
          * About 13,000 tokens, which the system prompt costs on every request that misses the prompt cache; the Block
-         * catalog it carries grows with every Block, Event, condition, and kind of value.
+         * catalog it carries grows with every Block, Event, condition, and kind of value, and custom Events added the
+         * sendEvent Block, the customEvent Event, their receivers, and a rung saying when to use them.
          */
-        const val SYSTEM_PROMPT_BUDGET_IN_CHARACTERS = 52_600
+        const val SYSTEM_PROMPT_BUDGET_IN_CHARACTERS = 54_900
     }
 }

@@ -70,6 +70,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         type = type,
         key = key ?: KeyChoice.SPACE.takeIf { type.takesKey },
         otherActorType = otherActorType,
+        customEvent = customEvent,
         timer = timer ?: TimerNaming.DEFAULT_NAME.takeIf { type == EventType.TIMER_FINISHED },
         name = name ?: if (type.isCustomBlock) CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, customBlockNames) else null,
         description = customBlockDescription,
@@ -88,6 +89,8 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         @SerialName("key") val key: KeyChoice? = null,
         @Description("The Actor type a collision, actorAdded, or actorRemoved Event reacts to. Only those have one.")
         @SerialName("otherActorType") val otherActorType: String? = null,
+        @Description("The custom Event a customEvent Event receives, whose parameters its Blocks read like Properties. Only customEvent Events have one.")
+        @SerialName("customEvent") val customEvent: String? = null,
         @Description("The name of the Timer a timerFinished Event reacts to, like spawnEnemy: a letter, then letters and digits, starting lowercase; timer unless another one is given. Only timerFinished Events have one.")
         @SerialName("timer") val timer: String? = null,
         @Description("A customBlock's name, like explode, which callBlock Blocks call it by; doSomething unless another one is given. A child's customBlock of its parent's name replaces it, taking the same parameters.")

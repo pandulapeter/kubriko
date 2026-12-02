@@ -90,6 +90,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.ZoomCamera -> copy(zoom = transform.numberOf(zoom))
     is BlockDefinition.If -> copy(condition = condition.withValues(transform))
     is BlockDefinition.CallBlock -> copy(arguments = arguments.map { it.withValues(transform) })
+    is BlockDefinition.SendEvent -> copy(arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.ResultNumber -> copy(value = transform.numberOf(value))
     is BlockDefinition.ResultText -> copy(value = transform.textOf(value))
     is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))

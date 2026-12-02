@@ -99,6 +99,17 @@ public enum class RelationKind(
     DECLARES("declares"),
 
     /**
+     * A Send Block sending a custom Event, or sending it to the Actors of a type.
+     */
+    SENDS("sends"),
+    SENDS_TO("sends a custom Event to"),
+
+    /**
+     * A customEvent Event receiving a custom Event.
+     */
+    RECEIVES("receives"),
+
+    /**
      * An Actor type's sprite, which only [ProjectReferences] reports.
      */
     DRAWN_AS("is drawn as"),

@@ -113,7 +113,7 @@ public class ProjectWatcher(
             path == BlockTypeStore.SETTINGS_FILE -> ProjectChange.SETTINGS
             path == GradlePropertiesFile.NAME -> ProjectChange.GAME_SETTINGS
             path.startsWith(".kubriko/actors/") || path.startsWith(".kubriko/managers/") || path.startsWith(DefinitionPaths.CONVERTED_DIRECTORY + "/") ||
-                path.startsWith(DefinitionPaths.PROJECT_BLOCKS_DIRECTORY + "/") ->
+                path.startsWith(DefinitionPaths.PROJECT_BLOCKS_DIRECTORY + "/") || path.startsWith(DefinitionPaths.CUSTOM_EVENTS_DIRECTORY + "/") ->
                 ProjectChange.BLOCK_TYPE_DEFINITIONS
             path.startsWith(SpriteFolderStore.DIRECTORY + "/") || path == SpritePalette.FILE -> ProjectChange.SPRITE_FOLDERS
             path.startsWith(FontFolderStore.DIRECTORY + "/") -> ProjectChange.FONT_FOLDERS

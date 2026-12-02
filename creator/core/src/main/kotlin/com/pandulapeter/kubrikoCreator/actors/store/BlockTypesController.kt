@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
@@ -71,8 +72,9 @@ public class BlockTypesController(
     override val actorTypes: StateFlow<List<ActorTypeDefinition>> = _actorTypes.asStateFlow()
     private val _managerTypes = MutableStateFlow(emptyList<ManagerTypeDefinition>())
     override val managerTypes: StateFlow<List<ManagerTypeDefinition>> = _managerTypes.asStateFlow()
-    private val _projectBlocks = MutableStateFlow(emptyList<EventDefinition>())
-    override val projectBlocks: StateFlow<List<EventDefinition>> = _projectBlocks.asStateFlow()
+    private val definitions = ProjectDefinitions { queue(it) }
+    override val projectBlocks: StateFlow<List<EventDefinition>> = definitions.projectBlocks
+    override val customEvents: StateFlow<List<CustomEventDefinition>> = definitions.customEvents
     private val _selectedName = MutableStateFlow<String?>(null)
     public val selectedName: StateFlow<String?> = _selectedName.asStateFlow()
     private val _changedByHand = MutableStateFlow(emptySet<String>())
@@ -148,7 +150,7 @@ public class BlockTypesController(
                 emptyFolders = withContext(ioDispatcher) { BlockTypeKind.entries.associateWith(repository::folders) }
                 setUnreadableFiles(loaded.unreadableFiles)
                 _convertedNames.value = loaded.convertedNames
-                _projectBlocks.value = loaded.projectBlocks
+                definitions.setLoaded(loaded)
                 setTypes(loaded.types)
                 listener.onFirstLoaded(_types.value)
             } catch (exception: Exception) {
@@ -188,6 +190,7 @@ public class BlockTypesController(
         when (val subject = write.subject) {
             is FailedWrite.Subject.Type -> subject.name
             is FailedWrite.Subject.ProjectBlock -> DefinitionPaths.projectBlockPath(subject.name)
+            is FailedWrite.Subject.CustomEvent -> DefinitionPaths.customEventPath(subject.name)
             else -> null
         }
     }.distinct().sorted()
@@ -206,10 +209,10 @@ public class BlockTypesController(
 
     override val codeLocation: GeneratedCodeLocation? get() = repository.codeLocation
 
-    override val takenNames: List<String> get() = _types.value.map { it.name } + _unreadableFiles.value.map { it.name } + _convertedNames.value
+    override val takenNames: List<String> get() = _types.value.map { it.name } + _unreadableFiles.value.map { it.name } + _convertedNames.value + definitions.customEvents.value.map { it.name }
 
     override operator fun get(name: String): BlockTypeDefinition? = if (name == ProjectCustomBlocks.TYPE_NAME) {
-        ProjectCustomBlocks.standIn(_projectBlocks.value)
+        ProjectCustomBlocks.standIn(definitions.projectBlocks.value)
     } else {
         _types.value.firstOrNull { it.name == name }
     }
@@ -219,46 +222,20 @@ public class BlockTypesController(
     override fun managerType(name: String): ManagerTypeDefinition? = _types.value.firstOrNull { it.name == name } as? ManagerTypeDefinition
 
     @EditorMutation
-    override fun putProjectBlock(block: EventDefinition) {
-        val name = checkNotNull(block.name)
-        val blocks = _projectBlocks.value
-        val index = blocks.indexOfFirst { it.name == name }
-        putProjectBlocks(if (index < 0) blocks + block else blocks.toMutableList().also { it[index] = block })
-    }
-
-    /**
-     * [loaded] in the order of the project custom Blocks shown now, those new to it after them, as loaded: Event indices
-     * address them, in the editor and in the undo history, so a reload doesn't move those that stayed.
-     */
-    private fun inOrderOfThoseShown(loaded: List<EventDefinition>): List<EventDefinition> {
-        val byName = loaded.associateBy { it.name }
-        val shown = _projectBlocks.value.mapNotNull { byName[it.name] }
-        val shownNames = shown.mapTo(HashSet()) { it.name }
-        return shown + loaded.filter { it.name !in shownNames }
-    }
-
-    /**
-     * Makes [blocks] the project custom Blocks, in their order, deleting the files of those gone before writing those
-     * changed, so a name changing only its case keeps its file.
-     */
-    private fun putProjectBlocks(blocks: List<EventDefinition>) {
-        val kept = blocks.filter { it.type.isCustomBlock && it.name != null }
-        val before = _projectBlocks.value
-        _projectBlocks.value = kept
-        val keptNames = kept.mapTo(HashSet()) { it.name }
-        before.mapNotNull { it.name }.filter { it !in keptNames }.forEach { queue(PendingWrite.DeleteProjectBlock(it)) }
-        kept.filter { it !in before }.forEach { queue(PendingWrite.SaveProjectBlock(it)) }
-    }
+    override fun putProjectBlock(block: EventDefinition): Unit = definitions.putProjectBlock(block)
 
     @EditorMutation
-    override fun deleteProjectBlock(name: String) {
-        _projectBlocks.value = _projectBlocks.value.filter { it.name != name }
-        queue(PendingWrite.DeleteProjectBlock(name))
-    }
+    override fun deleteProjectBlock(name: String): Unit = definitions.deleteProjectBlock(name)
+
+    @EditorMutation
+    override fun putCustomEvent(event: CustomEventDefinition): Unit = definitions.putCustomEvent(event)
+
+    @EditorMutation
+    override fun deleteCustomEvent(name: String): Unit = definitions.deleteCustomEvent(name)
 
     @EditorMutation
     override fun put(definition: BlockTypeDefinition) {
-        if (definition.name == ProjectCustomBlocks.TYPE_NAME) return putProjectBlocks(definition.events)
+        if (definition.name == ProjectCustomBlocks.TYPE_NAME) return definitions.putProjectBlocks(definition.events)
         // A type moved out of a folder leaves the folder behind, empty or not.
         get(definition.name)?.takeIf { it.folder.isNotEmpty() && it.folder != definition.folder }?.let { previous ->
             emptyFolders = emptyFolders.withFolder(previous.kind, previous.folder)
@@ -363,12 +340,11 @@ public class BlockTypesController(
                 return
             }
             if (generation == typeGeneration && pendingWrites.none { it.subject != null }) {
-                val projectBlocks = inOrderOfThoseShown(loaded.projectBlocks)
-                if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || projectBlocks != _projectBlocks.value) {
+                if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
                     emptyFolders = storedFolders
                     setUnreadableFiles(loaded.unreadableFiles)
                     _convertedNames.value = loaded.convertedNames
-                    _projectBlocks.value = projectBlocks
+                    definitions.reload(loaded)
                     setTypes(loaded.types)
                     if (_selectedName.value.let { it != ProjectCustomBlocks.TYPE_NAME && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
                     queue(PendingWrite.Regenerate)
@@ -427,9 +403,10 @@ public class BlockTypesController(
         havePendingTypesChanged = false
         var result: BatchResult? = null
         try {
-            val types = ProjectCustomBlocks.mergedInto(_types.value, _projectBlocks.value)
+            val types = ProjectCustomBlocks.mergedInto(_types.value, definitions.projectBlocks.value)
+            val customEvents = definitions.customEvents.value
             val unregenerated = if (_unreadableFiles.value.isEmpty() && !isReadOnly()) null else RegeneratedCode(changedByHand = _changedByHand.value, leftoversChangedByHand = leftoversChangedByHand)
-            result = withContext(ioDispatcher) { batchWriter.write(batch, types, unregenerated) }
+            result = withContext(ioDispatcher) { batchWriter.write(batch, types, customEvents, unregenerated) }
         } finally {
             inFlight = emptyList()
             val completed = result

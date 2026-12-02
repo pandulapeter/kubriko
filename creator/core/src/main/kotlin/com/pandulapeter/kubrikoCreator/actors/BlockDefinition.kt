@@ -432,6 +432,20 @@ public sealed interface BlockDefinition {
     }
 
     @Serializable
+    @SerialName("sendEvent")
+    @Description("Sends one of the project's custom Events, giving its parameters values, to whoever it names: every type with a customEvent Event for it reacts at once, before the next Block runs (from an addedToScene Event, at the start of the next frame). A parameter left out gets its initialValue.")
+    public data class SendEvent(
+        @Description("The name of the custom Event.")
+        @SerialName("event") val event: String = "",
+        @Description("Who receives it.")
+        @SerialName("to") val to: EventReceivers = EventReceivers.EVERYONE,
+        @Description("The Actor type whose Actors receive it, for actorsOfType only.")
+        @SerialName("actorType") val actorType: String? = null,
+        @Description("At most one per parameter.")
+        @SerialName("arguments") val arguments: List<BlockArgument> = emptyList(),
+    ) : BlockDefinition
+
+    @Serializable
     @SerialName("resultNumber")
     @Description("Ends a customBlock whose result is a number, working out value.")
     public data class ResultNumber(

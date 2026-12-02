@@ -10,20 +10,22 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 
 /**
  * What [BlockTypeRepository.load] found: the types it could read, sorted by name, the files it couldn't (the project
- * custom Blocks' among them), the names of the Actor types converted to code, which stay taken, and the project's own
- * custom Blocks ([ProjectCustomBlocks]), sorted by name.
+ * custom Blocks' and custom Events' among them), the names of the Actor types converted to code, which stay taken, the
+ * project's own custom Blocks ([ProjectCustomBlocks]), and its custom Events, both sorted by name.
  */
 public data class LoadedBlockTypes(
     val types: List<BlockTypeDefinition>,
     val unreadableFiles: List<UnreadableBlockTypeFile> = emptyList(),
     val convertedNames: List<String> = emptyList(),
     val projectBlocks: List<EventDefinition> = emptyList(),
+    val customEvents: List<CustomEventDefinition> = emptyList(),
 )
 
 /**
@@ -47,7 +49,7 @@ public data class UnreadableBlockTypeFile(
 public sealed interface BlockTypeFileProblem {
 
     /**
-     * The file isn't a definition at all (for a project custom Block, not one of a custom Block); [message] says why, on
+     * The file isn't a definition at all (for a project custom Block or a custom Event, not one of its kind); [message] says why, on
      * one line.
      */
     public data class Unparsable(val message: String) : BlockTypeFileProblem
@@ -58,7 +60,7 @@ public sealed interface BlockTypeFileProblem {
     public data class NameMismatch(val name: String) : BlockTypeFileProblem
 
     /**
-     * [name] can't be a Kotlin class name the way a type's name has to be, or, for a project custom Block, a function's.
+     * [name] can't be a Kotlin class name the way a type's name has to be, or, for a project custom Block, a function's, or for a custom Event, one a custom Event can have.
      */
     public data class InvalidName(val name: String) : BlockTypeFileProblem
 

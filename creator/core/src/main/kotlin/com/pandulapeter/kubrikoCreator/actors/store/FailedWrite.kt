@@ -32,6 +32,11 @@ public data class FailedWrite(
         public data class ProjectBlock(val name: String) : Subject
 
         /**
+         * The file of the custom Event [name].
+         */
+        public data class CustomEvent(val name: String) : Subject
+
+        /**
          * The type folder at [path].
          */
         public data class Folder(val path: String) : Subject

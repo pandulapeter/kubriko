@@ -59,6 +59,19 @@ public class CustomBlockCalls(
     public fun firstRecursive(): Key? = calls.entries.firstOrNull { (key, callees) -> callees.any { reaches(it, key) } }?.key
 
     /**
+     * Every custom Block running [from] can run: itself, what it calls, and what those call.
+     */
+    public fun reachedFrom(from: Key): Set<Key> {
+        val visited = HashSet<Key>()
+        val pending = ArrayDeque(listOf(from))
+        while (pending.isNotEmpty()) {
+            val key = pending.removeFirst()
+            if (visited.add(key)) pending.addAll(calls[key].orEmpty())
+        }
+        return visited
+    }
+
+    /**
      * Whether running [from] can run [to]: it is [to], or calls it, or calls what does.
      */
     public fun reaches(from: Key, to: Key): Boolean {

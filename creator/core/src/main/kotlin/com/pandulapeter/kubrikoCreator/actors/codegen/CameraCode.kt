@@ -36,7 +36,10 @@ internal object CameraCode {
     const val NOT_IN_SCENE = "NOT_IN_SCENE"
     private const val SCENE_CHANGES_FIELD = ScenesCodeGenerator.SCENE_CHANGES_FIELD
 
-    fun members() = """
+    /**
+     * The camera's members, with `onUpdate`, which runs [firstOnUpdate] (whole lines, indented) before moving the camera.
+     */
+    fun members(firstOnUpdate: String = "") = """
             |
             |    /**
             |     * An Actor that uses the camera Blocks: [sceneChangesWhenAdded] is what [sceneChanges] was when it was added, or
@@ -165,7 +168,7 @@ internal object CameraCode {
             |
             |    override fun onUpdate(deltaTimeInMilliseconds: Int) {
             |        if (isInSceneEditor) return
-            |        // Kubriko keeps updating Actors while the game isn't running if it is told to, so the camera keeps following them.
+${firstOnUpdate.lines().filter { it.isNotEmpty() }.joinToString("") { "            |$it\n" }}            |        // Kubriko keeps updating Actors while the game isn't running if it is told to, so the camera keeps following them.
             |        val isRunning = stateManager.isRunning.value
             |        withCameraLock {
             |            val target = cameraTarget

@@ -137,11 +137,16 @@ public object ScenesCodeGenerator {
 
     /**
      * @param countedTypes The Actor types the actorCount conditions count ([ActorCountCode]), whose counts it keeps.
+     * @param delivery How it delivers the project's custom Events.
      */
-    internal fun generate(packageName: String, countedTypes: List<String> = emptyList()) = GeneratedFile.withHeader("", buildString {
+    internal fun generate(
+        packageName: String,
+        countedTypes: List<String> = emptyList(),
+        delivery: CustomEventDelivery = CustomEventDelivery.NONE,
+    ) = GeneratedFile.withHeader("", buildString {
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
         appendLine()
-        importsOf(packageName).forEach { appendLine("import $it") }
+        (delivery.imports.sorted() + importsOf(packageName)).forEach { appendLine("import $it") }
         appendLine()
         appendLine(
             """
@@ -187,8 +192,9 @@ public object ScenesCodeGenerator {
         )
         appendLine(edgeMembers())
         appendLine(viewFitMembers())
-        appendLine(CameraCode.members())
+        appendLine(CameraCode.members(firstOnUpdate = with(delivery) { buildString { appendSendingQueued() } }))
         if (countedTypes.isNotEmpty()) appendScenesMembers(countedTypes)
+        with(delivery) { appendMembers() }
         appendLine(
             """
             |
@@ -245,6 +251,7 @@ public object ScenesCodeGenerator {
             """.trimMargin(),
         )
         ActorCountCode.constantsOf(countedTypes).forEach(::appendLine)
+        if (!delivery.isEmpty) delivery.constants().forEach(::appendLine)
         appendLine("    }")
         appendLine("}")
     })

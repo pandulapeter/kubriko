@@ -51,6 +51,11 @@ import kubriko.creator.generated.resources.error_command_convert_serialization_b
 import kubriko.creator.generated.resources.error_command_custom_block_recursion
 import kubriko.creator.generated.resources.error_command_custom_block_recursion_in_family
 import kubriko.creator.generated.resources.error_command_custom_block_signature_in_family
+import kubriko.creator.generated.resources.error_command_custom_event_loop
+import kubriko.creator.generated.resources.error_command_custom_event_parameter_is_local
+import kubriko.creator.generated.resources.error_command_custom_event_parameter_still_checked
+import kubriko.creator.generated.resources.error_command_custom_event_sender_used
+import kubriko.creator.generated.resources.error_command_custom_event_sent_by_manager
 import kubriko.creator.generated.resources.error_command_description_invalid
 import kubriko.creator.generated.resources.error_command_document_not_moved
 import kubriko.creator.generated.resources.error_command_document_taken
@@ -106,6 +111,7 @@ import kubriko.creator.generated.resources.error_command_project_settings_empty
 import kubriko.creator.generated.resources.error_command_project_settings_unavailable
 import kubriko.creator.generated.resources.error_command_project_takes_custom_blocks
 import kubriko.creator.generated.resources.error_command_property_inherited
+import kubriko.creator.generated.resources.error_command_property_is_custom_event_parameter
 import kubriko.creator.generated.resources.error_command_property_is_local
 import kubriko.creator.generated.resources.error_command_property_is_parameter
 import kubriko.creator.generated.resources.error_command_property_kind_changed
@@ -203,6 +209,10 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.GAME_COMMAND_FAILED, CommandProblem.GAME_DURATION_INVALID, CommandProblem.GAME_KEYS_COUNT, CommandProblem.GAME_KEYS_OR_STEPS, CommandProblem.GAME_STEPS_COUNT,
     CommandProblem.GAME_STEPS_DURATION, CommandProblem.GAME_NO_ANSWER, CommandProblem.GAME_NOT_ON_DESKTOP, CommandProblem.GAME_NOT_RUNNING, CommandProblem.GAME_UNSUPPORTED,
     -> gameResource()
+    CommandProblem.CUSTOM_EVENT_LOOP, CommandProblem.CUSTOM_EVENT_SENT_BY_MANAGER, CommandProblem.CUSTOM_EVENT_SENDER_USED, CommandProblem.CUSTOM_EVENT_PARAMETER_STILL_CHECKED, CommandProblem.CUSTOM_EVENT_PARAMETER_IS_LOCAL, CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER,
+    -> customEventResource()
+    CommandProblem.FOLDER_EXISTS, CommandProblem.FOLDER_TOP, CommandProblem.FOLDER_INTO_ITSELF, CommandProblem.FOLDER_ALREADY_THERE, CommandProblem.FOLDER_NOT_EMPTY, CommandProblem.FILE_NOT_PUT_IN_FOLDER,
+    -> folderResource()
     CommandProblem.TURN_CANCELLED -> Res.string.assistant_turn_cancelled
     CommandProblem.COMPOSABLE_FILE_TAKEN -> Res.string.error_command_composable_file_taken
     CommandProblem.COMPOSABLE_NAME_INVALID -> Res.string.error_command_composable_name_invalid
@@ -295,14 +305,8 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.TIMER_TAKEN -> Res.string.error_command_timer_taken
     CommandProblem.UPGRADE_BY_HAND -> Res.string.error_command_upgrade_by_hand
     CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed
-    CommandProblem.FOLDER_EXISTS -> Res.string.error_folder_exists
-    CommandProblem.FOLDER_TOP -> Res.string.error_folder_top
-    CommandProblem.FOLDER_INTO_ITSELF -> Res.string.error_folder_into_itself
-    CommandProblem.FOLDER_ALREADY_THERE -> Res.string.error_folder_already_there
-    CommandProblem.FOLDER_NOT_EMPTY -> Res.string.error_folder_not_empty
     CommandProblem.INTERNAL -> Res.string.error_mcp_internal
     CommandProblem.NOT_A_RESOURCE_GROUP -> Res.string.error_not_a_resource_group
-    CommandProblem.FILE_NOT_PUT_IN_FOLDER -> Res.string.error_file_not_put_in_folder
     CommandProblem.SCENE_FOLDER_RESERVED -> Res.string.error_scene_folder_reserved
     CommandProblem.SCENE_NAME_TAKEN -> Res.string.error_scene_name_taken
     CommandProblem.SCENE_NOT_MOVED -> Res.string.error_scene_not_moved
@@ -360,6 +364,32 @@ private fun CommandProblem.gameResource(): StringResource = when (this) {
     CommandProblem.GAME_NOT_RUNNING -> Res.string.error_game_not_running
     CommandProblem.GAME_UNSUPPORTED -> Res.string.error_game_unsupported
     else -> error("$this isn't about the game tools.")
+}
+
+/**
+ * Why a folder can't be made, moved, or deleted, or a file put in one, which [toResource] hands here.
+ */
+private fun CommandProblem.folderResource(): StringResource = when (this) {
+    CommandProblem.FOLDER_EXISTS -> Res.string.error_folder_exists
+    CommandProblem.FOLDER_TOP -> Res.string.error_folder_top
+    CommandProblem.FOLDER_INTO_ITSELF -> Res.string.error_folder_into_itself
+    CommandProblem.FOLDER_ALREADY_THERE -> Res.string.error_folder_already_there
+    CommandProblem.FOLDER_NOT_EMPTY -> Res.string.error_folder_not_empty
+    CommandProblem.FILE_NOT_PUT_IN_FOLDER -> Res.string.error_file_not_put_in_folder
+    else -> error("$this isn't about folders.")
+}
+
+/**
+ * Why a custom Event can't be changed, sent, or received as asked, which [toResource] hands here.
+ */
+private fun CommandProblem.customEventResource(): StringResource = when (this) {
+    CommandProblem.CUSTOM_EVENT_LOOP -> Res.string.error_command_custom_event_loop
+    CommandProblem.CUSTOM_EVENT_SENT_BY_MANAGER -> Res.string.error_command_custom_event_sent_by_manager
+    CommandProblem.CUSTOM_EVENT_SENDER_USED -> Res.string.error_command_custom_event_sender_used
+    CommandProblem.CUSTOM_EVENT_PARAMETER_STILL_CHECKED -> Res.string.error_command_custom_event_parameter_still_checked
+    CommandProblem.CUSTOM_EVENT_PARAMETER_IS_LOCAL -> Res.string.error_command_custom_event_parameter_is_local
+    CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER -> Res.string.error_command_property_is_custom_event_parameter
+    else -> error("$this isn't about custom Events.")
 }
 
 private fun CommandProblem.customBlockResource(): StringResource = when (this) {

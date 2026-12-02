@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
@@ -118,12 +119,12 @@ internal class ProjectReferences(
         return when (relation.kind) {
             RelationKind.INHERITS_FROM -> usage(UsageEffect.PREVENTS_DELETING)
             RelationKind.STARTS_AS -> usage(UsageEffect.STARTING_VALUE_CLEARED)
-            RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO -> usage(UsageEffect.EVENT_REMOVED)
+            RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO, RelationKind.RECEIVES -> usage(UsageEffect.EVENT_REMOVED)
             RelationKind.COUNTS, RelationKind.MEASURES -> conditionUsage(relation.place, relation.subject, ::usage)
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)
             RelationKind.GIVES_VALUES_TO -> usage(UsageEffect.SCENE_VALUES_REMOVED)
             RelationKind.NAMES_IN_KOTLIN -> usage(UsageEffect.KOTLIN_TO_CHANGE)
-            RelationKind.ADDS, RelationKind.MOVES_TOWARDS, RelationKind.GOES_TO, RelationKind.CHANGES, RelationKind.CALLS -> usage(UsageEffect.BLOCK_REMOVED)
+            RelationKind.ADDS, RelationKind.MOVES_TOWARDS, RelationKind.GOES_TO, RelationKind.CHANGES, RelationKind.CALLS, RelationKind.SENDS, RelationKind.SENDS_TO -> usage(UsageEffect.BLOCK_REMOVED)
             RelationKind.STARTS_WITH -> usage(UsageEffect.PREVENTS_DELETING)
             RelationKind.MENTIONS -> usage(UsageEffect.MENTION_TO_TEXT)
             RelationKind.DRAWN_AS, RelationKind.WRITES_IN, RelationKind.PLAYS, RelationKind.SHOWS, RelationKind.USES_TIMER, RelationKind.DECLARES, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")
@@ -225,6 +226,7 @@ internal class ProjectReferences(
                 addAll(kotlinNamingScene(subject))
                 return@buildList
             }
+            is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).let { names -> { _ -> { occurrence -> occurrence.name in names } } }
             is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.Folder -> return@buildList
         }
         types.forEach { type ->
@@ -269,6 +271,7 @@ internal class ProjectReferences(
         is RelationSubject.Type -> Regex("\\b" + Regex.escape(subject.name) + "\\b")::containsMatchIn
         is RelationSubject.Scene -> sceneString(subject.name).let { quoted -> { text -> quoted in text } }
         is RelationSubject.Resource -> resourceNaming(subject)
+        is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).joinToString("|", prefix = "\\b(", postfix = ")\\b").let(::Regex)::containsMatchIn
         is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
     }
 

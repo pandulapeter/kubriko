@@ -33,6 +33,8 @@ import kotlinx.serialization.Serializable
  * @param result What a [EventType.CUSTOM_BLOCK] works out for its callers, ended by a Result Block; null for none.
  * @param kotlinBody Whether a [EventType.CUSTOM_BLOCK] is written in Kotlin instead of Blocks
  *   ([com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies]).
+ * @param customEvent The name of the project's custom Event a [EventType.CUSTOM_EVENT] Event reacts to ([CustomEvents]); null
+ *   for every other type, and until one is chosen.
  * @param locals The Event's local values ([LocalValues]): numbers, texts, and toggles its Blocks read and change as they do
  *   the type's Properties, starting from their initial values each time the Event runs. Left out of the file while empty.
  */
@@ -67,6 +69,8 @@ public data class EventDefinition(
     @Description("Whether a customBlock is written in Kotlin; only set_custom_block_kotlin_body sets it, which makes its file.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("kotlinBody") val kotlinBody: Boolean = false,
+    @Description("The custom Event a customEvent Event reacts to. Only those have one.")
+    @SerialName("customEvent") val customEvent: String? = null,
     @Description("Local values only its Blocks use (set_local_value).")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("locals") val locals: List<PropertyDefinition> = emptyList(),
@@ -83,5 +87,6 @@ public data class EventDefinition(
             otherActorType = otherActorType.takeIf { type.takesActorType },
             timer = timer.takeIf { type == EventType.TIMER_FINISHED },
             customBlock = name.takeIf { type.isCustomBlock },
+            customEvent = customEvent.takeIf { type.isCustomEvent },
         )
 }

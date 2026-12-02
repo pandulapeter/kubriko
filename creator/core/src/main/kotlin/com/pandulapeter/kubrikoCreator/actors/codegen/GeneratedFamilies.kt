@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
@@ -27,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.sprites.sheetOf
  * @param collidableActorTypeNames The Actor types that get a collision mask ([PluginManagers.collidableActorTypeNames]).
  * @param family The families of [actorTypes].
  * @param spriteSheets How the project's sprites are cut into frames, by their names.
+ * @param customEvents The project's custom Events, which the Blocks may send and the Actor types may receive.
  */
 internal class GeneratedFamilies(
     actorTypes: List<ActorTypeDefinition>,
@@ -35,6 +37,7 @@ internal class GeneratedFamilies(
     val family: ActorTypeFamily,
     val spriteSheets: Map<String, SpriteSheet> = emptyMap(),
     val hasResizableMasks: Boolean = true,
+    val customEvents: List<CustomEventDefinition> = emptyList(),
 ) {
     private val byName by lazy(LazyThreadSafetyMode.NONE) { actorTypes.associateBy { it.name } }
     private val types by lazy(LazyThreadSafetyMode.NONE) { actorTypes + managerTypes }
@@ -62,7 +65,7 @@ internal class GeneratedFamilies(
     private fun build(root: String): GeneratedFamily {
         val members = family.familyOf(root).mapNotNull(byName::get)
         val isAnimated = members.any { spriteSheets.sheetOf(it) != null }
-        val scopes = BlockScope.ofFamily(members, types, family).mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated) }
+        val scopes = BlockScope.ofFamily(members, types, family, customEvents).mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated) }
         val rootScope = scopes.getValue(root)
         val features = ActorTypeFeatures(
             events = members.flatMap { family.eventsOf(it.name) },

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.project
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -91,6 +92,7 @@ class PersistedShapeTest {
         }
         walk(ActorTypeDefinition.serializer().descriptor)
         walk(ManagerTypeDefinition.serializer().descriptor)
+        walk(CustomEventDefinition.serializer().descriptor)
         return lines.joinToString("\n", postfix = "\n")
     }
 

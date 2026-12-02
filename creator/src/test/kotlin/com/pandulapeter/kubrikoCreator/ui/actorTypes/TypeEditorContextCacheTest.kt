@@ -59,7 +59,7 @@ class TypeEditorContextCacheTest {
     fun theContextIsWhatTheScopeAndTheInheritanceWouldBe() {
         types.forEach { definition ->
             assertEquals(
-                TypeEditorContext(BlockScope.of(definition, types, sceneNames, audioFiles).copy(customBlockCalls = null), Inheritance.of(definition, types)),
+                TypeEditorContext(BlockScope.of(definition, types, sceneNames, audioFiles).copy(customBlockCalls = null, customEventGraph = null), Inheritance.of(definition, types)),
                 cache.contextOf(definition, types, sceneNames, audioFiles),
             )
         }

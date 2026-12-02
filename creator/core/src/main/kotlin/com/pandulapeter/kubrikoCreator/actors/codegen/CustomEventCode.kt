@@ -1,0 +1,128 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.codegen
+
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
+import com.pandulapeter.kubrikoCreator.actors.EventReceivers
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
+
+/**
+ * How custom Events are sent and received: a type receiving one has a public function for it ([handlerOf]), and a Send
+ * Block calls the one `GeneratedScenes` declares for it ([CustomEventDelivery]), which calls every receiver's directly,
+ * so a send allocates nothing and runs its receivers before the Block after it. A Send from an Actor's added Event, which
+ * runs on Kubriko's own thread, is queued and sent at the start of the next frame instead.
+ */
+internal object CustomEventCode {
+
+    fun handlerName(event: String) = CustomEventNaming.handlerOf(event)
+
+    fun sendFunction(event: String) = CustomEventNaming.senderOf(event)
+
+    fun queueFunction(event: String) = CustomEventNaming.queuerOf(event)
+
+    /**
+     * The receivers' value of `GeneratedScenes` for every Manager type and Actor receiving it.
+     */
+    const val TO_EVERYONE = "SEND_TO_EVERYONE"
+
+    /**
+     * The receivers' value of `GeneratedScenes` for the one Actor a send names.
+     */
+    const val TO_ONE = "SEND_TO_ONE"
+
+    /**
+     * The receivers' value of `GeneratedScenes` for the Actors of [actorType]: `SEND_TO_BIG_BRICK` for `BigBrick`.
+     */
+    fun toActorsOf(actorType: String) = "SEND_TO_" + ActorCountCode.constantOf(actorType).removePrefix("ACTORS_")
+
+    /**
+     * The function receiving [event]: its sender first, as `other`, if it has one, then its parameters.
+     */
+    fun handlerOf(event: CustomEventDefinition) = EventFunctions.Function(
+        signature = (listOfNotNull("$OTHER: Actor".takeIf { event.hasSender }) + event.parameters.map { "${it.name}: ${PropertyKind.of(it).kotlinType}" })
+            .joinToString(prefix = "${handlerName(event.name)}(", postfix = ")"),
+        call = (listOfNotNull(OTHER.takeIf { event.hasSender }) + event.parameters.map { it.name }).joinToString(prefix = "${handlerName(event.name)}(", postfix = ")"),
+        imports = importsOf(event.parameters) + listOfNotNull(ACTOR_IMPORT.takeIf { event.hasSender }),
+        isCustomEvent = true,
+    )
+
+    /**
+     * What a function taking [parameters] imports for their types.
+     */
+    fun importsOf(parameters: List<PropertyDefinition>) = listOfNotNull(
+        ColorValueCode.IMPORT.takeIf { parameters.any { it is PropertyDefinition.Color } },
+        BlockCodeGenerator.KEY_IMPORT.takeIf { parameters.any { it is PropertyDefinition.Key } },
+    ).toSet()
+
+    /**
+     * [types] with every customEvent Event naming no custom Event of [customEvents] whose code is generated left
+     * unchosen, so that no code is generated for it and no class receives what nothing sends.
+     */
+    fun withReceivable(types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>): List<BlockTypeDefinition> {
+        val names = customEvents.filter(GeneratedCode::isCustomEventGenerated).mapTo(HashSet()) { it.name }
+        return types.map { type ->
+            if (type.events.none { it.type.isCustomEvent && it.customEvent != null && it.customEvent !in names }) {
+                type
+            } else {
+                type.withEvents(type.events.map { if (it.type.isCustomEvent && it.customEvent !in names) it.copy(customEvent = null) else it })
+            }
+        }
+    }
+
+    /**
+     * The code of a Send Block in an Event of [eventType]: a call of the function `GeneratedScenes` sends its custom Event
+     * through, with the receivers, the one Actor it names (or null), the sender, and every parameter in its order, given
+     * what the Block says or its starting value. One that can't be sent from where it is becomes a comment.
+     */
+    fun send(block: BlockDefinition.SendEvent, eventType: EventType, scope: BlockScope): BlockCode {
+        if (block.event.isEmpty()) return comment("// Choose a custom Event for this Block.")
+        val event = scope.customEvents[block.event]?.takeIf(GeneratedCode::isCustomEventGenerated)
+            ?: return comment("// There is no custom Event called ${block.event} to send.")
+        if (event.hasSender && scope.kind != BlockTypeKind.ACTOR) return comment("// Only an Actor type can send ${event.name}, which tells who sent it.")
+        val receivers = when (block.to) {
+            EventReceivers.EVERYONE -> TO_EVERYONE
+            EventReceivers.OTHER, EventReceivers.THIS -> TO_ONE
+            EventReceivers.ACTORS_OF_TYPE -> block.actorType?.takeIf { it in scope.actorTypeNames }?.let(::toActorsOf)
+                ?: return comment("// Choose the Actor type whose Actors receive ${event.name}.")
+        }
+        val actor = when (block.to) {
+            EventReceivers.EVERYONE, EventReceivers.ACTORS_OF_TYPE -> "null"
+            EventReceivers.OTHER -> if (scope.otherActor != null) OTHER else return comment("// Only a collision Event, or one receiving a custom Event that has a sender, has another Actor to send to.")
+            EventReceivers.THIS -> if (scope.kind == BlockTypeKind.ACTOR) "this" else return comment("// Only an Actor type can send a custom Event to itself.")
+        }
+        val function = if (isQueued(eventType, scope.kind)) queueFunction(event.name) else sendFunction(event.name)
+        val arguments = listOf("${ScenesCodeGenerator.SCENES_NAME}.$receivers", actor) + listOfNotNull("this".takeIf { event.hasSender }) +
+            CustomBlockCallCode.argumentsOf(event.parameters, block.arguments, scope)
+        return BlockCode(
+            lines = listOf("$SCENES_FIELD.$function(${arguments.joinToString()})"),
+            needs = setOf(BlockNeed.SCENES),
+            imports = importsOf(event.parameters),
+        )
+    }
+
+    /**
+     * Whether a Send in an Event of [eventType] of a type of [kind] waits for the next frame: an Actor's added Event runs
+     * on Kubriko's own thread, while the game's frame may be running.
+     */
+    fun isQueued(eventType: EventType, kind: BlockTypeKind) = eventType == EventType.ADDED_TO_SCENE && kind == BlockTypeKind.ACTOR
+
+    private fun comment(line: String) = BlockCode(listOf(line))
+
+    private const val OTHER = "other"
+    const val ACTOR_IMPORT = "com.pandulapeter.kubriko.actor.Actor"
+}

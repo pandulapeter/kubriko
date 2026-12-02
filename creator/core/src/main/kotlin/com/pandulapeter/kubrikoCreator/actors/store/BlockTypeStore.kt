@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CREATOR_DIRECTORY
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionPath
@@ -26,6 +27,8 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.AudioCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ConvertedCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventDelivery
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
@@ -37,7 +40,6 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.SpritesCodeGenerator
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.VersionCatalog
-import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheetFiles
 import kotlinx.serialization.json.Json
@@ -63,7 +65,8 @@ public class BlockTypeStore private constructor(
     public val generatedPath: String get() = codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE)
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites, json)
-    private val projectBlockFiles = ProjectBlockFiles(rootDirectory, ownWrites, json)
+    private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites, json)
+    private val customEventFiles = NamedDefinitionFiles.customEvents(rootDirectory, ownWrites, json)
 
     /**
      * The Scenes folder the generated code loads Scenes from (in `composeResources`, next to the source folder), relative
@@ -128,19 +131,30 @@ public class BlockTypeStore private constructor(
         }
         unreadable += converted.read()
         val projectBlocks = projectBlockFiles.read(unreadable)
+        val customEvents = customEventFiles.read(unreadable)
         unreadableFiles = unreadable.mapTo(HashSet()) { File(rootDirectory, it.path) }
         isIndexed = true
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks)
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents)
     }
 
     override fun saveProjectBlock(block: EventDefinition) {
-        val file = File(rootDirectory, DefinitionPaths.projectBlockPath(checkNotNull(block.name)))
+        val file = projectBlockFiles.fileOf(checkNotNull(block.name))
         if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
         projectBlockFiles.write(file, block)
     }
 
     override fun deleteProjectBlock(name: String) {
-        projectBlockFiles.delete(File(rootDirectory, DefinitionPaths.projectBlockPath(name)))
+        projectBlockFiles.delete(projectBlockFiles.fileOf(name))
+    }
+
+    override fun saveCustomEvent(event: CustomEventDefinition) {
+        val file = customEventFiles.fileOf(event.name)
+        if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
+        customEventFiles.write(file, event)
+    }
+
+    override fun deleteCustomEvent(name: String) {
+        customEventFiles.delete(customEventFiles.fileOf(name))
     }
 
     /**
@@ -271,17 +285,19 @@ public class BlockTypeStore private constructor(
         val sceneMusic: Set<String>,
         val spriteSheets: Map<String, SpriteSheet>,
         val kubrikoVersion: String?,
+        val customEvents: List<CustomEventDefinition>,
     )
 
-    override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>): RegeneratedCode {
+    override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, customEvents: List<CustomEventDefinition>): RegeneratedCode {
         val typeNames = definitions.mapTo(HashSet()) { it.name }
-        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion())
+        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion(), customEvents)
         if (overwriting.isEmpty() && lastGeneration == generation && generatedFilesAreAsLeft()) return found(typeNames, removeLeftovers(typeNames))
         lastGeneration = null
-        val actorTypes = definitions.filterIsInstance<ActorTypeDefinition>()
+        val receivable = CustomEventCode.withReceivable(definitions, customEvents)
+        val actorTypes = receivable.filterIsInstance<ActorTypeDefinition>()
         val family = ActorTypeFamily(actorTypes)
         val actorTypeNames = actorTypes.map { it.name }
-        val managerTypes = definitions.filterIsInstance<ManagerTypeDefinition>()
+        val managerTypes = receivable.filterIsInstance<ManagerTypeDefinition>()
         // Converted types get no class, but what the others' code gives the game (sprites, sounds, plugins, counts) still
         // counts them, since their classes, now the user's, still use it.
         val supportTypes = definitions + generation.converted
@@ -293,9 +309,10 @@ public class BlockTypeStore private constructor(
             family = family,
             spriteSheets = generation.spriteSheets,
             hasResizableMasks = SizeCode.hasResizableMasks(generation.kubrikoVersion),
+            customEvents = customEvents,
         )
         generatedDirectory.mkdirs()
-        definitions.forEach { definition ->
+        receivable.forEach { definition ->
             writeUnlessChangedByHand(
                 name = definition.name,
                 isOverwriting = definition.name in overwriting,
@@ -310,12 +327,12 @@ public class BlockTypeStore private constructor(
                         spriteSheets = generation.spriteSheets,
                         families = families,
                     )
-                    is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family.namesWithChildren)
+                    is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family.namesWithChildren, customEvents)
                 },
             )
         }
         writeUnlessChangedByHand(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, settings.packageName, managerTypes, family.namesWithChildren))
-        writeUnlessChangedByHand(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(settings.packageName, families.countedTypes))
+        writeUnlessChangedByHand(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(settings.packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
         writeUnlessChangedByHand(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(settings.packageName))
         writeUnlessChangedByHand(ManagerTypeCodeGenerator.WIRING_NAME, ManagerTypeCodeGenerator.generateWiring(managerTypes.map { it.name }, settings.packageName, pluginManagers))
         writeUnlessChangedByHand(
@@ -409,27 +426,9 @@ public class BlockTypeStore private constructor(
     /**
      * The music of every Scene the game can load (those next to the source folder, in `composeResources`) that has some.
      */
-    private fun sceneMusic(): Set<String> {
-        val scenes = File(rootDirectory, scenePath)
-            .walkTopDown()
-            .filter { it.isFile && it.extension == "json" }
-            .toSet()
-        musicByScene.keys.retainAll(scenes)
-        return scenes.mapNotNullTo(mutableSetOf()) { file ->
-            val length = file.length()
-            val lastModified = file.lastModified()
-            val known = musicByScene[file]?.takeIf { it.length == length && it.lastModified == lastModified }
-            (known ?: SceneMusic(length, lastModified, SceneSettingsState.musicOf(file.readText())).also { musicByScene[file] = it }).music
-        }
-    }
+    private fun sceneMusic(): Set<String> = sceneMusicCache.musicIn(File(rootDirectory, scenePath))
 
-    /**
-     * The music of each Scene file, kept by its length and modification time, since reading a large Scene costs more
-     * than generating the code.
-     */
-    private val musicByScene = HashMap<File, SceneMusic>()
-
-    private class SceneMusic(val length: Long, val lastModified: Long, val music: String?)
+    private val sceneMusicCache = SceneMusicCache()
 
     private fun definitionsDirectory(kind: BlockTypeKind) = File(rootDirectory, "$CREATOR_DIRECTORY/${definitionsFolder(kind)}")
 

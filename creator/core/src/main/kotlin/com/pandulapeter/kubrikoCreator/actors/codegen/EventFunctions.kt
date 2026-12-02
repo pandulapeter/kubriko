@@ -33,7 +33,8 @@ import com.pandulapeter.kubrikoCreator.actors.propertyReference
  *
  * Each takes what its caller has that an Event can use, so a Kotlin Block compiles the same wherever it is. A custom
  * Block's is the function its calls call, named after it and taking its parameters, so it is the one function a Manager
- * type's other types reach, and is public there.
+ * type's other types reach, and is public there. A custom Event's is the one `GeneratedScenes` delivers it through
+ * ([CustomEventCode]), so it is public everywhere.
  */
 internal object EventFunctions {
 
@@ -47,7 +48,13 @@ internal object EventFunctions {
         val imports: Set<String> = emptySet(),
         val isCustomBlock: Boolean = false,
         val result: CustomBlockResult? = null,
-    )
+        val isCustomEvent: Boolean = false,
+    ) {
+        /**
+         * Whether code outside its class calls it, so it is public: a custom Event's, and a Manager type's custom Block's.
+         */
+        val isCalledFromOutside: Boolean get() = isCustomEvent || isCustomBlock
+    }
 
     /**
      * The function [event] runs in, or null if its code isn't generated: an Event the kind of type doesn't have, or one
@@ -72,6 +79,7 @@ internal object EventFunctions {
         EventType.ACTOR_ADDED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorAdded(it)}()", "${actorAdded(it)}()") }
         EventType.ACTOR_REMOVED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorRemoved(it)}()", "${actorRemoved(it)}()") }
         EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event) && !event.kotlinBody }?.let { name -> customBlock(name, event.parameters, event.result) }
+        EventType.CUSTOM_EVENT -> scope.customEventOf(event)?.takeIf(GeneratedCode::isCustomEventGenerated)?.let(CustomEventCode::handlerOf)
     }
 
     private fun customBlock(name: String, parameters: List<PropertyDefinition>, result: CustomBlockResult?) = Function(
@@ -100,7 +108,7 @@ internal object EventFunctions {
         imports += function.imports
         appendLine()
         appendLine("    ${if (modifiers.isEmpty()) "" else "$modifiers "}fun ${function.signature} {")
-        events.flatMap { event -> changedParametersOf(event) }.distinct().forEach { parameter ->
+        events.flatMap { event -> changedParametersOf(event, scope) }.distinct().forEach { parameter ->
             appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
             appendLine("$INDENT${INDENT}var $parameter = $parameter")
         }
@@ -138,11 +146,15 @@ internal object EventFunctions {
     }
 
     /**
-     * The parameters of the custom Block [event] that its Blocks set (an if Block only checks its Property) or its Kotlin
-     * names (and may assign), which Kotlin only lets a local variable be.
+     * The parameters of the custom Block or custom Event [event] runs for that its Blocks set (an if Block only checks its
+     * Property) or its Kotlin names (and may assign), which Kotlin only lets a local variable be.
      */
-    private fun changedParametersOf(event: EventDefinition) = if (event.type.isCustomBlock) {
-        event.parameters.map { it.name }.filter { parameter ->
+    private fun changedParametersOf(event: EventDefinition, scope: BlockScope) = when {
+        event.type.isCustomBlock -> event.parameters
+        event.type.isCustomEvent -> scope.customEventOf(event)?.parameters.orEmpty()
+        else -> emptyList()
+    }.let { parameters ->
+        parameters.map { it.name }.filter { parameter ->
             event.blocks.any { block ->
                 when (block) {
                     is BlockDefinition.If -> false
@@ -151,8 +163,6 @@ internal object EventFunctions {
                 }
             }
         }
-    } else {
-        emptyList()
     }
 
     const val ADDED = "onAddedToScene"

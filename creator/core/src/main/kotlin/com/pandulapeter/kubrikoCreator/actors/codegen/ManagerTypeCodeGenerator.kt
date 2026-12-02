@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -73,6 +74,7 @@ public object ManagerTypeCodeGenerator {
      * @param knownActorTypeNames Every Actor type of the project, which the Blocks may add.
      * @param managerTypes Every Manager type of the project, whose Properties the Blocks may use.
      * @param baseClassNames The Actor types with children, whose Actors the Blocks count through their base class.
+     * @param customEvents The project's custom Events, which the Blocks may send and the type may receive.
      */
     internal fun generateManagerType(
         definition: ManagerTypeDefinition,
@@ -80,9 +82,13 @@ public object ManagerTypeCodeGenerator {
         knownActorTypeNames: List<String> = emptyList(),
         managerTypes: List<ManagerTypeDefinition> = listOf(definition),
         baseClassNames: Set<String> = emptySet(),
+        customEvents: List<CustomEventDefinition> = emptyList(),
     ): String {
         val name = definition.name
-        val scope = BlockScope(name, BlockTypeKind.MANAGER, definition.properties, knownActorTypeNames, managerTypes, baseClassNames = baseClassNames, customBlocks = signaturesOf(definition))
+        val scope = BlockScope(
+            name, BlockTypeKind.MANAGER, definition.properties, knownActorTypeNames, managerTypes, baseClassNames = baseClassNames,
+            customBlocks = signaturesOf(definition), customEvents = customEvents.associateBy { it.name },
+        )
         val events = definition.events.filter { GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, knownActorTypeNames) }
         val keys = KeyEventCode.KeyEvents(events)
         val timerEvents = events.filter { it.type == EventType.TIMER_FINISHED }
@@ -90,7 +96,7 @@ public object ManagerTypeCodeGenerator {
         val frameEvents = events.filter { it.type == EventType.EVERY_FRAME }
         val actorEvents = events.filter { it.type == EventType.ACTOR_ADDED || it.type == EventType.ACTOR_REMOVED }
         val watches = ActorWatch.of(definition, knownActorTypeNames)
-        val customBlockEvents = events.filter { it.type.isCustomBlock }
+        val customBlockEvents = events.filter { it.type.isCustomBlock || it.type.isCustomEvent }
         val generatedEvents = startEvents + frameEvents + keys.held + keys.pressed + keys.released + timerEvents + actorEvents + customBlockEvents
         val timers = (timerEvents.mapNotNull { it.timer } + generatedEvents.flatMap { event -> event.blocks.mapNotNull { it.timerName } }).filter(TimerNaming::isValid).distinct().sorted()
         val blockCode = generatedEvents.fold(BlockCode.NONE) { code, event -> code + eventCode(event.blocks, event.type, scope.forEvent(event)) }
@@ -103,12 +109,12 @@ public object ManagerTypeCodeGenerator {
             if (runsEveryFrame) add(BlockNeed.STATE_MANAGER)
             if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         }
-        val functions = generatedEvents.filter { it.blocks.isNotEmpty() || it.type.isCustomBlock }.mapNotNull { EventFunctions.of(it, scope) }.distinct()
+        val functions = generatedEvents.filter { it.blocks.isNotEmpty() || it.type.isCustomBlock || it.type.isCustomEvent }.mapNotNull { EventFunctions.of(it, scope) }.distinct()
         fun callOf(events: List<EventDefinition>) = events.firstNotNullOfOrNull { event -> EventFunctions.of(event, scope)?.takeIf { it in functions }?.call }
         val functionsCode = StringBuilder()
         val functionImports = mutableSetOf<String>()
         functions.forEach { function ->
-            functionsCode.appendFunction(if (function.isCustomBlock) "" else "private", function, generatedEvents.filter { EventFunctions.of(it, scope) == function }, scope, functionImports)
+            functionsCode.appendFunction(if (function.isCalledFromOutside) "" else "private", function, generatedEvents.filter { EventFunctions.of(it, scope) == function }, scope, functionImports)
         }
         val imports = buildSet {
             add("com.pandulapeter.kubriko.manager.Manager")

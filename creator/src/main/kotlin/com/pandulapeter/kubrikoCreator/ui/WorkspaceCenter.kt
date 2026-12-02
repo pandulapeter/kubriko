@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -75,6 +76,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param gameResources The sprites and fonts of the game's own module, which its types can use.
  * @param sprites What the sprite editor needs of the workspace.
  * @param projectBlocks The project's own custom Blocks, which every Actor type can call and the `project` selection edits.
+ * @param customEvents The project's custom Events, which every type's Blocks send and receive.
  */
 @Composable
 internal fun WorkspaceCenter(
@@ -85,6 +87,7 @@ internal fun WorkspaceCenter(
     resources: Map<ResourceGroup, List<ProjectResource>>,
     gameResources: GameResources,
     projectBlocks: List<EventDefinition> = emptyList(),
+    customEvents: List<CustomEventDefinition> = emptyList(),
     sceneNames: List<String>,
     sceneDescriptions: Map<String, String>,
     changedByHand: Set<String>,
@@ -144,6 +147,7 @@ internal fun WorkspaceCenter(
             definition = selectedBlockType,
             blockTypes = blockTypes,
             projectBlocks = projectBlocks,
+            customEvents = customEvents,
             sceneNames = sceneNames,
             audioFiles = audioFiles,
             sprites = remember(resources, gameResources, sprites.sheets) { SpriteChoices(gameResources.spritesAmong(SpriteFiles.of(resources)), sprites.sheets) },
@@ -264,6 +268,7 @@ private fun TypeEditorOf(
     definition: BlockTypeDefinition,
     blockTypes: List<BlockTypeDefinition>,
     projectBlocks: List<EventDefinition>,
+    customEvents: List<CustomEventDefinition>,
     sceneNames: List<String>,
     audioFiles: AudioFiles?,
     sprites: SpriteChoices,
@@ -277,7 +282,9 @@ private fun TypeEditorOf(
     editorAttention: EditorAttention?,
 ) = key(definition.name) {
     val typeEditorContexts = remember { TypeEditorContextCache() }
-    val context = remember(definition, blockTypes, projectBlocks, sceneNames, audioFiles) { typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, projectBlocks) }
+    val context = remember(definition, blockTypes, projectBlocks, customEvents, sceneNames, audioFiles) {
+        typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, projectBlocks, customEvents)
+    }
     BlockTypeEditor(
         modifier = modifier,
         definition = definition,

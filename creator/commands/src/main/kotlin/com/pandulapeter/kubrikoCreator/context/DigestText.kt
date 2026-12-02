@@ -42,6 +42,14 @@ internal object DigestText {
                 append("- ").append(digest.sharedCustomBlocks.joinToString(", ") { it.name }).append('\n')
             }
         }
+        if (digest.customEvents.isNotEmpty()) {
+            append("\nCustom Events, which sendEvent Blocks send and customEvent Events receive:\n")
+            if (level == Level.FULL) {
+                digest.customEvents.forEach { append("- ").append(it.notation).append('\n') }
+            } else {
+                append("- ").append(digest.customEvents.joinToString(", ") { it.name }).append('\n')
+            }
+        }
         // Asked for a Scene to start with other values, agents reached for an Actor setting them rather than look this up.
         if (level != Level.NAMES && digest.scenes.size > 1 && digest.managerTypes.any { it.properties.isNotEmpty() }) append(SCENE_VALUES_HINT)
         if (digest.scenes.isNotEmpty()) {

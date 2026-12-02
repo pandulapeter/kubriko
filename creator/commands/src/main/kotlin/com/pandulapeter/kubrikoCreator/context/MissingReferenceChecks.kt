@@ -48,6 +48,7 @@ internal object MissingReferenceChecks {
                 is RelationSubject.Scene -> subject.name !in scenes
                 is RelationSubject.Property -> declared[subject.owner]?.contains(subject.name) != true
                 is RelationSubject.CustomBlock -> customBlocks[subject.owner]?.contains(subject.name) != true
+                is RelationSubject.CustomEvent -> subject.name !in relations.customEventNames
                 is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Folder -> false
             }
         }.map { finding(it.place, it.subject.toString()) }

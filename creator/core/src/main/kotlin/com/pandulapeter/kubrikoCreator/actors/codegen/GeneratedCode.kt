@@ -14,6 +14,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -37,6 +39,7 @@ internal object GeneratedCode {
         EventType.TIMER_FINISHED -> event.trigger.timer?.let(TimerNaming::isValid) == true
         EventType.ADDED_TO_SCENE, EventType.EVERY_FRAME, EventType.EDGE_TOUCHED, EventType.LEFT_SCENE, EventType.REMOVED_FROM_SCENE, EventType.GAME_STARTED -> true
         EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event)
+        EventType.CUSTOM_EVENT -> event.trigger.customEvent != null
     }
 
     /**
@@ -49,9 +52,18 @@ internal object GeneratedCode {
      * Whether the function of a custom Block called [name] taking [parameters] is generated, as [isCustomBlockGenerated]
      * decides for its Event.
      */
-    fun isCustomBlockGenerated(name: String, parameters: List<PropertyDefinition>) = CustomBlockNaming.isValid(name) &&
+    fun isCustomBlockGenerated(name: String, parameters: List<PropertyDefinition>) = CustomBlockNaming.isValid(name) && areParametersGenerated(parameters)
+
+    private fun areParametersGenerated(parameters: List<PropertyDefinition>) =
         parameters.all { PropertyKind.of(it) in BlockArgument.PARAMETER_KINDS && PropertyNaming.validate(it.name, emptyList(), BlockTypeKind.ACTOR) == null } &&
-        parameters.map { it.name.lowercase() }.distinct().size == parameters.size
+            parameters.map { it.name.lowercase() }.distinct().size == parameters.size
+
+    /**
+     * Whether the functions sending and receiving [event] are generated: it has a name a custom Event can have, and
+     * parameters of the kinds a custom Block takes, named as Properties can be and each once. A receiving Event of one
+     * that isn't is left out before the code is generated ([CustomEventCode.withReceivable]).
+     */
+    fun isCustomEventGenerated(event: CustomEventDefinition) = CustomEventNaming.isValid(event.name) && areParametersGenerated(event.parameters)
 
     /**
      * Whether [block] in an Event of [eventType] of a type of [kind] is generated as code rather than as a comment.

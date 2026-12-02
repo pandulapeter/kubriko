@@ -70,6 +70,15 @@ public sealed interface RelationSubject {
     }
 
     /**
+     * A custom Event, by its name.
+     */
+    public data class CustomEvent(
+        val name: String,
+    ) : RelationSubject {
+        override fun toString(): String = "custom Event $name"
+    }
+
+    /**
      * A sprite, sound, or music file, by its path from `composeResources` (`drawable/ball.png`).
      */
     public data class Resource(

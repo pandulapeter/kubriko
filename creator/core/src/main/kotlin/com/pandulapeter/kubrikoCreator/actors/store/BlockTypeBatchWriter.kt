@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
 import kotlinx.coroutines.CancellationException
 
@@ -22,10 +23,10 @@ internal class BlockTypeBatchWriter(
 ) {
 
     /**
-     * Writes [batch] in order, stopping at the first write that fails, and regenerates the code from [types] once all are
-     * written, unless [unregenerated] stands in for the regeneration.
+     * Writes [batch] in order, stopping at the first write that fails, and regenerates the code from [types] and
+     * [customEvents] once all are written, unless [unregenerated] stands in for the regeneration.
      */
-    fun write(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, unregenerated: RegeneratedCode?): BatchResult {
+    fun write(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>, unregenerated: RegeneratedCode?): BatchResult {
         batch.forEachIndexed { index, write ->
             try {
                 when (write) {
@@ -33,6 +34,8 @@ internal class BlockTypeBatchWriter(
                     is PendingWrite.Delete -> repository.delete(write.name)
                     is PendingWrite.SaveProjectBlock -> repository.saveProjectBlock(write.block)
                     is PendingWrite.DeleteProjectBlock -> repository.deleteProjectBlock(write.name)
+                    is PendingWrite.SaveCustomEvent -> repository.saveCustomEvent(write.event)
+                    is PendingWrite.DeleteCustomEvent -> repository.deleteCustomEvent(write.name)
                     is PendingWrite.CreateFolder -> repository.createFolder(write.kind, write.path)
                     is PendingWrite.DeleteFolder -> repository.deleteFolder(write.kind, write.path)
                     PendingWrite.Regenerate, is PendingWrite.Overwrite -> Unit
@@ -44,7 +47,7 @@ internal class BlockTypeBatchWriter(
         }
         if (unregenerated != null) return BatchResult(writtenCount = batch.size, regenerated = unregenerated)
         return try {
-            val regenerated = repository.regenerate(types, overwriting = batch.filterIsInstance<PendingWrite.Overwrite>().mapTo(mutableSetOf()) { it.name })
+            val regenerated = repository.regenerate(types, overwriting = batch.filterIsInstance<PendingWrite.Overwrite>().mapTo(mutableSetOf()) { it.name }, customEvents = customEvents)
             BatchResult(writtenCount = batch.size, regenerated = regenerated, buildFileChanges = syncBuildFiles())
         } catch (exception: Exception) {
             if (exception is CancellationException) throw exception

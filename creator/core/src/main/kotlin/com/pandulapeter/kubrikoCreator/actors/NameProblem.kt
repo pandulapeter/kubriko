@@ -12,7 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors
 import com.pandulapeter.kubrikoCreator.foundation.DomainText
 
 /**
- * Why a name can't be used for an Actor or Manager type, a Property, a Timer, a custom Block, a Scene, a page, a document, or a folder:
+ * Why a name can't be used for an Actor or Manager type, a Property, a Timer, a custom Block, a custom Event, a Scene, a page, a document, or a folder:
  * one entry per rule, so that each rejection names the rule the name actually breaks.
  */
 public enum class NameProblem(override val english: String) : DomainText {
@@ -37,7 +37,9 @@ public enum class NameProblem(override val english: String) : DomainText {
     TYPE_FIRST_CHARACTER("Start with an uppercase letter, like Player or Enemy2."),
     TYPE_CHARACTERS("Use only letters and numbers, with no spaces or other signs, like Player or Enemy2."),
     TYPE_RESERVED("That name is used by Kubriko itself. Pick another one."),
-    TYPE_TAKEN("There's already an Actor type or Manager type with that name."),
+    TYPE_TAKEN("There's already an Actor type, a Manager type, or a custom Event with that name."),
+    CUSTOM_EVENT_RESERVED("Names starting with CollisionWith are kept for the code Kubriko Creator generates for collisions. Pick another one."),
+    CUSTOM_EVENT_TAKEN("There's already a custom Event, an Actor type, or a Manager type with that name, or one differing only in capital letters."),
     SCENE_FIRST_CHARACTER("Start the Scene's name, and every folder in it, with a letter or a number."),
     SCENE_CHARACTERS("Use only letters, numbers, dashes, and underscores, like level-1, with a / between folders."),
     PAGE_NAME_TOO_LONG("A page's name, with its folders, can be at most %1\$s characters long."),

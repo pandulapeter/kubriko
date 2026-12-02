@@ -80,6 +80,7 @@ public object ActorTypeCodeGenerator {
             baseClassNames = family.namesWithChildren,
             isAnimated = spriteSheets.sheetOf(definition) != null,
             customBlocks = customBlocksCalledBy(definition, family),
+            customEvents = families.customEvents.associateBy { it.name },
         )
         val role = ActorClassEmitter.Role.STANDALONE
         val features = ActorTypeFeatures(

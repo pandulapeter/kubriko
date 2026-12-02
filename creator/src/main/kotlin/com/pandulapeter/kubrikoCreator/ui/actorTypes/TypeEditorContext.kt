@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import java.util.IdentityHashMap
@@ -34,8 +35,9 @@ internal data class TypeEditorContext(
  * ([TypeOutline]), the Scenes, and the audio files for the scope, and for the inheritance also the Events of the type's
  * ancestors and the triggers of its own. Typing into a Block changes none of these, so the editor keeps the same scope and
  * inheritance, and a project of hundreds of types isn't built into a family again per keystroke. One is kept per type
- * editor shown, so the types it holds go with the editor. Nothing in the editor validates calls, so its scope holds no
- * [com.pandulapeter.kubrikoCreator.actors.CustomBlockCalls], which would go stale with the Blocks it isn't built again for.
+ * editor shown, so the types it holds go with the editor. Nothing in the editor validates calls or Sends, so its scope holds
+ * no [com.pandulapeter.kubrikoCreator.actors.CustomBlockCalls] or [com.pandulapeter.kubrikoCreator.actors.CustomEventGraph],
+ * which would go stale with the Blocks it isn't built again for.
  */
 internal class TypeEditorContextCache {
     private var types: List<BlockTypeDefinition>? = null
@@ -57,9 +59,10 @@ internal class TypeEditorContextCache {
         sceneNames: List<String>,
         audioFiles: AudioFiles?,
         projectBlocks: List<EventDefinition> = emptyList(),
+        customEvents: List<CustomEventDefinition> = emptyList(),
     ): TypeEditorContext {
         val family = familyOf(types)
-        val scopeKey = listOf(family, definition.name, sceneNames, audioFiles, projectBlocks)
+        val scopeKey = listOf(family, definition.name, sceneNames, audioFiles, projectBlocks, customEvents)
         val scope = scope?.takeIf { scopeKey == this.scopeKey } ?: BlockScope.of(
             definition = definition,
             types = types,
@@ -67,7 +70,8 @@ internal class TypeEditorContextCache {
             audioFiles = audioFiles,
             family = family,
             projectBlocks = projectBlocks,
-        ).copy(managerTypes = managerTypes, customBlockCalls = null).also {
+            customEvents = customEvents,
+        ).copy(managerTypes = managerTypes, customBlockCalls = null, customEventGraph = null).also {
             this.scopeKey = scopeKey
             this.scope = it
         }

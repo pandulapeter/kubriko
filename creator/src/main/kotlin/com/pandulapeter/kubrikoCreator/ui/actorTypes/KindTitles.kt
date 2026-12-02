@@ -45,6 +45,7 @@ import kubriko.creator.generated.resources.block_result_number
 import kubriko.creator.generated.resources.block_result_text
 import kubriko.creator.generated.resources.block_result_toggle
 import kubriko.creator.generated.resources.block_run_parent_event
+import kubriko.creator.generated.resources.block_send_event
 import kubriko.creator.generated.resources.block_set_animation
 import kubriko.creator.generated.resources.block_set_color
 import kubriko.creator.generated.resources.block_set_color_property
@@ -130,6 +131,7 @@ internal val BlockKind.title: StringResource
         BlockKind.REPEAT -> Res.string.block_repeat
         BlockKind.END -> Res.string.block_end
         BlockKind.CALL_BLOCK -> Res.string.block_call_block
+        BlockKind.SEND_EVENT -> Res.string.block_send_event
         BlockKind.RESULT_NUMBER -> Res.string.block_result_number
         BlockKind.RESULT_TEXT -> Res.string.block_result_text
         BlockKind.RESULT_TOGGLE -> Res.string.block_result_toggle

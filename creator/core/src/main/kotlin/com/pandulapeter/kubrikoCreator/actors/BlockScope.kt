@@ -26,6 +26,10 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param customBlockCalls What the project's custom Blocks call, where calls are validated, or null where they aren't.
  * @param customBlock The custom Block whose Blocks these are ([forEvent]), or null for an Event's.
  * @param customBlockResult What the custom Block whose Blocks these are works out, if it has a result.
+ * @param customEvents The project's custom Events, by name, which Send Blocks send and customEvent Events receive.
+ * @param otherActor What the Blocks reach as the other Actor ([OtherActor]), or null in an Event that knows none ([forEvent]).
+ * @param customEventGraph What the project's custom Events send, where Send Blocks are validated, or null where they aren't.
+ * @param receivedCustomEvent The custom Event the Event whose Blocks these are receives ([forEvent]), if it receives one.
  * @param isAnimated Whether the Actor type's sprite is cut into frames (any member's, in a family, whose base class runs
  *   every member's Blocks), so that the animation Blocks have frames to play.
  */
@@ -46,7 +50,25 @@ public data class BlockScope(
     val customBlockCalls: CustomBlockCalls? = null,
     val customBlock: CustomBlockCalls.Key? = null,
     val customBlockResult: CustomBlockResult? = null,
+    val customEvents: Map<String, CustomEventDefinition> = emptyMap(),
+    val otherActor: OtherActor? = null,
+    val customEventGraph: CustomEventGraph? = null,
+    val receivedCustomEvent: String? = null,
 ) {
+    /**
+     * The other Actor an Event's Blocks reach as `other`: the one collided with, whose class is known, or the sender of a
+     * custom Event, which may be any Actor.
+     */
+    public enum class OtherActor {
+        COLLIDED,
+        SENDER,
+    }
+
+    /**
+     * The custom Event [event] receives, if it is a customEvent Event naming one of the project's.
+     */
+    public fun customEventOf(event: EventDefinition): CustomEventDefinition? = event.trigger.customEvent?.let(customEvents::get)
+
     /**
      * The custom Block a call names: one of [manager]'s, or of the type itself (its own, or one it inherits) if it is null
      * or names the Manager type being generated; null if there is no such custom Block.
@@ -63,12 +85,30 @@ public data class BlockScope(
      * of the same name.
      */
     public fun forEvent(event: EventDefinition): BlockScope = when {
+        event.type == EventType.COLLISION -> copy(properties = event.locals + properties, otherActor = OtherActor.COLLIDED)
+        event.type.isCustomEvent -> customEventOf(event).let { received ->
+            copy(
+                properties = received?.parameters.orEmpty() + event.locals + properties,
+                otherActor = OtherActor.SENDER.takeIf { received?.hasSender == true },
+                receivedCustomEvent = event.customEvent,
+            )
+        }
         !event.type.isCustomBlock -> if (event.locals.isEmpty()) this else copy(properties = event.locals + properties)
         else -> copy(
             properties = event.parameters + event.locals + properties,
             customBlock = event.name?.let { name -> customBlockCalls?.keyOf(typeName, name) },
             customBlockResult = event.result,
         )
+    }
+
+    /**
+     * Whether sending [sent] at once from these Blocks would make a custom Event they run for lead back to itself
+     * ([CustomEventGraph.wouldLoop]): the one their Event receives, or each one whose receivers run their custom Block.
+     */
+    public fun wouldLoop(sent: Collection<String>): Boolean {
+        val graph = customEventGraph ?: return false
+        val running = receivedCustomEvent?.let(::setOf) ?: customBlock?.let(graph::receivedRunning) ?: return false
+        return running.isNotEmpty() && graph.wouldLoop(running, sent)
     }
 
     /**
@@ -148,7 +188,8 @@ public data class BlockScope(
         /**
          * The scope of [definition] in a project with [types], [sceneNames], and [audioFiles], whose Actor types make up
          * [family] (passed in when many scopes of one project are made, since building it costs more than the scope), offering an
-         * Actor type the project custom Blocks of [projectBlocks] it doesn't declare or inherit one of the name of.
+         * Actor type the project custom Blocks of [projectBlocks] it doesn't declare or inherit one of the name of, and every
+         * type the project's [customEvents].
          */
         public fun of(
             definition: BlockTypeDefinition,
@@ -157,6 +198,7 @@ public data class BlockScope(
             audioFiles: AudioFiles? = null,
             family: ActorTypeFamily = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>()),
             projectBlocks: List<EventDefinition> = emptyList(),
+            customEvents: List<CustomEventDefinition> = emptyList(),
         ): BlockScope {
             val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
             val timerNames = if (definition is ActorTypeDefinition) {
@@ -171,18 +213,27 @@ public data class BlockScope(
                         if (definition is ActorTypeDefinition && definition.name != ProjectCustomBlocks.TYPE_NAME) declared + ProjectCustomBlocks.signaturesCalledBy(declared, projectBlocks) else declared
                     },
                     customBlockCalls = CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family),
-                )
+                    customEvents = customEvents.associateBy { it.name },
+                ).let { scope ->
+                    scope.copy(customEventGraph = CustomEventGraph(types + ProjectCustomBlocks.standIn(projectBlocks), checkNotNull(scope.customBlockCalls)))
+                }
         }
 
         /**
          * The scope of each of [members], every Actor type of one family of [family], by its name: what [of] makes for each,
          * with what they share worked out once rather than per member.
          */
-        internal fun ofFamily(members: List<ActorTypeDefinition>, types: List<BlockTypeDefinition>, family: ActorTypeFamily): Map<String, BlockScope> {
+        internal fun ofFamily(
+            members: List<ActorTypeDefinition>,
+            types: List<BlockTypeDefinition>,
+            family: ActorTypeFamily,
+            customEvents: List<CustomEventDefinition> = emptyList(),
+        ): Map<String, BlockScope> {
+            val customEventsByName = customEvents.associateBy { it.name }
             val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
             val managerTypes = types.filterIsInstance<ManagerTypeDefinition>()
             val timerNames = members.flatMap { it.timerNames }
-            return members.associate { it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames).copy(customBlocks = customBlocksCalledBy(it, family)) }
+            return members.associate { it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames).copy(customBlocks = customBlocksCalledBy(it, family), customEvents = customEventsByName) }
         }
 
         private fun scopeOf(

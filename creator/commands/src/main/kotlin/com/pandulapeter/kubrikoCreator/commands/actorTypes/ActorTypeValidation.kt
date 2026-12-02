@@ -63,6 +63,9 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
+import com.pandulapeter.kubrikoCreator.commands.customEvents.validateCallAgainstLoops
+import com.pandulapeter.kubrikoCreator.commands.customEvents.validateReceivingEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.validateSend
 import com.pandulapeter.kubrikoCreator.commands.resources.gameResourcePaths
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 
@@ -84,7 +87,7 @@ internal fun CommandContext.requireManagerType(name: String) = checkNotNull(bloc
  * What the Blocks of [definition] can refer to.
  */
 internal fun CommandContext.scopeOf(definition: BlockTypeDefinition) = requireBlockTypes.let { blockTypes ->
-    BlockScope.of(definition, blockTypes.types.value, scenes.names(), audioFiles(), projectBlocks = blockTypes.projectBlocks.value)
+    BlockScope.of(definition, blockTypes.types.value, scenes.names(), audioFiles(), projectBlocks = blockTypes.projectBlocks.value, customEvents = blockTypes.customEvents.value)
 }
 
 /**
@@ -184,7 +187,7 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
         otherActorType != null && !event.type.takesActorType -> Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED)
         timer != null && event.type != EventType.TIMER_FINISHED -> Rejection(PlacementProblem.TIMER_NOT_ALLOWED)
         !event.type.isCustomBlock && event.hasCustomBlockFields -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
-        else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope) ?: when {
+        else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope) ?: validateReceivingEvent(event, scope) ?: when {
             otherActorType != null && otherActorType !in scope.actorTypeNames -> missingActorType(otherActorType, scope)
             event.type.isCustomBlock -> validateCustomBlock(event, scope, otherCustomBlockNames) ?: event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
             else -> event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
@@ -200,7 +203,9 @@ internal fun validateBlock(block: BlockDefinition, event: EventDefinition, scope
     // A project custom Block's timer would be each calling type's own, which nothing there could tell.
     ?: Rejection(CommandProblem.PROJECT_BLOCK_TIMER).takeIf { scope.typeName == ProjectCustomBlocks.TYPE_NAME && (block is BlockDefinition.StartTimer || block is BlockDefinition.StopTimer) }
     ?: BlockKind.of(block).problemIn(event.type, scope.kind)?.let(::Rejection)
-    ?: validateBlockValues(block, scope.forEvent(event))
+    ?: scope.forEvent(event).let { eventScope ->
+        validateBlockValues(block, eventScope) ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, eventScope) } ?: validateCallAgainstLoops(block, eventScope)
+    }
 
 private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Rejection? = when {
     block is BlockDefinition.If && block.condition.leaves.any { !ConditionKind.of(it).isAvailableIn(scope.kind) } -> Rejection(PlacementProblem.CONDITION_NOT_ALLOWED)

@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 
 /**
@@ -41,6 +42,14 @@ internal sealed interface PendingWrite {
 
     data class DeleteProjectBlock(val name: String) : PendingWrite {
         override val subject get() = FailedWrite.Subject.ProjectBlock(name)
+    }
+
+    data class SaveCustomEvent(val event: CustomEventDefinition) : PendingWrite {
+        override val subject get() = FailedWrite.Subject.CustomEvent(event.name)
+    }
+
+    data class DeleteCustomEvent(val name: String) : PendingWrite {
+        override val subject get() = FailedWrite.Subject.CustomEvent(name)
     }
 
     data class CreateFolder(val kind: BlockTypeKind, val path: String) : PendingWrite {

@@ -467,6 +467,7 @@ private fun WorkspaceCenterOf(
     sceneEditing = sceneEditing,
     blockTypes = blockTypes,
     projectBlocks = controller.blockTypes?.projectBlocks?.collectAsState()?.value.orEmpty(),
+    customEvents = controller.blockTypes?.customEvents?.collectAsState()?.value.orEmpty(),
     resources = resources,
     sceneNames = sceneNames,
     sceneDescriptions = controller.scenes.descriptions.current.collectAsState().value,

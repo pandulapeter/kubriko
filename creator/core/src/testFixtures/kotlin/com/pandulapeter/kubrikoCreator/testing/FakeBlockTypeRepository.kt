@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.testing
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
@@ -30,6 +31,11 @@ public class FakeBlockTypeRepository(
      * The project custom Blocks, by name, as they were last saved.
      */
     val storedProjectBlocks = LinkedHashMap<String, EventDefinition>()
+
+    /**
+     * The custom Events, by name, as they were last saved.
+     */
+    val storedCustomEvents = LinkedHashMap<String, CustomEventDefinition>()
     val writes = mutableListOf<String>()
     var isFailing = false
 
@@ -56,7 +62,7 @@ public class FakeBlockTypeRepository(
 
     override fun load(): LoadedBlockTypes {
         loadCount++
-        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name })
+        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name }, storedCustomEvents.values.sortedBy { it.name })
         onLoad()
         return loaded
     }
@@ -80,11 +86,18 @@ public class FakeBlockTypeRepository(
     var lastRegenerated: List<BlockTypeDefinition> = emptyList()
         private set
 
-    override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>): RegeneratedCode {
+    /**
+     * The custom Events the code was last regenerated with.
+     */
+    var lastRegeneratedCustomEvents: List<CustomEventDefinition> = emptyList()
+        private set
+
+    override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, customEvents: List<CustomEventDefinition>): RegeneratedCode {
         if (isFailing) throw IOException("Disk full.")
         regenerateFailure?.let { throw it }
         writes += if (overwriting.isEmpty()) "regenerate" else "regenerate overwriting ${overwriting.sorted().joinToString()}"
         lastRegenerated = definitions
+        lastRegeneratedCustomEvents = customEvents
         return RegeneratedCode(changedByHand - overwriting, removedLeftovers, leftoversChangedByHand)
     }
 
@@ -138,6 +151,20 @@ public class FakeBlockTypeRepository(
         if (name in failingNames) throw IOException("Locked.")
         writes += "save block $name"
         storedProjectBlocks[name] = block
+    }
+
+    override fun saveCustomEvent(event: CustomEventDefinition) {
+        if (isFailing) throw IOException("Disk full.")
+        if (event.name in failingNames) throw IOException("Locked.")
+        writes += "save event ${event.name}"
+        storedCustomEvents[event.name] = event
+    }
+
+    override fun deleteCustomEvent(name: String) {
+        if (isFailing) throw IOException("Disk full.")
+        if (name in failingNames) throw IOException("Locked.")
+        writes += "delete event $name"
+        storedCustomEvents.remove(name)
     }
 
     override fun deleteProjectBlock(name: String) {

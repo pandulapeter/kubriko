@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsState
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
@@ -42,6 +43,7 @@ public object AddProperty : WriteCommand<AddProperty.Input> {
         ?: context.requireType(input.actorType).let { type -> context.validateProperty(input.property, type.properties, type.kind) }
         ?: context.validateInheritedKind(input.actorType, input.property)
         ?: context.validatePropertyAgainstParameters(input.actorType, input.property.name)
+        ?: context.validatePropertyAgainstCustomEvents(input.actorType, input.property.name)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)

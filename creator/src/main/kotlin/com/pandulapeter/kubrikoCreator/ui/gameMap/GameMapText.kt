@@ -35,7 +35,10 @@ import kubriko.creator.generated.resources.game_map_reacts_to
 import kubriko.creator.generated.resources.game_map_reads
 import kubriko.creator.generated.resources.game_map_reads_result
 import kubriko.creator.generated.resources.game_map_reads_value
+import kubriko.creator.generated.resources.game_map_receives
 import kubriko.creator.generated.resources.game_map_saves_reference_to
+import kubriko.creator.generated.resources.game_map_sends
+import kubriko.creator.generated.resources.game_map_sends_to
 import kubriko.creator.generated.resources.game_map_shows
 import kubriko.creator.generated.resources.game_map_starts_as
 import kubriko.creator.generated.resources.game_map_starts_with
@@ -78,6 +81,9 @@ internal val RelationKind.label
         RelationKind.DRAWN_AS -> Res.string.game_map_drawn_as
         RelationKind.WRITES_IN -> Res.string.game_map_writes_in
         RelationKind.PLAYS -> Res.string.game_map_plays
+        RelationKind.SENDS -> Res.string.game_map_sends
+        RelationKind.SENDS_TO -> Res.string.game_map_sends_to
+        RelationKind.RECEIVES -> Res.string.game_map_receives
         RelationKind.SHOWS -> Res.string.game_map_shows
         RelationKind.IS_IN -> Res.string.game_map_is_in
     }

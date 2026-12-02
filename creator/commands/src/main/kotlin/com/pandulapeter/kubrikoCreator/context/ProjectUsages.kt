@@ -34,5 +34,6 @@ internal fun CommandContext.isInProject(subject: RelationSubject): Boolean = whe
     is RelationSubject.Page -> screenplay.existingName(subject.name) == subject.name
     is RelationSubject.Resource -> knownResourcePaths()?.contains(subject.path) ?: true
     is RelationSubject.CustomBlock -> blockTypes?.get(subject.owner)?.customBlocks?.any { it.name == subject.name } == true
+    is RelationSubject.CustomEvent -> blockTypes?.customEvent(subject.name) != null
     is RelationSubject.Timer, is RelationSubject.Image, is RelationSubject.Folder -> true
 }

@@ -97,15 +97,16 @@ class TokenBudgetTest {
          * sound, and music Properties are in every tool taking a Property or a Property's value. A custom Block's icons are
          * listed in every tool taking an Event and in set_custom_block_details, and every text value field says it may be a
          * custom Block's result. Every tool taking an Event takes its local values too, and a key or a Scene may be a
-         * custom Block's parameter's. set_custom_block_kotlin_body writes a custom Block in Kotlin.
+         * custom Block's parameter's. set_custom_block_kotlin_body writes a custom Block in Kotlin. Seven tools change the
+         * custom Events, three of them taking a parameter's whole schema, as add_parameter does.
          */
-        const val TOOL_LIST_BUDGET = 30_800
+        const val TOOL_LIST_BUDGET = 32_600
 
         /**
          * Color, Actor type reference, sound, and music Properties are in add_property's schema, and add_event names the
-         * project's shared custom Blocks.
+         * project's shared custom Blocks and the custom Event a customEvent Event receives.
          */
-        const val ALWAYS_LOADED_BUDGET = 4_720
+        const val ALWAYS_LOADED_BUDGET = 4_780
         const val DIGEST_BUDGET = 300
 
         /**

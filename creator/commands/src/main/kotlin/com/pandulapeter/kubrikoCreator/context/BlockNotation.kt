@@ -20,7 +20,9 @@ import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
 import com.pandulapeter.kubrikoCreator.actors.KeyValue
@@ -66,7 +68,16 @@ internal object BlockNotation {
             (if (event.parameters.isEmpty()) "" else event.parameters.joinToString(prefix = " taking ") { "${it.name} (${PropertyKind.of(it).name.lowercase()}, ${initialValue(it)} if left out)" }) +
             (event.result?.let { ", working out a ${it.kind.name.lowercase()}" } ?: "") +
             (event.sentence?.let { ", reading ${text(it)}" } ?: "")
+        EventType.CUSTOM_EVENT -> "When it receives ${event.customEvent?.let(::name) ?: NONE}"
     }
+
+    /**
+     * A custom Event: `Custom Event Hit, reaching its sender as other, taking damage (number, 1 if left out)`.
+     */
+    fun of(event: CustomEventDefinition): String = "Custom Event ${event.name}" +
+        (if (event.hasSender) ", reaching its sender as other" else "") +
+        (if (event.parameters.isEmpty()) "" else event.parameters.joinToString(prefix = ", taking ") { "${it.name} (${PropertyKind.of(it).name.lowercase()}, ${initialValue(it)} if left out)" }) +
+        (event.description?.let { ": $it" } ?: "")
 
     private fun initialValue(parameter: PropertyDefinition) = when (parameter) {
         is PropertyDefinition.Number -> number(parameter.initialValue)
@@ -172,6 +183,12 @@ internal object BlockNotation {
         is BlockDefinition.Repeat -> "Repeat ${value(block.times)} times"
         BlockDefinition.End -> "End"
         is BlockDefinition.CallBlock -> "Run custom Block ${call(block)}"
+        is BlockDefinition.SendEvent -> "Send ${name(block.event)} to " + when (block.to) {
+            EventReceivers.EVERYONE -> "everyone"
+            EventReceivers.ACTORS_OF_TYPE -> "every Actor of ${block.actorType?.let(::name) ?: NONE}"
+            EventReceivers.OTHER -> "the other Actor"
+            EventReceivers.THIS -> "this Actor"
+        } + (if (block.arguments.isEmpty()) "" else block.arguments.joinToString(prefix = " with ") { "${it.parameter} ${of(it)}" })
         is BlockDefinition.ResultNumber -> "Work out ${value(block.value)} (the result)"
         is BlockDefinition.ResultText -> "Work out ${text(block.value)} (the result)"
         is BlockDefinition.ResultToggle -> "Work out ${toggle(block.value)} (the result)"
