@@ -22,6 +22,10 @@ runs:
         distribution: 'jetbrains'
         java-version: 21
     # Caches the dependencies, the wrapper and the build cache's task outputs. The cache is written by runs on the
-    # default branch and only read by every other run, a release's included.
+    # default branch and only read by every other run, a release's included. The basic provider is the MIT one over
+    # actions/cache: v6's default (enhanced) is a proprietary component whose terms of use a workflow accepts by running
+    # it. Basic never prunes its entries; GitHub's 10 GB cap evicts the oldest instead.
     - name: Set up Gradle
-      uses: gradle/actions/setup-gradle@v5
+      uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-provider: basic
