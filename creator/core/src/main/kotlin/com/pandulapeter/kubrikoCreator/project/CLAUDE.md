@@ -51,10 +51,11 @@ details are.
 - **The watcher** skips generated code and output folders outside `src` (any name inside it). Files as Creator left them
   (`OwnWrites`) don't count as changed. What follows a change is `ProjectChanges`' table.
 - **Kubriko dependencies** (`KubrikoBuildFiles`): the build depends on exactly the Kubriko libraries the sources name
-  (the engine and `tool-creator-api` always), and its `kubriko` version is raised to Creator's (a newer one is kept and
-  reported once). A catalog entry stays while anything else refers to it, libraries Creator doesn't know are never
-  touched, a file without the template's shape is left alone entirely, and so is a project that isn't opted in. The
-  libraries in use (`LibraryInUse`) are the same ones, each with what needs it.
+  (the engine and `tool-creator-api` always), and its `kubriko` version is raised to Creator's, since the generated code
+  relies on the library's batched drawing (a newer one is kept and reported once). A catalog entry stays while anything
+  else refers to it, libraries Creator doesn't know are never touched, a file without the template's shape is left alone
+  entirely, and so is a project that isn't opted in. The libraries in use (`LibraryInUse`) are the same ones, each with
+  what needs it.
 - **Project settings live where the build reads them**, so it builds the same without Creator. A key set twice is read
   and written at its last line, as Gradle reads it, and every change is one write (`GradlePropertiesFile.update`). A
   project whose build doesn't read a group (`isReadByBuild`) is offered the template upgrade.

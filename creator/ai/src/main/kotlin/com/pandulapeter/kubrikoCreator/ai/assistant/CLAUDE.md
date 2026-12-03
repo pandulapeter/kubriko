@@ -19,8 +19,8 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   one's key into another.
 - **Starting:** an agent that has worked before (it holds a saved conversation about any project) opens a conversation
   as soon as a project opens, shown or not, so what needs one (writing descriptions) works from the start. Any other
-  waits for the panel, since starting it may download it or ask to sign in, and so does one chosen in Creator settings
-  (`isPanelShown = false`).
+  waits for the panel, since starting it may download it or ask to sign in, and so does a configuration chosen in
+  Creator settings (`isPanelShown = false`), which may not be signed in.
 - **Agents:** Claude Agent is the one fully supported agent (`RegistryAgent.isTested`); every other runs on generic
   fallbacks from its `initialize` answer (`AgentProfile.fallback`), with as little per-agent code as possible, and is
   shown as untested. It hears the system prompt ahead of its first prompt, unless it advertises appending it

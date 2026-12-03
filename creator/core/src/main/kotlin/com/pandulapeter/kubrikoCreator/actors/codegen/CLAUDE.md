@@ -25,7 +25,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   members go behind interfaces only new classes implement (`GeneratedOtherActor`, `GeneratedNamedActor`), and what needs
   Kubriko 0.9.0 (volumes, resizable and oval masks) is left out below it where the game can do without.
 - An edge is the Scene settings' bounds, or the screen's without any, read once per call, so a Scene that finishes
-  loading can't mix the two; the edge Event takes one snapshot in the Actor's own code.
+  loading can't mix the two; the edge Event takes one snapshot in the Actor's own code, so a `GeneratedScenes` changed
+  by hand before it had edge functions still compiles.
 
 ## Actors
 

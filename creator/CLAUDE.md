@@ -67,8 +67,9 @@ API mode of `kubriko-creator-module`, the rest `internal`. Each module with reso
 Besides its tests passing, a change:
 
 - Reuses the shared building blocks instead of writing its own: the files' and threads' in
-  `foundation/.../foundation/CLAUDE.md`, the UI's in the app's `src/main/.../kubrikoCreator/CLAUDE.md`, and in command
-  tests `CommandTesting.kt`.
+  `foundation/.../foundation/CLAUDE.md`, `withLineBreaksOf` for every file it edits and `ProjectTree.walk` for every walk
+  through a project, the UI's in the app's `src/main/.../kubrikoCreator/CLAUDE.md`, and in command tests
+  `CommandTesting.kt`.
 - Has its unhappy paths designed: what happens when it throws, when it is cancelled, when it is called again while the
   first call runs, when a file has Windows line breaks, and when its file changes outside Creator.
 - Does no blocking I/O on the main thread, and lets no long-lived loop (a watcher, a server, a reader of a process's
