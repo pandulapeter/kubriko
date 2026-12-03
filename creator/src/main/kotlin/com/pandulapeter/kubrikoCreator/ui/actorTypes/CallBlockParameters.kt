@@ -42,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.actorsFor
+import com.pandulapeter.kubrikoCreator.actors.actorsGivenTo
 import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.signaturesOf
@@ -200,8 +201,9 @@ internal fun CustomBlockCallFields(
     fun choicesOf(parameter: PropertyDefinition) = signature.word?.choicesOf(parameter.name).orEmpty()
     val onArgumentChange = { parameter: PropertyDefinition, argument: BlockArgument -> onCallChange(call.withArgument(parameter, argument)) }
     fun actorsFor(parameter: PropertyDefinition) = signature.word?.let { scope.actorsFor(it, parameter.name) }.orEmpty()
+    val actorsGiven = signature.word?.let { scope.actorsGivenTo(it, call.arguments) }.orEmpty()
     fun startingArgumentOf(parameter: PropertyDefinition) =
-        if (parameter is PropertyDefinition.Actor) BlockArgument.Actor(parameter.name, actorsFor(parameter).firstOrNull() ?: ActorValue.OTHER) else BlockArgument.defaultOf(parameter)
+        if (parameter is PropertyDefinition.Actor) BlockArgument.Actor(parameter.name, actorsGiven[parameter.name] ?: actorsFor(parameter).firstOrNull() ?: ActorValue.OTHER) else BlockArgument.defaultOf(parameter)
     fun argumentOf(parameter: PropertyDefinition) =
         call.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: startingArgumentOf(parameter)
     signature.sentence?.let { sentence ->

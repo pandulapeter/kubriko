@@ -26,10 +26,11 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.hasActorsFor
+import com.pandulapeter.kubrikoCreator.actors.indexWhere
 import com.pandulapeter.kubrikoCreator.actors.indexWithOther
 import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
 import com.pandulapeter.kubrikoCreator.actors.needsOther
-import com.pandulapeter.kubrikoCreator.actors.parameterWithoutActor
 import com.pandulapeter.kubrikoCreator.actors.scopeAfter
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
 
@@ -165,7 +166,7 @@ internal fun blockDropOf(dragged: DraggedBlock, shownIndex: Int?, blocks: List<B
 private fun BlockScope.allows(blocks: List<BlockDefinition>, event: EventDefinition): Boolean {
     val before = event.blocks.take(gapFor(blocks.first(), event) ?: event.blocks.size)
     val scopes = forEvent(event).scopesOf(before + blocks).drop(before.size)
-    return blocks.indices.all { blocks[it].isAvailableIn(event.type, kind, hasOther = scopes[it].otherActor != null) }
+    return blocks.indices.all { blocks[it].isAvailableIn(event.type, kind, hasOther = scopes[it].otherActor != null) && scopes[it].hasActorsFor(blocks[it]) }
 }
 
 /**
@@ -173,14 +174,12 @@ private fun BlockScope.allows(blocks: List<BlockDefinition>, event: EventDefinit
  * needs another Actor, which there may be only in a With Actors section.
  */
 internal fun BlockScope.gapFor(block: BlockDefinition, event: EventDefinition): Int? = forEvent(event).let { scope ->
-    if (block.needsOther || scope.scopeAfter(event.blocks).lacksActorFor(block)) scope.indexWithOther(event.blocks) else null
+    when {
+        block.needsOther -> scope.indexWithOther(event.blocks)
+        scope.scopeAfter(event.blocks).hasActorsFor(block) -> null
+        else -> scope.indexWhere(event.blocks) { it.hasActorsFor(block) }
+    }
 }
-
-/**
- * Whether [block] calls a hand-written function taking an Actor that none here can be.
- */
-private fun BlockScope.lacksActorFor(block: BlockDefinition): Boolean =
-    (block as? BlockDefinition.CallBlock)?.let(::customBlockCalledBy)?.word?.let(::parameterWithoutActor) != null
 
 /**
  * Makes the row of the Event keyed [key] a place [drop]'s Blocks can be dropped on.

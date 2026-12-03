@@ -20,7 +20,7 @@ class KotlinWordReaderTest {
 
     @Test
     fun whatAFunctionSaysIsRead() {
-        val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinEnum.allIn(EveryKotlinWord.text), "com.example.integration.generated").associateBy { it.functionName }
+        val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinSurroundings(KotlinEnum.allIn(EveryKotlinWord.text), "com.example.integration.generated")).associateBy { it.functionName }
         assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired"), words.keys.toList())
         val walk = words.getValue("walk")
         assertEquals("com.example.integration.words.walk", walk.qualifiedName)
@@ -109,7 +109,7 @@ class KotlinWordReaderTest {
     @Test
     fun anActorMayBeAnyOrOfAGeneratedClass() {
         fun typesIn(imports: String, parameter: String) =
-            KotlinWordReader.read("package game\n\n$imports\n\n@BlockSentence(\"Act\")\nfun act($parameter) {}", "Words.kt", generatedPackage = "game.generated").singleOrNull()?.parameters?.map { it.definition to it.kotlinType }
+            KotlinWordReader.read("package game\n\n$imports\n\n@BlockSentence(\"Act\")\nfun act($parameter) {}", "Words.kt", KotlinSurroundings(generatedPackage = "game.generated", classNames = KotlinSurroundings.classNamesIn("package game\n\ninternal class Orc"))).singleOrNull()?.parameters?.map { it.definition to it.kotlinType }
         fun actor(kotlinType: String) = listOf(PropertyDefinition.Actor("who") to kotlinType)
         assertEquals(actor("Positionable"), typesIn("import com.pandulapeter.kubriko.actor.traits.Positionable", "who: Positionable"))
         assertEquals(actor("Goblin"), typesIn("import game.generated.Goblin", "who: Goblin"))
@@ -117,6 +117,7 @@ class KotlinWordReaderTest {
         assertEquals(actor("Goblin"), typesIn("", "who: game.generated.Goblin"))
         listOf("import game.other.Goblin\nimport game.generated.*", "import game.generated.GoblinBase", "").forEach { assertEquals(null, typesIn(it, "who: Goblin"), it) }
         assertEquals(null, typesIn("import game.generated.*", "who: Goblin?"))
+        assertEquals(null, typesIn("import game.generated.*", "who: Orc"), "The file's own package comes first.")
     }
 
     @Test

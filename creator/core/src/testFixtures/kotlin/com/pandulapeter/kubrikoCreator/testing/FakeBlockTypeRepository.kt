@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import com.pandulapeter.kubrikoCreator.actors.store.LoadedBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.store.RegeneratedCode
@@ -57,12 +58,14 @@ public class FakeBlockTypeRepository(
 
     var unreadableFiles = emptyList<UnreadableBlockTypeFile>()
 
+    var words = emptyList<KotlinWord>()
+
     var loadFailure: Exception? = null
     var regenerateFailure: Exception? = null
 
     override fun load(): LoadedBlockTypes {
         loadCount++
-        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name }, storedCustomEvents.values.sortedBy { it.name })
+        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name }, storedCustomEvents.values.sortedBy { it.name }, words)
         onLoad()
         return loaded
     }

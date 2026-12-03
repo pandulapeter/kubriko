@@ -107,6 +107,17 @@ class CustomBlockEditingTest {
     }
 
     @Test
+    fun aCallGoesIntoTheSectionWhoseActorItTakes() {
+        val wall = ActorTypeDefinition("Wall")
+        val adopt = KotlinWord("game.adopt", null, "Words.kt", listOf(KotlinWord.Parameter(PropertyDefinition.Actor("who"), "Enemy")), "Adopt {who}")
+        val event = EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.End, BlockDefinition.WithActors("Wall"), BlockDefinition.End))
+        val scope = BlockScope.of(game, listOf(enemy, wall, game), words = listOf(adopt))
+        assertEquals(1, scope.gapFor(BlockDefinition.CallBlock("game.adopt"), event))
+        fun dropped(on: EventDefinition) = BlockDefinition.CallBlock("game.adopt").let { blockDropOf(DraggedBlock.New(it), 0, listOf(it), 1, on, scope) }
+        assertEquals(listOf(BlockDrop.ACCEPTED, BlockDrop.REFUSED), listOf(dropped(event), dropped(event.copy(blocks = emptyList()))))
+    }
+
+    @Test
     fun aHandWrittenPropertyIsNoBlock() {
         val height = KotlinWord("game.height", null, "Words.kt", emptyList(), "the height", result = CustomBlockResult.NUMBER, isProperty = true)
         val callable = callableCustomBlocks(BlockScope.of(enemy, listOf(enemy, game), words = listOf(height))).single { it.signature.word != null }

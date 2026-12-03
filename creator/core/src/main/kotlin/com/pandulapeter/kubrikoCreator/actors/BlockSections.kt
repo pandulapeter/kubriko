@@ -50,12 +50,11 @@ public fun outsideWithActors(blocks: List<BlockDefinition>): List<BlockDefinitio
     valuesOf(blocks, outside = true) { _, _ -> false }.let { isOutside -> blocks.filterIndexed { index, _ -> isOutside[index] } }
 
 /**
- * Whether [this] Block reaches the other Actor: to move, draw, or remove it, bounce off it, or send to it, by giving it to a
- * hand-written function, or through a Property of one of [actorTypeNames]. A Kotlin Block may too.
+ * Whether [this] Block reaches the other Actor: to move, draw, or remove it, bounce off it, or send to it, or through a Property of one of
+ * [actorTypeNames]. A call may give it to a hand-written function ([givesOther]). A Kotlin Block may too.
  */
 public fun BlockDefinition.reachesOther(actorTypeNames: Collection<String>): Boolean = needsOther ||
     (this is BlockDefinition.SendEvent && to == EventReceivers.OTHER) ||
-    customBlockCalls.any { call -> call.arguments.any { it is BlockArgument.Actor && it.value == ActorValue.OTHER } } ||
     (listOfNotNull(propertyReference) + (this as? BlockDefinition.If)?.condition?.propertyReferences.orEmpty() + valuePropertyReferences).any { it.manager in actorTypeNames } ||
     (this is BlockDefinition.Log && PropertyPlaceholders.find(message).any { it.manager in actorTypeNames })
 
@@ -63,9 +62,15 @@ public fun BlockDefinition.reachesOther(actorTypeNames: Collection<String>): Boo
  * Where a Block that needs another Actor goes in [blocks] unless it is placed by hand, the Event's scope being [this] one:
  * last, if there is another Actor there, otherwise last in the last With Actors section; null if it can't go anywhere.
  */
-public fun BlockScope.indexWithOther(blocks: List<BlockDefinition>): Int? {
-    if (scopeAfter(blocks).otherActor != null) return blocks.size
-    val section = blocks.indices.lastOrNull { index -> (blocks[index] as? BlockDefinition.WithActors)?.let { inSectionOf(it).otherActor != null } == true } ?: return null
+public fun BlockScope.indexWithOther(blocks: List<BlockDefinition>): Int? = indexWhere(blocks) { it.otherActor != null }
+
+/**
+ * Last in [blocks] if the scope there is one [fits] takes, otherwise last in the last With Actors section with one; null if
+ * there is none.
+ */
+public fun BlockScope.indexWhere(blocks: List<BlockDefinition>, fits: (BlockScope) -> Boolean): Int? {
+    if (fits(scopeAfter(blocks))) return blocks.size
+    val section = blocks.indices.lastOrNull { index -> (blocks[index] as? BlockDefinition.WithActors)?.let { fits(inSectionOf(it)) } == true } ?: return null
     return BlockNesting.sectionOf(blocks, section).last
 }
 

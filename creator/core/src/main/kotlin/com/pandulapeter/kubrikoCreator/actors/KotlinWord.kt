@@ -72,9 +72,18 @@ public data class KotlinWord(
     /**
      * Whether every Actor it needs is of a class [family] has, rather than one of another generated class.
      */
-    private fun takesActorsOf(family: ActorTypeFamily) = parameters.none {
-        it.definition is PropertyDefinition.Actor && !it.hasDefault && it.kotlinType !in actorTraits && actorTypeOfClass(it.kotlinType, family) == null
-    }
+    private fun takesActorsOf(family: ActorTypeFamily) = parameters.none { !it.hasDefault && it.isActorOf(family) == false }
+
+    /**
+     * Whether an Actor of [family] can be this parameter, or null when it takes no Actor.
+     */
+    private fun Parameter.isActorOf(family: ActorTypeFamily) =
+        if (definition is PropertyDefinition.Actor) kotlinType in actorTraits || actorTypeOfClass(kotlinType, family) != null else null
+
+    /**
+     * [this] without the parameters of a class no Actor has, which their defaults fill in.
+     */
+    private fun withoutUnknownActors(family: ActorTypeFamily) = copy(parameters = parameters.filter { it.isActorOf(family) != false })
 
     /**
      * The function as calls see it.
@@ -132,7 +141,7 @@ public data class KotlinWord(
          * Those of [words] the Blocks of the type [typeName] of [kind] can call ([fits]).
          */
         public fun signaturesCalledBy(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily, words: List<KotlinWord>): List<CustomBlockSignature> =
-            words.filter { it.fits(typeName, kind, family) }.map { it.signature }
+            words.filter { it.fits(typeName, kind, family) }.map { it.withoutUnknownActors(family).signature }
 
         /**
          * [words] with their categories in the spelling the custom Blocks of [types], or a word before them, already use.

@@ -10,8 +10,10 @@
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.givesOther
 import com.pandulapeter.kubrikoCreator.actors.isOwnValueCheckedOrNamedInKotlin
 import com.pandulapeter.kubrikoCreator.actors.outsideWithActors
 import com.pandulapeter.kubrikoCreator.actors.reachesOther
@@ -23,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -47,7 +50,7 @@ public object SetCustomEventDetails : WriteCommand<SetCustomEventDetails.Input> 
         false -> {
             val actorTypeNames = context.requireBlockTypes.actorTypes.value.mapTo(HashSet()) { it.name }
             context.receiversOf(input.customEvent)
-                .firstOrNull { type -> type.events.any { event -> event.receives(input.customEvent) && event.usesSender(actorTypeNames) } }
+                .firstOrNull { type -> type.events.any { event -> event.receives(input.customEvent) && event.usesSender(actorTypeNames, context.scopeOf(type).forEvent(event)) } }
                 ?.let { Rejection(CommandProblem.CUSTOM_EVENT_SENDER_USED, it.name, input.customEvent) }
         }
         null -> null
@@ -65,8 +68,8 @@ public object SetCustomEventDetails : WriteCommand<SetCustomEventDetails.Input> 
     /**
      * Whether these Blocks reach the Actor that sent what the Event receives, with a Block or in Kotlin naming `other`.
      */
-    private fun EventDefinition.usesSender(actorTypeNames: Set<String>) = outsideWithActors(blocks).let { reachingSender ->
-        reachingSender.any { it.reachesOther(actorTypeNames) } || isOwnValueCheckedOrNamedInKotlin(copy(blocks = reachingSender), OTHER)
+    private fun EventDefinition.usesSender(actorTypeNames: Set<String>, scope: BlockScope) = outsideWithActors(blocks).let { reachingSender ->
+        reachingSender.any { it.reachesOther(actorTypeNames) || scope.givesOther(it) } || isOwnValueCheckedOrNamedInKotlin(copy(blocks = reachingSender), OTHER)
     }
 
     @Serializable

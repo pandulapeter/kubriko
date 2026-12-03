@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.actors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ActorFitTest {
@@ -52,9 +51,9 @@ class ActorFitTest {
     @Test
     fun aCallGivesTheOtherActorFirstAndAManagerTypeHasNoOther() {
         assertEquals(listOf(ActorValue.OTHER, ActorValue.THIS), scope("Wall", OtherActor("Dog")).actorsFor(word("Positionable"), "who"))
-        assertEquals("who", scope("Game").parameterWithoutActor(word("Positionable")))
-        assertNull(scope("Game").parameterWithoutActor(word("Positionable", hasDefault = true)))
-        assertNull(scope("Game", OtherActor("Dog")).parameterWithoutActor(word("Positionable")))
+        assertEquals(mapOf<String, ActorValue?>("who" to null), scope("Game").actorsGivenTo(word("Positionable"), emptyList()))
+        assertEquals(emptyMap(), scope("Game").actorsGivenTo(word("Positionable", hasDefault = true), emptyList()))
+        assertEquals(mapOf<String, ActorValue?>("who" to ActorValue.OTHER), scope("Game", OtherActor("Dog")).actorsGivenTo(word("Positionable"), emptyList()))
     }
 
     @Test
@@ -68,9 +67,18 @@ class ActorFitTest {
     }
 
     @Test
-    fun aBlockGivingTheOtherActorReachesIt() {
-        fun call(value: ActorValue) = BlockDefinition.If(ConditionDefinition.Result("game.act", arguments = listOf(BlockArgument.Actor("who", value))))
-        assertTrue(call(ActorValue.OTHER).reachesOther(emptyList()))
-        assertFalse(call(ActorValue.THIS).reachesOther(emptyList()))
+    fun twoActorsAreDifferentOnesUnlessToldOtherwise() {
+        val parameters = listOf("first", "second").map { KotlinWord.Parameter(PropertyDefinition.Actor(it), "Positionable") }
+        val word = word("Positionable").copy(parameters = parameters)
+        fun given(scope: BlockScope, vararg arguments: BlockArgument) = scope.actorsGivenTo(word, arguments.toList()).values.toList()
+        val withOther = scope("Wall", OtherActor("Dog"))
+        assertEquals(listOf<ActorValue?>(ActorValue.OTHER, ActorValue.THIS), given(withOther))
+        assertEquals(listOf<ActorValue?>(ActorValue.THIS, ActorValue.OTHER), given(withOther, BlockArgument.Actor("first", ActorValue.THIS)))
+        assertEquals(listOf<ActorValue?>(ActorValue.THIS, ActorValue.THIS), given(scope("Wall")))
+        assertEquals(listOf(null, ActorValue.THIS), given(scope("Wall"), BlockArgument.Actor("first", ActorValue.OTHER)))
     }
+
+    @Test
+    fun aParameterOfAnUnknownClassIsLeftToItsDefault() =
+        assertEquals(emptyList(), KotlinWord.signaturesCalledBy("Wall", BlockTypeKind.ACTOR, ActorTypeFamily(listOf(wall)), listOf(word("Double", hasDefault = true))).single().parameters)
 }

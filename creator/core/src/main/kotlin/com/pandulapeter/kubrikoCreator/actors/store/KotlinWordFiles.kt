@@ -42,23 +42,24 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             }
         }
         val known = files.sorted().mapNotNull(knownFiles::get)
-        val enums = known.flatMap { it.enums }
-        return known.flatMap { it.wordsWith(enums, generatedPackage) }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName }
+        val surroundings = KotlinSurroundings(known.flatMap { it.enums }, generatedPackage, known.flatMapTo(HashSet()) { it.classNames })
+        return known.flatMap { it.wordsWith(surroundings) }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName }
     }
 
     /**
-     * What a file said when its [stamp] was taken, whose text is kept only if it declares words, since the enums their
+     * What a file said when its [stamp] was taken, whose text is kept only if it declares words, since the types their
      * parameters take are in any file.
      */
     private class KnownFile(val stamp: FileStamp?, text: String, private val path: String) {
         val enums = KotlinEnum.allIn(text)
+        val classNames = KotlinSurroundings.classNamesIn(text)
         private val text = text.takeIf(KotlinWordReader::mayHaveWords)
-        private var words: Pair<List<KotlinEnum>, List<KotlinWord>>? = null
+        private var words: Pair<KotlinSurroundings, List<KotlinWord>>? = null
 
-        fun wordsWith(enums: List<KotlinEnum>, generatedPackage: String): List<KotlinWord> {
+        fun wordsWith(surroundings: KotlinSurroundings): List<KotlinWord> {
             val text = text ?: return emptyList()
-            words?.takeIf { it.first == enums }?.let { return it.second }
-            return KotlinWordReader.read(text, path, enums, generatedPackage).also { words = enums to it }
+            words?.takeIf { it.first == surroundings }?.let { return it.second }
+            return KotlinWordReader.read(text, path, surroundings).also { words = surroundings to it }
         }
     }
 }

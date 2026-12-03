@@ -44,8 +44,7 @@ internal fun BlockScope.fitOf(actor: ActorValue, kotlinType: String): ActorFit {
 }
 
 /**
- * The Actors a call in the Blocks [this] scope is about can give the parameter called [parameter] of [word], the one it
- * gives unless told otherwise first.
+ * The Actors a call in the Blocks [this] scope is about can give the parameter called [parameter] of [word].
  */
 public fun BlockScope.actorsFor(word: KotlinWord, parameter: String): List<ActorValue> {
     val kotlinType = word.parameters.firstOrNull { it.definition.name == parameter }?.kotlinType ?: return emptyList()
@@ -53,7 +52,30 @@ public fun BlockScope.actorsFor(word: KotlinWord, parameter: String): List<Actor
 }
 
 /**
- * The first parameter of [word] that needs an Actor none of those here can be, or null if it can be called here.
+ * The Actor a call giving [arguments] gives each parameter of [word] that takes one, by its name, or null for one that none
+ * here, or not the one it names, can be. One the call leaves out gets the other Actor first, and one no other parameter
+ * gets if it can; those with a default of the function's own aren't here.
  */
-public fun BlockScope.parameterWithoutActor(word: KotlinWord): String? =
-    word.parameters.firstOrNull { it.definition is PropertyDefinition.Actor && !it.hasDefault && actorsFor(word, it.definition.name).isEmpty() }?.definition?.name
+public fun BlockScope.actorsGivenTo(word: KotlinWord, arguments: List<BlockArgument>): Map<String, ActorValue?> {
+    val named = arguments.filterIsInstance<BlockArgument.Actor>().associate { it.parameter to it.value }
+    val given = LinkedHashMap<String, ActorValue?>()
+    word.parameters.filter { it.definition is PropertyDefinition.Actor && (!it.hasDefault || it.definition.name in named) }.forEach { parameter ->
+        val name = parameter.definition.name
+        val actors = actorsFor(word, name)
+        given[name] = if (name in named) named[name].takeIf { it in actors } else actors.firstOrNull { it !in named.values && it !in given.values } ?: actors.firstOrNull()
+    }
+    return given
+}
+
+/**
+ * Whether every hand-written function [block] calls gets the Actors it takes here.
+ */
+public fun BlockScope.hasActorsFor(block: BlockDefinition): Boolean = actorsGivenBy(block).none { it == null }
+
+/**
+ * Whether [block] gives the other Actor here to a hand-written function, told to or not.
+ */
+public fun BlockScope.givesOther(block: BlockDefinition): Boolean = ActorValue.OTHER in actorsGivenBy(block)
+
+private fun BlockScope.actorsGivenBy(block: BlockDefinition): List<ActorValue?> =
+    block.customBlockCalls.flatMap { call -> customBlockCalledBy(call)?.word?.let { actorsGivenTo(it, call.arguments).values }.orEmpty() }

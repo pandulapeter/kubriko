@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.customEvents
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -17,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -34,8 +36,10 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
+import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -162,6 +166,19 @@ class CustomEventCommandsTest {
         assertEquals("a blow", kept.description)
         val cleared = context.assertRoundTrip(Invocation(SetCustomEventDetails, SetCustomEventDetails.Input("Hit", description = " "))) { context.customEvents().single().description }
         assertNull(cleared)
+    }
+
+    @Test
+    fun theSenderStaysWhileAHandWrittenFunctionGetsIt() = runTest {
+        val greet = KotlinWord("game.greet", receiver = null, path = "Words.kt", parameters = listOf(KotlinWord.Parameter(PropertyDefinition.Actor("who"), "Positionable")), sentence = "Greet {who}")
+        suspend fun problem(vararg arguments: BlockArgument): Rejection? {
+            val greets = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.CallBlock("game.greet", arguments = arguments.toList())))
+            val repository = FakeBlockTypeRepository(listOf(enemy.copy(events = listOf(greets)))).apply { words = listOf(greet) }
+            val context = commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() }).also { it.blockTypes!!.putCustomEvent(hit) }
+            return SetCustomEventDetails.validate(context, SetCustomEventDetails.Input("Hit", hasSender = false))
+        }
+        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENDER_USED, "Enemy", "Hit"), problem())
+        assertNull(problem(BlockArgument.Actor("who", ActorValue.THIS)))
     }
 
     @Test

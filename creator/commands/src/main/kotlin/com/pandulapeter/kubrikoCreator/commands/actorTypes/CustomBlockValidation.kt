@@ -25,11 +25,10 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
-import com.pandulapeter.kubrikoCreator.actors.actorsFor
+import com.pandulapeter.kubrikoCreator.actors.actorsGivenTo
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.haveSameSignature
-import com.pandulapeter.kubrikoCreator.actors.parameterWithoutActor
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -109,9 +108,7 @@ internal fun validateCall(block: CallsCustomBlock, scope: BlockScope): Rejection
  * Why a call of [word] giving [arguments] can't get the Actors it takes where [scope] is: one it names, or any at all when it names none.
  */
 private fun validateActors(arguments: List<BlockArgument>, word: KotlinWord, scope: BlockScope): Rejection? {
-    val misfit = arguments.filterIsInstance<BlockArgument.Actor>().firstOrNull { it.value !in scope.actorsFor(word, it.parameter) }?.parameter
-        ?: scope.parameterWithoutActor(word)
-        ?: return null
+    val misfit = scope.actorsGivenTo(word, arguments).entries.firstOrNull { it.value == null }?.key ?: return null
     return Rejection(CommandProblem.ACTOR_NOT_HERE, misfit, word.qualifiedName, word.parameters.first { it.definition.name == misfit }.kotlinType)
 }
 
