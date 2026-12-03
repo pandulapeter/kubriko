@@ -25,17 +25,10 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   fallbacks from its `initialize` answer (`AgentProfile.fallback`), with as little per-agent code as possible, and is
   shown as untested. It hears the system prompt ahead of its first prompt, unless it advertises appending it
   (`AntigravityMeta`).
-- **Creator's tools make every change:** the agent gets neither file system nor terminal access. Claude Agent has
-  `Bash`, `Write`, `Edit`, and `NotebookEdit` disallowed, Google Antigravity its `edit_file`, `create_file`, and
-  `run_command` (names checked in a real session: the ones its tool calls' titles show, not its model's), and every
-  other agent is switched to its read-only mode where it offers one (`ReadOnlyMode`), again whenever a conversation is
-  loaded; never to a plan mode, since Claude Code's refuses Creator's tools too.
-- What an agent still asks to change itself goes to the user, with its diffs and a warning that Undo can't revert it
-  (`PermissionRequest.isOutsideCreator`). One seen changing files without asking (`UnaskedChanges`) is remembered by its
-  `AgentChoice.identity`, marked in the menu, and its conversations suggest version control.
-- Each agent works in a folder of its own per project (`agents/workspaces`), since an agent may write files where it
-  starts without asking. Creator's own tools are allowed without asking when their kind edits, deletes, moves, and runs
-  nothing (`PermissionHandler.allowingCreatorTools`), recognized however the agent names them (`CreatorToolName`).
+- **Agents work on the project's files** in its folder, with their own tools. What a turn's Undo puts back needs no
+  question (`UndoableEdits`); commands, moves, build scripts, hidden files, and anything outside the project are the
+  user's to allow. Creator's own tools are allowed without asking when their kind edits, deletes, moves, and runs nothing
+  (`PermissionHandler.allowingCreatorTools`), recognized however the agent names them (`CreatorToolName`).
 - An agent without HTTP MCP reaches them through `mcp-remote`, pinned to one exact version (`McpToolServer.MCP_REMOTE`),
   since it runs with the conversation's token.
 - **Each conversation has a tool address and token of its own**, which closing it turns off; they end when the project

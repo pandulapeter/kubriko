@@ -22,8 +22,6 @@ import kotlinx.serialization.Serializable
  * @param customAgentCommand The command line of the custom agent, kept while another agent is chosen.
  * @param agentVariables The names of the environment variables each agent's account ([AgentConfigurations.accountOf]) was
  *   given for signing in, whose values are kept in the operating system's secret store.
- * @param agentsChangingFilesUnasked The agents ([AgentChoice.identity]) seen changing files with their own tools without
- *   asking ([UnaskedChanges]).
  */
 @Serializable
 internal data class AssistantSettings(
@@ -32,16 +30,7 @@ internal data class AssistantSettings(
     val agentId: String? = null,
     val customAgentCommand: String? = null,
     val agentVariables: Map<String, List<String>> = emptyMap(),
-    val agentsChangingFilesUnasked: Set<String> = emptySet(),
 ) {
-    /**
-     * These settings with the agent [identity] marked as changing files without asking, keeping only the custom agent marked
-     * last, since the custom agent's earlier commands are forgotten too.
-     */
-    fun withChangingFilesUnasked(identity: String) = copy(
-        agentsChangingFilesUnasked = agentsChangingFilesUnasked.filterNot { AgentChoice.Custom.isIdentity(it) && AgentChoice.Custom.isIdentity(identity) }.toSet() + identity,
-    )
-
     /**
      * These settings with [claudeConfigurationAlias] moved into [configurationAliases].
      */

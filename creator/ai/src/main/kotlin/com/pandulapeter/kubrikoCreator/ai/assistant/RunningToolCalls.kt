@@ -1,0 +1,52 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.ai.assistant
+
+import com.agentclientprotocol.model.SessionUpdate
+import com.agentclientprotocol.model.ToolCallId
+import com.agentclientprotocol.model.ToolCallStatus
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * What an agent said about each of its running tool calls, for the questions it asks about them, which may leave out
+ * what it said before.
+ */
+internal class RunningToolCalls {
+    private val calls = ConcurrentHashMap<ToolCallId, SessionUpdate.ToolCallUpdate>()
+
+    fun follow(update: SessionUpdate) {
+        val call = when (update) {
+            is SessionUpdate.ToolCall -> SessionUpdate.ToolCallUpdate(
+                toolCallId = update.toolCallId,
+                title = update.title,
+                kind = update.kind,
+                status = update.status,
+                content = update.content,
+                locations = update.locations,
+            )
+            is SessionUpdate.ToolCallUpdate -> complete(update)
+            else -> return
+        }
+        if (call.status == ToolCallStatus.COMPLETED || call.status == ToolCallStatus.FAILED) calls.remove(call.toolCallId) else calls[call.toolCallId] = call
+    }
+
+    /**
+     * [toolCall] with what it leaves out as the agent gave it before.
+     */
+    fun complete(toolCall: SessionUpdate.ToolCallUpdate): SessionUpdate.ToolCallUpdate {
+        val known = calls[toolCall.toolCallId] ?: return toolCall
+        return toolCall.copy(
+            title = toolCall.title ?: known.title,
+            kind = toolCall.kind ?: known.kind,
+            content = toolCall.content ?: known.content,
+            locations = toolCall.locations ?: known.locations,
+        )
+    }
+}

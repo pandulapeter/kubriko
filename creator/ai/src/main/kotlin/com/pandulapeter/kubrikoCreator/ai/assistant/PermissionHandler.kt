@@ -14,6 +14,8 @@ import com.agentclientprotocol.model.PermissionOptionKind
 import com.agentclientprotocol.model.RequestPermissionOutcome
 import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.ToolKind
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 
 /**
  * Answers an agent asking whether it may run a tool call.
@@ -46,6 +48,14 @@ public fun interface PermissionHandler {
             val allow = options.firstOrNull { it.kind == PermissionOptionKind.ALLOW_ONCE } ?: options.firstOrNull { it.kind == PermissionOptionKind.ALLOW_ALWAYS }
             val isCreatorTool = CreatorToolName.of(toolCall.title) != null && toolCall.kind !in changingKinds
             if (allow != null && isCreatorTool) RequestPermissionOutcome.Selected(allow.optionId) else other.answer(toolCall, options)
+        }
+
+        /**
+         * Allows what [edits] covers once, since a turn's Undo puts it back, and leaves the rest to [other].
+         */
+        internal fun allowingUndoableEdits(edits: UndoableEdits, ioDispatcher: CoroutineDispatcher, other: PermissionHandler) = PermissionHandler { toolCall, options ->
+            val allow = options.firstOrNull { it.kind == PermissionOptionKind.ALLOW_ONCE }
+            if (allow != null && withContext(ioDispatcher) { edits.covers(toolCall) }) RequestPermissionOutcome.Selected(allow.optionId) else other.answer(toolCall, options)
         }
 
         /**

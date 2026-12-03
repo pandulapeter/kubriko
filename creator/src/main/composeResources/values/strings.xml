@@ -1465,9 +1465,6 @@
     <string name="action_install_uv">Install uv</string>
     <string name="assistant_agent_menu">The agent the assistant runs</string>
     <string name="assistant_agent_untested">%1$s (untested)</string>
-    <string name="assistant_agent_unasked">%1$s (changes files without asking)</string>
-    <string name="assistant_agent_untested_unasked">%1$s (untested, changes files without asking)</string>
-    <string name="assistant_unasked_changes">%1$s has changed files without asking. Undo takes back only what changed through Kubriko Creator, so keep your project in version control to be able to go back.</string>
     <string name="assistant_agent_custom">Custom agent…</string>
     <string name="assistant_custom_agent_note">The command that starts an Agent Client Protocol agent, as you would type it in a terminal, like "goose acp" or "OPENCODE_MODEL=ollama/qwen opencode acp".</string>
     <string name="assistant_custom_agent_hint">Command</string>
@@ -1514,7 +1511,7 @@
     <string name="assistant_plan_progress">%1$d of %2$d done</string>
     <string name="assistant_plan_approved">The plan is approved: go ahead.</string>
     <string name="assistant_permission">The assistant asks to use %1$s.</string>
-    <string name="assistant_permission_outside">This changes files without Kubriko Creator, so the editor won't show it and Undo can't revert it. Commit your project first to be able to go back.</string>
+    <string name="assistant_permission_outside">Undo may not be able to revert this. Commit your project first to be able to go back.</string>
     <string name="diff_too_large">Too large a change to show here.</string>
     <string name="assistant_failure_node_missing">%1$s needs Node.js, which your shell can't find. Install it, then try again.</string>
     <string name="assistant_failure_uv_missing">%1$s needs uv, which your shell can't find. Install it, then try again.</string>

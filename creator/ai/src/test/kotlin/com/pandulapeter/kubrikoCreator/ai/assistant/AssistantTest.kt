@@ -36,13 +36,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
-import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,8 +53,7 @@ class AssistantTest {
     private val launcher = FakeAgentLauncher()
     private val assistants = mutableListOf<Assistant>()
     private val httpClient = HttpClient(CIO) { install(SSE) }
-    private val profile = AgentProfile(sessionMeta = { JsonPrimitive(it) }, alwaysUsesHttpTools = true, keepsOffFiles = true, usesProjectFolder = true, usesAnthropicApiKey = true)
-    private val agentFolders = createTempDirectory().toFile()
+    private val profile = AgentProfile(sessionMeta = { JsonPrimitive(it) }, alwaysUsesHttpTools = true, usesAnthropicApiKey = true)
     private val assistant = assistant(profile)
 
     private fun assistant(
@@ -71,14 +67,12 @@ class AssistantTest {
         profile = profile,
         systemPrompt = { projectContext -> projectContext ?: SYSTEM_PROMPT },
         npx = NPX,
-        agentFolders = agentFolders,
     ).also { assistants += it }
     private val projectDirectory = File("/projects/breakout")
 
     @AfterTest
     fun tearDown() {
         assistants.forEach { it.close() }
-        agentFolders.deleteRecursively()
         launcher.close()
         httpClient.close()
         scope.cancel()
@@ -182,21 +176,20 @@ class AssistantTest {
     }
 
     @Test
-    fun anAntigravityAgentNotAdvertisingAppendingHearsTheSystemPromptFirstWithItsFileToolsStillOff() = blockingTest {
+    fun anAntigravityAgentNotAdvertisingAppendingHearsTheSystemPromptFirst() = blockingTest {
         val extension = buildJsonObject { putJsonObject("antigravity") { put("tier", true) } }
         val launcher = FakeAgentLauncher(fakeAgent = { FakeAgent(capabilitiesMeta = extension) })
         val conversation = assistant(AgentProfile.fallback, launcher).newConversation(projectDirectory)
         conversation.prompt(listOf(ContentBlock.Text("hello")))
         val agent = launcher.agents.single()
-        assertEquals(antigravityMeta(null), agent.newSessions.single()._meta)
+        assertNull(agent.newSessions.single()._meta)
         assertEquals(listOf(SYSTEM_PROMPT), agent.leadingTexts)
         launcher.close()
     }
 
-    private fun antigravityMeta(appendedSystemPrompt: String?) = buildJsonObject {
+    private fun antigravityMeta(appendedSystemPrompt: String) = buildJsonObject {
         putJsonObject("antigravity") {
-            appendedSystemPrompt?.let { putJsonObject("systemPrompt") { put("append", it) } }
-            putJsonArray("disabledTools") { listOf("edit_file", "create_file", "run_command").forEach { add(it) } }
+            putJsonObject("systemPrompt") { put("append", appendedSystemPrompt) }
         }
     }
 
@@ -223,7 +216,7 @@ class AssistantTest {
     }
 
     @Test
-    fun anAgentWithoutAProfileAsksTheUserBeforeChangingFilesItself() = blockingTest {
+    fun anAgentAsksTheUserBeforeRunningACommand() = blockingTest {
         val asked = mutableListOf<PermissionRequest>()
         val allow = PermissionHandler { toolCall, options ->
             asked += PermissionRequest(toolCall, options)
@@ -236,12 +229,9 @@ class AssistantTest {
     }
 
     @Test
-    fun anAgentWithoutAProfileWorksInAFolderOfItsOwnRatherThanTheProjects() = blockingTest {
+    fun anAgentWithoutAProfileWorksInTheProjectsFolderToo() = blockingTest {
         assistant(AgentProfile.fallback).newConversation(projectDirectory)
-        val folder = File(launcher.agents.single().newSessions.single().cwd)
-        assertTrue(folder.isDirectory)
-        assertEquals(agentFolders.canonicalFile, folder.parentFile.canonicalFile)
-        assertTrue(folder.name.startsWith("breakout-"))
+        assertEquals(projectDirectory.absolutePath, launcher.agents.single().newSessions.single().cwd)
     }
 
     private suspend fun AgentConversation.reply(text: String) = buildString {

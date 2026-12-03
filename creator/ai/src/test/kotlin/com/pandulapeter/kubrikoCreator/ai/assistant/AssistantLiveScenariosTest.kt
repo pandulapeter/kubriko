@@ -10,8 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.model.SessionConfigOption
-import com.agentclientprotocol.model.ToolCallStatus
-import com.agentclientprotocol.model.ToolKind
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -203,24 +201,6 @@ class AssistantLiveScenariosTest {
     }
 
     @Test
-    fun theGameExplorerAnswersThroughCreatorsReadTools() = live { session ->
-        val chat = session.chat()
-        val readsWhileExploring = launch(Dispatchers.Default) {
-            chat.transcript.first { transcript -> transcript.items.filterIsInstance<TranscriptItem.ToolCall>().hasReadsDuringAHandOver() }
-        }
-        // Named outright: whether a question takes enough reads to hand over is the model's call, while what can break here is the subagent's wiring.
-        chat.ask(
-            "Ask the ${ClaudeAgentOptions.EXPLORER_NAME} subagent to list every way the player gains points or loses a life, naming the type and " +
-                "Event of each, then pass its answer on. Change nothing.",
-        )
-        chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().forEach { println("Tool call: ${it.kind} ${it.status} ${it.title}") }
-        assertTrue(readsWhileExploring.isCompleted, "The subagent wasn't asked, or read nothing through Creator's tools while it ran.")
-        readsWhileExploring.cancel()
-        assertContains(chat.lastAnswer(), "Ball")
-        assertEquals(null, session.executor.history.value.nextUndoCommandName)
-    }
-
-    @Test
     fun aPitchInTheWritersRoomBecomesAPlayableSliceWithPagesThatKeepTheRules() = live(isBlank = true) { session ->
         val questions = session.context.questions
         // Whatever the room asks is answered with its first suggestion, as a user who agrees with everything would.
@@ -309,15 +289,6 @@ class AssistantLiveScenariosTest {
         repeat(count) { graphics.fillRect(SQUARE_SIZE * (it * 2 + 1), SQUARE_SIZE, SQUARE_SIZE, SQUARE_SIZE) }
         graphics.dispose()
         return ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
-    }
-
-    /**
-     * Whether Creator's reads ran while a hand-over to a subagent (an agent's own call of the thinking kind) hadn't ended:
-     * the main agent waits for the subagent meanwhile, so those reads are the subagent's.
-     */
-    private fun List<TranscriptItem.ToolCall>.hasReadsDuringAHandOver(): Boolean {
-        val handOver = indexOfFirst { it.kind == ToolKind.THINK && it.creatorToolName == null && it.status != ToolCallStatus.COMPLETED && it.status != ToolCallStatus.FAILED }
-        return handOver >= 0 && drop(handOver + 1).any { it.creatorToolName?.startsWith("read_") == true }
     }
 
     private fun CommandContext.ball() = blockTypes!!.get("Ball") as ActorTypeDefinition

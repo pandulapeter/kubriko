@@ -48,7 +48,7 @@ class PermissionCardTest {
     }
 
     @Test
-    fun anEditOfTheAgentsOwnSaysUndoCantRevertItAndShowsItsDiff() = uiTest {
+    fun anEditOfTheAgentsOwnSaysUndoMayNotRevertItAndShowsItsDiff() = uiTest {
         val diff = ToolCallContent.Diff("src/Game.kt", oldText = "val speed = 1", newText = "val speed = 2")
         showing {
             PermissionCard(
@@ -90,6 +90,6 @@ class PermissionCardTest {
     }
 
     private companion object {
-        const val OUTSIDE = "Undo can't revert it"
+        const val OUTSIDE = "Undo may not be able to revert this"
     }
 }

@@ -106,7 +106,6 @@ class AssistantControllerTest {
                 toolServer = McpToolServer(executor = { null }, callDispatcher = Dispatchers.Default, version = "1.0.0"),
                 ioDispatcher = io,
                 profile = profile,
-                agentFolders = File(settingsDirectory, "agents"),
             )
         },
         sources = AgentSources(registry = registry, installer = installer, node = node),
@@ -285,22 +284,6 @@ class AssistantControllerTest {
         assertEquals((RegistryAgent.claude.distribution as AgentDistribution.Npx).packageName, commands.single().arguments.last())
         assertEquals(listOf(AgentProfile.claude), profiles)
         assertEquals(projectDirectory.absolutePath, launcher.agents.single().newSessions.single().cwd)
-    }
-
-    @Test
-    fun anAgentChangingFilesWithoutAskingIsRememberedAsSuch() = blockingTest {
-        runner.installed += "goose"
-        val controller = controller()
-        controller.startChat().state.first { it == ChatState.Ready }
-        assertTrue(controller.agentsChangingFilesUnasked.value.isEmpty())
-        val custom = AgentChoice.Custom("goose acp")
-        onMain { controller.selectAgent(custom) }
-        val chat = controller.currentChat.value!!
-        chat.state.first { it == ChatState.Ready }
-        onMain { chat.send("write") }
-        controller.agentsChangingFilesUnasked.first { custom.identity in it }
-        awaitSavedSettings { custom.identity in it.agentsChangingFilesUnasked }
-        assertEquals(setOf(custom.identity), controller().agentsChangingFilesUnasked.value)
     }
 
     @Test

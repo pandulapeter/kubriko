@@ -43,11 +43,8 @@ import com.agentclientprotocol.model.SessionConfigSelectOption
 import com.agentclientprotocol.model.SessionConfigSelectOptions
 import com.agentclientprotocol.model.SessionConfigValueId
 import com.agentclientprotocol.model.SessionId
-import com.agentclientprotocol.model.SessionMode
-import com.agentclientprotocol.model.SessionModeId
 import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.SetSessionConfigOptionResponse
-import com.agentclientprotocol.model.SetSessionModeResponse
 import com.agentclientprotocol.model.StopReason
 import com.agentclientprotocol.model.ToolCallId
 import com.agentclientprotocol.model.ToolCallStatus
@@ -90,9 +87,6 @@ import kotlin.time.Duration
  * A change of model is refused while [isSignedIn] is false too, and for the value [REFUSED_MODEL]; one to [SLOW_MODEL]
  * takes [SLOW_MODEL_DELAY] milliseconds.
  *
- * @param readOnlyMode How the agent offers a read-only mode, if it does, which conversations start without.
- * @param reportsModeChanges Whether the agent reports a change of mode the client asked for, which it needn't.
- * @param answersModeChanges Whether the agent answers a request to change the mode at all.
  * @param supportsHttpMcp Whether the agent advertises taking HTTP MCP servers.
  * @param capabilitiesMeta The `_meta` of the capabilities the agent advertises, through which it offers extensions.
  * @param exitsAtStart The exit code the process ends with right after starting, or null if it doesn't.
@@ -110,20 +104,7 @@ public class FakeAgent(
     private val isSignedIn: AtomicBoolean = AtomicBoolean(true),
     private val sessionClose: (suspend () -> Unit)? = null,
     private val crashExitDelay: Duration = Duration.ZERO,
-    private val readOnlyMode: ReadOnlyOffer = ReadOnlyOffer.NONE,
-    private val reportsModeChanges: Boolean = true,
-    private val answersModeChanges: Boolean = true,
 ) {
-    /**
-     * How an agent offers a read-only mode: not at all, as a value of its `sandbox` config option (`auto` or `read-only`),
-     * or as one of its session modes (`default` or `read-only`).
-     */
-    enum class ReadOnlyOffer {
-        NONE,
-        CONFIG_OPTION,
-        MODE,
-    }
-
     val clientInfos = CopyOnWriteArrayList<ClientInfo>()
     val newSessions = CopyOnWriteArrayList<SessionCreationParameters>()
     val loadedSessions = CopyOnWriteArrayList<SessionId>()
@@ -200,25 +181,9 @@ public class FakeAgent(
         private val isLoaded: Boolean,
     ) : AgentSession {
         private var model = "sonnet"
-        private var sandbox = AUTO
-        private var mode = DEFAULT_MODE
-
-        override val availableModes
-            get() = if (readOnlyMode == ReadOnlyOffer.MODE) listOf(SessionMode(SessionModeId(DEFAULT_MODE), "Default"), SessionMode(SessionModeId(READ_ONLY), "Read only")) else emptyList()
-
-        override val defaultMode get() = SessionModeId(DEFAULT_MODE)
-
-        override suspend fun setMode(modeId: SessionModeId, _meta: JsonElement?): SetSessionModeResponse {
-            if (!answersModeChanges) awaitCancellation()
-            mode = modeId.value
-            if (reportsModeChanges) currentCoroutineContext().client.notify(SessionUpdate.CurrentModeUpdate(modeId))
-            return SetSessionModeResponse()
-        }
-
-        private val isReadOnly get() = sandbox == READ_ONLY || mode == READ_ONLY
 
         override val configOptions
-            get() = listOfNotNull(
+            get() = listOf(
                 SessionConfigOption.select(
                     id = MODEL,
                     name = "Model",
@@ -231,18 +196,6 @@ public class FakeAgent(
                     ),
                     category = SessionConfigOptionCategory.MODEL,
                 ),
-                SessionConfigOption.select(
-                    id = SANDBOX,
-                    name = "Sandbox",
-                    currentValue = sandbox,
-                    options = SessionConfigSelectOptions.Flat(
-                        listOf(
-                            SessionConfigSelectOption(SessionConfigValueId(AUTO), "Auto"),
-                            SessionConfigSelectOption(SessionConfigValueId(READ_ONLY), "Read only"),
-                        ),
-                    ),
-                    category = SessionConfigOptionCategory.MODE,
-                ).takeIf { readOnlyMode == ReadOnlyOffer.CONFIG_OPTION },
             )
 
         override suspend fun setConfigOption(configId: SessionConfigId, value: SessionConfigOptionValue, _meta: JsonElement?): SetSessionConfigOptionResponse {
@@ -253,7 +206,7 @@ public class FakeAgent(
                 if (text == REFUSED_MODEL) throw JsonRpcException(JsonRpcErrorCode.INVALID_PARAMS.code, "No such model")
                 if (text == SLOW_MODEL) delay(SLOW_MODEL_DELAY)
             }
-            if (configId.value == SANDBOX) sandbox = text else model = text
+            model = text
             return SetSessionConfigOptionResponse(configOptions)
         }
 
@@ -287,7 +240,7 @@ public class FakeAgent(
                 }
                 "edit" -> {
                     val outcome = currentCoroutineContext().client.requestPermissions(
-                        SessionUpdate.ToolCallUpdate(ToolCallId("edit-1"), title = "Edit Game.kt", kind = ToolKind.EDIT),
+                        SessionUpdate.ToolCallUpdate(ToolCallId("edit-1"), title = "Run a command", kind = ToolKind.EXECUTE),
                         listOf(
                             PermissionOption(PermissionOptionId("allow"), "Allow", PermissionOptionKind.ALLOW_ONCE),
                             PermissionOption(PermissionOptionId("reject"), "Reject", PermissionOptionKind.REJECT_ONCE),
@@ -306,14 +259,7 @@ public class FakeAgent(
                     emit(Event.SessionUpdateEvent(SessionUpdate.PlanUpdate(steps.map { PlanEntry(it, PlanEntryPriority.MEDIUM, PlanEntryStatus.PENDING) })))
                     emit(Event.SessionUpdateEvent(message("Shall I go ahead?")))
                 }
-                "write" -> if (isReadOnly) {
-                    emit(Event.SessionUpdateEvent(message(REFUSED)))
-                } else {
-                    emit(Event.SessionUpdateEvent(SessionUpdate.ToolCall(ToolCallId("write-1"), "Write notes.txt", kind = ToolKind.EDIT, status = ToolCallStatus.PENDING)))
-                    emit(Event.SessionUpdateEvent(SessionUpdate.ToolCallUpdate(ToolCallId("write-1"), status = ToolCallStatus.COMPLETED)))
-                }
                 "model" -> emit(Event.SessionUpdateEvent(message(model)))
-                "mode" -> emit(Event.SessionUpdateEvent(message(if (isReadOnly) READ_ONLY else "writable")))
                 "wait" -> awaitCancellation()
                 "crash" -> {
                     channel.writeError("Fake agent crashed.")
@@ -340,11 +286,6 @@ public class FakeAgent(
         const val SLOW_MODEL = "slow"
         const val SLOW_MODEL_DELAY = 500L
         const val COMPACT = "compact"
-        const val SANDBOX = "sandbox"
-        const val READ_ONLY = "read-only"
-        const val REFUSED = "refused"
-        private const val AUTO = "auto"
-        private const val DEFAULT_MODE = "default"
         const val AGENT_LOGIN = "fake-login"
         const val TERMINAL_LOGIN = "fake-terminal-login"
         private val sessionCount = AtomicInteger()

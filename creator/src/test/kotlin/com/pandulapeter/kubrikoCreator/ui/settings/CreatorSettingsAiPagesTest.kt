@@ -99,7 +99,6 @@ class CreatorSettingsAiPagesTest {
                     agent = AgentChoice.Registry(RegistryAgent.claude),
                     agents = listOf(RegistryAgent.claude, antigravity),
                     customAgentCommand = null,
-                    changingFilesUnasked = emptySet(),
                     configuration = AgentConfiguration(AiClient.CLAUDE_CODE),
                     configurations = listOf(AgentConfiguration(AiClient.CLAUDE_CODE), personal),
                     onAgentSelected = onAgentSelected,

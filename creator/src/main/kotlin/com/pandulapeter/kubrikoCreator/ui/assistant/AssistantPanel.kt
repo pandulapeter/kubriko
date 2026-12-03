@@ -31,20 +31,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import com.agentclientprotocol.annotations.UnstableApi
 import com.agentclientprotocol.model.PlanEntry
-import com.agentclientprotocol.model.SessionConfigOptionValue
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentChoice
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentDownload
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantChat
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantPanelModel
-import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantTranscript
 import com.pandulapeter.kubrikoCreator.ai.assistant.AttentionChip
-import com.pandulapeter.kubrikoCreator.ai.assistant.AuthStatus
 import com.pandulapeter.kubrikoCreator.ai.assistant.ChatState
 import com.pandulapeter.kubrikoCreator.ai.assistant.ConversationMatch
 import com.pandulapeter.kubrikoCreator.ai.assistant.FailureReason
-import com.pandulapeter.kubrikoCreator.ai.assistant.SignInMethod
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.UserQuestions
 import com.pandulapeter.kubrikoCreator.ui.LocalAiActivitySettings
@@ -54,7 +49,6 @@ import kubriko.creator.generated.resources.assistant_empty
 import kubriko.creator.generated.resources.assistant_note
 import kubriko.creator.generated.resources.assistant_note_untested
 import kubriko.creator.generated.resources.assistant_question_late_answer
-import kubriko.creator.generated.resources.assistant_setup_agent
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
@@ -162,7 +156,6 @@ private fun AssistantPanelContent(
                 onInstallNode = model::installNode.takeIf { model.canInstallNode },
                 nodeInstallFailure = model.nodeInstallFailure.collectAsState().value,
                 isBilledToApiKey = hasApiKey,
-                isAgentChangingFilesUnasked = LocalAgent.current.identity in model.agentsChangingFilesUnasked.collectAsState().value,
                 onOpenLog = model.agentLogOpening(),
                 aiSteps = aiSteps,
                 onShowStep = onShowStep,
@@ -263,7 +256,6 @@ private fun ChatContent(
     captureScreenshot: suspend (AttentionChip.Screenshot) -> ByteArray?,
     download: AgentDownload?,
     isBilledToApiKey: Boolean,
-    isAgentChangingFilesUnasked: Boolean,
     onOpenLog: (() -> Unit)?,
     aiSteps: List<AiStep>,
     onShowStep: (AiStep) -> Unit,
@@ -330,9 +322,6 @@ private fun ChatContent(
             request = request,
             onAnswer = chat::answer,
         )
-    }
-    if (isAgentChangingFilesUnasked) {
-        UnaskedChangesNotice()
     }
     var toggled by remember(chat) { mutableStateOf(emptySet<String>()) }
     AttentionLine(

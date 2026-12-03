@@ -23,7 +23,6 @@ import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.StopReason
 import com.agentclientprotocol.protocol.JsonRpcException
 import com.agentclientprotocol.rpc.JsonRpcErrorCode
-import com.pandulapeter.kubrikoCreator.commands.ChangeLog
 import com.pandulapeter.kubrikoCreator.commands.PlanStepStatus
 import com.pandulapeter.kubrikoCreator.context.ChangesSummary
 import kotlinx.coroutines.CancellationException
@@ -60,7 +59,6 @@ import kotlinx.coroutines.withTimeout
  *   them since its last turn ([ChangesSummary]); reverting what the conversation changed after a revision (Undo); and
  *   the plan the conversation lays out with Kubriko Creator's tool, which is shown as an ACP plan is.
  * @param onTurnEnded Called after each turn with what keeping the conversation needs, so that it can be continued later.
- * @param onChangedFilesUnasked Called once the agent changed files with its own tools without asking.
  * @param lastMessageAt When the last message of a continued conversation was said, or null for a new one, which counts
  *   from now.
  * @param clock The time, in milliseconds since the epoch.
@@ -77,7 +75,6 @@ public class AssistantChat(
     private val forgetReads: (AgentConversation) -> Unit = {},
     private val onTurnEnded: suspend (EndedTurn) -> Unit = {},
     private val project: OpenProjectAccess = OpenProjectAccess.None,
-    private val onChangedFilesUnasked: () -> Unit = {},
     lastMessageAt: Long? = null,
     private val clock: () -> Long = System::currentTimeMillis,
     firstPrompt: String? = null,
@@ -428,10 +425,6 @@ public class AssistantChat(
             scope.launch(start = CoroutineStart.UNDISPATCHED) { started.updates.collect { update -> _transcript.update { it.withUpdate(update) } } }
             scope.launch(start = CoroutineStart.UNDISPATCHED) { started.configOptions.collect { _configOptions.value = it } }
             scope.launch(start = CoroutineStart.UNDISPATCHED) { started.availableCommands.collect { _availableCommands.value = it } }
-            scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                started.hasChangedFilesUnasked.first { it }
-                onChangedFilesUnasked()
-            }
             scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 started.isLost.collect { isLost -> if (isLost && !isClosed) _state.value = ChatState.Failed(FailureReason.CONVERSATION_LOST) }
             }

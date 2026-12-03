@@ -85,8 +85,6 @@ public class AssistantController(
 
     override val customAgentCommand: String? get() = selection.customAgentCommand
 
-    override val agentsChangingFilesUnasked: StateFlow<Set<String>> = settings.value.map { it.agentsChangingFilesUnasked }
-        .stateIn(scope, SharingStarted.Eagerly, settings.value.value.agentsChangingFilesUnasked)
     private val configurationList = AgentConfigurations(scope, ioDispatcher, runner, home, agent, settings.value.value.configurationAliases)
 
     override val configurations: StateFlow<List<AgentConfiguration>> = configurationList.configurations
@@ -240,7 +238,6 @@ public class AssistantController(
         start: suspend (Assistant, File, PermissionHandler, suspend (SessionUpdate) -> Unit) -> AgentConversation) {
         val directory = project ?: return
         val agentId = selection.agent.value.id
-        val agentIdentity = selection.agent.value.identity
         var owner: Assistant? = null
         val chat = AssistantChat(
             parentScope = scope,
@@ -253,9 +250,6 @@ public class AssistantController(
                 val summary = turn.toolsId?.let(openProject::takeSummary)
                 val saved = SavedConversation(directory.absolutePath, agentId, turn.id, turn.title, clock(), turn.lastAnswer?.take(LastConversation.ANSWER_LENGTH), isWritersRoom, summary)
                 withContext(ioDispatcher) { storage.conversations?.save(saved.copy(planAwaitingApproval = turn.planAwaitingApproval), turn.messages) }
-            },
-            onChangedFilesUnasked = {
-                settings.update { it.takeIf { agentIdentity in it.agentsChangingFilesUnasked } ?: it.withChangingFilesUnasked(agentIdentity) }
             },
             lastMessageAt = lastMessageAt,
             clock = clock,

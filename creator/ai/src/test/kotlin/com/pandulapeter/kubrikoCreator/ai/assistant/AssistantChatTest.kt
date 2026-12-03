@@ -253,7 +253,7 @@ class AssistantChatTest {
         val chat = readyChat()
         withContext(mainThread) { chat.send("edit") }
         val request = chat.permissionRequest.first { it != null }!!
-        assertEquals("Edit Game.kt", request.toolCall.title)
+        assertEquals("Run a command", request.toolCall.title)
         withContext(mainThread) { chat.answer(request.options.first()) }
         chat.isBusy.first { !it }
         assertEquals(TranscriptItem.AgentMessage("allow"), chat.transcript.value.items.last())

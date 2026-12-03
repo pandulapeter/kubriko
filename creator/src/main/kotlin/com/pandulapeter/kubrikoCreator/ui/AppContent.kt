@@ -220,7 +220,6 @@ private fun aiSettingsPages(
             agent = assistant.agent.collectAsState().value,
             agents = assistant.agents.collectAsState().value,
             customAgentCommand = assistant.customAgentCommand,
-            changingFilesUnasked = assistant.agentsChangingFilesUnasked.collectAsState().value,
             configuration = assistant.configuration.collectAsState().value,
             configurations = assistant.configurations.collectAsState().value,
             onAgentSelected = { assistant.selectAgent(it, isPanelShown = false) },

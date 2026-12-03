@@ -15,7 +15,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AntigravityMetaTest {
@@ -35,23 +34,7 @@ class AntigravityMetaTest {
     }
 
     @Test
-    fun theFileToolsAreTurnedOffUnderTheAgentsOwnNamespaceWithTheSystemPromptAppendedWhenGiven() {
-        assertEquals(
-            Json.parseToJsonElement("""{"antigravity": {"systemPrompt": {"append": "Be helpful."}, "disabledTools": ["edit_file", "create_file", "run_command"]}}"""),
-            AntigravityMeta.meta(capabilities("""{"antigravity": {"systemPrompt": {"append": true}}}"""), "Be helpful.") as JsonElement?,
-        )
-        assertEquals(
-            Json.parseToJsonElement("""{"antigravity": {"disabledTools": ["edit_file", "create_file", "run_command"]}}"""),
-            AntigravityMeta.meta(capabilities("""{"antigravity": {"tier": true}}"""), null) as JsonElement?,
-        )
+    fun theSystemPromptIsAppendedUnderTheAgentsOwnNamespace() {
+        assertEquals(Json.parseToJsonElement("""{"antigravity": {"systemPrompt": {"append": "Be helpful."}}}"""), AntigravityMeta.meta("Be helpful.") as JsonElement)
     }
-
-    @Test
-    fun anAgentWithoutTheExtensionGetsNoMeta() {
-        assertNull(AntigravityMeta.meta(capabilities(null), "Be helpful."))
-        assertNull(AntigravityMeta.meta(capabilities("""{"antigravity": true}"""), "Be helpful."))
-        assertNull(AntigravityMeta.meta(capabilities("""{"other": {}}"""), "Be helpful."))
-    }
-
-    private fun capabilities(meta: String?) = AgentCapabilities(_meta = meta?.let(Json::parseToJsonElement))
 }

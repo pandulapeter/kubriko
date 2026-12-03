@@ -74,8 +74,6 @@ public object AssistantSystemPrompt {
         |and ask in the game's terms. A change's result names the pages that mention what it changed (mentionedIn): when
         |what they say is no longer true, edit them in the same turn, so that Keep and Undo take both together.
         |
-        |For a question that takes many reads, ask the ${ClaudeAgentOptions.EXPLORER_NAME} subagent where you have it.
-        |
         |The Block catalog, as get_block_catalog returns it:
         |${GetBlockCatalog.catalog}
         """.trimMargin()

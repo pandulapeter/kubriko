@@ -21,8 +21,8 @@ public data class PermissionRequest(
     val options: List<PermissionOption>,
 ) {
     /**
-     * Whether the call edits, deletes, or moves files or runs a command through the agent's own tools rather than
-     * Kubriko Creator's, so that the editor doesn't see the change and a turn's Undo can't revert it.
+     * Whether the call edits, deletes, or moves files or runs a command through the agent's own tools. Only what a turn's
+     * Undo may not put back ([UndoableEdits]) is asked about.
      */
     val isOutsideCreator: Boolean get() = toolCall.kind in PermissionHandler.changingKinds && CreatorToolName.of(toolCall.title) == null
 

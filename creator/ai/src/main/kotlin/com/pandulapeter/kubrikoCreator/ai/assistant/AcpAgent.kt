@@ -65,7 +65,7 @@ import kotlin.time.TimeSource
  * ends unasked is started again with its conversations loaded again (lost where the agent can't load them), unless it
  * keeps crashing right after starting; it is then [AgentState.Failed] until it is used again.
  *
- * Creator advertises neither file system nor terminal access, since its own tools make every change.
+ * Creator advertises neither file system nor terminal access: the agent works on the project's files with its own tools.
  *
  * @param scope Where the agent's connection runs; cancelling it ends the agent.
  * @param errorLog Where every process's standard error is kept for the user.
@@ -141,7 +141,6 @@ public class AcpAgent(
      * Starts a conversation in [workingDirectory], with [mcpServers] as the agent's tools, chosen from what it advertises.
      *
      * @param opening What the conversation is started with, chosen from what the agent advertises.
-     * @param prefersReadOnly Whether the conversation is switched to the agent's read-only mode where it offers one.
      * @throws AgentStartException If the agent couldn't be started.
      */
     public suspend fun newConversation(
@@ -149,7 +148,6 @@ public class AcpAgent(
         mcpServers: (AgentCapabilities) -> List<McpServer> = { emptyList() },
         opening: (AgentCapabilities) -> ConversationOpening = { ConversationOpening() },
         permissions: PermissionHandler = PermissionHandler.Reject,
-        prefersReadOnly: Boolean = false,
     ): AgentConversation = lifecycle.withLock {
         val connection = connected()
         val capabilities = connection.info.capabilities
@@ -157,7 +155,7 @@ public class AcpAgent(
         val parameters = SessionCreationParameters(workingDirectory.absolutePath, mcpServers(capabilities), _meta = started.meta)
         lateinit var conversation: AgentConversation
         val session = connection.client.newSession(parameters) { sessionId, _ ->
-            conversation = AgentConversation(sessionId, parameters, this, permissions, started.firstPromptLead, prefersReadOnly)
+            conversation = AgentConversation(sessionId, parameters, this, permissions, started.firstPromptLead)
             conversation.operations
         }
         conversation.attach(session)
@@ -170,7 +168,6 @@ public class AcpAgent(
      * history to [onHistory] as the agent replays it.
      *
      * @param meta The `_meta` of `session/load`, chosen from what the agent advertises.
-     * @param prefersReadOnly Whether the conversation is switched to the agent's read-only mode where it offers one.
      * @throws ConversationLostException If the agent can't load conversations, or couldn't load this one.
      * @throws AgentStartException If the agent couldn't be started.
      */
@@ -181,13 +178,12 @@ public class AcpAgent(
         meta: (AgentCapabilities) -> JsonElement? = { null },
         permissions: PermissionHandler = PermissionHandler.Reject,
         onHistory: suspend (SessionUpdate) -> Unit = {},
-        prefersReadOnly: Boolean = false,
     ): AgentConversation = lifecycle.withLock {
         val connection = connected()
         val capabilities = connection.info.capabilities
         if (!capabilities.loadSession) throw ConversationLostException()
         val parameters = SessionCreationParameters(workingDirectory.absolutePath, mcpServers(capabilities), _meta = meta(capabilities))
-        val conversation = AgentConversation(id, parameters, this, permissions, prefersReadOnly = prefersReadOnly)
+        val conversation = AgentConversation(id, parameters, this, permissions)
         val session = try {
             conversation.collectingHistory(onHistory) { connection.client.loadSession(id, parameters, conversation.operations) }
         } catch (exception: Exception) {
