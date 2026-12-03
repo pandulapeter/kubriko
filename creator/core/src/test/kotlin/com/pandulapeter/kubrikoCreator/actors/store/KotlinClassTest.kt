@@ -58,9 +58,18 @@ class KotlinClassTest {
             "interface Damageable {\n    fun damage(amount: Float)\n}\n\nabstract class Walker : Actor, Damageable",
             "open class Walker : Actor {\n    constructor(pace: Float) {\n        println(pace)\n    }\n}",
             "open class Walker : Actor {\n    fun isRemoved(): Boolean = false\n}",
+            "open class Walker : Actor {\n    fun isVisible(): Boolean = false\n}",
             "open class Walker : Actor {\n    fun getVelocity(): Float = 1f\n}",
         ).forEach { assertEquals(emptyList(), namesIn(it), it) }
     }
+
+    @Test
+    fun aFunctionMayShareItsNameWithAGeneratedProperty() =
+        assertEquals(listOf("Walker"), namesIn("open class Walker : Actor {\n    fun isTouchingGround() = true\n    fun color() = 1\n    fun findManager() = 1\n}"))
+
+    @Test
+    fun theInterfaceExtendingAnotherSaysWhatItDoes() =
+        assertEquals(listOf("Walker"), namesIn("interface Mortal {\n    fun die()\n}\n\ninterface Damageable : Mortal {\n    override fun die() = Unit\n}\n\nopen class Walker : Actor, Mortal, Damageable"))
 
     @Test
     fun whatItsInterfacesDeclareIsItsOwnToo() {

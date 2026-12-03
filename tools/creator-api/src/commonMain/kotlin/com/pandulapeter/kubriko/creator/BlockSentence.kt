@@ -14,7 +14,8 @@ package com.pandulapeter.kubriko.creator
  * field: `@BlockSentence("Walk to {x}, {y} at {speed}")`.
  *
  * The function has to be in the source folder Kubriko Creator generates code into, and either a top-level one or a member of
- * a class that Actor types have as their parent, or of an interface that class implements, which is offered to those types. An extension of an engine
+ * a class that Actor types have as their parent, or of an interface that class implements, which is offered to those types as long as
+ * overrides keep its parameters' names. An extension of an engine
  * type every Actor is (`Positionable`, `Visible`) or of `Manager` is offered to the types it fits, one of a generated class
  * to that type, and any other function to every type. Its parameters can be numbers (`Float`, `Int`, or `SceneUnit`), a
  * `String`, a `Boolean`, a `Color`, a `Key`, a top-level enum of the same source folder, or an Actor (`Actor`, `Positionable`,

@@ -47,7 +47,11 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         val parents = classes.values.mapNotNull { it.parentIn(classes) }.sortedBy { it.qualifiedName }
         val words = known.flatMap { it.wordsWith(surroundings) }.mapNotNull { word ->
             val owner = word.owner ?: return@mapNotNull word
-            parents.filter { owner in it.types }.mapTo(HashSet()) { it.qualifiedName }.ifEmpty { null }?.let { word.copy(parents = it) }
+            val parameters = classes[owner]?.members.orEmpty().firstOrNull { it.isFunction && it.name == word.functionName }?.parameters.orEmpty()
+            val callable = parents.filter { parent ->
+                owner in parent.types && parent.types.takeWhile { it != owner }.none { classes[it]?.renamesParametersOf(word.functionName, parameters) == true }
+            }
+            callable.mapTo(HashSet()) { it.qualifiedName }.ifEmpty { null }?.let { word.copy(parents = it) }
         }
         return ProjectKotlin(
             words = words.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName },

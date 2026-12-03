@@ -138,6 +138,10 @@ class KotlinWordReaderTest {
     }
 
     @Test
+    fun aPropertyOfTheConstructorIsAMember() =
+        assertEquals(listOf("game.Walker.pace"), read("open class Walker(\n    @BlockSentence(\"its pace\") val pace: Float = 1f,\n) : Actor").map { it.qualifiedName })
+
+    @Test
     fun aMemberKnowsItsClass() {
         val members = read("abstract class Walker(\n    val pace: Float = 1f,\n) : Actor {\n    @BlockSentence(\"Act\")\n    protected open fun act() {}\n\n    @BlockSentence(\"Wave\")\n    fun Actor.wave() {}\n}\n\nfun interface Talker {\n    @BlockSentence(\"Talk\")\n    fun talk()\n}")
         assertEquals(listOf<Pair<String, String?>>("game.Walker.act" to "game.Walker", "game.Talker.talk" to "game.Talker"), members.map { it.qualifiedName to it.owner })

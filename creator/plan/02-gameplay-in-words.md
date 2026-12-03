@@ -34,9 +34,13 @@ Creator writes to any function the project already has.
   A hand-written Manager may not be registered in the game, or in the Scene editor, whose Managers the entry point creates.
   Generated Actors look Managers up in `onAdded`, where a missing one throws, so decide first who registers it and what a call
   does without it.
-- **`@EventSentence("When it is struck by {attacker}")`** on an open function makes it an Event of the types extending its
-  class: the generated class overrides it, calls the parent's first unless told not to (Run the parent's Event exists), and
+- **`@EventSentence("When it is struck by {attacker}")`** on an open function of a hand-written parent makes it an Event of the types
+  extending that class: the generated class overrides it, calls the parent's first unless told not to (Run the parent's Event exists), and
   its parameters are values its Blocks take, an Actor parameter being `other`.
+  It fits the custom Events' model: a `customEvent` Event naming the function in full (`game.Walker.onStruck`), whose definition is made
+  from the annotation, so parameters, the other Actor, and the editor work as they do for a received Event. It has to be kept out of
+  everything that sends, delivers, lists, or edits the project's own custom Events, and the generated function is an `override` with
+  the Kotlin parameter types.
 - **A Kotlin parent that does more.** An Actor type can have a hand-written Actor class as its parent today (`KotlinParent`), as long as
   that class leaves the body, the look, collisions, and input to the type. Still to come: leaving to it whatever it already does (appearance
   settings offered only where the parent leaves them open), constructors taking the type's body, and a hand-written Manager as a Manager

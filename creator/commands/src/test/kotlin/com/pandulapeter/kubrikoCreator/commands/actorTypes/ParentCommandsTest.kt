@@ -84,6 +84,21 @@ class ParentCommandsTest {
     }
 
     @Test
+    fun anotherHandWrittenParentTakesOverWhateverTheOneBeforeDeclares() = runTest {
+        val parents = listOf(
+            KotlinParent("game.Swimmer", "Swimmer.kt", memberNames = setOf("pace")),
+            KotlinParent("game.Walker", "Walker.kt", properties = listOf(PropertyDefinition.Number("pace"), PropertyDefinition.Number("stride"))),
+        )
+        val dog = ActorTypeDefinition("Dog", parent = "game.Swimmer")
+        val cat = ActorTypeDefinition("Cat", parent = "game.Walker", properties = listOf(PropertyDefinition.Number("speed"), PropertyDefinition.Number("pace")))
+        val repository = FakeBlockTypeRepository(listOf(dog, cat)).apply { kotlinParents = parents }
+        val context = commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() })
+        val changed = context.assertRoundTrip(Invocation(SetParent, SetParent.Input("Dog", "game.Walker"))) { context.blockTypes!!.actorType("Dog")!! }
+        assertEquals(dog.copy(parent = "game.Walker", properties = parents.last().properties), changed)
+        assertEquals(null, RemoveProperty.validate(context, RemoveProperty.Input("Cat", "speed")), "The class needs another one.")
+    }
+
+    @Test
     fun renamingAParentTakesItsChildrenAlong() = runTest {
         val context = commandContext(enemy, bat)
         context.assertRoundTrip(Invocation(RenameActorType, RenameActorType.Input("Enemy", "Monster"))) { context.blockTypes!!.actorType("Bat")!!.parent }

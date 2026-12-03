@@ -39,7 +39,8 @@ internal fun CommandContext.validateKotlinProperties(definition: ActorTypeDefini
  * Why the type [typeName] can't lose its Property [property]: the hand-written class that is its parent needs it.
  */
 internal fun CommandContext.validateNotNeeded(typeName: String, property: String): Rejection? =
-    requireBlockTypes.actorType(typeName)?.let { type -> validateKotlinProperties(type.copy(properties = type.properties.filter { it.name != property })) }
+    requireBlockTypes.kotlinParents.value.firstOrNull { it.qualifiedName == requireBlockTypes.actorType(typeName)?.parent }
+        ?.takeIf { parent -> parent.properties.any { it.name == property } }?.let { Rejection(CommandProblem.KOTLIN_PARENT_NEEDS, it.qualifiedName, property) }
 
 /**
  * The hand-written class the family of the Actor type [actorType] extends, if any.

@@ -36,12 +36,14 @@ internal data class KotlinClass(
 ) {
     /**
      * @param type Its type as written, for a property.
+     * @param parameters The names of its parameters, for a function.
      */
     data class Member(
         val name: String,
         val modifiers: Set<String>,
         val type: String?,
         val isFunction: Boolean,
+        val parameters: List<String> = emptyList(),
     ) {
         /**
          * Its name, and those of the properties whose accessors a function of this name would be on the JVM.
@@ -83,11 +85,22 @@ internal data class KotlinClass(
         if (types.last().superclass != null) return null
         val traits = HashSet<String>()
         var index = 0
+        var steps = 0
         while (index < types.size) {
+            if (steps++ > MAX_STEPS) return null
             val declaring = types[index++]
             declaring.interfaces.forEach { type ->
                 val trait = declaring.traitNamed(type)
-                if (trait != null) traits += trait else (declaring.named(type, classes)?.takeIf { it.isInterface } ?: return null).let { if (it !in types) types += it }
+                if (trait != null) {
+                    traits += trait
+                } else {
+                    // Moved behind each type that is it, since those say what it does.
+                    val known = declaring.named(type, classes)?.takeIf { it.isInterface } ?: return null
+                    val position = types.indexOf(known)
+                    if (position >= 0) types.removeAt(position)
+                    if (position in 0..<index) index--
+                    types += known
+                }
             }
         }
         // The nearest type to declare a member says what it is, by its name and whether it is a function.
@@ -97,8 +110,14 @@ internal data class KotlinClass(
         if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
         if (concrete.any { it.isGenerated }) return null
         val properties = abstract.map { member -> types.first { member in it.members }.propertyOf(member) ?: return null }
-        return KotlinParent(qualifiedName, path, properties, concrete.flatMapTo(HashSet()) { it.takenNames }, overrides.mapTo(HashSet()) { it.name }, types.mapTo(HashSet()) { it.qualifiedName })
+        return KotlinParent(qualifiedName, path, properties, concrete.flatMapTo(HashSet()) { it.takenNames }, overrides.mapTo(HashSet()) { it.name }, types.mapTo(LinkedHashSet()) { it.qualifiedName })
     }
+
+    /**
+     * Whether it overrides a function called [name] with other names for its [parameters], which calls would then have to use.
+     */
+    fun renamesParametersOf(name: String, parameters: List<String>) =
+        members.any { it.isFunction && it.name == name && "override" in it.modifiers && it.parameters.size == parameters.size && it.parameters != parameters }
 
     /**
      * The Property the abstract [member] needs, or null when no Property is like it.
@@ -114,6 +133,7 @@ internal data class KotlinClass(
 
     companion object {
         private const val MAX_DEPTH = 20
+        private const val MAX_STEPS = 1000
 
         /**
          * The functions Kubriko calls that the generated classes also have.
@@ -129,7 +149,7 @@ internal data class KotlinClass(
         /**
          * What a parent may override for good, since no generated class does.
          */
-        private val leftToParents = setOf("layerIndex", "drawingOrder", "isVisible", "shouldClip", "dispose")
+        private val leftToParents = setOf("layerIndex", "drawingOrder", "isVisible", "shouldClip")
 
         /**
          * What begins the names of the functions the generated classes run Events in.
@@ -142,8 +162,11 @@ internal data class KotlinClass(
          * Whether the generated classes may declare a member of this name, or one with such an accessor, themselves.
          */
         private val Member.isGenerated
-            get() = name !in leftToParents && (takenNames.any { PropertyNaming.validate(it, emptyList(), BlockTypeKind.ACTOR) == NameProblem.PROPERTY_RESERVED } ||
-                (isFunction && (CustomBlockNaming.isDeclaredByGeneratedClasses(name) || eventFunctions.matches(name))))
+            get() = if (isFunction) {
+                name != "dispose" && (CustomBlockNaming.isDeclaredByGeneratedClasses(name) || eventFunctions.matches(name) || takenNames.any { (it != name || it.startsWith("is")) && PropertyNaming.isDeclaredByGeneratedClasses(it) })
+            } else {
+                name !in leftToParents && PropertyNaming.validate(name, emptyList(), BlockTypeKind.ACTOR) == NameProblem.PROPERTY_RESERVED
+            }
 
         private val declaration = Regex("(?mU)^((?:${KotlinWordReader.ANNOTATION_PATTERN}\\s+|[a-z]+[ \\t]+)*)(class|interface)[ \\t]+(\\w+)")
         private const val MODIFIERS = "public|private|protected|internal|abstract|open|final|override|lateinit|const|suspend|inline|operator|infix|tailrec"
@@ -201,6 +224,7 @@ internal data class KotlinClass(
          * The members [body] declares itself, an interface's being abstract unless they say what they do.
          */
         private fun membersIn(body: String, isInterface: Boolean): List<Member> {
+            val ownCharacters = outsideBrackets(body, 0).toList()
             val ownLevel = ownLevelOf(body)
             val matches = member.findAll(ownLevel).toList()
             return matches.mapIndexed { index, match ->
@@ -211,8 +235,17 @@ internal data class KotlinClass(
                     modifiers = modifiersIn(match.groupValues[1]) + if (isAbstract) setOf("abstract") else emptySet(),
                     type = match.groupValues[4].ifEmpty { null },
                     isFunction = match.groupValues[2] == "fun",
+                    parameters = if (match.groupValues[2] == "fun") parametersFrom(body, ownCharacters.getOrNull(ownLevel.indexOf('(', match.groups[3]!!.range.last))?.first) else emptyList(),
                 )
             }
+        }
+
+        /**
+         * The names of the parameters in the parentheses of [code] opening at [start].
+         */
+        private fun parametersFrom(code: String, start: Int?): List<String> {
+            val end = start?.let { outsideBrackets(code, it).drop(1).firstOrNull { (_, char) -> char == ')' }?.first } ?: return emptyList()
+            return splitOutsideBrackets(code.substring(start + 1, end)).map { it.substringBefore(':').trim().substringAfterLast(' ') }
         }
 
         private fun ownLevelOf(body: String) = buildString { outsideBrackets(body, 0).forEach { append(it.second) } }

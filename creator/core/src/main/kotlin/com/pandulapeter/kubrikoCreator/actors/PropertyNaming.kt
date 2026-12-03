@@ -46,6 +46,8 @@ public object PropertyNaming {
      */
     private val managerMemberNames = setOf("actorsAdded", "actorsRemoved", "kotlin")
 
+    internal fun isDeclaredByGeneratedClasses(name: String) = name in reservedNames || name in actorMemberNames
+
     /**
      * [base], or the first of base2, base3, … that can be the name of a Property of a type of [kind] among [existingNames].
      */

@@ -35,7 +35,6 @@ public object SetParent : WriteCommand<SetParent.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: input.parent?.let { parent ->
         val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value).familyOf(input.actorType)
         context.validateNewParent(input.actorType, parent, family.map(context::requireActorType))
-            ?: context.propertiesToAdd(input).firstNotNullOfOrNull { it.validate(context) }
             ?: context.requireBlockTypes.actorTypes.value.map { if (it.name == input.actorType) it.copy(parent = parent) else it }.let { actorTypes ->
                 validateFamilyCustomBlocks(actorTypes, parent) ?: validateNoRecursion(actorTypes + context.requireBlockTypes.managerTypes.value)
             }
@@ -43,9 +42,10 @@ public object SetParent : WriteCommand<SetParent.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireActorType(input.actorType)
-        // Each is added as the user would add it, so the values Scenes kept for an earlier Property of its name are looked at.
+        // Each is added as the user would add it, so the values Scenes kept for an earlier Property of its name are looked at, once
+        // the parent before has no say in it.
         val additions = context.propertiesToAdd(input)
-        if (additions.isNotEmpty()) return CompositeCommand.apply(context, CompositeCommand.Input(additions + Invocation(SetParent, input)))
+        if (additions.isNotEmpty()) return CompositeCommand.apply(context, CompositeCommand.Input(listOf(Invocation(SetParent, input.copy(parent = null))) + additions + Invocation(SetParent, input)))
         context.requireBlockTypes.put(definition.copy(parent = input.parent))
         return Applied(inverse = Invocation(SetParent, input.copy(parent = definition.parent)))
     }

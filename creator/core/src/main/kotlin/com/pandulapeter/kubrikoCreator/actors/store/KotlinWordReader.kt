@@ -84,7 +84,7 @@ internal object KotlinWordReader {
      */
     fun mayHaveWords(text: String): Boolean = ANNOTATION in text
 
-    private fun depthAt(code: String, end: Int) = (0 until end).count { code[it] == '{' } - (0 until end).count { code[it] == '}' }
+    private fun depthAt(code: String, end: Int) = (0 until end).count { code[it] in "{(" } - (0 until end).count { code[it] in "})" }
 
     private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String, surroundings: KotlinSurroundings): KotlinWord? {
         val argumentsEnd = closingOf(code, annotation.last) ?: return null
