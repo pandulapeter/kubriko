@@ -4,7 +4,10 @@
   "events": [
     {
       "type": "everyFrame",
-      "blocks": [{"type": "setNumber", "property": "books", "value": {"type": "property", "property": "pages", "manager": "EveryChronicle"}}]
+      "blocks": [
+        {"type": "setNumber", "property": "books", "value": {"type": "property", "property": "pages", "manager": "EveryChronicle"}},
+        {"type": "if", "condition": {"type": "chance", "percent": 50.0}, "checkedEvery": {"type": "property", "property": "books"}}
+      ]
     }
   ],
   "texts": [{"text": "{EveryChronicle.pages}", "position": "topLeft", "size": 24.0, "color": "#202020", "font": "default", "isBold": false, "isItalic": false}]

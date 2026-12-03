@@ -111,6 +111,9 @@ object EveryKotlinWord {
         @BlockSentence("{who} is tired")
         fun isTired(who: EveryBlock): Boolean = who.isRemoved
 
+        @BlockSentence("it sees a way out", isExpensive = true)
+        fun seesWayOut(): Boolean = true
+
         class Weather : Manager() {
             @BlockSentence("the rain")
             var rain: Float = 0f
@@ -285,6 +288,17 @@ object EveryKotlinWord {
     val inheritingEvent: EventDefinition = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "$PACKAGE.Walker.onMet", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.BounceOffOther))
 
     /**
+     * Conditions checked only every so often where they are in an Event running every frame.
+     */
+    private val checkedRarely: List<BlockDefinition> = listOf(
+        BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.seesWayOut")),
+        BlockDefinition.If(ConditionDefinition.Chance(), checkedEvery = NumberValue.Random(1f, 2f)),
+        BlockDefinition.Else,
+        BlockDefinition.End,
+        BlockDefinition.End,
+    )
+
+    /**
      * Types whose parent does what types otherwise do, one of them with a child: the sprite and the mask they ask for are the parent's to have.
      */
     val drawnByParent: List<ActorTypeDefinition> = listOf(
@@ -294,11 +308,11 @@ object EveryKotlinWord {
             sprite = "drawable/every-block.png",
             events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "EveryIdol", blocks = listOf(BlockDefinition.SetOpacity(NumberValue.Fixed(50f)), BlockDefinition.RemoveOther))),
         ),
-        ActorTypeDefinition(name = "EveryIdol", parent = DRAWING_PARENT, sprite = "drawable/every-block.png"),
+        ActorTypeDefinition(name = "EveryIdol", parent = DRAWING_PARENT, sprite = "drawable/every-block.png", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = checkedRarely))),
         ActorTypeDefinition(
             name = "EveryRelic",
             parent = "EveryIdol",
-            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetColor(listOf(ColorValue.Fixed(0xFF112233)))))),
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.SetColor(listOf(ColorValue.Fixed(0xFF112233)))) + checkedRarely)),
         ),
     )
 
@@ -338,7 +352,12 @@ object EveryKotlinWord {
         ManagerTypeDefinition(
             name = "EveryLibrary",
             properties = listOf(PropertyDefinition.Number("books")),
-            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetNumber("books", NumberValue.Property("pages", manager = "EveryChronicle"))))),
+            events = listOf(
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(BlockDefinition.SetNumber("books", NumberValue.Property("pages", manager = "EveryChronicle")), BlockDefinition.If(ConditionDefinition.Chance(), checkedEvery = NumberValue.Property("books")), BlockDefinition.End) + checkedRarely,
+                ),
+            ),
             texts = listOf(ScreenTextDefinition("{EveryChronicle.pages}")),
         ),
         ActorTypeDefinition(

@@ -37,6 +37,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param family How the project's Actor types inherit from each other, which says what Properties the other Actor has, or
  *   null where nothing reads one.
  * @param kotlinEvents The functions of the type's hand-written parent it can have Events for.
+ * @param isRepeated Whether the Blocks are in a section that may run several times each time their Event does ([scopesOf]).
  */
 public data class BlockScope(
     val typeName: String,
@@ -62,6 +63,7 @@ public data class BlockScope(
     val eventType: EventType? = null,
     val family: ActorTypeFamily? = null,
     val kotlinEvents: List<KotlinWord> = emptyList(),
+    val isRepeated: Boolean = false,
 ) {
     /**
      * The custom Event [event] receives, if it is a customEvent Event naming one of the project's or of the type's hand-written parent.

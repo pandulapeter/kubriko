@@ -383,6 +383,8 @@ public sealed interface BlockDefinition {
     public data class If(
         @Description("What it checks.")
         @SerialName("condition") val condition: ConditionDefinition = ConditionDefinition.Chance(),
+        @Description("In everyFrame, the seconds between checks; 0 for every frame. Left out, 0.25 if it uses a @BlockSentence with isExpensive = true.")
+        @SerialName("checkedEvery") val checkedEvery: NumberValue? = null,
     ) : BlockDefinition
 
     @Serializable

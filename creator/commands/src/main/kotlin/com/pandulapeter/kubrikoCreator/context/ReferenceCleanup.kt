@@ -150,7 +150,7 @@ internal class ReferenceCleanup(
                     when {
                         blockIndex in removed -> null
                         block is BlockDefinition.If && (eventIndex to blockIndex) in removal.conditions ->
-                            block.copy(condition = removal.conditions.getValue(eventIndex to blockIndex).withValues(fixing)).withFixedNumbersWithinLimits()
+                            block.copy(condition = removal.conditions.getValue(eventIndex to blockIndex)).withValues(fixing).withFixedNumbersWithinLimits()
                         block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message, ::isDeleted))
                         else -> withoutDeletedNewActorValues(type.name, block, deleted).withValues(if (block.takesOnlyOpaqueColors) fixingOpaque else fixing).let { if (it == block) it else it.withFixedNumbersWithinLimits() }
                     }

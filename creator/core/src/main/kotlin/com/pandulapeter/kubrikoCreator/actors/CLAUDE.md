@@ -26,6 +26,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   its plain index.
 - Conditions combine as a condition of their own (`ConditionDefinition.Combined`): every helper recurses into it, and
   each rule a single condition is held to holds for every condition it combines.
+- **An if Block may check only every so often** (`checkCadenceOf`), keeping its answer in between, so only in an everyFrame Event and
+  outside the sections that run several times, where one answer would serve several Actors or rounds.
 - Move with keys' speed is never random, which would change on every frame. Whether its WASD follow the keyboard's
   layout is the keyboard plugin's doing.
 - **What a Block may reach depends on where it is**, so everything that judges one Block takes its own scope

@@ -39,7 +39,7 @@ internal object KotlinWordReader {
     private val declarationKeyword = Regex("\\b(?:fun|va[lr])\\b")
     private val whitespace = Regex("\\s+")
     private val lineBreaks = Regex("\\s*\\n\\s*")
-    private val annotationParameters = listOf("sentence", "category", "icon", "description")
+    private val annotationParameters = listOf("sentence", "category", "icon", "description", "isExpensive")
     private val eventAnnotationParameters = listOf("sentence", "description")
     private val declaration = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)fun\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*\\(")
     private val propertyDeclaration = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)va[lr]\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*:\\s*([\\w.]++)(?!\\s*[?<(])")
@@ -164,6 +164,7 @@ internal object KotlinWordReader {
             description = arguments["description"],
             result = result,
             isProperty = isProperty,
+            isExpensive = arguments["isExpensive"] == "true",
         )
     }
 
@@ -194,7 +195,8 @@ internal object KotlinWordReader {
     private fun argumentsIn(text: String, code: String, start: Int, end: Int, parameterNames: List<String>): Map<String, String> = splitAtCommas(code, start, end).mapIndexedNotNull { index, range ->
         val named = argumentName.matchAt(code.substring(range), 0)
         val name = named?.groupValues?.get(1) ?: parameterNames.getOrNull(index)
-        val value = KotlinLiterals.textOf(text.substring(range.first + (named?.value?.length ?: 0), range.last + 1))
+        val literal = text.substring(range.first + (named?.value?.length ?: 0), range.last + 1)
+        val value = KotlinLiterals.textOf(literal) ?: literal.trim().takeIf { it == "true" }
         if (name == null || value.isNullOrBlank()) null else name to value.trim().replace(lineBreaks, " ")
     }.toMap()
 

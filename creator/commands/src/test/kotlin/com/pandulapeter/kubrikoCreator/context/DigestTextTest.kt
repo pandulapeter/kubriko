@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -38,6 +39,13 @@ class DigestTextTest {
         ),
     )
     private val brick = ActorTypeDefinition(name = "Brick", folder = "walls")
+
+    @Test
+    fun anExpensiveFunctionSaysSo() {
+        val sees = KotlinWord("game.sees", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "it sees", isExpensive = true)
+        val digest = ProjectDigest.of("maze", types = emptyList(), sceneCounts = emptyMap(), sceneDescriptions = emptyMap(), words = listOf(sees, sees.copy(isExpensive = false)))
+        assertEquals(listOf("game.sees (): it sees, expensive", "game.sees (): it sees"), digest.words.map { it.notation })
+    }
 
     @Test
     fun aSmallGameIsDescribedInFull() {

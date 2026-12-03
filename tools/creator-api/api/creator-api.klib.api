@@ -7,7 +7,7 @@
 
 // Library unique name: <Kubriko.tools:creator-api>
 open annotation class com.pandulapeter.kubriko.creator/BlockSentence : kotlin/Annotation { // com.pandulapeter.kubriko.creator/BlockSentence|null[0]
-    constructor <init>(kotlin/String, kotlin/String = ..., kotlin/String = ..., kotlin/String = ...) // com.pandulapeter.kubriko.creator/BlockSentence.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String){}[0]
+    constructor <init>(kotlin/String, kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ...) // com.pandulapeter.kubriko.creator/BlockSentence.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean){}[0]
 
     final val category // com.pandulapeter.kubriko.creator/BlockSentence.category|{}category[0]
         final fun <get-category>(): kotlin/String // com.pandulapeter.kubriko.creator/BlockSentence.category.<get-category>|<get-category>(){}[0]
@@ -15,6 +15,8 @@ open annotation class com.pandulapeter.kubriko.creator/BlockSentence : kotlin/An
         final fun <get-description>(): kotlin/String // com.pandulapeter.kubriko.creator/BlockSentence.description.<get-description>|<get-description>(){}[0]
     final val icon // com.pandulapeter.kubriko.creator/BlockSentence.icon|{}icon[0]
         final fun <get-icon>(): kotlin/String // com.pandulapeter.kubriko.creator/BlockSentence.icon.<get-icon>|<get-icon>(){}[0]
+    final val isExpensive // com.pandulapeter.kubriko.creator/BlockSentence.isExpensive|{}isExpensive[0]
+        final fun <get-isExpensive>(): kotlin/Boolean // com.pandulapeter.kubriko.creator/BlockSentence.isExpensive.<get-isExpensive>|<get-isExpensive>(){}[0]
     final val sentence // com.pandulapeter.kubriko.creator/BlockSentence.sentence|{}sentence[0]
         final fun <get-sentence>(): kotlin/String // com.pandulapeter.kubriko.creator/BlockSentence.sentence.<get-sentence>|<get-sentence>(){}[0]
 }

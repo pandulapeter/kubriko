@@ -19,20 +19,22 @@ public val BlockDefinition.opensSection: Boolean
  * The scope each of [blocks] runs in, all of them one Event's, whose scope is [this] one ([BlockScope.forEvent]): those in a
  * With Actors section reach the Actor it runs for as their other Actor. A With Actors Block itself runs outside its section.
  */
-public fun BlockScope.scopesOf(blocks: List<BlockDefinition>): List<BlockScope> = valuesOf(blocks, outside = this, BlockScope::inSectionOf)
+public fun BlockScope.scopesOf(blocks: List<BlockDefinition>): List<BlockScope> = valuesOf(blocks, outside = this) { scope, section ->
+    (if (section is BlockDefinition.WithActors) scope.inSectionOf(section) else scope).copy(isRepeated = true)
+}
 
 /**
  * A value for each of [blocks]: [outside] for those in no With Actors section, and what [inside] makes of the value around
  * a section for those in it.
  */
-private fun <T> valuesOf(blocks: List<BlockDefinition>, outside: T, inside: (T, BlockDefinition.WithActors) -> T): List<T> {
-    if (blocks.none { it is BlockDefinition.WithActors }) return List(blocks.size) { outside }
+private fun <T> valuesOf(blocks: List<BlockDefinition>, outside: T, inside: (T, BlockDefinition) -> T): List<T> {
+    if (blocks.none { it.isRepeating }) return List(blocks.size) { outside }
     val nesting = BlockNesting.of(blocks).first
     val sections = ArrayDeque(listOf(outside))
     return blocks.mapIndexed { index, block ->
         if (nesting[index].role == BlockNesting.Role.CLOSES) sections.removeLast()
         sections.last().also { value ->
-            if (nesting[index].role == BlockNesting.Role.OPENS) sections.addLast(if (block is BlockDefinition.WithActors) inside(value, block) else value)
+            if (nesting[index].role == BlockNesting.Role.OPENS) sections.addLast(if (block.isRepeating) inside(value, block) else value)
         }
     }
 }
@@ -47,7 +49,7 @@ public fun otherActorTypesOf(event: EventDefinition, words: List<KotlinWord>, fa
         EventType.CUSTOM_EVENT -> words.firstOrNull { it.isEvent && it.qualifiedName == event.customEvent }?.otherActorIn(family)?.actorType
         else -> null
     }
-    return valuesOf(event.blocks, outside) { _, section -> section.actorType }
+    return valuesOf(event.blocks, outside) { around, section -> if (section is BlockDefinition.WithActors) section.actorType else around }
 }
 
 /**
@@ -85,3 +87,5 @@ public fun BlockScope.indexWhere(blocks: List<BlockDefinition>, fits: (BlockScop
  * The scope a Block added after the last of [blocks] would run in, of the Event whose scope is [this] one.
  */
 public fun BlockScope.scopeAfter(blocks: List<BlockDefinition>): BlockScope = scopesOf(blocks + BlockDefinition.Stop()).last()
+
+private val BlockDefinition.isRepeating get() = this is BlockDefinition.Repeat || this is BlockDefinition.WithActors

@@ -2,6 +2,7 @@ public abstract interface annotation class com/pandulapeter/kubriko/creator/Bloc
 	public abstract fun category ()Ljava/lang/String;
 	public abstract fun description ()Ljava/lang/String;
 	public abstract fun icon ()Ljava/lang/String;
+	public abstract fun isExpensive ()Z
 	public abstract fun sentence ()Ljava/lang/String;
 }
 

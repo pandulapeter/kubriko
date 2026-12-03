@@ -73,11 +73,14 @@ public object BlockCodeGenerator {
     /**
      * The statements of an Event of [eventType] that runs [blocks]: their sections become Kotlin blocks, closed at the end
      * of the Event if they aren't before, and else or end Blocks that belong to no section become comments.
+     *
+     * @param checks The numbers of the if Blocks that keep their answer ([CheckCadenceCode]), by their index.
      */
     internal fun eventCode(
         blocks: List<BlockDefinition>,
         eventType: EventType,
         scope: BlockScope,
+        checks: Map<Int, Int> = emptyMap(),
     ): BlockCode {
         val (nesting, openSections) = BlockNesting.of(blocks)
         val scopes = scope.scopesOf(blocks)
@@ -87,7 +90,9 @@ public object BlockCodeGenerator {
                 BlockNesting.Role.ELSE -> BlockCode(listOf("} else {")).indented(depth)
                 BlockNesting.Role.CLOSES -> BlockCode(listOf("}")).indented(depth)
                 BlockNesting.Role.STRAY -> BlockCode(listOf(if (blocks[index] == BlockDefinition.Else) "// Else only works once, after an if Block." else "// End only works after a Block that starts a section.")).indented(depth)
-                BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> blockCode(blocks[index], eventType, scopes[index]).indented(depth)
+                BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> blockCode(blocks[index], eventType, scopes[index]).let { blockCode ->
+                    checks[index]?.let { blockCode.copy(lines = CheckCadenceCode.linesOf(blocks[index] as BlockDefinition.If, it, scopes[index])) } ?: blockCode
+                }.indented(depth)
             }
         } + BlockCode((openSections - 1 downTo 0).map { depth -> INDENT.repeat(depth) + "}" })
     }

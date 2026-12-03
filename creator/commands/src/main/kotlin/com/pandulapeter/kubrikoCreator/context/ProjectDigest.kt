@@ -152,6 +152,7 @@ public data class ProjectDigest(
             if (word.owner != null && !word.isInManager) append(word.parents.sorted().joinToString(prefix = ", for types with the parent ", separator = " or "))
             append(": ").append(word.sentence)
             word.description?.let { append(" (").append(it).append(')') }
+            if (word.isExpensive) append(", expensive")
         }
 
         private fun typeOf(type: BlockTypeDefinition) = Type(

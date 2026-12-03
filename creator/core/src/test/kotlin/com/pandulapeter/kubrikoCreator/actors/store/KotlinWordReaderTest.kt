@@ -22,7 +22,7 @@ class KotlinWordReaderTest {
     @Test
     fun whatAFunctionSaysIsRead() {
         val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinSurroundings(KotlinEnum.allIn(EveryKotlinWord.text), "com.example.integration.generated")).associateBy { it.functionName }
-        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired", "rain", "isRaining", "pour", "write", "isFull", "onPageFinished", "rest", "onStruck", "isWornOut", "onMet"), words.keys.toList())
+        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired", "seesWayOut", "rain", "isRaining", "pour", "write", "isFull", "onPageFinished", "rest", "onStruck", "isWornOut", "onMet"), words.keys.toList())
         val walk = words.getValue("walk")
         assertEquals("com.example.integration.words.walk", walk.qualifiedName)
         assertEquals("Positionable", walk.receiver)
@@ -38,6 +38,13 @@ class KotlinWordReaderTest {
             listOf(CustomBlockResult.NUMBER, CustomBlockResult.TEXT, CustomBlockResult.TOGGLE),
             listOf("crowdSize", "townName", "isNight").map { words.getValue(it).result },
         )
+    }
+
+    @Test
+    fun onlyAFunctionSayingSoIsExpensive() {
+        fun isExpensive(arguments: String) = read("@BlockSentence($arguments)\nfun look(): Boolean = true").single().isExpensive
+        assertEquals(listOf(true, true), listOf("\"it sees\", isExpensive = true", "\"it sees\", \"\", \"\", \"\", true").map(::isExpensive))
+        assertEquals(listOf(false, false), listOf("\"it sees\"", "\"it sees\", isExpensive = false").map(::isExpensive))
     }
 
     @Test

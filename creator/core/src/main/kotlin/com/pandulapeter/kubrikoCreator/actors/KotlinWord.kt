@@ -39,6 +39,7 @@ public data class KotlinWord(
     val isEvent: Boolean = false,
     val isInManager: Boolean = false,
     val isProtected: Boolean = false,
+    val isExpensive: Boolean = false,
 ) {
     /**
      * @param kotlinType The type the function takes, which the value a Block gives is converted to.

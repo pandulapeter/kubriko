@@ -249,7 +249,7 @@ private fun InlineParameters(
         optionText = { stringResource(it.title) },
         onSelected = { onBlockChange(block.copy(action = it)) },
     )
-    is BlockDefinition.If -> ConditionParameters(block.condition, scope) { onBlockChange(block.copy(condition = it)) }
+    is BlockDefinition.If -> IfParameters(block, scope, onBlockChange)
     is BlockDefinition.Repeat -> NumberValueField(
         label = Res.string.block_parameter_times,
         value = block.times,

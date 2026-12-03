@@ -23,6 +23,8 @@ import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.changesOwnValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.eventCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendCheckCountdowns
+import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendCheckFields
 
 /**
  * The functions the generated classes run their Events in: one per kind of Event (and key, other Actor type, or Timer),
@@ -119,15 +121,19 @@ internal object EventFunctions {
         imports: MutableSet<String>,
     ) {
         imports += function.imports
+        val checks = CheckCadenceCode.numbersIn(events, scope)
+        val checkNumbers = checks.flatMap { it.values }
+        appendCheckFields(checkNumbers)
         appendLine()
         appendLine("    ${if (modifiers.isEmpty()) "" else "$modifiers "}fun ${function.signature} {")
         events.flatMap { event -> changedParametersOf(event, scope) }.distinct().forEach { parameter ->
             appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
             appendLine("$INDENT${INDENT}var $parameter = $parameter")
         }
+        appendCheckCountdowns(checkNumbers)
         events.forEachIndexed { index, event ->
             if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
-            codeOf(event, scope).forEach { appendLine(INDENT.repeat(2) + it) }
+            codeOf(event, scope, checks[index]).forEach { appendLine(INDENT.repeat(2) + it) }
         }
         function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
@@ -139,8 +145,8 @@ internal object EventFunctions {
      * The lines of [event]'s Blocks, in a scope of their own that declares its local values first, if it has any, so two
      * Events of one function may have local values of one name.
      */
-    private fun codeOf(event: EventDefinition, scope: BlockScope): List<String> {
-        val lines = eventCode(event.blocks, event.type, scope.forEvent(event)).lines
+    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>): List<String> {
+        val lines = eventCode(event.blocks, event.type, scope.forEvent(event), checks).lines
         if (event.locals.isEmpty()) return lines
         val declarations = event.locals.map { "var ${it.name} = ${BlockCodeGenerator.initialValueLiteral(it)}" }
         return listOf("run {") + (declarations + lines).map { if (it.isEmpty()) it else INDENT + it } + "}"

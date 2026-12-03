@@ -35,7 +35,7 @@ public fun BlockDefinition.withFixedNumbersWithinLimits(): BlockDefinition = whe
             is AnimatedValue.Position, is AnimatedValue.Color -> value
         },
     )
-    is BlockDefinition.If -> copy(condition = condition.withChancesWithinLimits())
+    is BlockDefinition.If -> copy(condition = condition.withChancesWithinLimits(), checkedEvery = checkedEvery?.within(NumberLimits.NON_NEGATIVE))
     else -> this
 }
 

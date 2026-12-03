@@ -36,6 +36,8 @@ package com.pandulapeter.kubriko.creator
  * @param category The Palette category it is in, which can be one of the project's own, or empty for the custom Blocks'.
  * @param icon The name of the icon it has, as custom Blocks name theirs (`moveTowards`), or empty for the default one.
  * @param description What it does, shown where a built-in Block's description is.
+ * @param isExpensive Whether it takes long to work out (a path search, a line of sight), so that an if Block using it every frame checks
+ *   its condition only every so often, which the Block shows and can change.
  */
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.SOURCE)
@@ -44,4 +46,5 @@ annotation class BlockSentence(
     val category: String = "",
     val icon: String = "",
     val description: String = "",
+    val isExpensive: Boolean = false,
 )
