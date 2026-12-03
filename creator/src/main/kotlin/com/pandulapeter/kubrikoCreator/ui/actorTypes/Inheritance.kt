@@ -13,17 +13,14 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
-import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 
 /**
- * What a type's editor shows about inheritance: the Properties and Events an Actor type gets from its parent (those it
- * doesn't replace), the Actor types it can have as a parent, and the ones that have it as theirs.
- *
- * @param propertyOwners The ancestor declaring each of [properties], by the Property's name.
+ * What a type's editor shows about inheritance: the Properties an Actor type gets from its parent, the Events it does and
+ * doesn't replace, the Actor types it can have as a parent, and the ones that have it as theirs.
  */
 internal data class Inheritance(
-    val properties: List<PropertyDefinition> = emptyList(),
-    val propertyOwners: Map<String, String> = emptyMap(),
+    val properties: List<InheritedProperty> = emptyList(),
     val events: List<EventDefinition> = emptyList(),
     val parentChoices: List<String> = emptyList(),
     val children: List<String> = emptyList(),
@@ -42,16 +39,16 @@ internal data class Inheritance(
             if (definition !is ActorTypeDefinition) return Inheritance()
             val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
             val descendants = family.descendantsOf(definition.name).toSet()
-            val ownNames = definition.properties.map { it.name }.toSet()
             val byName = actorTypes.associateBy { it.name }
             val inheritedEvents = family.parentOf(definition.name)?.let { family.eventsOf(it, byName::get) }.orEmpty()
-            val inheritedProperties = family.propertiesOf(definition.name).filter { it.name !in ownNames }
             val ancestors = family.ancestorsOf(definition.name)
             return Inheritance(
-                properties = inheritedProperties,
-                propertyOwners = inheritedProperties.mapNotNull { property ->
-                    ancestors.firstOrNull { ancestor -> byName[ancestor]?.properties?.any { it.name == property.name } == true }?.let { property.name to it }
-                }.toMap(),
+                properties = family.parentOf(definition.name)?.let(family::propertiesOf).orEmpty().mapNotNull { inherited ->
+                    val own = definition.properties.firstOrNull { it.name == inherited.name }
+                    if (own != null && PropertyKind.of(own) != PropertyKind.of(inherited)) return@mapNotNull null
+                    val owner = ancestors.first { ancestor -> byName[ancestor]?.properties?.any { it.name == inherited.name } == true }
+                    InheritedProperty(property = own ?: inherited, owner = owner, hasOwnValue = own != null)
+                },
                 events = with(ActorTypeFamily) { inheritedEvents.filter { inherited -> definition.events.none { it.replaces(inherited) } } },
                 parentChoices = actorTypes.map { it.name }.filter { it != definition.name && it !in descendants },
                 children = actorTypes.filter { it.parent == definition.name }.map { it.name }.sorted(),

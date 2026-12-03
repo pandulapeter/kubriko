@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,15 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -40,18 +36,12 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
-import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
-import com.pandulapeter.kubrikoCreator.ui.components.ColorField
-import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
-import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
-import com.pandulapeter.kubrikoCreator.ui.components.NumberField
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
-import com.pandulapeter.kubrikoCreator.ui.components.confirmingOnEnter
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
@@ -63,19 +53,12 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_property
 import kubriko.creator.generated.resources.action_find_usages
 import kubriko.creator.generated.resources.action_remove
-import kubriko.creator.generated.resources.actor_type_inherited_property
 import kubriko.creator.generated.resources.actor_type_properties
-import kubriko.creator.generated.resources.audio_music_none_yet
-import kubriko.creator.generated.resources.audio_sounds_none_yet
-import kubriko.creator.generated.resources.block_music_choose
-import kubriko.creator.generated.resources.block_sound_choose
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_property
 import kubriko.creator.generated.resources.ic_search
-import kubriko.creator.generated.resources.property_initial_value
 import kubriko.creator.generated.resources.property_name
-import kubriko.creator.generated.resources.property_toggle_initially_on
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -86,7 +69,9 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param propertyKeys The keys of [properties] (from [ListItemKeys]), so that a row keeps what is typed into it when
  * the rows above it change.
- * @param onChanged Called with a Property's current name and what it should become, for a change of its initial value.
+ * @param inheritedProperties Those of the parent, which [properties] may name again to give them initial values of their own.
+ * @param onChanged Called with a Property's current name and what it should become, for a change of its initial value,
+ *   an inherited one's too.
  * @param onRenamed Called with a Property's current name and what it should become, for a new name, returning why the
  *   Property can't have it.
  * @param flashedProperty What makes a Property's row light up, and the name of that Property.
@@ -102,7 +87,7 @@ internal fun LazyListScope.propertyListItems(
     onChanged: (name: String, PropertyDefinition) -> Unit,
     onRenamed: (name: String, PropertyDefinition) -> Rejection?,
     onRemoved: (name: String) -> Unit,
-    inheritedProperties: List<PropertyDefinition> = emptyList(),
+    inheritedProperties: List<InheritedProperty> = emptyList(),
     flashedProperty: Pair<Any, String>? = null,
     onFindUsages: ((name: String) -> Unit)? = null,
     choices: ReferenceChoices = ReferenceChoices(),
@@ -119,15 +104,21 @@ internal fun LazyListScope.propertyListItems(
                 options = PropertyKind.entries.filter { it.isPropertyKind },
                 optionText = { stringResource(it.title) },
                 optionIcon = { it.icon },
-                onSelected = { kind -> onAdded(kind.create(PropertyNaming.freeName(kind.defaultName, (properties + inheritedProperties).map { it.name }, typeKind))) },
+                onSelected = { kind -> onAdded(kind.create(PropertyNaming.freeName(kind.defaultName, properties.map { it.name } + inheritedProperties.map { it.property.name }, typeKind))) },
             )
         }
     }
-    itemsIndexed(inheritedProperties) { index, property ->
+    itemsIndexed(inheritedProperties, key = { _, inherited -> inherited.property.name }) { index, inherited ->
+        val name = inherited.property.name
         InheritedPropertyRow(
-            modifier = Modifier.propertyItemPadding(isFirst = index == 0),
-            property = property,
-            onFindUsages = onFindUsages?.let { find -> { find(property.name) } },
+            modifier = Modifier
+                .flashBackground(flashedProperty?.takeIf { it.second == name }?.first)
+                .propertyItemPadding(isFirst = index == 0),
+            inherited = inherited,
+            choices = choices,
+            onChange = { onChanged(name, it) },
+            onValueRemoved = { onRemoved(name) },
+            onFindUsages = onFindUsages?.let { find -> { find(name) } },
         )
     }
     if (properties.isEmpty() && inheritedProperties.isEmpty()) {
@@ -141,7 +132,9 @@ internal fun LazyListScope.propertyListItems(
         }
     }
     val names = properties.map { it.name }
-    itemsIndexed(properties, key = { index, _ -> propertyKeys[index] }) { index, property ->
+    val inheritedNames = inheritedProperties.mapTo(HashSet()) { it.property.name }
+    val ownProperties = properties.zip(propertyKeys).filter { (property, _) -> property.name !in inheritedNames }
+    itemsIndexed(ownProperties, key = { _, (_, key) -> key }) { index, (property, _) ->
         PropertyRow(
             modifier = Modifier
                 .flashBackground(flashedProperty?.takeIf { it.second == property.name }?.first)
@@ -158,28 +151,6 @@ internal fun LazyListScope.propertyListItems(
     }
     item {
         Spacer(modifier = Modifier.height(PROPERTY_LIST_VERTICAL_PADDING))
-    }
-}
-
-/**
- * A Property the type gets from its parent: its name and kind, with Find usages in its right-click menu.
- */
-@Composable
-private fun InheritedPropertyRow(
-    property: PropertyDefinition,
-    onFindUsages: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    val menu = rememberRightClickMenuState()
-    Box(
-        modifier = modifier.rightClickMenu(menu),
-    ) {
-        Text(
-            text = stringResource(Res.string.actor_type_inherited_property, property.name, stringResource(PropertyKind.of(property).title)),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (onFindUsages != null) RightClickMenu(menu, listOf(ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search, onClick = onFindUsages)))
     }
 }
 

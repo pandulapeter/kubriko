@@ -29,8 +29,6 @@ What parent Actor types (`ActorTypeFamily`, `set_parent`) still lack:
 
 - **"Only a parent":** a toggle for a type that is never placed (left out of the sidebar drag and the Scene editor's placing) and
   never created by addActor; addActor of a parent otherwise creates the parent itself.
-- **Inherited initial values from the editor:** today changing one takes adding a Property of the same name and kind; the inherited
-  row should offer it directly, with "back to the parent's".
 - **Appearance:** a child inherits its parent's shape, color, size, and sprite until it sets its own (today it always has its own).
 - **Deleting a parent** is rejected while it has children; offer instead to copy what they inherit into them.
 

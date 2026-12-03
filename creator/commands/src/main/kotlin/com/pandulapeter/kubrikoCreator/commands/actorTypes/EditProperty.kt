@@ -47,14 +47,16 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
     override val name: String = "edit_property"
     override val description: String = "Renames a Property of a block-built Actor type or Manager type, or changes its initial value. Renaming also updates the Blocks " +
         "and texts that use it (in every type that does) and the values Actors keep in Scenes. " +
-        "A Property an Actor type inherits is renamed in the type it comes from. Its kind (number, text, or toggle) can't change: remove it and add a new one instead."
+        "A Property an Actor type inherits is renamed in the type it comes from; its new initial value is this type's own, until remove_property brings the parent's back. Its kind (number, text, or toggle) can't change: remove it and add a new one instead."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateProperty(input.actorType, input.property)
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
+        ?: (if (context.inheritedProperty(input) == null) context.validateProperty(input.actorType, input.property) else null)
         ?: context.requireType(input.actorType).let { definition ->
-            if (PropertyKind.of(definition.properties.first { it.name == input.property }) != PropertyKind.of(input.newProperty)) {
+            val previous = context.inheritedProperty(input) ?: definition.properties.first { it.name == input.property }
+            if (PropertyKind.of(previous) != PropertyKind.of(input.newProperty)) {
                 Rejection(CommandProblem.PROPERTY_KIND_CHANGED)
             } else {
                 context.validateProperty(input.newProperty, definition.properties, definition.kind, replacedName = input.property)
@@ -77,8 +79,24 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         }
     }
 
+    /**
+     * The Property [input] names as the type inherits it, or null if the type declares it itself.
+     */
+    private fun CommandContext.inheritedProperty(input: Input): PropertyDefinition? {
+        val definition = requireType(input.actorType)
+        if (definition !is ActorTypeDefinition || definition.properties.any { it.name == input.property }) return null
+        return ActorTypeFamily(requireBlockTypes.actorTypes.value).propertiesOf(definition.name).firstOrNull { it.name == input.property }
+    }
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
+        context.inheritedProperty(input)?.let { inherited ->
+            context.requireBlockTypes.put(definition.withProperties(definition.properties + input.newProperty))
+            return Applied(
+                inverse = Invocation(RemoveProperty, RemoveProperty.Input(input.actorType, input.property, keepsUsages = true)),
+                mergePart = mergePartOf(inherited, input.newProperty),
+            )
+        }
         val previous = definition.properties.first { it.name == input.property }
         val previousTypes = LinkedHashMap<String, BlockTypeDefinition>()
         fun put(type: BlockTypeDefinition, changed: BlockTypeDefinition) {

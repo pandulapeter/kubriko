@@ -26,6 +26,8 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
+import com.pandulapeter.kubrikoCreator.commands.usagesOf
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
@@ -99,6 +101,23 @@ class FamilyPropertyCommandsTest {
         val context = context()
         assertEquals(Rejection(CommandProblem.PROPERTY_INHERITED, "health", "Parent"), EditProperty.validate(context, rename("GrandChild", "hp").input))
         assertNull(EditProperty.validate(context, rename("GrandChild", "health", initialValue = 8f).input))
+    }
+
+    @Test
+    fun anInheritedPropertyGetsAnInitialValueOfItsOwnUntilItIsRemoved() = runTest {
+        val context = context()
+        val changed = context.assertRoundTrip(rename("Child", "health", initialValue = 8f)) { context.type("Child") to context.states() }
+        assertEquals(child.copy(properties = listOf(PropertyDefinition.Number("health", 8f))) to actors.map { it.state }, changed)
+        assertEquals(emptyList(), context.usagesOf(RelationSubject.Property("Child", "health")))
+        RemoveProperty.apply(context, RemoveProperty.Input("Child", "health"))
+        assertEquals(child, context.type("Child"))
+        assertEquals(Rejection(CommandProblem.PROPERTY_INHERITED, "health", "Parent"), EditProperty.validate(context, rename("Child", "hp").input))
+        assertEquals(Rejection(CommandProblem.PROPERTY_KIND_CHANGED), EditProperty.validate(context, EditProperty.Input("Child", "health", PropertyDefinition.Text("health"))))
+        val executor = CommandExecutor(context, testScope())
+        listOf(1f, 12f).forEach { executor.execute(rename("Child", "health", it)) }
+        assertEquals(1, executor.history.value.undoable.size, "Typing it is one step.")
+        executor.step(isUndo = true)
+        assertEquals(child, context.type("Child"))
     }
 
     @Test

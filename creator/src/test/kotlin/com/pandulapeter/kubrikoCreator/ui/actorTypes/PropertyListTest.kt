@@ -99,17 +99,52 @@ class PropertyListTest {
                     onChanged = { _, _ -> },
                     onRenamed = { _, _ -> null },
                     onRemoved = {},
-                    inheritedProperties = listOf(PropertyDefinition.Number("hp")),
+                    inheritedProperties = listOf(InheritedProperty(PropertyDefinition.Toggle("isHot"), "Enemy")),
                     onFindUsages = { found += it },
                 )
             }
         }
-        onNodeWithText("hp (Number, from the parent)").performMouseInput { rightClick() }
+        onNodeWithText("isHot (from Enemy)").performMouseInput { rightClick() }
         onNodeWithText("Find usages").performClick()
-        assertEquals(listOf("hp"), found)
+        assertEquals(listOf("isHot"), found)
         onNodeWithContentDescription("Number").performMouseInput { rightClick() }
         onNodeWithText("Find usages").performClick()
-        assertEquals(listOf("hp", "speed"), found)
+        assertEquals(listOf("isHot", "speed"), found)
+    }
+
+    @Test
+    fun anInheritedPropertysValueIsChangedInItsRowAndGoesBackToTheParents() = uiTest(height = 260) {
+        val hp = PropertyDefinition.Number("hp", 3f)
+        var own by mutableStateOf<List<PropertyDefinition>>(listOf(PropertyDefinition.Number("speed", 7f)))
+        showing {
+            val itemKeys = remember { ListItemKeys<PropertyDefinition>() }
+            val keys = remember(itemKeys, own) { itemKeys.update(own) }
+            LazyColumn {
+                propertyListItems(
+                    properties = own,
+                    propertyKeys = keys,
+                    typeKind = BlockTypeKind.ACTOR,
+                    emptyHint = Res.string.actor_type_properties_empty,
+                    onAdded = {},
+                    onChanged = { name, property -> own = own.filter { it.name != name } + property },
+                    onRenamed = { _, _ -> null },
+                    onRemoved = { name -> own = own.filter { it.name != name } },
+                    inheritedProperties = own.firstOrNull { it.name == "hp" }.let { listOf(InheritedProperty(it ?: hp, "Enemy", hasOwnValue = it != null)) },
+                )
+            }
+        }
+        onNodeWithContentDescription("Start as in Enemy").assertDoesNotExist()
+        val field = onNode(hasSetTextAction() and hasText("3"))
+        field.requestFocus()
+        field.performTextReplacement("12")
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("12")).assertIsFocused()
+        assertEquals(listOf(PropertyDefinition.Number("speed", 7f), PropertyDefinition.Number("hp", 12f)), own)
+        onAllNodes(hasSetTextAction() and hasText("hp")).assertCountEquals(0)
+        saveSnapshot("inherited-property")
+        onNodeWithContentDescription("Start as in Enemy").performClick()
+        waitForIdle()
+        assertEquals(listOf("speed"), own.map { it.name })
     }
 
     @Test

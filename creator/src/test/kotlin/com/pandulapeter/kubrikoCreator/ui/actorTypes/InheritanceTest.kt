@@ -24,7 +24,7 @@ class InheritanceTest {
         properties = listOf(PropertyDefinition.Number("hp"), PropertyDefinition.Text("cry")),
         events = listOf(EventDefinition(EventType.EVERY_FRAME), EventDefinition(EventType.ADDED_TO_SCENE)),
     )
-    private val bat = ActorTypeDefinition(name = "Bat", parent = "Enemy", properties = listOf(PropertyDefinition.Number("hp")), events = listOf(EventDefinition(EventType.EVERY_FRAME)))
+    private val bat = ActorTypeDefinition(name = "Bat", parent = "Enemy", properties = listOf(PropertyDefinition.Number("hp", 5f)), events = listOf(EventDefinition(EventType.EVERY_FRAME)))
     private val vampire = ActorTypeDefinition(name = "Vampire", parent = "Bat")
     private val game = ManagerTypeDefinition(name = "Game")
     private val types = listOf(enemy, bat, vampire, game)
@@ -33,8 +33,7 @@ class InheritanceTest {
     fun aChildSeesWhatItInheritsAndDoesNotReplace() {
         assertEquals(
             Inheritance(
-                properties = listOf(PropertyDefinition.Text("cry")),
-                propertyOwners = mapOf("cry" to "Enemy"),
+                properties = listOf(InheritedProperty(PropertyDefinition.Number("hp", 5f), "Enemy", hasOwnValue = true), InheritedProperty(PropertyDefinition.Text("cry"), "Enemy")),
                 events = listOf(EventDefinition(EventType.ADDED_TO_SCENE)),
                 parentChoices = listOf("Enemy"),
                 children = listOf("Vampire"),
@@ -45,7 +44,13 @@ class InheritanceTest {
 
     @Test
     fun eachInheritedPropertyIsOwnedByTheNearestAncestorDeclaringIt() =
-        assertEquals(mapOf("hp" to "Bat", "cry" to "Enemy"), Inheritance.of(vampire, types).propertyOwners)
+        assertEquals(mapOf("hp" to "Bat", "cry" to "Enemy"), Inheritance.of(vampire, types).properties.associate { it.property.name to it.owner })
+
+    @Test
+    fun aPropertyOfAnotherKindIsTheTypesOwn() {
+        val odd = bat.copy(properties = listOf(PropertyDefinition.Text("hp")))
+        assertEquals(listOf("cry"), Inheritance.of(odd, listOf(enemy, odd)).properties.map { it.property.name })
+    }
 
     @Test
     fun aTypeCanNotInheritFromItselfOrItsDescendants() {
