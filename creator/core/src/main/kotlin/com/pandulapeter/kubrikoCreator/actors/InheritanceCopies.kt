@@ -36,7 +36,7 @@ public fun ActorTypeFamily.withoutParent(name: String, customEvents: List<Custom
     val ownProperties = child.properties.associateBy { it.name }
     val inheritedNames = parent.properties.mapTo(HashSet()) { it.name }
     return child.copy(
-        parent = grandparent,
+        parent = grandparent ?: parent.parent?.takeIf(KotlinParent::isNamedBy),
         shape = child.shape ?: parent.shape,
         sprite = (child.sprite ?: parent.sprite).takeUnless { it.isNullOrEmpty() && grandparent == null },
         color = child.color ?: parent.color,

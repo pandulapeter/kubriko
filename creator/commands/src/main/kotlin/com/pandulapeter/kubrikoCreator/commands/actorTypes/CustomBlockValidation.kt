@@ -188,11 +188,14 @@ internal fun CommandContext.sharedCustomBlockNames(): List<String> =
  */
 internal fun CommandContext.familyCustomBlockNames(typeName: String): List<String> {
     val projectNames = sharedCustomBlockNames()
-    if (typeName == ProjectCustomBlocks.TYPE_NAME) return (projectNames + requireBlockTypes.actorTypes.value.flatMap { type -> type.customBlocks.mapNotNull { it.name } }).distinct()
+    if (typeName == ProjectCustomBlocks.TYPE_NAME) {
+        val parentNames = requireBlockTypes.actorTypes.value.mapNotNull { it.parent }.distinct().flatMap { parent -> requireBlockTypes.kotlinParents.value.firstOrNull { it.qualifiedName == parent }?.allNames.orEmpty() }
+        return (projectNames + parentNames + requireBlockTypes.actorTypes.value.flatMap { type -> type.customBlocks.mapNotNull { it.name } }).distinct()
+    }
     val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
     val isActorType = requireType(typeName) is ActorTypeDefinition
     val members = if (isActorType) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    val parentNames = if (isActorType) kotlinParentOf(typeName)?.let { parent -> parent.memberNames + parent.properties.map { it.name } }.orEmpty() else emptySet()
+    val parentNames = if (isActorType) kotlinParentOf(typeName)?.allNames.orEmpty() else emptySet()
     return (members.flatMap { member -> requireType(member).customBlocks.mapNotNull { it.name } } + parentNames + if (isActorType) projectNames else emptyList()).distinct()
 }
 

@@ -39,7 +39,7 @@ public object RemoveProperty : DeletingCommand<RemoveProperty.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateProperty(input.actorType, input.property)
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateProperty(input.actorType, input.property) ?: context.validateNotNeeded(input.actorType, input.property)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!input.keepsUsages) {

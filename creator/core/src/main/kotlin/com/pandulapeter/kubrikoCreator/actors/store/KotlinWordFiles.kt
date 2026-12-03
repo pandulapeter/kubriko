@@ -46,7 +46,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         val classes = known.flatMap { it.classes }.filterNot { it.qualifiedName.startsWith("$generatedPackage.") }.associateBy { it.qualifiedName }
         return ProjectKotlin(
             words = known.flatMap { it.wordsWith(surroundings) }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName },
-            parents = classes.values.mapNotNull { it.parentIn(classes, surroundings.classNames) }.sortedBy { it.qualifiedName },
+            parents = classes.values.mapNotNull { it.parentIn(classes) }.sortedBy { it.qualifiedName },
         )
     }
 

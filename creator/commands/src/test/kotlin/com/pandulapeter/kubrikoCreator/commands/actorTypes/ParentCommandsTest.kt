@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -65,7 +66,8 @@ class ParentCommandsTest {
     @Test
     fun aHandWrittenParentBringsThePropertiesItNeedsAndKeepsItsNames() = runTest {
         val walker = KotlinParent("game.Walker", "Walker.kt", properties = listOf(PropertyDefinition.Number("hp"), PropertyDefinition.Number("pace")), memberNames = setOf("stride"))
-        val repository = FakeBlockTypeRepository(listOf(enemy, bat, slime)).apply { kotlinParents = listOf(walker) }
+        val snail = ActorTypeDefinition(name = "Snail", properties = listOf(PropertyDefinition.Number("stride")))
+        val repository = FakeBlockTypeRepository(listOf(enemy, bat, slime, snail)).apply { kotlinParents = listOf(walker) }
         val context = commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() })
         fun problem(type: String, parent: String = "game.Walker") = SetParent.validate(context, SetParent.Input(type, parent))
         assertEquals(Rejection(CommandProblem.KOTLIN_PARENT_MISSING, "game.Runner"), problem("Enemy", "game.Runner"))
@@ -74,8 +76,11 @@ class ParentCommandsTest {
         assertEquals("game.Walker" to listOf("hp", "pace"), properties)
         val clash = Rejection(CommandProblem.KOTLIN_PARENT_CLASH, "game.Walker", "stride")
         assertEquals(clash, AddProperty.validate(context, AddProperty.Input("Bat", PropertyDefinition.Number("stride"))))
-        assertEquals(clash, EditProperty.validate(context, EditProperty.Input("Enemy", "pace", PropertyDefinition.Number("stride"))))
-        assertEquals(true, "stride" in context.familyCustomBlockNames("Bat"))
+        val needed = Rejection(CommandProblem.KOTLIN_PARENT_NEEDS, "game.Walker", "pace")
+        assertEquals(needed, EditProperty.validate(context, EditProperty.Input("Enemy", "pace", PropertyDefinition.Number("speed"))))
+        assertEquals(needed, RemoveProperty.validate(context, RemoveProperty.Input("Enemy", "pace")))
+        assertEquals(listOf(true, true), listOf("Bat", ProjectCustomBlocks.TYPE_NAME).map { "stride" in context.familyCustomBlockNames(it) })
+        assertEquals(clash, problem("Snail", "Enemy"), "The class is the whole family's.")
     }
 
     @Test

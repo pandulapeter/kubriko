@@ -18,15 +18,28 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 
 /**
- * Why the Actor type [actorType] can't extend the hand-written class [parent]: there is none an Actor type can extend, or it has a
- * member called like one of [properties] or of the family's own.
+ * Why the Actor types [family], the one to have the parent first, can't extend the hand-written class [parent]: there is none
+ * Actor types can extend, or it has a member called like something of theirs.
  */
-internal fun CommandContext.validateKotlinParent(actorType: String, parent: String, properties: List<PropertyDefinition>): Rejection? {
+internal fun CommandContext.validateKotlinParent(parent: String, family: List<ActorTypeDefinition>): Rejection? {
     val known = requireBlockTypes.kotlinParents.value.firstOrNull { it.qualifiedName == parent } ?: return Rejection(CommandProblem.KOTLIN_PARENT_MISSING, parent)
-    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value).familyOf(actorType).mapNotNull { requireBlockTypes.actorType(it) }
-    val clash = known.clashWith(family + ActorTypeDefinition(actorType, properties = properties)) ?: sharedCustomBlockNames().firstOrNull { it in known.memberNames }
+    val clash = known.clashWith(family) ?: sharedCustomBlockNames().firstOrNull { it in known.allNames }
     return clash?.let { Rejection(CommandProblem.KOTLIN_PARENT_CLASH, parent, it) }
 }
+
+/**
+ * Why [definition] isn't complete: it lacks a Property the hand-written class that is its parent needs.
+ */
+internal fun CommandContext.validateKotlinProperties(definition: ActorTypeDefinition): Rejection? =
+    requireBlockTypes.kotlinParents.value.firstOrNull { it.qualifiedName == definition.parent }?.let { parent ->
+        parent.propertiesMissingFrom(definition).firstOrNull()?.let { Rejection(CommandProblem.KOTLIN_PARENT_NEEDS, parent.qualifiedName, it.name) }
+    }
+
+/**
+ * Why the type [typeName] can't lose its Property [property]: the hand-written class that is its parent needs it.
+ */
+internal fun CommandContext.validateNotNeeded(typeName: String, property: String): Rejection? =
+    requireBlockTypes.actorType(typeName)?.let { type -> validateKotlinProperties(type.copy(properties = type.properties.filter { it.name != property })) }
 
 /**
  * The hand-written class the family of the Actor type [actorType] extends, if any.

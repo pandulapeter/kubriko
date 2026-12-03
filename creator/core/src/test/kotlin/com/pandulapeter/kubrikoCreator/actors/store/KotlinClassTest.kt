@@ -53,7 +53,21 @@ class KotlinClassTest {
             "abstract class Walker : Actor {\n    var velocity = 1f\n}",
             "abstract class Walker : Actor {\n    open fun onEveryFrame(deltaTimeInMilliseconds: Int) = Unit\n}",
             "abstract class Walker : Dynamic {\n    final override fun update(deltaTimeInMilliseconds: Int) = Unit\n}",
+            "abstract class Walker : Visible {\n    override fun DrawScope.draw() = Unit\n}",
+            "interface Damageable {\n    fun damage(amount: Float)\n}\n\nabstract class Walker : Actor, Damageable",
+            "open class Walker : Actor {\n    constructor(pace: Float) {\n        println(pace)\n    }\n}",
+            "open class Walker : Actor {\n    fun isRemoved(): Boolean = false\n}",
+            "open class Walker : Actor {\n    fun getVelocity(): Float = 1f\n}",
         ).forEach { assertEquals(emptyList(), namesIn(it), it) }
+    }
+
+    @Test
+    fun whatItsInterfacesDeclareIsItsOwnToo() {
+        val text = "package game\n\nimport com.pandulapeter.kubriko.actor.Actor\n\ninterface Damageable : Actor {\n    var hp: Float\n    fun damage(amount: Float)\n    fun heal() = Unit\n}\n\n" +
+            "abstract class Walker : Damageable {\n    var age = 0\n        private set\n\n    override fun damage(amount: Float) = Unit\n    fun getScore() = 1f\n}\n"
+        val walker = parentsIn(text).single()
+        assertEquals(listOf<PropertyDefinition>(PropertyDefinition.Number("hp")), walker.properties)
+        assertEquals(setOf("age", "damage", "heal", "getScore", "score", "isScore"), walker.memberNames)
     }
 
     @Test
@@ -62,7 +76,7 @@ class KotlinClassTest {
         parentsIn("package game\n\nimport com.pandulapeter.kubriko.actor.Actor\n\nopen class Walker(val pace: Float = 1f) : Actor {\n    fun walk(speed: Float) {\n        val local = speed\n    }\n\n    private val hidden = 1\n    val label get() = \"val text\"\n}\n").single().memberNames,
     )
 
-    private fun parentsIn(text: String) = KotlinClass.allIn(text, EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { it.parentIn(classes, emptySet()) } }
+    private fun parentsIn(text: String) = KotlinClass.allIn(text, EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { it.parentIn(classes) } }
 
     private fun namesIn(declaration: String) =
         parentsIn("package game\n\nimport com.pandulapeter.kubriko.actor.Actor\nimport com.pandulapeter.kubriko.actor.traits.*\n\n$declaration\n").map { it.qualifiedName.substringAfterLast('.') }

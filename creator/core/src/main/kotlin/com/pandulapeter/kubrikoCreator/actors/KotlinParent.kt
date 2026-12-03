@@ -33,9 +33,14 @@ public data class KotlinParent(
         val kinds = properties.associate { it.name to PropertyKind.of(it) }
         return types.firstNotNullOfOrNull { type ->
             type.properties.firstOrNull { it.name in memberNames || kinds[it.name]?.let { kind -> kind != PropertyKind.of(it) } == true }?.name
-                ?: type.customBlocks.mapNotNull { it.name }.firstOrNull { it in memberNames || it in kinds }
+                ?: type.customBlocks.mapNotNull { it.name }.firstOrNull { it in allNames }
         }
     }
+
+    /**
+     * The names of everything it declares, which a custom Block can't have.
+     */
+    public val allNames: Set<String> get() = memberNames + properties.map { it.name }
 
     /**
      * The Properties [type] lacks to have this class as its parent.

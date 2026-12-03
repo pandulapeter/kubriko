@@ -12,13 +12,14 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
- * A top-level class of the project that can be extended, as its source text says without compiling it.
+ * A top-level class of the project that can be extended, or an interface, as its source text says without compiling it.
  *
  * @param superclass The type whose constructor it calls, as written, or null when it extends none.
  * @param interfaces The other types it is, as written.
@@ -31,6 +32,7 @@ internal data class KotlinClass(
     val interfaces: List<String>,
     val members: List<Member>,
     val imports: Set<String>,
+    val isInterface: Boolean = false,
 ) {
     /**
      * @param type Its type as written, for a property.
@@ -40,7 +42,16 @@ internal data class KotlinClass(
         val modifiers: Set<String>,
         val type: String?,
         val isFunction: Boolean,
-    )
+    ) {
+        /**
+         * Its name, and those of the properties whose accessors a function of this name would be on the JVM.
+         */
+        val takenNames: List<String>
+            get() {
+                val accessed = if (isFunction) accessor.matchEntire(name)?.groupValues?.get(1) else null
+                return listOfNotNull(name, accessed?.replaceFirstChar { it.lowercase() }, accessed?.let { "is$it" })
+            }
+    }
 
     private val packageName get() = qualifiedName.substringBeforeLast('.')
 
@@ -51,35 +62,43 @@ internal data class KotlinClass(
         type == "$packageName.$name" || (type == name && ("$packageName.$name" in imports || "$packageName.*" in imports))
 
     /**
-     * The one of [classes] it extends: one imported by name, then one of its own package, then one of an imported package.
+     * The one of [classes] that [type] names in its file: one imported by name, then one of its own package, then one of an
+     * imported package.
      */
-    private fun superclassIn(classes: Map<String, KotlinClass>): KotlinClass? {
-        val name = superclass ?: return null
-        if ('.' in name) return classes[name]
-        return (imports.firstOrNull { it.endsWith(".$name") } ?: "$packageName.$name".takeIf { it in classes })?.let { return classes[it] }
-            ?: imports.filter { it.endsWith(".*") }.firstNotNullOfOrNull { classes[it.removeSuffix("*") + name] }
+    private fun named(type: String, classes: Map<String, KotlinClass>): KotlinClass? {
+        if ('.' in type) return classes[type]
+        return (imports.firstOrNull { it.endsWith(".$type") } ?: "$packageName.$type".takeIf { it in classes })?.let { return classes[it] }
+            ?: imports.filter { it.endsWith(".*") }.firstNotNullOfOrNull { classes[it.removeSuffix("*") + type] }
     }
+
+    private fun traitNamed(type: String) = traitsWithPackages.entries.firstOrNull { (trait, packageName) -> names(type, trait, packageName) }?.key
 
     /**
      * It as a parent Actor types can have, or null when the generated classes couldn't extend it: one that isn't an Actor, whose
      * Traits need a Manager or members only the generated class can give, or that has members of its names.
      */
-    fun parentIn(classes: Map<String, KotlinClass>, projectTypes: Set<String>): KotlinParent? {
-        val line = generateSequence(this) { it.superclassIn(classes) }.take(MAX_DEPTH).toList()
-        if (line.last().superclass != null) return null
-        val traits = line.flatMap { declaring -> declaring.interfaces.map { type -> traitsWithPackages.entries.firstOrNull { (trait, packageName) -> declaring.names(type, trait, packageName) }?.key ?: if (declaring.isOfProject(type, projectTypes)) null else return null } }.filterNotNull()
-        // The nearest class to declare a member says what it is, by its name and whether it is a function.
-        val members = line.flatMap { it.members }.filter { "private" !in it.modifiers }.distinctBy { it.name to it.isFunction }
+    fun parentIn(classes: Map<String, KotlinClass>): KotlinParent? {
+        if (isInterface) return null
+        val types = generateSequence(this) { declaring -> declaring.superclass?.let { declaring.named(it, classes) } }.take(MAX_DEPTH).toMutableList()
+        if (types.last().superclass != null) return null
+        val traits = HashSet<String>()
+        var index = 0
+        while (index < types.size) {
+            val declaring = types[index++]
+            declaring.interfaces.forEach { type ->
+                val trait = declaring.traitNamed(type)
+                if (trait != null) traits += trait else (declaring.named(type, classes)?.takeIf { it.isInterface } ?: return null).let { if (it !in types) types += it }
+            }
+        }
+        // The nearest type to declare a member says what it is, by its name and whether it is a function.
+        val members = types.flatMap { it.members }.filter { "private" !in it.modifiers }.distinctBy { it.name to it.isFunction }
         val overrides = members.filter { it.isFunction && it.name in generatedOverrides && "override" in it.modifiers && "abstract" !in it.modifiers }
         val (abstract, concrete) = (members - overrides.toSet()).partition { "abstract" in it.modifiers }
         if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
         if (concrete.any { it.isGenerated }) return null
-        val properties = abstract.map { member -> line.first { member in it.members }.propertyOf(member) ?: return null }
-        return KotlinParent(qualifiedName, path, properties, concrete.mapTo(HashSet()) { it.name }, overrides.mapTo(HashSet()) { it.name })
+        val properties = abstract.map { member -> types.first { member in it.members }.propertyOf(member) ?: return null }
+        return KotlinParent(qualifiedName, path, properties, concrete.flatMapTo(HashSet()) { it.takenNames }, overrides.mapTo(HashSet()) { it.name })
     }
-
-    private fun isOfProject(type: String, projectTypes: Set<String>) = type in projectTypes || "$packageName.$type" in projectTypes ||
-        imports.any { import -> (if (import.endsWith(".*")) import.removeSuffix("*") + type else import.takeIf { it.endsWith(".$type") }) in projectTypes }
 
     /**
      * The Property the abstract [member] needs, or null when no Property is like it.
@@ -117,14 +136,20 @@ internal data class KotlinClass(
          */
         private val eventFunctions = Regex("on(?:AddedToScene|EveryFrame|EdgeTouched|LeftScene|RemovedFromScene|KeyPressed\\w*|KeyReleased\\w*|CollisionWith\\w*|\\w+Received|\\w+Finished)|whileKeyHeld\\w+")
 
+        private val accessor = Regex("(?:get|set)([A-Z]\\w*)")
+
         /**
-         * Whether the generated classes may declare a member of this name themselves.
+         * Whether the generated classes may declare a member of this name, or one with such an accessor, themselves.
          */
         private val Member.isGenerated
-            get() = name !in leftToParents && if (isFunction) CustomBlockNaming.isDeclaredByGeneratedClasses(name) || eventFunctions.matches(name) else PropertyNaming.validate(name, emptyList(), BlockTypeKind.ACTOR) != null
+            get() = name !in leftToParents && (takenNames.any { PropertyNaming.validate(it, emptyList(), BlockTypeKind.ACTOR) == NameProblem.PROPERTY_RESERVED } ||
+                (isFunction && (CustomBlockNaming.isDeclaredByGeneratedClasses(name) || eventFunctions.matches(name))))
 
-        private val declaration = Regex("(?mU)^((?:${KotlinWordReader.ANNOTATION_PATTERN}\\s+|[a-z]+[ \\t]+)*)class[ \\t]+(\\w+)")
-        private val member = Regex("(?U)((?:\\b[a-z]+\\s+)*)\\b(fun|va[lr])\\s+(?:<[^>]*>\\s*)?(\\w+)\\s*(?::\\s*([\\w.]+\\??))?")
+        private val declaration = Regex("(?mU)^((?:${KotlinWordReader.ANNOTATION_PATTERN}\\s+|[a-z]+[ \\t]+)*)(class|interface)[ \\t]+(\\w+)")
+        private const val MODIFIERS = "public|private|protected|internal|abstract|open|final|override|lateinit|const|suspend|inline|operator|infix|tailrec"
+        private val member = Regex("(?U)((?:\\b(?:$MODIFIERS)\\s+)*)\\b(fun|va[lr])\\s+(?:<[^>]*>\\s*)?(?:[\\w.<>?]+\\.)?(\\w+)\\s*(?::\\s*([\\w.]+\\??))?")
+        private val nestedDeclaration = Regex("\\b(?:class|object|interface)\\b")
+        private val secondaryConstructor = Regex("\\bconstructor\\s*\\(")
         private val importLine = Regex("(?mU)^import\\s+([\\w.]+(?:\\.\\*)?)\\s*;?\\s*$")
         private val hiding = setOf("private", "internal", "protected", "sealed", "expect", "inline", "value")
 
@@ -133,21 +158,22 @@ internal data class KotlinClass(
          * their constructor anything.
          */
         fun allIn(text: String, path: String): List<KotlinClass> {
-            if ("abstract" !in text && "open" !in text) return emptyList()
+            if ("abstract" !in text && "open" !in text && "interface" !in text) return emptyList()
             val code = KotlinBodies.codeOf(text)
             val packageName = KotlinPackages.declaredPackage(text.lineSequence()).ifEmpty { return emptyList() }
             val imports = importLine.findAll(code).mapTo(HashSet()) { it.groupValues[1] }
             return declaration.findAll(code).mapNotNull { match ->
                 val modifiers = modifiersIn(match.groupValues[1])
-                if (("abstract" !in modifiers && "open" !in modifiers) || modifiers.any { it in hiding }) return@mapNotNull null
-                classFrom(code, match.range.last + 1, "$packageName.${match.groupValues[2]}", path, imports)
+                val isInterface = match.groupValues[2] == "interface"
+                if (!isInterface && (("abstract" !in modifiers && "open" !in modifiers) || modifiers.any { it in hiding })) return@mapNotNull null
+                classFrom(code, match.range.last + 1, "$packageName.${match.groupValues[3]}", path, imports, isInterface)
             }.toList()
         }
 
         /**
          * The class called [qualifiedName], whose name ends at [start] in [code], or null when it has type parameters, or a constructor taking or hiding something.
          */
-        private fun classFrom(code: String, start: Int, qualifiedName: String, path: String, imports: Set<String>): KotlinClass? {
+        private fun classFrom(code: String, start: Int, qualifiedName: String, path: String, imports: Set<String>, isInterface: Boolean): KotlinClass? {
             val bodyStart = outsideBrackets(code, start).firstOrNull { (index, char) -> char == '{' || (char == '\n' && endsHeader(code, index)) }?.first ?: code.length
             val header = code.substring(start, bodyStart)
             val colon = outsideBrackets(header, 0).firstOrNull { it.second == ':' }?.first ?: header.length
@@ -158,21 +184,38 @@ internal data class KotlinClass(
             val supertypes = splitOutsideBrackets(header.substring((colon + 1).coerceAtMost(header.length)))
             if (supertypes.any { '<' in it || " by " in it }) return null
             val bodyEnd = if (bodyStart < code.length && code[bodyStart] == '{') closingOf(code, bodyStart) else bodyStart
+            val body = if (bodyEnd > bodyStart) code.substring(bodyStart + 1, bodyEnd) else ""
+            if ('(' !in constructor && secondaryConstructor.containsMatchIn(ownLevelOf(body))) return null
             return KotlinClass(
                 qualifiedName = qualifiedName,
                 path = path,
                 superclass = supertypes.firstOrNull { it.endsWith(')') }?.substringBefore('(')?.trim(),
                 interfaces = supertypes.filterNot { it.endsWith(')') },
-                members = membersIn(splitOutsideBrackets(parameters).joinToString("\n")) + membersIn(if (bodyEnd > bodyStart) code.substring(bodyStart + 1, bodyEnd) else ""),
+                members = membersIn(splitOutsideBrackets(parameters).joinToString("\n"), isInterface = false) + membersIn(body, isInterface),
                 imports = imports,
+                isInterface = isInterface,
             )
         }
 
-        private fun membersIn(body: String): List<Member> {
-            val ownLevel = StringBuilder()
-            outsideBrackets(body, 0).forEach { ownLevel.append(it.second) }
-            return member.findAll(ownLevel).map { match -> Member(match.groupValues[3], modifiersIn(match.groupValues[1]), match.groupValues[4].ifEmpty { null }, isFunction = match.groupValues[2] == "fun") }.toList()
+        /**
+         * The members [body] declares itself, an interface's being abstract unless they say what they do.
+         */
+        private fun membersIn(body: String, isInterface: Boolean): List<Member> {
+            val ownLevel = ownLevelOf(body)
+            val matches = member.findAll(ownLevel).toList()
+            return matches.mapIndexed { index, match ->
+                val rest = ownLevel.substring(match.range.last + 1, matches.getOrNull(index + 1)?.range?.first ?: ownLevel.length)
+                val isAbstract = isInterface && rest.substring(0, nestedDeclaration.find(rest)?.range?.first ?: rest.length).none { it in "{=" }
+                Member(
+                    name = match.groupValues[3],
+                    modifiers = modifiersIn(match.groupValues[1]) + if (isAbstract) setOf("abstract") else emptySet(),
+                    type = match.groupValues[4].ifEmpty { null },
+                    isFunction = match.groupValues[2] == "fun",
+                )
+            }
         }
+
+        private fun ownLevelOf(body: String) = buildString { outsideBrackets(body, 0).forEach { append(it.second) } }
 
         private fun modifiersIn(text: String) = text.split(Regex("\\s+")).filterTo(HashSet()) { it.isNotEmpty() && it[0] != '@' }
 

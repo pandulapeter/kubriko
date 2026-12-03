@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFamilyCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFont
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateKotlinProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateNewParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSize
@@ -74,7 +75,7 @@ private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<ProjectMi
     }
     if (type is ActorTypeDefinition && !isShared) {
         check("", validateSize(type.width ?: ActorAppearance().width, type.height ?: ActorAppearance().height))
-        type.parent?.let { check(" parent", validateNewParent(type.name, it, type.properties)) }
+        type.parent?.let { check(" parent", validateNewParent(type.name, it, listOf(type)) ?: validateKotlinProperties(type)) }
         type.sprite?.ifEmpty { null }?.let { check(" sprite", validateSprite(it)) }
         check("", validateFamilyCustomBlocks(scope.actorTypeNames.mapNotNull { blockTypes?.actorType(it) }, type.name))
     }

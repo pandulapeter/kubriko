@@ -29,4 +29,11 @@ class KotlinParentTest {
         assertEquals(listOf(dog.copy(parent = null), puppy), KotlinParent.applyTo(listOf(dog, puppy), listOf(walker)))
         assertEquals(listOf(dog.copy(parent = null)), KotlinParent.applyTo(listOf(dog), emptyList()))
     }
+
+    @Test
+    fun aHandWrittenParentStaysWithTheChildrenOfADeletedType() {
+        val dog = ActorTypeDefinition("Dog", parent = "game.Walker", properties = walker.properties)
+        val family = ActorTypeFamily(listOf(dog, ActorTypeDefinition("Puppy", parent = "Dog")))
+        assertEquals("game.Walker", family.withoutParent("Puppy", customEvents = emptyList())?.parent)
+    }
 }
