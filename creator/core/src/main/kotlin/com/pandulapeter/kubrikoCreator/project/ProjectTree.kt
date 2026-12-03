@@ -58,5 +58,12 @@ public object ProjectTree {
      */
     public fun isLeftOut(name: String): Boolean = name in ignoredDirectoryNames || name in toolDirectoryNames
 
+    /**
+     * Whether [walk] never reaches a file in [folders], those from the project's root down to it, however their names are
+     * capitalized.
+     */
+    public fun leavesOut(folders: List<String>): Boolean =
+        folders.takeWhile { it != "src" }.any { folder -> (ignoredDirectoryNames + toolDirectoryNames).any { it.equals(folder, ignoreCase = true) } }
+
     private fun isIgnored(directory: File) = isLeftOut(directory.name)
 }

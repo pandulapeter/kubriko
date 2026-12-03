@@ -41,12 +41,12 @@ internal class UndoableEdits(rootDirectory: File) {
             return false
         }
         if (file == root || !file.startsWith(root) || file.isDirectory) return false
-        val names = file.relativeTo(root).invariantSeparatorsPath.lowercase().split('/')
-        val folders = names.dropLast(1)
+        val path = file.relativeTo(root).invariantSeparatorsPath
+        val names = path.lowercase().split('/')
         val isCreatorFile = names.first() == CREATOR_FOLDER && names.getOrNull(1) != LOCAL_FOLDER
         return when {
             (if (isCreatorFile) names.drop(1) else names).any { it.startsWith('.') } -> false
-            "src" !in folders && folders.any(ProjectTree::isLeftOut) -> false
+            ProjectTree.leavesOut(path.split('/').dropLast(1)) -> false
             else -> !isBuildFile(names)
         }
     }

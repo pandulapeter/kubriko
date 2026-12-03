@@ -67,6 +67,14 @@ class UndoableEditsTest {
     }
 
     @Test
+    fun whatIsInAFolderNoCheckpointKeepsIsnt() {
+        listOf("node_modules/package/src/index.js", "app/build/src/Generated.kt", "iosApp/Pods/Library/Library.m", "iosApp/DerivedData/Game/Info.plist", "Build/out.txt").forEach {
+            assertFalse(covers(inProject(it)), it)
+        }
+        assertTrue(covers(inProject("app/src/commonMain/kotlin/Pods/Pea.kt")))
+    }
+
+    @Test
     fun filesOutsideTheProjectArent() {
         assertFalse(covers(File(folder.root, "notes.txt").path))
         assertFalse(covers(inProject("../notes.txt")))
