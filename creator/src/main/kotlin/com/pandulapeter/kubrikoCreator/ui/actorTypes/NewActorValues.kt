@@ -58,7 +58,7 @@ internal fun NewActorValues(
             )
         }
     }
-    val remaining = properties.filter { property -> block.arguments.none { it.parameter == property.name } }
+    val remaining = properties.filter { property -> BlockArgument.defaultOf(property) != null && block.arguments.none { it.parameter == property.name } }
     if (remaining.isNotEmpty()) {
         SearchableChoiceButton(
             label = stringResource(Res.string.block_new_actor_give_value),

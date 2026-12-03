@@ -33,7 +33,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class NewActorValuesTest {
     private val gun = ActorTypeDefinition("Gun")
-    private val bullet = ActorTypeDefinition("Bullet", properties = listOf(PropertyDefinition.Number("power", 2f), PropertyDefinition.Toggle("isHot")))
+    private val bullet = ActorTypeDefinition("Bullet", properties = listOf(PropertyDefinition.Number("power", 2f), PropertyDefinition.Toggle("isHot"), PropertyDefinition.TextList("marks")))
     private val wall = ActorTypeDefinition("Wall", properties = listOf(PropertyDefinition.Text("power"), PropertyDefinition.Toggle("isHot")))
     private val scope = BlockScope.of(gun, listOf(gun, bullet, wall))
 
@@ -52,6 +52,7 @@ class NewActorValuesTest {
             )
         }
         onNodeWithText("Give it a value").performClick()
+        onNodeWithText("marks").assertDoesNotExist()
         onNodeWithText("power").performClick()
         waitForIdle()
         assertEquals(listOf<BlockArgument>(BlockArgument.Number("power", NumberValue.Fixed(2f))), (block as BlockDefinition.AddActor).arguments)
