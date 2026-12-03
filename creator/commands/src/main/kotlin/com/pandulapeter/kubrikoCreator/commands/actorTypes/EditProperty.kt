@@ -110,8 +110,10 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
                 context.typesWithProject().forEach { type -> put(type, type.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name)) }
                 setOf(definition.name)
             } else {
-                renameInDescendants(context, input, ::put).also { family ->
-                    context.typesWithProject().forEach { type -> put(type, type.withOtherPropertyRenamed(family, input.property, input.newProperty.name)) }
+                renameInDescendants(context, input, ::put).also { members ->
+                    val words = context.requireBlockTypes.words.value
+                    val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
+                    context.typesWithProject().forEach { type -> put(type, type.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family)) }
                 }
             }
             try {

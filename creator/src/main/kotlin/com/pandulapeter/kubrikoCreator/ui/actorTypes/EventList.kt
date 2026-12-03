@@ -37,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
-import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.DragPreviewChip
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
@@ -49,8 +48,6 @@ import kubriko.creator.generated.resources.action_override_event
 import kubriko.creator.generated.resources.actor_type_events
 import kubriko.creator.generated.resources.actor_type_events_empty
 import kubriko.creator.generated.resources.actor_type_inherited_events
-import kubriko.creator.generated.resources.custom_event_choose
-import kubriko.creator.generated.resources.event_collision_choose
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_event
 import org.jetbrains.compose.resources.painterResource

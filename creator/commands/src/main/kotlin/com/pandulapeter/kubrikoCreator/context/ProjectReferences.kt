@@ -248,7 +248,7 @@ internal class ProjectReferences(
             if (subject is RelationSubject.Type && type.name == subject.name) return@forEach
             val isNaming = reaching(type)
             type.events.forEachIndexed { eventIndex, event ->
-                val others = otherActorTypesOf(event)
+                val others = otherActorTypesOf(event, relations.words, family)
                 event.blocks.forEachIndexed { blockIndex, block ->
                     if (block !is BlockDefinition.Kotlin) return@forEachIndexed
                     val isNamingOthers = { occurrence: KotlinIdentifiers.Occurrence ->

@@ -26,6 +26,12 @@ internal object KotlinEventCode {
     const val KOTLIN_PARENT = "KotlinParent_"
 
     /**
+     * Whether the Actor is in the game, which its Events are only for: not while it is being added, on Kubriko's own thread.
+     */
+    const val IN_GAME_FIELD = "_isInGame"
+    const val IN_GAME_DECLARATION = "\n    @kotlin.concurrent.Volatile\n    private var $IN_GAME_FIELD = false"
+
+    /**
      * The function the Events for [event] run in, whose underscore no custom Block's name has.
      */
     fun functionOf(event: KotlinWord, scope: BlockScope) = CustomEventCode.functionOf(
@@ -47,7 +53,7 @@ internal object KotlinEventCode {
         appendLine()
         appendLine("    override fun ${event.functionName}(${event.parameters.joinToString { "${it.definition.name}: ${typeOf(it)}" }}) {")
         appendLine("        super<$KOTLIN_PARENT>.${event.functionName}(${names.joinToString()})")
-        appendLine("        if (!this::$SCENES_FIELD.isInitialized || this.$SCENES_FIELD.isInSceneEditor || this.$REMOVED_FIELD) return")
+        appendLine("        if (!this.$IN_GAME_FIELD || this.$SCENES_FIELD.isInSceneEditor || this.$REMOVED_FIELD) return")
         appendLine("        this.${handlerName(event.functionName)}(${arguments.joinToString()})")
         appendLine("    }")
     }

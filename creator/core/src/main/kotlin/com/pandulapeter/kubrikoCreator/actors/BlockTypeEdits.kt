@@ -202,11 +202,17 @@ public fun BlockTypeDefinition.withManagerPropertyRenamed(manager: String, oldNa
 
 /**
  * Every Block that uses the Property [oldName] of the other Actor as one of [actorTypes] uses [newName] instead, as does a
- * Kotlin Block where the other Actor is one of them.
+ * Kotlin Block where the other Actor is one of them ([otherActorTypesOf]).
  */
-public fun BlockTypeDefinition.withOtherPropertyRenamed(actorTypes: Collection<String>, oldName: String, newName: String): BlockTypeDefinition = withEvents(
+public fun BlockTypeDefinition.withOtherPropertyRenamed(
+    actorTypes: Collection<String>,
+    oldName: String,
+    newName: String,
+    words: List<KotlinWord>,
+    family: ActorTypeFamily,
+): BlockTypeDefinition = withEvents(
     events.map { event ->
-        val others = otherActorTypesOf(event)
+        val others = otherActorTypesOf(event, words, family)
         event.copy(
             blocks = event.blocks.mapIndexed { index, block ->
                 if (block is BlockDefinition.Kotlin) {

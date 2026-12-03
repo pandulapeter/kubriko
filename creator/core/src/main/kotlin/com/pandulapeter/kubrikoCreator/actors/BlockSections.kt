@@ -38,10 +38,17 @@ private fun <T> valuesOf(blocks: List<BlockDefinition>, outside: T, inside: (T, 
 }
 
 /**
- * The Actor type of the other Actor each Block of [event] reaches, or null where there is none or it may be any Actor.
+ * The Actor type of [family] the other Actor each Block of [event] reaches is of, or null where there is none or it may be any
+ * Actor. An Event for one of [words] reaches the Actor that function takes.
  */
-public fun otherActorTypesOf(event: EventDefinition): List<String?> =
-    valuesOf(event.blocks, outside = event.otherActorType.takeIf { event.type == EventType.COLLISION }) { _, section -> section.actorType }
+public fun otherActorTypesOf(event: EventDefinition, words: List<KotlinWord>, family: ActorTypeFamily): List<String?> {
+    val outside = when (event.type) {
+        EventType.COLLISION -> event.otherActorType
+        EventType.CUSTOM_EVENT -> words.firstOrNull { it.isEvent && it.qualifiedName == event.customEvent }?.otherActorIn(family)?.actorType
+        else -> null
+    }
+    return valuesOf(event.blocks, outside) { _, section -> section.actorType }
+}
 
 /**
  * Those of [blocks], one Event's, whose other Actor is the Event's: in no With Actors section, which has one of its own.

@@ -51,11 +51,11 @@ internal class ProjectRelations(
     private val types: List<BlockTypeDefinition>,
     scenes: Map<String, Map<String, Int>>,
     val customEvents: List<CustomEventDefinition> = emptyList(),
-    words: List<KotlinWord> = emptyList(),
+    val words: List<KotlinWord> = emptyList(),
     kotlinParents: List<KotlinParent> = emptyList(),
 ) {
     private val kotlinParentNames = kotlinParents.mapTo(HashSet()) { it.qualifiedName }
-    private val words = words.associateBy { it.qualifiedName }
+    private val wordsByName = words.associateBy { it.qualifiedName }
     private val customEventParameters = KotlinWord.withEventsOf(words, customEvents).associate { event -> event.name to event.parameters }
 
     /**
@@ -105,7 +105,7 @@ internal class ProjectRelations(
      */
     fun canCallWord(place: RelationPlace, name: String): Boolean {
         val type = types.firstOrNull { RelationSubject.Type(it.name) == place.owner } ?: return false
-        return words[name]?.let { !it.isEvent && it.fits(type.name, type.kind, family) } == true
+        return wordsByName[name]?.let { !it.isEvent && it.fits(type.name, type.kind, family) } == true
     }
 
     /**
@@ -114,7 +114,7 @@ internal class ProjectRelations(
     fun canReceive(place: RelationPlace, name: String): Boolean {
         if (name in customEventNames) return true
         val type = types.firstOrNull { RelationSubject.Type(it.name) == place.owner } ?: return false
-        return words[name]?.let { it.isEvent && it.fits(type.name, type.kind, family) } == true
+        return wordsByName[name]?.let { it.isEvent && it.fits(type.name, type.kind, family) } == true
     }
 
     private fun MutableList<Relation>.addStartingReferences(place: RelationPlace, properties: List<PropertyDefinition>) = properties.forEach { property ->

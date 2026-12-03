@@ -27,8 +27,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
 
     /**
      * The words, sorted by name; those of a file that can't be read now are the ones last read from it. Of several functions of
-     * one name, which a call couldn't tell apart, only the first is one, and one that is both a Block and an Event is a Block,
-     * which would run itself again in its own Event.
+     * one name, which a call couldn't tell apart, only the first is one.
      */
     @Synchronized
     fun read(): ProjectKotlin {
@@ -58,9 +57,26 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             callable.mapTo(HashSet()) { it.qualifiedName }.ifEmpty { null }?.let { word.copy(parents = it) }
         }
         return ProjectKotlin(
-            words = words.sortedBy { it.isEvent }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName },
+            words = words.sortedBy { it.isEvent }.distinctBy { it.qualifiedName }.withOneEventEach(parents).sortedBy { it.qualifiedName },
             parents = parents,
         )
+    }
+
+    /**
+     * [this] with at most one Event for the functions of one name in each of [parents], which is the nearest declaration's, and
+     * none for those Blocks call, which would run themselves again in their own Event.
+     */
+    private fun List<KotlinWord>.withOneEventEach(parents: List<KotlinParent>): List<KotlinWord> {
+        val members = filter { it.owner != null }.groupBy { it.functionName }
+        return mapNotNull { word ->
+            if (!word.isEvent) return@mapNotNull word
+            val others = members.getValue(word.functionName) - word
+            val receiving = parents.filter { parent ->
+                parent.qualifiedName in word.parents &&
+                    others.none { parent.qualifiedName in it.parents && (!it.isEvent || parent.types.indexOf(it.owner) < parent.types.indexOf(word.owner)) }
+            }
+            receiving.mapTo(HashSet()) { it.qualifiedName }.ifEmpty { null }?.let { word.copy(parents = it) }
+        }
     }
 
     /**
@@ -68,8 +84,11 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
      */
     private fun KotlinParent.leavesOpen(event: KotlinWord, classes: Map<String, KotlinClass>): Boolean {
         val declaring = types.mapNotNull(classes::get)
-        if (event.functionName in overrides || declaring.any { type -> type.members.any { it.name == KotlinEventCode.handlerName(event.functionName) } }) return false
-        return declaring.firstNotNullOfOrNull { type -> type.isOpen(event.functionName, event.parameters.size) } == true
+        val generatedNames = setOf(KotlinEventCode.handlerName(event.functionName), KotlinEventCode.IN_GAME_FIELD)
+        if (event.functionName in overrides || declaring.any { type -> type.members.any { it.name in generatedNames } }) return false
+        // A Property of the type and what its Event is given would be one name in its Blocks.
+        if (properties.any { property -> event.asCustomEvent.parameters.any { it.name == property.name } }) return false
+        return declaring.firstNotNullOfOrNull { type -> type.isOpen(event.functionName, event.parameters.map { it.kotlinType.substringAfterLast('.') }) } == true
     }
 
     /**

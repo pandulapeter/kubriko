@@ -37,6 +37,7 @@ internal data class KotlinClass(
     /**
      * @param type Its type as written, for a property.
      * @param parameters The names of its parameters, for a function.
+     * @param parameterTypes Their types, without the packages some are written with.
      */
     data class Member(
         val name: String,
@@ -44,6 +45,7 @@ internal data class KotlinClass(
         val type: String?,
         val isFunction: Boolean,
         val parameters: List<String> = emptyList(),
+        val parameterTypes: List<String> = emptyList(),
     ) {
         /**
          * Its name, and those of the properties whose accessors a function of this name would be on the JVM.
@@ -120,10 +122,10 @@ internal data class KotlinClass(
         members.any { it.isFunction && it.name == name && "override" in it.modifiers && it.parameters.size == parameters.size && it.parameters != parameters }
 
     /**
-     * Whether a class that is this type can override its function called [name] with [parameterCount] parameters, or null when it
+     * Whether a class that is this type can override its function called [name] taking [parameterTypes], or null when it
      * declares none.
      */
-    fun isOpen(name: String, parameterCount: Int): Boolean? = members.firstOrNull { it.isFunction && it.name == name && it.parameters.size == parameterCount }
+    fun isOpen(name: String, parameterTypes: List<String>): Boolean? = members.firstOrNull { it.isFunction && it.name == name && it.parameterTypes == parameterTypes }
         ?.let { "final" !in it.modifiers && (isInterface || "open" in it.modifiers || "override" in it.modifiers) }
 
     /**
@@ -237,22 +239,24 @@ internal data class KotlinClass(
             return matches.mapIndexed { index, match ->
                 val rest = ownLevel.substring(match.range.last + 1, matches.getOrNull(index + 1)?.range?.first ?: ownLevel.length)
                 val isAbstract = isInterface && rest.substring(0, nestedDeclaration.find(rest)?.range?.first ?: rest.length).none { it in "{=" }
+                val parameters = if (match.groupValues[2] == "fun") parametersFrom(body, ownCharacters.getOrNull(ownLevel.indexOf('(', match.groups[3]!!.range.last))?.first) else emptyList()
                 Member(
                     name = match.groupValues[3],
                     modifiers = modifiersIn(match.groupValues[1]) + if (isAbstract) setOf("abstract") else emptySet(),
                     type = match.groupValues[4].ifEmpty { null },
                     isFunction = match.groupValues[2] == "fun",
-                    parameters = if (match.groupValues[2] == "fun") parametersFrom(body, ownCharacters.getOrNull(ownLevel.indexOf('(', match.groups[3]!!.range.last))?.first) else emptyList(),
+                    parameters = parameters.map { it.substringBefore(':').trim().substringAfterLast(' ') },
+                    parameterTypes = parameters.map { it.substringAfter(':').substringBefore('=').trim().substringAfterLast('.') },
                 )
             }
         }
 
         /**
-         * The names of the parameters in the parentheses of [code] opening at [start].
+         * The parameters, as written, in the parentheses of [code] opening at [start].
          */
         private fun parametersFrom(code: String, start: Int?): List<String> {
             val end = start?.let { outsideBrackets(code, it).drop(1).firstOrNull { (_, char) -> char == ')' }?.first } ?: return emptyList()
-            return splitOutsideBrackets(code.substring(start + 1, end)).map { it.substringBefore(':').trim().substringAfterLast(' ') }
+            return splitOutsideBrackets(code.substring(start + 1, end))
         }
 
         private fun ownLevelOf(body: String) = buildString { outsideBrackets(body, 0).forEach { append(it.second) } }

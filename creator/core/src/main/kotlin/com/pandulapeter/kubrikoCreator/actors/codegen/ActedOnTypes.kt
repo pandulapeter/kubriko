@@ -34,15 +34,14 @@ internal class ActedOnTypes(types: List<BlockTypeDefinition>, private val family
     private val acts: Map<String, Set<Act>> = HashMap<String, MutableSet<Act>>().also { acts ->
         val eventsWithSender = customEvents.filter { it.hasSender }.mapTo(HashSet()) { it.name }
         val senders = HashMap<String, List<String>>()
-        val kotlinEvents = words.filter { it.isEvent }.associateBy { it.qualifiedName }
+        val kotlinEventsWithOther = words.filter { it.isEvent && it.actorParameter != null }.mapTo(HashSet()) { it.qualifiedName }
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
-        fun given(event: EventDefinition) = kotlinEvents[event.customEvent]?.otherActorIn(family)?.let { other -> other.actorType?.let(::listOf) ?: actorTypes }
         types.forEach { type ->
             type.events.filter { event -> event.blocks.any { it is ActingBlock && it.onOther } }.forEach { event ->
-                val others = otherActorTypesOf(event)
+                val others = otherActorTypesOf(event, words, family)
                 event.blocks.forEachIndexed { index, block ->
                     if (block is ActingBlock && block.onOther) {
-                        val actedOn = others[index]?.let(::listOf) ?: given(event) ?: event.customEvent?.takeIf { it in eventsWithSender }?.let { name -> senders.getOrPut(name) { sendersOf(name, types) } }.orEmpty()
+                        val actedOn = others[index]?.let(::listOf) ?: actorTypes.takeIf { event.customEvent in kotlinEventsWithOther } ?: event.customEvent?.takeIf { it in eventsWithSender }?.let { name -> senders.getOrPut(name) { sendersOf(name, types) } }.orEmpty()
                         actedOn.forEach { acts.getOrPut(it, ::HashSet) += Act.of(block) }
                     }
                 }

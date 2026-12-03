@@ -15,13 +15,15 @@ package com.pandulapeter.kubriko.creator
  * `@EventSentence("When it is struck by {attacker}")`.
  *
  * The Event happens whenever the class calls the function on an Actor that is in the game: what the function does itself runs
- * first, then the Event's Blocks. It has to be called while a frame is updated, not from `onAdded`, which runs on another thread.
+ * first, then the Event's Blocks. It has to be called while a frame is updated: a call from `onAdded`, which runs on another
+ * thread, only does what the function does itself.
  *
  * The function can also be one of an interface the class implements. It has no result (one with `=` for a body says `: Unit`), its
- * code has to be in the class or the interface rather than left abstract, and its parameters can be numbers (`Float`, `Int`, or `SceneUnit`), a `String`, a `Boolean`,
- * a `Color`, a `Key`, a top-level enum of the same source folder (whose entry's name Blocks read), and one Actor (`Actor`,
- * `Positionable`, `Visible`, `Batched`, or the generated class of an Actor type), which is the other Actor of the Blocks. The others
- * are named as a Property could be. A function that also has a [BlockSentence] is only a Block.
+ * code has to be in the class or the interface rather than left abstract, and its parameters can be numbers (`Float`, `Int`, or
+ * `SceneUnit`), a `String`, a `Boolean`, a `Color`, a `Key`, a top-level enum of the same source folder (whose entry's name Blocks
+ * read), and one Actor (`Actor`, `Positionable`, `Visible`, `Batched`, or the generated class of an Actor type), which is the other
+ * Actor of the Blocks. The others are named as a Property could be, and not as an abstract property of the class. A function that
+ * also has a [BlockSentence] is only a Block.
  *
  * Kubriko Creator reads it from the source, so it isn't in the compiled game.
  *

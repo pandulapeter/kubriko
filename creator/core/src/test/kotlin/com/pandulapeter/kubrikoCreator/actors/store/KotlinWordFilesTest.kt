@@ -124,6 +124,31 @@ class KotlinWordFilesTest {
         assertEquals(listOf("game.Creature.onCalled"), words.filterNot { it.isEvent }.map { it.qualifiedName })
     }
 
+    @Test
+    fun aParentHasOneEventForAFunctionAndNoneForOneBlocksCall() {
+        fun annotated(annotation: String, code: String) = "    @$annotation\n    $code\n"
+        file.parentFile.mkdirs()
+        file.writeText(
+            "package game\n\nimport com.pandulapeter.kubriko.actor.Actor\n\nabstract class Creature : Actor {\n    abstract var stamina: Float\n" +
+                annotated("EventSentence(\"When hit\")", "open fun onHit() {}") +
+                annotated("EventSentence(\"When fed\")", "open fun onFed() {}") +
+                annotated("EventSentence(\"When tired\")", "open fun onTired(stamina: Float) {}") +
+                "    open fun onPet(how: String) {}\n" + annotated("EventSentence(\"When petted\")", "fun onPet(times: Int) {}") +
+                "    fun onSeen(how: String) {}\n" + annotated("EventSentence(\"When seen\")", "open fun onSeen(times: Int = 1) {}") + "}\n",
+        )
+        File(file.parentFile, "Walker.kt").writeText(
+            "package game\n\nabstract class Walker : Creature() {\n" +
+                annotated("EventSentence(\"When the walker is hit\")", "override fun onHit() {}") +
+                annotated("BlockSentence(\"Feed it\")", "override fun onFed() {}") + "}\n",
+        )
+        val creature = setOf("game.Creature")
+        val walker = setOf("game.Walker")
+        assertEquals(
+            mapOf("game.Creature.onFed" to creature, "game.Creature.onHit" to creature, "game.Creature.onSeen" to creature + walker, "game.Walker.onHit" to walker),
+            store.load().words.filter { it.isEvent }.associate { it.qualifiedName to it.parents },
+        )
+    }
+
     private fun generated(): String {
         store.regenerateAll()
         return File(root, "${store.generatedPath}/Walker.kt").readText()

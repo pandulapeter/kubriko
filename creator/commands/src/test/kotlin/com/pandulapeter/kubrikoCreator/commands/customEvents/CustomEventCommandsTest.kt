@@ -35,10 +35,14 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.usagesOf
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.test.TestScope
@@ -184,6 +188,22 @@ class CustomEventCommandsTest {
         assertNull(AddBlock.validate(context, AddBlock.Input("Dog", 0, BlockDefinition.ChangeNumber("power"))))
         assertEquals(LookupProblem.CUSTOM_EVENT_UNKNOWN, AddBlock.validate(context, AddBlock.Input("Dog", 0, BlockDefinition.SendEvent("game.Walker.onHit")))?.reason)
         assertEquals(Rejection(CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER, "Dog", "power"), AddProperty.validate(context, AddProperty.Input("Dog", PropertyDefinition.Number("power"))))
+    }
+
+    @Test
+    fun kotlinOfAHandWrittenParentsEventFollowsARenamedPropertyOfTheActorItWasGiven() = runTest {
+        val who = KotlinWord.Parameter(PropertyDefinition.Actor("who"), "Rock")
+        val onMet = KotlinWord("game.Walker.onMet", receiver = null, path = "Words.kt", parameters = listOf(who), sentence = "When met", owner = "game.Walker", parents = setOf("game.Walker"), isEvent = true)
+        val meets = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "game.Walker.onMet", blocks = listOf(BlockDefinition.Kotlin("other.size = 2f")))
+        val rock = ActorTypeDefinition("Rock", properties = listOf(PropertyDefinition.Number("size")))
+        val repository = FakeBlockTypeRepository(listOf(ActorTypeDefinition("Dog", parent = "game.Walker", events = listOf(meets)), rock)).apply {
+            words = listOf(onMet)
+            kotlinParents = listOf(KotlinParent("game.Walker", "Words.kt"))
+        }
+        val context = commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() })
+        assertEquals(listOf("Dog#0.0"), context.usagesOf(RelationSubject.Property("Rock", "size")).map { (it.place as UsagePlace.InModel).place.toString() })
+        context.assertRoundTrip(Invocation(EditProperty, EditProperty.Input("Rock", "size", PropertyDefinition.Number("weight")))) { context.blockTypes!!.actorType("Dog") }
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.Kotlin("other.weight = 2f")), context.blockTypes!!.actorType("Dog")!!.events.single().blocks)
     }
 
     @Test

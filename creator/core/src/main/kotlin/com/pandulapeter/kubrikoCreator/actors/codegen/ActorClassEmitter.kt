@@ -140,6 +140,7 @@ internal class ActorClassEmitter(
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
         if (features.keepsSceneChanges) appendSceneChangesField()
+        if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)
         appendBoundsFields(features.containment, features.firesEdgeEvent, features.firesLeftSceneEvent, isFamilyRoot = role == Role.FAMILY_ROOT)
@@ -289,6 +290,7 @@ internal class ActorClassEmitter(
                 appendLine("        if (!$IS_IN_SCENE_EDITOR_LOCAL) $call")
             }
         }
+        if (features.kotlinEvents.isNotEmpty()) appendLine("        ${KotlinEventCode.IN_GAME_FIELD} = true")
         appendLine("    }")
     }
 
@@ -299,9 +301,10 @@ internal class ActorClassEmitter(
      */
     private fun StringBuilder.appendOnRemoved(name: String) {
         val watches = features.watches.filterNot { it.isAdded }
-        if (watches.isEmpty() && features.countedTypes.isEmpty() && !features.usesCamera) return
+        if (watches.isEmpty() && features.countedTypes.isEmpty() && !features.usesCamera && features.kotlinEvents.isEmpty()) return
         appendLine()
         appendLine("    override fun onRemoved() {")
+        if (features.kotlinEvents.isNotEmpty()) appendLine("        ${KotlinEventCode.IN_GAME_FIELD} = false")
         appendParentCall("onRemoved")
         if (features.countedTypes.isNotEmpty()) appendLine("        ${ActorCountCode.STOP_CALL}")
         val leftWithScene = "$SCENE_CHANGES_WHEN_ADDED_FIELD != $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}"
