@@ -13,6 +13,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -26,8 +27,8 @@ class SceneAddActorButtonTest {
     @Test
     fun blockBuiltTypesComeFirstThenThoseWrittenByHandWithoutManagerTypesOrTheSceneSettings() {
         val registered = setOf("Wall", "Ball", "Spawner", "Clouds", "Game", SceneSettingsCodeGenerator.SETTINGS_NAME)
-        assertEquals(listOf("Ball", "Wall", "Clouds", "Spawner"), placeableActorTypesOf(registered, listOf("Wall", "Ball"), setOf("Game")))
-        assertEquals(listOf("Ball"), placeableActorTypesOf(emptySet(), listOf("Ball"), emptySet()))
+        assertEquals(listOf("Ball", "Wall", "Clouds", "Spawner"), placeableActorTypesOf(registered, listOf(ActorTypeDefinition("Wall"), ActorTypeDefinition("Ball"), ActorTypeDefinition("Enemy", isOnlyParent = true)), setOf("Game")))
+        assertEquals(listOf("Ball"), placeableActorTypesOf(emptySet(), listOf(ActorTypeDefinition("Ball")), emptySet()))
     }
 
     @Test

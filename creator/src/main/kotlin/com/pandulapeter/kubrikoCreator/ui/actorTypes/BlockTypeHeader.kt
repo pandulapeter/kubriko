@@ -38,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
+import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.NewNameField
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
@@ -51,6 +52,7 @@ import kubriko.creator.generated.resources.action_rename_actor_type
 import kubriko.creator.generated.resources.action_rename_manager_type
 import kubriko.creator.generated.resources.actor_type_children
 import kubriko.creator.generated.resources.actor_type_children_more
+import kubriko.creator.generated.resources.actor_type_only_parent
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_edit
@@ -72,6 +74,7 @@ internal fun BlockTypeHeader(
     flashKey: Any?,
     onRename: (String) -> Rejection?,
     onParentChange: (String?) -> Unit,
+    onOnlyParentChange: (Boolean) -> Unit,
     onTypeSelected: (String) -> Unit,
     onConvertToCode: () -> Unit,
     onDelete: () -> Unit,
@@ -126,6 +129,13 @@ internal fun BlockTypeHeader(
             ChildTypes(
                 children = inheritance.children,
                 onTypeSelected = onTypeSelected,
+            )
+        }
+        if (inheritance.children.isNotEmpty() || definition.isOnlyParent) {
+            LabeledSwitch(
+                label = stringResource(Res.string.actor_type_only_parent),
+                checked = definition.isOnlyParent,
+                onCheckedChange = onOnlyParentChange,
             )
         }
     }

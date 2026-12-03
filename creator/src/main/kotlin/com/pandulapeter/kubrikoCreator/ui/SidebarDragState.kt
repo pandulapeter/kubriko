@@ -56,10 +56,11 @@ internal class SidebarDragState(
     )
 
     /**
-     * Where Actor types can be placed, and what happens to one dropped at a point (in root coordinates) inside it.
+     * Where Actor types can be placed, which of them, and what happens to one dropped at a point (in root coordinates) inside it.
      */
     class SceneTarget(
         val bounds: Rect,
+        val canDrop: (actorTypeName: String) -> Boolean = { true },
         val onDrop: (actorTypeName: String, at: Offset) -> Unit,
     )
 
@@ -91,7 +92,11 @@ internal class SidebarDragState(
      */
     var onMoveFolder: (group: FolderGroup, path: String, folder: String) -> Unit = { _, _, _ -> }
 
-    val isOverScene get() = dragged?.let { it.group == FolderGroup.ACTOR_TYPES && !it.isFolder } == true && sceneTarget?.bounds?.contains(pointer) == true
+    val isOverScene: Boolean
+        get() {
+            val dragged = dragged?.takeIf { it.group == FolderGroup.ACTOR_TYPES && !it.isFolder } ?: return false
+            return sceneTarget?.let { it.bounds.contains(pointer) && it.canDrop(dragged.name) } == true
+        }
 
     /**
      * The folder what is dragged would move to if it were dropped now.

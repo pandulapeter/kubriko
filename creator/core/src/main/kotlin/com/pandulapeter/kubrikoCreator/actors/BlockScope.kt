@@ -136,6 +136,11 @@ public data class BlockScope(
     }
 
     /**
+     * Whether Blocks can add Actors of [actorType], rather than only of the types that inherit from it.
+     */
+    public fun canAdd(actorType: String): Boolean = family?.definitionOf(actorType)?.isOnlyParent != true
+
+    /**
      * The Properties [block] can give the Actor it adds values for: those of the type it names, its inherited ones too.
      */
     public fun propertiesOfNew(block: BlockDefinition.AddActor): List<PropertyDefinition> =

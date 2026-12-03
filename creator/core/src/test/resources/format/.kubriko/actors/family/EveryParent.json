@@ -1,5 +1,6 @@
 {
     "name": "EveryParent",
+    "isOnlyParent": true,
     "shape": "circle",
     "color": "#6060AA",
     "tintsSprite": false,

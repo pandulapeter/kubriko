@@ -810,6 +810,7 @@ public object EveryBlockTypes {
     val family = listOf(
         ActorTypeDefinition(
             name = "EveryParent",
+            isOnlyParent = true,
             properties = properties + EveryListUse.properties,
             events = everyEvent(everyBlock) + customEventEvents.getValue("EveryParent") + otherActorEvents.getValue("EveryParent"),
         ),

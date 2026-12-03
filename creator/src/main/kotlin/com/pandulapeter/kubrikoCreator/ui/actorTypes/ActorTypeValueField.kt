@@ -26,6 +26,7 @@ import kubriko.creator.generated.resources.ic_actor_type
 internal fun ActorTypeValueField(
     value: ActorTypeValue,
     scope: BlockScope,
+    actorTypeNames: List<String> = scope.actorTypeNames,
     onValueChange: (ActorTypeValue) -> Unit,
 ) = FixedOrPropertyField(
     property = value.propertyReference,
@@ -37,5 +38,5 @@ internal fun ActorTypeValueField(
     onKindChange = { toProperty -> onValueChange(if (toProperty) ActorTypeValue.Property() else ActorTypeValue.Fixed("")) },
     onPropertyChange = { onValueChange(ActorTypeValue.Property(property = it.name, manager = it.manager)) },
 ) {
-    ActorTypeChoice((value as ActorTypeValue.Fixed).name, scope.actorTypeNames) { onValueChange(ActorTypeValue.Fixed(it)) }
+    ActorTypeChoice((value as ActorTypeValue.Fixed).name, actorTypeNames) { onValueChange(ActorTypeValue.Fixed(it)) }
 }

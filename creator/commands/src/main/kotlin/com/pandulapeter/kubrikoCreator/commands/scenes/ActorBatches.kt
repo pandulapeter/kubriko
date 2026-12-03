@@ -30,10 +30,14 @@ internal fun CommandContext.validatePlacements(scene: String, placements: List<P
         val handWritten = handWrittenActorTypeIds()
         placements.firstNotNullOfOrNull { placement ->
             (if (placement.actorType in handWritten) null else validateActorType(placement.actorType))
+                ?: validateHasActors(placement.actorType)
                 ?: (if (placement.x.isFinite() && placement.y.isFinite()) null else Rejection(CommandProblem.NUMBER_INVALID))
                 ?: placement.actorId?.let { id -> validateNewActorId(id) { it in ids } }
         }
     }
+
+private fun CommandContext.validateHasActors(actorType: String) =
+    if (blockTypes?.actorType(actorType)?.isOnlyParent == true) Rejection(CommandProblem.ACTOR_TYPE_ONLY_PARENT, actorType) else null
 
 /**
  * The Actor types written by hand that the project's loaded classes register, which can be placed like block-built ones,
@@ -169,7 +173,7 @@ internal fun CommandContext.validateRestorations(scene: String, restorations: Li
             when {
                 restored.actorIndex !in 0..actors.size + position -> Rejection(LookupProblem.INDEX_INVALID, restored.actorIndex.toString(), (actors.size + position).toString())
                 SceneDocument.stateObject(restored.state) == null -> Rejection(CommandProblem.SCENE_CONTENT_INVALID)
-                else -> restored.actorId?.let { id -> validateNewActorId(id) { it in ids } }
+                else -> validateHasActors(restored.typeId) ?: restored.actorId?.let { id -> validateNewActorId(id) { it in ids } }
             }
         }
     }

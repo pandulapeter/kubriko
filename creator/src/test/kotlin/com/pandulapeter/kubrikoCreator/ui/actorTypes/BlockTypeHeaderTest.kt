@@ -45,6 +45,7 @@ class BlockTypeHeaderTest {
                 flashKey = null,
                 onRename = { null },
                 onParentChange = {},
+                onOnlyParentChange = {},
                 onTypeSelected = { selected = it },
                 onConvertToCode = {},
                 onDelete = {},
@@ -73,6 +74,7 @@ class BlockTypeHeaderTest {
                 flashKey = null,
                 onRename = { null },
                 onParentChange = {},
+                onOnlyParentChange = {},
                 onTypeSelected = {},
                 onConvertToCode = { convertedCount++ },
                 onDelete = {},
@@ -83,5 +85,34 @@ class BlockTypeHeaderTest {
         definition = ManagerTypeDefinition(name = "Hud")
         waitForIdle()
         onNodeWithContentDescription("Convert to code").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTypeWithChildrenCanBeOnlyAParent() = uiTest(width = 900, height = 120) {
+        var definition by mutableStateOf(ActorTypeDefinition(name = "Enemy"))
+        var children by mutableStateOf(emptyList<String>())
+        showing {
+            BlockTypeHeader(
+                definition = definition,
+                inheritance = Inheritance(children = children),
+                flashKey = null,
+                onRename = { null },
+                onParentChange = {},
+                onOnlyParentChange = { definition = definition.copy(isOnlyParent = it) },
+                onTypeSelected = {},
+                onConvertToCode = {},
+                onDelete = {},
+            )
+        }
+        onNodeWithText("Only a parent").assertDoesNotExist()
+        children = listOf("Bat")
+        waitForIdle()
+        onNodeWithText("Only a parent").performClick()
+        assertEquals(true, definition.isOnlyParent)
+        saveSnapshot("type-header-only-parent")
+        children = emptyList()
+        waitForIdle()
+        onNodeWithText("Only a parent").performClick()
+        assertEquals(false, definition.isOnlyParent)
     }
 }

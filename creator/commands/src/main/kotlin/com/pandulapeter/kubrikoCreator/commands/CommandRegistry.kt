@@ -45,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorTyp
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
@@ -236,6 +237,7 @@ public class CommandRegistry(
                 SetAppearance,
                 SetMovement,
                 SetParent,
+                SetOnlyParent,
                 SetDescription,
                 SetGameNotes,
                 CreatePage,

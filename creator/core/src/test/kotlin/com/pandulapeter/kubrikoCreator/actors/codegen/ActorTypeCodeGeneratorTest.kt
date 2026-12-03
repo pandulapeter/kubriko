@@ -982,4 +982,11 @@ class ActorTypeCodeGeneratorTest {
         assertTrue("        var radius = radius" in code)
         assertFalse("var delay" in code)
     }
+
+    @Test
+    fun noActorIsAddedOfATypeThatIsOnlyAParent() {
+        val registry = ActorTypeCodeGenerator.generateRegistry(listOf("Enemy", "Bat"), packageName, baseClassNames = setOf("Enemy"), onlyParentNames = setOf("Enemy"))
+        assertContains(registry, "    fun metadataOf(name: String): EditableMetadata<*>? = when (name) {\n        \"Bat\" -> Bat.metadata\n        else -> null\n    }\n")
+        assertContains(registry, "is EnemyBase")
+    }
 }

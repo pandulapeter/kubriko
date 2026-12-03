@@ -70,7 +70,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.FLASH_MAXIMUM_ALPHA
  * rotates them ([onTransform]), as [SceneCanvasGestures] says, scrolling moves the camera, and with Ctrl or Cmd,
  * zooms. While [isSnapping], the [grid] is drawn, and moving, resizing, placing, and the arrow keys' steps snap to it.
  * The keys remove, duplicate ([onDuplicate]), select, and move the selected Actors ([SceneKeyAction]), and an Actor type
- * dragged in from the sidebar is placed where it is dropped ([onPlace], in scene units).
+ * dragged in from the sidebar is placed where it is dropped ([onPlace], in scene units), if it can be ([canPlace]).
  *
  * @param actors The Scene's Actors, which [view] loads again whenever they change.
  * @param previews The looks of the Actor types whose Actors [view] draws itself until they are compiled.
@@ -92,6 +92,7 @@ internal fun SceneCanvas(
     onRemove: (List<String>) -> Unit,
     onDuplicate: (List<String>) -> Unit,
     dragState: SidebarDragState,
+    canPlace: (actorTypeName: String) -> Boolean,
     onPlace: (actorTypeName: String, x: Float, y: Float) -> Unit,
     grid: SceneGrid,
     isSnapping: Boolean,
@@ -99,6 +100,7 @@ internal fun SceneCanvas(
     pictureHost: ScenePictureHost? = null,
     flash: SceneFlash? = null,
 ) {
+    val currentCanPlace by rememberUpdatedState(canPlace)
     val currentOnPlace by rememberUpdatedState(onPlace)
     val placementSnap by rememberUpdatedState<(Offset) -> Offset>(if (isSnapping) grid::snap else { point -> point })
     DisposableEffect(dragState) {
@@ -139,7 +141,7 @@ internal fun SceneCanvas(
             .background(emptySceneBrush)
             .onGloballyPositioned { coordinates ->
                 val bounds = coordinates.boundsInRoot()
-                dragState.sceneTarget = SidebarDragState.SceneTarget(bounds) { actorTypeName, at ->
+                dragState.sceneTarget = SidebarDragState.SceneTarget(bounds, canDrop = { currentCanPlace(it) }) { actorTypeName, at ->
                     val position = placementSnap(gestures.toScene(at - bounds.topLeft))
                     currentOnPlace(actorTypeName, position.x, position.y)
                 }

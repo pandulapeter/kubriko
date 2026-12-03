@@ -283,6 +283,7 @@ private fun TypeDetails(
         flashKey = flashKey,
         onRename = actions::rename,
         onParentChange = actions::setParent,
+        onOnlyParentChange = actions::setOnlyParent,
         onTypeSelected = onTypeSelected,
         onConvertToCode = actions::convertToCode,
         onDelete = actions::delete,

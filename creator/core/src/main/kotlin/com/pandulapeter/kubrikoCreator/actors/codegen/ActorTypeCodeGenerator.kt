@@ -247,6 +247,7 @@ public object ActorTypeCodeGenerator {
         packageName: String,
         managerTypes: List<ManagerTypeDefinition> = emptyList(),
         baseClassNames: Set<String> = emptySet(),
+        onlyParentNames: Set<String> = emptySet(),
     ) = GeneratedFile.withHeader("", buildString {
         val sceneValues = ManagerSceneValuesCode.typesWithValues(managerTypes)
         appendLine("package $packageName.$GENERATED_PACKAGE")
@@ -266,7 +267,7 @@ public object ActorTypeCodeGenerator {
         (actorTypeNames + SceneSettingsCodeGenerator.SETTINGS_NAME + sceneValues.map { it.name }).sorted().forEach { appendLine("        $it.metadata,") }
         appendLine("    )")
         // Even without Actor types, since a Manager type's Blocks can take their type from a Property that names none.
-        with(ActorTypeValueCode) { appendLookups(actorTypeNames, baseClassNames) }
+        with(ActorTypeValueCode) { appendLookups(actorTypeNames, baseClassNames, onlyParentNames) }
         with(OtherActorCode) { appendSections(actorTypeNames, baseClassNames) }
         with(ListCode) { appendFunctions() }
         sceneValues.forEach { with(ManagerSceneValuesCode) { appendSceneValues(it, packageName) } }

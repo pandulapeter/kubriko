@@ -10,7 +10,11 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -19,6 +23,11 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
+import com.pandulapeter.kubrikoCreator.commands.scenes.RestoreActors
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,5 +75,23 @@ class ParentCommandsTest {
     fun namesEndingLikeABaseClassAreReserved() {
         assertEquals(NameProblem.TYPE_BASE_SUFFIX, BlockTypeNaming.validate("EnemyBase", emptyList()))
         assertEquals(null, BlockTypeNaming.validate("Baseball", emptyList()))
+    }
+
+    @OptIn(EditorMutation::class)
+    @Test
+    fun aTypeThatIsOnlyAParentHasNoActorsOfItsOwn() = runTest {
+        val spawner = ActorTypeDefinition("Spawner", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed("Bat"))))))
+        val context = commandContext(enemy, bat, spawner)
+        context.scenes.write("level", SceneDocument.format(listOf(SceneActorEntry("Enemy", "{}", "e"))))
+        assertEquals(Rejection(CommandProblem.ONLY_PARENT_HAS_ACTORS, "Bat", "Spawner#0.0"), Invocation(SetOnlyParent, SetOnlyParent.Input("Bat", true)).apply(context).failure)
+        val change = Invocation(SetOnlyParent, SetOnlyParent.Input("Enemy", true))
+        assertEquals(Rejection(CommandProblem.ONLY_PARENT_HAS_ACTORS, "Enemy", "Scene level"), change.apply(context).failure)
+        context.scenes.write("level", SceneDocument.format(emptyList()))
+        assertEquals(true, context.assertRoundTrip(change) { context.blockTypes!!.actorType("Enemy")!!.isOnlyParent })
+        val refused = Rejection(CommandProblem.ACTOR_TYPE_ONLY_PARENT, "Enemy")
+        assertEquals(refused, PlaceActor.validate(context, PlaceActor.Input("level", "Enemy", 0f, 0f)))
+        assertEquals(refused, RestoreActors.validate(context, RestoreActors.Input("level", listOf(RestoreActors.Restored(0, "Enemy", "{}")))))
+        assertEquals(refused, AddBlock.validate(context, AddBlock.Input("Spawner", 0, BlockDefinition.AddActor(ActorTypeValue.Fixed("Enemy")))))
+        assertEquals(null, PlaceActor.validate(context, PlaceActor.Input("level", "Bat", 0f, 0f)))
     }
 }

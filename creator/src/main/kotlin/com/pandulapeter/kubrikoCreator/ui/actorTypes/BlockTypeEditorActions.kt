@@ -57,6 +57,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorTyp
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateComposable
@@ -88,6 +89,8 @@ internal class BlockTypeEditorActions(
         is ActorTypeDefinition -> dispatch(Invocation(DeleteActorType, DeleteActorType.Input(name)))
         is ManagerTypeDefinition -> dispatch(Invocation(DeleteManagerType, DeleteManagerType.Input(name)))
     }
+
+    fun setOnlyParent(isOnlyParent: Boolean) = dispatch(Invocation(SetOnlyParent, SetOnlyParent.Input(name, isOnlyParent)))
 
     fun setParent(parent: String?) = dispatch(Invocation(SetParent, SetParent.Input(name, parent)))
 

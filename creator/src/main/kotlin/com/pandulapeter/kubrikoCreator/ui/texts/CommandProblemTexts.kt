@@ -20,6 +20,7 @@ import kubriko.creator.generated.resources.error_command_actor_id_letter_beyond_
 import kubriko.creator.generated.resources.error_command_actor_id_repeated
 import kubriko.creator.generated.resources.error_command_actor_id_taken
 import kubriko.creator.generated.resources.error_command_actor_type_has_children
+import kubriko.creator.generated.resources.error_command_actor_type_only_parent
 import kubriko.creator.generated.resources.error_command_actors_empty
 import kubriko.creator.generated.resources.error_command_already_under_version_control
 import kubriko.creator.generated.resources.error_command_animated_color_not_opaque
@@ -91,6 +92,7 @@ import kubriko.creator.generated.resources.error_command_nothing_to_commit
 import kubriko.creator.generated.resources.error_command_number_edge_across
 import kubriko.creator.generated.resources.error_command_number_edge_not_taken
 import kubriko.creator.generated.resources.error_command_number_invalid
+import kubriko.creator.generated.resources.error_command_only_parent_has_actors
 import kubriko.creator.generated.resources.error_command_opacity_out_of_range
 import kubriko.creator.generated.resources.error_command_page_image_not_viewable
 import kubriko.creator.generated.resources.error_command_page_image_source
@@ -208,6 +210,9 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.NUMBER_EDGE_ACROSS, CommandProblem.NUMBER_EDGE_NOT_TAKEN, CommandProblem.OPACITY_OUT_OF_RANGE, CommandProblem.VOLUME_OUT_OF_RANGE, CommandProblem.ZOOM_OUT_OF_RANGE, CommandProblem.SHAKE_NEGATIVE, CommandProblem.SIZE_NEGATIVE,
     CommandProblem.ANIMATED_COLOR_NOT_OPAQUE, CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.COLORS_COUNT, CommandProblem.COLORS_NOT_OPAQUE, CommandProblem.NUMBER_INVALID,
     -> blockValueResource()
+    CommandProblem.ACTOR_TYPE_HAS_CHILDREN, CommandProblem.ACTOR_TYPE_ONLY_PARENT, CommandProblem.ONLY_PARENT_HAS_ACTORS,
+    CommandProblem.PARENT_CYCLE, CommandProblem.PARENT_PROPERTY_KIND, CommandProblem.PROPERTY_KIND_IN_DESCENDANT, CommandProblem.PROPERTY_INHERITED,
+    -> familyResource()
     CommandProblem.CONVERT_MANAGER_TYPE, CommandProblem.CONVERT_IN_A_FAMILY, CommandProblem.CONVERT_KOTLIN_BODY, CommandProblem.CONVERT_NAMED_ELSEWHERE, CommandProblem.CONVERT_NOT_GENERATED,
     CommandProblem.CONVERT_CLASS_EXISTS, CommandProblem.CONVERT_CHANGED_SINCE_SHOWN, CommandProblem.CONVERT_FAILED, CommandProblem.CONVERT_SERIALIZATION_BY_HAND,
     -> conversionResource()
@@ -229,7 +234,6 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.ACTOR_ID_INVALID -> Res.string.error_command_actor_id_invalid
     CommandProblem.ACTOR_ID_REPEATED -> Res.string.error_command_actor_id_repeated
     CommandProblem.ACTOR_ID_TAKEN -> Res.string.error_command_actor_id_taken
-    CommandProblem.ACTOR_TYPE_HAS_CHILDREN -> Res.string.error_command_actor_type_has_children
     CommandProblem.ACTORS_EMPTY -> Res.string.error_command_actors_empty
     CommandProblem.ALREADY_UNDER_VERSION_CONTROL -> Res.string.error_command_already_under_version_control
     CommandProblem.AUDIO_FOLDER_RESERVED -> Res.string.error_audio_folder_reserved
@@ -268,17 +272,13 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.PAGE_TAKEN -> Res.string.error_command_page_taken
     CommandProblem.PAGE_TOO_LONG -> Res.string.error_command_page_too_long
     CommandProblem.PAGE_INVALID -> Res.string.error_command_page_invalid
-    CommandProblem.PARENT_CYCLE -> Res.string.error_command_parent_cycle
-    CommandProblem.PARENT_PROPERTY_KIND -> Res.string.error_command_parent_property_kind
     CommandProblem.PLAY_DURATION_INVALID -> Res.string.error_command_play_duration_invalid
     CommandProblem.PLAY_TARGET_MISSING -> Res.string.error_command_play_target_missing
     CommandProblem.FIRST_SCENE_NOT_FOLLOWED -> Res.string.error_command_first_scene_not_followed
     CommandProblem.GAME_SETTINGS_UNAVAILABLE -> Res.string.error_command_game_settings_unavailable
     CommandProblem.PROJECT_SETTINGS_EMPTY -> Res.string.error_command_project_settings_empty
     CommandProblem.PROJECT_SETTINGS_UNAVAILABLE -> Res.string.error_command_project_settings_unavailable
-    CommandProblem.PROPERTY_INHERITED -> Res.string.error_command_property_inherited
     CommandProblem.PROPERTY_KIND_CHANGED -> Res.string.error_command_property_kind_changed
-    CommandProblem.PROPERTY_KIND_IN_DESCENDANT -> Res.string.error_command_property_kind_in_descendant
     CommandProblem.PROPERTY_VALUE_INVALID -> Res.string.error_command_property_value_invalid
     CommandProblem.RELATIONS_SUBJECT -> Res.string.error_command_relations_subject
     CommandProblem.SEARCH_QUERY_BLANK -> Res.string.error_command_search_query_blank
@@ -336,6 +336,20 @@ private fun CommandProblem.blockValueResource(): StringResource = when (this) {
     CommandProblem.COLORS_NOT_OPAQUE -> Res.string.error_command_colors_not_opaque
     CommandProblem.NUMBER_INVALID -> Res.string.error_command_number_invalid
     else -> error("$this isn't about a Block's value.")
+}
+
+/**
+ * Why a family of Actor types refused a change, which [toResource] hands here.
+ */
+private fun CommandProblem.familyResource(): StringResource = when (this) {
+    CommandProblem.ACTOR_TYPE_HAS_CHILDREN -> Res.string.error_command_actor_type_has_children
+    CommandProblem.ACTOR_TYPE_ONLY_PARENT -> Res.string.error_command_actor_type_only_parent
+    CommandProblem.ONLY_PARENT_HAS_ACTORS -> Res.string.error_command_only_parent_has_actors
+    CommandProblem.PARENT_CYCLE -> Res.string.error_command_parent_cycle
+    CommandProblem.PARENT_PROPERTY_KIND -> Res.string.error_command_parent_property_kind
+    CommandProblem.PROPERTY_KIND_IN_DESCENDANT -> Res.string.error_command_property_kind_in_descendant
+    CommandProblem.PROPERTY_INHERITED -> Res.string.error_command_property_inherited
+    else -> error("$this isn't about a family of Actor types.")
 }
 
 /**

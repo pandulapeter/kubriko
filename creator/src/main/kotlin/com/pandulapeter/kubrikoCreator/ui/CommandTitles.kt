@@ -46,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorTyp
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
@@ -279,6 +280,7 @@ import kubriko.creator.generated.resources.command_set_game_notes
 import kubriko.creator.generated.resources.command_set_kotlin_ui
 import kubriko.creator.generated.resources.command_set_local_value
 import kubriko.creator.generated.resources.command_set_movement
+import kubriko.creator.generated.resources.command_set_only_parent
 import kubriko.creator.generated.resources.command_set_palette
 import kubriko.creator.generated.resources.command_set_parent
 import kubriko.creator.generated.resources.command_set_plan
@@ -362,6 +364,7 @@ private val commandTitles = mapOf(
     SetEventOtherActorType.name to Res.string.command_set_event_other_actor_type,
     SetEventCustomEvent.name to Res.string.command_set_event_custom_event,
     SetEventTimer.name to Res.string.command_set_event_timer,
+    SetOnlyParent.name to Res.string.command_set_only_parent,
     SetParent.name to Res.string.command_set_parent,
     CreateFolder.name to Res.string.command_create_folder,
     DeleteFolder.name to Res.string.command_delete_folder,

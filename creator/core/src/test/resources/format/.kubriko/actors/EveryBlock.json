@@ -1,6 +1,7 @@
 {
     "name": "EveryBlock",
     "description": "Uses \"every\" Block,\nin every Event.",
+    "isOnlyParent": false,
     "shape": "rectangle",
     "sprite": "drawable/every-block.png",
     "color": "#6060AA",

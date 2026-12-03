@@ -210,6 +210,7 @@ internal fun SceneEditorPane(
                 isSnapping = isSnapping,
                 pictureHost = pictureHost,
                 flash = flash,
+                canPlace = { name -> actorTypes.none { it.name == name && it.isOnlyParent } },
                 onPlace = actions::place,
             )
             PanelSplitter(inspectorWidth, row)
@@ -278,7 +279,7 @@ private fun SceneToolsOf(
     onPlace: (actorTypeName: String) -> Unit,
 ) {
     view.loadRevision.collectAsState().value
-    val placeable = remember(view, actorTypes, managerTypeNames) { placeableActorTypesOf(view.handWrittenTypeIds, actorTypes.map { it.name }, managerTypeNames) }
+    val placeable = remember(view, actorTypes, managerTypeNames) { placeableActorTypesOf(view.handWrittenTypeIds, actorTypes, managerTypeNames) }
     SceneAddActorButton(placeable, onPlace)
     if (view.layerIndices.isNotEmpty()) SceneLayersButton(view.layerIndices, layerFilter, onLayerFilterChange)
 }

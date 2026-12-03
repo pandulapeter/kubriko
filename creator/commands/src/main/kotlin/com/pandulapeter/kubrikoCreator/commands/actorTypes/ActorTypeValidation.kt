@@ -48,6 +48,7 @@ import com.pandulapeter.kubrikoCreator.actors.fixedArgb
 import com.pandulapeter.kubrikoCreator.actors.fixedKey
 import com.pandulapeter.kubrikoCreator.actors.fixedKeys
 import com.pandulapeter.kubrikoCreator.actors.fixedMusicPaths
+import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.fixedSceneNames
 import com.pandulapeter.kubrikoCreator.actors.fixedSoundPaths
@@ -254,7 +255,7 @@ private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): 
     block is BlockDefinition.PlaySound -> block.sound.fixedPath?.let { scope.audioFiles?.missingSound(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.PlayMusic -> block.music.fixedPath?.let { scope.audioFiles?.missingMusic(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.CallBlock -> validateCall(block, scope) ?: validateValueReferences(block, scope)
-    block is BlockDefinition.AddActor -> validateNewActorValues(block, scope) ?: validateValueReferences(block, scope)
+    block is BlockDefinition.AddActor -> block.actorType.fixedName?.takeUnless(scope::canAdd)?.let { Rejection(CommandProblem.ACTOR_TYPE_ONLY_PARENT, it) } ?: validateNewActorValues(block, scope) ?: validateValueReferences(block, scope)
     else -> validateValueReferences(block, scope)
 }
 

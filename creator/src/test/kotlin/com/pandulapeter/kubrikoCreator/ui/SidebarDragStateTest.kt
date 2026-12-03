@@ -25,7 +25,7 @@ class SidebarDragStateTest {
     private val ball = SidebarDragState.Dragged("Ball", FolderGroup.ACTOR_TYPES, folder = "")
     private val game = SidebarDragState.Dragged("Game", FolderGroup.MANAGER_TYPES, folder = "rules")
     private val state = SidebarDragState(clock = { now }).apply {
-        sceneTarget = SidebarDragState.SceneTarget(Rect(300f, 0f, 700f, 400f)) { name, at -> placed += name to at }
+        sceneTarget = SidebarDragState.SceneTarget(Rect(300f, 0f, 700f, 400f), canDrop = { it != "Enemy" }) { name, at -> placed += name to at }
         target(SidebarDragState.FolderKey(FolderGroup.ACTOR_TYPES, ""), Rect(0f, 0f, 260f, 30f))
         target(SidebarDragState.FolderKey(FolderGroup.ACTOR_TYPES, "toys"), Rect(0f, 30f, 260f, 60f))
         target(SidebarDragState.FolderKey(FolderGroup.MANAGER_TYPES, ""), Rect(0f, 100f, 260f, 130f))
@@ -55,6 +55,15 @@ class SidebarDragStateTest {
         state.end()
         assertEquals(listOf("Ball" to Offset(400f, 50f)), placed)
         assertNull(state.dragged)
+    }
+
+    @Test
+    fun anActorTypeThatCantBePlacedIsNotDroppedOnTheScene() {
+        state.start(ball.copy(name = "Enemy"), Offset(10f, 200f))
+        state.moveTo(Offset(400f, 50f))
+        assertFalse(state.isOverScene)
+        state.end()
+        assertEquals(emptyList(), placed)
     }
 
     @Test

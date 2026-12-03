@@ -1,6 +1,7 @@
 {
     "name": "EveryGrandchild",
     "parent": "EveryChild",
+    "isOnlyParent": false,
     "shape": "circle",
     "sprite": "drawable/every-block.png",
     "color": "#6060AA",

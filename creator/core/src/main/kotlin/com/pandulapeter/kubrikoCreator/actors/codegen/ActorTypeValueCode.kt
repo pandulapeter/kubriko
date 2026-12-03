@@ -51,9 +51,9 @@ internal object ActorTypeValueCode {
 
     /**
      * The registry's lookups over [actorTypeNames], whose types in [baseClassNames] have children, so their Actors
-     * are instances of a base class.
+     * are instances of a base class, and whose types in [onlyParentNames] have no Actors of their own to add.
      */
-    fun StringBuilder.appendLookups(actorTypeNames: List<String>, baseClassNames: Set<String>) {
+    fun StringBuilder.appendLookups(actorTypeNames: List<String>, baseClassNames: Set<String>, onlyParentNames: Set<String>) {
         val names = actorTypeNames.sorted()
         appendLine()
         appendLine("    /**")
@@ -61,7 +61,7 @@ internal object ActorTypeValueCode {
         appendLine("     * type an Actor type reference Property names.")
         appendLine("     */")
         appendLine("    fun $METADATA_FUNCTION(name: String): EditableMetadata<*>? = when (name) {")
-        names.forEach { appendLine("        ${stringLiteral(it)} -> $it.metadata") }
+        names.forEach { if (it !in onlyParentNames) appendLine("        ${stringLiteral(it)} -> $it.metadata") }
         appendLine("        else -> null")
         appendLine("    }")
         appendLine()

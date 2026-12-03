@@ -1,6 +1,7 @@
 {
     "name": "EveryChild",
     "parent": "EveryParent",
+    "isOnlyParent": false,
     "shape": "rectangle",
     "color": "#6060AA",
     "tintsSprite": false,

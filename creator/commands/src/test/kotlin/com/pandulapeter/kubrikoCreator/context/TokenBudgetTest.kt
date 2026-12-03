@@ -100,9 +100,9 @@ class TokenBudgetTest {
          * custom Block's parameter's. set_custom_block_kotlin_body writes a custom Block in Kotlin. Seven tools change the
          * custom Events, three of them taking a parameter's whole schema, as add_parameter does, and
          * set_event_custom_event changes which one an Event receives. List Properties are kinds of their own in every tool
-         * taking a Property or a Property's value.
+         * taking a Property or a Property's value. set_only_parent makes an Actor type one that only others inherit from.
          */
-        const val TOOL_LIST_BUDGET = 33_400
+        const val TOOL_LIST_BUDGET = 33_600
 
         /**
          * Color, Actor type reference, sound, music, and list Properties are in add_property's schema, and add_event names the
