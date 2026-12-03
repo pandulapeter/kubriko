@@ -15,6 +15,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
@@ -283,13 +284,16 @@ private fun TypeEditorOf(
     val context = remember(definition, blockTypes, vocabulary, sceneNames, audioFiles) {
         typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, vocabulary.projectBlocks, vocabulary.customEvents, vocabulary.words)
     }
+    val kotlinParent = remember(definition.name, blockTypes, vocabulary.kotlinParents) {
+        KotlinParent.of(definition.name, ActorTypeFamily(blockTypes.filterIsInstance<ActorTypeDefinition>()), vocabulary.kotlinParents)
+    }
     BlockTypeEditor(
         modifier = modifier,
         definition = definition,
         scope = context.scope,
         sprites = sprites,
         fonts = fonts,
-        inheritance = if (definition is ActorTypeDefinition) context.inheritance.withKotlinParents(vocabulary.kotlinParents) else context.inheritance,
+        inheritance = if (definition is ActorTypeDefinition) context.inheritance.withKotlinParents(vocabulary.kotlinParents, kotlinParent) else context.inheritance,
         ownCategories = context.ownCategories,
         isChangedByHand = isChangedByHand,
         onCommand = onCommand,

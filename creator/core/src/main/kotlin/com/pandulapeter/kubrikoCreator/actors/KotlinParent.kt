@@ -21,7 +21,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param bodyParameter The parameter its constructor takes the Actor's body as, if any.
  * @param hasBody Whether it keeps that body itself.
  * @param isDrawn Whether it says itself what its Actors look like, rather than leaving that to their type.
- * @param hasCollisionMask Whether it has its own collision mask, and keeps it where its Actor is.
+ * @param hasCollisionMask Whether it has its own collision mask, which moves with its Actor.
  * @param appearance What it reads of how their type says its Actors look: their color and opacity.
  */
 public data class KotlinParent(
@@ -65,11 +65,19 @@ public data class KotlinParent(
          * [types] with only the sprites their Actors are drawn as: those of a family one of [parents] draws aren't.
          */
         public fun <T : BlockTypeDefinition> withSpritesDrawn(types: List<T>, parents: List<KotlinParent>): List<T> {
-            val drawing = parents.filter { it.isDrawn }.mapTo(HashSet()) { it.qualifiedName }
-            if (drawing.isEmpty()) return types
+            if (parents.none { it.isDrawn }) return types
             val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
             @Suppress("UNCHECKED_CAST")
-            return types.map { type -> if (type is ActorTypeDefinition && family.definitionOf(family.rootOf(type.name))?.parent in drawing) type.copy(sprite = null, tintsSprite = null) as T else type }
+            return types.map { type -> if (type is ActorTypeDefinition && of(type.name, family, parents)?.isDrawn == true) type.copy(sprite = null, tintsSprite = null) as T else type }
+        }
+
+        /**
+         * The one of [parents] that the [family] of the Actor type [name] extends, or null when it has none it can.
+         */
+        public fun of(name: String, family: ActorTypeFamily, parents: List<KotlinParent>): KotlinParent? {
+            val root = family.rootOf(name)
+            val parent = family.definitionOf(root)?.parent ?: return null
+            return parents.firstOrNull { it.qualifiedName == parent && it.clashWith(family.familyOf(root).mapNotNull(family::definitionOf)) == null }
         }
 
         /**
@@ -85,8 +93,8 @@ public data class KotlinParent(
             if (types.none { it is ActorTypeDefinition && it.parent?.let(::isNamedBy) == true }) return types
             val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
             return withSpritesDrawn(types, parents).map { type ->
-                val name = (type as? ActorTypeDefinition)?.parent?.takeIf(::isNamedBy) ?: return@map type
-                val parent = parents.firstOrNull { it.qualifiedName == name && it.clashWith(family.familyOf(type.name).mapNotNull(family::definitionOf)) == null }
+                if ((type as? ActorTypeDefinition)?.parent?.let(::isNamedBy) != true) return@map type
+                val parent = of(type.name, family, parents)
                 if (parent == null) type.copy(parent = null) else type.copy(properties = parent.propertiesMissingFrom(type) + type.properties)
             }
         }

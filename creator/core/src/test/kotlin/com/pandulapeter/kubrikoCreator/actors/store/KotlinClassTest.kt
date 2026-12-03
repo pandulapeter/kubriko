@@ -33,6 +33,7 @@ class KotlinClassTest {
                 qualifiedName = "com.example.integration.words.Statue",
                 path = EveryKotlinWord.PATH,
                 memberNames = setOf("height", "body", "collisionMask", "actors", "draw"),
+                overrides = setOf("update"),
                 types = setOf("com.example.integration.words.Statue", "com.example.integration.words.Monument"),
                 bodyParameter = "place",
                 hasBody = true,
@@ -71,6 +72,11 @@ class KotlinClassTest {
             "abstract class Walker : Actor {\n    fun DrawScope.draw() = Unit\n}",
             "abstract class Walker : Visible, Batched {\n    override fun DrawScope.draw() = Unit\n}",
             "abstract class Walker : Collidable",
+            "abstract class Walker : Visible {\n    fun draw(amount: Float) = Unit\n}",
+            "abstract class Walker : Visible {\n    override val shouldClip = false\n}",
+            "abstract class Walker(protected val body: BoxBody) : Actor",
+            "abstract class Walker(vararg parts: BoxBody) : Actor",
+            "abstract class Walker : Actor {\n    protected abstract val opacity: Float\n}",
             "abstract class Walker : Group",
             "abstract class Walker : Actor {\n    abstract val color: Float\n}",
             "interface Damageable {\n    fun damage(amount: Float)\n}\n\nabstract class Walker : Actor, Damageable",
@@ -88,6 +94,7 @@ class KotlinClassTest {
         assertEquals(walker.copy(bodyParameter = "place"), parent("abstract class Walker(place: PointBody, pace: Float = 1f) : Actor"))
         assertEquals(walker.copy(isDrawn = true), parent("abstract class Walker : Visible {\n    override fun DrawScope.draw() = Unit\n}"))
         assertEquals(walker.copy(isDrawn = true), parent("abstract class Walker : Batched {\n    override val look = RectangleLook(Color.Red)\n}"))
+        assertEquals(walker.copy(isDrawn = true), parent("abstract class Walker : Batched {\n    override val look = RectangleLook(Color.Red)\n    override fun DrawScope.draw() = Unit\n}"))
         assertEquals(walker, parent("abstract class Walker : Batched"))
         assertEquals(walker.copy(hasCollisionMask = true), parent("abstract class Walker : Collidable {\n    override val collisionMask = CircleCollisionMask()\n}"))
     }

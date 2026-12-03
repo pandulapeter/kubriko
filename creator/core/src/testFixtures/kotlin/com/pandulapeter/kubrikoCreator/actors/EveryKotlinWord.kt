@@ -154,11 +154,15 @@ object EveryKotlinWord {
 
         abstract class Monument(protected val height: Float, override val body: BoxBody) : Visible
 
-        abstract class Statue(place: BoxBody) : Monument(height = 2f, body = place), Collidable, Group {
+        abstract class Statue(place: BoxBody) : Monument(height = 2f, body = place), Collidable, Dynamic, Group {
             abstract val color: Color
             abstract val opacity: Float
             override val collisionMask = CircleCollisionMask(initialPosition = place.position)
             override val actors = emptyList<Actor>()
+
+            override fun update(deltaTimeInMilliseconds: Int) {
+                collisionMask.position = body.position
+            }
 
             override fun DrawScope.draw() = drawRect(color.copy(alpha = opacity), size = body.size.raw / height)
         }

@@ -117,19 +117,24 @@ internal data class KotlinClass(
                 }
             }
         }
+        if ("Batched" in traits) traits += "Visible"
         // The nearest type to declare a member says what it is, by its name and whether it is a function.
         val members = types.flatMap { it.members }.filter { "private" !in it.modifiers }.distinctBy { it.name to it.isFunction }
         val overrides = members.filter { it.isFunction && it.name in generatedOverrides && "override" in it.modifiers && "abstract" !in it.modifiers }
         val (abstract, concrete) = (members - overrides.toSet()).partition { "abstract" in it.modifiers }
         if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
-        val body = concrete.firstOrNull { !it.isFunction && it.name == "body" }
+        val body = concrete.firstOrNull { !it.isFunction && it.name == "body" && "override" in it.modifiers }
         if (body != null && (needs.isEmpty() || body.type == null || types.none { body in it.members && it.names(body.type, "BoxBody", BODY_PACKAGE) })) return null
-        val ownMembers = concrete.filterTo(HashSet()) { it == body || traits.any { trait -> it.name == givenByTraits[trait] && it.isFunction == (it.name == "draw") } }
+        val ownMembers = concrete.filterTo(HashSet()) { member ->
+            member == body || ("override" in member.modifiers && traits.any { member.name == givenByTraits[it] && member.isFunction == (member.name == "draw") })
+        }
         val ownNames = ownMembers.mapTo(HashSet()) { it.name }
         if (givenByTraits.any { (trait, member) -> trait in traits && trait in needingMembers && member !in ownNames }) return null
         // What a Batched Actor is drawn as is its look, whatever it draws itself.
         val isDrawn = (if ("Batched" in traits) "look" else "draw") in ownNames
         if ((concrete - ownMembers).any { it.isGenerated || KotlinManagerCode.isField(it.name) } || (!isDrawn && "draw" in ownNames)) return null
+        // The generated class would get another one with its look.
+        if (!isDrawn && "Visible" in traits && "Batched" !in traits && concrete.any { it.name == "shouldClip" }) return null
         val (read, needed) = abstract.partition { member -> types.first { member in it.members }.isAppearance(member) }
         val properties = needed.map { member -> types.first { member in it.members }.propertyOf(member) ?: return null }
         return KotlinParent(
@@ -150,7 +155,7 @@ internal data class KotlinClass(
     /**
      * Whether the abstract [member] is a part of how the Actor looks, which every generated class has.
      */
-    private fun isAppearance(member: Member) = !member.isFunction && member.type != null &&
+    private fun isAppearance(member: Member) = !member.isFunction && member.type != null && member.modifiers.none { it == "protected" || it == "internal" } &&
         ((member.name == "color" && names(member.type, "Color", "androidx.compose.ui.graphics")) || (member.name == "opacity" && member.type == "Float"))
 
     private fun isBody(type: String) = names(type, "BoxBody", BODY_PACKAGE) || names(type, "PointBody", BODY_PACKAGE)
@@ -277,7 +282,10 @@ internal data class KotlinClass(
                 members = membersIn(splitOutsideBrackets(parameters).joinToString("\n"), isInterface = false) + membersIn(body, isInterface),
                 imports = imports,
                 isInterface = isInterface,
-                needs = splitOutsideBrackets(parameters).filter { '=' !in it }.map { Parameter(name = it.substringBefore(':').trim().substringAfterLast(' '), type = it.substringAfter(':').trim()) },
+                needs = splitOutsideBrackets(parameters).filter { '=' !in it }.map { parameter ->
+                    val declaration = parameter.substringBefore(':').trim().split(' ')
+                    Parameter(name = declaration.last(), type = (if ("vararg" in declaration) "vararg " else "") + parameter.substringAfter(':').trim())
+                },
             )
         }
 

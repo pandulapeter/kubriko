@@ -159,5 +159,9 @@ class AppearanceColumnTest {
         parent = parent.copy(hasCollisionMask = true)
         waitForIdle()
         onNodeWithText("Collision shape").assertDoesNotExist()
+        parent = parent.copy(isDrawn = false)
+        waitForIdle()
+        onNodeWithText("Frames…").assertExists()
+        onNodeWithText("Collision shape").assertDoesNotExist()
     }
 }

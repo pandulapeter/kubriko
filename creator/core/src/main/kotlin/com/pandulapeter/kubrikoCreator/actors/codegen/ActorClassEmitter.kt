@@ -52,6 +52,9 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendHeldKey
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendPairedKeyDispatches
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode.appendOverride
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendCall
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendMaskMovement
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendMaskedPosition
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsHandling
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_CHANGES_WHEN_ADDED_FIELD
@@ -135,6 +138,7 @@ internal class ActorClassEmitter(
         appendRemovedFieldSetter()
         appendProperties(properties)
         appendCollisionMembers()
+        if (features.hasMaskOfParent && features.isDynamic) appendMaskedPosition()
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
         if (features.keepsSceneChanges) appendSceneChangesField()
@@ -366,7 +370,7 @@ internal class ActorClassEmitter(
         appendLine()
         appendLine("    override fun update(deltaTimeInMilliseconds: Int) {")
         appendLine(REMOVED_GUARD)
-        appendCall(features.kotlinParent, "update", "deltaTimeInMilliseconds")
+        appendUpdate(features.kotlinParent)
         if (features.isAnimated) appendLine(if (role == Role.STANDALONE) "        $STEP_ANIMATION_LINE" else "        $STEP_ANIMATION_FUNCTION(deltaTimeInMilliseconds)")
         appendSteps(features.animatedTargets)
         features.timers.forEach { timer ->
@@ -395,6 +399,7 @@ internal class ActorClassEmitter(
             if (features.maskKinds.size > 1) imports += CollisionMaskCode.classImportsOf(features.maskKinds)
             appendCollisionMaskUpdate(features.maskKinds, followsSize = features.followsMaskSize)
         }
+        if (features.hasMaskOfParent) appendMaskMovement()
         appendLine("    }")
     }
 

@@ -77,6 +77,11 @@ internal class ActorTypeFeatures(
     val hasMask = isCollidable && kotlinParent?.hasCollisionMask != true
 
     /**
+     * Whether the hand-written class has a collision mask, which moves with them.
+     */
+    val hasMaskOfParent = kotlinParent?.hasCollisionMask == true
+
+    /**
      * Whether the hand-written class says what they look like.
      */
     val isDrawnByParent = kotlinParent?.isDrawn == true
@@ -159,7 +164,7 @@ internal class ActorTypeFeatures(
         if (isAnimated || kotlinParent?.overrides?.contains("update") == true) add(BlockNeed.MOVEMENT)
         // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the
         // position another Actor's Block changes.
-        if (hasMask && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)
+        if ((hasMask || hasMaskOfParent) && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)
         if (watches.any { !it.isAdded } || countedTypes.isNotEmpty() || kotlinEvents.isNotEmpty() || KotlinManagerCode.among(blockCode.managers).isNotEmpty()) add(BlockNeed.SCENES)
     }
     val isDynamic = BlockNeed.MOVEMENT in needs

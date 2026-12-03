@@ -140,7 +140,7 @@ internal fun AppearanceColumn(
                 )
             }
         }
-        if (!isDrawnByParent || !kotlinParent.hasCollisionMask) {
+        if (kotlinParent?.hasCollisionMask != true || (!isDrawnByParent && appearance.sprite == null)) {
             if (appearance.sprite != null || isDrawnByParent) {
                 Text(
                     text = stringResource(Res.string.actor_type_collision_shape),

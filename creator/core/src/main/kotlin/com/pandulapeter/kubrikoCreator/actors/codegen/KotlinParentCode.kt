@@ -34,4 +34,32 @@ internal object KotlinParentCode {
     fun StringBuilder.appendCall(parent: KotlinParent?, function: String, argument: String = "") {
         if (parent?.overrides?.contains(function) == true) appendLine("        super<$NAME>.$function($argument)")
     }
+
+    /**
+     * Where the Actor was when its parent's collision mask was last moved with it.
+     */
+    private const val MASKED_POSITION_FIELD = "_maskedPosition"
+
+    fun StringBuilder.appendMaskedPosition() {
+        appendLine()
+        appendLine("    private var $MASKED_POSITION_FIELD = body.position")
+    }
+
+    /**
+     * Moves the parent's collision mask as far as the Actor moved, which keeps it where the parent put it on the Actor.
+     */
+    fun StringBuilder.appendMaskMovement() {
+        appendLine("        collisionMask.position += body.position - $MASKED_POSITION_FIELD")
+        appendLine("        $MASKED_POSITION_FIELD = body.position")
+    }
+
+    /**
+     * Runs [parent]'s update, which may move its Actor and its collision mask itself.
+     */
+    fun StringBuilder.appendUpdate(parent: KotlinParent?) {
+        val movesMask = parent?.hasCollisionMask == true && "update" in parent.overrides
+        if (movesMask) appendMaskMovement()
+        appendCall(parent, "update", "deltaTimeInMilliseconds")
+        if (movesMask) appendLine("        $MASKED_POSITION_FIELD = body.position")
+    }
 }
