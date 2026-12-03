@@ -56,6 +56,7 @@ class BlockTypesControllerTest {
     private var readableAgainCount = 0
     private val removedLeftoverReports = mutableListOf<List<String>>()
     private val leftoverChangedByHandReports = mutableListOf<String>()
+    private val managersNotCreatedReports = mutableListOf<Set<String>>()
     private val brokenFile = UnreadableBlockTypeFile(".kubriko/actors/Brick.json", BlockTypeFileProblem.Unparsable("Unexpected JSON token at offset 12"))
 
     private fun TestScope.createController(
@@ -99,6 +100,10 @@ class BlockTypesControllerTest {
 
             override fun onLeftoverChangedByHand(path: String) {
                 leftoverChangedByHandReports += path
+            }
+
+            override fun onManagersNotCreated(names: Set<String>) {
+                managersNotCreatedReports += names
             }
 
             override fun onBuildFilesSynced(changes: KubrikoBuildFileChanges) = onBuildFilesSynced.invoke(changes)
@@ -173,6 +178,30 @@ class BlockTypesControllerTest {
         controller.regenerate()
         assertEquals(listOf(listOf("generated/Ball.kt")), removedLeftoverReports)
         assertEquals(listOf("generated/Brick.kt", "generated/Bat.kt", "generated/Brick.kt"), leftoverChangedByHandReports)
+    }
+
+    @Test
+    fun theCodeIsGeneratedAgainWhenOnlyWhoCreatesAManagerChanged() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(wall))
+        val controller = createController(repository)
+        controller.reload()
+        repository.writes.clear()
+        controller.reload()
+        assertEquals(emptyList<String>(), repository.writes)
+        repository.kotlinManagers = listOf("game.Weather")
+        controller.reload()
+        controller.awaitWrites()
+        assertEquals(listOf("regenerate"), repository.writes.toList())
+    }
+
+    @Test
+    fun managersAWiringChangedByHandDoesNotCreateAreReportedOnce() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(wall))
+        val controller = createController(repository)
+        repository.managersNotCreated = setOf("game.Weather")
+        controller.regenerate()
+        controller.regenerate()
+        assertEquals(listOf(setOf("game.Weather")), managersNotCreatedReports)
     }
 
     @Test

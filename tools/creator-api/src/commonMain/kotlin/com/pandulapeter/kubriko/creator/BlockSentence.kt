@@ -25,7 +25,8 @@ package com.pandulapeter.kubriko.creator
  *
  * It can also be a public member of a public class of that folder extending `Manager`, whose constructor needs nothing, and is then
  * offered to every type. The generated `KubrikoWiring` creates such a Manager for the game, unless hand-written code of that folder
- * does, which then has to give it to `Kubriko.newInstance`.
+ * does, which then has to give it to `Kubriko.newInstance` before the Managers of `KubrikoWiring`, whose Blocks may call it as soon
+ * as the game starts.
  *
  * A property, with its type declared, that is a `Float`, a `String`, or a `Boolean` is a value or a condition too.
  *

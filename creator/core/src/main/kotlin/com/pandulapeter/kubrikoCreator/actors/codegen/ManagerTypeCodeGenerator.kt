@@ -202,12 +202,7 @@ public object ManagerTypeCodeGenerator {
         pluginManagers: PluginManagers = PluginManagers(),
         kotlinManagers: List<String> = emptyList(),
     ) = GeneratedFile.withHeader("", buildString {
-        val pluginManagerNames = listOfNotNull(
-            "CollisionManager".takeIf { pluginManagers.usesCollisions },
-            "KeyboardInputManager".takeIf { pluginManagers.usesKeyboard },
-            "MusicManager".takeIf { pluginManagers.usesAudio },
-            "SoundManager".takeIf { pluginManagers.usesAudio },
-        )
+        val pluginManagerNames = pluginManagers.managerNames
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
         appendLine()
         appendLine("import com.pandulapeter.kubriko.Kubriko")

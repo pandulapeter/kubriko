@@ -20,6 +20,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param parents The hand-written parents that have it as a member, whose types' Blocks can call it.
  * @param isProperty Whether it is a property, which only values and conditions read.
  * @param isInManager Whether its [owner] is a hand-written Manager, which every type can reach.
+ * @param isProtected Whether only its [owner] and the classes extending that can call it.
  * @param isEvent Whether it is an open member (`@EventSentence`) that the types of its [parents] have an Event for, rather than one Blocks call.
  */
 public data class KotlinWord(
@@ -37,6 +38,7 @@ public data class KotlinWord(
     val parents: Set<String> = emptySet(),
     val isEvent: Boolean = false,
     val isInManager: Boolean = false,
+    val isProtected: Boolean = false,
 ) {
     /**
      * @param kotlinType The type the function takes, which the value a Block gives is converted to.

@@ -107,6 +107,7 @@ public class BlockTypesController(
      * The generated files of types that no longer exist that the last regeneration kept, since they were changed by hand.
      */
     private var leftoversChangedByHand = emptySet<String>()
+    private var managersNotCreated = emptySet<String>()
     private val batchWriter = BlockTypeBatchWriter(repository, syncBuildFiles)
     private val pendingWrites = ArrayList<PendingWrite>()
 
@@ -413,7 +414,7 @@ public class BlockTypesController(
         try {
             val types = ProjectCustomBlocks.mergedInto(_types.value, definitions.projectBlocks.value)
             val customEvents = definitions.customEvents.value
-            val unregenerated = if (_unreadableFiles.value.isEmpty() && !isReadOnly()) null else RegeneratedCode(changedByHand = _changedByHand.value, leftoversChangedByHand = leftoversChangedByHand)
+            val unregenerated = if (_unreadableFiles.value.isEmpty() && !isReadOnly()) null else RegeneratedCode(changedByHand = _changedByHand.value, leftoversChangedByHand = leftoversChangedByHand, managersNotCreated = managersNotCreated)
             result = withContext(ioDispatcher) { batchWriter.write(batch, types, customEvents, unregenerated) }
         } finally {
             inFlight = emptyList()
@@ -443,6 +444,8 @@ public class BlockTypesController(
                 if (regenerated.removedLeftovers.isNotEmpty()) listener.onLeftoversRemoved(regenerated.removedLeftovers)
                 regenerated.leftoversChangedByHand.filter { it !in leftoversChangedByHand }.sorted().forEach(listener::onLeftoverChangedByHand)
                 leftoversChangedByHand = regenerated.leftoversChangedByHand
+                if (regenerated.managersNotCreated.any { it !in managersNotCreated }) listener.onManagersNotCreated(regenerated.managersNotCreated)
+                managersNotCreated = regenerated.managersNotCreated
                 completed.buildFileChanges?.let(listener::onBuildFilesSynced)
                 listener.onSaved(haveTypesChanged)
             }

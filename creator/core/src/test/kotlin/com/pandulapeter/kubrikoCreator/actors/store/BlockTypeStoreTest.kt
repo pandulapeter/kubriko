@@ -276,6 +276,19 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun whatAWiringChangedByHandDoesNotCreateIsReportedUntilItDoes() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ManagerTypeDefinition(name = "Level"))
+        val wiring = File(generated, "KubrikoWiring.kt").apply { appendText("// mine\n") }
+        assertEquals(emptySet(), store.regenerateAll().managersNotCreated)
+        File(generated.parentFile, "Weather.kt").writeText("package com.example.game\n\nimport com.pandulapeter.kubriko.manager.Manager\n\nclass Weather : Manager() {\n    @BlockSentence(\"Pour\")\n    fun pour() {}\n}\n")
+        assertEquals(setOf("com.example.game.Weather"), store.regenerateAll().managersNotCreated)
+        wiring.appendText("val weather = com.example.game.Weather()\n")
+        assertEquals(emptySet(), store.regenerateAll().managersNotCreated)
+    }
+
+    @Test
     fun theGeneratedCodeOfADeletedTypeChangedByHandIsKeptAndReported() {
         optIn()
         val store = BlockTypeStore.open(root)!!

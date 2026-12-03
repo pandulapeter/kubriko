@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinManagerCode
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
@@ -117,7 +118,7 @@ internal data class KotlinClass(
         val overrides = members.filter { it.isFunction && it.name in generatedOverrides && "override" in it.modifiers && "abstract" !in it.modifiers }
         val (abstract, concrete) = (members - overrides.toSet()).partition { "abstract" in it.modifiers }
         if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
-        if (concrete.any { it.isGenerated }) return null
+        if (concrete.any { it.isGenerated || KotlinManagerCode.isField(it.name) }) return null
         val properties = abstract.map { member -> types.first { member in it.members }.propertyOf(member) ?: return null }
         return KotlinParent(qualifiedName, path, properties, concrete.flatMapTo(HashSet()) { it.takenNames }, overrides.mapTo(HashSet()) { it.name }, types.mapTo(LinkedHashSet()) { it.qualifiedName })
     }

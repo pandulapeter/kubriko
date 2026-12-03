@@ -86,6 +86,12 @@ class KotlinClassTest {
         parentsIn("package game\n\nimport com.pandulapeter.kubriko.actor.Actor\n\nopen class Walker(val pace: Float = 1f) : Actor {\n    fun walk(speed: Float) {\n        val local = speed\n    }\n\n    private val hidden = 1\n    val label get() = \"val text\"\n}\n").single().memberNames,
     )
 
+    @Test
+    fun aParentLeavesTheFieldsManagersAreLookedUpInFree() {
+        fun parents(member: String) = parentsIn("package game\n\nimport com.pandulapeter.kubriko.actor.Actor\n\nopen class Walker : Actor {\n    $member\n}\n").size
+        assertEquals(listOf(0, 1, 1), listOf("protected val _weatherManager = 1", "private val _weatherManager = 1", "protected val _weather = 1").map(::parents))
+    }
+
     private fun parentsIn(text: String) = KotlinClass.allIn(text, EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { it.parentIn(classes) } }
 
     private fun namesIn(declaration: String) =

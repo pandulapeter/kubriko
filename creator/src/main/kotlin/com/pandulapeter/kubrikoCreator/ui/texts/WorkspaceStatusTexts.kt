@@ -64,6 +64,7 @@ import kubriko.creator.generated.resources.status_kubriko_libraries_removed
 import kubriko.creator.generated.resources.status_kubriko_version_changed
 import kubriko.creator.generated.resources.status_kubriko_version_newer
 import kubriko.creator.generated.resources.status_kubriko_version_unavailable
+import kubriko.creator.generated.resources.status_managers_not_created
 import kubriko.creator.generated.resources.status_play_from_scene_needs_upgrade
 import kubriko.creator.generated.resources.status_reference_missing
 import kubriko.creator.generated.resources.status_session_ended
@@ -134,6 +135,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.GAME_RELOADED -> Res.string.status_game_reloaded
     WorkspaceStatus.GAME_RESTARTING -> Res.string.status_game_restarting
     WorkspaceStatus.GENERATED_CODE_NOT_WRITTEN -> Res.string.status_generated_code_not_written
+    WorkspaceStatus.MANAGERS_NOT_CREATED -> Res.string.status_managers_not_created
     WorkspaceStatus.GENERATED_LEFTOVER_CHANGED_BY_HAND -> Res.string.status_generated_leftover_changed_by_hand
     WorkspaceStatus.GENERATED_LEFTOVERS_REMOVED -> Res.string.status_generated_leftovers_removed
     WorkspaceStatus.KOTLIN_BLOCK_SCOPE_CHANGED -> Res.string.status_kotlin_block_scope_changed

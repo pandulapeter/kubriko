@@ -17,9 +17,11 @@ package com.pandulapeter.kubrikoCreator.actors.store
  *   deleted outside Kubriko Creator, by git or a file manager) and were deleted by this regeneration.
  * @param leftoversChangedByHand The generated files, by path from the project root, that belong to no type any more but
  *   were changed by hand, so they are kept, although they may break the build.
+ * @param managersNotCreated The Managers the game needs that `KubrikoWiring`, changed by hand and so not updated, doesn't create.
  */
 public data class RegeneratedCode(
     val changedByHand: Set<String> = emptySet(),
     val removedLeftovers: List<String> = emptyList(),
     val leftoversChangedByHand: Set<String> = emptySet(),
+    val managersNotCreated: Set<String> = emptySet(),
 )

@@ -44,6 +44,9 @@ internal class BlockTypesReport(
     override fun onLeftoverChangedByHand(path: String) =
         console.append(ConsoleEntry.Status(WorkspaceStatus.GENERATED_LEFTOVER_CHANGED_BY_HAND, isError = true, arguments = listOf(path)))
 
+    override fun onManagersNotCreated(names: Set<String>) =
+        console.append(ConsoleEntry.Status(WorkspaceStatus.MANAGERS_NOT_CREATED, isError = true, arguments = listOf(names.sorted().joinToString())))
+
     /**
      * Names, once per type, the types whose Kotlin Blocks rely on what changed when each kind of Event got a function of
      * its own, which the health checks list Block by Block.

@@ -51,6 +51,17 @@ internal data class PluginManagers(
     val usesCollisions get() = collidableActorTypeNames.isNotEmpty()
     val usesSprites get() = sprites.isNotEmpty()
 
+    /**
+     * The plugins' Managers the game creates with `newInstance`, other than the one that draws sprites.
+     */
+    val managerNames
+        get() = listOfNotNull(
+            "CollisionManager".takeIf { usesCollisions },
+            "KeyboardInputManager".takeIf { usesKeyboard },
+            "MusicManager".takeIf { usesAudio },
+            "SoundManager".takeIf { usesAudio },
+        )
+
     companion object {
         /**
          * @param sceneMusic The music of every Scene that has some, by its path from `composeResources`.

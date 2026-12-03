@@ -32,12 +32,25 @@ internal object KotlinManagerCode {
     private const val SUFFIX = "Manager"
 
     /**
+     * Whether a Manager may be looked up in a field called [name].
+     */
+    fun isField(name: String) = name.startsWith('_') && name.endsWith(SUFFIX)
+
+    /**
      * Those of [managers] that are hand-written.
      */
     fun among(managers: Collection<String>) = managers.filter(KotlinWord::isNamedBy)
 
     /**
+     * Those of [managers] that [wiring], a file changed by hand, doesn't create.
+     */
+    fun notCreatedBy(wiring: String, managers: List<String>): Set<String> {
+        val code = KotlinBodies.codeOf(wiring)
+        return managers.filterNotTo(HashSet()) { Regex("\\b${it.substringAfterLast('.')}(?:\\.newInstance)?\\s*\\(").containsMatchIn(code) }
+    }
+
+    /**
      * What an Actor looks the Manager up in [field] on the condition of.
      */
-    fun conditionOf(field: String) = if (field.startsWith('_')) "if (!$SCENES_FIELD.isInSceneEditor) " else ""
+    fun conditionOf(field: String) = if (isField(field)) "if (!$SCENES_FIELD.isInSceneEditor) " else ""
 }

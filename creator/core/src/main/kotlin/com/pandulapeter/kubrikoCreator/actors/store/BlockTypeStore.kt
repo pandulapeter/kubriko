@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventDelivery
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinManagerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.NamedActorCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
@@ -135,7 +136,7 @@ public class BlockTypeStore private constructor(
         isIndexed = true
         val kotlin = wordFiles.read()
         val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, projectBlocks), kotlin.words)
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, words, kotlin.parents)
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, words, kotlin.parents, kotlin.managers)
     }
 
     override fun saveProjectBlock(block: EventDefinition) {
@@ -355,6 +356,7 @@ public class BlockTypeStore private constructor(
             SpritesCodeGenerator.SPRITES_NAME,
             if (pluginManagers.usesSprites) SpritesCodeGenerator.generate(settings.packageName, pluginManagers.sprites) else null,
         )
+        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers
         val removedLeftovers = removeLeftovers(typeNames)
         lastGeneration = generation
         return found(typeNames, removedLeftovers)
@@ -364,7 +366,13 @@ public class BlockTypeStore private constructor(
         changedByHand = changedByHand.filterTo(HashSet()) { it in typeNames },
         removedLeftovers = removedLeftovers,
         leftoversChangedByHand = leftoversChangedByHand,
+        managersNotCreated = if (ManagerTypeCodeGenerator.WIRING_NAME in changedByHand) KotlinManagerCode.notCreatedBy(generatedFile(ManagerTypeCodeGenerator.WIRING_NAME).readText(), neededManagers) else emptySet(),
     )
+
+    /**
+     * The Managers the last generated wiring creates.
+     */
+    private var neededManagers = emptyList<String>()
 
     /**
      * The generated files the last [removeLeftovers] kept because they were changed by hand, by path from the project root.

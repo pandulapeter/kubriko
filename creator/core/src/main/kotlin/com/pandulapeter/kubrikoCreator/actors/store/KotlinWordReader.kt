@@ -36,6 +36,8 @@ internal object KotlinWordReader {
      */
     private val enclosing = Regex("(?mU)^(?:[^\\s}].*?)??\\b(?:(?:fun\\s+)?(?:class|interface)\\s+(\\w+)|(?:object|fun|va[lr])\\s)")
     private val annotation = Regex("@(Block|Event)Sentence\\s*\\(")
+    private val declarationKeyword = Regex("\\b(?:fun|va[lr])\\b")
+    private val whitespace = Regex("\\s+")
     private val lineBreaks = Regex("\\s*\\n\\s*")
     private val annotationParameters = listOf("sentence", "category", "icon", "description")
     private val eventAnnotationParameters = listOf("sentence", "description")
@@ -80,7 +82,11 @@ internal object KotlinWordReader {
             val isEvent = match.groupValues[1] == "Event"
             if (isEvent && owner == null) return@mapNotNull null
             val word = wordAt(uncommented, code, match.range, packageName, path, surroundings, isEvent)
-            if (owner == null) word else word?.takeIf { it.receiver == null }?.copy(qualifiedName = "$packageName.$owner.${word.functionName}", owner = "$packageName.$owner")
+            if (owner == null) word else word?.takeIf { it.receiver == null }?.copy(
+                qualifiedName = "$packageName.$owner.${word.functionName}",
+                owner = "$packageName.$owner",
+                isProtected = isProtected(code, match.range),
+            )
         }.toList()
     }
 
@@ -88,6 +94,14 @@ internal object KotlinWordReader {
      * Whether a file holding [text] is worth reading for words.
      */
     fun mayHaveWords(text: String): Boolean = "@BlockSentence" in text || "@EventSentence" in text
+
+    /**
+     * Whether the declaration [annotation] is on says it is protected, before or after that.
+     */
+    private fun isProtected(code: String, annotation: IntRange): Boolean {
+        val keyword = declarationKeyword.find(code, closingOf(code, annotation.last) ?: return false) ?: return false
+        return "protected" in code.substring(declarationStart(code, annotation.first), keyword.range.first).split(whitespace)
+    }
 
     private fun depthAt(code: String, end: Int) = (0 until end).count { code[it] in "{(" } - (0 until end).count { code[it] in "})" }
 

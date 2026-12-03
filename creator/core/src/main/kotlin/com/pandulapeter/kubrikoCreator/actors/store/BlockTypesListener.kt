@@ -45,6 +45,9 @@ public interface BlockTypesListener {
      */
     public fun onLeftoverChangedByHand(path: String) {}
 
+    /** Called with the Managers the game needs but `KubrikoWiring`, which was changed by hand, doesn't create, once until they change. */
+    public fun onManagersNotCreated(names: Set<String>) {}
+
     /** Called with what syncing the build files after a batch changed. */
     public fun onBuildFilesSynced(changes: KubrikoBuildFileChanges) {}
 }

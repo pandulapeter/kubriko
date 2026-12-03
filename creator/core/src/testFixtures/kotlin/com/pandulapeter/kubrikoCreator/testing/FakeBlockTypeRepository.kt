@@ -61,13 +61,14 @@ public class FakeBlockTypeRepository(
 
     var words = emptyList<KotlinWord>()
     var kotlinParents = emptyList<KotlinParent>()
+    var kotlinManagers = emptyList<String>()
 
     var loadFailure: Exception? = null
     var regenerateFailure: Exception? = null
 
     override fun load(): LoadedBlockTypes {
         loadCount++
-        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name }, storedCustomEvents.values.sortedBy { it.name }, words, kotlinParents)
+        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name }, storedCustomEvents.values.sortedBy { it.name }, words, kotlinParents, kotlinManagers)
         onLoad()
         return loaded
     }
@@ -84,6 +85,7 @@ public class FakeBlockTypeRepository(
 
     var removedLeftovers = emptyList<String>()
     var leftoversChangedByHand = emptySet<String>()
+    var managersNotCreated = emptySet<String>()
 
     /**
      * The types the code was last regenerated from, as the controller gave them (project custom Blocks merged in).
@@ -103,7 +105,7 @@ public class FakeBlockTypeRepository(
         writes += if (overwriting.isEmpty()) "regenerate" else "regenerate overwriting ${overwriting.sorted().joinToString()}"
         lastRegenerated = definitions
         lastRegeneratedCustomEvents = customEvents
-        return RegeneratedCode(changedByHand - overwriting, removedLeftovers, leftoversChangedByHand)
+        return RegeneratedCode(changedByHand - overwriting, removedLeftovers, leftoversChangedByHand, managersNotCreated)
     }
 
     val folders = mutableMapOf<BlockTypeKind, MutableSet<String>>()

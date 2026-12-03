@@ -154,7 +154,7 @@ class KotlinWordFilesTest {
         file.parentFile.mkdirs()
         fun member(code: String) = "    @BlockSentence(\"Act\")\n    $code\n"
         file.writeText(
-            "package game\n\nimport com.pandulapeter.kubriko.manager.Manager\n\nclass Weather : Manager() {\n" + member("fun pour() {}") + member("protected fun dry() {}") + "}\n\n" +
+            "package game\n\nimport com.pandulapeter.kubriko.manager.Manager\n\nclass Weather : Manager() {\n" + member("fun pour() {}") + member("protected fun dry() {}") + "    protected fun pour(size: Int) {}\n" + "}\n\n" +
                 "class Given(val size: Int) : Manager() {\n" + member("fun give() {}") + "}\n\nabstract class Base : Manager() {\n" + member("fun rest() {}") + "}\n",
         )
         val words = store.load().words
@@ -167,8 +167,22 @@ class KotlinWordFilesTest {
         val game = File(file.parentFile, "Game.kt")
         game.writeText("package game\n\n// Weather()\nval type = Weather::class\n")
         assertEquals(listOf("game.Weather"), files.read().managers)
-        game.writeText("package game\n\nval weather = Weather()\n")
-        assertEquals(emptyList(), files.read().managers)
+        fun managersWith(text: String): List<String> {
+            game.writeText(text)
+            return files.read().managers
+        }
+        listOf(
+            "package game\n\nval weather = Weather()\n",
+            "package game.ui\n\nimport game.Weather\n\nfun create() = ::Weather\n",
+            "package game.ui\n\nval managers = listOf(game.Weather())\n",
+        ).forEach { assertEquals(emptyList(), managersWith(it), it) }
+        listOf(
+            "package game\n\nclass Storm : Weather()\n",
+            "package game\n\nfun Weather(size: Int) = size\n\nval size = Weather(3)\n",
+            "package game\n\nenum class Kind(val size: Int) { Weather(1) }\n",
+            "package game.ui\n\nval weather = Weather()\n",
+            "package game\n\nimport game.ui.Weather\n\nval weather = Weather()\n",
+        ).forEach { assertEquals(listOf("game.Weather"), managersWith(it), it) }
     }
 
     private fun generated(): String {
