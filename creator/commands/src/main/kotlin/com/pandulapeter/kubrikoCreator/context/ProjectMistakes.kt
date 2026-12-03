@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
@@ -66,7 +67,7 @@ private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<String> =
         if (rejection != null) add("$path$place: ${rejection.reason.englishWith(rejection.arguments)}")
     }
     if (type is ActorTypeDefinition && !isShared) {
-        check("", validateSize(type.width, type.height))
+        check("", validateSize(type.width ?: ActorAppearance().width, type.height ?: ActorAppearance().height))
         type.parent?.let { check(" parent", validateNewParent(type.name, it, type.properties)) }
         type.sprite?.ifEmpty { null }?.let { check(" sprite", validateSprite(it)) }
         check("", validateFamilyCustomBlocks(scope.actorTypeNames.mapNotNull { blockTypes?.actorType(it) }, type.name))
