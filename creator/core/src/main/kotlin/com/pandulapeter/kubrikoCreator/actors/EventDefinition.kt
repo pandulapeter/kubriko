@@ -44,7 +44,7 @@ import kotlinx.serialization.Serializable
 public data class EventDefinition(
     @Description("When the Event happens.")
     @SerialName("type") val type: EventType,
-    @Description("The key a keyPressed, keyReleased, or keyHeld Event reacts to, " + KeyChoice.DESCRIPTION + " Only those have one.")
+    @Description("The key a keyPressed, keyReleased, or keyHeld Event reacts to, " + KeyChoice.DESCRIPTION + ". Only those have one.")
     @SerialName("key") val key: KeyChoice? = null,
     @Description("The Actor type a collision, actorAdded, or actorRemoved Event reacts to. Only those have one.")
     @SerialName("otherActorType") val otherActorType: String? = null,

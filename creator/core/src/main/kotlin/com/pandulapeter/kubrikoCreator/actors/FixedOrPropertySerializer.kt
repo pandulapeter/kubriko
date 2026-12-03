@@ -37,14 +37,13 @@ import kotlin.reflect.KClass
  * Reads and writes a value a Block takes that is either fixed or a Property's ([ColorValue], [ActorTypeValue], and the
  * like) in JSON: a fixed one as a bare JSON primitive, as those fields were before they could be anything else, a
  * Property's as an object whose `type` is `property`. Its descriptor is a sealed one whose first variant is that bare
- * value, which the tools' schemas and the persisted shape read like any other sealed type.
+ * value, which the guide, the tools' schemas, and the persisted shape read like any other sealed type.
  *
  * @param valueClass The value's sealed type, which names the descriptor.
- * @param summary How the tools' schemas summarize the value ([SummarizedSchema]).
  * @param fixedName The name of the fixed variant in the descriptor.
  * @param fixedKind The kind of JSON primitive a fixed value is.
  * @param noun What the value is called in errors, with its article: "a color value".
- * @param fixedForm How a fixed value is written, for errors: "#RRGGBB".
+ * @param fixedForm How a fixed value is written, for errors and the AI's guide: "#RRGGBB".
  * @param objectVariants The other kinds of value written as objects, beside a Property's, by the `type` naming them.
  */
 @OptIn(ExperimentalSerializationApi::class, InternalSerializationApi::class)
@@ -74,7 +73,7 @@ internal abstract class FixedOrPropertySerializer<V : Any, P : V>(
 
     override val descriptor: SerialDescriptor = checkNotNull(valueClass.qualifiedName).let { serialName ->
         buildSerialDescriptor(serialName, PolymorphicKind.SEALED) {
-            annotations = listOf(Description("Written as it is (${fixedForm.trimEnd('.')}), or as an object."))
+            annotations = listOf(Description("Written as it is ($fixedForm), or as an object."))
             element("type", String.serializer().descriptor)
             element(
                 "value",

@@ -42,7 +42,7 @@ class AssistantTranscriptTest {
                 SessionUpdate.AgentThoughtChunk(ContentBlock.Text("speed")),
                 message("On "),
                 message("it."),
-                SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__read_actor_type"),
+                SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__read_console"),
                 message("Done."),
             )
         assertEquals(
@@ -50,7 +50,7 @@ class AssistantTranscriptTest {
                 TranscriptItem.UserMessage("Make the Ball faster"),
                 TranscriptItem.Thought("The Ball's speed"),
                 TranscriptItem.AgentMessage("On it."),
-                TranscriptItem.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__read_actor_type"),
+                TranscriptItem.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__read_console"),
                 TranscriptItem.AgentMessage("Done."),
             ),
             transcript.items,

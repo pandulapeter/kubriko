@@ -77,13 +77,16 @@ internal fun validatePageText(text: String): Rejection? = if (text.length > PAGE
 internal const val PAGE_NAME_DESCRIPTION = "The page: its path in the screenplay folder without .md, like levels/cave; README is the first page."
 
 /**
- * Where the pages break the screenplay's writing rules ([ScreenplayStyle]), each on a line; numbers included, which are the
- * values of the Properties of the types they mention. Reads the disk.
+ * Where [text], written in the page at [path], breaks the screenplay's writing rules ([ScreenplayStyle]) as it didn't when
+ * it was [before], each on a line; numbers included, which are the values of the Properties of the types it mentions.
  */
-internal fun CommandContext.pageStyleMistakes(): List<String> = screenplay.scanNames().flatMap { page ->
-    val path = PageNaming.pathOf(page)
-    val text = screenplay.read(page).orEmpty()
-    ScreenplayStyle.problemsOf(text, path, tunableNumbersOf(path, text)).map { "$path line ${it.line}: \"${it.excerpt}\": ${it.rule.english}" }
+internal fun CommandContext.newStyleMistakes(path: String, before: String, text: String): List<String> {
+    fun problemsOf(text: String) = ScreenplayStyle.problemsOf(text, path, tunableNumbersOf(path, text))
+
+    // A page too long names its length, which every edit changes.
+    fun kindOf(problem: ScreenplayStyle.Problem) = problem.rule to problem.excerpt.takeUnless { problem.rule == ScreenplayStyle.Rule.TOO_LONG }
+    val known = problemsOf(before).mapTo(ArrayList(), ::kindOf)
+    return problemsOf(text).filterNot { known.remove(kindOf(it)) }.map { "$path line ${it.line}: \"${it.excerpt}\": ${it.rule.english}" }
 }
 
 /**

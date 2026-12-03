@@ -12,7 +12,8 @@ package com.pandulapeter.kubrikoCreator.commands
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
-import com.pandulapeter.kubrikoCreator.commands.screenplay.pageStyleMistakes
+import com.pandulapeter.kubrikoCreator.commands.screenplay.newStyleMistakes
+import com.pandulapeter.kubrikoCreator.context.ProjectMistake
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
@@ -38,25 +39,54 @@ public class AssistantTurns internal constructor(
 ) {
     private val turns = HashMap<Pair<String, Int>, Turn>()
 
-    private class Turn(val before: FileCheckpoint, val mistakes: Set<String>, var after: FileCheckpoint? = null)
+    private class Turn(val before: FileCheckpoint, val mistakes: List<ProjectMistake>?, var after: FileCheckpoint? = null)
 
     /**
      * Keeps the files as they are before a turn. If they can't be kept (a full disk), the turn goes on and can't be undone.
      */
     public suspend fun begin(conversationId: String, revision: Int) {
         val before = checkpoint() ?: return
-        turns[conversationId to revision] = Turn(before, mistakes = mistakes().toSet())
+        turns[conversationId to revision] = Turn(before, mistakes = mistakes())
     }
 
     /**
-     * The mistakes in the project's files that weren't there when the turn began, each on a line. One whose place changed (an
-     * Event was added above it, or its type was renamed) was there before.
+     * The mistakes in the project's files that weren't there when the turn began, each on a line, and where the pages the
+     * turn changed newly break the screenplay's writing rules: the other pages are the user's own. A mistake whose place
+     * changed (an Event was added above it, or its type was renamed) was there before.
      */
     public suspend fun newMistakes(conversationId: String, revision: Int): List<String> {
         val turn = turns[conversationId to revision] ?: return emptyList()
-        val now = mistakes()
-        val moved = (turn.mistakes - now.toSet()).mapTo(ArrayList(), ::reasonOf)
-        return (now - turn.mistakes).filterNot { moved.remove(reasonOf(it)) }
+        return turn.newFileMistakes().map { it.toString() } + turn.newPageMistakes(conversationId, revision)
+    }
+
+    private suspend fun Turn.newFileMistakes(): List<ProjectMistake> {
+        val known = mistakes ?: return emptyList()
+        val now = mistakes() ?: return emptyList()
+        val moved = (known - now.toSet()).toMutableList()
+        return withContext(context.ioDispatcher) {
+            (now - known.toSet()).filterNot { mistake ->
+                val old = moved.firstOrNull { it.reason == mistake.reason && (it.path == mistake.path || isRenamed(it.path, mistake.path)) }
+                old != null && moved.remove(old)
+            }
+        }
+    }
+
+    private fun Turn.isRenamed(oldPath: String, newPath: String) = newPath !in before && !File(context.project.rootDirectory, oldPath).exists()
+
+    private suspend fun Turn.newPageMistakes(conversationId: String, revision: Int): List<String> {
+        val now = checkpoint() ?: return emptyList()
+        return withContext(context.ioDispatcher) {
+            val changed = before.changesUntil(now)
+            (changed.filter { PageNaming.nameOf(it) != null } - filesOthersChanged(conversationId, revision)).flatMap { path ->
+                try {
+                    val text = context.checkpoints.contentAt(now, path)?.decodeToString()
+                    val old = text?.let { contentBefore(path, now, changed) }
+                    if (old == null) emptyList() else context.newStyleMistakes(path, old, text)
+                } catch (_: IOException) {
+                    emptyList()
+                }
+            }
+        }
     }
 
     /**
@@ -109,31 +139,36 @@ public class AssistantTurns internal constructor(
             val changed = turn.before.changesUntil(after)
             if (path !in changed || path in turn.filesOthersChanged(conversationId, revision)) return@withContext null
             try {
-                if (!context.checkpoints.isAsAt(after, path)) return@withContext null
-                val old = context.checkpoints.contentAt(turn.before, path)
-                if (old != null) return@withContext old.decodeToString()
-                val text = context.checkpoints.contentAt(after, path)?.decodeToString() ?: return@withContext null
-                val removed = changed.filter { PageNaming.nameOf(it) != null && context.checkpoints.contentAt(after, it) == null }
-                    .associateWith { context.checkpoints.contentAt(turn.before, it)?.decodeToString().orEmpty() }
-                if (text in removed.values) null else removed.entries.singleOrNull { File(it.key).name == File(path).name }?.value.orEmpty()
+                if (context.checkpoints.isAsAt(after, path)) turn.contentBefore(path, after, changed) else null
             } catch (_: IOException) {
                 null
             }
         }
     }
 
+    /**
+     * What the page at [path], one of the files [changed] from before the turn to [after], held before it: an empty text if
+     * the turn created it, and null if the turn only moved or deleted it.
+     */
+    private fun Turn.contentBefore(path: String, after: FileCheckpoint, changed: List<String>): String? {
+        context.checkpoints.contentAt(before, path)?.let { return it.decodeToString() }
+        val text = context.checkpoints.contentAt(after, path)?.decodeToString() ?: return null
+        val removed = changed.filter { PageNaming.nameOf(it) != null && it !in after }.associateWith { context.checkpoints.contentAt(before, it)?.decodeToString().orEmpty() }
+        return if (text in removed.values) null else removed.entries.singleOrNull { File(it.key).name == File(path).name }?.value.orEmpty()
+    }
+
     private fun Turn.filesOthersChanged(conversationId: String, revision: Int) =
         context.filesChangedBy(changeLog.since(revision).filter { it.origin?.conversationId != conversationId }.mapNotNull { it.target }, before)
 
-    private fun reasonOf(mistake: String) = mistake.substringAfter(": ")
-
-    private suspend fun mistakes(): List<String> = changes.withLock {
+    /**
+     * Null if they can't be read, so that none is taken for new.
+     */
+    private suspend fun mistakes(): List<ProjectMistake>? = changes.withLock {
         context.blockTypes?.awaitWrites()
         try {
-            // The pages the user wrote are theirs, so only a turn's own are held to the writing rules, not the whole project's.
-            context.projectMistakes() + withContext(context.ioDispatcher) { context.pageStyleMistakes() }
+            context.projectMistakes()
         } catch (_: IOException) {
-            emptyList()
+            null
         }
     }
 

@@ -40,7 +40,7 @@ public value class KeyChoice(
          * How the AI's guide describes a key.
          */
         public const val DESCRIPTION: String = "named like Compose's Key constants: DirectionLeft to DirectionDown, Spacebar, Enter, Escape, ShiftLeft, " +
-            "A to Z, Zero to Nine, F1 to F12, and the rest."
+            "A to Z, Zero to Nine, F1 to F12, and the rest"
 
         public val LEFT: KeyChoice = KeyChoice("DirectionLeft")
         public val RIGHT: KeyChoice = KeyChoice("DirectionRight")

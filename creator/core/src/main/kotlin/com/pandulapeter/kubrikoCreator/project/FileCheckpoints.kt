@@ -27,6 +27,11 @@ public class FileCheckpoint internal constructor(
     public val ownWritesGeneration: Long,
 ) {
     /**
+     * Whether there was a file at [path], from the project's root.
+     */
+    public operator fun contains(path: String): Boolean = path in hashes
+
+    /**
      * The files that differ between this moment and [later], by path.
      */
     public fun changesUntil(later: FileCheckpoint): List<String> = (hashes.keys + later.hashes.keys).filter { hashes[it] != later.hashes[it] }.sorted()

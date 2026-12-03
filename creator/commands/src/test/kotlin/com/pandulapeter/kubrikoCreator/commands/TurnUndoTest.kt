@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.context.notation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.test.TestScope
@@ -26,6 +27,7 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -96,6 +98,35 @@ class TurnUndoTest {
         assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
         write(event, event.copy(type = EventType.EDGE_TOUCHED))
         assertEquals(1, executor.turns.newMistakes("conversation", revision).size)
+    }
+
+    @Test
+    fun aMistakeIsTheTurnsThoughItFixedTheSameOneInAnotherFile() = runTest {
+        val executor = executor()
+        val event = EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.GoToScene(SceneValue.Fixed("nowhere"))))
+        fun write(type: String, vararg events: EventDefinition) = BlockTypeStore.open(root)!!.save(ActorTypeDefinition(name = type, events = events.toList()), isReplacing = true)
+        write("Ball", event)
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        write("Ball")
+        write("Bat", event)
+        assertContains(executor.turns.newMistakes("conversation", revision).single(), ".kubriko/actors/Bat.json")
+    }
+
+    @Test
+    fun onlyThePagesTheTurnChangedAreHeldToTheWritingRules() = runTest {
+        val executor = executor()
+        fun page(name: String) = File(root, PageNaming.pathOf(name)).apply { parentFile.mkdirs() }
+        val history = "# Page\n\nThe door used to be red.\n"
+        listOf("kept", "edited", "old/moved").forEach { page(it).writeText(history) }
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        page("edited").writeText(history + "It opens.\n")
+        page("new/moved").also { page("old/moved").renameTo(it) }
+        executor.execute(Invocation(CreatePage, CreatePage.Input("users", history)))
+        assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
+        page("created").writeText("# New\n\nThe gate used to be open.\n")
+        assertContains(executor.turns.newMistakes("conversation", revision).single(), "screenplay/created.md line 3")
     }
 
     @Test

@@ -17,8 +17,7 @@ The Scene files, read and written by `SceneStore`, without the project's classes
   removal brings back the same ID.
 - A block-built Actor type's Actor is placed with a state known without loading classes; one written by hand is placed
   as its metadata creates it, from the classes the Scene editor loaded last (`HandWrittenActorTypes`, which the
-  workspace hands the commands from `SceneEditingController.actorTypes`), so `place_actor` takes either and the AI
-  places what the user does; until classes are loaded, only block-built types can be placed.
+  workspace hands the commands from `SceneEditingController.actorTypes`), so `place_actor` takes either; until classes are loaded, only block-built types can be placed.
 - A Scene's settings (bounds, background, camera start, music, and whether the game's view fits the bounds) are an Actor
   (`SceneSettings`, `Unique` and `Editable`), not a file of their own, so they are placed, edited, and undone like any
   other; a Scene without one keeps the screen's edges.

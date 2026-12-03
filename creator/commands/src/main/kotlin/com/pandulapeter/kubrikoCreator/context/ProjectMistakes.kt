@@ -35,10 +35,10 @@ import kotlinx.coroutines.withContext
 
 /**
  * What is wrong in the project's files that the editor would have refused, which only a file edited outside its commands
- * can hold: each on a line naming the file and the place in it as its JSON has it. The files are read again first, since
+ * can hold. The files are read again first, since
  * an agent checks right after editing, before the watcher has seen its edits.
  */
-internal suspend fun CommandContext.projectMistakes(): List<String> {
+internal suspend fun CommandContext.projectMistakes(): List<ProjectMistake> {
     rescanFiles()
     reloadTypes()
     return withContext(ioDispatcher) { unreadableFiles() + typesWithProject().flatMap(::mistakesIn) + unreadableScenes() }
@@ -53,24 +53,24 @@ private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.valu
         is BlockTypeFileProblem.InvalidPropertyName -> "\"${problem.name}\" can't be a Property's name, or is there twice."
         is BlockTypeFileProblem.DuplicateName -> "has the same name as ${problem.otherPaths.joinToString()}, so none of them is loaded."
     }
-    "${file.path}: $reason"
+    ProjectMistake(file.path, place = "", reason)
 }
 
 private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name ->
     val path = scenes.fileOf(name).relativeTo(project.rootDirectory).invariantSeparatorsPath
     when (val problem = scenes.problemOf(name)) {
-        is SceneFileProblem.Unparsable -> "$path: can't be read: ${problem.reason}"
-        is SceneFileProblem.StateNotAnObject -> "$path: the state of the Actor ${problem.actorId} isn't a JSON object written as a string."
+        is SceneFileProblem.Unparsable -> ProjectMistake(path, place = "", "can't be read: ${problem.reason}")
+        is SceneFileProblem.StateNotAnObject -> ProjectMistake(path, place = "", "the state of the Actor ${problem.actorId} isn't a JSON object written as a string.")
         null -> null
     }
 }
 
-private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<String> = buildList {
+private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<ProjectMistake> = buildList {
     val isShared = type.name == ProjectCustomBlocks.TYPE_NAME
     val scope = scopeOf(type)
     val path = if (isShared) DefinitionPaths.PROJECT_BLOCKS_DIRECTORY else DefinitionPaths.definitionPath(type)
     fun check(place: String, rejection: Rejection?) {
-        if (rejection != null) add("$path$place: ${rejection.reason.englishWith(rejection.arguments)}")
+        if (rejection != null) add(ProjectMistake(path, place, rejection.reason.englishWith(rejection.arguments)))
     }
     if (type is ActorTypeDefinition && !isShared) {
         check("", validateSize(type.width ?: ActorAppearance().width, type.height ?: ActorAppearance().height))

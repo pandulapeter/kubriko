@@ -20,26 +20,32 @@ class PageStyleTest {
     private val ball = ActorTypeDefinition(name = "Ball", properties = listOf(PropertyDefinition.Number("speed", 240f), PropertyDefinition.Number("lives", 1f)))
 
     @Test
-    fun `where the pages break the writing rules is named by page and line`() = runTest {
+    fun `where a page newly breaks the writing rules is named by its line`() = runTest {
         val context = commandContext(ball)
-        CreatePage.apply(context, CreatePage.Input("README", "# Game\n\nI added a ball that used to fly."))
+        val before = "# Game\n\nThe door used to be red."
         assertEquals(
-            listOf(
-                "screenplay/README.md line 3: \"used to\": Describe the game as it is, in the present tense, without its history.",
-                "screenplay/README.md line 3: \"I added\": Leave out the conversation and the work; say what the game is.",
-            ),
-            context.pageStyleMistakes(),
+            listOf("screenplay/README.md line 5: \"I added\": Leave out the conversation and the work; say what the game is."),
+            context.newStyleMistakes("screenplay/README.md", before, "$before\n\nI added a ball."),
         )
+    }
+
+    @Test
+    fun `a page that was too long already isn't newly so`() = runTest {
+        val context = commandContext(ball)
+        val sentence = "A sentence about the game. "
+        val long = "# Game\n\n" + sentence.repeat(300)
+        assertEquals(emptyList(), context.newStyleMistakes("screenplay/README.md", before = long, text = long.removeSuffix(sentence)))
+        assertEquals(1, context.newStyleMistakes("screenplay/README.md", before = "# Game", text = long).size)
     }
 
     @Test
     fun `a number of a mentioned type's Property is named by its mention`() = runTest {
         val context = commandContext(ball)
-        CreatePage.apply(context, CreatePage.Input("copied", "# Ball\n\nThe [ball](../.kubriko/actors/Ball.json) moves at 240, with 1 life."))
-        CreatePage.apply(context, CreatePage.Input("named", "# Ball\n\nThe [ball](../.kubriko/actors/Ball.json) moves at its [speed](../.kubriko/actors/Ball.json)."))
+        val mention = "# Ball\n\nThe [ball](../.kubriko/actors/Ball.json) moves at"
         assertEquals(
-            listOf("screenplay/copied.md line 3: \"240\": Name this number by a mention of its Property rather than copying it, so it can't drift."),
-            context.pageStyleMistakes(),
+            listOf("screenplay/ball.md line 3: \"240\": Name this number by a mention of its Property rather than copying it, so it can't drift."),
+            context.newStyleMistakes("screenplay/ball.md", before = "", text = "$mention 240, with 1 life."),
         )
+        assertEquals(emptyList(), context.newStyleMistakes("screenplay/ball.md", before = "", text = "$mention its [speed](../.kubriko/actors/Ball.json)."))
     }
 }

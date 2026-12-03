@@ -42,7 +42,7 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   they bring back may name types, Scenes, or sounds deleted since; restoring checks only the structure (the type, Event,
   or Block exists, the name is free).
 - **The AI's own rules:** the pages an agent's turn changed are held to the screenplay's writing rules
-  (`pageStyleMistakes`, handed back with the turn's other mistakes), which the user sees only as quiet hints, since the
+  (`newStyleMistakes`, handed back with the turn's other mistakes), which the user sees only as quiet hints, since the
   design is theirs. A write tool's result names the pages mentioning what it changed (`mentionedIn`), looked up before
   the change too, since a delete leaves nothing to find them by.
 - **AI input:** an input that doesn't decode is rejected with `InputProblem`'s one sentence.
