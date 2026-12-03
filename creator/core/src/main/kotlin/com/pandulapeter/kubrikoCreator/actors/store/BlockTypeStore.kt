@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionPath
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionsFolder
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
+import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
@@ -32,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventDelivery
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.codegen.NamedActorCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
@@ -335,6 +337,7 @@ public class BlockTypeStore private constructor(
         }
         writeUnlessChangedByHand(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, settings.packageName, managerTypes, family.namesWithChildren))
         writeUnlessChangedByHand(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(settings.packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
+        writeUnlessChangedByHand(NamedActorCode.INTERFACE, NamedActorCode.generate(settings.packageName))
         writeUnlessChangedByHand(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(settings.packageName))
         writeUnlessChangedByHand(ManagerTypeCodeGenerator.WIRING_NAME, ManagerTypeCodeGenerator.generateWiring(managerTypes.map { it.name }, settings.packageName, pluginManagers))
         writeUnlessChangedByHand(
@@ -371,7 +374,7 @@ public class BlockTypeStore private constructor(
      * since on most file systems a file differing only in case is the type's own.
      */
     private fun removeLeftovers(typeNames: Set<String>): List<String> {
-        val currentNames = (typeNames + FIXED_FILE_NAMES).mapTo(HashSet()) { it.lowercase() }
+        val currentNames = (typeNames + GeneratedNames.ALL).mapTo(HashSet()) { it.lowercase() }
         val removed = ArrayList<String>()
         val keptChangedByHand = HashSet<String>()
         generatedDirectory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" && it.nameWithoutExtension.lowercase() !in currentNames }.forEach { file ->
@@ -467,18 +470,6 @@ public class BlockTypeStore private constructor(
 
     public companion object {
         public const val SETTINGS_FILE: String = "$CREATOR_DIRECTORY/project.json"
-
-        /**
-         * The generated files every project has, whatever its types.
-         */
-        private val FIXED_FILE_NAMES = setOf(
-            ActorTypeCodeGenerator.REGISTRY_NAME,
-            ScenesCodeGenerator.SCENES_NAME,
-            SceneSettingsCodeGenerator.SETTINGS_NAME,
-            ManagerTypeCodeGenerator.WIRING_NAME,
-            AudioCodeGenerator.AUDIO_NAME,
-            SpritesCodeGenerator.SPRITES_NAME,
-        )
 
         private val json = Json {
             prettyPrint = true

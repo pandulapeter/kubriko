@@ -180,7 +180,7 @@ internal class ActorClassEmitter(
             "KeyboardInputAware".takeIf { features.keys.isKeyboardInputAware },
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
-        val traits = importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera })
+        val traits = importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {

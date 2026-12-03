@@ -30,7 +30,7 @@ class CameraCodeTest {
 
     @Test
     fun onlyTheActorsOfTheSceneShownMoveTheCameraAndARemovedOneIsLetGoFor() {
-        assertContains(hero, "class Hero private constructor(state: State) : Batched, Dynamic, Editable<Hero>, GeneratedScenes.CameraFollower {\n")
+        assertContains(hero, "class Hero private constructor(state: State) : Batched, Dynamic, Editable<Hero>, GeneratedScenes.CameraFollower, GeneratedNamedActor {\n")
         assertContains(hero, "    @kotlin.concurrent.Volatile\n    final override var sceneChangesWhenAdded = 0\n        private set\n")
         assertContains(hero, "        sceneChangesWhenAdded = generatedScenes.sceneChanges\n")
         assertContains(hero, "generatedScenes.followWithCamera(this)\n")

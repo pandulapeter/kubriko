@@ -284,7 +284,8 @@
   judges one Block takes its own scope (`BlockScope.scopesOf`), never the Event's. Its Properties are named by the Actor type
   in the field that otherwise names a Manager type, since the two never share a name: one the other Actor only may be
   (a child's) is checked first, a value reads as its kind's default and a change or condition does nothing while it isn't.
-- An Actor's name (`ActorNames`) is saved and generated as one more text Property of the root of its family, but is none of the
-  type's, so no Block sets it. It isn't the engine's `Identifiable`, whose `name` would take that name from Properties and which
+- An Actor's name (`ActorNames`) is saved like a text Property, but is none of the type's, so no Block sets it. Only the final
+  classes have it, through the generated interface `GeneratedNamedActor`, so a family with a class changed by hand before names
+  existed still compiles. It isn't the engine's `Identifiable`, whose `name` would take that name from Properties and which
   gives every unnamed Actor a random one. Blocks name it as text, since several Actors may share one, so renaming an Actor
   changes no Block; `HealthChecks` reports a name nobody has.

@@ -19,13 +19,7 @@ public object BlockTypeNaming {
      * What the base class of an Actor type with children is named after it (`EnemyBase`), so no type can end with it.
      */
     internal const val BASE_SUFFIX = "Base"
-    private val reservedNames = setOf(
-        GeneratedNames.ACTOR_TYPES,
-        GeneratedNames.WIRING,
-        GeneratedNames.SCENES,
-        GeneratedNames.SCENE_SETTINGS,
-        GeneratedNames.AUDIO,
-        GeneratedNames.SPRITES,
+    private val reservedNames = GeneratedNames.ALL + setOf(
         "MusicManager", "SoundManager", "SpriteManager", "Res", "IntSize", "FilterQuality",
         "State", "Color", "Key", "Kubriko", "SceneOffset", "SceneSize", "Manager", "ActorManager", "ViewportManager", "StateManager", "Logger", "Random",
         "Box", "BasicText", "Composable", "Modifier", "Alignment", "TextStyle", "WindowInsets",

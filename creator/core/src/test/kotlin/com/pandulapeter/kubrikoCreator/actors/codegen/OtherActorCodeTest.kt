@@ -78,7 +78,7 @@ class OtherActorCodeTest {
     @Test
     fun aSectionRunsForTheActorsOfAName() {
         fun firstLine(name: TextValue?) = lines(scope(), WithActors("Boss", WhichActors.NAMED, name)).first()
-        assertEquals("GeneratedActorTypes.withNamed<Boss>(actorManager.allActors.value, this, { it.isRemoved }, \"Gate\", { it.actorName }) { other ->", firstLine(TextValue.Fixed("Gate")))
+        assertEquals("GeneratedActorTypes.withNamed<Boss>(actorManager.allActors.value, this, { it.isRemoved }, \"Gate\") { other ->", firstLine(TextValue.Fixed("Gate")))
         assertEquals(firstLine(TextValue.Fixed("")), firstLine(null), "A name that isn't given yet is nobody's.")
         assertEquals(firstLine(null), firstLine(TextValue.Property("missing")))
     }

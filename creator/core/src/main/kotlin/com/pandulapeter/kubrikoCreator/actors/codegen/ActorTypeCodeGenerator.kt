@@ -101,7 +101,7 @@ public object ActorTypeCodeGenerator {
         val imports = mutableSetOf<String>()
         val code = buildString {
             with(ActorClassEmitter(features, role, scope, family, imports)) {
-                appendClass(definition, ActorNames.savedWith(definition.properties), packageName, spriteSheets.sheetOf(definition))
+                appendClass(definition, definition.properties, packageName, spriteSheets.sheetOf(definition))
             }
         }
         return GeneratedFile.withHeader(" from ${DefinitionPaths.definitionPath(definition)}", buildString {
@@ -193,8 +193,8 @@ public object ActorTypeCodeGenerator {
     }
 
     /**
-     * The part of an Actor type's class that keeps its state: [save], its `State` (with [properties], its own and
-     * inherited ones, at their initial values), and the companion with its sprite and Scene metadata.
+     * The part of an Actor type's class that keeps its state: the Actor's name, [save], its `State` (with the name and
+     * [properties], its own and inherited ones, at their initial values), and the companion with its sprite and Scene metadata.
      */
     internal fun StringBuilder.appendSavedState(
         definition: ActorTypeDefinition,
@@ -202,21 +202,23 @@ public object ActorTypeCodeGenerator {
         packageName: String,
         imports: MutableSet<String>,
     ) {
+        val savedProperties = ActorNames.savedWith(properties)
         val spriteAccessor = definition.sprite?.let(SpriteFiles::accessorOf)
         imports += SAVED_STATE_IMPORTS
         if (spriteAccessor != null) imports += listOf("$packageName.resources.Res", "$packageName.resources.allDrawableResources")
+        with(NamedActorCode) { appendName() }
         appendLine()
         appendLine("    override fun save() = State(")
         appendLine("        body = body,")
         appendLine("        color = color,")
-        properties.forEach { appendLine("        ${it.name} = ${it.name},") }
+        savedProperties.forEach { appendLine("        ${it.name} = ${it.name},") }
         appendLine("    )")
         appendLine()
         appendLine("    @kotlinx.serialization.Serializable")
         appendLine("    data class State(")
         appendLine("        @SerialName(\"body\") val body: SerializableBoxBody = BoxBody(),")
         appendLine("        @SerialName(\"color\") val color: SerializableColor = Color(${colorLiteral(definition.color)}),")
-        properties.forEach { property ->
+        savedProperties.forEach { property ->
             appendLine("        @SerialName(${stringLiteral(property.name)}) val ${property.name}: ${PropertyKind.of(property).savedType} = ${initialValueLiteral(property)},")
         }
         appendLine("    ) : Serializable.State<${definition.name}> {")
@@ -340,6 +342,7 @@ public object ActorTypeCodeGenerator {
         "com.pandulapeter.kubriko.actor.body.BoxBody",
         "com.pandulapeter.kubriko.helpers.extensions.sceneUnit",
         "com.pandulapeter.kubriko.sceneEditor.EditableMetadata",
+        "com.pandulapeter.kubriko.sceneEditor.Exposed",
         "com.pandulapeter.kubriko.serialization.Serializable",
         "com.pandulapeter.kubriko.serialization.typeSerializers.SerializableBoxBody",
         "com.pandulapeter.kubriko.serialization.typeSerializers.SerializableColor",

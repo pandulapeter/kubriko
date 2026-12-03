@@ -42,10 +42,10 @@ import java.io.File
  * tinting a sprite, format version 8 the function the Move in a direction Block calls ([DIRECTION]), which that
  * version added, format version 9 the opacity every Actor is drawn with ([OPACITY]), with the color and opacity Blocks,
  * format version 10 the members that play the Animate Blocks' animations ([ANIMATE]), with the Animate Block, format
- * version 11 the function the Move with keys Block calls ([STEERING]), which that version added, format version 37 the
- * name every Actor may have ([ACTOR_NAMES]), with the With Actors Block running for the named ones, and format version 12
+ * version 11 the function the Move with keys Block calls ([STEERING]), which that version added, format version 12
  * the members that count Actors for the actorCount condition and tell Manager types about them for the actorAdded and
- * actorRemoved Events ([ACTOR_WATCHING]), which that version added, each only in the kind of type that declares it.
+ * actorRemoved Events ([ACTOR_WATCHING]), which that version added, each only in the kind of type that declares it, and
+ * format version 37 the name every Actor may have ([ACTOR_NAMES]), which that version added.
  */
 internal class ReservedPropertyMigration(private vararg val reservedNames: String) : FormatMigration {
 

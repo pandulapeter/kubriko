@@ -31,7 +31,7 @@ class SpriteLookCodeTest {
     fun aSpriteCutIntoFramesPlaysThemEveryFrame() {
         val code = generate()
         assertContains(code, "import com.pandulapeter.kubriko.sprites.AnimatedSprite\n")
-        assertContains(code, ") : Batched, Dynamic, Editable<Hero> {")
+        assertContains(code, ") : Batched, Dynamic, Editable<Hero>, GeneratedNamedActor {")
         assertContains(
             code,
             "    private val animation = AnimatedSprite.fromAtlas(\n" +

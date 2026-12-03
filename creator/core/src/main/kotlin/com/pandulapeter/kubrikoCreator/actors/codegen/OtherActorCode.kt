@@ -109,7 +109,7 @@ internal object OtherActorCode {
             WhichActors.NAMED -> NAMED_FUNCTION
         }
         val from = if (scope.kind == BlockTypeKind.ACTOR) "this" else "null"
-        val named = if (block.which == WhichActors.NAMED) ", ${TextAndToggleValueCode.text(block.name ?: TextValue.Fixed(""), scope)}, { it.${ActorNames.PROPERTY} }" else ""
+        val named = if (block.which == WhichActors.NAMED) ", ${TextAndToggleValueCode.text(block.name ?: TextValue.Fixed(""), scope)}" else ""
         return BlockCode(
             lines = listOfNotNull(
                 "@Suppress(\"NAME_SHADOWING\")".takeIf { scope.otherActor != null },
@@ -168,8 +168,8 @@ internal object OtherActorCode {
         appendLine("    /**")
         appendLine("     * Runs [action] for those of the Actors [$EVERY_FUNCTION] runs for whose name is [name]; an empty one is nobody's.")
         appendLine("     */")
-        appendLine("    inline fun <reified T : Actor> $NAMED_FUNCTION(actors: List<Actor>, from: Actor?, isRemoved: (T) -> Boolean, name: String, nameOf: (T) -> String, action: (other: T) -> Unit) {")
-        appendLine("        if (name.isNotEmpty()) $EVERY_FUNCTION<T>(actors, from, isRemoved) { actor -> if (nameOf(actor) == name) action(actor) }")
+        appendLine("    inline fun <reified T : Actor> $NAMED_FUNCTION(actors: List<Actor>, from: Actor?, isRemoved: (T) -> Boolean, name: String, action: (other: T) -> Unit) {")
+        appendLine("        if (name.isNotEmpty()) $EVERY_FUNCTION<T>(actors, from, isRemoved) { actor -> if ((actor as? ${NamedActorCode.INTERFACE})?.${ActorNames.PROPERTY} == name) action(actor) }")
         appendLine("    }")
         appendLine()
         appendLine("    /**")
