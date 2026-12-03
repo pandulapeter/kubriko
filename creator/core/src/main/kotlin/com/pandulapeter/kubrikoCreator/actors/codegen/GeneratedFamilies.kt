@@ -41,6 +41,11 @@ internal class GeneratedFamilies(
 ) {
     private val byName by lazy(LazyThreadSafetyMode.NONE) { actorTypes.associateBy { it.name } }
     private val types by lazy(LazyThreadSafetyMode.NONE) { actorTypes + managerTypes }
+
+    /**
+     * The types the Blocks may name: those converted to code have no generated class, and aren't in [family].
+     */
+    private val nameableTypes by lazy(LazyThreadSafetyMode.NONE) { types.filter { it !is ActorTypeDefinition || family.definitionOf(it.name) != null } }
     private val generated = HashMap<String, GeneratedFamily>()
 
     /**
@@ -65,7 +70,7 @@ internal class GeneratedFamilies(
     private fun build(root: String): GeneratedFamily {
         val members = family.familyOf(root).mapNotNull(byName::get)
         val isAnimated = members.any { spriteSheets.sheetOf(it) != null }
-        val scopes = BlockScope.ofFamily(members, types, family, customEvents).mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated) }
+        val scopes = BlockScope.ofFamily(members, nameableTypes, family, customEvents).mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated) }
         val rootScope = scopes.getValue(root)
         val features = ActorTypeFeatures(
             events = members.flatMap { family.eventsOf(it.name) },

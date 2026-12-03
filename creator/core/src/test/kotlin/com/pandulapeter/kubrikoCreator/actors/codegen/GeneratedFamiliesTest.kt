@@ -62,6 +62,13 @@ class GeneratedFamiliesTest {
         }
     }
 
+    @Test
+    fun aFamilysBlocksCantNameATypeConvertedToCode() {
+        val spark = ActorTypeDefinition(name = "Spark")
+        val families = GeneratedFamilies(actorTypes + spark, emptyList(), collidableActorTypeNames, family)
+        assertEquals(actorTypes.map { it.name }, families.of("Enemy").scopeOf("Enemy").actorTypeNames)
+    }
+
     private fun generate(definition: ActorTypeDefinition, families: GeneratedFamilies) = ActorTypeCodeGenerator.generateActorType(
         definition = definition,
         packageName = "com.example.game",
