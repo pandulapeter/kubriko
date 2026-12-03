@@ -1,0 +1,57 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# kubrikoCreator (the app)
+
+The app's entry point, state, and every screen. These rules hold for all of the UI, in `ui` and below.
+
+## Shared building blocks
+
+Use these rather than your own:
+
+- `BufferedTextField`, with `ListItemKeys` for the rows holding one, so a row keeps its text when one above it goes;
+  `LabeledSwitch`.
+- `CreatorDialog`, and `MasterDetailDialog` (with `SettingsRow`) for every dialog of several groups.
+- `SearchableChoiceButton` for every choice of the project's contents, which grow without bound (it filters once there
+  are more than eight); `KeyChoiceButton` ranks keys by the same `matchingOptions`.
+- `PanelWidths` with `sidePanel` and `PanelSplitter` for every resizable panel, and `AnimatedSidePanel` for one that
+  opens and closes.
+- `RightClickMenu` and `hoverReveal` for what a row offers besides its main action, `DragPreviewChip`, and
+  `CreatorMotion` for every transition.
+
+## Look and feel
+
+- Desktop-sized from the start, at Campfire's 0.85 interface scale, with the JetBrains Runtime title bar the content
+  extends under; icons are vector drawables, and every string is in `strings.xml` with plain apostrophes. Only the UI
+  reads `Res`: the model, commands, and workspace hand it `DomainText`s, worded by `DomainText.text`.
+- **Friendly, and told as a film:** Actor types are the cast, Manager types the crew, and Scenes the scenes being shot,
+  never scenery. Each kind of thing keeps one `Accent` everywhere it shows (the cast, the crew, the Scenes, Events, and
+  every Block category), and Play is green.
+- Beginner-friendly by default: one Block category at a time, Blocks added by a click or a drag, and anything advanced
+  under More options.
+- **Calm and desktop-like:** soft, low-contrast colors, compact controls, small corners, and dialogs of several groups
+  as a list of pages beside the chosen one rather than one long scroll.
+- A row shows its main action; the rest (remove, or a ⋮ `RowActionsButton` opening the same `RightClickMenu` as a
+  right-click) fade in while it is pointed at or focused, never only in the right-click menu.
+- Settings that rarely change stay behind a button rather than on screen.
+- A clickable row's background and press feedback span its whole panel (`fullBleed` on a padded page); only what is
+  drawn as a card (a Block, a chip) keeps its own shape.
+- **Nothing pops in:** panels, pages, notices, list rows, and dialogs move or fade with `CreatorMotion`'s durations.
+- **Usable at any window size:** what sits side by side shrinks together and then stacks, never squeezing only the last
+  of them, and labels end in an ellipsis rather than wrapping a header.
+
+## The app
+
+- Only the screens' entry files (`ui/AppContent.kt` and `ui/WorkspaceScreen.kt`) take the app, workspace, or assistant
+  controller (`PackageLayeringTest`).
+- Quitting (`AppGraph.shutdown`) closes the AI server, the agent, and the open project side by side off the UI thread,
+  then waits for the settings' last save, all within `CLOSING_TIMEOUT_IN_MILLISECONDS`, which is derived from the
+  workspace's own bounded waits plus 5 seconds, never written as a literal.
+- An exception nothing catches (`unexpectedProblemHandler`, on the app's scope and each workspace's) is reported in the
+  open project's console, or on the welcome screen, and the rest keeps running.

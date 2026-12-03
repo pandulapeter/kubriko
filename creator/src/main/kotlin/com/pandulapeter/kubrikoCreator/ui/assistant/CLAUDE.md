@@ -1,0 +1,24 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# ui/assistant
+
+The assistant's panel. It reads an `AssistantPanelModel`, never the controller.
+
+- The agent, account, configuration, and options are in the header's setup `Popover`, which grows to its widest row and
+  wraps a label it still can't fit, since an account's email or a model's name is never cut off.
+- A question shows as a card under the call that asked it in its conversation (`questionsOf`; an outside client's at the
+  top of the AI panel).
+- **Leaving a conversation:** once it holds something and its agent isn't working, the panel offers a new one above the
+  composer (`NewConversationOffer`), stopping a turn that waits for an answer and answering its questions for the user
+  (`UserQuestions.LEFT_UNANSWERED`, since an agent may not cancel the call that asked), as a follow-up question
+  shouldn't hold the user in a conversation they are done with; the system prompt tells the agent to stop once a request
+  is done rather than offer more. While the agent waits, the composer answers its newest question (`waitingQuestions`),
+  and every other card keeps a field of its own, so there is always one field to type each answer in.
+- The panel lists open and saved conversations together, the one talked in last first (`AssistantChat.lastMessageAt`).

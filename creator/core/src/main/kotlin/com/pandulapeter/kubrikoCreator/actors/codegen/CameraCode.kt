@@ -11,15 +11,17 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 /**
  * What `GeneratedScenes` ([ScenesCodeGenerator]) keeps for the camera Blocks ([CameraBlockCode]): the Actor the camera
- * follows and the shake. The zoom is the viewport's own, which a Zoom the camera Block sets until another one does.
+ * follows and the shake. The zoom is the viewport's own, kept across Scenes until another Zoom the camera Block sets it or a
+ * Scene fits the view, which it does before its Actors' added Events, since its settings are added first.
  *
  * Blocks run on the game's thread and, in an Actor's added Event, on Kubriko's, and a removed Actor stops the camera
  * following it on Kubriko's too, so every change of the camera's state happens under one short lock. An Actor's camera
  * Blocks pass the Actor itself (a `CameraFollower`, knowing the Scene it was added in), so one that is still updating after
- * a new Scene was asked for, or was removed, can't move the camera. Something else moving the camera (a Scene's settings,
- * a Kotlin Block) moves where a shake shakes around. A shake holds still while the game is paused, and following goes on
- * only while the followed Actor moves, so the game can move the camera itself during a pause; neither costs anything per
- * frame while it doesn't happen.
+ * a new Scene was asked for, or was removed, can't move the camera: only the Actor writes the Scene it knows, which it clears
+ * before it lets the camera go, and a new Scene is counted under the same lock. Something else moving the camera (a
+ * Scene's settings, a Kotlin Block) moves where a shake shakes around. A shake holds still while the game is paused, and
+ * following goes on only while the followed Actor moves, so the game can move the camera itself during a pause; neither
+ * costs anything per frame while it doesn't happen.
  */
 internal object CameraCode {
     const val FOLLOW_FUNCTION = "followWithCamera"

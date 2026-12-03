@@ -1,0 +1,67 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# workspace
+
+The open project: `WorkspaceController` wires its collaborators, each of which is tested on its own;
+`WorkspaceControllerTest` keeps only cases about the wiring between them.
+
+## Life and changes
+
+- Each workspace, its session server, and its watcher run in a scope of their own, a child of the app's. `close()` first
+  stops the game and waits until every process it started is gone (`CLOSE_GAME_TIMEOUT_IN_MILLISECONDS`, as long as
+  `GameProcess` can take), then cancels the scope once the pending writes are done, a failed one getting up to 10
+  seconds of retries. Opening a project waits for the previous one to close, and an opening that fails or is cancelled
+  closes what it started.
+- Builds and git commands wait for the writes too (`awaitWrites`): while one fails, git commands are refused and builds
+  go ahead with a console warning naming what isn't saved.
+- `ProjectChanges` is the one table routing changes, Creator's own and the watcher's. The watcher's walk is the only
+  periodic one: after Creator's own writes, and for a snapshot taken before one (`OwnWrites.generation`), the project is
+  walked, since the watcher never reports that write.
+- What the center shows is one `WorkspaceSelection`, changed only through `SelectionController`. Going to a place in it
+  is the controller's `revealed`, set with the selection and forgotten once anything else is shown, so it never lights
+  up again later.
+- The Game map is computed once per burst of changes, off the main thread, and only while shown (`GameMapState`); its
+  findings are the editors' (`ProjectHealth`), worked out once for both.
+
+## Builds
+
+- **Opening never waits for Gradle.** The workspace builds the classpath and loads the project's classes right away,
+  then compiles one generated file (`CreatorTaskRunner.warmUpCompiler`), since Kotlin's compile daemon starts only when
+  something needs compiling. The warm-up is silent and never a failed build.
+- **One build at a time:** builds of the classpath never overlap, and a play session waits for the running one
+  (`classpathBuildLock`), since a second would need a daemon of its own; a cancelled build returns only once Gradle
+  stopped it.
+- **The game's module** (`GameModuleChoice`) is the desktop module every build, play session, and Scene class comes
+  from. A changed build file asks Gradle for the modules again before the next build rather than at once, since that
+  configures the whole build.
+
+## Playing elsewhere
+
+- Where to play (`PlayTargetChoice`) and the module are this computer's choices (`.kubriko/local/`).
+- **The web** (`WebPlayer`) builds the development distribution rather than running webpack's dev server, which would
+  hold a Gradle daemon while the game is open. The browser's console isn't Creator's, so the console says where the game
+  and its logs are. `-Dkubriko.creator.browser=none` keeps the browser closed.
+- **Android:** an emulator is named by its virtual device, since its serial changes with every start, and started
+  detached, writing to a file rather than a pipe, so it outlives the game and Creator. The console shows what the app's
+  process prints and its errors (`logcat --pid`), never the rest of the device's log. A change while it plays reaches it
+  the next time it is played.
+- **iOS simulators** are listed only once the iOS target is on and the Mac has Xcode. Xcode's build waits for the writes
+  and holds the classpath build lock (`CreatorTaskRunner.runOutside`), since its build phase runs Gradle on the same
+  project. The Simulator app shows the game, or DeviceHub, which takes its place in Xcode 27.
+- The switches are launch arguments, which `NSUserDefaults` reads as property lists, so a Scene's name is quoted.
+  `simctl launch --console-pty` runs inside `script`, since `simctl` itself holds back what it prints into a pipe, and
+  names the app's process sometimes after its first lines, so those are held until then.
+- **New simulators** (`IosSimulatorSetup`): only iPhones and iPads an installed iOS version runs are offered, the newest
+  first by the oldest version they run, since `simctl`'s own order changes and the iPod touch calls itself an iPhone. A
+  name any simulator has is refused, since Play's menu would show two alike, and the new one is chosen before Play's
+  places are looked for again, so whichever look ends last keeps it.
+- **Logs:** Kubriko's `Logger` entries reach Creator only through the desktop's session, so a Log Block also prints
+  (`[source] message`, on one line), as the Scene loader does its failures, for `PrintedLogs` to read back. The print is
+  generated into each Block rather than `KubrikoWiring`, which a project that changed it by hand would lack.

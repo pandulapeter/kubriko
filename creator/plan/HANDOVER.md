@@ -10,7 +10,7 @@
 # Handover
 
 Where the next session starts: what to do next. Each session rewrites it before it ends.
-The rules are in `../CLAUDE.md`, what is planned in the other files here. A session that finished an item notes here whether its
+The rules are in `../CLAUDE.md` and each package's own, what is planned in the other files here. A session that finished an item notes here whether its
 review (`README.md`) ran and what it fixed; one that stopped before the review says so under Next, so the next session starts with it.
 
 ## Status

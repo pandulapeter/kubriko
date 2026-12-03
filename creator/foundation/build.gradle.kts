@@ -13,7 +13,7 @@ plugins {
 
 /**
  * The versions Kubriko Creator writes into the projects it creates: the ones this repository builds Kubriko with. With
- * `creator.localKubriko`, projects use the libraries just published to Maven Local instead (see creator/CLAUDE.md).
+ * `creator.localKubriko`, projects use the libraries just published to Maven Local instead (see creator/foundation/CLAUDE.md).
  */
 val generateCreatorProperties = tasks.register("generateCreatorProperties") {
     val outputDirectory = layout.buildDirectory.dir("generated/creatorProperties")

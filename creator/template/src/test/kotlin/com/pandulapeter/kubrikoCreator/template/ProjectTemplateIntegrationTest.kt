@@ -50,7 +50,7 @@ import kotlin.test.assertTrue
  * Generates every template for real, adds an Actor type and two Manager types that use every Event and every Block
  * (and each other's Properties), and compiles it all for every target. It downloads Gradle and every dependency, so it
  * only runs when the `KUBRIKO_CREATOR_INTEGRATION` environment variable is `true`. Against unreleased modules, also set
- * `KUBRIKO_CREATOR_VERSION` to the version published to Maven Local (see creator/CLAUDE.md).
+ * `KUBRIKO_CREATOR_VERSION` to the version published to Maven Local (see the `CLAUDE.md` beside this file).
  */
 class ProjectTemplateIntegrationTest {
 

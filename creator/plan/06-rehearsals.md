@@ -162,7 +162,7 @@ class BallRehearsal {
 
 Test files are Kotlin the user may also write by hand, so Creator writes them only through commands, which the AI shares.
 
-- **Ownership:** test source folders become a row of `../CLAUDE.md` → Files and ownership: Shared. Creator changes them only through the
+- **Ownership:** test source folders become a row of `../core/.../project/CLAUDE.md` → Files and ownership: Shared. Creator changes them only through the
   rehearsal commands and when a rename follows into them; the user writes them anywhere. A change the assistant makes to a test file
   shows as a diff in the turn's card with Keep and Undo, which is how Principle 3 holds for them.
 - **Commands** (`:creator:commands`, each with its AI tool, validation, apply, and the inverse round trip): `create_rehearsal_file`,

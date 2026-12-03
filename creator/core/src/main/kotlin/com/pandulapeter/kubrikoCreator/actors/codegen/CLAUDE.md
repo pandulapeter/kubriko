@@ -1,0 +1,74 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# actors/codegen
+
+Generated Kotlin reads like the examples' hand-written code. Each class's KDoc holds its own rules; these span them.
+
+- **It compiles for every combination of Events and Blocks:** unknown collision targets are left out, and misplaced
+  Blocks and unchosen choices become comments, which need no plugin (`GeneratedCode` decides). A Kotlin Block gets its
+  own `run { }` in a function per kind of Event, so a `return` ends only that Event's Blocks.
+- **It allocates nothing per frame.** Every value is one operand, a lookup is a `when`, and nothing goes through a
+  nullable `SceneOffset`, which would box every frame. Timers are two `Long` fields, since Kubriko's `Timer` has a fixed
+  duration, and Manager Properties are Compose state that doesn't box.
+- **It takes no names from the project.** Locals and members it adds start with an underscore, which no Property's name
+  can, or are reserved. A Block reads its values while no other local is in scope. Classes a type may be named after
+  (`Scale`, fonts, the oval mask, atomics) are written in full rather than imported, which is why `com` and `kotlin` are
+  reserved Property names: reserving a type name would need renaming Actor types.
+- **It compiles beside files changed by hand and on an older Kubriko:** what a game doesn't use generates as before, new
+  members go behind interfaces only new classes implement (`GeneratedOtherActor`, `GeneratedNamedActor`), and what needs
+  Kubriko 0.9.0 (volumes, resizable and oval masks) is left out below it where the game can do without.
+- An edge is the Scene settings' bounds, or the screen's without any, read once per call, so a Scene that finishes
+  loading can't mix the two; the edge Event takes one snapshot in the Actor's own code.
+
+## Actors
+
+- Movement steps at most 33 ms at a time, so a hitch can't move a fast Actor through a thin one. The remove Blocks set
+  `isRemoved` at once, which everything skips until Kubriko removes the Actor, so a Brick can't score twice. Dynamic
+  types are `isAlwaysActive`, since a Scene can be larger than the screen. Collision branches put descendants first.
+- Staying inside the Scene is the type's setting (`staysInsideScene`), not what the edge Event does: that runs when an
+  edge starts being reached past, and every frame only for one pushed back. The leaving Event runs once the Actor is
+  wholly outside after having been inside, never for one that stays inside.
+- Animations and a sprite's frames step before the Events, so what an Event starts or sets shows on that frame.
+- **Families** are Kotlin inheritance: an abstract `<Name>Base` with each Event an `open` hook, and a final class per
+  type that keeps its state and look, since Kubriko registers `T : Editable<T>`, which a subclass can't implement again.
+  The base is written by the same `ActorClassEmitter` as a type without one.
+- Set the size keeps the pivot at the same fraction. Masks change in place, since the collision grids hold them, so a
+  collidable Actor whose size or scale may change is Dynamic.
+- **The look** is a property whose getter brings it up to date, and every appearance feature is a property of it.
+  `opacity` is a `Float` of its own, never saved. `PreviewActor` builds the same look classes, so a change to one is a
+  change to both. The Scene settings are `Batched` too, so a game draws nothing through a `DrawScope` of its own.
+- **Sprites** are regions of one atlas, found through `Res.allDrawableResources[accessor]`, so a deleted one breaks no
+  build; images in qualified folders aren't offered, since the plugin doesn't scale them back. Only a family member's
+  final class knows its sprite, so the base declares `open` no-op hooks. A sheet's origin is the type's: the final class
+  sets the pivot from it.
+
+## Managers and Scenes
+
+- **Added and removed Events** are counted by the Actors and run in the Manager's `onUpdate`, so never while paused.
+  Removed never means a Scene change's `removeAll` (`sceneChangesWhenAdded`), which would end every level; added
+  includes the Actors a Scene starts with. In a removed Event the last Brick counts 0.
+- A text's `shownWhen` takes only conditions on Properties, since the `Composable` follows Compose state and nothing
+  else.
+- An Actor's removed Event runs on the thread of the Block that first sets `isRemoved`, so its Blocks can still use
+  where it is, and never for a Scene change's `removeAll`.
+- Neither Managers' Events nor an Actor's added Event runs in the Scene editor, which adds a changed Actor again. A
+  Manager with key Events is an Actor too, which `GeneratedScenes` adds back after each `removeAll`. A request for the
+  Scene already loading is ignored, so goToScene every frame doesn't restart it.
+- **The camera's** state changes only under one lock. A Scene fitting the view shows its whole bounds and keeps the
+  aspect ratio from before (`fitsView`); settings may be added before the last Scene's are removed, so an ending Scene
+  unfits the view only while its settings are the current ones.
+- **Music** starts on the next frame, since the player exists only once the viewport is composed, and is resumed on
+  focus, since `MusicManager` doesn't. Its volume is set only when it changes.
+- **Custom Events** are sent at once, since a game ticks on the thread its input events arrive on; only an Actor's added
+  Event, which runs on Kubriko's, queues its send for the next frame.
+- A list Property is a read-only list that a Block replaces with a changed copy, so texts follow it. Its fields leave
+  out `@Exposed`, since Kubriko's own Scene editor has no field for one, and numbers are looked for by the registry's
+  functions, since the list's would box.
+- Local values are declared in a `run { }` per Event, since several Events of one kind share one function.

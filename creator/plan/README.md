@@ -9,8 +9,8 @@
 -->
 # Kubriko Creator: plan
 
-Only future work lives here; once something is implemented, it is deleted from these files, and `../CLAUDE.md` gains only the rules it
-introduces that the code can't show. Each topic has a file of its own, so a session only needs the one it works on.
+Only future work lives here; once something is implemented, it is deleted from these files, and the `CLAUDE.md` files of the
+packages it changed gain only the rules it introduces that the code can't show. Each topic has a file of its own, so a session only needs the one it works on.
 
 Finishing an item takes one more step before the next starts: run `/code-review` on the item's commits (`git log` from where it
 started), fix what it finds in commits of their own, verify it with unit tests first and with an end-to-end scenario only where
@@ -99,8 +99,8 @@ compatibility or a copy of its look, icons, or action set; running Creator itsel
 
 **Three reference projects keep the design honest:** a beginner game built only from Blocks (the Getting started paddle game, and the
 Breakout in `~/Projects/breakout`), the Village fixture, a small game with characters and a story made from the template
-(`02-gameplay-in-words.md`), and Tesselar (`07-tesselar-gameplay.md`, `10-tesselar.md`). The principles every plan keeps, and who owns which
-project file, are in `../CLAUDE.md`.
+(`02-gameplay-in-words.md`), and Tesselar (`07-tesselar-gameplay.md`, `10-tesselar.md`). The principles every plan keeps are in
+`../CLAUDE.md`, and who owns which project file in `../core/.../project/CLAUDE.md`.
 
 ## Terminology
 
@@ -140,7 +140,7 @@ Our own names, icons, and wording throughout; "inspired by GameMaker" is a factu
 ## Open questions
 
 1. The oldest Kubriko version Creator supports for projects that aren't opted in (sessions work from 0.7.4; opted-in projects are raised to
-   Creator's own version, `../CLAUDE.md` → Project files).
+   Creator's own version, `../core/.../project/CLAUDE.md`).
 2. Whether the Showcase should become editable in Creator.
 3. Whether web export should offer one-click hosting.
 4. Whether a free, MPL-2.0 desktop app hosting Claude Code over ACP (as Android Studio does) has to accept Anthropic's Commercial Terms

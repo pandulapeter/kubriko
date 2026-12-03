@@ -1,0 +1,64 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# commands
+
+Every change to a project is a command: the UI dispatches commands rather than calling controllers, and the AI tool list
+is generated from `CommandRegistry.editor`.
+
+- **Enforced by `CommandRegistryTest`:** every `EditorCommand` is registered, tool names are snake_case, every part of
+  every schema is described, and nothing outside `commands/` opts in to `@EditorMutation`, the marker on every
+  controller and store function that changes the project.
+- **Kinds:** a `ReadCommand` is never recorded. A `WriteCommand`'s `validate` returns a `Rejection` in the user's words:
+  one entry per rule broken rather than a restatement of every rule (names are told apart through `NameFlaw`), and
+  Events and Blocks named by their titles in the editor, with their IDs in brackets in `english`, which the AI reads.
+- A rejection says what to use instead, so the AI fixes the call without another read: a name that doesn't exist
+  (`LookupProblem`) offers the close ones (`SimilarNames`, through a `_SIMILAR` reason of its own, since a reason's
+  arguments can't carry English) or says the name is of the other kind of type, and an index the ones there are.
+- Its `apply` returns the inverse `Invocation` (none for git operations, which can't be undone); one that rewrites files
+  without an inverse (discarding changes, the template upgrade) says `isRewritingFiles`, which clears the history.
+- An `ActionCommand` (build, play) runs outside the change lock (one that starts nothing and touches no file, such as
+  `ask_user`, says `leavesEverythingAsItWas`, so its tool is marked read-only and an agent's read-only mode lets it
+  run); a `ReadCommand` runs under it, so an AI never reads a change half made (one that reads only Creator's own
+  knowledge says `readsProject = false`, so a download doesn't hold up edits).
+- **`CommandExecutor`** (one per workspace) applies changes one at a time. Consecutive changes with the same `mergeKey`
+  (typing into one field) are one undo step; steps of different conversations, or of an AI client and the user, never
+  merge. A step that no longer validates, or whose type or Scene changed outside Kubriko Creator since (each step keeps
+  a hash of what it touches; a Scene that can't be read right now isn't compared), is dropped.
+- A command that throws is rejected with the reason (an undo step that throws is dropped), and commands that change
+  several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
+  written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched
+  changes and undo steps go to the console.
+- `CompositeCommand` makes several invocations one undo step and rolls back the done ones when a later one fails; like
+  `ReplaceTypes` and `ReplaceScenes`, it isn't a tool.
+- **Undo and redo restore:** their steps are `isRestoring` and validated by `WriteCommand.validateRestoring`, since what
+  they bring back may name types, Scenes, or sounds deleted since; restoring checks only the structure (the type, Event,
+  or Block exists, the name is free).
+- **The AI's own rules:** `WriteCommand.validateByAi` holds the AI, and only the AI (and `check_change`), to rules the
+  user isn't: the pages it writes keep the screenplay's writing rules (`ScreenplayStyle`), which the user sees only as
+  quiet hints, since the design is theirs. A write's result names the pages mentioning what it changed (`mentionedIn`),
+  looked up before the change too, since a delete leaves nothing to find them by.
+- **AI input:** an input that doesn't decode is rejected with `InputProblem`'s one sentence, and `check_change` runs a
+  write tool's decoding and validation without applying it.
+- **Addressing:** types and Scenes by name, Events, Blocks, and texts by index, Scene Actors by ID. The Event, Block,
+  and Property commands take either kind of type (`actorType` names an Actor type or a Manager type).
+- **Batches** (`place_actors`, `remove_actors`, `restore_actors`, `set_actors_values`, `set_actors_state`) are one undo
+  step each, and name no Actor twice and at least one. Paged reads (`read_scene`, and the listings through `folderPage`)
+  keep large games readable.
+- What the AI reads is never a UI string: changes are named by their tool names, and the UI maps names and model enums
+  to its strings (`ui/CommandTitles.kt`, `ui/actorTypes/KindTitles.kt`).
+- **Round trips cost most:** every call re-reads the whole conversation, so the tools a session uses most are loaded
+  from the start (`CommandRegistry.alwaysLoaded`, sent as `anthropic/alwaysLoad`, since a schema the model looks up
+  stays in the conversation anyway), what repeats across schemas is said once (`@SummarizedSchema` on a sealed type or
+  an enum a read tool describes), and a tool used in long runs takes many at once (`press_keys` steps with a screenshot,
+  `replace_blocks`).
+- **Questions:** `ask_user` waits in `UserQuestions` without holding up changes, until the user answers or its turn is
+  stopped, which takes the question away. An agent may stop waiting without telling the server (Claude Code's timeout
+  sends no cancellation), so a question whose call or turn ended (`isLate`) is answered as the user's next message,
+  never into a call nobody reads.

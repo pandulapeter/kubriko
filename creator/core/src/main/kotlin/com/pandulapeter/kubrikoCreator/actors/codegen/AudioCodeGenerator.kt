@@ -16,7 +16,8 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
 
 /**
  * The Manager that plays sounds and music for the audio Blocks and each Scene's music. Generated only into projects
- * that play something ([PluginManagers.usesAudio]), so that the others don't depend on the audio plugin.
+ * that play something ([PluginManagers.usesAudio]), so that the others don't depend on the audio plugin. It preloads the
+ * files Blocks, Scenes, and Properties' starting values name, while one a Scene or a Block sets later loads as it first plays.
  */
 internal object AudioCodeGenerator {
 

@@ -1,0 +1,30 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# session
+
+Starts the game and talks to it, through the init script that adds Creator's tasks to a project without touching it.
+
+- Every build's arguments come from `SessionInitScript.gradleArguments`, and the script and the classpath file keep
+  stable paths, since Gradle reuses a configuration cache only for the same init scripts and `-P` values; the script
+  works with the configuration cache. The classpath lists the folders the module's jar is packed from in place of the
+  jar, so the jar isn't packed, and the versions its runtime classpath resolved (`library.` lines).
+- **Playing** builds the classpath into a file of its own (`SessionInitScript.playClasspathFileOf`), so the Scene
+  editor's builds don't touch it, and Creator starts the game process itself (`GameProcess`), so no Gradle daemon is
+  held while the game runs. The classpath goes through an `@argfile`, since Windows caps a command line at 32,767
+  characters, and the game runs from a copy of the class files, since the Scene editor rebuilds them meanwhile. A build
+  without `launch.` lines falls back to the session task.
+- A reload applies only code: a changed superclass, interface, instance field, or a class with static state restarts the
+  game from the same Scene (`ClassShape`). A game waits for the one before it to end, since Hot Reload's pid file is
+  shared.
+- **The session** (`tool-creator-session`) runs at the project's Kubriko version and reports to `SessionServer` (which
+  takes only the first connection that says Hello after each launch): a session of any version runs, and a command it is
+  too old for is refused (`SessionController.request` takes the version a command needs and answers
+  `GameAnswer.Unsupported`, which the game commands reject with `error_game_unsupported`).
+- A game or agent Creator starts joins `LiveGameProcesses`, whose shutdown hook ends it however the JVM exits.

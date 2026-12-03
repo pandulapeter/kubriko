@@ -1,0 +1,78 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# ui
+
+The workspace's screen (sidebar, center, panels, and console), and what its editors share. The editors have packages of
+their own.
+
+- The workspace screen's own panels, dialogs, and the AI step the user went back to live in `WorkspaceUiState`, a plain
+  class its tests reach without a UI.
+- The workspace keeps the focus when nothing in it is focused, so Cmd/Ctrl+Z always reaches the undo history.
+- The search shortcuts are read before the focused element sees the key (`onPreviewKeyEvent`), so a text field never
+  swallows them.
+- Quick open offers what a page can mention, plus every type's Properties, and opens what Creator has no editor for in
+  the system's app, as a page's link does.
+
+## The sidebar
+
+- Groups, folders, and items all work alike: the same ⋮ and right-click menu, names typed in place as a field looking
+  like the row it becomes, and an item or folder dropped on any row moves into that row's folder (onto the header or an
+  item outside every folder, out of them all), through `move_folder` for a folder, never into itself.
+- Headers have no + of their own: the one + is the New menu beside the filter, offering every kind the project can make
+  (a document always, so a project without bands or documents can still start one). It opens the band the new thing goes
+  in and scrolls its name field into view (`revealItem`, since a lazy list knows only what it laid out).
+- The filter shows the folders that hold matches opened; the ones the user collapsed come back once it is cleared.
+- Opening a closed folder, container, group, or module opens it with every folder in it closed, so a deep tree opens a
+  level at a time.
+- What is open is kept by key (`SidebarKeys`), so a folder keeps its state while rows come and go, and follows it
+  whoever moves or renames it (undo, redo, and an AI too), told by the command before anything moves (`FolderMoves`),
+  since the moved folder shows before any later notice would arrive. The types are read after the files, so a kept
+  choice about what isn't shown is forgotten only once the whole project was read.
+- Buttons are laid over the end of a row's name (`SidebarRowTitle`), so a long name isn't cut while nothing is pointed
+  at. Every row moves with `sidebarItemMotion`, and the list starts with a row that never changes, so bands inserted
+  above the first group keep the top in view.
+- **Modules** show their groups under a band each (none in a project of one), nested as the folders are and named by the
+  folder's own name, never by a Gradle path. The branch holding the game's module comes first and is the only one open
+  at first.
+- A module naming a Kubriko library lists every group, an empty one as only its faded header; any other lists what it
+  has, and is left out when that is nothing.
+- Modules are only read: types and new Scenes stay in the modules Creator writes them to (`ProjectLayout`), whose groups
+  alone add items and folders, while another module's Scenes still open, move between its own folders, and are deleted.
+  New Scenes go where the generated code loads them from (`BlockTypeStore.scenePath`), even when other modules have
+  Scenes.
+- The Screenplay group is in the module holding the game only, since pages are the whole project's, and in a project
+  that isn't opted in only once it has pages.
+- Documents have no group: each is a row in the band of the folder it is in, after the groups, so where it lies stays
+  visible. Deleting one or adding it to the screenplay waits for its own confirmation, since the file is the user's and
+  has no usages to list.
+- Kotlin files are read-only and grouped by what the code is: the shared source sets at the top, each platform's in a
+  container, and a folder per package each file declares (`KotlinPackages`), since Kotlin lets folders leave out the
+  shared root package.
+- The folder new audio goes to (`sounds`) is hidden while it holds everything its group shows
+  (`FolderTreeGroupState.root`).
+
+## Health hints
+
+- A finding shows quietly where its subject is edited (`HealthHintsList`) and is routed only by `HealthFindingPlace`, so
+  the Game map and the editors never differ. Only the screenplay's also mark the sidebar row, since a dot on every row
+  nothing goes to would be noise. A first Scene that doesn't exist keeps the game from starting, so it is a notice under
+  the toolbar (`GameSettingsNotice`) instead.
+
+## The AI in the editor
+
+- Following the AI goes only to what a step changes (`AiStep.changesProject`), each step staying at least the settings'
+  delay (`AiStepPacing`). A placed Actor's ID is known only once it is placed, so a change can name what it was about
+  through `Applied.target`. The activity bar's Follow switch writes the same setting as Creator settings
+  (`LocalAiActivitySettings`).
+- The AI button of a description (`WriteDescriptionButton`) sends its prompt to the conversation shown rather than a
+  hidden one, so the change is reviewed like any other turn, and shows only while that conversation takes prompts.
+- What the center shows beyond the selection reaches the AI panel as chips through `EditorAttention`, which the editors
+  report to, since only they know it. A picture costs far more than a link, so the Scene's is off until the user turns
+  it on.

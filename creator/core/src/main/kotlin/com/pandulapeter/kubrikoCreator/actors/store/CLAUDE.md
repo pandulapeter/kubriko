@@ -1,0 +1,31 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# actors/store
+
+Reads and writes the types' definitions in `.kubriko/`, and keeps their generated code in step.
+
+- **Block type files:** `BlockTypesController` writes changes in batches, 100 ms after the last, with one regeneration
+  and build file sync per batch. A write that fails stays queued with everything after it, is retried with the next
+  change or after 2, 10, then every 30 seconds, and is named in the console once; nothing is regenerated meanwhile. A
+  type saved again keeps its first save's place, and a delete followed by a save of the same name becomes a replacing
+  save (`isReplacing`, the same files as both) in the delete's place.
+- A definition file that can't be read, holds a type named other than the file or a name another file holds too
+  (ignoring case), or has a Property whose name can't be one (`PropertyNaming`) is left out and reported by path;
+  nothing is regenerated or synced until it is fixed, its name stays taken, and `BlockTypeStore` never writes over or
+  deletes it.
+- `BlockTypeStore` writes only files whose code changed, never writes over a generated file changed by hand, and deletes
+  the generated files of types that no longer exist unless they were changed by hand; the console names both.
+- A converted type (`.kubriko/converted`) keeps its definition as it was converted, since the generated code still
+  counts it in what it gives the game (its sprites, sounds, plugins' Managers, collidable types, and counts) without
+  generating a class for it; without it the class, now the user's, would silently lose them at the next regeneration.
+  Deleting the file ends that. Its name stays taken, other types' Blocks can't name it, and one that can't be read stops
+  regeneration.
+- It is among the types only for `PluginManagers` and `GeneratedFamilies`.
+- The store reads the sprite sheets at every regeneration and counts them in what it compares.

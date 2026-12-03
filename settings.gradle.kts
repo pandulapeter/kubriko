@@ -11,7 +11,7 @@ rootProject.name = "Kubriko"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 // Kubriko Creator run from this repository always uses this repository's libraries, published to Maven Local first, so
-// that the projects it opens never point at a Kubriko version that isn't released yet (creator/CLAUDE.md). An explicit
+// that the projects it opens never point at a Kubriko version that isn't released yet (creator/foundation/CLAUDE.md). An explicit
 // -Pcreator.localKubriko=false runs it against the released libraries instead.
 // Every way of starting it counts: its run tasks by path, or by name from the root or creator/ (where `run` alone runs it).
 gradle.startParameter.let { startParameter ->

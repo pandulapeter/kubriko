@@ -16,7 +16,9 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.KEYBOAR
 
 /**
  * How generated classes run the Events that react to keys: Kubriko tells a `KeyboardInputAware` about each key pressed
- * and let go, and a held key is asked about on every frame, which needs no Trait.
+ * and let go, and a held key is asked about on every frame, which needs no Trait and never happens while paused. Both arrive
+ * while the game is paused too: Actors' key pressed Events return early then, and Managers' still run, so a key can resume
+ * it. Released Events always run, so what a press started ends, but an Actor's only for a press it heard while the game ran.
  */
 internal object KeyEventCode {
 

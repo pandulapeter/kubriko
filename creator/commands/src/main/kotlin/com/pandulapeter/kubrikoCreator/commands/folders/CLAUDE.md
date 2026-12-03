@@ -1,0 +1,29 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# commands/folders
+
+- **Folders** are real directories. Names stay unique across folders, since generated code is flat in one package; a
+  Scene is named by its path (`levels/1-1`). `delete_folder` deletes what a folder holds through each thing's own delete
+  (`contentDeletesOf`: an Actor type's descendants first, a page with its own images), then its folders deepest first,
+  as one step; its confirmation, `check_change`, and the AI's result list the contents (a page's images too) and only
+  the usages outside the folder (`RelationSubject.Folder`), and a type in it with a child outside refuses it.
+- Its deletes share one read of the hand-written Kotlin (`withKotlinFilesHeld`), which no delete rewrites. A folder the
+  sidebar shows empty is deleted without asking, as the folder alone (`keepsContents`), so what was put in it since is
+  refused rather than taken; and restoring a folder accepts one still on disk, since a file nothing lists keeps its
+  directory.
+- A Scene file that can't be moved (Windows refuses while the game has it open) fails the rename before anything else
+  changes, and a folder rename moves the Scenes it moved back.
+- **Sounds' and music's folders** are the real ones of the game's own `files` folders, every source set's together
+  (`AudioFolders`), named from `files` (`sounds/enemies`), since the game reads audio by its path; a folder holding only
+  the other kind's files, or inside one that does, isn't the group's, and the Scenes folder is no one's. Validating
+  reads them from `AudioFolderIndex` (the last scan and Creator's own changes since), never from the disk. Renaming one
+  moves its files, finding them on disk (its undo comes before the next scan), and follows each as `rename_resource`
+  would; deleting one deletes each file through `delete_resource`, both kinds, and its last step looks for audio on disk
+  rather than in the scan the deletes before it left behind.
