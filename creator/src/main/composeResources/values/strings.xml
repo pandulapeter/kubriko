@@ -672,7 +672,7 @@
     <string name="scene_settings_title">Scene settings</string>
     <string name="action_restore_scene_settings">Restore the defaults</string>
     <string name="scene_actor_named">%1$s: %2$s</string>
-    <string name="scene_actor_search">Filter by type or ID</string>
+    <string name="scene_actor_search">Filter by type, name, or ID</string>
     <string name="scene_actor_count">Actors: %1$d</string>
     <string name="scene_actor_count_filtered">Actors: %1$d of %2$d</string>
     <string name="action_show_scene_actors">Show the list of the Scene's Actors</string>

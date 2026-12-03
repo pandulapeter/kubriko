@@ -16,6 +16,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
+import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -66,6 +68,14 @@ class ProjectSearchTest {
     fun textsAloneCanBeSearchedAndABlankQueryFindsNothing() {
         assertEquals(SearchHit.Kind.DESCRIPTION, search("wall", isSearchingNames = false).hits.first().kind)
         assertEquals(SearchResults(emptyList(), 0), search("  "))
+    }
+
+    @Test
+    fun theNameABlockLooksForActorsByIsFound() {
+        val blocks = listOf(BlockDefinition.WithActors("Ball", WhichActors.NAMED, TextValue.Fixed("Gate")), BlockDefinition.WithActors("Ball", WhichActors.EVERY, TextValue.Fixed("Gate")))
+        val guard = ActorTypeDefinition("Guard", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks)))
+        val hits = ProjectSearch.search("gate", listOf(guard), emptyList(), emptyMap(), isSearchingNames = false, limit = 10).hits
+        assertEquals(listOf("Guard#0.0 (Block text): Gate"), hits.map { it.toString() })
     }
 
     @Test
