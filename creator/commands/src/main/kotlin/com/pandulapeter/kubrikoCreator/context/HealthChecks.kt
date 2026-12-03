@@ -44,10 +44,10 @@ internal object HealthChecks {
         // The stand-in of the project custom Blocks is no type of the game, though what its Blocks name is checked.
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { it.name != ProjectCustomBlocks.TYPE_NAME }
         val family = ActorTypeFamily(actorTypes)
-        // A type or Scene a custom Block is given, or one of its parameters starts as, may be added or gone to through it.
-        val handedOn = setOf(RelationKind.READS_VALUE, RelationKind.STARTS_AS)
+        // A type or Scene a custom Block or Event is given, or one of its parameters starts as, may be added or gone to through it.
+        val handedOn = setOf(RelationKind.HANDS_ON, RelationKind.STARTS_AS)
         val startingParameters = types.flatMap { type -> type.customBlocks.flatMap { it.parameters } }.mapNotNull { (it as? PropertyDefinition.ActorType)?.initialValue }
-        val instantiated = relations.all.filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS || it.kind == RelationKind.READS_VALUE }
+        val instantiated = relations.all.filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS || it.kind == RelationKind.HANDS_ON }
             .mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name } + startingParameters
         fun isPresent(name: String) = name in instantiated || family.descendantsOf(name).any { it in instantiated }
         val read = relations.all.filter { it.kind == RelationKind.READS || it.kind == RelationKind.READS_VALUE }.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.Property }

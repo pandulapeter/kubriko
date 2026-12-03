@@ -59,6 +59,11 @@ public enum class RelationKind(
      * ([com.pandulapeter.kubrikoCreator.actors.ValueTransform]): a number, a color, an Actor type, a text, or a toggle.
      */
     READS_VALUE("reads the value of"),
+
+    /**
+     * A Block giving an Actor type or Scene to a custom Block's or custom Event's parameter.
+     */
+    HANDS_ON("hands on"),
     CHANGES("changes"),
     NAMES_IN_KOTLIN("names in Kotlin"),
 

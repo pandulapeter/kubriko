@@ -336,6 +336,24 @@ class HealthChecksTest {
     }
 
     @Test
+    fun anActorTypeOnlyACustomEventIsGivenIsNotReportedUnused() {
+        val send = BlockDefinition.SendEvent("Spawn", arguments = listOf(BlockArgument.ActorType("spawned", ActorTypeValue.Fixed("Ghost"))))
+        val types = listOf(ManagerTypeDefinition("Guide", events = listOf(EventDefinition(EventType.GAME_STARTED, blocks = listOf(send)))), ActorTypeDefinition("Ghost"))
+        val findings = HealthChecks.of(types, ProjectRelations(types, mapOf("main" to emptyMap())), listOf("main"))
+        assertEquals(emptyList(), findings.filter { it.kind == HealthFinding.Kind.UNUSED_ACTOR_TYPE })
+    }
+
+    @Test
+    fun readingAnInheritedPropertyOfTheOtherActorDoesntAddItsType() {
+        val enemy = ActorTypeDefinition("Enemy", properties = listOf(PropertyDefinition.Number("hp")))
+        val boss = ActorTypeDefinition("Boss", parent = "Enemy")
+        val hit = EventDefinition(EventType.COLLISION, otherActorType = "Boss", blocks = listOf(BlockDefinition.JumpTo(NumberValue.Property("hp", "Boss"))))
+        val types = listOf(ActorTypeDefinition("Ball", events = listOf(hit)), enemy, boss)
+        val findings = HealthChecks.of(types, ProjectRelations(types, mapOf("main" to mapOf("Ball" to 1, "Enemy" to 1))), listOf("main"))
+        assertEquals(listOf(HealthFinding.Kind.UNUSED_ACTOR_TYPE, HealthFinding.Kind.COLLISION_WITH_ABSENT_TYPE), findings.map { it.kind })
+    }
+
+    @Test
     fun anActorTypeAPropertyOnlyStartsAsIsStillReportedUnused() {
         val hunter = ActorTypeDefinition("Hunter", properties = listOf(PropertyDefinition.ActorType("target", "Ghost")))
         val ghost = ActorTypeDefinition("Ghost")

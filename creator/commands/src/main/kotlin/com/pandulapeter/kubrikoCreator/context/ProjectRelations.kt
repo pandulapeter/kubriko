@@ -160,11 +160,9 @@ internal class ProjectRelations(
             if (reference.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS_VALUE, reference.manager, reference.name)
         }
         addResultReads(typeName, place, block.customBlockCalls)
-        block.customBlockCalls.forEach { call ->
-            call.arguments.forEach { argument ->
-                (argument as? BlockArgument.ActorType)?.value?.fixedName?.let { add(Relation(place, RelationKind.READS_VALUE, RelationSubject.Type(it))) }
-                (argument as? BlockArgument.Scene)?.value?.fixedName?.let { add(Relation(place, RelationKind.READS_VALUE, RelationSubject.Scene(it))) }
-            }
+        (block.customBlockCalls.flatMap { it.arguments } + (block as? BlockDefinition.SendEvent)?.arguments.orEmpty()).forEach { argument ->
+            (argument as? BlockArgument.ActorType)?.value?.fixedName?.ifEmpty { null }?.let { add(Relation(place, RelationKind.HANDS_ON, RelationSubject.Type(it))) }
+            (argument as? BlockArgument.Scene)?.value?.fixedName?.ifEmpty { null }?.let { add(Relation(place, RelationKind.HANDS_ON, RelationSubject.Scene(it))) }
         }
     }
 

@@ -70,6 +70,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.MENTIONS,
         RelationKind.SENDS_TO,
         RelationKind.RUNS_FOR,
+        RelationKind.HANDS_ON,
     )
     private val managerTypeKinds = setOf(
         RelationKind.CHANGES,
@@ -132,7 +133,7 @@ class RenamingFollowsReferencesTest {
                         BlockDefinition.Kotlin("println(Brick::class)"),
                         BlockDefinition.If(ConditionDefinition.Distance(ActorTypeValue.Fixed("Brick"))),
                         BlockDefinition.End,
-                        BlockDefinition.SendEvent("Shake", EventReceivers.ACTORS_OF_TYPE, actorType = "Brick"),
+                        BlockDefinition.SendEvent("Shake", EventReceivers.ACTORS_OF_TYPE, actorType = "Brick", arguments = listOf(BlockArgument.ActorType("by", ActorTypeValue.Fixed("Brick")))),
                         BlockDefinition.WithActors("Brick"),
                         BlockDefinition.End,
                     ),
@@ -148,7 +149,7 @@ class RenamingFollowsReferencesTest {
         )
         val spawner = ActorTypeDefinition(name = "Spawner", properties = listOf(PropertyDefinition.ActorType("spawned", "Brick")))
         val context = commandContext(ball, brick, bigBrick, game, spawner)
-        context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Shake"))
+        context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Shake", parameters = listOf(PropertyDefinition.ActorType("by"))))
         context.writeFile("src/commonMain/composeResources/files/scenes/level.json", """[{"typeId":"Brick","state":"{}"},{"typeId":"Spawner","state":"{\"spawned\":\"Brick\"}"}]""")
         context.scenes.refresh()
         context.writeFile("src/commonMain/kotlin/Game.kt", "val first = Brick()")

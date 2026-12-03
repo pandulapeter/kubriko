@@ -810,8 +810,8 @@
     <string name="error_command_scale_negative">A scale is 0 or more (1 is the Actor's own size), and so is each end of a random one.</string>
     <string name="error_command_colors_count">Set the color takes one color, or up to %1$s to pick one of at random.</string>
     <string name="error_command_colors_not_opaque">Set the color takes opaque colors (#RRGGBB) and keeps the Actor's opacity. Set the opacity with Set the opacity or Change the opacity.</string>
-    <string name="error_command_block_section_marker_between_events">An else or end Block moves only within its Event, since in another one it would end or split a section. Move the if or repeat Block before it to take its whole section.</string>
-    <string name="error_command_block_section_unended_not_last">An if or repeat Block without an end Block runs to the end of its Event, so it goes into another Event only after that Event's last Block.</string>
+    <string name="error_command_block_section_marker_between_events">An else or end Block moves only within its Event, since in another one it would end or split a section. Move the Block that starts the section to take all of it.</string>
+    <string name="error_command_block_section_unended_not_last">A section without an end Block runs to the end of its Event, so it goes into another Event only after that Event's last Block.</string>
     <string name="error_command_composable_file_taken">There's already a file at %1$s. Show the Composable in it with set_composable, or give the new one another name.</string>
     <string name="error_command_composable_not_written">Kubriko Creator couldn't write %1$s, so nothing changed: %2$s</string>
     <string name="error_command_composable_name_invalid">%1$s can't be a Composable's name: a function's name, in full with its package for set_composable (com.example.game.ui.HudUi), of letters, numbers, and underscores.</string>
@@ -1345,6 +1345,7 @@
     <string name="game_map_goes_to">Goes to %1$s</string>
     <string name="game_map_reads">Reads %1$s</string>
     <string name="game_map_reads_value">Reads the value of %1$s</string>
+    <string name="game_map_hands_on">Hands on %1$s</string>
     <string name="game_map_changes">Changes %1$s</string>
     <string name="game_map_names_in_kotlin">Names %1$s in Kotlin</string>
     <string name="game_map_starts_with">Starts with %1$s</string>
