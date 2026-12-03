@@ -65,7 +65,12 @@ hear the keyboard, the pointer, and gamepads (`InputTrait`); a medium review ran
 follow hand-written functions renamed in Kotlin (`KotlinWordHistory`, `FollowKotlinWords`); a medium review ran over that, and all nine
 findings are fixed. A function can say it is expensive (`isExpensive`), and
 if Blocks then check it only every so often (`checkCadenceOf`); a medium review ran over that, and all four findings are fixed. That
-finishes The project's own words, so States is next, for which nothing is started.
+finishes The project's own words, so States is next, for which no code is written. A first part
+that stands alone: a type's ordered list of named states (the first is the starting one), an optional state on any Event it is limited to,
+Events for a state starting and ending, a Switch to Block, and an "it is {state}" condition; rules and the Actor a state carries come after.
+Timers are the closest thing there is: shared by a family, named by Events and Blocks, and renamed and deleted by commands, so
+searching for `Timer` lists the places states have to reach. Two Events that differ only in their state must not replace each other in a
+child (`EventTrigger`), and their functions (`EventFunctions`) have to stay apart or check the state inside.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
