@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
@@ -31,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.sprites.sheetOf
  * @param spriteSheets How the project's sprites are cut into frames, by their names.
  * @param customEvents The project's custom Events, which the Blocks may send and the Actor types may receive.
  * @param words The project's hand-written functions its Blocks may call.
+ * @param kotlinParents The project's hand-written classes its Actor types may extend.
  */
 internal class GeneratedFamilies(
     actorTypes: List<ActorTypeDefinition>,
@@ -41,6 +43,7 @@ internal class GeneratedFamilies(
     val hasResizableMasks: Boolean = true,
     val customEvents: List<CustomEventDefinition> = emptyList(),
     val words: List<KotlinWord> = emptyList(),
+    private val kotlinParents: List<KotlinParent> = emptyList(),
 ) {
     private val byName by lazy(LazyThreadSafetyMode.NONE) { actorTypes.associateBy { it.name } }
     private val types by lazy(LazyThreadSafetyMode.NONE) { actorTypes + managerTypes }
@@ -66,6 +69,11 @@ internal class GeneratedFamilies(
      */
     val actedOn by lazy(LazyThreadSafetyMode.NONE) { ActedOnTypes(types, family, customEvents) }
     private val actorTypeNames by lazy(LazyThreadSafetyMode.NONE) { actorTypes.map { it.name } }
+
+    /**
+     * The hand-written class the generated class of [name] extends, if any.
+     */
+    fun kotlinParentOf(name: String): KotlinParent? = family.definitionOf(name)?.parent?.let { parent -> kotlinParents.firstOrNull { it.qualifiedName == parent } }
 
     /**
      * The family [name] belongs to.

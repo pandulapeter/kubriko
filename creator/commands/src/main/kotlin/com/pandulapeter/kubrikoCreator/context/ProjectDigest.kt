@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
@@ -35,6 +36,7 @@ public data class ProjectDigest(
     val sharedCustomBlocks: List<SharedCustomBlock> = emptyList(),
     val customEvents: List<CustomEvent> = emptyList(),
     val words: List<Word> = emptyList(),
+    val kotlinParents: List<String> = emptyList(),
 ) {
     /**
      * A hand-written function the Blocks can call, with what its call reads and gives as [notation].
@@ -110,6 +112,7 @@ public data class ProjectDigest(
             projectBlocks: List<EventDefinition> = emptyList(),
             customEvents: List<CustomEventDefinition> = emptyList(),
             words: List<KotlinWord> = emptyList(),
+            kotlinParents: List<KotlinParent> = emptyList(),
         ): ProjectDigest {
             val relations = ProjectRelations(ProjectCustomBlocks.withStandIn(types, projectBlocks), sceneCounts, customEvents)
             val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
@@ -126,6 +129,9 @@ public data class ProjectDigest(
                 sharedCustomBlocks = projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), EventNotation.of(it)) },
                 customEvents = customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
                 words = words.map { Word(it.qualifiedName, notationOf(it)) },
+                kotlinParents = kotlinParents.map { parent ->
+                    parent.qualifiedName + parent.properties.joinToString { "${it.name}: ${PropertyKind.of(it).serialName}" }.let { if (it.isEmpty()) "" else " (needs the Properties $it)" }
+                },
             )
         }
 

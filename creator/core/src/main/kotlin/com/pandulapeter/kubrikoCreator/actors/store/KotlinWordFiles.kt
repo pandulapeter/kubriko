@@ -28,7 +28,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
      * one name, which a call couldn't tell apart, only the first is one.
      */
     @Synchronized
-    fun read(): List<KotlinWord> {
+    fun read(): ProjectKotlin {
         val files = ProjectTree.walkWithinSources(sourceDirectory).filter { it.isFile && it.extension == "kt" }.toSet()
         knownFiles.keys.retainAll(files)
         files.forEach { file ->
@@ -43,7 +43,11 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         }
         val known = files.sorted().mapNotNull(knownFiles::get)
         val surroundings = KotlinSurroundings(known.flatMap { it.enums }, generatedPackage, known.flatMapTo(HashSet()) { it.classNames })
-        return known.flatMap { it.wordsWith(surroundings) }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName }
+        val classes = known.flatMap { it.classes }.filterNot { it.qualifiedName.startsWith("$generatedPackage.") }.associateBy { it.qualifiedName }
+        return ProjectKotlin(
+            words = known.flatMap { it.wordsWith(surroundings) }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName },
+            parents = classes.values.mapNotNull { it.parentIn(classes, surroundings.classNames) }.sortedBy { it.qualifiedName },
+        )
     }
 
     /**
@@ -52,6 +56,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
      */
     private class KnownFile(val stamp: FileStamp?, text: String, private val path: String) {
         val enums = KotlinEnum.allIn(text)
+        val classes = KotlinClass.allIn(text, path)
         val classNames = KotlinSurroundings.classNamesIn(text)
         private val text = text.takeIf(KotlinWordReader::mayHaveWords)
         private var words: Pair<KotlinSurroundings, List<KotlinWord>>? = null

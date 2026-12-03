@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyBlock
@@ -51,7 +52,9 @@ internal class ProjectRelations(
     scenes: Map<String, Map<String, Int>>,
     val customEvents: List<CustomEventDefinition> = emptyList(),
     words: List<KotlinWord> = emptyList(),
+    kotlinParents: List<KotlinParent> = emptyList(),
 ) {
+    private val kotlinParentNames = kotlinParents.mapTo(HashSet()) { it.qualifiedName }
     private val words = words.associateBy { it.qualifiedName }
     private val customEventParameters = customEvents.associate { event -> event.name to event.parameters }
 
@@ -111,7 +114,7 @@ internal class ProjectRelations(
     }
 
     private fun MutableList<Relation>.addRelationsOf(type: BlockTypeDefinition) {
-        if (type is ActorTypeDefinition) type.parent?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.INHERITS_FROM, RelationSubject.Type(it))) }
+        if (type is ActorTypeDefinition) type.parent?.takeIf { it !in kotlinParentNames }?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.INHERITS_FROM, RelationSubject.Type(it))) }
         addStartingReferences(RelationPlace.Type(type.name), type.properties + type.customBlocks.flatMap { it.parameters })
         type.events.forEachIndexed { eventIndex, event ->
             // The trigger leaves out a field the Event's type doesn't use, which a file edited by hand may still have.

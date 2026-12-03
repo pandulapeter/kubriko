@@ -23,4 +23,5 @@ public suspend fun CommandContext.projectDigest(): ProjectDigest = ProjectDigest
     projectBlocks = blockTypes?.projectBlocks?.value.orEmpty(),
     customEvents = customEvents(),
     words = blockTypes?.words?.value.orEmpty(),
+    kotlinParents = blockTypes?.kotlinParents?.value.orEmpty(),
 )

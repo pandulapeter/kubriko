@@ -30,7 +30,7 @@ public data class ActorTypeDefinition(
     @SerialName("name") override val name: String,
     @Description("What the Actor type is for in the game, in one short line (\"the ball the player bounces off the paddle\"), or none.")
     @SerialName("description") override val description: String? = null,
-    @Description("The Actor type it inherits from, like GameMaker's parent objects: it gets the parent's Properties and Events (an Event of its own of the same kind replaces the parent's), and the parent stands for it in collision Events and other Blocks. None for no parent.")
+    @Description("The Actor type it inherits from, like GameMaker's parent objects: it gets the parent's Properties and Events (an Event of its own of the same kind replaces the parent's), and the parent stands for it in collision Events and other Blocks. Or one of the project's own Kotlin classes, by its full name (game.Walker), which the generated class extends. None for no parent.")
     @SerialName("parent") val parent: String? = null,
     @Description("Whether it is only there for other Actor types to inherit from, with no Actors of its own.")
     @SerialName("isOnlyParent") val isOnlyParent: Boolean = false,
@@ -63,9 +63,14 @@ public data class ActorTypeDefinition(
     override fun withFolder(folder: String): ActorTypeDefinition = copy(folder = folder)
 
     /**
+     * The Actor type it inherits from, rather than a hand-written class.
+     */
+    public val parentType: String? get() = parent?.takeUnless(KotlinParent::isNamedBy)
+
+    /**
      * This type drawn as its shape, whatever its parent is drawn as.
      */
-    public fun withoutSprite(): ActorTypeDefinition = copy(sprite = if (parent == null) null else "")
+    public fun withoutSprite(): ActorTypeDefinition = copy(sprite = if (parentType == null) null else "")
 
     override fun withProperties(properties: List<PropertyDefinition>): ActorTypeDefinition = copy(properties = properties)
 

@@ -75,6 +75,8 @@ import kubriko.creator.generated.resources.error_command_kotlin_body_has_blocks
 import kubriko.creator.generated.resources.error_command_kotlin_body_in_family
 import kubriko.creator.generated.resources.error_command_kotlin_body_not_made
 import kubriko.creator.generated.resources.error_command_kotlin_body_not_written
+import kubriko.creator.generated.resources.error_command_kotlin_parent_clash
+import kubriko.creator.generated.resources.error_command_kotlin_parent_missing
 import kubriko.creator.generated.resources.error_command_local_is_property
 import kubriko.creator.generated.resources.error_command_local_kind_not_allowed
 import kubriko.creator.generated.resources.error_command_local_nothing_to_set
@@ -207,6 +209,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.ANIMATED_COLOR_NOT_OPAQUE, CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.COLORS_COUNT, CommandProblem.COLORS_NOT_OPAQUE, CommandProblem.NUMBER_INVALID,
     -> blockValueResource()
     CommandProblem.ACTOR_TYPE_HAS_CHILDREN, CommandProblem.PARENT_EVENT_NOT_COPIED, CommandProblem.ACTOR_TYPE_ONLY_PARENT, CommandProblem.ONLY_PARENT_HAS_ACTORS,
+    CommandProblem.KOTLIN_PARENT_MISSING, CommandProblem.KOTLIN_PARENT_CLASH,
     CommandProblem.PARENT_CYCLE, CommandProblem.PARENT_PROPERTY_KIND, CommandProblem.PROPERTY_KIND_IN_DESCENDANT, CommandProblem.PROPERTY_INHERITED,
     -> familyResource()
     CommandProblem.CONVERT_MANAGER_TYPE, CommandProblem.CONVERT_IN_A_FAMILY, CommandProblem.CONVERT_KOTLIN_BODY, CommandProblem.CONVERT_NAMED_ELSEWHERE, CommandProblem.CONVERT_NOT_GENERATED,
@@ -335,6 +338,8 @@ private fun CommandProblem.familyResource(): StringResource = when (this) {
     CommandProblem.ACTOR_TYPE_ONLY_PARENT -> Res.string.error_command_actor_type_only_parent
     CommandProblem.ONLY_PARENT_HAS_ACTORS -> Res.string.error_command_only_parent_has_actors
     CommandProblem.PARENT_CYCLE -> Res.string.error_command_parent_cycle
+    CommandProblem.KOTLIN_PARENT_MISSING -> Res.string.error_command_kotlin_parent_missing
+    CommandProblem.KOTLIN_PARENT_CLASH -> Res.string.error_command_kotlin_parent_clash
     CommandProblem.PARENT_PROPERTY_KIND -> Res.string.error_command_parent_property_kind
     CommandProblem.PROPERTY_KIND_IN_DESCENDANT -> Res.string.error_command_property_kind_in_descendant
     CommandProblem.PROPERTY_INHERITED -> Res.string.error_command_property_inherited

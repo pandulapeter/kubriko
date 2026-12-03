@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 
 /**
@@ -27,6 +28,11 @@ internal data class Inheritance(
     val children: List<String> = emptyList(),
     val appearance: ActorAppearance = ActorAppearance(),
 ) {
+    /**
+     * With the hand-written classes [parents] among the parents to choose from.
+     */
+    fun withKotlinParents(parents: List<KotlinParent>) = if (parents.isEmpty()) this else copy(parentChoices = parentChoices + parents.map { it.qualifiedName })
+
     companion object {
 
         /**

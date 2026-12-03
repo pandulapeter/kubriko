@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
@@ -21,6 +22,9 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/**
+ * Gives an Actor type another parent, with the Properties a hand-written class needs it to have.
+ */
 @OptIn(EditorMutation::class)
 public object SetParent : WriteCommand<SetParent.Input> {
     override val name: String = "set_parent"
@@ -38,8 +42,16 @@ public object SetParent : WriteCommand<SetParent.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireActorType(input.actorType)
-        context.requireBlockTypes.put(definition.copy(parent = input.parent))
-        return Applied(inverse = Invocation(SetParent, input.copy(parent = definition.parent)))
+        val missing = context.requireBlockTypes.kotlinParents.value.firstOrNull { it.qualifiedName == input.parent }?.propertiesMissingFrom(definition).orEmpty()
+        context.requireBlockTypes.put(definition.copy(parent = input.parent, properties = definition.properties + missing))
+        val inverse = Invocation(SetParent, input.copy(parent = definition.parent))
+        return Applied(
+            inverse = if (missing.isEmpty()) {
+                inverse
+            } else {
+                Invocation(CompositeCommand, CompositeCommand.Input(listOf(inverse) + missing.map { Invocation(RemoveProperty, RemoveProperty.Input(input.actorType, it.name, keepsUsages = true)) }))
+            },
+        )
     }
 
     @Serializable

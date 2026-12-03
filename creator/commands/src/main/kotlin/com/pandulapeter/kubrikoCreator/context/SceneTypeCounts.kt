@@ -105,7 +105,7 @@ internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>
 /**
  * The relations between the parts of the open project.
  */
-internal suspend fun CommandContext.projectRelations() = ProjectRelations(types = typesWithProject(), scenes = sceneTypeCounts(), customEvents = customEvents(), blockTypes?.words?.value.orEmpty())
+internal suspend fun CommandContext.projectRelations() = ProjectRelations(types = typesWithProject(), scenes = sceneTypeCounts(), customEvents = customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty())
 
 /**
  * The project's custom Events.
@@ -140,7 +140,7 @@ internal suspend fun CommandContext.projectReferences(subjects: List<RelationSub
         // Documents are the user's, which Creator changes only when asked to, so only pages are cleaned up; and
         // pages are read only for what they can link to.
         val markdown = if (mentionedPaths.all { it == null }) emptyMap() else screenplayTexts().markdown.filterKeys { PageNaming.nameOf(it) != null }
-        val relations = ProjectRelations(types, sceneCounts.types, customEvents(), blockTypes?.words?.value.orEmpty())
+        val relations = ProjectRelations(types, sceneCounts.types, customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty())
         mentionedPaths.map { mentionedPath ->
             ProjectReferences(
                 types = types,

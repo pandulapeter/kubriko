@@ -1,5 +1,6 @@
 {
   "name": "EveryParent",
+  "parent": "com.example.integration.words.Walker",
   "isOnlyParent": true,
   "staysInsideScene": false,
   "properties": [

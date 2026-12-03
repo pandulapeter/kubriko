@@ -1,6 +1,7 @@
 {
   "name": "EveryBlock",
   "description": "Uses \"every\" Block,\nin every Event.",
+  "parent": "com.example.integration.words.Walker",
   "isOnlyParent": false,
   "shape": "rectangle",
   "sprite": "drawable/every-block.png",

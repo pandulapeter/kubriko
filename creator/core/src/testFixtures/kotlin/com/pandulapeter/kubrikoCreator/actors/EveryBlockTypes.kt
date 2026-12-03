@@ -794,6 +794,7 @@ public object EveryBlockTypes {
 
     val everyBlockInEveryEvent = ActorTypeDefinition(
         name = "EveryBlock",
+        parent = EveryKotlinWord.PARENT,
         shape = ActorShape.RECTANGLE,
         sprite = "drawable/every-block.png",
         color = 0xFF6060AA,
@@ -813,6 +814,7 @@ public object EveryBlockTypes {
     val family = listOf(
         ActorTypeDefinition(
             name = "EveryParent",
+            parent = EveryKotlinWord.PARENT,
             isOnlyParent = true,
             properties = properties + EveryListUse.properties,
             events = everyEvent(everyBlock) + customEventEvents.getValue("EveryParent") + otherActorEvents.getValue("EveryParent"),

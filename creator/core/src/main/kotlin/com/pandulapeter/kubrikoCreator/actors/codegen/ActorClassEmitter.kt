@@ -188,7 +188,11 @@ internal class ActorClassEmitter(
             "KeyboardInputAware".takeIf { features.keys.isKeyboardInputAware },
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
-        val traits = importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE })
+        val superclass = features.kotlinParent?.let {
+            imports += "${it.qualifiedName} as $KOTLIN_PARENT"
+            "$KOTLIN_PARENT()"
+        }
+        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {
@@ -223,8 +227,17 @@ internal class ActorClassEmitter(
     }
 
     private fun StringBuilder.appendProperties(properties: List<PropertyDefinition>) = when (role) {
-        Role.STANDALONE -> appendPropertyFields(properties, source = "state.")
-        Role.FAMILY_ROOT -> appendPropertyFields(properties)
+        Role.STANDALONE -> appendPropertyFields(properties, source = "state.", overridden = overriddenProperties)
+        Role.FAMILY_ROOT -> appendPropertyFields(properties, overridden = overriddenProperties)
+    }
+
+    private val overriddenProperties get() = features.kotlinParent?.properties.orEmpty().mapTo(HashSet()) { it.name }
+
+    /**
+     * Runs what the hand-written class the Actors extend does in [function], which Kubriko calls.
+     */
+    private fun StringBuilder.appendParentCall(function: String, argument: String = "") {
+        if (features.kotlinParent?.overrides?.contains(function) == true) appendLine("        super<$KOTLIN_PARENT>.$function($argument)")
     }
 
     /**
@@ -253,6 +266,7 @@ internal class ActorClassEmitter(
         if (features.lookups.isNotEmpty()) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
         appendLine()
         appendLine("    override fun onAdded(kubriko: Kubriko) {")
+        appendParentCall("onAdded", "kubriko")
         features.lookups.forEach { appendLine("        ${it.substringBefore(':')} = kubriko.get()") }
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
@@ -285,6 +299,7 @@ internal class ActorClassEmitter(
         if (watches.isEmpty() && features.countedTypes.isEmpty() && !features.usesCamera) return
         appendLine()
         appendLine("    override fun onRemoved() {")
+        appendParentCall("onRemoved")
         if (features.countedTypes.isNotEmpty()) appendLine("        ${ActorCountCode.STOP_CALL}")
         val leftWithScene = "$SCENE_CHANGES_WHEN_ADDED_FIELD != $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}"
         if (features.usesCamera) {
@@ -345,6 +360,7 @@ internal class ActorClassEmitter(
         appendLine()
         appendLine("    override fun update(deltaTimeInMilliseconds: Int) {")
         appendLine(REMOVED_GUARD)
+        appendParentCall("update", "deltaTimeInMilliseconds")
         if (features.isAnimated) appendLine(if (role == Role.STANDALONE) "        $STEP_ANIMATION_LINE" else "        $STEP_ANIMATION_FUNCTION(deltaTimeInMilliseconds)")
         appendSteps(features.animatedTargets)
         features.timers.forEach { timer ->
@@ -440,6 +456,11 @@ internal class ActorClassEmitter(
         const val COLLIDABLE_IMPORT = "com.pandulapeter.kubriko.collision.Collidable"
         const val SCENE_UNIT_IMPORT = "com.pandulapeter.kubriko.types.SceneUnit"
         const val KEY_IMPORT = "androidx.compose.ui.input.key.Key"
+
+        /**
+         * What the hand-written class the Actors extend is imported as, which no type and no Property can be called.
+         */
+        const val KOTLIN_PARENT = "KotlinParent_"
         const val CAMERA_FOLLOWER = "${ScenesCodeGenerator.SCENES_NAME}.${CameraCode.FOLLOWER_INTERFACE}"
 
         /**

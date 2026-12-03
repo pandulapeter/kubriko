@@ -17,6 +17,11 @@ object EveryKotlinWord {
     const val PATH = "src/commonMain/kotlin/com/example/integration/words/Words.kt"
     private const val PACKAGE = "com.example.integration.words"
 
+    /**
+     * A class of the file that Actor types can have as their parent.
+     */
+    const val PARENT = "$PACKAGE.Walker"
+
     val text = """
         package $PACKAGE
 
@@ -25,6 +30,8 @@ object EveryKotlinWord {
         import com.example.integration.generated.EveryBlock
         import com.example.integration.generated.EveryGrandchild
         import com.example.integration.generated.EveryParentBase
+        import com.pandulapeter.kubriko.Kubriko
+        import com.pandulapeter.kubriko.actor.traits.Dynamic
         import com.pandulapeter.kubriko.actor.traits.Positionable
         import com.pandulapeter.kubriko.creator.BlockSentence
         import com.pandulapeter.kubriko.manager.Manager
@@ -79,6 +86,28 @@ object EveryKotlinWord {
 
         @BlockSentence("{who} is tired")
         fun isTired(who: EveryBlock): Boolean = who.isRemoved
+
+        abstract class Creature(private val pace: Int = 1) : Positionable {
+            private var age = 0
+
+            fun ageInFrames() = age
+
+            protected fun grow() {
+                age += pace
+            }
+        }
+
+        abstract class Walker : Creature(pace = 2), Dynamic {
+            abstract var score: Float
+            abstract val stamina: Float
+
+            override fun onAdded(kubriko: Kubriko) = println("${'$'}kubriko ${'$'}stamina")
+
+            override fun update(deltaTimeInMilliseconds: Int) {
+                grow()
+                score += stamina
+            }
+        }
     """.trimIndent() + "\n"
 
     /**

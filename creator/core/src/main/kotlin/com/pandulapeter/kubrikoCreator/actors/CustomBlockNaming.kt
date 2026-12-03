@@ -36,6 +36,8 @@ public object CustomBlockNaming {
      */
     private val reservedPrefixes = listOf("on", "whileKeyHeld", "get", "set", "is")
 
+    internal fun isDeclaredByGeneratedClasses(function: String) = function in reservedNames
+
     /**
      * [base], or the first of base2, base3, … that isn't among [takenNames].
      */

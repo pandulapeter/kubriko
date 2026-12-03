@@ -55,6 +55,11 @@ internal class ActorTypeFeatures(
     eventScopes: List<Pair<List<EventDefinition>, BlockScope>> = listOf(events to scope),
 ) {
     private val knownActorTypeNames = scope.actorTypeNames
+
+    /**
+     * The hand-written class they extend, if any.
+     */
+    val kotlinParent = project.kotlinParentOf(scope.typeName)
     val keys = KeyEventCode.KeyEvents(events.filter { it.type.takesKey && isGenerated(it) }, isFamily)
     val removedEvents = events.filter { it.type == EventType.REMOVED_FROM_SCENE }
     val edgeEvents = events.filter { it.type == EventType.EDGE_TOUCHED }
@@ -135,7 +140,7 @@ internal class ActorTypeFeatures(
         if (timers.isNotEmpty() || everyFrameEvents.any { it.blocks.isNotEmpty() } || keys.holdsKeys) add(BlockNeed.MOVEMENT)
         if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         if (keys.isKeyboardInputAware) add(BlockNeed.STATE_MANAGER)
-        if (isAnimated) add(BlockNeed.MOVEMENT)
+        if (isAnimated || kotlinParent?.overrides?.contains("update") == true) add(BlockNeed.MOVEMENT)
         // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the
         // position another Actor's Block changes.
         if (isCollidable && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)

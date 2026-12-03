@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -25,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
+import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RestoreActors
@@ -38,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -57,6 +60,22 @@ class ParentCommandsTest {
         assertEquals(Rejection(LookupProblem.ACTOR_TYPE_MISSING, "Ghost"), SetParent.validate(context, SetParent.Input("Bat", "Ghost")))
         assertEquals(Rejection(CommandProblem.PARENT_PROPERTY_KIND, "hp", "Enemy"), SetParent.validate(context, SetParent.Input("Slime", "Enemy")))
         assertEquals(null, context.assertRoundTrip(Invocation(SetParent, SetParent.Input("Bat", null))) { context.blockTypes!!.actorType("Bat")!!.parent })
+    }
+
+    @Test
+    fun aHandWrittenParentBringsThePropertiesItNeedsAndKeepsItsNames() = runTest {
+        val walker = KotlinParent("game.Walker", "Walker.kt", properties = listOf(PropertyDefinition.Number("hp"), PropertyDefinition.Number("pace")), memberNames = setOf("stride"))
+        val repository = FakeBlockTypeRepository(listOf(enemy, bat, slime)).apply { kotlinParents = listOf(walker) }
+        val context = commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() })
+        fun problem(type: String, parent: String = "game.Walker") = SetParent.validate(context, SetParent.Input(type, parent))
+        assertEquals(Rejection(CommandProblem.KOTLIN_PARENT_MISSING, "game.Runner"), problem("Enemy", "game.Runner"))
+        assertEquals(Rejection(CommandProblem.KOTLIN_PARENT_CLASH, "game.Walker", "hp"), problem("Slime"))
+        val properties = context.assertRoundTrip(Invocation(SetParent, SetParent.Input("Enemy", "game.Walker"))) { context.blockTypes!!.actorType("Enemy")!!.let { it.parent to it.properties.map { it.name } } }
+        assertEquals("game.Walker" to listOf("hp", "pace"), properties)
+        val clash = Rejection(CommandProblem.KOTLIN_PARENT_CLASH, "game.Walker", "stride")
+        assertEquals(clash, AddProperty.validate(context, AddProperty.Input("Bat", PropertyDefinition.Number("stride"))))
+        assertEquals(clash, EditProperty.validate(context, EditProperty.Input("Enemy", "pace", PropertyDefinition.Number("stride"))))
+        assertEquals(true, "stride" in context.familyCustomBlockNames("Bat"))
     }
 
     @Test

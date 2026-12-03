@@ -52,6 +52,7 @@ internal object DigestText {
                 append("- ").append(digest.words.joinToString(", ") { it.name }).append('\n')
             }
         }
+        if (digest.kotlinParents.isNotEmpty()) append("\nThe project's own Kotlin classes that Actor types can have as their parent: ").append(digest.kotlinParents.joinToString()).append(".\n")
         if (digest.customEvents.isNotEmpty()) {
             append("\nCustom Events, which sendEvent Blocks send and customEvent Events receive:\n")
             if (level == Level.FULL) {

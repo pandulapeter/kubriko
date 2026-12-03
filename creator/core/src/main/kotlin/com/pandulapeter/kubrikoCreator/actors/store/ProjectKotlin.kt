@@ -1,0 +1,24 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+
+/**
+ * What a project's hand-written Kotlin gives its types.
+ *
+ * @param words The functions and properties their Blocks can call.
+ * @param parents The classes its Actor types can extend.
+ */
+internal data class ProjectKotlin(
+    val words: List<KotlinWord>,
+    val parents: List<KotlinParent>,
+)

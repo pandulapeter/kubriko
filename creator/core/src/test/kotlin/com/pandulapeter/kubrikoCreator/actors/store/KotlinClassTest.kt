@@ -1,0 +1,69 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.EveryKotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class KotlinClassTest {
+
+    @Test
+    fun aParentHasWhatItsWholeLineDeclares() = assertEquals(
+        listOf(
+            KotlinParent("com.example.integration.words.Creature", EveryKotlinWord.PATH, memberNames = setOf("ageInFrames", "grow")),
+            KotlinParent(
+                qualifiedName = EveryKotlinWord.PARENT,
+                path = EveryKotlinWord.PATH,
+                properties = listOf(PropertyDefinition.Number("score"), PropertyDefinition.Number("stamina")),
+                memberNames = setOf("ageInFrames", "grow"),
+                overrides = setOf("onAdded", "update"),
+            ),
+        ),
+        parentsIn(EveryKotlinWord.text),
+    )
+
+    @Test
+    fun aClassTheGeneratedOnesCannotExtendIsNoParent() {
+        assertEquals(listOf("Walker"), namesIn("abstract class Walker : Positionable"))
+        assertEquals(listOf("Walker"), namesIn("open class Walker(\n    val pace: Float = 1f,\n) : Actor,\n    Disposable {\n    override fun dispose() = Unit\n}\n\nclass Other(val pace: Float)"))
+        listOf(
+            "class Walker : Actor",
+            "internal abstract class Walker : Actor",
+            "abstract class Walker",
+            "abstract class Walker<T> : Actor",
+            "abstract class Walker(val pace: Float) : Actor",
+            "abstract class Walker private constructor() : Actor",
+            "abstract class Walker : Somewhere()",
+            "abstract class Walker : Dynamic",
+            "abstract class Walker : KeyboardInputAware",
+            "abstract class Walker : Positionable {\n    override val body = PointBody()\n}",
+            "abstract class Walker : Actor {\n    abstract fun walk()\n}",
+            "abstract class Walker : Actor {\n    abstract var place: SceneOffset\n}",
+            "abstract class Walker : Actor {\n    protected abstract var pace: Float\n}",
+            "abstract class Walker : Actor {\n    var velocity = 1f\n}",
+            "abstract class Walker : Actor {\n    open fun onEveryFrame(deltaTimeInMilliseconds: Int) = Unit\n}",
+            "abstract class Walker : Dynamic {\n    final override fun update(deltaTimeInMilliseconds: Int) = Unit\n}",
+        ).forEach { assertEquals(emptyList(), namesIn(it), it) }
+    }
+
+    @Test
+    fun onlyWhatAClassDeclaresItselfIsItsMember() = assertEquals(
+        setOf("pace", "walk", "label"),
+        parentsIn("package game\n\nimport com.pandulapeter.kubriko.actor.Actor\n\nopen class Walker(val pace: Float = 1f) : Actor {\n    fun walk(speed: Float) {\n        val local = speed\n    }\n\n    private val hidden = 1\n    val label get() = \"val text\"\n}\n").single().memberNames,
+    )
+
+    private fun parentsIn(text: String) = KotlinClass.allIn(text, EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { it.parentIn(classes, emptySet()) } }
+
+    private fun namesIn(declaration: String) =
+        parentsIn("package game\n\nimport com.pandulapeter.kubriko.actor.Actor\nimport com.pandulapeter.kubriko.actor.traits.*\n\n$declaration\n").map { it.qualifiedName.substringAfterLast('.') }
+}

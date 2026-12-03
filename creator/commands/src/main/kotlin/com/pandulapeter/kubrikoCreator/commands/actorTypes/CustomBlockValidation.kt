@@ -184,7 +184,7 @@ internal fun CommandContext.sharedCustomBlockNames(): List<String> =
  * Every custom Block name of the family of [typeName] (of the Manager type itself), which a new or renamed custom Block
  * may not take, so it never turns into another one's replacement by its name alone. An Actor type's and the project's own
  * custom Blocks ([ProjectCustomBlocks]) don't share names either, since the project's are called as the type's own, and
- * neither takes the name of a project custom Block's file that couldn't be read.
+ * neither takes the name of a project custom Block's file that couldn't be read, or of what a hand-written parent declares.
  */
 internal fun CommandContext.familyCustomBlockNames(typeName: String): List<String> {
     val projectNames = sharedCustomBlockNames()
@@ -192,7 +192,8 @@ internal fun CommandContext.familyCustomBlockNames(typeName: String): List<Strin
     val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
     val isActorType = requireType(typeName) is ActorTypeDefinition
     val members = if (isActorType) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    return (members.flatMap { member -> requireType(member).customBlocks.mapNotNull { it.name } } + if (isActorType) projectNames else emptyList()).distinct()
+    val parentNames = if (isActorType) kotlinParentOf(typeName)?.let { parent -> parent.memberNames + parent.properties.map { it.name } }.orEmpty() else emptySet()
+    return (members.flatMap { member -> requireType(member).customBlocks.mapNotNull { it.name } } + parentNames + if (isActorType) projectNames else emptyList()).distinct()
 }
 
 /**

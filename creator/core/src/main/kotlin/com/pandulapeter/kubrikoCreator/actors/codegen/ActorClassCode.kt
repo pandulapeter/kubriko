@@ -83,11 +83,11 @@ internal object ActorClassCode {
     /**
      * @param source Where the initial values come from: the constructor's parameters of the same names, or the state's.
      */
-    fun StringBuilder.appendPropertyFields(properties: List<PropertyDefinition>, source: String = "") = properties.forEach { property ->
+    fun StringBuilder.appendPropertyFields(properties: List<PropertyDefinition>, source: String = "", overridden: Set<String> = emptySet()) = properties.forEach { property ->
         appendLine()
         // Kubriko's Scene editor has no field for a list, which Creator's own shows.
         if (!PropertyKind.of(property).isList) appendLine("    @set:Exposed(name = ${stringLiteral(property.name)})")
-        appendLine("    var ${property.name}: ${PropertyKind.of(property).kotlinType} = $source${property.name}")
+        appendLine("    ${if (property.name in overridden) "override " else ""}var ${property.name}: ${PropertyKind.of(property).kotlinType} = $source${property.name}")
     }
 
     /**

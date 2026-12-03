@@ -93,6 +93,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   `put` resolve and only the Event, Block, and custom Block commands accept; `withStandIn` is how references and cleanup
   reach their calls. A reload keeps their order, since Event indices address them. Timers and Kotlin bodies aren't
   allowed in them yet.
+- **A hand-written parent** (`KotlinParent`) is named by its full name in the topmost type of a family, which isn't a family member:
+  `ActorTypeFamily` ignores it. `KotlinClass` only takes a class the generated ones can extend, so whatever the generated
+  classes newly declare or override has to be refused there too, and code is generated without one that no longer fits.
 - **The project's own words** (`KotlinWord`): hand-written functions with a `@BlockSentence`, read from the source text
   (`KotlinWordReader`), never from classes, so a project that doesn't compile keeps them. A call names one by its full name,
   whose dots tell it from a custom Block's, and `KotlinWord.OWNER` owns them all. One extending a generated class fits only

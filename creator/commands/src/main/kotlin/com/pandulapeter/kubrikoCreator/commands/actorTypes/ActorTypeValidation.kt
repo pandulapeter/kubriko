@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
@@ -397,6 +398,7 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
  */
 internal fun CommandContext.validateNewParent(actorType: String, parent: String, properties: List<PropertyDefinition>): Rejection? {
     val actorTypes = requireBlockTypes.actorTypes.value
+    if (KotlinParent.isNamedBy(parent)) return validateKotlinParent(actorType, parent, properties)
     return validateActorType(parent) ?: when {
         ActorTypeFamily.isAncestor(actorType, parent, actorTypes.associate { it.name to it.parent }) -> Rejection(CommandProblem.PARENT_CYCLE, parent, actorType)
         else -> {
@@ -462,6 +464,7 @@ internal fun CommandContext.validateText(managerType: String, text: ScreenTextDe
  * of another kind. One of the same kind only gives it another initial value.
  */
 internal fun CommandContext.validateInheritedKind(actorType: String, property: PropertyDefinition): Rejection? {
+    validateAgainstKotlinParent(actorType, property)?.let { return it }
     val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
     val kind = PropertyKind.of(property)
     val parent = family.parentOf(actorType)

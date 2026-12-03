@@ -20,7 +20,7 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
     val types = typesWithProject()
     val sceneCounts = sceneCounts(types, withMusic = true)
     val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(project.rootDirectory)?.firstScene to screenplayFindings() }
-    return HealthChecks.of(types, ProjectRelations(types, sceneCounts.types, customEvents(), blockTypes?.words?.value.orEmpty()), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames) + screenplay
+    return HealthChecks.of(types, ProjectRelations(types, sceneCounts.types, customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty()), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames) + screenplay
 }
 
 /**
@@ -29,5 +29,5 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
 public suspend fun CommandContext.missingReferences(): List<HealthFinding> {
     val types = typesWithProject()
     val sceneCounts = sceneCounts(types, withMusic = true)
-    return withContext(ioDispatcher) { MissingReferenceChecks.of(types, ProjectRelations(types, sceneCounts.types, customEvents(), blockTypes?.words?.value.orEmpty()), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio) }
+    return withContext(ioDispatcher) { MissingReferenceChecks.of(types, ProjectRelations(types, sceneCounts.types, customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty()), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio) }
 }

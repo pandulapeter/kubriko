@@ -288,7 +288,7 @@ private fun TypeEditorOf(
         scope = context.scope,
         sprites = sprites,
         fonts = fonts,
-        inheritance = context.inheritance,
+        inheritance = if (definition is ActorTypeDefinition) context.inheritance.withKotlinParents(vocabulary.kotlinParents) else context.inheritance,
         ownCategories = context.ownCategories,
         isChangedByHand = isChangedByHand,
         onCommand = onCommand,

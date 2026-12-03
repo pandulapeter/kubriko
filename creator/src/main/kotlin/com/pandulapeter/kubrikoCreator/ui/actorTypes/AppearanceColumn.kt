@@ -79,7 +79,7 @@ internal fun AppearanceColumn(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        definition.parent?.let { parent ->
+        definition.parentType?.let { parent ->
             Text(
                 text = stringResource(Res.string.actor_type_appearance_inherited, parent),
                 style = MaterialTheme.typography.bodySmall,
@@ -87,7 +87,7 @@ internal fun AppearanceColumn(
             )
         }
         InheritedPartRow(
-            parent = definition.parent,
+            parent = definition.parentType,
             useInherited = Res.string.action_use_inherited_sprite,
             onInherited = inherit(AppearancePart.SPRITE, definition.sprite != null || definition.tintsSprite != null),
         ) {
@@ -117,7 +117,7 @@ internal fun AppearanceColumn(
         }
         if (appearance.sprite == null || appearance.tintsSprite) {
             InheritedPartRow(
-                parent = definition.parent,
+                parent = definition.parentType,
                 useInherited = Res.string.action_use_inherited_color,
                 onInherited = inherit(AppearancePart.COLOR, definition.color != null),
             ) {
@@ -134,7 +134,7 @@ internal fun AppearanceColumn(
             )
         }
         InheritedPartRow(
-            parent = definition.parent,
+            parent = definition.parentType,
             useInherited = Res.string.action_use_inherited_shape,
             onInherited = inherit(AppearancePart.SHAPE, definition.shape != null),
         ) {
@@ -144,7 +144,7 @@ internal fun AppearanceColumn(
             )
         }
         InheritedPartRow(
-            parent = definition.parent,
+            parent = definition.parentType,
             useInherited = Res.string.action_use_inherited_size,
             onInherited = inherit(AppearancePart.SIZE, definition.width != null || definition.height != null),
         ) {
