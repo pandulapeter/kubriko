@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
@@ -31,10 +30,6 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_value
 import kubriko.creator.generated.resources.condition_axis_horizontal
 import kubriko.creator.generated.resources.condition_axis_vertical
-import kubriko.creator.generated.resources.condition_comparison_greater
-import kubriko.creator.generated.resources.condition_comparison_greater_or_equal
-import kubriko.creator.generated.resources.condition_comparison_less
-import kubriko.creator.generated.resources.condition_comparison_less_or_equal
 import kubriko.creator.generated.resources.condition_is
 import kubriko.creator.generated.resources.condition_is_as
 import kubriko.creator.generated.resources.condition_is_held
@@ -45,7 +40,6 @@ import kubriko.creator.generated.resources.condition_is_off
 import kubriko.creator.generated.resources.condition_is_on
 import kubriko.creator.generated.resources.condition_is_paused
 import kubriko.creator.generated.resources.condition_percent
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
