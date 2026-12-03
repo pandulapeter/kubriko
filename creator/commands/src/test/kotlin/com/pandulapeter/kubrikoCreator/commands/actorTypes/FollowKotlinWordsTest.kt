@@ -11,11 +11,13 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
@@ -34,6 +36,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class FollowKotlinWordsTest {
@@ -61,8 +64,27 @@ class FollowKotlinWordsTest {
         commands.dispatch(Invocation(FollowKotlinWords, NoInput))
         assertEquals(listOf(typeCalling("Ball", "game.hum"), ActorTypeDefinition("Wall")), context.requireBlockTypes.types.value)
         assertFalse(FollowKotlinWords.isNeeded(context))
-        assertEquals(listOf<CommandTarget?>(CommandTarget.BlockType("Ball")), commands.changeLog.since(0).map { it.target })
+        assertEquals(listOf<CommandTarget?>(null), commands.changeLog.since(0).map { it.target }, "An AI turn that changed the type could no longer undo it.")
         assertEquals(emptyList(), commands.history.value.undoable)
+    }
+
+    @Test
+    fun earlierStepsCanStillBeUndoneAndAreFollowedAgain() = runTest {
+        val blockTypes = blockTypesController(repository = repository)
+        blockTypes.reload()
+        val commands = CommandExecutor(commandContext(blockTypes = blockTypes), testScope())
+        commands.dispatch(Invocation(RemoveBlock, RemoveBlock.Input("Ball", eventIndex = 0, blockIndex = 0)))
+        commands.dispatch(Invocation(AddBlock, AddBlock.Input("Ball", eventIndex = 0, block = BlockDefinition.CallBlock("game.sing"))))
+        blockTypes.awaitWrites()
+        repository.words = listOf(sing.copy(qualifiedName = "game.hum"))
+        blockTypes.reload()
+        commands.dispatch(Invocation(FollowKotlinWords, NoInput))
+        assertIs<CommandOutcome.Success>(commands.step(isUndo = true))
+        assertIs<CommandOutcome.Success>(commands.step(isUndo = true))
+        assertEquals(ball, blockTypes["Ball"])
+        commands.dispatch(Invocation(FollowKotlinWords, NoInput))
+        assertEquals(typeCalling("Ball", "game.hum"), blockTypes["Ball"])
+        assertIs<CommandOutcome.Success>(commands.step(isUndo = false))
     }
 
     @Test
@@ -81,5 +103,7 @@ class FollowKotlinWordsTest {
         assertEquals("Yodel.kt", context.projectMistakes().single().path)
         val apart = contextAfter(listOf(sing.copy(receiver = "Ball"), other.copy(receiver = "Wall")))
         assertEquals(emptyList(), apart.projectMistakes(), "No type's Blocks can call both.")
+        val values = listOf(sing.copy(isProperty = true, result = CustomBlockResult.NUMBER), other.copy(isProperty = true, result = CustomBlockResult.TOGGLE))
+        assertEquals(emptyList(), contextAfter(values).healthFindings().filter { it.kind == HealthFinding.Kind.KOTLIN_SENTENCE_TAKEN }, "No list offers both.")
     }
 }

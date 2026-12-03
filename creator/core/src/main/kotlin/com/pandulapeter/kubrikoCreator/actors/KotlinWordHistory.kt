@@ -38,13 +38,13 @@ public data class KotlinWordHistory(
     )
 
     /**
-     * The sentence of the word [name] when it was last there, or null when it never was.
+     * What the word [name] read as when it was last there, its parameters by their names, or null when it never was there.
      */
-    public fun sentenceOf(name: String): String? = words.firstOrNull { it.name == name }?.sentence
+    public fun sentenceOf(name: String): String? = words.firstOrNull { it.name == name }?.let { word -> PropertyPlaceholders.withPlaceholdersAsText(word.sentence) { true } }
 
     /**
-     * [this] once the words are [current]. One that is gone became the only new one like it; with several alike on either side,
-     * none did.
+     * [this] once the words are [current]. One that is gone became the only new one like it, those that were still there last time
+     * before any other; with several alike on either side, none did.
      */
     public fun after(current: List<KotlinWord>): KotlinWordHistory {
         val now = current.map(::knownOf)
@@ -52,7 +52,8 @@ public data class KotlinWordHistory(
         val before = words.associateBy { it.name }
         val gone = words.filter { it.name !in namesNow }.map { it.copy(isGone = true) }
         val renames = renames - namesNow
-        val unclaimed = gone.filter { it.name !in renames }.groupBy { it.shape }
+        val (goneBefore, goneNow) = gone.filter { it.name !in renames }.partition { before.getValue(it.name).isGone }
+        val unclaimed = goneBefore.groupBy { it.shape } + goneNow.groupBy { it.shape }
         val added = now.filter { before[it.name]?.isGone != false }.groupBy { it.shape }
         val renamed = added.mapNotNull { (shape, words) ->
             val old = unclaimed[shape]?.singleOrNull() ?: return@mapNotNull null
@@ -63,7 +64,7 @@ public data class KotlinWordHistory(
         (renamed + kept).forEach { (old, new) ->
             val changed = parametersRenamed(old, new)
             val known = parameterRenames[old.name].orEmpty() - new.parameters.toSet() + changed
-            if (known.isNotEmpty()) parameters[new.name] = known
+            if (known.isEmpty()) parameters -= new.name else parameters[new.name] = known
         }
         return KotlinWordHistory(gone.takeLast(MAX_GONE) + now, renames + renamed.associate { (old, new) -> old.name to new.name }, parameters)
     }
@@ -80,7 +81,8 @@ public data class KotlinWordHistory(
 
     /**
      * [type] with the words that were renamed, and their parameters, called what they are among [current], where [taken] are the
-     * names of the Properties its Blocks reach, which an Event's value of the same name is never taken for.
+     * names of the Properties its Blocks reach, which an Event's value of the same name is never taken for. Kotlin Blocks stay as
+     * they are: a name in them may be anything.
      */
     public fun followedIn(type: BlockTypeDefinition, current: List<KotlinWord>, taken: Set<String>): BlockTypeDefinition {
         if (renames.isEmpty() && parameterRenames.isEmpty()) return type
@@ -106,7 +108,7 @@ public data class KotlinWordHistory(
                 val names = word.parameters.map { it.definition.name }
                 val own = event.locals.mapTo(HashSet()) { it.name }
                 parameterRenames[word.qualifiedName].orEmpty().keys.filter { it !in taken && it !in own }.fold(event.copy(customEvent = word.qualifiedName)) { changed, old ->
-                    currentParameterOf(word, old, names)?.let { changed.withOwnValueRenamed(old, it) } ?: changed
+                    currentParameterOf(word, old, names)?.let { new -> changed.copy(blocks = changed.blocks.map { if (it is BlockDefinition.Kotlin) it else it.withPropertyRenamed(old, new) }) } ?: changed
                 }
             },
         )

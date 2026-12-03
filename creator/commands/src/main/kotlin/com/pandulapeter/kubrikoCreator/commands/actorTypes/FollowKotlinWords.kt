@@ -23,11 +23,12 @@ import kotlinx.serialization.KSerializer
 
 /**
  * Makes the Blocks call the hand-written functions that were renamed outside Kubriko Creator what they are called now. It can't be
- * undone: the Blocks would call functions that are gone.
+ * undone: the Blocks would call functions that are gone. It names no target, so a type an AI turn changed stays that turn's to undo.
  */
 @OptIn(EditorMutation::class)
 public object FollowKotlinWords : WriteCommand<NoInput> {
     override val name: String = "follow_kotlin_words"
+    override val keepsUndoSteps: Boolean get() = true
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
 
     /**
@@ -35,17 +36,13 @@ public object FollowKotlinWords : WriteCommand<NoInput> {
      */
     public fun isNeeded(context: CommandContext): Boolean = outdated(context).isNotEmpty()
 
-    override fun target(context: CommandContext, input: NoInput): CommandTarget? = outdated(context).singleOrNull()?.let { CommandTarget.BlockType(it.name) }
-
     override fun targets(context: CommandContext, input: NoInput): Set<CommandTarget> = outdated(context).mapTo(LinkedHashSet()) { CommandTarget.BlockType(it.name) }
 
     override fun validate(context: CommandContext, input: NoInput): Rejection? = null
 
     override suspend fun apply(context: CommandContext, input: NoInput): Applied {
-        // Nothing is outdated any more once it is applied, so the target is read before.
-        val target = target(context, input)
         outdated(context).forEach(context.requireBlockTypes::put)
-        return Applied(inverse = null, target = target)
+        return Applied(inverse = null)
     }
 
     /**

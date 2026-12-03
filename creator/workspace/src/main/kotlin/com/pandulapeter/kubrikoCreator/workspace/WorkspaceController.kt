@@ -178,7 +178,7 @@ public class WorkspaceController(
         gameModule = gameModule,
         incrementalCompilation = incrementalCompilation,
         console = consoleLog,
-        awaitWrites = blockTypes?.let { types -> { if (types.awaitWrites()) null else types.unsavedWrites() } } ?: { null },
+        awaitWrites = { wordFollower.awaitWritesForBuild() },
         currentTimeMillis = currentTimeMillis,
     )
     private val sessions = SessionController(
@@ -323,7 +323,8 @@ public class WorkspaceController(
         scope = scope,
         onRejected = { appendToConsole(ConsoleEntry.Status(it.reason, isError = true, arguments = it.arguments)) },
         onSceneChanges = changes::onSceneChanges,
-    ).also { KotlinWordFollower(it, scope) }
+    )
+    private val wordFollower: KotlinWordFollower = KotlinWordFollower(commands, scope)
 
     /** Creates what the sidebar names in place. */
     public val creation: WorkspaceCreation = WorkspaceCreation(commands, selection)

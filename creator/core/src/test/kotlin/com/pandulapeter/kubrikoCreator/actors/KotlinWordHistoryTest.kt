@@ -26,7 +26,7 @@ class KotlinWordHistoryTest {
         val later = run.copy(qualifiedName = "game.dash")
         assertEquals(listOf(call("game.dash", "pace")), blocksWith(history.after(listOf(run, sing)).after(listOf(later, sing)), listOf(later, sing)), "Typed in steps.")
         val gone = history.after(listOf(sing))
-        assertEquals("Flee at {speed}", gone.sentenceOf("game.flee"))
+        assertEquals("Flee at speed", gone.sentenceOf("game.flee"))
         assertEquals(listOf(call("game.npc.run", "pace")), blocksWith(gone.after(listOf(run, sing)), listOf(run, sing)), "Gone while it was typed.")
     }
 
@@ -49,6 +49,30 @@ class KotlinWordHistoryTest {
         val beside = KotlinWordHistory().after(listOf(flee, one))
         assertEquals(type.events.single().blocks, blocksWith(beside.after(listOf(one)), listOf(one)), "It was there already.")
         assertSame(type, history.followedIn(type, listOf(flee, sing), emptySet()))
+    }
+
+    @Test
+    fun aFunctionDeletedEarlierIsntTakenForTheOneRenamedNow() {
+        val run = flee.copy(qualifiedName = "game.run")
+        val dash = flee.copy(qualifiedName = "game.dash")
+        val calling = type.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(call("game.run", "speed")))))
+        assertEquals(listOf(call("game.dash", "speed")), blocksWith(history.after(listOf(flee, run)).after(listOf(run)).after(listOf(dash)), listOf(dash), calling))
+    }
+
+    @Test
+    fun aParameterThatIsBackIsntTakenForWhatItWasRenamedTo() {
+        val pace = word("game.flee", "Flee at {pace}", "pace")
+        val both = word("game.flee", "Flee at {speed} {pace}", "speed", "pace")
+        assertEquals(type.events.single().blocks, blocksWith(history.after(listOf(pace)).after(listOf(both)).after(listOf(pace)), listOf(pace)))
+    }
+
+    @Test
+    fun anEventsValueIsFollowedInItsBlocksAndNeverInKotlin() {
+        val hit = word("game.Ball.onHit", "When hit by {force}", "force").copy(isEvent = true)
+        val renamed = word("game.Ball.onHit", "When hit by {power}", "power").copy(isEvent = true)
+        val kotlin = BlockDefinition.Kotlin("val force = power * 2")
+        val ball = ActorTypeDefinition("Ball", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "game.Ball.onHit", blocks = listOf(BlockDefinition.Log("{force}"), kotlin))))
+        assertEquals(listOf(BlockDefinition.Log("{power}"), kotlin), blocksWith(KotlinWordHistory().after(listOf(hit)).after(listOf(renamed)), listOf(renamed), ball))
     }
 
     @Test

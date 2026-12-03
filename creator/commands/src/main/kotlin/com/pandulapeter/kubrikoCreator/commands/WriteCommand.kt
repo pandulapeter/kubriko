@@ -21,6 +21,11 @@ public interface WriteCommand<I> : EditorCommand<I> {
     public val isDestructive: Boolean get() = false
 
     /**
+     * Whether the undo steps recorded before the change still apply to what it changed, though it has none of its own.
+     */
+    public val keepsUndoSteps: Boolean get() = false
+
+    /**
      * The tool name the change [input] describes is recorded and named under: [name], unless it depends on the input.
      */
     public fun commandName(input: I): String = name

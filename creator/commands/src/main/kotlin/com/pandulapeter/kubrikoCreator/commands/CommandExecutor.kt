@@ -160,6 +160,7 @@ public class CommandExecutor(
         // A delete leaves nothing to find the pages that mentioned it by (its mentions become plain text), so they are found before it.
         val deleted = invocation.deletedSubject.takeIf { isByAi }
         val mentionedBefore = if (deleted == null) emptyList() else mentionPathsOrNone { context.pagesMentioningDeleted(deleted) }
+        val hashesBefore = if (invocation.command.keepsUndoSteps) context.contentHashesOf(invocation.targets(context)) else emptyMap()
         val applied = try {
             invocation.apply(context)
         } catch (exception: Exception) {
@@ -167,6 +168,10 @@ public class CommandExecutor(
         }
         applied.failure?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
         if (applied.isRewritingFiles) _history.value = CommandHistory()
+        if (hashesBefore.isNotEmpty()) {
+            val hashes = context.contentHashesOf(hashesBefore.keys)
+            _history.update { it.withContentHashesChanged(hashesBefore, hashes) }
+        }
         val target = applied.target ?: applied.broughtBack?.let { CommandTarget.Scene(it.scene, it.actors.map { actor -> actor.id }) } ?: invocation.target(context)
         val revision = changeLog.record(invocation.commandName, target, origin, isByAi)
         applied.inverse?.let { inverse ->

@@ -19,4 +19,14 @@ public data class CommandHistory(
     val nextUndoCommandName: String? get() = undoable.lastOrNull()?.commandName
 
     val nextRedoCommandName: String? get() = redoable.lastOrNull()?.commandName
+
+    /**
+     * [this] with the steps made when what they touch had the content hashes [before] taken for made at [after].
+     */
+    internal fun withContentHashesChanged(before: Map<CommandTarget, Int?>, after: Map<CommandTarget, Int?>): CommandHistory {
+        fun List<HistoryEntry>.changed() = map { entry ->
+            entry.copy(contentHashes = entry.contentHashes.mapValues { (target, hash) -> after[target]?.takeIf { hash == before[target] } ?: hash })
+        }
+        return CommandHistory(undoable.changed(), redoable.changed())
+    }
 }

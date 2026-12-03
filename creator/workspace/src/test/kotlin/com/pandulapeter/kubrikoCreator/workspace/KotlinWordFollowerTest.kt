@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class KotlinWordFollowerTest {
@@ -61,5 +62,35 @@ class KotlinWordFollowerTest {
         advanceTimeBy(KotlinWordFollower.SETTLING_TIME_IN_MILLISECONDS + 1)
         runCurrent()
         assertEquals(listOf(checkedOut), blockTypes.types.value)
+    }
+
+    @Test
+    fun aChangeFoundWhileFollowingStartsTheWaitAgain() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ballCalling("game.sing"))).apply { words = listOf(sing) }
+        val blockTypes = blockTypesController(repository = repository)
+        blockTypes.reload()
+        KotlinWordFollower(CommandExecutor(commandContext(blockTypes = blockTypes), testScope()), testScope())
+        repository.words = listOf(hum)
+        blockTypes.reload()
+        repository.stored["Ball"] = ballCalling("game.sing").copy(width = 7f)
+        advanceTimeBy(KotlinWordFollower.SETTLING_TIME_IN_MILLISECONDS + 1)
+        runCurrent()
+        assertEquals(listOf(ballCalling("game.sing").copy(width = 7f)), blockTypes.types.value)
+        advanceTimeBy(KotlinWordFollower.SETTLING_TIME_IN_MILLISECONDS + 1)
+        runCurrent()
+        assertEquals(listOf(ballCalling("game.hum").copy(width = 7f)), blockTypes.types.value)
+    }
+
+    @Test
+    fun aBuildHasTheBlocksFollowedAndWrittenFirst() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ballCalling("game.sing"))).apply { words = listOf(sing) }
+        val blockTypes = blockTypesController(repository = repository)
+        blockTypes.reload()
+        val follower = KotlinWordFollower(CommandExecutor(commandContext(blockTypes = blockTypes), testScope()), testScope())
+        repository.words = listOf(hum)
+        blockTypes.reload()
+        assertNull(follower.awaitWritesForBuild())
+        assertEquals(ballCalling("game.hum"), repository.stored["Ball"])
+        assertEquals(0, testScheduler.currentTime)
     }
 }

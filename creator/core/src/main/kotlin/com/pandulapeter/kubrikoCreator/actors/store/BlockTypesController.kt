@@ -337,18 +337,18 @@ public class BlockTypesController(
      * Reads the definitions again, as [reloadFromDisk] does, returning once they are in memory, unless a change of a type
      * was queued while they were read, which is then read again.
      */
-    override suspend fun reload() {
+    override suspend fun reload(): Boolean {
         repeat(RELOAD_ATTEMPTS) {
             if (hasUnwritten) {
                 isReloadRequested = true
-                return
+                return false
             }
             val generation = typeGeneration
             val (loaded, storedFolders) = try {
                 withContext(ioDispatcher) { repository.load() to BlockTypeKind.entries.associateWith(repository::folders) }
             } catch (exception: Exception) {
                 if (exception is CancellationException) throw exception
-                return
+                return false
             }
             if (generation == typeGeneration && pendingWrites.none { it.subject != null }) {
                 if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
@@ -360,10 +360,11 @@ public class BlockTypesController(
                     if (_selectedName.value.let { it != ProjectCustomBlocks.TYPE_NAME && it !in loaded.types.map { type -> type.name } }) _selectedName.value = null
                     queue(PendingWrite.Regenerate)
                 }
-                return
+                return true
             }
         }
         isReloadRequested = true
+        return false
     }
 
     private fun setUnreadableFiles(files: List<UnreadableBlockTypeFile>) {

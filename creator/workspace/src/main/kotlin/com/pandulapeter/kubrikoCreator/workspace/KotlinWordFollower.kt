@@ -9,10 +9,13 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
+import com.pandulapeter.kubrikoCreator.actors.store.UnsavedWrites
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -23,18 +26,50 @@ import kotlinx.coroutines.launch
  * Has the Blocks follow the hand-written functions renamed outside Kubriko Creator ([FollowKotlinWords]), [SETTLING_TIME_IN_MILLISECONDS]
  * after the last change: a git checkout changes the Kotlin and the types one file at a time, and what it is about to write isn't written over.
  */
-internal class KotlinWordFollower(commands: CommandExecutor, scope: CoroutineScope) {
+internal class KotlinWordFollower(private val commands: CommandExecutor, scope: CoroutineScope) {
+    private val blockTypes = commands.context.blockTypes
+
     init {
-        commands.context.blockTypes?.let { blockTypes ->
+        blockTypes?.let { blockTypes ->
             scope.launch {
                 combine(blockTypes.types, blockTypes.projectBlocks, blockTypes.wordHistory) { _, _, _ -> }.collectLatest {
-                    delay(SETTLING_TIME_IN_MILLISECONDS)
-                    if (!FollowKotlinWords.isNeeded(commands.context)) return@collectLatest
-                    blockTypes.reload()
-                    if (FollowKotlinWords.isNeeded(commands.context)) commands.dispatchIfValid(Invocation(FollowKotlinWords, NoInput))
+                    do delay(SETTLING_TIME_IN_MILLISECONDS) while (FollowKotlinWords.isNeeded(commands.context) && !followSettled(blockTypes))
                 }
             }
         }
+    }
+
+    /**
+     * Follows at once, since a build compiles the files as they are, and returns once every change made so far is written, or
+     * writing them failed; what isn't on disk then.
+     */
+    suspend fun awaitWritesForBuild(): UnsavedWrites? {
+        if (blockTypes == null) return null
+        if (FollowKotlinWords.isNeeded(commands.context)) {
+            blockTypes.awaitWrites()
+            if (blockTypes.reload()) follow()
+        }
+        return if (blockTypes.awaitWrites()) null else blockTypes.unsavedWrites()
+    }
+
+    /**
+     * Follows unless the files still change; whether they didn't.
+     */
+    private suspend fun followSettled(blockTypes: BlockTypes): Boolean {
+        val before = blockTypes.read()
+        blockTypes.awaitWrites()
+        if (!blockTypes.reload() || blockTypes.read() != before) return false
+        follow()
+        return true
+    }
+
+    private fun BlockTypes.read() = listOf(types.value, projectBlocks.value, wordHistory.value)
+
+    private suspend fun follow() {
+        if (!FollowKotlinWords.isNeeded(commands.context)) return
+        val isDone = CompletableDeferred<Unit>()
+        val rejection = commands.dispatchIfValidWatching(Invocation(FollowKotlinWords, NoInput), onSuccess = { isDone.complete(Unit) }, onFailure = { isDone.complete(Unit) })
+        if (rejection == null) isDone.await()
     }
 
     companion object {
