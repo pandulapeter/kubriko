@@ -40,18 +40,17 @@ nothing in them is started: `02-gameplay-in-words.md`, `03-story.md`, `05-kotlin
 `07-tesselar-gameplay.md`; the Traits and templates moved to `13-traits-and-templates.md`. This replaces the same day's
 earlier ask for a beginner's MVP as what decides the order.
 
-Custom Blocks and custom Events in `01-reuse-and-traits.md` are done up to what that file still lists under each; next in
-its order are other Actors' Properties and acting on many Actors. Custom Events landed on 2026-12-02 (`actors/CLAUDE.md`,
-`../CLAUDE.md` → Commands): `.kubriko/events/<Name>.json`, the Send Block and the `customEvent` Event, parameters and a
-sender, direct delivery through `GeneratedScenes` with only an Actor's added Event waiting for the next frame (the Send's
-card says so), loop refusal (`CustomEventGraph`), a selection of their own (sidebar row, quick open, the Game map, the AI's
-steps), health hints, the digest's References, and an eval request (`brick-broken-event`) the live agent solved with one.
-The integration project sends and receives them, and its real build passed.
+In `01-reuse-and-traits.md`, custom Blocks, custom Events, other Actors' Properties, and acting on many Actors are done up to
+what that file still lists under each; next in its order is the named Actor, which would be a fourth choice of the With Actors
+Block (`WhichActors`). The engine's `Identifiable` gives an Actor a name, and a Scene's entries already have internal IDs.
 
-A medium review ran over the whole of custom Events; its six findings are fixed, each with a test: an empty description
-now clears it, a Send can't run at once off the frame through a custom Block an added Event runs, renames reach the shared
-custom Blocks' Sends, per-type send constants can't clash with the built-in receivers, Kotlin naming `other` keeps the
-sender, and a receiver that throws no longer jams the queue.
+With Actors and the other Actor's Properties landed on 2026-12-03 (`core/.../actors/CLAUDE.md`, format 36): a section running for
+every, the nearest, or a random Actor of a type, and Blocks reading and changing the Properties of the other Actor wherever there
+is one. The integration project uses them and its real build passed, and a live agent solved their eval request (`bomb`).
+
+A medium review ran over all of it; its eight findings are fixed. Among them: the sections of a type keep running once it is
+converted to code, a read Property no longer counts as an Actor added to the game, renames reach `other.<property>` in Kotlin
+Blocks, and what a custom Event's parameters start as follows renames and deletes (`StartingReferences`).
 
 ## Working with the live app
 

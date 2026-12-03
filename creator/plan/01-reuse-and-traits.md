@@ -16,8 +16,7 @@ words (`02-gameplay-in-words.md`, `03-story.md`) is built from it; Kubriko's Tra
 Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** other Actors' Properties and acting on many Actors, the named Actor, creating with values, lists, and the rest of the parent
-types. Turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes come after
+**Order:** the named Actor, creating with values, moving and drawing the other Actor, lists, and the rest of the parent types. Turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes come after
 `03-story.md`, since no gameplay waits for them. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
 build on how code is generated (`:creator:core`'s `actors.codegen`): a Block is one descriptor (`BlockKind`), its code a structured
 `BlockCode` that names its imports and features, one emitter writes every Actor class, standalone or in a family
@@ -34,8 +33,6 @@ What parent Actor types (`ActorTypeFamily`, `set_parent`) still lack:
   row should offer it directly, with "back to the parent's".
 - **Appearance:** a child inherits its parent's shape, color, size, and sprite until it sets its own (today it always has its own).
 - **Deleting a parent** is rejected while it has children; offer instead to copy what they inherit into them.
-- **Other Actors' Properties:** once Blocks can read another Actor's Property (`other.hp`), a parent's work for every child, and
-  counting Actors of a type includes children.
 
 ## Custom Blocks
 
@@ -80,19 +77,19 @@ still asks of them:
 
 - **Folders:** custom Events sit in no folder; once a project has more than a handful, the editor's list wants folders like a
   type's, with a move tool for the AI.
-- **The sender as a target:** "Remove the other Actor", "Bounce off it", and "Move towards" work only in a collision Event
-  (`BlockKind.onlyIn`); a custom Event with a sender reaches it as `other` too, so those Blocks should take it there.
 - **Delivering to a type:** a Send to the Actors of a type walks every Actor with a type check; once the by-type lists exist
   (`02-gameplay-in-words.md` → Moving, sensing, and reacting), it walks only those.
 
 ## More for bigger games
 
-- **Acting on many Actors:** "For each Actor of a type" (GameMaker's `with`), running Blocks with that Actor as `other`; "the
-  nearest", "a random", and "the one named" Actor of a type as Block targets.
+- **Moving and drawing the other Actor:** the Movement Blocks and those for the look act only on the Actor whose Blocks they are,
+  so a With Actors section reaches another's through its Properties or a Send; they could take "the other Actor" as who they act
+  on, and "Move towards" it as where to.
 - **List Properties:** lists of numbers or texts (an inventory, a path), with Blocks to add, remove, read, and count; maps later.
 - **Keeping Actors between Scenes:** a "persistent" Trait (GameMaker's persistent objects): the Actor survives goToScene
   (`GeneratedScenes` keeps it like Managers' Actors).
 - **The named Actor:** a user-facing name per placed Actor (`Identifiable`), set in the Scene editor's inspector, that Blocks
-  can refer to ("the Actor named Gate"); the Actor's ID stays internal and stable when the name changes. The cast
+  can refer to ("the Actor named Gate", a fourth choice of the With Actors Block, whose others are every, the nearest, and a
+  random one); the Actor's ID stays internal and stable when the name changes. The cast
   (`03-story.md`) builds on it.
 - **Creating with values:** addActor that sets the new Actor's Properties.
