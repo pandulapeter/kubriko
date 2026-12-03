@@ -24,23 +24,26 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
  * @param resources Every file the scan found, by group, or null before the first scan: what the sprite, font, sound, and
  *   music commands check against, since [spriteFiles] leaves out images whose names make no resource accessor, which
  *   are the ones most in need of a rename.
+ * @param rescan Scans the project again and returns once its files are known, those made since the last scan too.
  */
 public class ScannedFiles(
     public val audioFiles: () -> AudioFiles? = { null },
     public val spriteFiles: () -> SpriteFiles? = { null },
     public val fontFiles: () -> FontFiles? = { null },
     public val resources: () -> Map<ResourceGroup, List<ProjectResource>>? = { null },
+    public val rescan: suspend () -> Unit = {},
 ) {
     public companion object {
 
         /**
          * What [resources] (the last scan's files, by group, empty before the first scan) knows, read anew every time.
          */
-        public fun of(resources: () -> Map<ResourceGroup, List<ProjectResource>>): ScannedFiles = ScannedFiles(
+        public fun of(resources: () -> Map<ResourceGroup, List<ProjectResource>>, rescan: suspend () -> Unit = {}): ScannedFiles = ScannedFiles(
             audioFiles = { AudioFiles.ofScanned(resources()) },
             spriteFiles = { SpriteFiles.of(resources()) },
             fontFiles = { FontFiles.of(resources()) },
             resources = { resources().takeIf { it.isNotEmpty() } },
+            rescan = rescan,
         )
     }
 }

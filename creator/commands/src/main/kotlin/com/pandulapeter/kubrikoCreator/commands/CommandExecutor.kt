@@ -307,10 +307,16 @@ public class CommandExecutor(
         var rejection: Rejection? = null
         var appliedTarget: CommandTarget? = null
         try {
-            val outcome = when (command) {
+            suspend fun run() = when (command) {
                 is ReadCommand -> if (command.readsProject) changes.withLock { command.read(context, input) } else command.read(context, input)
                 is WriteCommand -> execute(Invocation(command, input), origin, isByAi = true).also { appliedTarget = it.target }.outcome
                 is ActionCommand -> command.run(context, input, origin)
+            }
+            var outcome = run()
+            // An agent uses a file right after making it, with a tool or on its own, before the watcher has seen it.
+            if (((outcome as? CommandOutcome.Rejected)?.rejection?.reason as? LookupProblem)?.isAboutScannedFile == true) {
+                context.rescanFiles()
+                outcome = run()
             }
             rejection = (outcome as? CommandOutcome.Rejected)?.rejection
             return outcome

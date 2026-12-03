@@ -308,7 +308,7 @@ public class WorkspaceController(
                 classpathFile = SessionInitScript.buildClasspathFileOf(project.rootDirectory),
             ),
             ioDispatcher = ioDispatcher,
-            scannedFiles = ScannedFiles.of(_resources::value),
+            scannedFiles = ScannedFiles.of(_resources::value, rescan = changes::rescanResources),
             report = ::appendToConsole,
             buildFiles = object : ProjectBuildFiles {
                 override fun current() = _projectUpgrade.value

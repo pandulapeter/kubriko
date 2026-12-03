@@ -80,4 +80,16 @@ public enum class LookupProblem(override val english: String) : DomainText {
     CUSTOM_EVENT_PARAMETER_UNKNOWN_SIMILAR("The custom Event %1\$s has no parameter called %2\$s. Close matches: %3\$s."),
     UNKNOWN("There's no command called %1\$s."),
     UNKNOWN_SIMILAR("There's no command called %1\$s. Close matches: %2\$s."),
+    ;
+
+    /**
+     * Whether it says that a file isn't there as of the last resource scan, which may be older than the file.
+     */
+    internal val isAboutScannedFile: Boolean
+        get() = when (this) {
+            RESOURCE_MISSING, RESOURCE_MISSING_SIMILAR, SPRITE_MISSING, SPRITE_MISSING_SIMILAR, FONT_MISSING, FONT_MISSING_SIMILAR,
+            SOUND_MISSING, SOUND_MISSING_SIMILAR, MUSIC_MISSING, MUSIC_MISSING_SIMILAR,
+            -> true
+            else -> false
+        }
 }

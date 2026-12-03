@@ -14,8 +14,10 @@ import com.pandulapeter.kubrikoCreator.project.ProjectChange
 import com.pandulapeter.kubrikoCreator.project.ProjectSnapshot
 import com.pandulapeter.kubrikoCreator.scenes.SceneChange
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
+import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -69,15 +71,19 @@ internal class ProjectChanges(
                 currentCoroutineContext().ensureActive()
                 var snapshot = first.snapshot
                 var isWalkNeeded = snapshot == null
+                val scanned = listOfNotNull(first.scanned).toMutableList()
                 while (true) {
                     val next = resourceRefreshes.tryReceive().getOrNull() ?: break
                     if (next.snapshot == null) isWalkNeeded = true else snapshot = next.snapshot
+                    next.scanned?.let { scanned += it }
                 }
                 try {
                     scanResources(if (isWalkNeeded) null else snapshot)
                 } catch (throwable: Throwable) {
                     // A scan failing while the workspace closes is no problem of a project still open.
                     if (scope.isActive) scope.reportProblem(throwable)
+                } finally {
+                    scanned.forEach { it.complete() }
                 }
             }
         }
@@ -88,6 +94,16 @@ internal class ProjectChanges(
      */
     fun refreshResources() {
         resourceRefreshes.trySend(ResourceRefresh(snapshot = null))
+    }
+
+    /**
+     * Scans the resource tree as [refreshResources] does, and returns once that scan finished or the workspace closed.
+     */
+    suspend fun rescanResources() {
+        // A child of the scope's, so that closing the workspace ends the wait.
+        val scanned = Job(parent = scope.coroutineContext[Job])
+        resourceRefreshes.trySend(ResourceRefresh(snapshot = null, scanned = scanned))
+        scanned.join()
     }
 
     /**
@@ -202,9 +218,9 @@ internal class ProjectChanges(
     }
 
     /**
-     * A request for a scan, from [snapshot] or, for null, by walking the project.
+     * A request for a scan, from [snapshot] or, for null, by walking the project, which completes [scanned].
      */
-    private class ResourceRefresh(val snapshot: ProjectSnapshot?)
+    private class ResourceRefresh(val snapshot: ProjectSnapshot?, val scanned: CompletableJob? = null)
 
     private fun SceneChange.names() = when (this) {
         is SceneChange.Written -> listOf(name)

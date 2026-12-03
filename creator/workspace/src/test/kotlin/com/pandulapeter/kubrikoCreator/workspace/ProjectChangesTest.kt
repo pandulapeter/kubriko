@@ -22,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -64,6 +65,23 @@ class ProjectChangesTest {
 
     private var regenerate: () -> Unit = { calls += "regenerate" }
     private val afterSceneChange = listOf("regenerate", "code changed", "git")
+
+    @Test
+    fun aRescanReturnsOnceItsOwnScanFinishedOrTheWorkspaceClosed() = runTest {
+        var isScanned = false
+        val scope = CoroutineScope(Job() + StandardTestDispatcher(testScheduler) + CoroutineExceptionHandler { _, exception -> problems += exception })
+        val router = router(scope = scope, scan = {
+            delay(1_000)
+            isScanned = true
+        })
+        router.rescanResources()
+        assertEquals(true, isScanned)
+        val waiting = launch { router.rescanResources() }
+        runCurrent()
+        scope.cancel()
+        runCurrent()
+        assertEquals(true, waiting.isCompleted)
+    }
 
     @Test
     fun aPartFollowingSceneChangesThatThrowsLeavesTheOthersFollowingThem() = runTest {

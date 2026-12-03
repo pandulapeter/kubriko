@@ -165,6 +165,11 @@ public class CommandContext(
      */
     internal val scannedResources: () -> Map<ResourceGroup, List<ProjectResource>>? = scannedFiles.resources
 
+    /**
+     * Scans the project again, so that the files made since the last scan are known.
+     */
+    internal val rescanFiles: suspend () -> Unit = scannedFiles.rescan
+
     private val _filesRevision = MutableStateFlow(0)
 
     /**
