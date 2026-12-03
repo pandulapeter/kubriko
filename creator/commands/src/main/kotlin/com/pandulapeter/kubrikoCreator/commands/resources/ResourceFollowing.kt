@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.handWrittenKotlin
 import com.pandulapeter.kubrikoCreator.context.resourceNaming
 import com.pandulapeter.kubrikoCreator.context.resourceUsagesOf
+import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.withContext
 import java.io.IOException
@@ -34,7 +35,7 @@ import java.io.IOException
 @EditorMutation
 internal fun CommandContext.followInTypes(renames: Map<String, String>): Invocation<*>? {
     val blockTypes = blockTypes ?: return null
-    val previous = blockTypes.types.value.mapNotNull { definition ->
+    val previous = typesWithProject().mapNotNull { definition ->
         renames.entries.fold(definition) { renamed, (path, newPath) -> renamed.withResourceRenamed(path, newPath) }.takeIf { it != definition }?.let { renamed ->
             blockTypes.put(renamed)
             definition

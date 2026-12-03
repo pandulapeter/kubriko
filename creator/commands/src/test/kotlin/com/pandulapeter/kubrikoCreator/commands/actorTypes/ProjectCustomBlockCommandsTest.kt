@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
@@ -19,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
 import com.pandulapeter.kubrikoCreator.actors.store.UnreadableBlockTypeFile
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -29,10 +31,13 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
+import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
+import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -130,5 +135,39 @@ class ProjectCustomBlockCommandsTest {
     fun theSharedCustomBlocksKeepTheirOrder() = runTest {
         val context = context(spin, EventDefinition(EventType.CUSTOM_BLOCK, name = "wobble"))
         assertEquals(Rejection(CommandProblem.PROJECT_BLOCK_NOT_MOVED), MoveEvent.validate(context, MoveEvent.Input(project, 0, 1)))
+    }
+
+    @Test
+    fun whatTheProjectsCustomBlocksNameFollowsItsRename() = runTest {
+        val context = commandContext(enemy, game, ActorTypeDefinition("Wall"))
+        context.blockTypes!!.putProjectBlock(
+            EventDefinition(
+                EventType.CUSTOM_BLOCK,
+                name = "explode",
+                blocks = listOf(
+                    BlockDefinition.ChangeNumber("score", manager = "Game"),
+                    BlockDefinition.GoToScene("cave"),
+                    BlockDefinition.PlaySound(SoundValue.Fixed("files/sounds/hit.wav")),
+                    BlockDefinition.AddActor(ActorTypeValue.Fixed("Wall")),
+                ),
+            ),
+        )
+        listOf("files/scenes/cave.json" to "[]", "files/sounds/hit.wav" to "").forEach { (path, text) ->
+            File(context.project.rootDirectory, "src/commonMain/composeResources/$path").apply { parentFile.mkdirs() }.writeText(text)
+        }
+        context.scenes.refresh()
+        EditProperty.apply(context, EditProperty.Input("Game", "score", PropertyDefinition.Number("points")))
+        RenameScene.apply(context, RenameScene.Input("cave", "grotto"))
+        RenameResource.apply(context, RenameResource.Input("files/sounds/hit.wav", "files/sounds/bang.wav"))
+        RenameActorType.apply(context, RenameActorType.Input("Wall", "Rock"))
+        assertEquals(
+            listOf(
+                BlockDefinition.ChangeNumber("points", manager = "Game"),
+                BlockDefinition.GoToScene("grotto"),
+                BlockDefinition.PlaySound(SoundValue.Fixed("files/sounds/bang.wav")),
+                BlockDefinition.AddActor(ActorTypeValue.Fixed("Rock")),
+            ),
+            context.blockTypes!!.projectBlocks.value.single().blocks,
+        )
     }
 }

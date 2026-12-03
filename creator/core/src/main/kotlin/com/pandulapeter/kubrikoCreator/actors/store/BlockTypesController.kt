@@ -268,8 +268,9 @@ public class BlockTypesController(
     @EditorMutation
     override fun rename(oldName: String, newName: String) {
         val isManagerType = get(oldName) is ManagerTypeDefinition
+        fun withReferencesRenamed(definition: BlockTypeDefinition) = if (isManagerType) definition.withManagerRenamed(oldName, newName) else definition.withOtherActorTypeRenamed(oldName, newName)
         val renamed = _types.value.mapNotNull { definition ->
-            val withReferences = if (isManagerType) definition.withManagerRenamed(oldName, newName) else definition.withOtherActorTypeRenamed(oldName, newName)
+            val withReferences = withReferencesRenamed(definition)
             when {
                 definition.name == oldName -> withReferences.withName(newName)
                 withReferences != definition -> withReferences
@@ -279,6 +280,7 @@ public class BlockTypesController(
         setTypes(_types.value.filter { definition -> definition.name != oldName && renamed.none { it.name == definition.name } } + renamed)
         if (_selectedName.value == oldName) _selectedName.value = newName
         renamed.forEach { definition -> queue(PendingWrite.Save(definition)) }
+        definitions.putProjectBlocks(withReferencesRenamed(ProjectCustomBlocks.standIn(definitions.projectBlocks.value)).events)
         queue(PendingWrite.Delete(oldName))
     }
 

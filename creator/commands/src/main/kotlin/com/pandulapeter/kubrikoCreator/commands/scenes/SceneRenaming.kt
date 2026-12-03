@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.HandWrittenKotlin
+import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import kotlinx.coroutines.withContext
@@ -54,7 +55,7 @@ internal suspend fun CommandContext.renameScenes(renamed: Map<String, String>): 
     }
     if (notMoved != null) return notMoved
     blockTypes?.let { blockTypes ->
-        blockTypes.types.value.forEach { definition ->
+        typesWithProject().forEach { definition ->
             val withScenesRenamed = definition.withScenesRenamed(renamed)
             if (withScenesRenamed != definition) blockTypes.put(withScenesRenamed)
         }
