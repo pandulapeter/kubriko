@@ -40,6 +40,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - **Every value a Block takes is a value type, never a raw field**: `NumberValue`, `ColorValue`, `TextValue`,
   `ToggleValue`, `ActorTypeValue`, and the like, so a new kind of value reaches every Block at once. A fixed one stays
   bare JSON, so files only change where a value is something else.
+  The Actor type counted, collided with, sent to, or run for (withActors) stays a plain name, since its code is
+  generated per type.
 - Every value field is reached through one exhaustive `when` (`withValues`, with a `ValueTransform`), on which every
   reader, replacer, rename, and delete is built, so a new field is added in one place. A kind that is fixed or a
   Property's goes through `FixedOrPropertySerializer`.
@@ -64,7 +66,6 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - An Actor's name (`ActorNames`) is none of its type's Properties, so no Block sets it, and several Actors may share
   one, so renaming an Actor changes no Block. It isn't the engine's `Identifiable`, whose `name` would take that name
   from Properties and which gives unnamed Actors a random one.
-- `composeKeys` has one entry per Compose `Key` constant, so Creator stops compiling when Compose drops one.
 
 ## Custom Blocks and custom Events
 
