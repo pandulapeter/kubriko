@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
@@ -112,6 +113,7 @@ class BlockCodeTest {
             BlockKind.IF to Expected(),
             BlockKind.ELSE to Expected(),
             BlockKind.REPEAT to Expected(),
+            BlockKind.WITH_ACTORS to Expected(),
             BlockKind.END to Expected(),
             BlockKind.CALL_BLOCK to Expected(),
             BlockKind.SEND_EVENT to Expected(),
@@ -123,12 +125,14 @@ class BlockCodeTest {
         )
         assertEquals(BlockKind.entries.toSet(), defaults.keys)
         defaults.forEach { (kind, expected) ->
-            assertEquals(expected, codeOf(kind.createDefault(), kind.onlyIn ?: EventType.EVERY_FRAME), kind.name)
+            assertEquals(expected, codeOf(kind.createDefault(), kind.onlyIn ?: EventType.EVERY_FRAME, actorScope.copy(otherActor = OtherActor("Ball").takeIf { kind.needsOther })), kind.name)
         }
         val variants = listOf(
             BlockDefinition.BounceOffEdge to Expected(),
             BlockDefinition.BounceOffOther to Expected(),
             BlockDefinition.RemoveOther to Expected(),
+            BlockDefinition.WithActors("Ball") to Expected(setOf(ACTOR_MANAGER)),
+            BlockDefinition.WithActors("Missing") to Expected(),
             BlockDefinition.PlaySound(SoundValue.Fixed("hit.wav")) to Expected(setOf(AUDIO)),
             BlockDefinition.PlayMusic(MusicValue.Fixed("level.mp3")) to Expected(setOf(AUDIO)),
             BlockDefinition.GoToScene("Level") to Expected(setOf(SCENES)),
@@ -205,10 +209,10 @@ class BlockCodeTest {
     @Test
     fun aManagersActorOnlyBlocksNeedNothing() {
         val managerScope = BlockScope("Game", BlockTypeKind.MANAGER, game.properties, listOf("Ball"), listOf(game))
-        listOf(BlockDefinition.RemoveOther, BlockDefinition.RemoveSelf, BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Ball"))).forEach { block ->
+        listOf(BlockDefinition.BounceOffOther, BlockDefinition.RemoveSelf, BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Ball"))).forEach { block ->
             assertEquals(BlockCode(listOf("// This Block only works in an Actor type.")), BlockCodeGenerator.blockCode(block, EventType.EVERY_FRAME, managerScope), block.toString())
         }
     }
 
-    private fun codeOf(block: BlockDefinition, eventType: EventType) = BlockCodeGenerator.blockCode(block, eventType, actorScope).let { Expected(it.needs, it.imports, it.managers) }
+    private fun codeOf(block: BlockDefinition, eventType: EventType, scope: BlockScope = actorScope) = BlockCodeGenerator.blockCode(block, eventType, scope).let { Expected(it.needs, it.imports, it.managers) }
 }

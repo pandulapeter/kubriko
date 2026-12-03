@@ -125,7 +125,7 @@ public fun BlockTypeDefinition.withBlocksMovedToEvent(eventIndex: Int, blockInde
 }
 
 /**
- * Every collision Event, Block, text condition, Actor type reference Property's and parameter's starting value, and Kotlin code that names
+ * Every collision Event, Block (one using the other Actor's Properties as one of that type, too), text condition, Actor type reference Property's and parameter's starting value, and Kotlin code that names
  * [oldName] names [newName] instead.
  */
 internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newName: String) = withEvents(
@@ -133,7 +133,7 @@ internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newN
         event.copy(
             otherActorType = if (event.otherActorType == oldName) newName else event.otherActorType,
             parameters = event.parameters.map { if (it is PropertyDefinition.ActorType && it.initialValue == oldName) it.copy(initialValue = newName) else it },
-            blocks = event.blocks.map { it.withActorTypeRenamed(oldName, newName) },
+            blocks = event.blocks.map { it.withActorTypeRenamed(oldName, newName).withManagerRenamed(oldName, newName) },
         )
     },
 ).withTexts { it.copy(shownWhen = it.shownWhen?.withActorTypeRenamed(oldName, newName)) }
@@ -200,6 +200,12 @@ internal fun BlockTypeDefinition.withManagerRenamed(oldName: String, newName: St
 public fun BlockTypeDefinition.withManagerPropertyRenamed(manager: String, oldName: String, newName: String): BlockTypeDefinition = withBlocks { it.withPropertyRenamed(oldName, newName, manager) }
     .withTexts { it.copy(text = PropertyPlaceholders.withPropertyRenamed(it.text, manager, oldName, newName), shownWhen = it.shownWhen?.withPropertyRenamed(oldName, newName, manager)) }
     .withKotlinCode { if (name == manager) it else KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = scope.managerField(manager)) }
+
+/**
+ * Every Block that uses the Property [oldName] of the other Actor as one of [actorTypes] uses [newName] instead.
+ */
+public fun BlockTypeDefinition.withOtherPropertyRenamed(actorTypes: Collection<String>, oldName: String, newName: String): BlockTypeDefinition =
+    withBlocks { block -> actorTypes.fold(block) { renamed, actorType -> renamed.withPropertyRenamed(oldName, newName, actorType) } }
 
 /**
  * [property] inserted at [index], or at the nearest end when [index] is out of range.

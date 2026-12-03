@@ -27,12 +27,15 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param customBlock The custom Block whose Blocks these are ([forEvent]), or null for an Event's.
  * @param customBlockResult What the custom Block whose Blocks these are works out, if it has a result.
  * @param customEvents The project's custom Events, by name, which Send Blocks send and customEvent Events receive.
- * @param otherActor What the Blocks reach as the other Actor ([OtherActor]), or null in an Event that knows none ([forEvent]).
+ * @param otherActor What the Blocks reach as the other Actor, or null where there is none: the Event's ([forEvent]), or the one
+ *   the section around them runs for ([scopesOf]).
  * @param customEventGraph What the project's custom Events send, where Send Blocks are validated, or null where they aren't.
  * @param receivedCustomEvent The custom Event the Event whose Blocks these are receives ([forEvent]), if it receives one.
  * @param eventType The kind of Event whose Blocks these are ([forEvent]), or null where they are no one Event's.
  * @param isAnimated Whether the Actor type's sprite is cut into frames (any member's, in a family, whose base class runs
  *   every member's Blocks), so that the animation Blocks have frames to play.
+ * @param family How the project's Actor types inherit from each other, which says what Properties the other Actor has, or
+ *   null where nothing reads one.
  */
 public data class BlockScope(
     val typeName: String,
@@ -56,16 +59,8 @@ public data class BlockScope(
     val customEventGraph: CustomEventGraph? = null,
     val receivedCustomEvent: String? = null,
     val eventType: EventType? = null,
+    val family: ActorTypeFamily? = null,
 ) {
-    /**
-     * The other Actor an Event's Blocks reach as `other`: the one collided with, whose class is known, or the sender of a
-     * custom Event, which may be any Actor.
-     */
-    public enum class OtherActor {
-        COLLIDED,
-        SENDER,
-    }
-
     /**
      * The custom Event [event] receives, if it is a customEvent Event naming one of the project's.
      */
@@ -89,11 +84,11 @@ public data class BlockScope(
     public fun forEvent(event: EventDefinition): BlockScope = withEventsValues(event).let { scope -> if (scope.eventType == event.type) scope else scope.copy(eventType = event.type) }
 
     private fun withEventsValues(event: EventDefinition): BlockScope = when {
-        event.type == EventType.COLLISION -> copy(properties = event.locals + properties, otherActor = OtherActor.COLLIDED)
+        event.type == EventType.COLLISION -> copy(properties = event.locals + properties, otherActor = OtherActor(event.otherActorType))
         event.type.isCustomEvent -> customEventOf(event).let { received ->
             copy(
                 properties = received?.parameters.orEmpty() + event.locals + properties,
-                otherActor = OtherActor.SENDER.takeIf { received?.hasSender == true },
+                otherActor = OtherActor().takeIf { received?.hasSender == true },
                 receivedCustomEvent = event.customEvent,
             )
         }
@@ -104,6 +99,46 @@ public data class BlockScope(
             customBlockResult = event.result,
         )
     }
+
+    /**
+     * The scope of the Blocks in the section of [block], which runs for no Actor, so they have no other one, while its type
+     * isn't chosen or it can't run where it is.
+     */
+    internal fun inSectionOf(block: BlockDefinition.WithActors): BlockScope = copy(otherActor = if (runsFor(block)) OtherActor(block.actorType) else null)
+
+    /**
+     * Whether [block] runs for Actors here: its type exists, and it doesn't look for the nearest to a Manager type.
+     */
+    internal fun runsFor(block: BlockDefinition.WithActors) = block.actorType in actorTypeNames && (block.which != WhichActors.NEAREST || kind == BlockTypeKind.ACTOR)
+
+    /**
+     * Whether the other Actor here can be one of [actorType] or inheriting from it.
+     */
+    public fun canOtherBe(actorType: String): Boolean = otherActor != null && actorType in actorTypeNames &&
+        (otherActor.actorType == null || isOtherAlways(actorType) || family?.ancestorsOf(actorType)?.contains(otherActor.actorType) == true)
+
+    /**
+     * Whether the other Actor here is always one of [actorType] or inheriting from it.
+     */
+    internal fun isOtherAlways(actorType: String): Boolean = otherActor?.actorType?.let { it == actorType || family?.ancestorsOf(it)?.contains(actorType) == true } == true
+
+    /**
+     * The Properties the other Actor here has, or may have if it is of one of the types inheriting from its own, each with
+     * the Actor type to name for it.
+     */
+    public val otherProperties: List<Pair<String, PropertyDefinition>> get() {
+        val family = family ?: return emptyList()
+        val ancestors = otherActor?.actorType?.let(family::ancestorsOf).orEmpty()
+        return actorTypeNames.filter { it !in ancestors && canOtherBe(it) }.sortedBy { it != otherActor?.actorType }.flatMap { actorType ->
+            val inherited = if (actorType == otherActor?.actorType) emptyList() else family.parentOf(actorType)?.let(family::propertiesOf).orEmpty().map { it.name }
+            family.propertiesOf(actorType).filter { it.name !in inherited }.map { actorType to it }
+        }
+    }
+
+    /**
+     * Whether Actors of [actorType] may include the one whose Blocks these are, whose class its children's extend.
+     */
+    internal fun mayBeThis(actorType: String) = actorType == typeName || actorType in ancestorNames || family?.ancestorsOf(actorType)?.contains(typeName) == true
 
     /**
      * Whether sending [sent] at once from these Blocks would make a custom Event they run for lead back to itself
@@ -126,18 +161,16 @@ public data class BlockScope(
     internal fun classOf(actorType: String) = if (actorType in baseClassNames) actorType + BlockTypeNaming.BASE_SUFFIX else actorType
 
     /**
-     * The Properties of [manager], or of the type itself if it is null (or names the Manager type being generated), or
-     * null if there is no such Manager type.
+     * The Properties of [manager], or of the type itself if it is null (or names the Manager type being generated), or the
+     * other Actor's as one of the Actor type [manager]; null if there is no such Manager type, nor such another Actor.
      */
-    public fun propertiesOf(manager: String?): List<PropertyDefinition>? = if (isOwn(manager)) properties else managerTypes.firstOrNull { it.name == manager }?.properties
+    public fun propertiesOf(manager: String?): List<PropertyDefinition>? = when {
+        isOwn(manager) -> properties
+        manager != null && canOtherBe(manager) -> family?.propertiesOf(manager)
+        else -> managerTypes.firstOrNull { it.name == manager }?.properties
+    }
 
     public fun hasProperty(reference: PropertyReference): Boolean = propertiesOf(reference.manager)?.any { it.name == reference.name && PropertyKind.of(it) == reference.kind } == true
-
-    /**
-     * How the generated code reaches the Properties of [manager]: `this` for the type's own, otherwise the field it looks
-     * the Manager up in ([managerField]).
-     */
-    internal fun ownerOf(manager: String?) = if (isOwn(manager)) "this" else managerField(checkNotNull(manager))
 
     /**
      * The field the generated code looks [manager] up in: `scoreManager` for `Score`. No Property can end with `Manager`
@@ -157,8 +190,13 @@ public data class BlockScope(
      * The other Manager types whose Properties [references] read, of those that exist, which the generated class looks up.
      */
     internal fun managersReading(references: List<PropertyReference>) = references.mapNotNullTo(HashSet()) { reference ->
-        reference.takeIf { hasProperty(it) }?.manager?.takeUnless(::isOwn)
+        reference.takeIf { hasProperty(it) }?.manager?.let(::managerReached)
     }
+
+    /**
+     * [owner] if it is another Manager type, whose Properties and custom Blocks the generated class looks up.
+     */
+    internal fun managerReached(owner: String?) = owner?.takeUnless { isOwn(it) || it in actorTypeNames }
 
     /**
      * The other Manager types that [kotlinUi] names by their field, which the generated class has to look up.
@@ -259,6 +297,7 @@ public data class BlockScope(
             baseClassNames = family.namesWithChildren,
             ancestorNames = family.ancestorsOf(definition.name),
             timerNames = timerNames.distinct().sorted(),
+            family = family,
         )
     }
 }

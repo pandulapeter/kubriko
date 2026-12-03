@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.withBlockInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -33,17 +34,21 @@ public object AddBlock : WriteCommand<AddBlock.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.eventIndex, blockIndex = input.index ?: context.blockTypes?.get(input.actorType)?.events?.getOrNull(input.eventIndex)?.blocks?.lastIndex)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
-        ?: context.requireType(input.actorType).let { validateBlock(input.block, it.events[input.eventIndex], context.scopeOf(it)) }
+        ?: context.requireType(input.actorType).let { type ->
+            val blockIndex = blockIndexOf(type, input)
+            validateBlocks(type.withBlockInserted(input.eventIndex, blockIndex, input.block).events[input.eventIndex], listOf(blockIndex), context.scopeOf(type))
+        }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
-        val blocks = definition.events[input.eventIndex].blocks
-        val blockIndex = input.index?.coerceIn(0, blocks.size) ?: blocks.size
+        val blockIndex = blockIndexOf(definition, input)
         context.requireBlockTypes.put(definition.withBlockInserted(input.eventIndex, blockIndex, input.block))
         return Applied(inverse = Invocation(RemoveBlock, RemoveBlock.Input(input.actorType, input.eventIndex, blockIndex)))
     }
+
+    private fun blockIndexOf(definition: BlockTypeDefinition, input: Input) = definition.events[input.eventIndex].blocks.size.let { input.index?.coerceIn(0, it) ?: it }
 
     @Serializable
     public data class Input(

@@ -25,14 +25,17 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.indexWithOther
+import com.pandulapeter.kubrikoCreator.actors.scopesOf
 
 /**
  * The Blocks dragged in the type editor ([dragState]): dropped into the shown Event's list, or onto a row of the Event
- * list, which puts the Block (an if or repeat Block with its section) at the end of that Event. It knows where those rows
+ * list, which puts the Block (one that opens a section with the section) at the end of that Event. It knows where those rows
  * are, by their Events' keys, and which Event a Block just went into, which its row lights up for a moment.
  *
+ * @param scope What the type's Blocks can refer to.
  * @param events The type's Events as they are now.
  * @param shownEventIndex The Event whose Blocks are shown, which those Blocks are dragged from.
  * @param eventIndexOf The index of the Event of a key now, or null if it is gone.
@@ -42,7 +45,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
  */
 @Stable
 internal class BlockEventDrop(
-    private val typeKind: () -> BlockTypeKind,
+    private val scope: () -> BlockScope,
     private val events: () -> List<EventDefinition>,
     private val shownEventIndex: () -> Int?,
     private val eventIndexOf: (Long) -> Int?,
@@ -62,7 +65,7 @@ internal class BlockEventDrop(
         if (dragState.dragged == null) null else keyAt(pointer)
     }
 
-    private val draggedKinds by derivedStateOf { dragState.dragged?.let(::kindsOf) }
+    private val draggedBlocks by derivedStateOf { dragState.dragged?.let(::blocksOf) }
 
     private var dropped by mutableStateOf<DroppedInto?>(null)
 
@@ -77,7 +80,7 @@ internal class BlockEventDrop(
     /**
      * How the row of the Event at [index], keyed [key], shows the Block being dragged.
      */
-    fun lookOf(key: Long, index: Int): BlockDropLook = when (dropOf(dragState.dragged ?: return BlockDropLook.NONE, draggedKinds, index)) {
+    fun lookOf(key: Long, index: Int): BlockDropLook = when (dropOf(dragState.dragged ?: return BlockDropLook.NONE, draggedBlocks, index)) {
         BlockDrop.SOURCE -> BlockDropLook.NONE
         BlockDrop.REFUSED -> BlockDropLook.REFUSED
         BlockDrop.ACCEPTED -> if (hoveredKey == key) BlockDropLook.HOVERED else BlockDropLook.NONE
@@ -90,14 +93,14 @@ internal class BlockEventDrop(
 
     private fun keyAt(at: Offset) = rows.entries.firstOrNull { it.value.contains(at) }?.key
 
-    private fun kindsOf(dragged: DraggedBlock) = draggedKindsOf(dragged, shownEventIndex()?.let(events()::getOrNull)?.blocks.orEmpty())
+    private fun blocksOf(dragged: DraggedBlock) = draggedBlocksOf(dragged, shownEventIndex()?.let(events()::getOrNull)?.blocks.orEmpty())
 
-    private fun dropOf(dragged: DraggedBlock, kinds: List<BlockKind>?, index: Int) = blockDropOf(dragged, shownEventIndex(), kinds, index, events().getOrNull(index), typeKind())
+    private fun dropOf(dragged: DraggedBlock, blocks: List<BlockDefinition>?, index: Int) = blockDropOf(dragged, shownEventIndex(), blocks, index, events().getOrNull(index), scope())
 
     private fun dropOutside(block: DraggedBlock, at: Offset) {
         val key = keyAt(at) ?: return
         val index = eventIndexOf(key) ?: return
-        if (dropOf(block, kindsOf(block), index) == BlockDrop.ACCEPTED) onDropInto(block, index) { dropped = DroppedInto(key, clock()) }
+        if (dropOf(block, blocksOf(block), index) == BlockDrop.ACCEPTED) onDropInto(block, index) { dropped = DroppedInto(key, clock()) }
     }
 
     /**
@@ -130,27 +133,43 @@ internal enum class BlockDrop {
 }
 
 /**
- * The kinds of the Blocks that would go into another Event with [dragged], from the shown Event holding [shownBlocks]: a new
- * one's, a Block's with its section, or null for a Block that can't go (an else or end Block, or one no longer where it
+ * The Blocks that would go into another Event with [dragged], from the shown Event holding [shownBlocks]: a new
+ * one, a Block with its section, or null for a Block that can't go (an else or end Block, or one no longer where it
  * was dragged from).
  */
-internal fun draggedKindsOf(dragged: DraggedBlock, shownBlocks: List<BlockDefinition>): List<BlockKind>? = when (dragged) {
-    is DraggedBlock.New -> listOf(dragged.kind)
+internal fun draggedBlocksOf(dragged: DraggedBlock, shownBlocks: List<BlockDefinition>): List<BlockDefinition>? = when (dragged) {
+    is DraggedBlock.New -> listOf(dragged.block)
     is DraggedBlock.Existing -> dragged.index.takeIf { shownBlocks.getOrNull(it) == dragged.block }
         ?.let { BlockNesting.movingBetweenEvents(shownBlocks, it) }
-        ?.indexes?.map { BlockKind.of(shownBlocks[it]) }
+        ?.indexes?.map(shownBlocks::get)
 }
 
 /**
- * What the Event at [index] ([event], null if there is none) of a type of [typeKind] makes of [dragged], taking Blocks of
- * [kinds] ([draggedKindsOf]), while the Event at [shownIndex] is shown: a Block of the shown Event goes only into another
+ * What the Event at [index] ([event], null if there is none) of the type [scope] is about makes of [dragged], taking
+ * [blocks] ([draggedBlocksOf]), while the Event at [shownIndex] is shown: a Block of the shown Event goes only into another
  * one, and only into one that allows every Block it takes along.
  */
-internal fun blockDropOf(dragged: DraggedBlock, shownIndex: Int?, kinds: List<BlockKind>?, index: Int, event: EventDefinition?, typeKind: BlockTypeKind) = when {
+internal fun blockDropOf(dragged: DraggedBlock, shownIndex: Int?, blocks: List<BlockDefinition>?, index: Int, event: EventDefinition?, scope: BlockScope) = when {
     dragged is DraggedBlock.Existing && index == shownIndex -> BlockDrop.SOURCE
-    event == null || kinds == null || kinds.any { !it.isAvailableIn(event.type, typeKind) } -> BlockDrop.REFUSED
+    event == null || blocks == null || !scope.allows(blocks, event) -> BlockDrop.REFUSED
     else -> BlockDrop.ACCEPTED
 }
+
+/**
+ * Whether [event] of the type [this] scope is about allows every one of [blocks] where they would go: last, or where there
+ * is another Actor, if the Block needs one.
+ */
+private fun BlockScope.allows(blocks: List<BlockDefinition>, event: EventDefinition): Boolean {
+    val before = event.blocks.take(gapFor(blocks.first(), event) ?: event.blocks.size)
+    val scopes = forEvent(event).scopesOf(before + blocks).drop(before.size)
+    return blocks.indices.all { BlockKind.of(blocks[it]).isAvailableIn(event.type, kind, hasOther = scopes[it].otherActor != null) }
+}
+
+/**
+ * Where [block] goes in [event] of the type [this] scope is about when it isn't placed by hand: null for last, unless it
+ * needs another Actor, which there may be only in a With Actors section.
+ */
+internal fun BlockScope.gapFor(block: BlockDefinition, event: EventDefinition): Int? = if (BlockKind.of(block).needsOther) forEvent(event).indexWithOther(event.blocks) else null
 
 /**
  * Makes the row of the Event keyed [key] a place [drop]'s Blocks can be dropped on.

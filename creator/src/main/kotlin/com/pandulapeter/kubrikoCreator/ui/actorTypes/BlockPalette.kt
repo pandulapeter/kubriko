@@ -59,7 +59,8 @@ import org.jetbrains.compose.resources.stringResource
  * The Blocks the selected Event of a type of [typeKind] can use (a Result Block only in a custom Block with that
  * [result]); clicking one adds it to the end of the Event. Each of
  * [customBlocks] is offered as a call in its category, and in the Custom Blocks one, which lists them all. The timer
- * Blocks are offered only where Blocks [takesTimers], which the project's own custom Blocks don't.
+ * Blocks are offered only where Blocks [takesTimers], which the project's own custom Blocks don't, and
+ * the Blocks about the other Actor only if a place in the Event [hasOther].
  */
 @Composable
 internal fun BlockPalette(
@@ -71,6 +72,7 @@ internal fun BlockPalette(
     onBlockSelected: (BlockDefinition) -> Unit,
     modifier: Modifier = Modifier,
     takesTimers: Boolean = true,
+    hasOther: Boolean = false,
 ) = Column(
     modifier = modifier,
 ) {
@@ -101,7 +103,7 @@ internal fun BlockPalette(
         style = MaterialTheme.typography.labelLarge,
         color = tab.accent.color,
     )
-    val entries = remember(tab, eventType, result, typeKind, customBlocks) { paletteEntriesOf(tab, eventType, typeKind, customBlocks, result) }
+    val entries = remember(tab, eventType, result, typeKind, customBlocks, hasOther) { paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther) }
     if (entries.isEmpty()) {
         Text(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),

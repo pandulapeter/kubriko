@@ -36,6 +36,7 @@ import kubriko.creator.generated.resources.game_map_reads
 import kubriko.creator.generated.resources.game_map_reads_result
 import kubriko.creator.generated.resources.game_map_reads_value
 import kubriko.creator.generated.resources.game_map_receives
+import kubriko.creator.generated.resources.game_map_runs_for
 import kubriko.creator.generated.resources.game_map_saves_reference_to
 import kubriko.creator.generated.resources.game_map_sends
 import kubriko.creator.generated.resources.game_map_sends_to
@@ -64,6 +65,7 @@ internal val RelationKind.label
         RelationKind.MEASURES -> Res.string.game_map_measures
         RelationKind.ADDS -> Res.string.game_map_adds
         RelationKind.MOVES_TOWARDS -> Res.string.game_map_moves_towards
+        RelationKind.RUNS_FOR -> Res.string.game_map_runs_for
         RelationKind.GOES_TO -> Res.string.game_map_goes_to
         RelationKind.PLACES -> Res.string.game_map_places
         RelationKind.GIVES_VALUES_TO -> Res.string.game_map_gives_values_to

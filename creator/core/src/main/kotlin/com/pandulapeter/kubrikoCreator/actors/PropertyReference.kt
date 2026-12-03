@@ -13,7 +13,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * The Property a Block uses.
  *
  * @param name Empty until one is chosen.
- * @param manager The Manager type it belongs to, or null for the type's own Property.
+ * @param manager The type it belongs to: a Manager type, an Actor type for a Property of the other Actor ([OtherActor]),
+ *   or null for the type's own Property.
  */
 public data class PropertyReference(
     val name: String,

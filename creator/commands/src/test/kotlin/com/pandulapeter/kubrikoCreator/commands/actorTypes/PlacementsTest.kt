@@ -44,9 +44,11 @@ class PlacementsTest {
         BlockTypeKind.entries.forEach { kind ->
             EventType.entries.forEach { eventType ->
                 BlockKind.entries.forEach { blockKind ->
-                    val problem = blockKind.problemIn(eventType, kind)
-                    assertEquals(!blockKind.isAvailableIn(eventType, kind), problem != null, "$blockKind in $eventType of $kind")
-                    assertTrue(problem == null || (problem.name.endsWith("IN_MANAGER_TYPE") == (kind == BlockTypeKind.MANAGER && blockKind.needsActor)), "$blockKind in $eventType of $kind")
+                    listOf(true, false).forEach { hasOther ->
+                        val problem = blockKind.problemIn(eventType, kind, hasOther)
+                        assertEquals(!blockKind.isAvailableIn(eventType, kind, hasOther), problem != null, "$blockKind in $eventType of $kind")
+                        assertTrue(problem == null || (problem.name.endsWith("IN_MANAGER_TYPE") == (kind == BlockTypeKind.MANAGER && blockKind.needsActor)), "$blockKind in $eventType of $kind")
+                    }
                 }
             }
         }
@@ -54,15 +56,16 @@ class PlacementsTest {
 
     @Test
     fun aBlockIsRejectedForItsOwnReasonAndAManagerTypesFirst() {
-        assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED, BlockKind.BOUNCE_OFF_EDGE.problemIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR))
-        assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_OUTSIDE_COLLISION, BlockKind.BOUNCE_OFF_OTHER.problemIn(EventType.EDGE_TOUCHED, BlockTypeKind.ACTOR))
-        assertEquals(PlacementProblem.BLOCK_REMOVE_OTHER_OUTSIDE_COLLISION, BlockKind.REMOVE_OTHER.problemIn(EventType.KEY_PRESSED, BlockTypeKind.ACTOR))
-        assertEquals(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, BlockKind.BOUNCE_OFF_EDGE.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER))
-        assertEquals(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, BlockKind.JUMP_TO.problemIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER))
-        assertEquals(PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE, BlockKind.REMOVE_SELF.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER))
-        assertEquals(PlacementProblem.BLOCK_REMOVE_OTHER_IN_MANAGER_TYPE, BlockKind.REMOVE_OTHER.problemIn(EventType.KEY_PRESSED, BlockTypeKind.MANAGER))
-        assertEquals(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE, BlockKind.RUN_PARENT_EVENT.problemIn(EventType.TIMER_FINISHED, BlockTypeKind.MANAGER))
-        assertNull(BlockKind.REMOVE_OTHER.problemIn(EventType.COLLISION, BlockTypeKind.ACTOR))
+        assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED, BlockKind.BOUNCE_OFF_EDGE.problemIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER, BlockKind.BOUNCE_OFF_OTHER.problemIn(EventType.EDGE_TOUCHED, BlockTypeKind.ACTOR, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER, BlockKind.REMOVE_OTHER.problemIn(EventType.KEY_PRESSED, BlockTypeKind.ACTOR, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, BlockKind.BOUNCE_OFF_EDGE.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, BlockKind.JUMP_TO.problemIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE, BlockKind.REMOVE_SELF.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER, BlockKind.REMOVE_OTHER.problemIn(EventType.KEY_PRESSED, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE, BlockKind.RUN_PARENT_EVENT.problemIn(EventType.TIMER_FINISHED, BlockTypeKind.MANAGER, hasOther = false))
+        assertNull(BlockKind.REMOVE_OTHER.problemIn(EventType.COLLISION, BlockTypeKind.ACTOR, hasOther = true))
+        assertNull(BlockKind.REMOVE_OTHER.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = true))
     }
 
     @Test
@@ -76,13 +79,12 @@ class PlacementsTest {
             PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED to listOf(EventType.COLLISION.serialName),
             PlacementProblem.TIMER_NOT_ALLOWED to listOf(EventType.TIMER_FINISHED.serialName),
             PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED to listOf(BlockKind.BOUNCE_OFF_EDGE.serialName, EventType.EDGE_TOUCHED.serialName),
-            PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_OUTSIDE_COLLISION to listOf(BlockKind.BOUNCE_OFF_OTHER.serialName, EventType.COLLISION.serialName),
-            PlacementProblem.BLOCK_REMOVE_OTHER_OUTSIDE_COLLISION to listOf(BlockKind.REMOVE_OTHER.serialName, EventType.COLLISION.serialName),
+            PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER to listOf(BlockKind.BOUNCE_OFF_OTHER.serialName, EventType.COLLISION.serialName),
+            PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER to listOf(BlockKind.REMOVE_OTHER.serialName, EventType.COLLISION.serialName),
             PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE to listOf(BlockKind.REMOVE_SELF.serialName),
-            PlacementProblem.BLOCK_REMOVE_OTHER_IN_MANAGER_TYPE to listOf(BlockKind.REMOVE_OTHER.serialName),
             PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE to listOf(BlockKind.RUN_PARENT_EVENT.serialName),
             PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE to BlockKind.entries
-                .filter { it.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER) == PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE }
+                .filter { it.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false) == PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE }
                 .map { it.serialName },
         )
         named.forEach { (problem, ids) -> ids.forEach { assertTrue(Regex("\\b$it\\b").containsMatchIn(problem.english), "$problem names $it") } }

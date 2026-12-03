@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -54,11 +55,13 @@ internal data class PluginManagers(
         /**
          * @param sceneMusic The music of every Scene that has some, by its path from `composeResources`.
          * @param family The families of the Actor types among [definitions], passed in when the caller has them already.
+         * @param customEvents The project's custom Events, whose parameters the Blocks receiving them may play.
          */
         fun of(
             definitions: List<BlockTypeDefinition>,
             sceneMusic: Set<String> = emptySet(),
             family: ActorTypeFamily = ActorTypeFamily(definitions.filterIsInstance<ActorTypeDefinition>()),
+            customEvents: List<CustomEventDefinition> = emptyList(),
         ): PluginManagers {
             val actorTypes = definitions.filterIsInstance<ActorTypeDefinition>()
             val actorTypeNames = actorTypes.mapTo(mutableSetOf()) { it.name }
@@ -68,7 +71,7 @@ internal data class PluginManagers(
                     .filter { it.type == EventType.COLLISION && it.otherActorType in actorTypeNames }
                     .flatMap { listOf(definition.name) + family.familyOf(it.otherActorType!!) }
             }
-            val pluginsInUse = PluginUse.of(definitions, family = family).mapTo(HashSet()) { it.artifact }
+            val pluginsInUse = PluginUse.of(definitions, family = family, customEvents = customEvents).mapTo(HashSet()) { it.artifact }
             val properties = definitions.flatMap { definition -> definition.properties + definition.customBlocks.flatMap { it.parameters } }
             val blocks = definitions.flatMap { definition ->
                 definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames) }

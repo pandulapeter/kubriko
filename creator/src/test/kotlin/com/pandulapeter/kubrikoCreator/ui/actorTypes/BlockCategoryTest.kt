@@ -29,16 +29,16 @@ class BlockCategoryTest {
         assertEquals(true, BlockCategory.CAMERA in BlockCategory.availableIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER))
         assertEquals(
             listOf(BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA),
-            BlockCategory.CAMERA.kinds.filter { it.isAvailableIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER) },
+            BlockCategory.CAMERA.kinds.filter { it.isAvailableIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER, hasOther = false) },
         )
-        assertEquals(BlockCategory.CAMERA.kinds, BlockCategory.CAMERA.kinds.filter { it.isAvailableIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR) })
+        assertEquals(BlockCategory.CAMERA.kinds, BlockCategory.CAMERA.kinds.filter { it.isAvailableIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = false) })
     }
 
     @Test
     fun theSizeAndScaleBlocksAreAnActorsOnly() {
         val sizeKinds = listOf(BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE)
         assertEquals(sizeKinds, BlockCategory.ACTORS.kinds.filter { it in sizeKinds })
-        assertEquals(sizeKinds, sizeKinds.filter { it.isAvailableIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR) })
-        assertEquals(emptyList(), sizeKinds.filter { it.isAvailableIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER) })
+        assertEquals(sizeKinds, sizeKinds.filter { it.isAvailableIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = false) })
+        assertEquals(emptyList(), sizeKinds.filter { it.isAvailableIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER, hasOther = false) })
     }
 }

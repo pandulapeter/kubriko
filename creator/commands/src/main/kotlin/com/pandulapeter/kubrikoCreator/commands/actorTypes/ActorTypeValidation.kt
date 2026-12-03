@@ -39,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
+import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
 import com.pandulapeter.kubrikoCreator.actors.areEdgesAlong
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
@@ -55,6 +56,7 @@ import com.pandulapeter.kubrikoCreator.actors.numberValues
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
+import com.pandulapeter.kubrikoCreator.actors.scopesOf
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.actors.timerName
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
@@ -190,27 +192,35 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
         !event.type.isCustomBlock && event.hasCustomBlockFields -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
         else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope) ?: validateReceivingEvent(event, scope) ?: when {
             otherActorType != null && otherActorType !in scope.actorTypeNames -> missingActorType(otherActorType, scope)
-            event.type.isCustomBlock -> validateCustomBlock(event, scope, otherCustomBlockNames) ?: event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
-            else -> event.blocks.firstNotNullOfOrNull { validateBlock(it, event, scope) }
+            event.type.isCustomBlock -> validateCustomBlock(event, scope, otherCustomBlockNames) ?: validateBlocks(event, event.blocks.indices, scope)
+            else -> validateBlocks(event, event.blocks.indices, scope)
         }
     }
 }
 
 /**
- * Why [block] can't be in [event] of the type [scope] is about (whose Blocks read a custom Block's parameters too). A
- * Block may leave its Property or Actor type unchosen, but not name one that doesn't exist.
+ * Why those of [event]'s Blocks at [indexes] can't be there in the type [scope] is about. The others aren't looked at, since
+ * what they name may have gone missing long ago.
  */
-internal fun validateBlock(block: BlockDefinition, event: EventDefinition, scope: BlockScope): Rejection? = Rejection(CommandProblem.BLOCK_IN_KOTLIN_BODY, event.name.orEmpty()).takeIf { event.kotlinBody }
+internal fun validateBlocks(event: EventDefinition, indexes: Iterable<Int>, scope: BlockScope): Rejection? =
+    scope.forEvent(event).scopesOf(event.blocks).let { scopes -> indexes.firstNotNullOfOrNull { validateBlock(event.blocks[it], event, scopes[it]) } }
+
+/**
+ * Why [block] can't be in [event], where its [scope] is its own ([scopesOf]). A Block may leave its Property or Actor type
+ * unchosen, but not name one that doesn't exist.
+ */
+private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope: BlockScope): Rejection? = Rejection(CommandProblem.BLOCK_IN_KOTLIN_BODY, event.name.orEmpty()).takeIf { event.kotlinBody }
     // A project custom Block's timer would be each calling type's own, which nothing there could tell.
     ?: Rejection(CommandProblem.PROJECT_BLOCK_TIMER).takeIf { scope.typeName == ProjectCustomBlocks.TYPE_NAME && (block is BlockDefinition.StartTimer || block is BlockDefinition.StopTimer) }
-    ?: BlockKind.of(block).problemIn(event.type, scope.kind)?.let(::Rejection)
-    ?: scope.forEvent(event).let { eventScope ->
-        validateBlockValues(block, eventScope) ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, eventScope) } ?: validateCallAgainstLoops(block, eventScope)
-            ?: validateSendsOffTheFrame(block, event.type, eventScope)
-    }
+    ?: BlockKind.of(block).problemIn(event.type, scope.kind, hasOther = scope.otherActor != null)?.let(::Rejection)
+    ?: validateBlockValues(block, scope)
+    ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, scope) }
+    ?: validateCallAgainstLoops(block, scope)
+    ?: validateSendsOffTheFrame(block, event.type, scope)
 
 private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Rejection? = when {
     block is BlockDefinition.If && block.condition.leaves.any { !ConditionKind.of(it).isAvailableIn(scope.kind) } -> Rejection(PlacementProblem.CONDITION_NOT_ALLOWED)
+    block is BlockDefinition.WithActors && block.which == WhichActors.NEAREST && scope.kind == BlockTypeKind.MANAGER -> Rejection(PlacementProblem.WITH_NEAREST_IN_MANAGER_TYPE)
     !block.areNumbersValid -> Rejection(CommandProblem.NUMBER_INVALID)
     !block.areEdgesAlongTheirAxes -> Rejection(CommandProblem.NUMBER_EDGE_ACROSS)
     block.edgelessNumberValues.any { it.readsEdges } -> Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN)
@@ -281,6 +291,9 @@ internal fun AudioFiles.missingMusic(path: String) = path.takeIf { it !in music 
 private fun validatePropertyReference(reference: PropertyReference, scope: BlockScope): Rejection? {
     val manager = reference.manager
     return when {
+        manager != null && manager in scope.actorTypeNames && !scope.canOtherBe(manager) -> scope.otherActor?.actorType.let { otherType ->
+            if (otherType == null) Rejection(PlacementProblem.OTHER_PROPERTY_WITHOUT_OTHER, manager) else Rejection(PlacementProblem.OTHER_PROPERTY_OF_OTHER_TYPE, manager, otherType)
+        }
         manager != null && scope.propertiesOf(manager) == null -> missingManagerType(manager, scope.managerTypes.map { it.name }, scope.actorTypeNames)
         reference.name.isNotEmpty() && scope.propertiesOf(manager).orEmpty().any { it.name == reference.name && PropertyKind.of(it) != reference.kind } ->
             Rejection(reference.kind.otherKindProblem, reference.name, manager ?: scope.typeName)

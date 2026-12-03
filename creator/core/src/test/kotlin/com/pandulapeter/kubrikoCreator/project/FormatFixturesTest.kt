@@ -149,7 +149,7 @@ class FormatFixturesTest {
             assertEquals(emptyList(), loaded.unreadableFiles, "v$version has unreadable files.")
             assertEquals(knownTypes.map { it.asOf(version) }, loaded.types, "v$version isn't brought up to the current format.")
             assertEquals(if (version < 34) emptyList() else EveryBlockTypes.projectBlocks, loaded.projectBlocks, "v$version has other project custom Blocks.")
-            assertEquals(emptyList(), loaded.customEvents, "v$version had no custom Events.")
+            assertEquals(if (version < 35) emptyList() else EveryBlockTypes.customEvents.sortedBy { it.name }, loaded.customEvents, "v$version has other custom Events.")
             val settings = settingsJson.decodeFromString(
                 CreatorProjectSettings.serializer(),
                 File(project, BlockTypeStore.SETTINGS_FILE).readText(),
@@ -173,8 +173,10 @@ class FormatFixturesTest {
      * up to the current format doesn't make up.
      */
     private fun BlockTypeDefinition.asOf(version: Int): BlockTypeDefinition {
-        if (version >= 35) return this
-        val withoutCustomEvents = withEvents(events - EveryBlockTypes.customEventEvents.values.flatten().toSet())
+        if (version >= 36) return this
+        val withoutOtherActors = withEvents(events - EveryBlockTypes.otherActorEvents.values.toSet())
+        if (version == 35) return withoutOtherActors
+        val withoutCustomEvents = withoutOtherActors.withEvents(withoutOtherActors.events - EveryBlockTypes.customEventEvents.values.flatten().toSet())
         if (version == 34) return withoutCustomEvents
         return withoutCustomEvents.withEvents(withoutCustomEvents.events - EveryBlockTypes.projectBlockCallEvents.values.toSet()).asOfBeforeProjectBlocks(version)
     }

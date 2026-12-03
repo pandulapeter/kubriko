@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
+import com.pandulapeter.kubrikoCreator.actors.codegen.OtherActorCode.OTHER
 
 /**
  * How custom Events are sent and received: a type receiving one has a public function for it ([handlerOf]), and a Send
@@ -104,7 +105,7 @@ internal object CustomEventCode {
         }
         val actor = when (block.to) {
             EventReceivers.EVERYONE, EventReceivers.ACTORS_OF_TYPE -> "null"
-            EventReceivers.OTHER -> if (scope.otherActor != null) OTHER else return comment("// Only a collision Event, or one receiving a custom Event that has a sender, has another Actor to send to.")
+            EventReceivers.OTHER -> if (scope.otherActor != null) OTHER else return comment("// There is no other Actor to send to here.")
             EventReceivers.THIS -> if (scope.kind == BlockTypeKind.ACTOR) "this" else return comment("// Only an Actor type can send a custom Event to itself.")
         }
         val function = if (CustomEvents.isSentNextFrame(eventType, scope.kind)) queueFunction(event.name) else sendFunction(event.name)
@@ -119,6 +120,5 @@ internal object CustomEventCode {
 
     private fun comment(line: String) = BlockCode(listOf(line))
 
-    private const val OTHER = "other"
     const val ACTOR_IMPORT = "com.pandulapeter.kubriko.actor.Actor"
 }

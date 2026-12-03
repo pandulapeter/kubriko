@@ -44,6 +44,7 @@ public enum class RelationKind(
     MEASURES("measures the distance to"),
     ADDS("adds"),
     MOVES_TOWARDS("moves towards"),
+    RUNS_FOR("runs Blocks for"),
     GOES_TO("goes to"),
     PLACES("places"),
 

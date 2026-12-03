@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -30,6 +31,7 @@ class BlockEventDropTest {
         EventDefinition(EventType.COLLISION, otherActorType = "Ball", blocks = listOf(BlockDefinition.RemoveOther, ifBlock, BlockDefinition.RemoveOther, BlockDefinition.End)),
         EventDefinition(EventType.ADDED_TO_SCENE),
     )
+    private val scope = BlockScope("Ball", actorTypeNames = listOf("Ball", "Enemy"))
     private var keys = listOf(10L, 11L, 12L)
     private val dropsInto = mutableListOf<Pair<DraggedBlock, Int>>()
     private val successes = mutableListOf<() -> Unit>()
@@ -37,7 +39,7 @@ class BlockEventDropTest {
     private var shownEventIndex: Int? = 0
     private var now = 0L
     private val drop = BlockEventDrop(
-        typeKind = { BlockTypeKind.ACTOR },
+        scope = { scope },
         events = { events },
         shownEventIndex = { shownEventIndex },
         eventIndexOf = { key -> keys.indexOf(key).takeIf { it >= 0 } },
@@ -150,16 +152,29 @@ class BlockEventDropTest {
     @Test
     fun whatAnEventMakesOfADraggedBlock() {
         val shown = events[0].blocks
-        val stopKinds = draggedKindsOf(stop, shown)
-        assertEquals(listOf(BlockKind.STOP), stopKinds)
-        assertEquals(listOf(BlockKind.IF, BlockKind.REMOVE_SELF, BlockKind.ELSE, BlockKind.END), draggedKindsOf(DraggedBlock.Existing(1, ifBlock), shown))
-        assertNull(draggedKindsOf(DraggedBlock.Existing(3, BlockDefinition.Else), shown))
-        assertNull(draggedKindsOf(DraggedBlock.Existing(9, BlockDefinition.Stop), shown))
-        assertNull(draggedKindsOf(DraggedBlock.Existing(2, BlockDefinition.Stop), shown))
-        assertEquals(BlockDrop.SOURCE, blockDropOf(stop, 0, stopKinds, 0, events[0], BlockTypeKind.ACTOR))
-        assertEquals(BlockDrop.ACCEPTED, blockDropOf(stop, 0, stopKinds, 1, events[1], BlockTypeKind.ACTOR))
-        assertEquals(BlockDrop.REFUSED, blockDropOf(stop, 0, stopKinds, 5, null, BlockTypeKind.ACTOR))
-        assertEquals(BlockDrop.REFUSED, blockDropOf(stop, 0, null, 1, events[1], BlockTypeKind.ACTOR))
-        assertEquals(BlockDrop.REFUSED, blockDropOf(DraggedBlock.New(BlockKind.STOP.createDefault()), null, listOf(BlockKind.STOP), 0, events[0], BlockTypeKind.MANAGER))
+        val stopBlocks = draggedBlocksOf(stop, shown)
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.Stop), stopBlocks)
+        assertEquals(shown.subList(1, 5), draggedBlocksOf(DraggedBlock.Existing(1, ifBlock), shown))
+        assertNull(draggedBlocksOf(DraggedBlock.Existing(3, BlockDefinition.Else), shown))
+        assertNull(draggedBlocksOf(DraggedBlock.Existing(9, BlockDefinition.Stop), shown))
+        assertNull(draggedBlocksOf(DraggedBlock.Existing(2, BlockDefinition.Stop), shown))
+        assertEquals(BlockDrop.SOURCE, blockDropOf(stop, 0, stopBlocks, 0, events[0], scope))
+        assertEquals(BlockDrop.ACCEPTED, blockDropOf(stop, 0, stopBlocks, 1, events[1], scope))
+        assertEquals(BlockDrop.REFUSED, blockDropOf(stop, 0, stopBlocks, 5, null, scope))
+        assertEquals(BlockDrop.REFUSED, blockDropOf(stop, 0, null, 1, events[1], scope))
+        assertEquals(BlockDrop.REFUSED, blockDropOf(DraggedBlock.New(BlockKind.STOP.createDefault()), null, listOf(BlockDefinition.Stop), 0, events[0], BlockScope("Game", BlockTypeKind.MANAGER)))
+    }
+
+    @Test
+    fun aBlockAboutTheOtherActorGoesIntoTheLastSectionThatHasOne() {
+        val remove = DraggedBlock.New(BlockDefinition.RemoveOther)
+        val blocks = listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.Stop, BlockDefinition.End, BlockDefinition.Stop)
+        val event = EventDefinition(EventType.EVERY_FRAME, blocks = blocks)
+        assertEquals(2, scope.gapFor(remove.block, event))
+        assertEquals(BlockDrop.ACCEPTED, blockDropOf(remove, null, listOf(remove.block), 0, event, scope))
+        assertNull(scope.gapFor(BlockDefinition.Stop, event))
+        assertNull(scope.gapFor(remove.block, event.copy(blocks = listOf(BlockDefinition.WithActors(), BlockDefinition.End))))
+        val section = listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.RemoveOther, BlockDefinition.End)
+        assertEquals(BlockDrop.ACCEPTED, blockDropOf(DraggedBlock.Existing(0, section.first()), 1, section, 0, EventDefinition(EventType.EVERY_FRAME), scope))
     }
 }

@@ -130,7 +130,8 @@ internal class ReferenceCleanup(
     }
 
     private fun cleaned(type: BlockTypeDefinition, removal: Removal, deleted: Deleted): BlockTypeDefinition {
-        fun isDeleted(placeholder: PropertyPlaceholders.Placeholder) = relations.propertyOf(type.name, placeholder.manager, placeholder.name) in deleted.properties
+        fun isDeleted(placeholder: PropertyPlaceholders.Placeholder) =
+            placeholder.manager in deleted.types || relations.propertyOf(type.name, placeholder.manager, placeholder.name) in deleted.properties
         val fixing = fixingDeletedValues(type.name, deleted, isOpaque = false)
         val fixingOpaque = fixingDeletedValues(type.name, deleted, isOpaque = true)
         val events = type.events.mapIndexedNotNull { eventIndex, event ->

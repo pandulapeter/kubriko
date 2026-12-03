@@ -124,6 +124,7 @@ internal class ProjectReferences(
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)
             RelationKind.GIVES_VALUES_TO -> usage(UsageEffect.SCENE_VALUES_REMOVED)
             RelationKind.NAMES_IN_KOTLIN -> usage(UsageEffect.KOTLIN_TO_CHANGE)
+            RelationKind.RUNS_FOR -> usage(UsageEffect.SECTION_REMOVED, sectionOf(relation.place as RelationPlace.Type).count() - 1)
             RelationKind.ADDS, RelationKind.MOVES_TOWARDS, RelationKind.GOES_TO, RelationKind.CHANGES, RelationKind.CALLS, RelationKind.SENDS, RelationKind.SENDS_TO -> usage(UsageEffect.BLOCK_REMOVED)
             RelationKind.STARTS_WITH -> usage(UsageEffect.PREVENTS_DELETING)
             RelationKind.MENTIONS -> usage(UsageEffect.MENTION_TO_TEXT)
@@ -165,7 +166,7 @@ internal class ProjectReferences(
     private fun textAt(place: RelationPlace.Text) = (types.first { it.name == place.manager } as ManagerTypeDefinition).texts[place.textIndex]
 
     /**
-     * Blocks and text conditions that have the Manager type [subject] chosen but none of its Properties yet, which
+     * Blocks and text conditions that have the type [subject] chosen but none of its Properties yet, which
      * [ProjectRelations] leaves out, since they refer to no Property: as the Property they change or check, or as one of
      * their values.
      */

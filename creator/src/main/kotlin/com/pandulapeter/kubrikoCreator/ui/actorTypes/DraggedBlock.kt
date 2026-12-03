@@ -17,20 +17,17 @@ import com.pandulapeter.kubrikoCreator.actors.BlockKind
  */
 internal sealed interface DraggedBlock {
 
-    val kind: BlockKind
+    val block: BlockDefinition
+    val kind: BlockKind get() = BlockKind.of(block)
 
     data class New(
-        val block: BlockDefinition,
-    ) : DraggedBlock {
-        override val kind get() = BlockKind.of(block)
-    }
+        override val block: BlockDefinition,
+    ) : DraggedBlock
 
     data class Existing(
         val index: Int,
-        val block: BlockDefinition,
-    ) : DraggedBlock {
-        override val kind get() = BlockKind.of(block)
-    }
+        override val block: BlockDefinition,
+    ) : DraggedBlock
 }
 
 /**

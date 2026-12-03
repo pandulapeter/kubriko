@@ -23,7 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.propertyReference
  */
 internal object ActorTypeValueCode {
     private const val METADATA_FUNCTION = "metadataOf"
-    private const val NEAREST_FUNCTION = "nearestActiveOf"
+    const val NEAREST_FUNCTION = "nearestActiveOf"
     private const val DISTANCE_FUNCTION = "distanceToNearestOf"
 
     /**
@@ -84,12 +84,12 @@ internal object ActorTypeValueCode {
         appendLine("        return if (nearestDistanceSquared == Float.MAX_VALUE) Float.MAX_VALUE else kotlin.math.sqrt(nearestDistanceSquared)")
         appendLine("    }")
         appendLine()
-        appendLine("    private fun typeIndexOf(name: String): Int = when (name) {")
+        appendLine("    fun typeIndexOf(name: String): Int = when (name) {")
         names.forEachIndexed { index, name -> appendLine("        ${stringLiteral(name)} -> $index") }
         appendLine("        else -> -1")
         appendLine("    }")
         appendLine()
-        appendLine("    private fun isActiveOf(actor: Actor, type: Int): Boolean = when (type) {")
+        appendLine("    fun isActiveOf(actor: Actor, type: Int): Boolean = when (type) {")
         names.forEachIndexed { index, name ->
             val actorClass = if (name in baseClassNames) name + BlockTypeNaming.BASE_SUFFIX else name
             appendLine("        $index -> actor is $actorClass && !actor.$REMOVED_FIELD")
@@ -123,5 +123,5 @@ internal object ActorTypeValueCode {
     /**
      * Named in full, since an Actor type may be called like it and its name isn't reserved.
      */
-    private const val POSITIONABLE = "com.pandulapeter.kubriko.actor.traits.Positionable"
+    const val POSITIONABLE = "com.pandulapeter.kubriko.actor.traits.Positionable"
 }

@@ -71,6 +71,15 @@ internal object ConditionCode {
         // A value read from a Property that doesn't exist would otherwise be compared as 0, an empty text, or off.
         if (valueReferences.any { !scope.hasProperty(it) }) return BlockCode(listOf("false"))
         if (!ConditionKind.of(condition).isAvailableIn(scope.kind)) return BlockCode(listOf("false"))
+        val narrowed = OtherActorCode.narrowed(listOfNotNull(reference) + valueReferences, scope) ?: return BlockCode(listOf("false"))
+        return expressionIn(condition, narrowed.scope).let { code -> code.copy(lines = listOf(narrowed.condition(code.lines.single()))) }
+    }
+
+    /**
+     * [condition] as a Kotlin expression where everything it reads exists.
+     */
+    private fun expressionIn(condition: ConditionDefinition, scope: BlockScope): BlockCode {
+        val reference = condition.propertyReference
         val property = reference?.let { propertyExpression(it, scope) }
         val managers = managersReachedBy(reference?.manager, scope)
         return when (condition) {

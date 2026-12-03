@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.Comparison
@@ -49,7 +50,7 @@ class ActorWatchCodeTest {
         "com.example.game",
         actorTypes.map { it.name },
         listOf(definition),
-        baseClassNames = setOf("Enemy"),
+        family = ActorTypeFamily(actorTypes),
     )
 
     private fun actor(definition: ActorTypeDefinition, managers: List<ManagerTypeDefinition> = listOf(game)) = ActorTypeCodeGenerator.generateActorType(

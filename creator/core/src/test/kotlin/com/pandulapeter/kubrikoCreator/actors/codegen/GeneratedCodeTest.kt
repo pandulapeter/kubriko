@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
 import kotlin.test.Test
@@ -30,7 +31,7 @@ class GeneratedCodeTest {
 
     @Test
     fun aBlockIsGeneratedExactlyWhereItsCodeIsntAComment() = BlockTypeKind.entries.forEach { kind ->
-        val scope = BlockScope("Type", kind)
+        val scope = BlockScope("Type", kind, otherActor = OtherActor())
         BlockKind.entries.forEach { blockKind ->
             EventType.entries.forEach { eventType ->
                 val block = blockKind.createDefault()

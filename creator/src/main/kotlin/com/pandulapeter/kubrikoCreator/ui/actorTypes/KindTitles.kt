@@ -62,6 +62,7 @@ import kubriko.creator.generated.resources.block_start_timer
 import kubriko.creator.generated.resources.block_stop
 import kubriko.creator.generated.resources.block_stop_music
 import kubriko.creator.generated.resources.block_stop_timer
+import kubriko.creator.generated.resources.block_with_actors
 import kubriko.creator.generated.resources.block_zoom_camera
 import kubriko.creator.generated.resources.condition_actor_count
 import kubriko.creator.generated.resources.condition_chance
@@ -129,6 +130,7 @@ internal val BlockKind.title: StringResource
         BlockKind.IF -> Res.string.block_if
         BlockKind.ELSE -> Res.string.block_else
         BlockKind.REPEAT -> Res.string.block_repeat
+        BlockKind.WITH_ACTORS -> Res.string.block_with_actors
         BlockKind.END -> Res.string.block_end
         BlockKind.CALL_BLOCK -> Res.string.block_call_block
         BlockKind.SEND_EVENT -> Res.string.block_send_event

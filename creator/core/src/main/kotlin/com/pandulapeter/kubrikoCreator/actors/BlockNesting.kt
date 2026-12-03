@@ -10,7 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * Where a Block stands in an Event's flat list of Blocks, in which if, else, repeat, and end Blocks mark sections, as
+ * Where a Block stands in an Event's flat list of Blocks, in which if, else, repeat, With Actors, and end Blocks mark sections, as
  * GameMaker's actions do.
  *
  * @param depth How many sections it is in. An else or end Block is at the depth of the Block that opened its section.
@@ -26,7 +26,7 @@ public data class BlockNesting(
         PLAIN,
 
         /**
-         * An if or repeat Block, whose section runs up to its end Block, or to the end of the Event without one.
+         * An if, repeat, or With Actors Block, whose section runs up to its end Block, or to the end of the Event without one.
          */
         OPENS,
         ELSE,
@@ -48,7 +48,7 @@ public data class BlockNesting(
             val openSections = ArrayDeque<Boolean>()
             val nesting = blocks.map { block ->
                 when (block) {
-                    is BlockDefinition.If, is BlockDefinition.Repeat -> BlockNesting(openSections.size, Role.OPENS).also { openSections.addLast(block is BlockDefinition.If) }
+                    is BlockDefinition.If, is BlockDefinition.Repeat, is BlockDefinition.WithActors -> BlockNesting(openSections.size, Role.OPENS).also { openSections.addLast(block is BlockDefinition.If) }
                     BlockDefinition.Else -> if (openSections.lastOrNull() == true) {
                         openSections[openSections.lastIndex] = false
                         BlockNesting(openSections.size - 1, Role.ELSE)
@@ -68,13 +68,13 @@ public data class BlockNesting(
         }
 
         /**
-         * The indexes of the if or repeat Block at [index] of [blocks] and of every Block of its section: up to its end
+         * The indexes of the Block opening a section at [index] of [blocks] and of every Block of its section: up to its end
          * Block, or to the end of the Event without one.
          */
         public fun sectionOf(blocks: List<BlockDefinition>, index: Int): IntRange = index..(endOf(blocks, index) ?: blocks.lastIndex)
 
         /**
-         * The index of the end Block of the if or repeat Block at [index] of [blocks], or null if its section runs to the
+         * The index of the end Block of the Block opening a section at [index] of [blocks], or null if its section runs to the
          * end of the Event.
          */
         public fun endOf(blocks: List<BlockDefinition>, index: Int): Int? {
@@ -84,13 +84,13 @@ public data class BlockNesting(
         }
 
         /**
-         * The Blocks that go into another Event with the one at [index] of [blocks]: an if or repeat Block takes its
+         * The Blocks that go into another Event with the one at [index] of [blocks]: a Block opening a section takes its
          * section, any other Block goes alone, and an else or end Block goes nowhere (null), since in another Event it
          * would end or split a section it doesn't belong to.
          */
-        public fun movingBetweenEvents(blocks: List<BlockDefinition>, index: Int): MovingBlocks? = when (blocks[index]) {
-            is BlockDefinition.If, is BlockDefinition.Repeat -> endOf(blocks, index).let { end -> MovingBlocks(index..(end ?: blocks.lastIndex), isUnendedSection = end == null) }
-            BlockDefinition.Else, BlockDefinition.End -> null
+        public fun movingBetweenEvents(blocks: List<BlockDefinition>, index: Int): MovingBlocks? = when {
+            blocks[index].opensSection -> endOf(blocks, index).let { end -> MovingBlocks(index..(end ?: blocks.lastIndex), isUnendedSection = end == null) }
+            blocks[index] == BlockDefinition.Else || blocks[index] == BlockDefinition.End -> null
             else -> MovingBlocks(index..index, isUnendedSection = false)
         }
     }
@@ -99,7 +99,7 @@ public data class BlockNesting(
 /**
  * The Blocks at [indexes] of an Event that go into another one together ([BlockNesting.movingBetweenEvents]).
  *
- * @param isUnendedSection Whether they are an if or repeat Block's section without an end Block, which runs to the end of
+ * @param isUnendedSection Whether they are a section without an end Block, which runs to the end of
  *   whichever Event it is in, so it goes only after another Event's last Block.
  */
 public data class MovingBlocks(

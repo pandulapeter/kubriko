@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.opensSection
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
@@ -227,12 +228,12 @@ internal class BlockTypeEditorActions(
     fun deleteTimer(timer: String) = dispatch(Invocation(DeleteTimer, DeleteTimer.Input(name, timer)))
 
     /**
-     * Adds [block] at [gap], or last; an if or repeat Block comes with its end Block, as one step, so what is
+     * Adds [block] at [gap], or last; a Block that opens a section comes with its end Block, as one step, so what is
      * added after it goes inside its section.
      */
     fun addBlock(eventIndex: Int, block: BlockDefinition, gap: Int? = null, onSuccess: () -> Unit = {}) {
         val event = definition.events.getOrNull(eventIndex)
-        if (event != null && (block is BlockDefinition.If || block is BlockDefinition.Repeat)) {
+        if (event != null && block.opensSection) {
             dispatch(Invocation(ReplaceBlocks, ReplaceBlocks.Input(name, eventIndex, gap ?: event.blocks.size, blocks = listOf(block, BlockDefinition.End))), onSuccess)
         } else {
             dispatch(Invocation(AddBlock, AddBlock.Input(name, eventIndex, block, index = gap)), onSuccess)
@@ -243,9 +244,12 @@ internal class BlockTypeEditorActions(
         moveTarget(index, gap)?.let { dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, it))) }
     }
 
-    fun moveBlockToEvent(eventIndex: Int, index: Int, targetEventIndex: Int, onSuccess: () -> Unit = {}) {
+    /**
+     * Moves the Block at [index], with its section, into the Event at [targetEventIndex], at [gap] or last.
+     */
+    fun moveBlockToEvent(eventIndex: Int, index: Int, targetEventIndex: Int, gap: Int? = null, onSuccess: () -> Unit = {}) {
         val target = definition.events.getOrNull(targetEventIndex) ?: return
-        dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, target.blocks.size, targetEventIndex)), onSuccess)
+        dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, gap ?: target.blocks.size, targetEventIndex)), onSuccess)
     }
 
     fun editBlock(eventIndex: Int, blockIndex: Int, block: BlockDefinition) = dispatch(Invocation(EditBlock, EditBlock.Input(name, eventIndex, blockIndex, block)))

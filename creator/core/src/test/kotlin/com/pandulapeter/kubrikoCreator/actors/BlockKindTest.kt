@@ -24,33 +24,35 @@ class BlockKindTest {
 
     @Test
     fun bouncingIsOnlyOfferedWhereAnEdgeWasTouched() {
-        assertTrue(BlockKind.BOUNCE_OFF_EDGE.isAvailableIn(EventType.EDGE_TOUCHED, BlockTypeKind.ACTOR))
-        (EventType.entries - EventType.EDGE_TOUCHED).forEach { assertFalse(BlockKind.BOUNCE_OFF_EDGE.isAvailableIn(it, BlockTypeKind.ACTOR), it.name) }
+        assertTrue(BlockKind.BOUNCE_OFF_EDGE.isAvailableIn(EventType.EDGE_TOUCHED, BlockTypeKind.ACTOR, hasOther = true))
+        (EventType.entries - EventType.EDGE_TOUCHED).forEach { assertFalse(BlockKind.BOUNCE_OFF_EDGE.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true), it.name) }
     }
 
     @Test
-    fun blocksAboutTheOtherActorAreOnlyOfferedInCollisionEvents() = listOf(BlockKind.BOUNCE_OFF_OTHER, BlockKind.REMOVE_OTHER).forEach { kind ->
-        assertTrue(kind.isAvailableIn(EventType.COLLISION, BlockTypeKind.ACTOR))
-        (EventType.entries - EventType.COLLISION).forEach { assertFalse(kind.isAvailableIn(it, BlockTypeKind.ACTOR), "${kind.name} in ${it.name}") }
+    fun blocksAboutTheOtherActorAreOnlyOfferedWhereThereIsOne() = listOf(BlockKind.BOUNCE_OFF_OTHER, BlockKind.REMOVE_OTHER).forEach { kind ->
+        EventType.entries.forEach { eventType ->
+            assertTrue(kind.isAvailableIn(eventType, BlockTypeKind.ACTOR, hasOther = true), "${kind.name} in ${eventType.name}")
+            assertFalse(kind.isAvailableIn(eventType, BlockTypeKind.ACTOR, hasOther = false), "${kind.name} in ${eventType.name}")
+        }
     }
 
     @Test
     fun movingWithKeysIsOnlyOfferedEveryFrame() {
-        assertTrue(BlockKind.MOVE_WITH_KEYS.isAvailableIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR))
-        (EventType.entries - EventType.EVERY_FRAME).forEach { assertFalse(BlockKind.MOVE_WITH_KEYS.isAvailableIn(it, BlockTypeKind.ACTOR), it.name) }
+        assertTrue(BlockKind.MOVE_WITH_KEYS.isAvailableIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = true))
+        (EventType.entries - EventType.EVERY_FRAME).forEach { assertFalse(BlockKind.MOVE_WITH_KEYS.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true), it.name) }
     }
 
     @Test
     fun everyOtherBlockIsOfferedInEveryEvent() = (BlockKind.entries.filter { it.onlyIn == null }).forEach { kind ->
-        EventType.entries.forEach { assertTrue(kind.isAvailableIn(it, BlockTypeKind.ACTOR), "${kind.name} in ${it.name}") }
+        EventType.entries.forEach { assertTrue(kind.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true), "${kind.name} in ${it.name}") }
     }
 
     @Test
     fun theBlocksThatOnlyWorkInOneEventSayWhereAndWhy() {
         val expected = mapOf(
             BlockKind.BOUNCE_OFF_EDGE to (EventType.EDGE_TOUCHED to "// Bounce off the edge only works in an edge Event."),
-            BlockKind.BOUNCE_OFF_OTHER to (EventType.COLLISION to "// Bounce off it only works in a collision Event."),
-            BlockKind.REMOVE_OTHER to (EventType.COLLISION to "// Remove the other Actor only works in a collision Event."),
+            BlockKind.BOUNCE_OFF_OTHER to (null to "// Bounce off it only works where there is another Actor."),
+            BlockKind.REMOVE_OTHER to (null to "// Remove the other Actor only works where there is another Actor."),
             BlockKind.MOVE_WITH_KEYS to (EventType.EVERY_FRAME to "// Move with keys only works in an every frame Event."),
             BlockKind.RESULT_NUMBER to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
             BlockKind.RESULT_TEXT to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
@@ -65,18 +67,18 @@ class BlockKindTest {
     @Test
     fun aBlockOutsideItsEventBecomesItsComment() {
         assertEquals(
-            listOf("// Remove the other Actor only works in a collision Event."),
+            listOf("// Remove the other Actor only works where there is another Actor."),
             BlockCodeGenerator.blockCode(BlockDefinition.RemoveOther, EventType.EVERY_FRAME, BlockScope("Ball")).lines,
         )
         assertEquals(
             listOf("// This Block only works in an Actor type."),
-            BlockCodeGenerator.blockCode(BlockDefinition.RemoveOther, EventType.EVERY_FRAME, BlockScope("Game", BlockTypeKind.MANAGER)).lines,
+            BlockCodeGenerator.blockCode(BlockDefinition.BounceOffOther, EventType.EVERY_FRAME, BlockScope("Game", BlockTypeKind.MANAGER)).lines,
         )
     }
 
     @Test
     fun aManagerIsOfferedEveryBlockThatDoesNotNeedAnActor() {
-        val offered = BlockKind.entries.filter { kind -> EventType.entries.any { kind.isAvailableIn(it, BlockTypeKind.MANAGER) } }
+        val offered = BlockKind.entries.filter { kind -> EventType.entries.any { kind.isAvailableIn(it, BlockTypeKind.MANAGER, hasOther = true) } }
         assertEquals(BlockKind.entries.filter { !it.needsActor }, offered)
         listOf(BlockKind.SET_VELOCITY, BlockKind.JUMP_TO, BlockKind.REMOVE_SELF, BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.BOUNCE_OFF_EDGE).forEach { assertTrue(it.needsActor, it.name) }
         listOf(BlockKind.ADD_ACTOR, BlockKind.CHANGE_NUMBER, BlockKind.IF, BlockKind.START_TIMER, BlockKind.LOG, BlockKind.KOTLIN).forEach { assertFalse(it.needsActor, it.name) }

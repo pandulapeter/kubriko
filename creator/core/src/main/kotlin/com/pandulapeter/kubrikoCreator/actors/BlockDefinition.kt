@@ -99,12 +99,12 @@ public sealed interface BlockDefinition {
 
     @Serializable
     @SerialName("bounceOffOther")
-    @Description("Turns the velocity of the Actor away from the Actor it collided with, along the axis it was hit on. Only allowed in collision Events.")
+    @Description("Turns the velocity of the Actor away from the other Actor, along the axis it was hit on.")
     public data object BounceOffOther : BlockDefinition
 
     @Serializable
     @SerialName("removeOther")
-    @Description("Removes the Actor this one collided with from the Scene. Only allowed in collision Events.")
+    @Description("Removes the other Actor from the Scene.")
     public data object RemoveOther : BlockDefinition
 
     @Serializable
@@ -411,8 +411,18 @@ public sealed interface BlockDefinition {
     ) : BlockDefinition
 
     @Serializable
+    @SerialName("withActors")
+    @Description("Runs the Blocks after it, up to the matching end Block, for other Actors of a type, each as the other Actor: they can remove it, send to it, and use its Properties.")
+    public data class WithActors(
+        @Description("The Actor type, its children's Actors included.")
+        @SerialName("actorType") val actorType: String = "",
+        @Description("Which of its Actors.")
+        @SerialName("which") val which: WhichActors = WhichActors.EVERY,
+    ) : BlockDefinition
+
+    @Serializable
     @SerialName("end")
-    @Description("Ends the Blocks of the closest if or repeat Block before it that isn't ended yet.")
+    @Description("Ends the Blocks of the closest if, repeat, or withActors Block before it that isn't ended yet.")
     public data object End : BlockDefinition
 
     @Serializable
@@ -479,7 +489,7 @@ public sealed interface BlockDefinition {
 
     @Serializable
     @SerialName("kotlin")
-    @Description("Kotlin statements inserted verbatim into the Event, in a scope of their own, for anything the other Blocks can't express. In scope: the type's Properties (number Properties are Floats), actorManager, and viewportManager, and in an Actor type also velocity (a SceneOffset in scene units per second), body (the BoxBody of the Actor), color, and opacity (a Float from 0 to 1). Also deltaTimeInMilliseconds (an Int) in every-frame, key-held, edge-touched, left-the-Scene, and Timer Events, kubriko in added-to-the-Scene and game-started Events, and other (the Actor collided with) in collision Events. `return` ends this Event's Blocks, and those of the type's later Events of the same kind; in a customBlock with a result, it returns one. Leading import lines become imports of the generated file. println doesn't reach the console; use the log Block (Logger.log reaches it only from the desktop).")
+    @Description("Kotlin statements inserted verbatim into the Event, in a scope of their own, for anything the other Blocks can't express. In scope: the type's Properties (number Properties are Floats), actorManager, and viewportManager, and in an Actor type also velocity (a SceneOffset in scene units per second), body (the BoxBody of the Actor), color, and opacity (a Float from 0 to 1). Also deltaTimeInMilliseconds (an Int) in every-frame, key-held, edge-touched, left-the-Scene, and Timer Events, kubriko in added-to-the-Scene and game-started Events, and other (the other Actor) where there is one. `return` ends this Event's Blocks, and those of the type's later Events of the same kind; in a customBlock with a result, it returns one. Leading import lines become imports of the generated file. println doesn't reach the console; use the log Block (Logger.log reaches it only from the desktop).")
     public data class Kotlin(
         @Description("The Kotlin statements.")
         @SerialName("code") val code: String = "",

@@ -14,15 +14,17 @@ package com.pandulapeter.kubrikoCreator.actors
  *
  * @param managerTypeProblem Why a Manager type can't have the Block, if it moves or removes the Actor (or runs its parent's
  *   Event), which a Manager type doesn't have; set exactly when the Block [needsActor].
- * @param onlyIn The only Event the Block works in, if it needs what only that Event knows: which edge was touched, or
- *   which Actor was collided with.
- * @param misplacedComment The comment the Block's code becomes in any other Event; set exactly when [onlyIn] is.
- * @param otherEventProblem Why the Block can't be in any other Event; set exactly when [onlyIn] is.
+ * @param onlyIn The only Event the Block works in, if it needs what only that Event knows: which edge was touched.
+ * @param needsOther Whether the Block works only where there is another Actor ([BlockScope.otherActor]), which the Event or
+ *   a With Actors section around the Block gives it.
+ * @param misplacedComment The comment the Block's code becomes anywhere else; set exactly when [onlyIn] or [needsOther] is.
+ * @param otherEventProblem Why the Block can't be anywhere else; set exactly when [onlyIn] or [needsOther] is.
  */
 public enum class BlockKind(
     public val createDefault: () -> BlockDefinition,
     public val managerTypeProblem: PlacementProblem? = null,
     public val onlyIn: EventType? = null,
+    public val needsOther: Boolean = false,
     internal val misplacedComment: String? = null,
     public val otherEventProblem: PlacementProblem? = null,
 ) {
@@ -36,8 +38,8 @@ public enum class BlockKind(
     JUMP_TO({ BlockDefinition.JumpTo() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     BOUNCE_OFF_EDGE({ BlockDefinition.BounceOffEdge }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, onlyIn = EventType.EDGE_TOUCHED, misplacedComment = "// Bounce off the edge only works in an edge Event.", otherEventProblem = PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED),
     REMOVE_SELF({ BlockDefinition.RemoveSelf }, managerTypeProblem = PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE),
-    BOUNCE_OFF_OTHER({ BlockDefinition.BounceOffOther }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, onlyIn = EventType.COLLISION, misplacedComment = "// Bounce off it only works in a collision Event.", otherEventProblem = PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_OUTSIDE_COLLISION),
-    REMOVE_OTHER({ BlockDefinition.RemoveOther }, managerTypeProblem = PlacementProblem.BLOCK_REMOVE_OTHER_IN_MANAGER_TYPE, onlyIn = EventType.COLLISION, misplacedComment = "// Remove the other Actor only works in a collision Event.", otherEventProblem = PlacementProblem.BLOCK_REMOVE_OTHER_OUTSIDE_COLLISION),
+    BOUNCE_OFF_OTHER({ BlockDefinition.BounceOffOther }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, needsOther = true, misplacedComment = "// Bounce off it only works where there is another Actor.", otherEventProblem = PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER),
+    REMOVE_OTHER({ BlockDefinition.RemoveOther }, needsOther = true, misplacedComment = "// Remove the other Actor only works where there is another Actor.", otherEventProblem = PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER),
     SET_NUMBER({ BlockDefinition.SetNumber() }),
     CHANGE_NUMBER({ BlockDefinition.ChangeNumber() }),
     SET_TEXT({ BlockDefinition.SetText() }),
@@ -69,6 +71,7 @@ public enum class BlockKind(
     IF({ BlockDefinition.If() }),
     ELSE({ BlockDefinition.Else }),
     REPEAT({ BlockDefinition.Repeat() }),
+    WITH_ACTORS({ BlockDefinition.WithActors() }),
     END({ BlockDefinition.End }),
     CALL_BLOCK({ BlockDefinition.CallBlock() }),
     SEND_EVENT({ BlockDefinition.SendEvent() }),
@@ -84,17 +87,19 @@ public enum class BlockKind(
     public val needsActor: Boolean get() = managerTypeProblem != null
 
     init {
-        require((onlyIn == null) == (misplacedComment == null) && (onlyIn == null) == (otherEventProblem == null)) {
-            "$name needs onlyIn, misplacedComment, and otherEventProblem, or none of them."
+        val worksEverywhere = onlyIn == null && !needsOther
+        require(worksEverywhere == (misplacedComment == null) && worksEverywhere == (otherEventProblem == null)) {
+            "$name needs misplacedComment and otherEventProblem with onlyIn or needsOther, or none of them."
         }
     }
 
     /**
-     * Whether the palette offers this Block in an Event of [eventType] of a type of [kind]. Some Blocks need what only
-     * one Event knows: which edge was touched, or which Actor was collided with. Those that move or remove the Actor
-     * need one, so a Manager doesn't have them.
+     * Whether an Event of [eventType] of a type of [kind] can have this Block, one that [needsOther] only where the Event
+     * [hasOther]: an Event without another Actor has one only in its With Actors sections. Some Blocks need what only one
+     * Event knows: which edge was touched. Those that move or remove the Actor need one, so a Manager doesn't have them.
      */
-    public fun isAvailableIn(eventType: EventType, kind: BlockTypeKind): Boolean = !(needsActor && kind != BlockTypeKind.ACTOR) && (onlyIn == null || onlyIn == eventType)
+    public fun isAvailableIn(eventType: EventType, kind: BlockTypeKind, hasOther: Boolean): Boolean =
+        !(needsActor && kind != BlockTypeKind.ACTOR) && (onlyIn == null || onlyIn == eventType) && (!needsOther || hasOther)
 
     public companion object {
 
@@ -141,6 +146,7 @@ public enum class BlockKind(
             is BlockDefinition.If -> IF
             BlockDefinition.Else -> ELSE
             is BlockDefinition.Repeat -> REPEAT
+            is BlockDefinition.WithActors -> WITH_ACTORS
             BlockDefinition.End -> END
             is BlockDefinition.CallBlock -> CALL_BLOCK
             is BlockDefinition.SendEvent -> SEND_EVENT

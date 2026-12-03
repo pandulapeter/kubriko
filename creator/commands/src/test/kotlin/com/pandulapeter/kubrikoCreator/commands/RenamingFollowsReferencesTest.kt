@@ -69,6 +69,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.SAVES_REFERENCE_TO,
         RelationKind.MENTIONS,
         RelationKind.SENDS_TO,
+        RelationKind.RUNS_FOR,
     )
     private val managerTypeKinds = setOf(
         RelationKind.CHANGES,
@@ -132,6 +133,8 @@ class RenamingFollowsReferencesTest {
                         BlockDefinition.If(ConditionDefinition.Distance(ActorTypeValue.Fixed("Brick"))),
                         BlockDefinition.End,
                         BlockDefinition.SendEvent("Shake", EventReceivers.ACTORS_OF_TYPE, actorType = "Brick"),
+                        BlockDefinition.WithActors("Brick"),
+                        BlockDefinition.End,
                     ),
                 ),
                 EventDefinition(EventType.COLLISION, otherActorType = "Brick"),

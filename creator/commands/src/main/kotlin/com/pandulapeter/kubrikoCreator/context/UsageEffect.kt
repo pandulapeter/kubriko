@@ -20,7 +20,7 @@ public enum class UsageEffect(
     /**
      * An if Block whose condition reads what is deleted, removed with every Block up to its end Block, else Blocks included.
      */
-    SECTION_REMOVED("the if Block is removed with the Blocks inside it"),
+    SECTION_REMOVED("the Block is removed with the Blocks inside it"),
 
     /**
      * A condition combined with or (in an if Block or a text), which keeps the conditions that still mean something.

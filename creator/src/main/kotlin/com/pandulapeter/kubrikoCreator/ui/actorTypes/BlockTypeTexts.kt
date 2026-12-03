@@ -182,6 +182,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.SET_ANIMATION -> Res.drawable.ic_play
         BlockKind.IF, BlockKind.ELSE -> Res.drawable.ic_condition
         BlockKind.REPEAT -> Res.drawable.ic_loop
+        BlockKind.WITH_ACTORS -> Res.drawable.ic_actor_type
         BlockKind.END -> Res.drawable.ic_end
         BlockKind.RUN_PARENT_EVENT -> Res.drawable.ic_actor_type
         BlockKind.CALL_BLOCK -> Res.drawable.ic_custom_block

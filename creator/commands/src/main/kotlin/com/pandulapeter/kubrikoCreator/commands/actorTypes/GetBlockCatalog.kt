@@ -33,7 +33,7 @@ import kotlinx.serialization.json.putJsonArray
 public object GetBlockCatalog : ReadCommand<NoInput> {
     override val name: String = "get_block_catalog"
     override val description: String = "Lists every Event an Actor type or Manager type can react to and every Block an Event can run: what each one does, " +
-        "which Events allow which Blocks (a Block without allowedIn works in all; a Manager type has no Blocks that need an Actor), the properties of each Block, " +
+        "which Events allow which Blocks (a Block without allowedIn works in all; a Manager type has no Blocks that need an Actor, and one that needsOther works only where there is another Actor: in collision Events, customEvent Events with a sender, and withActors sections), the properties of each Block, " +
         "what any number of a Block can be besides a number (numberValue), and the conditions an if Block or a text checks (condition)."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
     override val readsProject: Boolean = false
@@ -61,10 +61,11 @@ public object GetBlockCatalog : ReadCommand<NoInput> {
                 BlockKind.entries.forEach { kind ->
                     add(buildJsonObject {
                         put("type", kind.serialName)
-                        val allowedIn = EventType.entries.filter { kind.isAvailableIn(it, BlockTypeKind.ACTOR) }
+                        val allowedIn = EventType.entries.filter { kind.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true) }
                         // Most Blocks work in every Event, so only the others say where, which keeps the catalog in the system prompt small.
                         if (allowedIn.size < EventType.entries.size) putJsonArray("allowedIn") { allowedIn.forEach { add(it.serialName) } }
                         put("needsActor", kind.needsActor)
+                        if (kind.needsOther) put("needsOther", true)
                         put("schema", JsonSchema.of(blockDescriptors.getValue(kind.serialName)))
                     })
                 }

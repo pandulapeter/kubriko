@@ -66,7 +66,7 @@
   get it alike; every condition helper recurses into it (`leaves`, `propertyReferences`), and each rule a single
   condition is held to (where it is allowed, a known key, a chance within 0 and 100) holds for every condition it
   combines.
-- Flow stays in each Event's flat Block list (if, else, repeat, and end mark sections), so every Block keeps its plain index
+- Flow stays in each Event's flat Block list (if, else, repeat, withActors, and end mark sections), so every Block keeps its plain index
   (`BlockNesting` works out the depths).
 - It reads like the examples' hand-written code (`Dynamic`, `Collidable`, and Manager lookups only where needed) and behaves like
   a careful game's (`ActorClassCode`): movement steps at most 33 ms at a time, so a hitch can't move a fast Actor through a thin
@@ -279,3 +279,8 @@
   so the commands refuse a Send in it (`CustomEventGraph.isRunOffTheFrame`). A custom Event whose receivers would send it again at once, directly or through others and custom Blocks
   (`CustomEventGraph`), is refused by the commands, since it would never end; a queued Send can't loop. A family's base
   class declares each handler `open`, so a child overrides it and calls `super` as its other Events do.
+- The other Actor is `other` wherever there is one: in a collision Event, in one receiving a custom Event with a sender, and in
+  a withActors section, whose own hides the Event's. So what a Block may reach depends on where it is, and everything that
+  judges one Block takes its own scope (`BlockScope.scopesOf`), never the Event's. Its Properties are named by the Actor type
+  in the field that otherwise names a Manager type, since the two never share a name: one the other Actor only may be
+  (a child's) is checked first, a value reads as its kind's default and a change or condition does nothing while it isn't.

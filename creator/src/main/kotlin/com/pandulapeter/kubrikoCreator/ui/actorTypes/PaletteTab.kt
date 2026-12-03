@@ -59,7 +59,8 @@ internal val CallableCustomBlock.ownCategory: String? get() = signature.category
 
 /**
  * What [tab] offers in an Event of [eventType] of a type of [typeKind]: a new Block of each kind it has there (a Result
- * Block only for a custom Block with its [result]), then a call of each of [customBlocks] in it; the Custom Blocks tab
+ * Block only for a custom Block with its [result], and those about the other Actor only if a place in the Event [hasOther]),
+ * then a call of each of [customBlocks] in it; the Custom Blocks tab
  * lists every custom Block, wherever it is.
  */
 internal fun paletteEntriesOf(
@@ -68,11 +69,12 @@ internal fun paletteEntriesOf(
     typeKind: BlockTypeKind,
     customBlocks: List<CallableCustomBlock>,
     result: CustomBlockResult? = null,
+    hasOther: Boolean = false,
 ): List<BlockDefinition> = when (tab) {
     is PaletteTab.BuiltIn -> if (tab.category == BlockCategory.CUSTOM) {
         customBlocks.map(CallableCustomBlock::toCall)
     } else {
-        tab.category.kinds.filter { it.isAvailableIn(eventType, typeKind) && it.givesResultOf(result) }.map { it.createDefault() } +
+        tab.category.kinds.filter { it.isAvailableIn(eventType, typeKind, hasOther) && it.givesResultOf(result) }.map { it.createDefault() } +
             customBlocks.filter { it.signature.paletteCategory == tab.category.id }.map(CallableCustomBlock::toCall)
     }
     is PaletteTab.Own -> customBlocks.filter { it.ownCategory == tab.name }.map(CallableCustomBlock::toCall)

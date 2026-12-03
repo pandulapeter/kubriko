@@ -9,8 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
@@ -41,6 +44,22 @@ class PropertyChoiceTest {
         assertEquals(
             listOf(PropertyReference("score", PropertyKind.NUMBER), PropertyReference("number", PropertyKind.NUMBER, "Level")),
             propertyChoices(inAManager, PropertyKind.NUMBER),
+        )
+    }
+
+    @Test
+    fun theOtherActorsPropertiesAndThoseItsChildrenMayAddAreNamedByTheirActorType() {
+        val types = listOf(
+            ActorTypeDefinition("Player", properties = listOf(PropertyDefinition.Number("lives"))),
+            ActorTypeDefinition("Boss", parent = "Enemy", properties = listOf(PropertyDefinition.Number("rage"))),
+            ActorTypeDefinition("Enemy", properties = listOf(PropertyDefinition.Number("hp"), PropertyDefinition.Toggle("isAngry"))),
+        )
+        val scope = BlockScope.of(types.first(), types)
+        val ofEnemy = listOf(PropertyReference("hp", PropertyKind.NUMBER, "Enemy"), PropertyReference("rage", PropertyKind.NUMBER, "Boss"))
+        assertEquals(listOf(PropertyReference("lives", PropertyKind.NUMBER)), propertyChoices(scope, PropertyKind.NUMBER))
+        assertEquals(
+            listOf(PropertyReference("lives", PropertyKind.NUMBER)) + ofEnemy,
+            propertyChoices(scope.forEvent(EventDefinition(EventType.COLLISION, otherActorType = "Enemy")), PropertyKind.NUMBER),
         )
     }
 }

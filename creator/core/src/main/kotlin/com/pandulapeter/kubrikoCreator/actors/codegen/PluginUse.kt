@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
@@ -22,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.audioFile
 import com.pandulapeter.kubrikoCreator.actors.leaves
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
+import com.pandulapeter.kubrikoCreator.actors.scopesOf
 import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
 
 /**
@@ -42,14 +44,15 @@ public data class PluginUse(
         /**
          * Every reason [definitions] and the Scenes in [sceneMusic] (the music file of each Scene that has some, by its
          * name) give the game to use a plugin, as the generated code decides them ([PluginManagers]), each named once.
-         * [family], the Actor types' family, is built here when it isn't given and a Block reads a Property.
+         * [family], the Actor types' family, is built here when it isn't given and a Block reads a Property, which may be a
+         * parameter of one of [customEvents].
          */
-        public fun of(definitions: List<BlockTypeDefinition>, sceneMusic: Map<String, String> = emptyMap(), family: ActorTypeFamily? = null): List<PluginUse> {
+        public fun of(definitions: List<BlockTypeDefinition>, sceneMusic: Map<String, String> = emptyMap(), family: ActorTypeFamily? = null, customEvents: List<CustomEventDefinition> = emptyList()): List<PluginUse> {
             val actorTypeNames = definitions.filterIsInstance<ActorTypeDefinition>().mapTo(HashSet()) { it.name }
             val sharedFamily by lazy { family ?: ActorTypeFamily(definitions.filterIsInstance<ActorTypeDefinition>()) }
             val uses = LinkedHashSet<PluginUse>()
             definitions.forEach { definition ->
-                val scope by lazy { BlockScope.of(definition, definitions, family = sharedFamily) }
+                val scope by lazy { BlockScope.of(definition, definitions, family = sharedFamily, customEvents = customEvents) }
                 definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames) }.forEach { event ->
                     when {
                         event.type == EventType.COLLISION && event.otherActorType in actorTypeNames && definition is ActorTypeDefinition ->
@@ -57,9 +60,11 @@ public data class PluginUse(
                         event.type.takesKey && event.key?.isKnown == true ->
                             uses += PluginUse(KubrikoArtifact.KEYBOARD_INPUT, PluginReason.KEY_EVENT, definition.name, event.key.composeKeyName)
                     }
-                    event.blocks.forEach { block ->
+                    // Each Block's own scope, since an Event's values and the other Actor's Properties may hold a file too.
+                    val scopes by lazy { scope.forEvent(event).scopesOf(event.blocks) }
+                    event.blocks.forEachIndexed { blockIndex, block ->
                         if (GeneratedCode.isGenerated(block, event.type, definition.kind)) {
-                            useOf(block, definition.name) { scope }?.let(uses::add)
+                            useOf(block, definition.name) { scopes[blockIndex] }?.let(uses::add)
                             (block as? BlockDefinition.If)?.condition?.leaves?.forEach { condition -> useOf(condition, definition.name)?.let(uses::add) }
                         }
                     }

@@ -29,7 +29,7 @@ public enum class EventReceivers {
     @SerialName("actorsOfType")
     ACTORS_OF_TYPE,
 
-    @Description("The other Actor: the one collided with in a collision Event, or the sender in the Event receiving a custom Event that has one.")
+    @Description("The other Actor: the one collided with in a collision Event, the sender in the Event receiving a custom Event that has one, or the one a withActors section runs for.")
     @SerialName("other")
     OTHER,
 

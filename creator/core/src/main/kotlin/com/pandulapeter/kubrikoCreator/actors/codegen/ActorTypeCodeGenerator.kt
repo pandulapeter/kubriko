@@ -81,6 +81,7 @@ public object ActorTypeCodeGenerator {
             isAnimated = spriteSheets.sheetOf(definition) != null,
             customBlocks = customBlocksCalledBy(definition, family),
             customEvents = families.customEvents.associateBy { it.name },
+            family = family,
         )
         val role = ActorClassEmitter.Role.STANDALONE
         val features = ActorTypeFeatures(
@@ -265,6 +266,7 @@ public object ActorTypeCodeGenerator {
         appendLine("    )")
         // Even without Actor types, since a Manager type's Blocks can take their type from a Property that names none.
         with(ActorTypeValueCode) { appendLookups(actorTypeNames, baseClassNames) }
+        with(OtherActorCode) { appendSections(actorTypeNames, baseClassNames) }
         sceneValues.forEach { with(ManagerSceneValuesCode) { appendSceneValues(it, packageName) } }
         appendLine("}")
     })

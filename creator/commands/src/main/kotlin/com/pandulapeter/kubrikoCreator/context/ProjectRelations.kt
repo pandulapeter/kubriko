@@ -56,6 +56,7 @@ internal class ProjectRelations(
     val customEventNames: Set<String> = customEventParameters.keys
     private val typeNames = types.mapTo(HashSet()) { it.name }
     private val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
+    private val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().mapTo(HashSet()) { it.name }
     private val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
     private val declaredProperties = types.associate { type -> type.name to type.properties.mapTo(HashSet()) { it.name } }
 
@@ -127,6 +128,7 @@ internal class ProjectRelations(
         when (block) {
             is BlockDefinition.AddActor -> block.actorType.fixedName?.let { add(Relation(place, RelationKind.ADDS, RelationSubject.Type(it))) }
             is BlockDefinition.MoveTowardsNearest -> block.actorType.fixedName?.let { add(Relation(place, RelationKind.MOVES_TOWARDS, RelationSubject.Type(it))) }
+            is BlockDefinition.WithActors -> block.actorType.ifEmpty { null }?.let { add(Relation(place, RelationKind.RUNS_FOR, RelationSubject.Type(it))) }
             is BlockDefinition.If -> addCheckedBy(typeName, place, block.condition)
             is BlockDefinition.GoToScene -> block.scene.fixedName?.let { add(Relation(place, RelationKind.GOES_TO, RelationSubject.Scene(it))) }
             is BlockDefinition.Log -> addPlaceholders(typeName, place, block.message)
@@ -142,7 +144,7 @@ internal class ProjectRelations(
             }
             is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty,
             -> block.propertyReference?.takeIf { it.name.isNotEmpty() }?.let { reference ->
-                add(Relation(place, RelationKind.CHANGES, propertyOf(typeName, reference.manager, reference.name)))
+                addProperty(typeName, place, RelationKind.CHANGES, reference.manager, reference.name)
             }
             is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, BlockDefinition.Stop, BlockDefinition.RunParentEvent,
             is BlockDefinition.JumpTo, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther,
@@ -155,7 +157,7 @@ internal class ProjectRelations(
             -> Unit
         }
         block.valuePropertyReferences.forEach { reference ->
-            if (reference.name.isNotEmpty()) add(Relation(place, RelationKind.READS_VALUE, propertyOf(typeName, reference.manager, reference.name)))
+            if (reference.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS_VALUE, reference.manager, reference.name)
         }
         addResultReads(typeName, place, block.customBlockCalls)
         block.customBlockCalls.forEach { call ->
@@ -194,19 +196,29 @@ internal class ProjectRelations(
     private fun MutableList<Relation>.addRelationsOf(typeName: String, place: RelationPlace, condition: ConditionDefinition) {
         addCheckedBy(typeName, place, condition)
         condition.valuePropertyReferences.forEach { reference ->
-            if (reference.name.isNotEmpty()) add(Relation(place, RelationKind.READS_VALUE, propertyOf(typeName, reference.manager, reference.name)))
+            if (reference.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS_VALUE, reference.manager, reference.name)
         }
         addResultReads(typeName, place, condition.customBlockCalls)
     }
 
     private fun MutableList<Relation>.addCheckedBy(typeName: String, place: RelationPlace, condition: ConditionDefinition) {
-        condition.propertyReferences.forEach { if (it.name.isNotEmpty()) add(Relation(place, RelationKind.READS, propertyOf(typeName, it.manager, it.name))) }
+        condition.propertyReferences.forEach { if (it.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS, it.manager, it.name) }
         condition.actorTypeReferences.forEach { if (it.isNotEmpty()) add(Relation(place, RelationKind.COUNTS, RelationSubject.Type(it))) }
         condition.measuredActorTypes.forEach { add(Relation(place, RelationKind.MEASURES, RelationSubject.Type(it))) }
     }
 
     private fun MutableList<Relation>.addPlaceholders(typeName: String, place: RelationPlace, text: String) {
-        PropertyPlaceholders.find(text).forEach { placeholder -> add(Relation(place, RelationKind.READS, propertyOf(typeName, placeholder.manager, placeholder.name))) }
+        PropertyPlaceholders.find(text).forEach { placeholder -> addProperty(typeName, place, RelationKind.READS, placeholder.manager, placeholder.name) }
+    }
+
+    /**
+     * That a Block or text uses the Property [name] of [manager]. The other Actor's may be one the Actor type named inherits,
+     * which then is referred to as well, since the Block means nothing without it.
+     */
+    private fun MutableList<Relation>.addProperty(typeName: String, place: RelationPlace, kind: RelationKind, manager: String?, name: String) {
+        val property = propertyOf(typeName, manager, name)
+        add(Relation(place, kind, property))
+        if (manager != null && manager in actorTypeNames && manager != property.owner) add(Relation(place, kind, RelationSubject.Type(manager)))
     }
 
     private fun MutableList<Relation>.addKotlinNames(place: RelationPlace, code: String) {
@@ -214,10 +226,11 @@ internal class ProjectRelations(
     }
 
     /**
-     * The Property called [name] of [manager] (the type's own one, if null) as [typeName] uses it.
+     * The Property called [name] of [manager] (the type's own one, if null, and the other Actor's, if an Actor type) as
+     * [typeName] uses it.
      */
     fun propertyOf(typeName: String, manager: String?, name: String) =
-        RelationSubject.Property(owner = manager ?: ownerOfProperty(typeName, name), name = name)
+        RelationSubject.Property(owner = if (manager in managerTypeNames) checkNotNull(manager) else ownerOfProperty(manager ?: typeName, name), name = name)
 
     private companion object {
         val identifier = Regex("\\b[A-Z][A-Za-z0-9]*\\b")

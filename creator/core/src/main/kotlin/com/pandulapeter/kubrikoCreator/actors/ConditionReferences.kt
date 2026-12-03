@@ -105,7 +105,7 @@ internal fun ConditionDefinition.withPropertyRenamed(oldName: String, newName: S
 }
 
 /**
- * [this] condition with the Properties of the Manager type [oldName] it checks or reads taken from [newName] instead.
+ * [this] condition with the Properties of the type [oldName] it checks or reads taken from [newName] instead.
  */
 internal fun ConditionDefinition.withManagerRenamed(oldName: String, newName: String): ConditionDefinition = when {
     this is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withManagerRenamed(oldName, newName) })

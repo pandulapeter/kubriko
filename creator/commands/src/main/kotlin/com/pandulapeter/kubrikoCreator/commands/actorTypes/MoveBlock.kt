@@ -30,7 +30,7 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object MoveBlock : WriteCommand<MoveBlock.Input> {
     override val name: String = "move_block"
-    override val description: String = "Moves a Block within its Event or into another one; an if or repeat Block takes its section."
+    override val description: String = "Moves a Block, with its section, within its Event or into another one."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.targetEvent, input.targetIndex)
@@ -49,8 +49,8 @@ public object MoveBlock : WriteCommand<MoveBlock.Input> {
         val target = definition.events[input.targetEvent]
         val moving = BlockNesting.movingBetweenEvents(blocks, input.blockIndex) ?: return Rejection(CommandProblem.BLOCK_SECTION_MARKER_BETWEEN_EVENTS)
         if (moving.isUnendedSection && input.targetIndex != target.blocks.size) return Rejection(CommandProblem.BLOCK_SECTION_UNENDED_NOT_LAST)
-        val scope = context.scopeOf(definition)
-        return moving.indexes.firstNotNullOfOrNull { validateBlock(blocks[it], target, scope) }
+        val moved = definition.withBlocksMovedToEvent(input.eventIndex, moving.indexes, input.targetEvent, input.targetIndex).events[input.targetEvent]
+        return validateBlocks(moved, input.targetIndex until input.targetIndex + moving.indexes.count(), context.scopeOf(definition))
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

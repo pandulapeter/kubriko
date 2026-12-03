@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.withManagerPropertyRenamed
+import com.pandulapeter.kubrikoCreator.actors.withOtherPropertyRenamed
 import com.pandulapeter.kubrikoCreator.actors.withPropertyReplaced
 import com.pandulapeter.kubrikoCreator.actors.withPropertyUsesRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -29,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
+import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
 import com.pandulapeter.kubrikoCreator.schema.Description
@@ -43,7 +45,7 @@ import kotlinx.serialization.Serializable
 public object EditProperty : WriteCommand<EditProperty.Input> {
     override val name: String = "edit_property"
     override val description: String = "Renames a Property of a block-built Actor type or Manager type, or changes its initial value. Renaming also updates the Blocks " +
-        "and texts that use it (in every Actor type that inherits it, or in every type, for a Manager type's Property) and the values Actors keep in Scenes. " +
+        "and texts that use it (in every type that does) and the values Actors keep in Scenes. " +
         "A Property an Actor type inherits is renamed in the type it comes from. Its kind (number, text, or toggle) can't change: remove it and add a new one instead."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
@@ -86,10 +88,12 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         put(definition, definition.withPropertyReplaced(input.property, input.newProperty))
         if (input.newProperty.name != input.property) {
             val sceneTypes = if (definition is ManagerTypeDefinition) {
-                context.requireBlockTypes.types.value.forEach { type -> put(type, type.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name)) }
+                context.typesWithProject().forEach { type -> put(type, type.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name)) }
                 setOf(definition.name)
             } else {
-                renameInDescendants(context, input, ::put)
+                renameInDescendants(context, input, ::put).also { family ->
+                    context.typesWithProject().forEach { type -> put(type, type.withOtherPropertyRenamed(family, input.property, input.newProperty.name)) }
+                }
             }
             try {
                 context.changeSceneStates(sceneTypes) { it.withValueRenamed(input.property, input.newProperty.name) }

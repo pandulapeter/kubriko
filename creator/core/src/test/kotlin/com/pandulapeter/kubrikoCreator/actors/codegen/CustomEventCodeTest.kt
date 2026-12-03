@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -45,7 +46,7 @@ class CustomEventCodeTest {
         )
         assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_ACTORS_BIG_BRICK, null)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.ACTORS_OF_TYPE, actorType = "BigBrick")))
         assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_ONE, this)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.THIS)))
-        val collision = actorScope.copy(otherActor = BlockScope.OtherActor.COLLIDED)
+        val collision = actorScope.copy(otherActor = OtherActor("BigBrick"))
         assertEquals(listOf("generatedScenes.sendLevelUp(GeneratedScenes.SEND_TO_ONE, other)"), lines(BlockDefinition.SendEvent("LevelUp", EventReceivers.OTHER), scope = collision))
     }
 

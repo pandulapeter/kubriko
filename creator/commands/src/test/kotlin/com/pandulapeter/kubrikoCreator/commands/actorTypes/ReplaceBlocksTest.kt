@@ -69,7 +69,7 @@ class ReplaceBlocksTest {
     fun everyNewBlockMustBeAllowedInTheEvent() = runTest {
         val context = commandContext(ball)
         assertEquals(
-            Rejection(PlacementProblem.BLOCK_REMOVE_OTHER_OUTSIDE_COLLISION),
+            Rejection(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER),
             ReplaceBlocks.validate(context, ReplaceBlocks.Input("Ball", 0, 0, count = 1, blocks = listOf(log, BlockDefinition.RemoveOther))),
         )
         assertNull(ReplaceBlocks.validateRestoring(context, ReplaceBlocks.Input("Ball", 0, 0, count = 1, blocks = listOf(BlockDefinition.RemoveOther))))

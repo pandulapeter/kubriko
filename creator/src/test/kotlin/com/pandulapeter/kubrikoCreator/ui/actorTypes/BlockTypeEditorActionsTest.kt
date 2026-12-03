@@ -93,16 +93,18 @@ class BlockTypeEditorActionsTest {
     }
 
     @Test
-    fun anIfOrARepeatFromThePaletteComesWithItsEndBlock() {
+    fun aBlockThatOpensASectionComesWithItsEndBlock() {
         val actions = actionsOf(ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop, BlockDefinition.Stop)))))
 
         actions.addBlock(0, BlockKind.IF.createDefault())
         actions.addBlock(0, BlockKind.REPEAT.createDefault(), gap = 1)
+        actions.addBlock(0, BlockDefinition.WithActors())
 
         assertEquals<List<Invocation<*>>>(
             listOf(
                 Invocation(ReplaceBlocks, ReplaceBlocks.Input("Ball", 0, 2, blocks = listOf(BlockKind.IF.createDefault(), BlockDefinition.End))),
                 Invocation(ReplaceBlocks, ReplaceBlocks.Input("Ball", 0, 1, blocks = listOf(BlockKind.REPEAT.createDefault(), BlockDefinition.End))),
+                Invocation(ReplaceBlocks, ReplaceBlocks.Input("Ball", 0, 2, blocks = listOf(BlockDefinition.WithActors(), BlockDefinition.End))),
             ),
             dispatched,
         )

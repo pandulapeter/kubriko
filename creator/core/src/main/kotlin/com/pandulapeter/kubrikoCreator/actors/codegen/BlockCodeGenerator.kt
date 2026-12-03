@@ -29,8 +29,8 @@ import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
-import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
+import com.pandulapeter.kubrikoCreator.actors.scopesOf
 import com.pandulapeter.kubrikoCreator.actors.values
 import kotlin.math.absoluteValue
 import kotlin.math.roundToLong
@@ -77,13 +77,14 @@ public object BlockCodeGenerator {
         scope: BlockScope,
     ): BlockCode {
         val (nesting, openSections) = BlockNesting.of(blocks)
+        val scopes = scope.scopesOf(blocks)
         return blocks.indices.fold(BlockCode.NONE) { code, index ->
             val depth = nesting[index].depth
             code + when (nesting[index].role) {
                 BlockNesting.Role.ELSE -> BlockCode(listOf("} else {")).indented(depth)
                 BlockNesting.Role.CLOSES -> BlockCode(listOf("}")).indented(depth)
-                BlockNesting.Role.STRAY -> BlockCode(listOf(if (blocks[index] == BlockDefinition.Else) "// Else only works once, after an if Block." else "// End only works after an if or repeat Block.")).indented(depth)
-                BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> blockCode(blocks[index], eventType, scope).indented(depth)
+                BlockNesting.Role.STRAY -> BlockCode(listOf(if (blocks[index] == BlockDefinition.Else) "// Else only works once, after an if Block." else "// End only works after a Block that starts a section.")).indented(depth)
+                BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> blockCode(blocks[index], eventType, scopes[index]).indented(depth)
             }
         } + BlockCode((openSections - 1 downTo 0).map { depth -> INDENT.repeat(depth) + "}" })
     }
@@ -101,7 +102,7 @@ public object BlockCodeGenerator {
         val kind = BlockKind.of(block)
         return when {
             kind.needsActor && scope.kind != BlockTypeKind.ACTOR -> BlockCode(listOf("// This Block only works in an Actor type."))
-            kind.onlyIn != null && kind.onlyIn != eventType -> BlockCode(listOfNotNull(kind.misplacedComment))
+            !kind.isAvailableIn(eventType, scope.kind, hasOther = scope.otherActor != null) -> BlockCode(listOfNotNull(kind.misplacedComment))
             else -> emittedCode(block, eventType, scope).let { code ->
                 val values = block.values
                 val calls = block.customBlockCalls
@@ -140,13 +141,10 @@ public object BlockCodeGenerator {
             imports = setOf(ABSOLUTE_VALUE_IMPORT, SCENE_OFFSET_IMPORT),
         )
         BlockDefinition.RemoveSelf -> BlockCode(listOf("$REMOVED_FIELD = true", "actorManager.remove(this)"), needs = setOf(BlockNeed.ACTOR_MANAGER))
-        BlockDefinition.BounceOffOther -> BlockCode(listOf("$BOUNCE_OFF_FUNCTION(other)"), needs = setOf(BlockNeed.MOVEMENT, BlockNeed.BOUNCE_OFF))
-        BlockDefinition.RemoveOther -> BlockCode(listOf("other.$REMOVED_FIELD = true", "actorManager.remove(other)"), needs = setOf(BlockNeed.ACTOR_MANAGER))
-        is BlockDefinition.SetNumber -> propertyCode(block, scope) { "$it = ${NumberValueCode.float(block.value, scope)}" }
-        is BlockDefinition.ChangeNumber -> propertyCode(block, scope) { "$it += ${NumberValueCode.float(block.by, scope)}" }
-        is BlockDefinition.SetText -> propertyCode(block, scope) { "$it = ${TextAndToggleValueCode.text(block.value, scope)}" }
-        is BlockDefinition.SetToggle -> propertyCode(block, scope) { "$it = ${TextAndToggleValueCode.toggle(block.value, scope)}" }
-        is BlockDefinition.SetColorProperty -> propertyCode(block, scope) { "$it = ${ColorValueCode.color(block.value, scope)}" }
+        BlockDefinition.BounceOffOther -> OtherActorCode.bounceOffOther(scope)
+        BlockDefinition.RemoveOther -> OtherActorCode.removeOther(scope)
+        is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty,
+        -> PropertyBlockCode.of(block, scope)
         is BlockDefinition.AddActor -> addActorCode(block, scope)
         is BlockDefinition.MoveTowardsNearest -> moveTowardsNearestCode(block, scope)
         is BlockDefinition.StartTimer -> startTimerCode(block, scope)
@@ -185,6 +183,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.Animate -> AnimateCode.animate(block, scope)
         is BlockDefinition.If -> ConditionCode.of(block.condition, scope).let { condition -> condition.copy(lines = listOf("if (${condition.lines.single()}) {")) }
         is BlockDefinition.Repeat -> BlockCode(listOf("repeat(${NumberValueCode.whole(block.times, scope)}) {"))
+        is BlockDefinition.WithActors -> OtherActorCode.withActors(block, scope)
         BlockDefinition.Else, BlockDefinition.End -> BlockCode.NONE
         is BlockDefinition.CallBlock -> CustomBlockCallCode.of(block, scope)
         is BlockDefinition.SendEvent -> CustomEventCode.send(block, eventType, scope)
@@ -304,7 +303,6 @@ public object BlockCodeGenerator {
             is ActorTypeValue.Property -> return moveTowardsNearestOfPropertyCode(block, type, scope)
         } ?: return BlockCode(listOf("// Choose an Actor type for this Block."))
         val actorClass = scope.classOf(actorType)
-        val isOwnType = actorType == scope.typeName || actorType in scope.ancestorNames
         return BlockCode(
             lines = listOf(
                 "run {",
@@ -314,7 +312,7 @@ public object BlockCodeGenerator {
                 "    var nearestDistanceSquared = Float.MAX_VALUE",
                 "    for (index in actors.indices) {",
                 "        val candidate = actors[index] as? $actorClass ?: continue",
-                "        if (${if (isOwnType) "candidate === this || " else ""}candidate.$REMOVED_FIELD) continue",
+                "        if (${if (scope.mayBeThis(actorType)) "candidate === this || " else ""}candidate.$REMOVED_FIELD) continue",
                 "        val offset = candidate.body.position - body.position",
                 "        val distanceSquared = offset.x.raw * offset.x.raw + offset.y.raw * offset.y.raw",
                 "        if (distanceSquared < nearestDistanceSquared) {",
@@ -381,31 +379,21 @@ public object BlockCodeGenerator {
     }
 
     /**
-     * The statement of a Block that changes a Property, given the Property's expression, or a comment if there is no
-     * Property of that name and kind (one that was renamed, deleted, or not chosen yet), so that the generated code
-     * always compiles.
+     * A type's own Property by its name, a Manager type's through the field the generated class keeps it in
+     * ([managersReachedBy] names that Manager type), and the other Actor's through `other`.
      */
-    private fun propertyCode(block: BlockDefinition, scope: BlockScope, statement: (property: String) -> String): BlockCode {
-        val reference = checkNotNull(block.propertyReference)
-        return if (scope.hasProperty(reference)) {
-            BlockCode(listOf(statement(propertyExpression(reference, scope))), managers = managersReachedBy(reference.manager, scope))
-        } else {
-            BlockCode(listOf("// Choose a Property for this Block."))
+    internal fun propertyExpression(reference: PropertyReference, scope: BlockScope) = reference.manager.let { owner ->
+        when {
+            owner == null || scope.isOwn(owner) -> reference.name
+            owner in scope.actorTypeNames -> OtherActorCode.propertyExpression(reference, scope)
+            else -> "${scope.managerField(owner)}.${reference.name}"
         }
-    }
-
-    /**
-     * A type's own Property by its name, and a Manager type's through the field the generated class keeps it in
-     * ([managersReachedBy] names that Manager type).
-     */
-    internal fun propertyExpression(reference: PropertyReference, scope: BlockScope) = scope.ownerOf(reference.manager).let { owner ->
-        if (owner == "this") reference.name else "$owner.${reference.name}"
     }
 
     /**
      * The other Manager type a Property of [manager] is reached through, if it isn't the type's own.
      */
-    internal fun managersReachedBy(manager: String?, scope: BlockScope) = if (manager == null || scope.isOwn(manager)) emptySet() else setOf(manager)
+    internal fun managersReachedBy(manager: String?, scope: BlockScope) = setOfNotNull(scope.managerReached(manager))
 
     /**
      * A string literal for text whose placeholders show Properties.

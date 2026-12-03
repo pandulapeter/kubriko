@@ -18,12 +18,11 @@ import kubriko.creator.generated.resources.error_placement_block_animate_in_mana
 import kubriko.creator.generated.resources.error_placement_block_animation_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_appearance_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_bounce_off_edge_outside_edge_touched
-import kubriko.creator.generated.resources.error_placement_block_bounce_off_other_outside_collision
+import kubriko.creator.generated.resources.error_placement_block_bounce_off_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_follow_with_camera_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_move_with_keys_outside_every_frame
 import kubriko.creator.generated.resources.error_placement_block_movement_in_manager_type
-import kubriko.creator.generated.resources.error_placement_block_remove_other_in_manager_type
-import kubriko.creator.generated.resources.error_placement_block_remove_other_outside_collision
+import kubriko.creator.generated.resources.error_placement_block_remove_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_remove_self_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_result_outside_custom_block
 import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_manager_type
@@ -53,6 +52,8 @@ import kubriko.creator.generated.resources.error_placement_number_property_missi
 import kubriko.creator.generated.resources.error_placement_number_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_number_property_of_other_kind
 import kubriko.creator.generated.resources.error_placement_other_actor_type_not_allowed
+import kubriko.creator.generated.resources.error_placement_other_property_of_other_type
+import kubriko.creator.generated.resources.error_placement_other_property_without_other
 import kubriko.creator.generated.resources.error_placement_scene_property_missing
 import kubriko.creator.generated.resources.error_placement_scene_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_scene_property_of_other_kind
@@ -70,6 +71,7 @@ import kubriko.creator.generated.resources.error_placement_timer_not_allowed
 import kubriko.creator.generated.resources.error_placement_toggle_property_missing
 import kubriko.creator.generated.resources.error_placement_toggle_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_toggle_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_with_nearest_in_manager_type
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -85,13 +87,12 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.EVENT_ACTOR_ADDED_IN_ACTOR_TYPE -> Res.string.error_placement_event_actor_added_in_actor_type
     PlacementProblem.EVENT_ACTOR_REMOVED_IN_ACTOR_TYPE -> Res.string.error_placement_event_actor_removed_in_actor_type
     PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED -> Res.string.error_placement_block_bounce_off_edge_outside_edge_touched
-    PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_OUTSIDE_COLLISION -> Res.string.error_placement_block_bounce_off_other_outside_collision
-    PlacementProblem.BLOCK_REMOVE_OTHER_OUTSIDE_COLLISION -> Res.string.error_placement_block_remove_other_outside_collision
+    PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_bounce_off_other_without_other
+    PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_remove_other_without_other
     PlacementProblem.BLOCK_MOVE_WITH_KEYS_OUTSIDE_EVERY_FRAME -> Res.string.error_placement_block_move_with_keys_outside_every_frame
     PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK -> Res.string.error_placement_block_result_outside_custom_block
     PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE -> Res.string.error_placement_block_movement_in_manager_type
     PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE -> Res.string.error_placement_block_remove_self_in_manager_type
-    PlacementProblem.BLOCK_REMOVE_OTHER_IN_MANAGER_TYPE -> Res.string.error_placement_block_remove_other_in_manager_type
     PlacementProblem.BLOCK_ANIMATE_IN_MANAGER_TYPE -> Res.string.error_placement_block_animate_in_manager_type
     PlacementProblem.BLOCK_FOLLOW_WITH_CAMERA_IN_MANAGER_TYPE -> Res.string.error_placement_block_follow_with_camera_in_manager_type
     PlacementProblem.BLOCK_ANIMATION_IN_MANAGER_TYPE -> Res.string.error_placement_block_animation_in_manager_type
@@ -133,6 +134,9 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.SEND_WITH_SENDER_FROM_MANAGER -> Res.string.error_placement_send_with_sender_from_manager
     PlacementProblem.SEND_TO_THIS_FROM_MANAGER -> Res.string.error_placement_send_to_this_from_manager
     PlacementProblem.SEND_TO_OTHER_NOT_ALLOWED -> Res.string.error_placement_send_to_other_not_allowed
+    PlacementProblem.WITH_NEAREST_IN_MANAGER_TYPE -> Res.string.error_placement_with_nearest_in_manager_type
+    PlacementProblem.OTHER_PROPERTY_WITHOUT_OTHER -> Res.string.error_placement_other_property_without_other
+    PlacementProblem.OTHER_PROPERTY_OF_OTHER_TYPE -> Res.string.error_placement_other_property_of_other_type
     PlacementProblem.SEND_ACTOR_TYPE_NOT_ALLOWED -> Res.string.error_placement_send_actor_type_not_allowed
     PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED -> Res.string.error_placement_custom_event_not_allowed
 }

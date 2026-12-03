@@ -273,13 +273,13 @@ class ActorTypeCommandsTest {
         assertEquals(Rejection(CommandProblem.BLOCK_SECTION_MARKER_BETWEEN_EVENTS), context.rejection(MoveBlock, MoveBlock.Input("Ball", 1, 2, 0, targetEventIndex = 0)))
         assertEquals(Rejection(CommandProblem.BLOCK_SECTION_MARKER_BETWEEN_EVENTS), context.rejection(MoveBlock, MoveBlock.Input("Ball", 1, 4, 0, targetEventIndex = 0)))
         assertNull(context.rejection(MoveBlock, MoveBlock.Input("Ball", 1, 2, 3)))
-        assertEquals(Rejection(PlacementProblem.BLOCK_REMOVE_OTHER_OUTSIDE_COLLISION), context.rejection(MoveBlock, MoveBlock.Input("Ball", 3, 0, 0, targetEventIndex = 1)))
+        assertEquals(Rejection(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER), context.rejection(MoveBlock, MoveBlock.Input("Ball", 3, 0, 0, targetEventIndex = 1)))
     }
 
     @Test
     fun aBlockMovesOnlyIntoAnEventThatAllowsItAtAPlaceItHas() = runTest {
         val context = commandContext(ball, wall)
-        assertEquals(Rejection(PlacementProblem.BLOCK_REMOVE_OTHER_OUTSIDE_COLLISION), context.rejection(MoveBlock, MoveBlock.Input("Ball", 2, 0, 0, targetEventIndex = 0)))
+        assertEquals(Rejection(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER), context.rejection(MoveBlock, MoveBlock.Input("Ball", 2, 0, 0, targetEventIndex = 0)))
         assertNull(MoveBlock.validateRestoring(context, MoveBlock.Input("Ball", 2, 0, 0, targetEventIndex = 0)))
         assertEquals(Rejection(LookupProblem.INDEX_INVALID, "2", "1"), context.rejection(MoveBlock, MoveBlock.Input("Ball", 0, 0, 2, targetEventIndex = 2)))
         assertNull(context.rejection(MoveBlock, MoveBlock.Input("Ball", 0, 0, 1, targetEventIndex = 2)))
@@ -367,7 +367,7 @@ class ActorTypeCommandsTest {
     @Test
     fun blockChangesAreValidated() = runTest {
         val context = commandContext(ball, wall)
-        assertEquals(Rejection(PlacementProblem.BLOCK_REMOVE_OTHER_OUTSIDE_COLLISION), context.rejection(AddBlock, AddBlock.Input("Ball", 0, BlockDefinition.RemoveOther)))
+        assertEquals(Rejection(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER), context.rejection(AddBlock, AddBlock.Input("Ball", 0, BlockDefinition.RemoveOther)))
         assertEquals(Rejection(PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED), context.rejection(EditBlock, EditBlock.Input("Ball", 0, 0, BlockDefinition.BounceOffEdge)))
         assertEquals(Rejection(LookupProblem.BLOCK_MISSING_NONE, "Ball", "1", "0"), context.rejection(RemoveBlock, RemoveBlock.Input("Ball", 1, 0)))
         assertEquals(Rejection(LookupProblem.INDEX_INVALID, "2", "1"), context.rejection(MoveBlock, MoveBlock.Input("Ball", 0, 0, 2)))

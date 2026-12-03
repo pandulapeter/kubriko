@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
@@ -439,7 +440,7 @@ class ActorTypeCodeGeneratorTest {
     fun theRegistryLooksTypesUpByNameForBlocksTakingATypeAPropertyNamesAndFindsChildrenThroughTheirBase() {
         val registry = ActorTypeCodeGenerator.generateRegistry(listOf("Enemy", "Ball"), packageName, baseClassNames = setOf("Enemy"))
         assertContains(registry, "    fun metadataOf(name: String): EditableMetadata<*>? = when (name) {\n        \"Ball\" -> Ball.metadata\n        \"Enemy\" -> Enemy.metadata\n        else -> null\n    }\n")
-        assertContains(registry, "    private fun typeIndexOf(name: String): Int = when (name) {\n        \"Ball\" -> 0\n        \"Enemy\" -> 1\n        else -> -1\n    }\n")
+        assertContains(registry, "    fun typeIndexOf(name: String): Int = when (name) {\n        \"Ball\" -> 0\n        \"Enemy\" -> 1\n        else -> -1\n    }\n")
         assertContains(registry, "        0 -> actor is Ball && !actor.isRemoved\n        1 -> actor is EnemyBase && !actor.isRemoved\n")
         assertContains(registry, "    fun nearestActiveOf(actors: List<Actor>, name: String, from: com.pandulapeter.kubriko.actor.traits.Positionable): com.pandulapeter.kubriko.actor.traits.Positionable? {\n")
         assertContains(ActorTypeCodeGenerator.generateRegistry(emptyList(), packageName), "    fun metadataOf(name: String): EditableMetadata<*>? = when (name) {\n        else -> null\n    }\n")
@@ -537,7 +538,7 @@ class ActorTypeCodeGeneratorTest {
     }
 
     @Test
-    fun collisionBlocksOutsideACollisionEventLeaveOnlyAnExplanation() {
+    fun blocksAboutTheOtherActorLeaveOnlyAnExplanationWhereThereIsNone() {
         listOf(BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther).forEach { block ->
             val lines = BlockCodeGenerator.blockCode(block, EventType.EVERY_FRAME, BlockScope("Ball")).lines
             assertTrue(lines.all { it.startsWith("//") }, lines.toString())
@@ -546,7 +547,7 @@ class ActorTypeCodeGeneratorTest {
 
     @Test
     fun bouncingOffAnotherActorCallsOneFunctionOfTheType() {
-        assertEquals(listOf("bounceOff(other)"), BlockCodeGenerator.blockCode(BlockDefinition.BounceOffOther, EventType.COLLISION, BlockScope("Ball")).lines)
+        assertEquals(listOf("bounceOff(other)"), BlockCodeGenerator.blockCode(BlockDefinition.BounceOffOther, EventType.COLLISION, BlockScope("Ball", otherActor = OtherActor("Brick"))).lines)
         val code = ActorTypeCodeGenerator.generateActorType(
             ActorTypeDefinition(
                 name = "Ball",
@@ -637,7 +638,7 @@ class ActorTypeCodeGeneratorTest {
         )
         assertEquals(
             listOf(
-                "// End only works after an if or repeat Block.",
+                "// End only works after a Block that starts a section.",
                 "if (KubrikoWiring.random.nextFloat() * 100f < 25f) {",
                 "    repeat(2) {",
                 "        velocity = SceneOffset.Zero",

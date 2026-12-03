@@ -26,11 +26,12 @@ internal fun EventType.problemIn(kind: BlockTypeKind): PlacementProblem? = if (i
 }
 
 /**
- * Why a Block of this kind can't be in an Event of [eventType] of a type of [kind], or null if it can: what a Manager
+ * Why a Block of this kind can't be in an Event of [eventType] of a type of [kind], where it [hasOther] Actor to reach or
+ * not, or null if it can: what a Manager
  * type lacks comes first, since no Event of one could take the Block, then the Event the Block needs. Each reason is the
  * Block's own ([BlockKind.managerTypeProblem], [BlockKind.otherEventProblem]).
  */
-internal fun BlockKind.problemIn(eventType: EventType, kind: BlockTypeKind): PlacementProblem? = if (isAvailableIn(eventType, kind)) {
+internal fun BlockKind.problemIn(eventType: EventType, kind: BlockTypeKind, hasOther: Boolean): PlacementProblem? = if (isAvailableIn(eventType, kind, hasOther)) {
     null
 } else {
     checkNotNull(managerTypeProblem.takeIf { kind == BlockTypeKind.MANAGER } ?: otherEventProblem) { "$this has no reason for not being in a $eventType Event of a $kind type." }

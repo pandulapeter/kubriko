@@ -96,7 +96,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))
     BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
     BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
-    BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, BlockDefinition.Else,
+    BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, is BlockDefinition.WithActors, BlockDefinition.Else,
     BlockDefinition.End, is BlockDefinition.Log, is BlockDefinition.Kotlin,
     -> this
 }
@@ -282,7 +282,7 @@ internal fun propertyRenaming(oldName: String, newName: String, manager: String?
 }
 
 /**
- * What every value a Block or condition takes becomes once the Manager type [oldName] is called [newName].
+ * What every value a Block or condition takes becomes once the type [oldName] whose Properties it reads is called [newName].
  */
 internal fun managerRenaming(oldName: String, newName: String): ValueTransform = object : ValueTransform {
     override fun number(value: NumberValue) = value.withManagerRenamed(oldName, newName)

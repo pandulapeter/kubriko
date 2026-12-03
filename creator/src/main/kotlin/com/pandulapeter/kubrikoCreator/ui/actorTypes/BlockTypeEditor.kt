@@ -24,7 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -41,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.indexWithOther
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
@@ -105,10 +106,10 @@ internal fun BlockTypeEditor(
     DisposableEffect(Unit) { onDispose { currentOnEventShown(null, null) } }
     val actions = remember(definition, onCommand, onCommandIfValid) { BlockTypeEditorActions(definition, onCommand, onCommandIfValid) }
     val selectAddedEvent: () -> Unit = { currentDefinition()?.let { eventSelection.selectAdded(it.events) } }
-    var blockListScrollToEndRequest by remember(name) { mutableIntStateOf(0) }
+    var addedBlock by remember(name) { mutableStateOf<AddedBlock?>(null) }
     val propertyItemKeys = remember(name) { ListItemKeys<PropertyDefinition>() }
     val propertyKeys = remember(propertyItemKeys, definition.properties) { propertyItemKeys.update(definition.properties) }
-    val blockDrop = rememberBlockEventDrop(name, definition, eventIndex, eventKeys, actions)
+    val blockDrop = rememberBlockEventDrop(name, definition, scope, eventIndex, eventKeys, actions)
     val dragState = blockDrop.dragState
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
     val isProject = name == ProjectCustomBlocks.TYPE_NAME
@@ -172,7 +173,7 @@ internal fun BlockTypeEditor(
                         onBlockRemoved = { blockIndex -> eventIndex?.let { actions.removeBlock(it, blockIndex) } },
                         highlight = highlight?.takeIf { it.eventIndex == eventIndex },
                         listIdentity = name to eventIndex?.let(eventKeys::get),
-                        scrollToEndRequest = blockListScrollToEndRequest,
+                        addedBlock = addedBlock,
                         eventSection = { shown ->
                             if (shown.type.isCustomBlock) CustomBlockSection(shown, definition.customBlocks.mapNotNull { other -> other.name }.filter { other -> other != shown.name }, scope, actions, ownCategories)
                             eventIndex?.let { LocalValuesSection(shown, it, scope, actions) }
@@ -181,9 +182,10 @@ internal fun BlockTypeEditor(
                 },
                 palette = { columnModifier ->
                     EditorPalette(columnModifier, event, scope, dragState) { block ->
-                        eventIndex?.let {
-                            actions.addBlock(it, block)
-                            blockListScrollToEndRequest++
+                        if (eventIndex != null && event != null) {
+                            val gap = scope.gapFor(block, event)
+                            actions.addBlock(eventIndex, block, gap)
+                            addedBlock = AddedBlock(gap ?: event.blocks.size)
                         }
                     }
                 },
@@ -213,6 +215,7 @@ private fun EditorPalette(
     dragState = dragState,
     onBlockSelected = onBlockSelected,
     takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,
+    hasOther = remember(scope, event) { event != null && scope.forEvent(event).indexWithOther(event.blocks) != null },
 )
 
 /**
@@ -224,17 +227,19 @@ private fun EditorPalette(
 private fun rememberBlockEventDrop(
     name: String,
     definition: BlockTypeDefinition,
+    scope: BlockScope,
     eventIndex: Int?,
     eventKeys: List<Long>,
     actions: BlockTypeEditorActions,
 ): BlockEventDrop {
+    val currentScope by rememberUpdatedState(scope)
     val currentDefinition by rememberUpdatedState(definition)
     val currentEventIndex by rememberUpdatedState(eventIndex)
     val currentEventKeys by rememberUpdatedState(eventKeys)
     val currentActions by rememberUpdatedState(actions)
     return remember(name) {
         BlockEventDrop(
-            typeKind = { currentDefinition.kind },
+            scope = { currentScope },
             events = { currentDefinition.events },
             shownEventIndex = { currentEventIndex },
             eventIndexOf = { key -> currentEventKeys.indexOf(key).takeIf { it >= 0 } },
@@ -249,9 +254,10 @@ private fun rememberBlockEventDrop(
                 }
             },
             onDropInto = { block, targetIndex, onSuccess ->
+                val gap = currentDefinition.events.getOrNull(targetIndex)?.let { currentScope.gapFor(block.block, it) }
                 when (block) {
-                    is DraggedBlock.New -> currentActions.addBlock(targetIndex, block.block, onSuccess = onSuccess)
-                    is DraggedBlock.Existing -> currentEventIndex?.let { currentActions.moveBlockToEvent(it, block.index, targetIndex, onSuccess) }
+                    is DraggedBlock.New -> currentActions.addBlock(targetIndex, block.block, gap, onSuccess)
+                    is DraggedBlock.Existing -> currentEventIndex?.let { currentActions.moveBlockToEvent(it, block.index, targetIndex, gap, onSuccess) }
                 }
             },
         )

@@ -43,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
+import com.pandulapeter.kubrikoCreator.actors.scopesOf
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
@@ -58,8 +59,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param listIdentity What the Blocks belong to (the type and the Event), so that a change of it starts over instead of
  *   animating from the Blocks shown before.
- * @param scrollToEndRequest Changes whenever a Block was added at the end (by a click in the palette), which the list
- *   scrolls to so that it is seen.
+ * @param addedBlock The last Block added by a click in the palette, which the list scrolls to so that it is seen.
  */
 @Composable
 internal fun EventBlocks(
@@ -77,7 +77,7 @@ internal fun EventBlocks(
     modifier: Modifier = Modifier,
     highlight: ActorTypeHighlight? = null,
     listIdentity: Any? = null,
-    scrollToEndRequest: Int = 0,
+    addedBlock: AddedBlock? = null,
     eventSection: @Composable (EventDefinition) -> Unit = {},
 ) = Column(
     modifier = modifier,
@@ -139,9 +139,14 @@ internal fun EventBlocks(
         onBlockChange = onBlockChange,
         onBlockRemoved = onBlockRemoved,
         highlight = highlight,
-        scrollToEndRequest = scrollToEndRequest,
+        addedBlock = addedBlock,
     )
 }
+
+/**
+ * A Block just added at [index]; a class rather than a data class, so another one added at the same place is another one.
+ */
+internal class AddedBlock(val index: Int)
 
 /**
  * The Blocks themselves, composed only while they are near the screen, as drop targets for [dragState]. Moves animate,
@@ -157,19 +162,20 @@ private fun BlockList(
     onBlockChange: (blockIndex: Int, BlockDefinition) -> Unit,
     onBlockRemoved: (blockIndex: Int) -> Unit,
     highlight: ActorTypeHighlight?,
-    scrollToEndRequest: Int,
+    addedBlock: AddedBlock?,
 ) {
     key(listIdentity) {
         val listState = rememberLazyListState()
-        val requestShownFirst = remember { scrollToEndRequest }
-        LaunchedEffect(scrollToEndRequest) {
-            if (scrollToEndRequest != requestShownFirst) listState.animateScrollToItem(blocks.size)
+        val shownFirst = remember { addedBlock }
+        LaunchedEffect(addedBlock) {
+            if (addedBlock != null && addedBlock != shownFirst) listState.animateScrollToItem(addedBlock.index)
         }
         val itemKeys = remember { ListItemKeys<BlockDefinition>() }
         val keys = remember(itemKeys, blocks) { itemKeys.update(blocks) }
         val draggedKey = rememberDraggedKey((dragState.dragged as? DraggedBlock.Existing)?.index, keys)
         val gap = dragState.gap
         val nesting = remember(blocks) { BlockNesting.of(blocks).first }
+        val scopes = remember(scope, blocks) { scope.scopesOf(blocks) }
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -198,7 +204,7 @@ private fun BlockList(
                     BlockRow(
                         block = blocks[index],
                         nesting = nesting[index],
-                        scope = scope,
+                        scope = scopes[index],
                         index = index,
                         dragState = dragState,
                         onBlockChange = { onBlockChange(index, it) },

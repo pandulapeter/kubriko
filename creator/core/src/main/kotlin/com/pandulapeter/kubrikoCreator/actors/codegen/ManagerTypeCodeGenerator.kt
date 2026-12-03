@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
@@ -73,7 +74,7 @@ public object ManagerTypeCodeGenerator {
     /**
      * @param knownActorTypeNames Every Actor type of the project, which the Blocks may add.
      * @param managerTypes Every Manager type of the project, whose Properties the Blocks may use.
-     * @param baseClassNames The Actor types with children, whose Actors the Blocks count through their base class.
+     * @param family How the Actor types inherit from each other, for the Blocks reaching their Actors.
      * @param customEvents The project's custom Events, which the Blocks may send and the type may receive.
      */
     internal fun generateManagerType(
@@ -81,13 +82,13 @@ public object ManagerTypeCodeGenerator {
         packageName: String,
         knownActorTypeNames: List<String> = emptyList(),
         managerTypes: List<ManagerTypeDefinition> = listOf(definition),
-        baseClassNames: Set<String> = emptySet(),
+        family: ActorTypeFamily = ActorTypeFamily(emptyList()),
         customEvents: List<CustomEventDefinition> = emptyList(),
     ): String {
         val name = definition.name
         val scope = BlockScope(
-            name, BlockTypeKind.MANAGER, definition.properties, knownActorTypeNames, managerTypes, baseClassNames = baseClassNames,
-            customBlocks = signaturesOf(definition), customEvents = customEvents.associateBy { it.name },
+            name, BlockTypeKind.MANAGER, definition.properties, knownActorTypeNames, managerTypes, baseClassNames = family.namesWithChildren,
+            customBlocks = signaturesOf(definition), customEvents = customEvents.associateBy { it.name }, family = family,
         )
         val events = definition.events.filter { GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, knownActorTypeNames) }
         val keys = KeyEventCode.KeyEvents(events)

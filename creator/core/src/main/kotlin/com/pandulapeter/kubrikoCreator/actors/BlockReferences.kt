@@ -26,17 +26,18 @@ public val BlockDefinition.propertyReference: PropertyReference?
         is BlockDefinition.StartTimer, is BlockDefinition.StopTimer, is BlockDefinition.GoToScene, BlockDefinition.RestartScene,
         is BlockDefinition.PauseGame, is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation,
         is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate,
-        BlockDefinition.Else, is BlockDefinition.Repeat, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
+        BlockDefinition.Else, is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
         -> null
     }
 
 /**
- * Every Actor type [this] Block names by its name, of those chosen: the one it adds, moves towards, or sends a custom
- * Event to, or those its condition (and every condition it combines) counts or measures the distance to.
+ * Every Actor type [this] Block names by its name, of those chosen: the one it adds, moves towards, sends a custom
+ * Event to, or runs a section for, or those its condition (and every condition it combines) counts or measures the distance to.
  */
 public val BlockDefinition.actorTypeReferences: List<String>
     get() = when (this) {
         is BlockDefinition.If -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.measuredActorTypes
+        is BlockDefinition.WithActors -> listOfNotNull(actorType.ifEmpty { null })
         is BlockDefinition.SendEvent -> listOfNotNull(actorType?.takeIf { to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }) + values.actorTypes.mapNotNull { it.fixedName }
         else -> values.actorTypes.mapNotNull { it.fixedName }
     }
@@ -47,6 +48,7 @@ public val BlockDefinition.actorTypeReferences: List<String>
  */
 internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: String): BlockDefinition = when (this) {
     is BlockDefinition.If -> copy(condition = condition.withActorTypeRenamed(oldName, newName))
+    is BlockDefinition.WithActors -> if (actorType == oldName) copy(actorType = newName) else this
     is BlockDefinition.SendEvent -> (if (actorType == oldName) copy(actorType = newName) else this).withValues(
         object : ValueTransform {
             override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)
@@ -72,7 +74,7 @@ public val BlockDefinition.timerName: String?
         is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest,
         is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame, is BlockDefinition.PlaySound,
         is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate, is BlockDefinition.If, BlockDefinition.Else,
-        is BlockDefinition.Repeat, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
+        is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
         -> null
     }
 
@@ -87,7 +89,7 @@ public fun BlockDefinition.withTimerRenamed(oldName: String, newName: String): B
     BlockDefinition.RemoveOther, is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText,
     is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.GoToScene,
     BlockDefinition.RestartScene, is BlockDefinition.PauseGame, is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic,
-    BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate, is BlockDefinition.If, BlockDefinition.Else, is BlockDefinition.Repeat, BlockDefinition.End,
+    BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate, is BlockDefinition.If, BlockDefinition.Else, is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End,
     is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
     -> this
 }
@@ -105,8 +107,8 @@ internal fun BlockDefinition.withPropertyRenamed(oldName: String, newName: Strin
 }
 
 /**
- * [this] Block with the Properties of the Manager type [oldName] it uses (or shows, in a Log Block) taken from [newName]
- * instead.
+ * [this] Block with the Properties of the type [oldName] (a Manager type, or the other Actor's) it uses (or shows, in a Log
+ * Block) taken from [newName] instead.
  */
 internal fun BlockDefinition.withManagerRenamed(oldName: String, newName: String): BlockDefinition = when {
     this is BlockDefinition.If -> copy(condition = condition.withManagerRenamed(oldName, newName))
@@ -132,7 +134,7 @@ public fun BlockDefinition.withPropertyReference(manager: String?, name: String)
     BlockDefinition.RemoveOther, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.StartTimer,
     is BlockDefinition.StopTimer, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
     is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate, BlockDefinition.Else,
-    is BlockDefinition.Repeat, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
+    is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
     -> this
 }
 

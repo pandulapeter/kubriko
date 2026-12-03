@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SteeringKeys
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
+import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
@@ -101,7 +102,7 @@ internal object BlockNotation {
     }
 
     /**
-     * The Event's title and its Blocks, each on a line of its own after its index, indented by the if and repeat Blocks
+     * The Event's title and its Blocks, each on a line of its own after its index, indented by the sections
      * it is in.
      */
     fun withBlocks(event: EventDefinition): String {
@@ -181,6 +182,11 @@ internal object BlockNotation {
         is BlockDefinition.If -> "If ${of(block.condition)}"
         BlockDefinition.Else -> "Else"
         is BlockDefinition.Repeat -> "Repeat ${value(block.times)} times"
+        is BlockDefinition.WithActors -> "With " + when (block.which) {
+            WhichActors.EVERY -> "every Actor"
+            WhichActors.NEAREST -> "the nearest Actor"
+            WhichActors.RANDOM -> "a random Actor"
+        } + " of ${name(block.actorType)} (other)"
         BlockDefinition.End -> "End"
         is BlockDefinition.CallBlock -> "Run custom Block ${call(block)}"
         is BlockDefinition.SendEvent -> "Send ${name(block.event)} to " + when (block.to) {

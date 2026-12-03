@@ -20,9 +20,9 @@ import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.problemOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateActorType
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateProperty
@@ -94,15 +94,15 @@ class CloseMatchesTest {
         val scope = context.scopeOf(paddle)
         assertEquals(
             Rejection(PlacementProblem.NUMBER_PROPERTY_MISSING_SIMILAR, "sped", "Paddle", "speed"),
-            validateBlock(BlockDefinition.SetNumber("sped", NumberValue.Fixed(1f)), EventDefinition(EventType.EVERY_FRAME), scope),
+            problemOf(BlockDefinition.SetNumber("sped", NumberValue.Fixed(1f)), EventDefinition(EventType.EVERY_FRAME), scope),
         )
         assertEquals(
             Rejection(PlacementProblem.TEXT_PROPERTY_OF_OTHER_KIND, "speed", "Paddle"),
-            validateBlock(BlockDefinition.SetText("speed"), EventDefinition(EventType.EVERY_FRAME), scope),
+            problemOf(BlockDefinition.SetText("speed"), EventDefinition(EventType.EVERY_FRAME), scope),
         )
         assertEquals(
             Rejection(LookupProblem.SCENE_MISSING_SIMILAR, "first", "levels/first"),
-            validateBlock(BlockDefinition.GoToScene("first"), EventDefinition(EventType.EVERY_FRAME), scope),
+            problemOf(BlockDefinition.GoToScene("first"), EventDefinition(EventType.EVERY_FRAME), scope),
         )
         assertEquals(
             Rejection(LookupProblem.GAME_KEY_UNKNOWN_SIMILAR, "Space", "Spacebar, Backspace"),

@@ -39,6 +39,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -114,7 +115,7 @@ class ReadCommandsTest {
         val catalog = executor().read("get_block_catalog").jsonObject
         val blocks = catalog.getValue("blocks").jsonArray.map { it.jsonObject }.associateBy { it.getValue("type").jsonPrimitive.content }
         val removeOther = blocks.getValue("removeOther")
-        assertEquals(listOf("collision"), removeOther.getValue("allowedIn").jsonArray.map { it.jsonPrimitive.content })
+        assertTrue(removeOther.getValue("needsOther").jsonPrimitive.boolean && "allowedIn" !in removeOther)
         assertEquals(listOf("edgeTouched"), blocks.getValue("bounceOffEdge").getValue("allowedIn").jsonArray.map { it.jsonPrimitive.content })
         assertTrue("allowedIn" !in blocks.getValue("setNumber"), "A Block working in every Event names none.")
         assertTrue("description" in removeOther.getValue("schema").jsonObject)

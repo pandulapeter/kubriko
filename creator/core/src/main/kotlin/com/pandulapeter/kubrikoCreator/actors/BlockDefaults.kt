@@ -9,7 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
-internal const val PROPERTY_DESCRIPTION = "The name of one of the Properties of this kind, of the type itself or of the Manager type in manager."
+internal const val PROPERTY_DESCRIPTION = "The name of one of the Properties of this kind, of the type itself or of the type in manager."
 internal const val VOLUME_DESCRIPTION = "How loud, from 0 (silent) to 100 percent (as recorded). Not an edge."
 
 /**
@@ -47,4 +47,4 @@ internal const val SOUND_DESCRIPTION = "The sound: a .wav file's path from compo
  * How a music field is described to the AI, which the command that changes a Scene's settings uses too.
  */
 public const val MUSIC_DESCRIPTION: String = "The music: an .mp3 file's path from composeResources, like files/music/theme.mp3, or a property music value."
-internal const val MANAGER_DESCRIPTION = "The Manager type whose Property it uses. Left out for a Property of the type itself."
+internal const val MANAGER_DESCRIPTION = "The Manager type, or the other Actor's type, whose Property it uses. Left out for the type's own."

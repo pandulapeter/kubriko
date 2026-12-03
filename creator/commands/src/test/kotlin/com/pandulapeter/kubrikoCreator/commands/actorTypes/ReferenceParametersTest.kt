@@ -79,10 +79,10 @@ class ReferenceParametersTest {
     fun anArgumentPlayingASoundThatIsNotThereIsRefused() {
         val scope = BlockScope.of(cave, listOf(game, bat, cave), audioFiles = AudioFiles(sounds = listOf("files/sounds/hit.wav")))
         val event = cave.events.single()
-        assertNull(validateBlock(call.copy(arguments = listOf(BlockArgument.Sound("cry", SoundValue.Fixed("files/sounds/hit.wav")))), event, scope))
+        assertNull(problemOf(call.copy(arguments = listOf(BlockArgument.Sound("cry", SoundValue.Fixed("files/sounds/hit.wav")))), event, scope))
         assertEquals(
             Rejection(LookupProblem.SOUND_MISSING, "files/sounds/gone.wav"),
-            validateBlock(call.copy(arguments = listOf(BlockArgument.Sound("cry", SoundValue.Fixed("files/sounds/gone.wav")))), event, scope),
+            problemOf(call.copy(arguments = listOf(BlockArgument.Sound("cry", SoundValue.Fixed("files/sounds/gone.wav")))), event, scope),
         )
     }
 

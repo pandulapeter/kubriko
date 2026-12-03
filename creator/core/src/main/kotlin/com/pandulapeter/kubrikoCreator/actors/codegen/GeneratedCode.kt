@@ -66,7 +66,8 @@ internal object GeneratedCode {
     fun isCustomEventGenerated(event: CustomEventDefinition) = CustomEventNaming.isValid(event.name) && areParametersGenerated(event.parameters)
 
     /**
-     * Whether [block] in an Event of [eventType] of a type of [kind] is generated as code rather than as a comment.
+     * Whether [block] in an Event of [eventType] of a type of [kind] may be generated as code rather than as a comment; one
+     * that needs another Actor still isn't where there is none, but needs no plugin anywhere.
      */
-    fun isGenerated(block: BlockDefinition, eventType: EventType, kind: BlockTypeKind) = BlockKind.of(block).isAvailableIn(eventType, kind)
+    fun isGenerated(block: BlockDefinition, eventType: EventType, kind: BlockTypeKind) = BlockKind.of(block).isAvailableIn(eventType, kind, hasOther = true)
 }
