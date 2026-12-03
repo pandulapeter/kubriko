@@ -60,18 +60,18 @@ public data class EventDefinition(
     @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
     @Description("What a customBlock's calls read as, each parameter as {name}.")
     @SerialName("sentence") val sentence: String? = null,
-    @Description("A customBlock's palette category, as set_custom_block_details takes it.")
+    @Description("A customBlock's palette category, like movement, or the project's own.")
     @SerialName("category") val category: String? = null,
     @Description("A customBlock's icon.")
     @SerialName("icon") val icon: CustomBlockIcon? = null,
     @Description("What a customBlock works out, which number or text values (of the type result) and result conditions read; a Result Block of its kind ends it. Left out for none.")
     @SerialName("result") val result: CustomBlockResult? = null,
-    @Description("Whether a customBlock is written in Kotlin; only set_custom_block_kotlin_body sets it, which makes its file.")
+    @Description("Whether a customBlock is written in Kotlin, as the function its file in the project's blocks package holds.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("kotlinBody") val kotlinBody: Boolean = false,
     @Description("The custom Event a customEvent Event reacts to. Only those have one.")
     @SerialName("customEvent") val customEvent: String? = null,
-    @Description("Local values only its Blocks use (set_local_value).")
+    @Description("Local values only its Blocks use.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("locals") val locals: List<PropertyDefinition> = emptyList(),
     @Description("The Blocks the Event runs, in order.")

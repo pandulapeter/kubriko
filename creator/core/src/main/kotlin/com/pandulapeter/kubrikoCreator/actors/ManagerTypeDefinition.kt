@@ -31,9 +31,9 @@ public data class ManagerTypeDefinition(
     @SerialName("events") override val events: List<EventDefinition> = emptyList(),
     @Description("The texts it shows on top of the game, like the score, in order.")
     @SerialName("texts") val texts: List<ScreenTextDefinition> = emptyList(),
-    @Description("Compose code drawn on top of the game after the texts, for UI the texts can't express. See set_kotlin_ui for what is in scope.")
+    @Description("Compose code drawn on top of the game after the texts, for UI the texts can't express.")
     @SerialName("kotlinUi") val kotlinUi: String? = null,
-    @Description("The project's @Composable it shows after its texts and Kotlin UI, in full (see create_composable), or none.")
+    @Description("The project's @Composable it shows after its texts and Kotlin UI, by its full name, or none.")
     @SerialName("composable") val composable: String? = null,
     @Transient override val folder: String = "",
 ) : BlockTypeDefinition {

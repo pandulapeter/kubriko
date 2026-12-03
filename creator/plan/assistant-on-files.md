@@ -18,9 +18,7 @@ can read and change it; Kotlin is for what Blocks can't do, or when the user ask
 
 - **Files:** every agent works in the project's folder with its own reading, writing, and editing tools. Editing a file in
   the project needs no question, since Undo restores it; running a command, or touching anything outside, asks the user.
-- **Blocks on demand:** Creator writes the format of the files in `.kubriko/` (Events, Blocks, conditions, values, Scenes)
-  as Markdown into `.kubriko/local/guide/`, generated from the model, one file per topic. The system prompt says where it is
-  rather than holding the 14,000-token catalog.
+- **Blocks on demand:** the system prompt says where the guide (`FileGuide`) is, rather than holding the 14,000-token catalog.
 - **Checking:** Creator runs `check_project` when a turn that changed
   files ends, and hands new mistakes back to the agent once.
 - **Tools that stay** are what files can't do: playing (start, stop, wait, press keys, screenshot, console), building,
@@ -31,9 +29,8 @@ can read and change it; Kotlin is for what Blocks can't do, or when the user ask
 
 ## Order
 
-1. The guide files.
-2. The switch: the agents' own file tools, the project's folder, the short system prompt, and the short tool list. A page's review (`PageReviews`)
+1. The switch: writing the guide as a project opens (`FileGuide.write`), the agents' own file tools, the project's folder, the short system prompt, and the short tool list. A page's review (`PageReviews`)
    reads the page as it was from the turn's checkpoint, since a page edited as a file has no undo step.
-3. Deleting what only served the tools: schemas and their descriptions, `check_change`, read deltas, notations only the AI
+2. Deleting what only served the tools: schemas and their descriptions, `check_change`, read deltas, notations only the AI
    read, the read-only modes, and the eval set's recorded calls (recorded again on the new approach).
-4. Principle 5 in `creator/CLAUDE.md`, and "Every change to a project is a command", say what holds now.
+3. Principle 5 in `creator/CLAUDE.md`, and "Every change to a project is a command", say what holds now.
