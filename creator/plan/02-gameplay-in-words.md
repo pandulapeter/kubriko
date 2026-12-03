@@ -32,6 +32,9 @@ Creator writes to any function the project already has.
   condition today. Still to come: on a member of a class, for the types that extend that class; on a hand-written Manager's
   member, for every type (reached through the generated Manager field); on a property with a result; and parameters that are
   an enum as a choice, an Actor class as an Actor of that type, and a `SceneOffset` as a place.
+  A hand-written Manager may not be registered in the game, or in the Scene editor, whose Managers the entry point creates.
+  Generated Actors look Managers up in `onAdded`, where a missing one throws, so decide first who registers it and what a call
+  does without it.
 - **`@EventSentence("When it is struck by {attacker}")`** on an open function makes it an Event of the types extending its
   class: the generated class overrides it, calls the parent's first unless told not to (Run the parent's Event exists), and
   its parameters are values its Blocks take, an Actor parameter being `other`.
