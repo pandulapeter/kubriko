@@ -24,7 +24,7 @@ public enum class ReadDetail {
     @SerialName("outline")
     OUTLINE,
 
-    @Description("Its Events with their Blocks, one short line each as the editor shows them, indexed and indented by the if and repeat Blocks they are in.")
+    @Description("Its Events with their Blocks, one short line each as the editor shows them, indexed and indented by the sections they are in.")
     @SerialName("blocks")
     BLOCKS,
 

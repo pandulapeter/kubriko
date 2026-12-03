@@ -122,7 +122,7 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
 ## Reading and writing in words
 
 - **The page:** an Actor type or Manager type shown as a page: a heading per state and Event, a sentence per Block, rules as
-  a numbered list, If and Repeat indented. The same model as the cards, switched in the editor's header, with selection,
+  a numbered list, the sections indented. The same model as the cards, switched in the editor's header, with selection,
   drag and drop, undo, and find usages working in both. It copies as plain text, and is what the AI reads
   (the notation `get_actor_type` returns becomes these sentences, so the user and the AI see the same words).
 - **Typing a line:** a new line anywhere on the page takes typed text and offers the Blocks, conditions, and words whose

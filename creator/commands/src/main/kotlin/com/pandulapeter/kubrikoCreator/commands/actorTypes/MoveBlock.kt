@@ -30,7 +30,7 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object MoveBlock : WriteCommand<MoveBlock.Input> {
     override val name: String = "move_block"
-    override val description: String = "Moves a Block, with its section, within its Event or into another one."
+    override val description: String = "Moves a Block within its Event or, with its section, into another one."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.targetEvent, input.targetIndex)

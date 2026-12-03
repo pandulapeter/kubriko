@@ -11,14 +11,14 @@ package com.pandulapeter.kubrikoCreator.actors
 
 /**
  * The placeholders of Log Blocks and on-screen texts: `{name}` for a Property of the type itself, and `{Other.name}`
- * for a Property of the Manager type Other.
+ * for a Property of the Manager type Other, or, for an Actor type, of the other Actor.
  */
 public object PropertyPlaceholders {
 
     private val pattern = Regex("\\{(?:([A-Z][A-Za-z0-9]*)\\.)?([a-z][A-Za-z0-9]*)\\}")
 
     /**
-     * @param manager The Manager type it names, or null for the type's own Property.
+     * @param manager The Manager type it names, or the Actor type for the other Actor's Property, or null for the type's own one.
      */
     public data class Placeholder(
         val range: IntRange,
