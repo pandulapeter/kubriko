@@ -21,7 +21,7 @@ class KotlinWordReaderTest {
     @Test
     fun whatAFunctionSaysIsRead() {
         val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH).associateBy { it.functionName }
-        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold"), words.keys.toList())
+        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "WIND", "isHighUp"), words.keys.toList())
         val walk = words.getValue("walk")
         assertEquals("com.example.integration.words.walk", walk.qualifiedName)
         assertEquals("Positionable", walk.receiver)
@@ -82,6 +82,21 @@ class KotlinWordReaderTest {
             assertEquals(emptyList(), sentencesOf("fun other() = Unit\n\n$it\n@BlockSentence(\"Act\")\nfun act() {}"), it)
         }
         assertEquals(listOf("Act"), sentencesOf("private fun other(private: Int) = Unit\n\n@Suppress(\"unused\")\n@BlockSentence(\"Act\")\nfun act() {}"))
+    }
+
+    @Test
+    fun aPropertyIsReadWhenItsDeclaredTypeIsAResult() {
+        val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH).filter { it.isProperty }
+        assertEquals(
+            listOf(Triple("WIND", null, CustomBlockResult.NUMBER), Triple("isHighUp", "Positionable", CustomBlockResult.TOGGLE)),
+            words.map { Triple(it.functionName, it.receiver, it.result) },
+        )
+        listOf("var a: Float = 1f", "val a: String\n    get() = \"\"", "internal val a: Boolean by lazy { true }", "lateinit var a: String").forEach {
+            assertEquals(listOf("A"), sentencesOf("@BlockSentence(\"A\")\n$it"), it)
+        }
+        listOf("val a = 1f", "val a: Float? = null", "val a: Int = 1", "val a: Float.() -> Unit = {}", "private val a: Float = 1f", "val <T> T.a: Float get() = 1f").forEach {
+            assertEquals(emptyList(), sentencesOf("@BlockSentence(\"A\")\n$it"), it)
+        }
     }
 
     @Test

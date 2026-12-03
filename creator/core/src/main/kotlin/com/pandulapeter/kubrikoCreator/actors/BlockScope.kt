@@ -192,10 +192,10 @@ public data class BlockScope(
 
     /**
      * The custom Block [call] runs, if it exists and gives what the call reads of it: its result of that kind, if it
-     * reads one.
+     * reads one, which a hand-written property only ever gives.
      */
     public fun customBlockCalledBy(call: CallsCustomBlock): CustomBlockSignature? =
-        customBlockOf(call.block, call.manager)?.takeIf { call.readsResult == null || it.result == call.readsResult }
+        customBlockOf(call.block, call.manager)?.takeIf { if (call.readsResult == null) it.word?.isProperty != true else it.result == call.readsResult }
 
     /**
      * The other Manager types whose Properties [references] read, of those that exist, which the generated class looks up.

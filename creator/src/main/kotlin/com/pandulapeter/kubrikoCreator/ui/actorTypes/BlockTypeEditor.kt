@@ -212,7 +212,7 @@ private fun EditorPalette(
     eventType = event?.type,
     result = event?.result,
     typeKind = scope.kind,
-    customBlocks = remember(scope, event) { callableCustomBlocks(scope).filterNot { event != null && it.isCalledFrom(event) } },
+    customBlocks = remember(scope, event) { callableCustomBlocks(scope).filter { it.isBlock && (event == null || !it.isCalledFrom(event)) } },
     dragState = dragState,
     onBlockSelected = onBlockSelected,
     takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,

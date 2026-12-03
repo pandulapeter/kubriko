@@ -10,12 +10,13 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * A hand-written Kotlin function of the project that says what it is called in Blocks (`@BlockSentence`), which every type
- * it fits calls as it calls a custom Block.
+ * A hand-written Kotlin function or property of the project that says what it is called in Blocks (`@BlockSentence`), which
+ * every type it fits calls, or reads, as it does a custom Block.
  *
  * @param qualifiedName The function's package and name, which calls name it by, so no custom Block shares it.
  * @param receiver The class it extends (`Positionable`), or null for a function of its own.
  * @param path The file it is in, from the project's root.
+ * @param isProperty Whether it is a property, which only values and conditions read.
  */
 public data class KotlinWord(
     val qualifiedName: String,
@@ -27,6 +28,7 @@ public data class KotlinWord(
     val icon: CustomBlockIcon? = null,
     val description: String? = null,
     val result: CustomBlockResult? = null,
+    val isProperty: Boolean = false,
 ) {
     /**
      * @param kotlinType The type the function takes, which the value a Block gives is converted to.

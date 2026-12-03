@@ -89,6 +89,7 @@ internal fun validateCall(block: CallsCustomBlock, scope: BlockScope): Rejection
         owner,
         block.block,
     )
+    if (block.readsResult == null && signature.word?.isProperty == true) return Rejection(CommandProblem.PROPERTY_CALLED, signature.name)
     block.readsResult?.takeIf { it != signature.result }?.let { return Rejection(CommandProblem.RESULT_NOT_GIVEN, signature.name, it.kind.serialName) }
     validateArguments(block.arguments, signature.parameters, signature.name, LookupProblem.PARAMETER_UNKNOWN, LookupProblem.PARAMETER_UNKNOWN_SIMILAR)?.let { return it }
     val called = scope.customBlockCalls?.calledBy(scope.typeName, block) ?: return null

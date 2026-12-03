@@ -54,9 +54,10 @@ internal object CustomBlockCallCode {
     }
 
     /**
-     * The call of a hand-written function, naming its arguments and leaving those with no value to the function's defaults.
+     * The call of a hand-written function, naming its arguments and leaving those with no value to the function's defaults, or
+     * a hand-written property's name.
      */
-    private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, scope: BlockScope) = word.parameters.mapNotNull { parameter ->
+    private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, scope: BlockScope) = if (word.isProperty) aliasOf(word, scope) else word.parameters.mapNotNull { parameter ->
         val definition = parameter.definition
         if (parameter.hasDefault && arguments.none { it.parameter == definition.name && it.kind == PropertyKind.of(definition) }) return@mapNotNull null
         val value = argumentsOf(listOf(definition), arguments, scope).single()

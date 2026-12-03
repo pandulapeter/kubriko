@@ -10,7 +10,7 @@
 package com.pandulapeter.kubriko.creator
 
 /**
- * Makes a hand-written function a Block in Kubriko Creator, reading as [sentence], where a parameter's name in braces is its
+ * Makes a hand-written function a Block in Kubriko Creator, or a property a value, reading as [sentence], where a parameter's name in braces is its
  * field: `@BlockSentence("Walk to {x}, {y} at {speed}")`.
  *
  * The function has to be a top-level one in the source folder Kubriko Creator generates code into. An extension of an engine
@@ -20,6 +20,8 @@ package com.pandulapeter.kubriko.creator
  * Blocks then always use. A field starts as its parameter's default when that is a plain number, text, or Boolean. One returning a
  * `Float`, a `String`, or a `Boolean` is also a value or a condition.
  *
+ * A top-level property, with its type declared, that is a `Float`, a `String`, or a `Boolean` is a value or a condition too.
+ *
  * Kubriko Creator reads it from the source, so it isn't in the compiled game.
  *
  * @param sentence What the Block reads as.
@@ -27,7 +29,7 @@ package com.pandulapeter.kubriko.creator
  * @param icon The name of the icon it has, as custom Blocks name theirs (`moveTowards`), or empty for the default one.
  * @param description What it does, shown where a built-in Block's description is.
  */
-@Target(AnnotationTarget.FUNCTION)
+@Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.SOURCE)
 annotation class BlockSentence(
     val sentence: String,

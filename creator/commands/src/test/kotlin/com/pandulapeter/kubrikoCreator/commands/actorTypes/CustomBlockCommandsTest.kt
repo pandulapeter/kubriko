@@ -144,6 +144,14 @@ class CustomBlockCommandsTest {
     }
 
     @Test
+    fun aHandWrittenPropertyIsReadButNeverCalled() {
+        val height = KotlinWord("game.height", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "the height", result = CustomBlockResult.NUMBER, isProperty = true)
+        val scope = BlockScope.of(wall, listOf(wall), emptyList(), words = listOf(height))
+        assertNull(validateCall(NumberValue.Result("game.height"), scope))
+        assertEquals(Rejection(CommandProblem.PROPERTY_CALLED, "game.height"), validateCall(BlockDefinition.CallBlock("game.height"), scope))
+    }
+
+    @Test
     fun aCallReachingItsOwnCustomBlockThroughOthersIsRefused() = runTest {
         val ping = EventDefinition(EventType.CUSTOM_BLOCK, name = "ping", blocks = listOf(BlockDefinition.CallBlock("pong")))
         val pong = EventDefinition(EventType.CUSTOM_BLOCK, name = "pong", blocks = listOf(BlockDefinition.CallBlock("tick", manager = "Game")))

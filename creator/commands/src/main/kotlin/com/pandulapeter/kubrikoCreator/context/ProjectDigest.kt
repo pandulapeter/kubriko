@@ -130,7 +130,7 @@ public data class ProjectDigest(
 
         private fun notationOf(word: KotlinWord) = buildString {
             append(word.qualifiedName)
-            append(word.parameters.joinToString(prefix = " (", postfix = ")") { "${it.definition.name}: ${PropertyKind.of(it.definition).serialName}" })
+            if (!word.isProperty) append(word.parameters.joinToString(prefix = " (", postfix = ")") { "${it.definition.name}: ${PropertyKind.of(it.definition).serialName}" })
             word.result?.let { append(", giving a ").append(it.kind.serialName) }
             word.receiver?.let { append(", for ").append(it) }
             append(": ").append(word.sentence)

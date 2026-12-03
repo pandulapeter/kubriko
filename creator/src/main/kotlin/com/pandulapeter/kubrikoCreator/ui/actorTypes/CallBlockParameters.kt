@@ -68,6 +68,11 @@ internal data class CallableCustomBlock(
     fun isCalledBy(call: CallsCustomBlock) = call.block == signature.name && call.manager == manager
 
     /**
+     * Whether a Block can call it, rather than only a value or a condition read it.
+     */
+    val isBlock get() = signature.word?.isProperty != true
+
+    /**
      * The accent it is drawn with: its palette category's, or the Custom Blocks one for a category of the project's own.
      */
     val accent get() = (signature.paletteCategory?.let(BlockCategory::of) ?: BlockCategory.CUSTOM).accent
@@ -173,7 +178,7 @@ internal fun CustomBlockCallFields(
     scope: BlockScope,
     onCallChange: (CustomBlockCall) -> Unit,
 ) {
-    val callables = callableCustomBlocks(scope).filter { result == null || it.signature.result == result }
+    val callables = callableCustomBlocks(scope).filter { if (result == null) it.isBlock else it.signature.result == result }
     val chosen = callables.firstOrNull { it.signature.name == call.block && it.manager == call.manager }
     SearchableChoiceButton(
         label = when {

@@ -17,9 +17,9 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
- * Finds the top-level functions with a `@BlockSentence` in the text of a Kotlin file, without compiling it, so that a project
+ * Finds the top-level functions and properties with a `@BlockSentence` in the text of a Kotlin file, without compiling it, so that a project
  * that doesn't build keeps its words. A function Blocks can't call (a private, suspending, or generic one, or one that
- * needs a value Blocks don't have) is left out.
+ * needs a value Blocks don't have) is left out, and so is a property without a declared type they can read.
  */
 internal object KotlinWordReader {
     private const val ANNOTATION = "@BlockSentence"
@@ -27,11 +27,12 @@ internal object KotlinWordReader {
     private val lineBreaks = Regex("\\s*\\n\\s*")
     private val annotationParameters = listOf("sentence", "category", "icon", "description")
     private val declaration = Regex("\\s*((?:@[\\w.]+(?:\\([^)]*\\))?\\s+|[a-z]+\\s+)*?)fun\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*\\(")
+    private val propertyDeclaration = Regex("\\s*((?:@[\\w.]+(?:\\([^)]*\\))?\\s+|[a-z]+\\s+)*?)va[lr]\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*:\\s*([\\w.]++)(?!\\s*[?<(])")
     private val parameter = Regex("\\s*(\\w+)\\s*:\\s*([^=]+?)\\s*(=[\\s\\S]*)?")
     private val returnType = Regex("\\s*:\\s*([\\w.]+)\\s*[={]")
     private val argumentName = Regex("\\s*(\\w+)\\s*=")
     private val uncallable = Regex("\\b(?:private|suspend|Composable)\\b")
-    private val modifiers = setOf("public", "internal", "private", "suspend", "inline", "tailrec", "operator", "infix", "external", "expect", "actual")
+    private val modifiers = setOf("public", "internal", "private", "suspend", "inline", "tailrec", "operator", "infix", "external", "expect", "actual", "const", "lateinit")
 
     /**
      * The packages of the library types a function may take or extend, so that a class of the game's own sharing one's name
@@ -65,6 +66,10 @@ internal object KotlinWordReader {
         val argumentsEnd = closingOf(code, annotation.last) ?: return null
         val arguments = argumentsIn(text, code, annotation.last + 1, argumentsEnd)
         if (uncallable.containsMatchIn(code.substring(declarationStart(code, annotation.first), annotation.first))) return null
+        propertyDeclaration.matchAt(code, argumentsEnd + 1)?.let { property ->
+            if (uncallable.containsMatchIn(property.groupValues[1])) return null
+            return wordOf(property, arguments, parameters = emptyList(), result = resultOf(property.groupValues[4]) ?: return null, code, packageName, path, isProperty = true)
+        }
         val function = declaration.matchAt(code, argumentsEnd + 1)?.takeIf { !uncallable.containsMatchIn(it.groupValues[1]) } ?: return null
         val end = closingOf(code, function.range.last) ?: return null
         val parameters = splitAtCommas(code, function.range.last + 1, end).filter { code.substring(it).isNotBlank() }.mapNotNull { range ->
@@ -76,23 +81,41 @@ internal object KotlinWordReader {
             if (kotlinType == null || definition == null) if (default == null) return null else return@mapNotNull null
             KotlinWord.Parameter(definition, kotlinType, hasDefault = default != null, isDefaultKnown = default != null && plain != null)
         }
-        val name = function.groupValues[3]
+        return wordOf(function, arguments, parameters, resultOf(returnType.matchAt(code, end + 1)?.groupValues?.get(1)), code, packageName, path, isProperty = false)
+    }
+
+    /**
+     * The word [declaration] makes, whose groups are its modifiers, receiver, and name, or null when no Block could reach it.
+     */
+    private fun wordOf(
+        declaration: MatchResult,
+        arguments: Map<String, String>,
+        parameters: List<KotlinWord.Parameter>,
+        result: CustomBlockResult?,
+        code: String,
+        packageName: String,
+        path: String,
+        isProperty: Boolean,
+    ): KotlinWord? {
         return KotlinWord(
-            qualifiedName = if (packageName.isEmpty()) return null else "$packageName.$name",
-            receiver = function.groupValues[2].ifEmpty { null }?.let { libraryNameOf(it, code) ?: return null },
+            qualifiedName = if (packageName.isEmpty()) return null else "$packageName.${declaration.groupValues[3]}",
+            receiver = declaration.groupValues[2].ifEmpty { null }?.let { libraryNameOf(it, code) ?: return null },
             path = path,
             parameters = parameters,
             sentence = arguments["sentence"] ?: return null,
             category = arguments["category"],
             icon = arguments["icon"]?.let { icon -> CustomBlockIcon.entries.firstOrNull { it.name.replace("_", "").equals(icon, ignoreCase = true) } },
             description = arguments["description"],
-            result = when (returnType.matchAt(code, end + 1)?.groupValues?.get(1)) {
-                "Float" -> CustomBlockResult.NUMBER
-                "String" -> CustomBlockResult.TEXT
-                "Boolean" -> CustomBlockResult.TOGGLE
-                else -> null
-            },
+            result = result,
+            isProperty = isProperty,
         )
+    }
+
+    private fun resultOf(kotlinType: String?) = when (kotlinType) {
+        "Float" -> CustomBlockResult.NUMBER
+        "String" -> CustomBlockResult.TEXT
+        "Boolean" -> CustomBlockResult.TOGGLE
+        else -> null
     }
 
     /**

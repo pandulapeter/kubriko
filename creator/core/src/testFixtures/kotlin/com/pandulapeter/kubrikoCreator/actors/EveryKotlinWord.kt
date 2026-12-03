@@ -10,7 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * A Kotlin file of a game whose package is `com.example.integration`, with functions of every shape Blocks can call, and
+ * A Kotlin file of a game whose package is `com.example.integration`, with functions and properties of every shape Blocks can call, and
  * calls of each.
  */
 object EveryKotlinWord {
@@ -55,6 +55,12 @@ object EveryKotlinWord {
 
         @BlockSentence("Scold")
         fun EveryParentBase.scold() = println(this)
+
+        @BlockSentence("the wind")
+        const val WIND: Float = 4f
+
+        @BlockSentence("it is high up")
+        val Positionable.isHighUp: Boolean get() = body.position.y < SceneUnit.Zero
     """.trimIndent() + "\n"
 
     val blocks: List<BlockDefinition> = listOf(
@@ -66,6 +72,9 @@ object EveryKotlinWord {
         BlockDefinition.SetNumber("score", NumberValue.Result("$PACKAGE.crowdSize")),
         BlockDefinition.SetText("title", TextValue.Result("$PACKAGE.townName")),
         BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isNight")),
+        BlockDefinition.End,
+        BlockDefinition.SetNumber("score", NumberValue.Result("$PACKAGE.WIND")),
+        BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isHighUp")),
         BlockDefinition.End,
     )
 }
