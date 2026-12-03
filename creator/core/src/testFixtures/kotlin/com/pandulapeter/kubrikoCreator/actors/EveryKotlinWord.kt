@@ -88,6 +88,21 @@ object EveryKotlinWord {
         @BlockSentence("{who} is tired")
         fun isTired(who: EveryBlock): Boolean = who.isRemoved
 
+        class Weather : Manager() {
+            @BlockSentence("the rain")
+            var rain: Float = 0f
+                private set
+
+            @BlockSentence("it is raining")
+            fun isRaining(): Boolean = rain > 0f
+
+            @BlockSentence("Make it rain {amount} on {who}")
+            fun pour(amount: Float, who: Positionable? = null) {
+                rain = amount
+                println(who)
+            }
+        }
+
         abstract class Creature(private val pace: Int = 1) : Positionable {
             private var age = 0
 
@@ -163,6 +178,15 @@ object EveryKotlinWord {
      */
     val inheritingEvent: EventDefinition = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "$PACKAGE.Walker.onMet", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.BounceOffOther))
 
+    /**
+     * Calls of the members of a Manager, which every type can make.
+     */
+    val managerBlocks: List<BlockDefinition> = listOf(
+        BlockDefinition.CallBlock("$PACKAGE.Weather.pour", arguments = listOf(BlockArgument.Number("amount", NumberValue.Result("$PACKAGE.Weather.rain")))),
+        BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.Weather.isRaining")),
+        BlockDefinition.End,
+    )
+
     val blocks: List<BlockDefinition> = listOf(
         BlockDefinition.CallBlock("$PACKAGE.walk", arguments = listOf(BlockArgument.Number("distance", NumberValue.Property("score")), BlockArgument.Number("steps", NumberValue.Fixed(2f)))),
         BlockDefinition.CallBlock("$PACKAGE.paint"),
@@ -181,5 +205,5 @@ object EveryKotlinWord {
         BlockDefinition.CallBlock("$PACKAGE.Creature.rest", arguments = listOf(BlockArgument.Number("duration", NumberValue.Property("score")))),
         BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.Walker.isWornOut")),
         BlockDefinition.End,
-    ) + actorBlocks
+    ) + managerBlocks + actorBlocks
 }

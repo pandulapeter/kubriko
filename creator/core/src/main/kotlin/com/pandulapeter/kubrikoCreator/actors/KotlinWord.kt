@@ -19,6 +19,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param owner The class or interface it is a member of, or null for a top-level one.
  * @param parents The hand-written parents that have it as a member, whose types' Blocks can call it.
  * @param isProperty Whether it is a property, which only values and conditions read.
+ * @param isInManager Whether its [owner] is a hand-written Manager, which every type can reach.
  * @param isEvent Whether it is an open member (`@EventSentence`) that the types of its [parents] have an Event for, rather than one Blocks call.
  */
 public data class KotlinWord(
@@ -35,6 +36,7 @@ public data class KotlinWord(
     val owner: String? = null,
     val parents: Set<String> = emptySet(),
     val isEvent: Boolean = false,
+    val isInManager: Boolean = false,
 ) {
     /**
      * @param kotlinType The type the function takes, which the value a Block gives is converted to.
@@ -75,7 +77,7 @@ public data class KotlinWord(
             (kind == BlockTypeKind.ACTOR && family.ancestorsOf(typeName).any { receiver == it + BlockTypeNaming.BASE_SUFFIX })
     }
 
-    private fun isMemberIn(typeName: String, family: ActorTypeFamily) = owner == null || family.definitionOf(family.rootOf(typeName))?.parent?.let { it in parents } == true
+    private fun isMemberIn(typeName: String, family: ActorTypeFamily) = owner == null || isInManager || family.definitionOf(family.rootOf(typeName))?.parent?.let { it in parents } == true
 
     /**
      * Whether every Actor it needs is of a class [family] has, rather than one of another generated class.

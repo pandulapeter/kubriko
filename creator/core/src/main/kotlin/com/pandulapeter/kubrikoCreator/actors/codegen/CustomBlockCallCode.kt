@@ -119,9 +119,14 @@ internal object CustomBlockCallCode {
     }.joinToString(prefix = "${calleeOf(word, scope)}(", postfix = ")")
 
     /**
-     * What names [word] in a generated file: a member of the class it extends through `this`, which no parameter hides.
+     * What names [word] in a generated file: a member of the class it extends through `this`, which no parameter hides, and
+     * a Manager's through the field that is looked up in.
      */
-    private fun calleeOf(word: KotlinWord, scope: BlockScope) = if (word.owner == null) aliasOf(word.qualifiedName, scope) else "this.${word.functionName}"
+    private fun calleeOf(word: KotlinWord, scope: BlockScope) = when {
+        word.owner == null -> aliasOf(word.qualifiedName, scope)
+        word.isInManager -> "${KotlinManagerCode.fieldOf(word.owner, scope)}.${word.functionName}"
+        else -> "this.${word.functionName}"
+    }
 
     /**
      * What a generated file calls the hand-written function or enum [qualifiedName]: a name no member of its class has, which Kotlin would call instead, since none ends in an underscore.
@@ -170,7 +175,8 @@ internal object CustomBlockCallCode {
      * The Manager types [calls] reach, of those whose custom Block they can call, which the generated class looks up.
      */
     fun managersOf(calls: List<CallsCustomBlock>, scope: BlockScope) = calls.mapNotNullTo(HashSet()) { call ->
-        call.manager?.takeIf { !scope.isOwn(it) && generatedCustomBlockOf(call, scope) != null }
+        val called = generatedCustomBlockOf(call, scope)
+        called?.word?.let { word -> word.owner.takeIf { word.isInManager } } ?: call.manager?.takeIf { !scope.isOwn(it) && called != null }
     }
 
     /**

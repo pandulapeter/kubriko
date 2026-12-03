@@ -149,6 +149,28 @@ class KotlinWordFilesTest {
         )
     }
 
+    @Test
+    fun aManagersMembersAreForEveryTypeAndItIsCreatedUnlessTheGameDoes() {
+        file.parentFile.mkdirs()
+        fun member(code: String) = "    @BlockSentence(\"Act\")\n    $code\n"
+        file.writeText(
+            "package game\n\nimport com.pandulapeter.kubriko.manager.Manager\n\nclass Weather : Manager() {\n" + member("fun pour() {}") + member("protected fun dry() {}") + "}\n\n" +
+                "class Given(val size: Int) : Manager() {\n" + member("fun give() {}") + "}\n\nabstract class Base : Manager() {\n" + member("fun rest() {}") + "}\n",
+        )
+        val words = store.load().words
+        assertEquals(listOf("game.Weather.pour"), words.map { it.qualifiedName })
+        assertEquals(true, words.single().isInManager)
+        val generated = File(file.parentFile, "generated/KubrikoWiring.kt").also { it.parentFile.mkdirs() }
+        generated.writeText("package game.generated\n\nval managers = listOf(game.Weather())\n")
+        val files = KotlinWordFiles(file.parentFile, file.parentFile, "game.generated")
+        assertEquals(listOf("game.Weather"), files.read().managers)
+        val game = File(file.parentFile, "Game.kt")
+        game.writeText("package game\n\n// Weather()\nval type = Weather::class\n")
+        assertEquals(listOf("game.Weather"), files.read().managers)
+        game.writeText("package game\n\nval weather = Weather()\n")
+        assertEquals(emptyList(), files.read().managers)
+    }
+
     private fun generated(): String {
         store.regenerateAll()
         return File(root, "${store.generatedPath}/Walker.kt").readText()

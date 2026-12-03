@@ -752,6 +752,12 @@
           "arguments": [{"type": "number", "parameter": "duration", "value": {"type": "property", "property": "score"}}]
         },
         {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.Walker.isWornOut", "arguments": [], "isOn": true}},
+        {
+          "type": "callBlock",
+          "block": "com.example.integration.words.Weather.pour",
+          "arguments": [{"type": "number", "parameter": "amount", "value": {"type": "result", "block": "com.example.integration.words.Weather.rain", "arguments": []}}]
+        },
+        {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.Weather.isRaining", "arguments": [], "isOn": true}},
         {"type": "callBlock", "block": "com.example.integration.words.follow", "arguments": []},
         {"type": "callBlock", "block": "com.example.integration.words.follow", "arguments": [{"type": "actor", "parameter": "leader", "value": "this"}]},
         {"type": "callBlock", "block": "com.example.integration.words.adopt", "arguments": []},

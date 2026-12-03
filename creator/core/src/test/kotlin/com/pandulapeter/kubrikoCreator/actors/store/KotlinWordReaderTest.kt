@@ -22,7 +22,7 @@ class KotlinWordReaderTest {
     @Test
     fun whatAFunctionSaysIsRead() {
         val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinSurroundings(KotlinEnum.allIn(EveryKotlinWord.text), "com.example.integration.generated")).associateBy { it.functionName }
-        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired", "rest", "onStruck", "isWornOut", "onMet"), words.keys.toList())
+        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired", "rain", "isRaining", "pour", "rest", "onStruck", "isWornOut", "onMet"), words.keys.toList())
         val walk = words.getValue("walk")
         assertEquals("com.example.integration.words.walk", walk.qualifiedName)
         assertEquals("Positionable", walk.receiver)
@@ -89,7 +89,7 @@ class KotlinWordReaderTest {
     fun aPropertyIsReadWhenItsDeclaredTypeIsAResult() {
         val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH).filter { it.isProperty }
         assertEquals(
-            listOf(Triple("WIND", null, CustomBlockResult.NUMBER), Triple("isHighUp", "Positionable", CustomBlockResult.TOGGLE), Triple("isWornOut", null, CustomBlockResult.TOGGLE)),
+            listOf(Triple("WIND", null, CustomBlockResult.NUMBER), Triple("isHighUp", "Positionable", CustomBlockResult.TOGGLE), Triple("rain", null, CustomBlockResult.NUMBER), Triple("isWornOut", null, CustomBlockResult.TOGGLE)),
             words.map { Triple(it.functionName, it.receiver, it.result) },
         )
         listOf("var a: Float = 1f", "val a: String\n    get() = \"\"", "internal val a: Boolean by lazy { true }", "lateinit var a: String").forEach {

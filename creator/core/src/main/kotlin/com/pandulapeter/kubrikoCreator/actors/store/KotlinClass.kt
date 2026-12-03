@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.project.KotlinPackages
  * @param superclass The type whose constructor it calls, as written, or null when it extends none.
  * @param interfaces The other types it is, as written.
  * @param imports What its file imports, which those names go by.
+ * @param isAbstract Whether only the classes extending it have instances.
  */
 internal data class KotlinClass(
     val qualifiedName: String,
@@ -33,6 +34,7 @@ internal data class KotlinClass(
     val members: List<Member>,
     val imports: Set<String>,
     val isInterface: Boolean = false,
+    val isAbstract: Boolean = isInterface,
 ) {
     /**
      * @param type Its type as written, for a property.
@@ -58,6 +60,11 @@ internal data class KotlinClass(
     }
 
     private val packageName get() = qualifiedName.substringBeforeLast('.')
+
+    /**
+     * Whether it is a Manager that can be created with nothing given to it.
+     */
+    val isManager get() = !isAbstract && superclass != null && names(superclass, "Manager", "com.pandulapeter.kubriko.manager")
 
     /**
      * Whether [type], as written in its file, is the one called [name] of [packageName].
@@ -187,18 +194,20 @@ internal data class KotlinClass(
 
         /**
          * The classes the Kotlin file at [path], which holds [text], declares that a generated one can extend without giving
-         * their constructor anything.
+         * their constructor anything, and its Managers.
          */
         fun allIn(text: String, path: String): List<KotlinClass> {
-            if ("abstract" !in text && "open" !in text && "interface" !in text) return emptyList()
+            if ("abstract" !in text && "open" !in text && "interface" !in text && "Manager" !in text) return emptyList()
             val code = KotlinBodies.codeOf(text)
             val packageName = KotlinPackages.declaredPackage(text.lineSequence()).ifEmpty { return emptyList() }
             val imports = importLine.findAll(code).mapTo(HashSet()) { it.groupValues[1] }
             return declaration.findAll(code).mapNotNull { match ->
                 val modifiers = modifiersIn(match.groupValues[1])
                 val isInterface = match.groupValues[2] == "interface"
-                if (!isInterface && (("abstract" !in modifiers && "open" !in modifiers) || modifiers.any { it in hiding })) return@mapNotNull null
-                classFrom(code, match.range.last + 1, "$packageName.${match.groupValues[3]}", path, imports, isInterface)
+                val isAbstract = isInterface || "abstract" in modifiers
+                if (!isInterface && modifiers.any { it in hiding }) return@mapNotNull null
+                classFrom(code, match.range.last + 1, "$packageName.${match.groupValues[3]}", path, imports, isInterface)?.copy(isAbstract = isAbstract)
+                    ?.takeIf { isAbstract || "open" in modifiers || it.isManager }
             }.toList()
         }
 

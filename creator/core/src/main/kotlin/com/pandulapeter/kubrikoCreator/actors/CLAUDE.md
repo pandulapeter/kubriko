@@ -102,6 +102,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   where the Blocks are generated into it, so a type with children needs its base class. An Actor is a value only they take
   (`ActorValue`), so no file declares a parameter of that kind, and the call checks its class where only the running game
   knows it (`ActorFit`).
+- **A hand-written Manager's members** are words for every type (`isInManager`). The wiring creates each Manager that has some,
+  used or not, since it may do more than Blocks ask of it, unless the project's own Kotlin does. The Scene editor has none
+  of them, so generated code looks them up only outside it.
 - **A hand-written parent's Events** are words too (`isEvent`), received by customEvent Events through
   `BlockScope.kotlinEvents`, never in `customEvents`, which is what Blocks send. Whatever reads what an Event gives its
   Blocks takes both (`KotlinWord.withEventsOf`).

@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -422,5 +423,15 @@ class ManagerTypeCodeGeneratorTest {
         val ownRandom = generate(game.copy(kotlinUi = "import java.util.Random\nBasicText(Random().nextInt(6).toString())"))
         assertContains(ownRandom, "import java.util.Random\n")
         assertFalse("import kotlin.random.Random" in ownRandom)
+    }
+
+    @Test
+    fun handWrittenManagersOfOneNameAreLookedUpInFieldsOfTheirOwn() {
+        fun word(name: String) = KotlinWord("$name.act", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "Act", owner = name, isInManager = true)
+        val calls = listOf("a.Weather.act", "b.Weather.act", "a.SquadManager.act").map { BlockDefinition.CallBlock(it) }
+        val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = calls)))
+        val code = ManagerTypeCodeGenerator.generateManagerType(game, "com.example.game", words = listOf(word("a.Weather"), word("b.Weather"), word("a.SquadManager")))
+        assertContains(code, "        if (isInSceneEditor) return\n        _squadManager = kubriko.get()\n        _a_WeatherManager = kubriko.get()\n        _b_WeatherManager = kubriko.get()\n")
+        assertContains(code, "        _b_WeatherManager.act()\n")
     }
 }

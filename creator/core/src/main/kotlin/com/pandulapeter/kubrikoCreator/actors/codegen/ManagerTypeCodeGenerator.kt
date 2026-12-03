@@ -106,6 +106,8 @@ public object ManagerTypeCodeGenerator {
         val blockCode = generatedEvents.fold(BlockCode.NONE) { code, event -> code + eventCode(event.blocks, event.type, scope.forEvent(event)) }
         val ui = ManagerUiCode.of(definition, scope, packageName)
         val usedManagers = (blockCode.managers + ui?.managers.orEmpty()).distinct().sorted()
+        val kotlinManagers = KotlinManagerCode.among(usedManagers)
+        val overridesOnInitialize = keys.isKeyboardInputAware || kotlinManagers.isNotEmpty() || startEvents.any { it.blocks.isNotEmpty() }
         val runsEveryFrame = timers.isNotEmpty() || frameEvents.any { it.blocks.isNotEmpty() } || watches.isNotEmpty() || keys.holdsKeys
         // Key Events add the Manager to the Scene as an Actor, and onUpdate returns early while the game is paused.
         val needs = blockCode.needs + ui?.needs.orEmpty() + buildSet {
@@ -123,7 +125,8 @@ public object ManagerTypeCodeGenerator {
         val imports = buildSet {
             add("com.pandulapeter.kubriko.manager.Manager")
             addAll(functionImports)
-            if (keys.isKeyboardInputAware || startEvents.any { it.blocks.isNotEmpty() }) add("com.pandulapeter.kubriko.Kubriko")
+            if (overridesOnInitialize) add("com.pandulapeter.kubriko.Kubriko")
+            if (kotlinManagers.isNotEmpty()) add("com.pandulapeter.kubriko.helpers.extensions.get")
             if (keys.isKeyboardInputAware) addAll(listOf("androidx.compose.ui.input.key.Key", "com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware"))
             if (definition.properties.any { it is PropertyDefinition.Number }) add("androidx.compose.runtime.mutableFloatStateOf")
             if (definition.properties.any { it is PropertyDefinition.Color }) add("androidx.compose.runtime.mutableLongStateOf")
@@ -151,13 +154,15 @@ public object ManagerTypeCodeGenerator {
             }
             if (definition.properties.isNotEmpty()) appendLine()
             BlockNeed.entries.filter { it in needs }.forEach { need -> fieldOf(need)?.let { appendLine("    private val $it") } }
-            usedManagers.forEach { appendLine("    private val ${scope.managerField(it)} by manager<$it>()") }
+            kotlinManagers.forEach { appendLine("    private lateinit var ${KotlinManagerCode.fieldOf(it, scope)}: $it") }
+            (usedManagers - kotlinManagers.toSet()).forEach { appendLine("    private val ${scope.managerField(it)} by manager<$it>()") }
             appendTimerFields(timers, "private")
             if (watches.isNotEmpty()) appendCounterFields(watches)
-            if (keys.isKeyboardInputAware || startEvents.any { it.blocks.isNotEmpty() }) {
+            if (overridesOnInitialize) {
                 appendLine()
                 appendLine("    override fun onInitialize(kubriko: Kubriko) {")
                 appendLine("        $SCENE_EDITOR_GUARD")
+                kotlinManagers.forEach { appendLine("        ${KotlinManagerCode.fieldOf(it, scope)} = kubriko.get()") }
                 // Kubriko tells Actors about key presses, so the Manager is one too (GeneratedScenes keeps it in every Scene).
                 if (keys.isKeyboardInputAware) appendLine("        actorManager.add(this)")
                 callOf(startEvents)?.let { appendLine("        $it") }
@@ -189,11 +194,13 @@ public object ManagerTypeCodeGenerator {
     /**
      * @param pluginManagers Which of the plugins' Managers the game needs, which are created here too, so that `Game.kt`
      *   doesn't name a plugin the game doesn't use.
+     * @param kotlinManagers The full names of the hand-written Managers the game doesn't create itself.
      */
     internal fun generateWiring(
         managerTypeNames: List<String>,
         packageName: String,
         pluginManagers: PluginManagers = PluginManagers(),
+        kotlinManagers: List<String> = emptyList(),
     ) = GeneratedFile.withHeader("", buildString {
         val pluginManagerNames = listOfNotNull(
             "CollisionManager".takeIf { pluginManagers.usesCollisions },
@@ -260,8 +267,19 @@ public object ManagerTypeCodeGenerator {
         val scenes = "listOf(${ScenesCodeGenerator.SCENES_NAME}($FIRST_SCENE_FLAG ?: firstScene, isInSceneEditor, managers.filterIsInstance<Actor>())" +
             (if (pluginManagers.usesAudio) ", ${AudioCodeGenerator.AUDIO_NAME}(isInSceneEditor)" else "") +
             (if (pluginManagers.usesSprites) ", SpriteManager.newInstance(), ${SpritesCodeGenerator.SPRITES_NAME}()" else "") + ")"
+        if (kotlinManagers.isNotEmpty()) {
+            appendLine("        val kotlinManagers = if (isInSceneEditor) {")
+            appendLine("            emptyList()")
+            appendLine("        } else {")
+            appendLine("            listOf<Manager>(")
+            kotlinManagers.forEach { appendLine("                $it(),") }
+            appendLine("            )")
+            appendLine("        }")
+        }
+        // Before the Manager types, whose game started Events may already call them.
+        val kotlinManagersFirst = if (kotlinManagers.isEmpty()) "" else "kotlinManagers + "
         if (pluginManagerNames.isEmpty()) {
-            appendLine("        return $scenes + managers")
+            appendLine("        return $kotlinManagersFirst$scenes + managers")
         } else {
             appendLine("        val pluginManagers = if (isInSceneEditor) {")
             appendLine("            emptyList()")
@@ -270,7 +288,7 @@ public object ManagerTypeCodeGenerator {
             pluginManagerNames.forEach { appendLine("                $it.newInstance(),") }
             appendLine("            )")
             appendLine("        }")
-            appendLine("        return pluginManagers + $scenes + managers")
+            appendLine("        return pluginManagers + $kotlinManagersFirst$scenes + managers")
         }
         appendLine("    }")
         appendLine("}")

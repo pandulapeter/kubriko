@@ -23,6 +23,10 @@ package com.pandulapeter.kubriko.creator
  * default, which Blocks then always use. A field starts as its parameter's default when that is a plain number, text, Boolean, or enum entry. One returning a
  * `Float`, a `String`, or a `Boolean` is also a value or a condition.
  *
+ * It can also be a public member of a public class of that folder extending `Manager`, whose constructor needs nothing, and is then
+ * offered to every type. The generated `KubrikoWiring` creates such a Manager for the game, unless hand-written code of that folder
+ * does, which then has to give it to `Kubriko.newInstance`.
+ *
  * A property, with its type declared, that is a `Float`, a `String`, or a `Boolean` is a value or a condition too.
  *
  * Kubriko Creator reads it from the source, so it isn't in the compiled game.

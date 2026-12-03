@@ -11,8 +11,10 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode
 import com.pandulapeter.kubrikoCreator.project.FileStamp
+import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import java.io.File
 import java.io.IOException
@@ -47,8 +49,13 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         val surroundings = KotlinSurroundings(known.flatMap { it.enums }, generatedPackage, known.flatMapTo(HashSet()) { it.classNames })
         val classes = known.flatMap { it.classes }.filterNot { it.qualifiedName.startsWith("$generatedPackage.") }.associateBy { it.qualifiedName }
         val parents = classes.values.mapNotNull { it.parentIn(classes) }.sortedBy { it.qualifiedName }
+        val created = known.filterNot { it.packageName == generatedPackage }.flatMapTo(HashSet()) { it.createdNames }
         val words = known.flatMap { it.wordsWith(surroundings) }.mapNotNull { word ->
             val owner = word.owner ?: return@mapNotNull word
+            if (classes[owner]?.isManager == true) {
+                val isProtected = classes.getValue(owner).members.any { it.name == word.functionName && "protected" in it.modifiers }
+                return@mapNotNull if (word.isEvent || isProtected) null else word.copy(isInManager = true)
+            }
             val parameters = classes[owner]?.members.orEmpty().firstOrNull { it.isFunction && it.name == word.functionName }?.parameters.orEmpty()
             val callable = parents.filter { parent ->
                 if (word.isEvent) return@filter owner in parent.types && parent.leavesOpen(word, classes)
@@ -59,6 +66,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         return ProjectKotlin(
             words = words.sortedBy { it.isEvent }.distinctBy { it.qualifiedName }.withOneEventEach(parents).sortedBy { it.qualifiedName },
             parents = parents,
+            managers = words.filter { it.isInManager }.mapNotNull { it.owner }.distinct().filterNot { it.substringAfterLast('.') in created }.sorted(),
         )
     }
 
@@ -96,6 +104,12 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
      * parameters take are in any file.
      */
     private class KnownFile(val stamp: FileStamp?, text: String, private val path: String) {
+        val packageName = KotlinPackages.declaredPackage(text.lineSequence())
+
+        /**
+         * The names of the classes it may create instances of.
+         */
+        val createdNames = creation.findAll(KotlinBodies.codeOf(text)).mapTo(HashSet()) { it.groupValues[1] + it.groupValues[2] }
         val enums = KotlinEnum.allIn(text)
         val classes = KotlinClass.allIn(text, path)
         val classNames = KotlinSurroundings.classNamesIn(text)
@@ -107,5 +121,9 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             words?.takeIf { it.first == surroundings }?.let { return it.second }
             return KotlinWordReader.read(text, path, surroundings).also { words = surroundings to it }
         }
+    }
+
+    private companion object {
+        val creation = Regex("(?U)(?<!\\bclass\\s)\\b(\\p{Lu}\\w*)\\s*(?=\\()|::(\\p{Lu}\\w*)")
     }
 }
