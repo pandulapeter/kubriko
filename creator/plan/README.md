@@ -40,8 +40,8 @@ waits for happens.
 
 1. [Reuse and bigger games](01-reuse-and-traits.md) - custom Blocks (with sentences, results, and Kotlin bodies), custom
    Events sent between types, parent types, and acting on many Actors.
-2. [Gameplay in words](02-gameplay-in-words.md) - the project's own Kotlin given sentences that Blocks call, states with
-   rules, things that take time, moving, sensing, and interacting, and reading and typing a type as a page of sentences.
+2. [Gameplay in words](02-gameplay-in-words.md) - states with rules, things that take time, moving, sensing, and interacting, and
+   reading and typing a type as a page of sentences.
 3. [Story](03-story.md) - the cast, conversations written like a script, storylines made of beats, saved progress, and
    starting a game from any beat.
 4. [Project upkeep](04-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry

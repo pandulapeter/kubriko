@@ -21,17 +21,6 @@ that matches nothing is never kept as text that silently does nothing.
 Every addition lands with its command, AI tool, generator tests, a case in `EveryBlockTypes`, and `GeneratedCodeGoldenTest`
 pinning its code, as every Block does (the actors package's `CLAUDE.md`).
 
-## The project's own words
-
-A game past a few Actor types has mechanics no built-in Block names: Tesselar's obstacle steering, pathfinding, gaits, terrain
-queries, squad tokens, and its cuboid drawing. They stay Kotlin, hand-written and fast, and the project says in that Kotlin what
-each is called, so Blocks compose them. This widens custom Blocks' Kotlin body (`01-reuse-and-traits.md`) from one function
-Creator writes to any function the project already has.
-
-- **Their cost stays visible.** A word can say it is expensive (a ray cast, a path search): a condition using it is then
-  checked at a cadence instead of every frame, staggered across the Actors of the type, with the cadence shown and editable
-  on the rule or Event that uses it. This is the generated form of the probe and path-search budgets Tesselar keeps by hand.
-
 ## States
 
 Most characters are in one of a few states, and the question "what is it doing now" has one answer. Tesselar writes this as a
@@ -133,8 +122,6 @@ the fifth demo game's starting point (`14-demo-games.md`).
 
 ## Order
 
-The project's own words first (sentences on functions, then values and conditions, Events, and a Kotlin parent), since
-Tesselar's migration starts from them and the rest calls them. Then States, things that take time, watching for a change,
-sensing with the by-type lists, the moving Blocks and places, interacting, and the navigation plugin's question. The page,
-typing a line, and the sentence pass come once States and routines exist to show, and the benchmark and the far-off sleep
-before `07-tesselar-gameplay.md` starts.
+States first, then things that take time, watching for a change, sensing with the by-type lists, the moving Blocks and places,
+interacting, and the navigation plugin's question. The page, typing a line, and the sentence pass come once States and routines
+exist to show, and the benchmark and the far-off sleep before `07-tesselar-gameplay.md` starts.

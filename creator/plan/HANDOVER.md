@@ -63,7 +63,9 @@ hand-written Manager (`KotlinManagerClass`), which the Scene editor then doesn't
 are fixed. The integration project builds with all of it. A hand-written parent of Actor types can also
 hear the keyboard, the pointer, and gamepads (`InputTrait`); a medium review ran over that, and all five findings are fixed. Blocks
 follow hand-written functions renamed in Kotlin (`KotlinWordHistory`, `FollowKotlinWords`); a medium review ran over that, and all nine
-findings are fixed. Next in The project's own words is Their cost stays visible.
+findings are fixed. A function can say it is expensive (`isExpensive`), and
+if Blocks then check it only every so often (`checkCadenceOf`); a medium review ran over that, and all four findings are fixed. That
+finishes The project's own words, so States is next, for which nothing is started.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
