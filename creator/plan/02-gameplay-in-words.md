@@ -28,8 +28,6 @@ queries, squad tokens, and its cuboid drawing. They stay Kotlin, hand-written an
 each is called, so Blocks compose them. This widens custom Blocks' Kotlin body (`01-reuse-and-traits.md`) from one function
 Creator writes to any function the project already has.
 
-- **A Kotlin parent that handles input.** An Actor type's parent with the keyboard, pointer, or gamepad Traits, whose plugins'
-  Managers the game then has to have, and whose key functions the generated ones call first.
 - **Kept in step.** A sentence, parameter, or function renamed in Kotlin is followed by the Blocks using it where the change is
   unambiguous (the same function with a new sentence), and is otherwise a health-check error on each Block with the old
   sentence shown, as a missing choice is; find usages lists a word's Blocks, and its row opens its Kotlin

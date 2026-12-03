@@ -60,7 +60,9 @@ creates the Manager unless the project's own Kotlin does (`KotlinCreations`). A 
 A hand-written parent of Actor types can also take and keep their body, draw them, and have its own collision mask (`KotlinParentCode`).
 A medium review ran over that, and all ten findings are fixed. A Manager type can extend an abstract
 hand-written Manager (`KotlinManagerClass`), which the Scene editor then doesn't have; a medium review ran over that, and all six findings
-are fixed. The integration project builds with all of it. Next in The project's own words is a Kotlin parent that handles input.
+are fixed. The integration project builds with all of it. A hand-written parent of Actor types can also
+hear the keyboard, the pointer, and gamepads (`InputTrait`); a medium review ran over that, and all five findings are fixed. Next in
+The project's own words is Kept in step.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
