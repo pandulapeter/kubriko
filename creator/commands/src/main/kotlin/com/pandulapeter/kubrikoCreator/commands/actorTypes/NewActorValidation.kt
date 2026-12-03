@@ -24,7 +24,15 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 internal fun validateNewActorValues(block: BlockDefinition.AddActor, scope: BlockScope): Rejection? {
     if (block.arguments.isEmpty()) return null
     val actorType = block.actorType.fixedName ?: return Rejection(CommandProblem.NEW_ACTOR_VALUES_WITHOUT_TYPE)
-    return validateArguments(block.arguments, scope.propertiesOfNew(block), actorType, LookupProblem.ACTOR_PROPERTY_MISSING, LookupProblem.ACTOR_PROPERTY_MISSING_SIMILAR)
+    return validateArguments(
+        arguments = block.arguments,
+        parameters = scope.propertiesOfNew(block),
+        owner = actorType,
+        missing = LookupProblem.ACTOR_PROPERTY_MISSING,
+        missingSimilar = LookupProblem.ACTOR_PROPERTY_MISSING_SIMILAR,
+        ofOtherKind = CommandProblem.NEW_ACTOR_VALUE_OF_OTHER_KIND,
+        repeated = CommandProblem.NEW_ACTOR_VALUE_REPEATED,
+    )
 }
 
 /**

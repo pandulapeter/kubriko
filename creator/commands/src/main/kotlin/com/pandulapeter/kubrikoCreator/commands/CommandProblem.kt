@@ -138,6 +138,8 @@ public enum class CommandProblem(override val english: String) : DomainText {
     PROPERTY_IS_CUSTOM_EVENT_PARAMETER("%1\$s (or one of its family) receives a custom Event with a parameter called %2\$s, which would hide the Property. Name the Property differently."),
     ARGUMENT_OF_OTHER_KIND("The parameter %1\$s of %2\$s takes a %3\$s, so give it a %3\$s argument."),
     NEW_ACTOR_VALUES_WITHOUT_TYPE("Name the Actor type to give the new Actor's Properties values, since which Properties it has depends on its type."),
+    NEW_ACTOR_VALUE_OF_OTHER_KIND("%1\$s of %2\$s is a %3\$s Property, so give it a %3\$s value."),
+    NEW_ACTOR_VALUE_REPEATED("Give the new Actor's Property %1\$s one value only."),
     ARGUMENT_REPEATED("Give the parameter %1\$s one argument only."),
     PARAMETER_STILL_CHECKED("An if Block or Kotlin of the custom Block in %2\$s still uses the parameter %1\$s. Change it first."),
     PARAMETER_TAKEN("This custom Block already has a parameter with that name, or one differing only in capital letters."),

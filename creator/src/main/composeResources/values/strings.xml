@@ -1689,6 +1689,8 @@
     <string name="error_command_argument_of_other_kind">The parameter %1$s of %2$s takes a %3$s, so give it one.</string>
     <string name="error_command_argument_repeated">Give the parameter %1$s one value only.</string>
     <string name="error_command_new_actor_values_without_type">Name the Actor type to give the new Actor's Properties values, since which Properties it has depends on its type.</string>
+    <string name="error_command_new_actor_value_of_other_kind">%1$s of %2$s is a %3$s Property, so give it a %3$s value.</string>
+    <string name="error_command_new_actor_value_repeated">Give the new Actor's Property %1$s one value only.</string>
     <string name="error_command_parameter_still_checked">An if Block or Kotlin of the custom Block in %2$s still uses the parameter %1$s. Change it first.</string>
     <string name="error_command_parameter_taken">This custom Block already has a parameter with that name, or one differing only in capital letters.</string>
     <string name="error_command_parameter_is_property">%1$s already has a Property called %2$s (or one of its family has), which the parameter would hide. Name the parameter differently.</string>

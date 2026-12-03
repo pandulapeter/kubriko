@@ -19,7 +19,8 @@ import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 
 /**
  * Why [arguments] can't be what the [parameters] of [owner] are given: one is for a parameter it doesn't have ([missing], or
- * [missingSimilar] when some are called almost that), of another kind, or given twice.
+ * [missingSimilar] when some are called almost that), of another kind ([ofOtherKind]), or given
+ * twice ([repeated]).
  */
 internal fun validateArguments(
     arguments: List<BlockArgument>,
@@ -27,12 +28,14 @@ internal fun validateArguments(
     owner: String,
     missing: LookupProblem,
     missingSimilar: LookupProblem,
+    ofOtherKind: CommandProblem = CommandProblem.ARGUMENT_OF_OTHER_KIND,
+    repeated: CommandProblem = CommandProblem.ARGUMENT_REPEATED,
 ): Rejection? {
     arguments.forEachIndexed { index, argument ->
         val parameter = parameters.firstOrNull { it.name == argument.parameter }
             ?: return SimilarNames.rejection(missing, missingSimilar, argument.parameter, parameters.map { it.name }, owner, argument.parameter)
-        if (PropertyKind.of(parameter) != argument.kind) return Rejection(CommandProblem.ARGUMENT_OF_OTHER_KIND, parameter.name, owner, PropertyKind.of(parameter).serialName)
-        if (arguments.take(index).any { it.parameter == argument.parameter }) return Rejection(CommandProblem.ARGUMENT_REPEATED, argument.parameter)
+        if (PropertyKind.of(parameter) != argument.kind) return Rejection(ofOtherKind, parameter.name, owner, PropertyKind.of(parameter).serialName)
+        if (arguments.take(index).any { it.parameter == argument.parameter }) return Rejection(repeated, argument.parameter)
     }
     return null
 }
