@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -62,6 +63,13 @@ class CustomEventCommandsTest {
     private fun CommandContext.customEvents() = blockTypes!!.customEvents.value
 
     private fun CommandContext.sendOf(typeName: String) = blockTypes!![typeName]!!.events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.SendEvent>().single()
+
+    @Test
+    fun aTypeIsCreatedWithTheCustomEventsItReceivesAndSends() = runTest {
+        val context = context(hit)
+        assertNull(CreateActorType.validate(context, enemy.copy(name = "Guard")))
+        assertNull(CreateActorType.validate(context, player.copy(name = "Rival")))
+    }
 
     @Test
     fun creatingOneTakesAFreeNameAndUndoes() = runTest {

@@ -369,7 +369,7 @@ internal fun CommandContext.validateProperty(property: PropertyDefinition, prope
 internal fun CommandContext.validateContents(definition: BlockTypeDefinition): Rejection? {
     val types = requireBlockTypes.types.value + definition
     val projectBlocks = requireBlockTypes.projectBlocks.value
-    val scope = BlockScope.of(definition, types, scenes.names(), audioFiles(), projectBlocks = projectBlocks)
+    val scope = BlockScope.of(definition, types, scenes.names(), audioFiles(), projectBlocks = projectBlocks, customEvents = requireBlockTypes.customEvents.value)
     val actorType = definition as? ActorTypeDefinition
     // An Actor type calls the shared custom Blocks as its own, so it may not declare one of their names.
     val sharedNames = if (actorType != null) sharedCustomBlockNames() else emptyList()
