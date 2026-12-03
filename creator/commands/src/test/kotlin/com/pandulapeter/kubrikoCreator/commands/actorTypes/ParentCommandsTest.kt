@@ -94,7 +94,7 @@ class ParentCommandsTest {
         val spawner = ActorTypeDefinition("Spawner", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed("Bat"))))))
         val context = commandContext(enemy, bat, spawner)
         context.scenes.write("level", SceneDocument.format(listOf(SceneActorEntry("Enemy", "{}", "e"))))
-        assertEquals(Rejection(CommandProblem.ONLY_PARENT_HAS_ACTORS, "Bat", "Spawner#0.0"), Invocation(SetOnlyParent, SetOnlyParent.Input("Bat", true)).apply(context).failure)
+        assertEquals(Rejection(CommandProblem.ONLY_PARENT_HAS_ACTORS, "Bat", "Spawner"), Invocation(SetOnlyParent, SetOnlyParent.Input("Bat", true)).apply(context).failure)
         val change = Invocation(SetOnlyParent, SetOnlyParent.Input("Enemy", true))
         assertEquals(Rejection(CommandProblem.ONLY_PARENT_HAS_ACTORS, "Enemy", "Scene level"), change.apply(context).failure)
         context.scenes.write("level", SceneDocument.format(emptyList()))

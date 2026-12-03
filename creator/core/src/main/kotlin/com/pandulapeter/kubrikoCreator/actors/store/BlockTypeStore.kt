@@ -328,8 +328,7 @@ public class BlockTypeStore private constructor(
                 },
             )
         }
-        val onlyParentNames = actorTypes.filter { it.isOnlyParent }.mapTo(HashSet()) { it.name }
-        writeUnlessChangedByHand(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, settings.packageName, managerTypes, family.namesWithChildren, onlyParentNames))
+        writeUnlessChangedByHand(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, settings.packageName, managerTypes, family.namesWithChildren))
         writeUnlessChangedByHand(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(settings.packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
         writeUnlessChangedByHand(NamedActorCode.INTERFACE, NamedActorCode.generate(settings.packageName))
         writeUnlessChangedByHand(ActedOnCode.INTERFACE, ActedOnCode.generate(settings.packageName))

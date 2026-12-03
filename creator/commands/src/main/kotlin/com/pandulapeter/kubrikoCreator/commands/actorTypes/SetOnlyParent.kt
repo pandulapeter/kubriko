@@ -40,7 +40,7 @@ public object SetOnlyParent : WriteCommand<SetOnlyParent.Input> {
         if (input.isOnlyParent) {
             val places = context.projectRelations().to(RelationSubject.Type(input.actorType))
                 .filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS }
-                .map { it.place.toString() }
+                .map { it.place.owner.toString() }
                 .distinct()
             if (places.isNotEmpty()) return Applied.failed(Rejection(CommandProblem.ONLY_PARENT_HAS_ACTORS, input.actorType, places.joinToString()))
         }
