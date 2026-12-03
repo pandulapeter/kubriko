@@ -51,6 +51,21 @@ class KotlinWordFilesTest {
     }
 
     @Test
+    fun aParametersChoicesFollowTheEnumsOwnFile() {
+        fun choices() = store.load().words.map { it.choicesOf("gait") }
+        file.parentFile.mkdirs()
+        file.writeText("package game\n\nimport game.moves.Gait\n\n@BlockSentence(\"Go at a {gait}\")\nfun go(gait: Gait) {}\n")
+        assertEquals(emptyList(), choices())
+        val enum = File(root, "src/commonMain/kotlin/game/moves/Gait.kt").apply { parentFile.mkdirs() }
+        enum.writeText("package game.moves\n\nenum class Gait { WALK, RUN }\n")
+        assertEquals(listOf(listOf("WALK", "RUN")), choices())
+        enum.writeText("package game.moves\n\nenum class Gait { WALK, TROT, RUN }\n")
+        assertEquals(listOf(listOf("WALK", "TROT", "RUN")), choices())
+        enum.writeText("package game.other\n\nenum class Gait { WALK, RUN }\n")
+        assertEquals(emptyList(), choices())
+    }
+
+    @Test
     fun aFileThatCannotBeReadKeepsItsWordsAndFailsNothing() {
         declare("act")
         store.load()

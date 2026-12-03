@@ -56,6 +56,11 @@ object EveryKotlinWord {
         @BlockSentence("Scold")
         fun EveryParentBase.scold() = println(this)
 
+        enum class Gait(val speed: Float) { WALK(1f), RUN(2f) }
+
+        @BlockSentence("Move on at a {gait}, then a {next}")
+        fun moveOn(gait: Gait, next: Gait = Gait.RUN, last: Gait? = null) = println("${'$'}gait ${'$'}next ${'$'}last")
+
         @BlockSentence("the wind")
         const val WIND: Float = 4f
 
@@ -73,6 +78,8 @@ object EveryKotlinWord {
         BlockDefinition.SetText("title", TextValue.Result("$PACKAGE.townName")),
         BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isNight")),
         BlockDefinition.End,
+        BlockDefinition.CallBlock("$PACKAGE.moveOn"),
+        BlockDefinition.CallBlock("$PACKAGE.moveOn", arguments = listOf(BlockArgument.Text("gait", TextValue.Fixed("RUN")), BlockArgument.Text("next", TextValue.Fixed("WALK")))),
         BlockDefinition.SetNumber("score", NumberValue.Result("$PACKAGE.WIND")),
         BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isHighUp")),
         BlockDefinition.End,

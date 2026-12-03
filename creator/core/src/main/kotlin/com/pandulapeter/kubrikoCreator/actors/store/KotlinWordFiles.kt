@@ -20,24 +20,44 @@ import java.io.IOException
  * reading again only the files that changed since they were last read.
  */
 internal class KotlinWordFiles(private val rootDirectory: File, private val sourceDirectory: File) {
-    private val wordsByFile = HashMap<File, Pair<FileStamp, List<KotlinWord>>>()
+    private val knownFiles = HashMap<File, KnownFile>()
 
     /**
-     * The words, sorted by name; those of a file that can't be read now are the ones last read from it. Of several functions of one name, which a call couldn't tell apart, only the first is one.
+     * The words, sorted by name; those of a file that can't be read now are the ones last read from it. Of several functions of
+     * one name, which a call couldn't tell apart, only the first is one.
      */
     @Synchronized
     fun read(): List<KotlinWord> {
         val files = ProjectTree.walkWithinSources(sourceDirectory).filter { it.isFile && it.extension == "kt" }.toSet()
-        wordsByFile.keys.retainAll(files)
-        return files.sorted().flatMap { file ->
+        knownFiles.keys.retainAll(files)
+        files.forEach { file ->
             val stamp = FileStamp.of(file)
-            val known = wordsByFile[file]
-            if (known?.first == stamp) return@flatMap known.second
-            try {
-                KotlinWordReader.read(file.readText(), file.relativeTo(rootDirectory).invariantSeparatorsPath).also { wordsByFile[file] = stamp to it }
-            } catch (_: IOException) {
-                known?.second.orEmpty()
+            if (knownFiles[file]?.stamp != stamp) {
+                try {
+                    knownFiles[file] = KnownFile(stamp, file.readText(), file.relativeTo(rootDirectory).invariantSeparatorsPath)
+                } catch (_: IOException) {
+                    // What was last read from it stays.
+                }
             }
-        }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName }
+        }
+        val known = files.sorted().mapNotNull(knownFiles::get)
+        val enums = known.flatMap { it.enums }
+        return known.flatMap { it.wordsWith(enums) }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName }
+    }
+
+    /**
+     * What a file said when its [stamp] was taken, whose text is kept only if it declares words, since the enums their
+     * parameters take are in any file.
+     */
+    private class KnownFile(val stamp: FileStamp?, text: String, private val path: String) {
+        val enums = KotlinEnum.allIn(text)
+        private val text = text.takeIf(KotlinWordReader::mayHaveWords)
+        private var words: Pair<List<KotlinEnum>, List<KotlinWord>>? = null
+
+        fun wordsWith(enums: List<KotlinEnum>): List<KotlinWord> {
+            val text = text ?: return emptyList()
+            words?.takeIf { it.first == enums }?.let { return it.second }
+            return KotlinWordReader.read(text, path, enums).also { words = enums to it }
+        }
     }
 }

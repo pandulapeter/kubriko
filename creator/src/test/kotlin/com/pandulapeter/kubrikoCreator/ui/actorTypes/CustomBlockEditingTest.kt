@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
@@ -62,6 +63,27 @@ class CustomBlockEditingTest {
         waitForIdle()
         assertEquals(listOf<BlockArgument>(BlockArgument.Number("speed")), block.arguments)
         onNodeWithText("speed: its own default").assertDoesNotExist()
+    }
+
+    @Test
+    fun anEnumParameterIsChosenFromItsEntries() = uiTest(width = 640) {
+        val gait = KotlinWord.Parameter(PropertyDefinition.Text("gait", "WALK"), "game.Gait", choices = listOf("WALK", "RUN"))
+        val move = KotlinWord("game.move", null, "Words.kt", listOf(gait), "Move at a {gait}")
+        var block by mutableStateOf(BlockDefinition.CallBlock("game.move"))
+        showing { CallBlockParameters(block, BlockScope.of(enemy, listOf(enemy, game), words = listOf(move))) { block = it as BlockDefinition.CallBlock } }
+        saveSnapshot("enumParameter")
+        onNodeWithText("WALK").performClick()
+        waitForIdle()
+        onNodeWithText("RUN").performClick()
+        waitForIdle()
+        assertEquals(listOf<BlockArgument>(BlockArgument.Text("gait", TextValue.Fixed("RUN"))), block.arguments)
+    }
+
+    @Test
+    fun aHandWrittenPropertyIsNoBlock() {
+        val height = KotlinWord("game.height", null, "Words.kt", emptyList(), "the height", result = CustomBlockResult.NUMBER, isProperty = true)
+        val callable = callableCustomBlocks(BlockScope.of(enemy, listOf(enemy, game), words = listOf(height))).single { it.signature.word != null }
+        assertEquals(false, callable.isBlock)
     }
 
     @Test

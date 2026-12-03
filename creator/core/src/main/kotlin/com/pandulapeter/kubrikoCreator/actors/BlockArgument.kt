@@ -195,4 +195,10 @@ public sealed interface BlockArgument {
     }
 }
 
+/**
+ * The text [this] always gives, or null if it gives anything else.
+ */
+public val BlockArgument.fixedText: String?
+    get() = ((this as? BlockArgument.Text)?.value as? TextValue.Fixed)?.text
+
 private const val PARAMETER_DESCRIPTION = "The parameter's name."

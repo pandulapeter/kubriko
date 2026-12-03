@@ -144,6 +144,16 @@ class CustomBlockCommandsTest {
     }
 
     @Test
+    fun anEnumParameterTakesOnlyItsEntries() {
+        val gait = KotlinWord.Parameter(PropertyDefinition.Text("gait", "WALK"), "game.Gait", choices = listOf("WALK", "RUN"))
+        val scope = BlockScope.of(wall, listOf(wall), emptyList(), words = listOf(KotlinWord("game.go", receiver = null, path = "Words.kt", parameters = listOf(gait), sentence = "Go")))
+        fun problem(value: TextValue) = validateCall(BlockDefinition.CallBlock("game.go", arguments = listOf(BlockArgument.Text("gait", value))), scope)
+        assertNull(problem(TextValue.Fixed("RUN")))
+        assertEquals(Rejection(CommandProblem.CHOICE_UNKNOWN, "gait", "game.go", "WALK, RUN"), problem(TextValue.Fixed("FLY")))
+        assertEquals(Rejection(CommandProblem.CHOICE_UNKNOWN, "gait", "game.go", "WALK, RUN"), problem(TextValue.Property("title")))
+    }
+
+    @Test
     fun aHandWrittenPropertyIsReadButNeverCalled() {
         val height = KotlinWord("game.height", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "the height", result = CustomBlockResult.NUMBER, isProperty = true)
         val scope = BlockScope.of(wall, listOf(wall), emptyList(), words = listOf(height))

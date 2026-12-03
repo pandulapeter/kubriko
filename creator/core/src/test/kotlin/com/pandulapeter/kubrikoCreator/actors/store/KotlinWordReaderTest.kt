@@ -20,8 +20,8 @@ class KotlinWordReaderTest {
 
     @Test
     fun whatAFunctionSaysIsRead() {
-        val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH).associateBy { it.functionName }
-        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "WIND", "isHighUp"), words.keys.toList())
+        val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinEnum.allIn(EveryKotlinWord.text)).associateBy { it.functionName }
+        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp"), words.keys.toList())
         val walk = words.getValue("walk")
         assertEquals("com.example.integration.words.walk", walk.qualifiedName)
         assertEquals("Positionable", walk.receiver)

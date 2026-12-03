@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.haveSameSignature
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -92,6 +93,10 @@ internal fun validateCall(block: CallsCustomBlock, scope: BlockScope): Rejection
     if (block.readsResult == null && signature.word?.isProperty == true) return Rejection(CommandProblem.PROPERTY_CALLED, signature.name)
     block.readsResult?.takeIf { it != signature.result }?.let { return Rejection(CommandProblem.RESULT_NOT_GIVEN, signature.name, it.kind.serialName) }
     validateArguments(block.arguments, signature.parameters, signature.name, LookupProblem.PARAMETER_UNKNOWN, LookupProblem.PARAMETER_UNKNOWN_SIMILAR)?.let { return it }
+    block.arguments.forEach { argument ->
+        val choices = signature.word?.choicesOf(argument.parameter).orEmpty()
+        if (choices.isNotEmpty() && argument.fixedText !in choices) return Rejection(CommandProblem.CHOICE_UNKNOWN, argument.parameter, signature.name, choices.joinToString())
+    }
     val called = scope.customBlockCalls?.calledBy(scope.typeName, block) ?: return null
     return if (scope.wouldRecurse(called)) Rejection(CommandProblem.CUSTOM_BLOCK_RECURSION, signature.name) else null
 }

@@ -159,6 +159,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     LOCAL_IS_PROPERTY("%1\$s already has a Property called %2\$s (or one of its family has), which the local value would hide. Name it differently."),
     PROPERTY_IS_LOCAL("An Event of %1\$s (or of its family) has a local value called %2\$s, which would hide the Property. Name the Property differently."),
     LOCAL_STILL_CHECKED("An if Block or Kotlin of the Event still uses the local value %1\$s. Change it first."),
+    CHOICE_UNKNOWN("The parameter %1\$s of %2\$s takes one of these as a fixed text: %3\$s."),
     PROPERTY_CALLED("%1\$s is a Kotlin property, which Blocks can only read in a value or a condition, not call."),
     RESULT_NOT_GIVEN("%1\$s works out no %2\$s, so a value or a condition can't read one from it. Give it a %2\$s result first, or call another custom Block."),
     RESULT_STILL_READ("%1\$s reads what %2\$s works out. Change it first, or keep the result."),

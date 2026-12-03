@@ -30,8 +30,8 @@ Creator writes to any function the project already has.
 
 - **More functions and parameters.** `@BlockSentence` (`tool-creator-api`) makes a top-level function or property a Block, a value, or a
   condition today. Still to come: on a member of a class, for the types that extend that class; on a hand-written Manager's
-  member, for every type (reached through the generated Manager field); and parameters that are
-  an enum as a choice, an Actor class as an Actor of that type, and a `SceneOffset` as a place.
+  member, for every type (reached through the generated Manager field); and parameters that are an Actor class, as an
+  Actor of that type.
   A hand-written Manager may not be registered in the game, or in the Scene editor, whose Managers the entry point creates.
   Generated Actors look Managers up in `onAdded`, where a missing one throws, so decide first who registers it and what a call
   does without it.
@@ -98,6 +98,7 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
   step, so a new one costs one emission.
 - **Places:** a point with a name placed in a Scene (a built-in Marker type, shown only in the editor), an Actor, the place
   the Actor started, or a pair of numbers, as one value type every field shares, as `NumberValue` is for numbers.
+  A word's `SceneOffset` parameter takes one.
 - **Getting around obstacles:** find out first what the collision plugin's masks give a path search and a steering step. If a
   grid search over the solid Actors of a Scene fits the engine's rules, it becomes a published plugin of its own
   (navigation: a clearance grid rebuilt when the solid Actors change, one budgeted search a frame, and steering along the

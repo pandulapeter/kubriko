@@ -38,8 +38,10 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.call
+import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.signaturesOf
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
@@ -193,6 +195,7 @@ internal fun CustomBlockCallFields(
     )
     val signature = chosen?.signature ?: return
     fun isOwnDefault(parameter: PropertyDefinition) = signature.word?.hasOwnDefaultFor(parameter.name) == true && call.arguments.none { it.parameter == parameter.name }
+    fun choicesOf(parameter: PropertyDefinition) = signature.word?.choicesOf(parameter.name).orEmpty()
     val onArgumentChange = { parameter: PropertyDefinition, argument: BlockArgument -> onCallChange(call.withArgument(parameter, argument)) }
     signature.sentence?.let { sentence ->
         CustomBlockSentence.partsOf(sentence, signature.parameters).forEach { part ->
@@ -201,13 +204,13 @@ internal fun CustomBlockCallFields(
                 is CustomBlockSentence.Part.Parameter -> if (isOwnDefault(part.parameter)) {
                     OwnDefaultButton(part.parameter, onArgumentChange)
                 } else {
-                    argumentOf(call, part.parameter)?.let { ArgumentValueField(it, scope) { changed -> onArgumentChange(part.parameter, changed) } }
+                    argumentOf(call, part.parameter)?.let { ArgumentValueField(it, scope, choicesOf(part.parameter)) { changed -> onArgumentChange(part.parameter, changed) } }
                 }
             }
         }
     }
     CustomBlockSentence.parametersAfter(signature.sentence, signature.parameters).forEach { parameter ->
-        if (isOwnDefault(parameter)) OwnDefaultButton(parameter, onArgumentChange) else argumentOf(call, parameter)?.let { ArgumentField(parameter, it, scope) { changed -> onArgumentChange(parameter, changed) } }
+        if (isOwnDefault(parameter)) OwnDefaultButton(parameter, onArgumentChange) else argumentOf(call, parameter)?.let { ArgumentField(parameter, it, scope, choicesOf(parameter)) { changed -> onArgumentChange(parameter, changed) } }
     }
 }
 
@@ -227,13 +230,14 @@ private fun OwnDefaultButton(parameter: PropertyDefinition, onArgumentChange: (P
     }
 
 /**
- * The value a call or a Send gives [parameter], named after it.
+ * The value a call or a Send gives [parameter], named after it: one of [choices], if there are any.
  */
 @Composable
 internal fun ArgumentField(
     parameter: PropertyDefinition,
     argument: BlockArgument,
     scope: BlockScope,
+    choices: List<String> = emptyList(),
     onArgumentChange: (BlockArgument) -> Unit,
 ) = Row(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -244,16 +248,17 @@ internal fun ArgumentField(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    ArgumentValueField(argument, scope, onArgumentChange)
+    ArgumentValueField(argument, scope, choices, onArgumentChange)
 }
 
 /**
- * The field of the value a call gives a parameter, of its kind.
+ * The field of the value a call gives a parameter, of its kind, or the choice of one of [choices], if there are any.
  */
 @Composable
 private fun ArgumentValueField(
     argument: BlockArgument,
     scope: BlockScope,
+    choices: List<String>,
     onArgumentChange: (BlockArgument) -> Unit,
 ) = when (argument) {
     is BlockArgument.Number -> NumberValueField(
@@ -262,7 +267,18 @@ private fun ArgumentValueField(
         scope = scope,
         onValueChange = { onArgumentChange(argument.copy(value = it)) },
     )
-    is BlockArgument.Text -> TextValueField(argument.value, scope, fieldWidth = 140.dp) { onArgumentChange(argument.copy(value = it)) }
+    is BlockArgument.Text -> if (choices.isEmpty()) {
+        TextValueField(argument.value, scope, fieldWidth = 140.dp) { onArgumentChange(argument.copy(value = it)) }
+    } else {
+        val isMissing = argument.fixedText !in choices
+        SearchableChoiceButton(
+            label = argument.fixedText.orEmpty().let { if (isMissing) missingChoiceLabel(it) else it },
+            options = choices,
+            optionText = { it },
+            onSelected = { onArgumentChange(argument.copy(value = TextValue.Fixed(it))) },
+            isMissing = isMissing,
+        )
+    }
     is BlockArgument.Toggle -> ToggleValueField(argument.value, scope, onValueChange = { onArgumentChange(argument.copy(value = it)) }) { isOn ->
         Switch(checked = isOn, onCheckedChange = { onArgumentChange(argument.copy(value = ToggleValue.Fixed(it))) })
     }

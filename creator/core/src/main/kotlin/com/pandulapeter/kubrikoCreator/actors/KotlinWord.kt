@@ -32,6 +32,7 @@ public data class KotlinWord(
 ) {
     /**
      * @param kotlinType The type the function takes, which the value a Block gives is converted to.
+     * @param choices The entries of the enum [kotlinType] is, one of which a Block gives it as a fixed text, or none for any other type.
      * @param hasDefault Whether the function declares a default, which a call giving no value leaves to it.
      * @param isDefaultKnown Whether [definition] starts as that default, rather than one only the function knows.
      */
@@ -40,12 +41,18 @@ public data class KotlinWord(
         val kotlinType: String,
         val hasDefault: Boolean = false,
         val isDefaultKnown: Boolean = false,
+        val choices: List<String> = emptyList(),
     )
 
     /**
      * What the function is called in code.
      */
     public val functionName: String get() = qualifiedName.substringAfterLast('.')
+
+    /**
+     * What the parameter called [parameter] can be, or none when it isn't one of a few.
+     */
+    public fun choicesOf(parameter: String): List<String> = parameters.firstOrNull { it.definition.name == parameter }?.choices.orEmpty()
 
     /**
      * Whether a call giving [parameter] no value leaves it to a default only the function knows.

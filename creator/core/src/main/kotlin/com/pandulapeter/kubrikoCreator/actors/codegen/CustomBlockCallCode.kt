@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 
 /**
@@ -57,9 +58,14 @@ internal object CustomBlockCallCode {
      * The call of a hand-written function, naming its arguments and leaving those with no value to the function's defaults, or
      * a hand-written property's name.
      */
-    private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, scope: BlockScope) = if (word.isProperty) aliasOf(word, scope) else word.parameters.mapNotNull { parameter ->
+    private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, scope: BlockScope) = if (word.isProperty) aliasOf(word.qualifiedName, scope) else word.parameters.mapNotNull { parameter ->
         val definition = parameter.definition
         if (parameter.hasDefault && arguments.none { it.parameter == definition.name && it.kind == PropertyKind.of(definition) }) return@mapNotNull null
+        if (parameter.choices.isNotEmpty()) {
+            val entry = arguments.firstNotNullOfOrNull { argument -> argument.takeIf { it.parameter == definition.name }?.fixedText?.takeIf { it in parameter.choices } }
+            if (entry == null && parameter.hasDefault) return@mapNotNull null
+            return@mapNotNull "${definition.name} = ${aliasOf(parameter.kotlinType, scope)}.${entry ?: parameter.choices.first()}"
+        }
         val value = argumentsOf(listOf(definition), arguments, scope).single()
         val converted = when (parameter.kotlinType) {
             "Int" -> "($value).toInt()"
@@ -67,15 +73,18 @@ internal object CustomBlockCallCode {
             else -> value
         }
         "${definition.name} = $converted"
-    }.joinToString(prefix = "${aliasOf(word, scope)}(", postfix = ")")
+    }.joinToString(prefix = "${aliasOf(word.qualifiedName, scope)}(", postfix = ")")
 
     /**
-     * What a generated file calls [word]: a name no member of its class has, which Kotlin would call instead, since none ends in an underscore.
+     * What a generated file calls the hand-written function or enum [qualifiedName]: a name no member of its class has, which Kotlin would call instead, since none ends in an underscore.
      */
-    private fun aliasOf(word: KotlinWord, scope: BlockScope): String {
-        val isShared = scope.customBlocks.any { it.word != null && it.word != word && it.word.functionName == word.functionName }
-        return (if (isShared) word.qualifiedName.replace('.', '_') else word.functionName) + "_"
+    private fun aliasOf(qualifiedName: String, scope: BlockScope): String {
+        val name = qualifiedName.substringAfterLast('.')
+        val isShared = scope.customBlocks.any { block -> block.word != null && namesImportedBy(block.word).any { it != qualifiedName && it.substringAfterLast('.') == name } }
+        return (if (isShared) qualifiedName.replace('.', '_') else name) + "_"
     }
+
+    private fun namesImportedBy(word: KotlinWord) = listOf(word.qualifiedName) + word.parameters.filter { it.choices.isNotEmpty() }.map { it.kotlinType }
 
     /**
      * What a call gives each of [parameters], in their order: what [arguments] say for it or, where they say nothing (or
@@ -125,9 +134,8 @@ internal object CustomBlockCallCode {
             ColorValueCode.IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Color } },
             BlockCodeGenerator.KEY_IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Key } },
             KotlinBodies.importOf(signature.name).takeIf { signature.kotlinBody },
-            signature.word?.let { "${it.qualifiedName} as ${aliasOf(it, scope)}" },
             BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT.takeIf { signature.word?.parameters.orEmpty().any { it.kotlinType == "SceneUnit" } },
-        ).toSet()
+        ).toSet() + signature.word?.let(::namesImportedBy).orEmpty().map { "$it as ${aliasOf(it, scope)}" }
     }.orEmpty()
 
     /**

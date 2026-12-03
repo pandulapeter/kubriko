@@ -737,6 +737,12 @@
         {"type": "setNumber", "property": "score", "value": {"type": "result", "block": "com.example.integration.words.crowdSize", "arguments": []}},
         {"type": "setText", "property": "title", "value": {"type": "result", "block": "com.example.integration.words.townName", "arguments": []}},
         {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.isNight", "arguments": [], "isOn": true}},
+        {"type": "callBlock", "block": "com.example.integration.words.moveOn", "arguments": []},
+        {
+          "type": "callBlock",
+          "block": "com.example.integration.words.moveOn",
+          "arguments": [{"type": "text", "parameter": "gait", "value": "RUN"}, {"type": "text", "parameter": "next", "value": "WALK"}]
+        },
         {"type": "setNumber", "property": "score", "value": {"type": "result", "block": "com.example.integration.words.WIND", "arguments": []}},
         {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.isHighUp", "arguments": [], "isOn": true}}
       ]

@@ -50,19 +50,24 @@ internal object KotlinWordReader {
     )
 
     /**
-     * The words of the file at [path], from the project's root, which holds [text].
+     * The words of the file at [path], from the project's root, which holds [text], whose parameters may be any of [enums].
      */
-    fun read(text: String, path: String): List<KotlinWord> {
-        if (ANNOTATION !in text) return emptyList()
+    fun read(text: String, path: String, enums: List<KotlinEnum> = emptyList()): List<KotlinWord> {
+        if (!mayHaveWords(text)) return emptyList()
         val code = KotlinBodies.codeOf(text)
         val uncommented = KotlinBodies.withoutComments(text)
         val packageName = KotlinPackages.declaredPackage(text.lineSequence())
-        return annotation.findAll(code).filter { isTopLevel(code, it.range.first) }.mapNotNull { wordAt(uncommented, code, it.range, packageName, path) }.toList()
+        return annotation.findAll(code).filter { isTopLevel(code, it.range.first) }.mapNotNull { wordAt(uncommented, code, it.range, packageName, path, enums) }.toList()
     }
+
+    /**
+     * Whether a file holding [text] is worth reading for words.
+     */
+    fun mayHaveWords(text: String): Boolean = ANNOTATION in text
 
     private fun isTopLevel(code: String, end: Int) = (0 until end).count { code[it] == '{' } == (0 until end).count { code[it] == '}' }
 
-    private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String): KotlinWord? {
+    private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String, enums: List<KotlinEnum>): KotlinWord? {
         val argumentsEnd = closingOf(code, annotation.last) ?: return null
         val arguments = argumentsIn(text, code, annotation.last + 1, argumentsEnd)
         if (uncallable.containsMatchIn(code.substring(declarationStart(code, annotation.first), annotation.first))) return null
@@ -75,6 +80,7 @@ internal object KotlinWordReader {
         val parameters = splitAtCommas(code, function.range.last + 1, end).filter { code.substring(it).isNotBlank() }.mapNotNull { range ->
             val match = parameter.matchEntire(code.substring(range)) ?: return null
             val default = match.groups[3]?.let { text.substring(range.first + it.range.first + 1, range.last + 1).trim() }
+            enums.firstOrNull { it.isNamedBy(match.groupValues[2], code, packageName) }?.let { return@mapNotNull choiceOf(match.groupValues[1], it, default) }
             val kotlinType = libraryNameOf(match.groupValues[2], code)
             val plain = kotlinType?.let { definitionOf(match.groupValues[1], it, default) }
             val definition = plain ?: kotlinType?.let { definitionOf(match.groupValues[1], it, default = null) }
@@ -108,6 +114,20 @@ internal object KotlinWordReader {
             description = arguments["description"],
             result = result,
             isProperty = isProperty,
+        )
+    }
+
+    /**
+     * The parameter [name] taking an entry of [enum], starting as [default] when that names one.
+     */
+    private fun choiceOf(name: String, enum: KotlinEnum, default: String?): KotlinWord.Parameter {
+        val entry = default?.substringAfterLast('.')?.takeIf { it in enum.entries }
+        return KotlinWord.Parameter(
+            definition = PropertyDefinition.Text(name, entry ?: enum.entries.first()),
+            kotlinType = enum.qualifiedName,
+            hasDefault = default != null,
+            isDefaultKnown = entry != null,
+            choices = enum.entries,
         )
     }
 
