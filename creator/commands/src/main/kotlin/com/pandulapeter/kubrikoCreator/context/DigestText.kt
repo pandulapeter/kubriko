@@ -102,7 +102,7 @@ internal object DigestText {
     private fun cut(text: String, budget: Int): String {
         val end = text.lastIndexOf('\n', (budget - CUT_NOTE_LENGTH).coerceAtLeast(0)).coerceAtLeast(0)
         val left = text.substring(end).count { it == '\n' }
-        return text.substring(0, end) + "\n(Cut short, $left more lines: list_actor_types, list_scenes, and get_relations have the rest.)\n"
+        return text.substring(0, end) + "\n(Cut short, $left more lines: the files have the rest.)\n"
     }
 
     private fun count(count: Int, noun: String) = "$count $noun" + if (count == 1) "" else "s"

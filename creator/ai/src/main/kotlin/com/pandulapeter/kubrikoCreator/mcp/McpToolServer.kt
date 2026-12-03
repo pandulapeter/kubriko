@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandRegistry
+import com.pandulapeter.kubrikoCreator.context.FileGuide
 import com.pandulapeter.kubrikoCreator.foundation.englishWith
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -196,11 +197,24 @@ public class McpToolServer(
         MessageDigest.isEqual(authorization.orEmpty().toByteArray(), "Bearer ".toByteArray() + expectedToken) ||
             MessageDigest.isEqual(queryToken.orEmpty().toByteArray(), expectedToken)
 
+    /**
+     * Writes the guide ([FileGuide]) the instructions name into the open project. Without it, agents still have the files
+     * themselves to go by.
+     */
+    private fun writeGuide() {
+        val context = executor()?.context?.takeIf { it.blockTypes != null } ?: return
+        try {
+            FileGuide.write(context.project.rootDirectory)
+        } catch (_: IOException) {
+        }
+    }
+
     private fun createServer(conversationId: String? = null) = Server(
         serverInfo = Implementation(name = SERVER_NAME, version = version),
         options = ServerOptions(capabilities = ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))),
         instructions = INSTRUCTIONS,
     ) {
+        writeGuide()
         val server = this
         registry.tools.forEach { tool ->
             val isRemembered = conversationId != null && tool.readsProject
@@ -307,28 +321,13 @@ public class McpToolServer(
         private const val NO_PROJECT = "No project is open in Kubriko Creator."
         private const val DONE = "Done."
         internal val INSTRUCTIONS = """
-            Kubriko Creator edits games made with Kubriko, a 2D game engine for Kotlin. Actor types are built from Events
-            (when something happens) and Blocks (what happens then), and Kubriko Creator generates Kotlin from them.
-            Scenes place Actors of those types. Start with get_project_digest and get_block_catalog. Every change shows
-            up in Kubriko Creator right away and can be undone there. Changes reach the game through a build: try them with
-            start_game, press_keys, take_screenshot, and stop_game, and use read_console for what the game logged. Every call
-            costs a round trip, so play a sequence of moves with one press_keys (steps, with screenshotWidth to see the
-            result), and change several Blocks of an Event with one replace_blocks. Places are written Type#event.block,
-            with indexes from 0. Make
-            every change through these tools, never by editing the project's files in other ways: Kubriko Creator owns the
-            generated code, and the user can't see or undo such edits in it. When a request needs something no Event or
-            Block offers, a Kotlin Block can run a short snippet inside an Event; when even that isn't enough, do what the
-            tools allow and tell the user what is missing, rather than writing Kotlin files. A UI beyond a Manager type's texts is
-            Compose: make its Composable with create_composable and write the UI in that file, the one kind of Kotlin file to
-            edit. Keep the project organized as it
-            grows, as part of every change rather than something to be asked for, so the user never inherits a mess: Actor
-            types, Manager types, Scenes, pages, sprites, fonts, sounds, and music go in folders named for what they are for in the
-            game (enemies, levels/world-1, ui) once a group holds more than a handful (list_resources shows the sprites',
-            fonts', sounds', and music's). Put each new thing in its folder,
-            making the folder first (create_folder); split a folder that grows past a dozen or so; move what is misplaced
-            (move_to_folder, move_sprite_to_folder, move_font_to_folder, rename_scene, move_page, and, for audio, rename_resource; a whole folder with move_folder),
-            which changes no type's name, while what refers to a moved Scene or file follows it; and name things like their
-            neighbors. When a group you work in is cluttered, tidy it in the same plan, saying what moves where.
+            Kubriko Creator edits games made with Kubriko, a 2D game engine for Kotlin. Actor types and Manager types are built
+            from Events (when something happens) and Blocks (what happens then), kept as JSON in .kubriko/, and Kubriko Creator
+            generates Kotlin from them. Work on the project's files with your own tools; the editor follows. Before editing a file
+            in .kubriko/ or a Scene, read ${FileGuide.FOLDER}/README.md, which says which page has what: the format is strict. After
+            editing them, call check_project and fix what it lists. Rename and delete what others refer to with these tools, which
+            change every reference too. Try changes in the game with start_game, press_keys, take_screenshot, and stop_game, with
+            several moves in one press_keys.
         """.trimIndent().replace("\n", " ")
     }
 }

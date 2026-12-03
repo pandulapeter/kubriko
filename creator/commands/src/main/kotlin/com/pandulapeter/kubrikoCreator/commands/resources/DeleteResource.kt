@@ -34,7 +34,7 @@ import java.io.IOException
 @OptIn(EditorMutation::class)
 public object DeleteResource : DeletingCommand<DeleteResource.Input> {
     override val name: String = "delete_resource"
-    override val description: String = "Deletes a sprite, font, sound, or music file. What uses it is cleaned up and pages showing it keep a copy; check_change lists what."
+    override val description: String = "Deletes a sprite, font, sound, or music file. What uses it is cleaned up and pages showing it keep a copy; the result lists what."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.Resource(input.path)

@@ -38,7 +38,7 @@ import kotlinx.serialization.json.jsonPrimitive
 public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
     override val name: String = "delete_folder"
     override val description: String = "Deletes a folder of Actor types, Manager types, Scenes, pages, sprites, fonts, sounds, or music with everything in it, its folders too, each thing as its own " +
-        "delete tool would, cleaning up what refers to it, all as one step. check_change lists what it deletes and changes."
+        "delete tool would, cleaning up what refers to it, all as one step. The result lists what it deletes and changes."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.Folder(input.group, input.path)

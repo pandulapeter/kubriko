@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.ai.assistant.OpenProjectAccess
 import com.pandulapeter.kubrikoCreator.ai.assistant.ProcessAgentLauncher
 import com.pandulapeter.kubrikoCreator.ai.assistant.SystemTerminalLauncher
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandRegistry
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.foundation.settingsDirectory
 import com.pandulapeter.kubrikoCreator.mcp.McpController
@@ -96,6 +97,7 @@ internal class AppGraph(
                     executor = { controller.openProjectCommands },
                     callDispatcher = Dispatchers.Main,
                     version = configuration.kubrikoVersion,
+                    registry = if (System.getProperty(CommandRegistry.EVERY_COMMAND_PROPERTY).toBoolean()) CommandRegistry.everyCommand else CommandRegistry.editor,
                 ),
                 store = McpSettingsStore.default(),
                 scope = scope,

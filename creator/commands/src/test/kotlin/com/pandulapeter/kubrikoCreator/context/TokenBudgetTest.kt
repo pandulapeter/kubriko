@@ -91,24 +91,10 @@ class TokenBudgetTest {
         const val CHARACTERS_PER_TOKEN = 4
 
         /**
-         * The tools that take a Block list or a condition only the Blocks' or conditions' names, so get_block_catalog
-         * describes them once. The texts' options (font, letters, and the condition they show while) are in every tool
-         * taking a text, set_scene_values sets what a Scene gives the Manager types, and color, Actor type reference,
-         * sound, and music Properties are in every tool taking a Property or a Property's value. A custom Block's icons are
-         * listed in every tool taking an Event and in set_custom_block_details, and every text value field says it may be a
-         * custom Block's result. Every tool taking an Event takes its local values too, and a key or a Scene may be a
-         * custom Block's parameter's. set_custom_block_kotlin_body writes a custom Block in Kotlin. Seven tools change the
-         * custom Events, three of them taking a parameter's whole schema, as add_parameter does, and
-         * set_event_custom_event changes which one an Event receives. List Properties are kinds of their own in every tool
-         * taking a Property or a Property's value. set_only_parent makes an Actor type one that only others inherit from.
+         * Agents work on the project's files, so a tool is only for what those can't do.
          */
-        const val TOOL_LIST_BUDGET = 33_650
-
-        /**
-         * Color, Actor type reference, sound, music, and list Properties are in add_property's schema, and add_event names the
-         * project's shared custom Blocks and the custom Event a customEvent Event receives.
-         */
-        const val ALWAYS_LOADED_BUDGET = 4_900
+        const val TOOL_LIST_BUDGET = 5_750
+        const val ALWAYS_LOADED_BUDGET = 1_250
         const val DIGEST_BUDGET = 300
 
         /**

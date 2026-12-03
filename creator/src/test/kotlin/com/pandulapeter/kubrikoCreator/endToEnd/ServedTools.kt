@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.endToEnd
 
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandRegistry
 import com.pandulapeter.kubrikoCreator.commands.FakeProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
@@ -48,7 +49,7 @@ internal suspend fun TestScope.withServedTools(
     val project = ServedProject(CreatorTools(settings), CommandExecutor(commandContext(runner = runner, console = console), testScope()))
     val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val controller = McpController(
-        server = McpToolServer(executor = { project.openExecutor }, callDispatcher = Dispatchers.Default, version = "1.0.0"),
+        server = McpToolServer(executor = { project.openExecutor }, callDispatcher = Dispatchers.Default, version = "1.0.0", registry = CommandRegistry.everyCommand),
         store = McpSettingsStore(File(settingsDirectory, "mcp.json")),
         scope = serverScope,
         ioDispatcher = Dispatchers.IO,

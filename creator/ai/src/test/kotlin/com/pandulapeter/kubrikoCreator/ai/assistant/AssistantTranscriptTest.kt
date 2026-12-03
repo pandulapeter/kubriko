@@ -116,10 +116,14 @@ class AssistantTranscriptTest {
         val proposed = AssistantTranscript().with(SessionUpdate.PlanUpdate(listOf(PlanEntry("Add Lives", PlanEntryPriority.MEDIUM, PlanEntryStatus.PENDING))))
         assertTrue(proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__list_scenes")).isPlanAwaitingApproval)
         assertTrue(proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__ask_user")).isPlanAwaitingApproval)
-        assertFalse(proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__add_property")).isPlanAwaitingApproval)
+        assertFalse(proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__edit_property")).isPlanAwaitingApproval)
         assertFalse(
-            proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "Tool"), SessionUpdate.ToolCallUpdate(ToolCallId("1"), title = "mcp__kubriko-creator__add_property")).isPlanAwaitingApproval,
+            proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "Tool"), SessionUpdate.ToolCallUpdate(ToolCallId("1"), title = "mcp__kubriko-creator__edit_property")).isPlanAwaitingApproval,
         )
+        val edit = SessionUpdate.ToolCall(ToolCallId("1"), "Edit Ball.json", kind = ToolKind.EDIT)
+        assertFalse(proposed.with(edit).isPlanAwaitingApproval)
+        assertTrue(proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "Read Ball.json", kind = ToolKind.READ)).isPlanAwaitingApproval)
+        assertTrue(AssistantTranscript().with(edit, SessionUpdate.PlanUpdate(proposed.plan), SessionUpdate.ToolCallUpdate(ToolCallId("1"), status = ToolCallStatus.COMPLETED)).isPlanAwaitingApproval)
         assertFalse(proposed.withTurnEnd(StopReason.CANCELLED).isPlanAwaitingApproval)
         assertFalse(proposed.withFailure(FailureReason.PROMPT_FAILED).isPlanAwaitingApproval)
         assertTrue(proposed.withTurnEnd(StopReason.END_TURN).isPlanAwaitingApproval)

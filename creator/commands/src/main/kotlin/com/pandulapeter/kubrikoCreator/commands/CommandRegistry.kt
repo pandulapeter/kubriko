@@ -154,21 +154,23 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminder
 import com.pandulapeter.kubrikoCreator.commands.screenplay.ViewPageImage
 
 /**
- * Every command of the editor. The AI tool list is generated from it, so a command reaches the AI as soon as it is
- * registered, and a test fails if a command exists that isn't.
+ * Every command of the editor; a test fails if a command exists that isn't here.
  *
+ * @param offered The commands agents get as tools: what they can't do by editing the project's files.
  * @param alwaysLoaded The commands nearly every conversation uses, whose tools a client that defers tool schemas loads
  *   from the start, saving the model a round trip to look each one up.
  */
 public class CommandRegistry(
     public val commands: List<EditorCommand<*>>,
+    private val offered: List<EditorCommand<*>> = commands,
     public val alwaysLoaded: Set<EditorCommand<*>> = emptySet(),
 ) {
     private val commandsByName = commands.associateBy { it.name }
 
     init {
         require(commandsByName.size == commands.size) { "Command names must be unique." }
-        require(commands.containsAll(alwaysLoaded)) { "Only registered commands can be always loaded." }
+        require(commands.containsAll(offered)) { "Only registered commands can be offered as tools." }
+        require(offered.containsAll(alwaysLoaded)) { "Only tools can be always loaded." }
     }
 
     public operator fun get(name: String): EditorCommand<*>? = commandsByName[name]
@@ -179,7 +181,7 @@ public class CommandRegistry(
     internal fun missing(name: String): Rejection = SimilarNames.rejection(LookupProblem.UNKNOWN, LookupProblem.UNKNOWN_SIMILAR, name, commandsByName.keys, name)
 
     public val tools: List<ToolDefinition> by lazy {
-        commands.map { command ->
+        offered.map { command ->
             ToolDefinition(
                 name = command.name,
                 description = command.description,
@@ -339,26 +341,65 @@ public class CommandRegistry(
                 DiscardChanges,
                 UpgradeProject,
             ),
-            // What a session with the assistant reads, changes, and plays the game with, by what real sessions called.
+            offered = listOf(
+                CheckProject,
+                GetKubrikoApi,
+                Build,
+                ListPlayTargets,
+                StartGame,
+                PressKeys,
+                Wait,
+                TakeScreenshot,
+                StopGame,
+                ReadConsole,
+                AskUser,
+                SetPlan,
+                RememberForNextTime,
+                RenameActorType,
+                RenameManagerType,
+                RenameTimer,
+                RenameCustomBlock,
+                RenameCustomEvent,
+                EditProperty,
+                RenameScene,
+                RenameResource,
+                RenameFolder,
+                MovePage,
+                DeleteActorType,
+                DeleteManagerType,
+                DeleteTimer,
+                DeleteCustomBlock,
+                DeleteCustomEvent,
+                RemoveProperty,
+                DeleteScene,
+                DeleteResource,
+                DeleteFolder,
+                AddPageImage,
+                CreateSprite,
+                ReadSprite,
+                DrawPixels,
+                SetSpriteSheet,
+            ),
             alwaysLoaded = setOf(
-                GetProjectDigest,
-                ReadActorType,
-                ReadManagerType,
-                ReadPages,
-                EditPage,
-                AddEvent,
-                AddBlock,
-                EditBlock,
-                ReplaceBlocks,
-                AddProperty,
+                CheckProject,
                 StartGame,
                 PressKeys,
                 TakeScreenshot,
                 StopGame,
                 AskUser,
-                RememberForNextTime,
                 SetPlan,
+                RememberForNextTime,
             ),
         )
+
+        /**
+         * [editor] with every command offered as a tool, which the end-to-end checks drive Kubriko Creator by.
+         */
+        public val everyCommand: CommandRegistry by lazy { CommandRegistry(editor.commands, alwaysLoaded = editor.alwaysLoaded) }
+
+        /**
+         * The system property that makes the server for outside clients offer [everyCommand].
+         */
+        public const val EVERY_COMMAND_PROPERTY: String = "kubriko.creator.offersEveryCommand"
     }
 }

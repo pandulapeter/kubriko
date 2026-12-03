@@ -44,7 +44,7 @@ public object ChangesSummary {
             append("Changed in the editor since your last turn, by the user unless marked, oldest first: ")
             if (earlier > 0) append("$earlier earlier changes; ")
             append(lines.joinToString("; "))
-            append(". Read again what you need; the read tools say what changed since you last read it.")
+            append(". Read their files again before you change them.")
         }
     }
 

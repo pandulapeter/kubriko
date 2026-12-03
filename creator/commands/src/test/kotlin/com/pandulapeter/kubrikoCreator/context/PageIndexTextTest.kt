@@ -31,7 +31,7 @@ class PageIndexTextTest {
         )
         assertEquals(
             """
-            The screenplay (the game's design in its own words, in screenplay/; read_pages reads pages):
+            The screenplay (the game's design in its own words, in screenplay/):
             - README: The game — A platformer about a knight who jumps.
             - empty
             - levels/cave: The cave — Dark, and full of bats.
@@ -51,7 +51,7 @@ class PageIndexTextTest {
         val folded = PageIndexText.of(pages)!!
         assertEquals(
             """
-            The screenplay (the game's design in its own words, in screenplay/; read_pages reads pages):
+            The screenplay (the game's design in its own words, in screenplay/):
             - README: The game — A platformer.
             - items/ (1 page)
             - levels/ (300 pages)

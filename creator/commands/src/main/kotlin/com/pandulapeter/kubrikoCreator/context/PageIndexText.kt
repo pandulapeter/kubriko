@@ -47,5 +47,5 @@ internal object PageIndexText {
         return if (text.length <= LIMIT) text else (names.filter { '/' !in it }.map { "- $it" } + folders).joinToString("\n").take(LIMIT)
     }
 
-    private const val HEADER = "The screenplay (the game's design in its own words, in screenplay/; read_pages reads pages):"
+    private const val HEADER = "The screenplay (the game's design in its own words, in screenplay/):"
 }

@@ -29,7 +29,7 @@ class ChangesSummaryTest {
         log.record("add_block", null, isByAi = true)
         assertEquals(
             "Changed in the editor since your last turn, by the user unless marked, oldest first: add_block at Ball#2.1; undid rename_scene at " +
-                "Scene level; (another AI client) add_block. Read again what you need; the read tools say what changed since you last read it.",
+                "Scene level; (another AI client) add_block. Read their files again before you change them.",
             ChangesSummary.of(log.since(0), since = 0, conversationId = "mine"),
         )
         assertNull(ChangesSummary.of(log.since(4), since = 4, conversationId = "mine"))
@@ -43,7 +43,7 @@ class ChangesSummaryTest {
         assertEquals(5, log.revision)
         assertEquals(
             "Changed in the editor since your last turn, by the user unless marked, oldest first: 3 earlier changes; add_block; add_block. " +
-                "Read again what you need; the read tools say what changed since you last read it.",
+                "Read their files again before you change them.",
             ChangesSummary.of(log.since(0), since = 0, conversationId = null),
         )
     }

@@ -32,7 +32,7 @@ import kotlinx.serialization.json.putJsonArray
 public object ReadSprite : ReadCommand<ReadSprite.Input> {
     override val name: String = "read_sprite"
     override val description: String = "Shows a frame of a sprite, or its whole image, scaled up with sharp pixels, with its size, how it is cut into " +
-        "frames, the colors it uses, and the project's palette (set_palette). With asRows, also every pixel as rows of letters and their palette, as draw_pixels takes them."
+        "frames, the colors it uses, and the project's palette. With asRows, also every pixel as rows of letters and their palette, as draw_pixels takes them."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override suspend fun read(context: CommandContext, input: Input): CommandOutcome {

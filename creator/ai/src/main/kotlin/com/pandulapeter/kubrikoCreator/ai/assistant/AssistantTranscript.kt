@@ -14,6 +14,8 @@ import com.agentclientprotocol.model.PlanEntry
 import com.agentclientprotocol.model.PlanEntryStatus
 import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.StopReason
+import com.agentclientprotocol.model.ToolCallId
+import com.agentclientprotocol.model.ToolKind
 import com.pandulapeter.kubrikoCreator.commands.ChangeRecord
 import com.pandulapeter.kubrikoCreator.commands.CommandRegistry
 
@@ -58,11 +60,9 @@ public data class AssistantTranscript(
         is SessionUpdate.UserMessageChunk -> update.content.text()?.let { text ->
             copy(items = items.appending(text, { (it as? TranscriptItem.UserMessage)?.text }, TranscriptItem::UserMessage), isPlanNew = false)
         } ?: this
-        is SessionUpdate.ToolCall -> withToolCall(TranscriptItem.ToolCall(update.toolCallId, update.title, update.kind, update.status)).let { transcript ->
-            if (transcript.isPlanNew && changesProject(update.title)) transcript.copy(isPlanNew = false) else transcript
-        }
+        is SessionUpdate.ToolCall -> withToolCall(TranscriptItem.ToolCall(update.toolCallId, update.title, update.kind, update.status))
         is SessionUpdate.ToolCallUpdate -> {
-            val previous = items.firstOrNull { it is TranscriptItem.ToolCall && it.id == update.toolCallId } as? TranscriptItem.ToolCall
+            val previous = toolCall(update.toolCallId)
             withToolCall(
                 TranscriptItem.ToolCall(
                     id = update.toolCallId,
@@ -70,10 +70,7 @@ public data class AssistantTranscript(
                     kind = update.kind ?: previous?.kind,
                     status = update.status ?: previous?.status,
                 ),
-            ).let { transcript ->
-                val title = update.title
-                if (transcript.isPlanNew && title != null && title != previous?.title && changesProject(title)) transcript.copy(isPlanNew = false) else transcript
-            }
+            )
         }
         is SessionUpdate.PlanUpdate -> if (isPlanFromCreator) this else withPlan(update.entries)
         is SessionUpdate.PlanRemoved -> if (isPlanFromCreator) this else copy(plan = emptyList(), isPlanNew = false)
@@ -124,9 +121,16 @@ public data class AssistantTranscript(
      */
     public val needsSignIn: Boolean get() = (items.lastOrNull() as? TranscriptItem.Failure)?.reason == FailureReason.AUTH_REQUIRED
 
+    private fun toolCall(id: ToolCallId) = items.firstOrNull { it is TranscriptItem.ToolCall && it.id == id } as? TranscriptItem.ToolCall
+
     private fun withToolCall(toolCall: TranscriptItem.ToolCall): AssistantTranscript {
-        val index = items.indexOfFirst { it is TranscriptItem.ToolCall && it.id == toolCall.id }
-        return copy(items = if (index < 0) items + toolCall else items.toMutableList().also { it[index] = toolCall })
+        val previous = toolCall(toolCall.id)
+        // A call known to change something before the plan was laid out, which only reports its progress now, doesn't start the plan.
+        val startsPlan = toolCall.changesProject && previous?.changesProject != true
+        return copy(
+            items = if (previous == null) items + toolCall else items.map { if (it === previous) toolCall else it },
+            isPlanNew = isPlanNew && !startsPlan,
+        )
     }
 }
 
@@ -146,8 +150,9 @@ private fun List<TranscriptItem>.appending(
 private fun ContentBlock.text() = (this as? ContentBlock.Text)?.text
 
 /**
- * Whether the tool call titled [title] is one of Kubriko Creator's that changes something, which only its tools can.
+ * Whether the call runs one of Kubriko Creator's tools that change something, or changes files with the agent's own.
  */
-private fun changesProject(title: String) = CreatorToolName.of(title)?.let { name -> creatorToolsChanging[name] } == true
+private val TranscriptItem.ToolCall.changesProject: Boolean
+    get() = creatorToolName?.let { it in creatorToolsChanging } ?: (kind == ToolKind.EDIT || kind == ToolKind.DELETE || kind == ToolKind.MOVE)
 
-private val creatorToolsChanging by lazy { CommandRegistry.editor.tools.associate { it.name to !it.isReadOnly } }
+private val creatorToolsChanging by lazy { CommandRegistry.editor.tools.filterNot { it.isReadOnly }.map { it.name }.toSet() }

@@ -86,7 +86,7 @@ class DigestTextTest {
         val text = DigestText.of(ProjectDigest.of("shooter", types, emptyMap(), emptyMap()))
         assertTrue(text.length <= DigestText.BUDGET, "The digest is ${text.length} characters long.")
         assertFalse("health" in text)
-        assertContains(text, "get_relations have the rest")
+        assertContains(text, "the files have the rest")
         val medium = DigestText.of(ProjectDigest.of("shooter", types.take(50), emptyMap(), emptyMap()))
         assertTrue(medium.length <= DigestText.BUDGET)
         assertContains(medium, "flies towards the player")

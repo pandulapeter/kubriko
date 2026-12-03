@@ -9,7 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetBlockCatalog
+import com.pandulapeter.kubrikoCreator.commands.CommandRegistry
+import com.pandulapeter.kubrikoCreator.context.FileGuide
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -40,14 +41,14 @@ class ClaudeAgentTest {
     }
 
     @Test
-    fun theSystemPromptExplainsCreatorAndCarriesTheBlockCatalog() {
-        val prompt = AssistantSystemPrompt.text
-        assertContains(prompt, "Make every change through these tools")
-        assertContains(prompt, "A Kotlin Block is only for what no combination of\nBlocks can do")
-        assertContains(prompt, "Scope first: a request too big or vague for one plan")
-        assertContains(prompt, "Be honest about limits: Kubriko is 2D only")
-        assertContains(prompt, GetBlockCatalog.catalog.toString())
-        assertTrue(prompt.length < SYSTEM_PROMPT_BUDGET_IN_CHARACTERS, "The system prompt grew to ${prompt.length} characters.")
+    fun theSystemPromptSaysHowToWorkAndNamesOnlyToolsThereAre() {
+        val prompt = AssistantSystemPrompt.text + AssistantSystemPrompt.WRITERS_ROOM + AssistantSystemPrompt.withProject("")
+        assertContains(prompt, "Build behavior from Blocks")
+        assertContains(prompt, FileGuide.FOLDER)
+        val offered = CommandRegistry.editor.tools.map { it.name }.toSet()
+        val missing = CommandRegistry.editor.commands.map { it.name }.filter { '_' in it && it !in offered && it in prompt }
+        assertEquals(emptyList(), missing)
+        assertTrue(AssistantSystemPrompt.text.length < SYSTEM_PROMPT_BUDGET_IN_CHARACTERS, "The system prompt grew to ${AssistantSystemPrompt.text.length} characters.")
     }
 
     @Test
@@ -60,11 +61,9 @@ class ClaudeAgentTest {
 
     private companion object {
         /**
-         * About 15,000 tokens, which the system prompt costs on every request that misses the prompt cache; the Block
-         * catalog it carries grows with every Block, Event, condition, and kind of value, and custom Events added the
-         * sendEvent Block, the customEvent Event, their receivers, and a rung saying when to use them, and list Properties the
-         * Blocks, conditions, and number values that change and read them.
+         * About 1,000 tokens, which the system prompt costs on every request that misses the prompt cache. How the files are
+         * written belongs in the guide, which is read only when it is needed.
          */
-        const val SYSTEM_PROMPT_BUDGET_IN_CHARACTERS = 59_200
+        const val SYSTEM_PROMPT_BUDGET_IN_CHARACTERS = 4_000
     }
 }

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.endToEnd
 
+import com.pandulapeter.kubrikoCreator.commands.CommandRegistry
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.foundation.SETTINGS_DIRECTORY_PROPERTY
 import com.pandulapeter.kubrikoCreator.mcp.McpSettings
@@ -99,7 +100,7 @@ internal class CreatorProcess private constructor(
 
         /**
          * What [command]'s `@argfile` holds: [appArguments] (those of `:creator:run`), the system properties giving
-         * Kubriko Creator [settingsDirectory] and [configuration]'s Kubriko and no browser of its own, and [classpath].
+         * Kubriko Creator [settingsDirectory] and [configuration]'s Kubriko no browser of its own, and every command as a tool, and [classpath].
          */
         internal fun jvmArguments(appArguments: List<String>, classpath: String, settingsDirectory: File, configuration: CreatorConfiguration) = appArguments + listOf(
             "-D$SETTINGS_DIRECTORY_PROPERTY=${settingsDirectory.absolutePath}",
@@ -107,6 +108,7 @@ internal class CreatorProcess private constructor(
             "-Dkubriko.creator.useMavenLocal=${configuration.useMavenLocal}",
             // The scenarios load a game played on the web in a headless browser of their own.
             "-Dkubriko.creator.browser=none",
+            "-D${CommandRegistry.EVERY_COMMAND_PROPERTY}=true",
             "-cp",
             classpath,
         )

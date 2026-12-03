@@ -14,8 +14,8 @@
   whose screen and focus the game tools take): on Linux, `xvfb-run -s "-screen 0 1920x1080x24"`, where Skiko falls back
   to software rendering. Each scenario starts the real Creator in a JVM of its own (the app's runtime classpath, which
   the test task hands over, with a settings folder of its own through `kubriko.creator.settingsDirectory` and its MCP
-  server on) on a fresh, committed copy of `BreakoutProject`, drives it through the MCP tools as an outside client
-  would, and judges what it left: files, console, Creator's window (from the screen), and the game's (through
+  server on) on a fresh, committed copy of `BreakoutProject`, drives it through its commands, all offered as MCP
+  tools there, and judges what it left: files, console, Creator's window (from the screen), and the game's (through
   `take_screenshot`), by pixels at known places rather than by eye. Every image is saved under
   `creator/build/end-to-end/<scenario>`, and whoever runs a scenario looks at them before calling a change done. The
   fixture stays at template version 7, so every template upgrade runs on it; never upgrade its files. Synthetic input to

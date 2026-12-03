@@ -46,6 +46,8 @@ health checks, searches, and the evals' fixtures.
   it no longer has the earlier result, since a subagent (Claude Agent's game explorer) reads through the same address
   and compaction drops old results. Before each prompt the conversation hears what anyone else changed since its last
   one (`ChangesSummary`).
+- **Tools are only for what files can't do** (`CommandRegistry`'s `offered`), and the system prompt only says how to work:
+  both are paid for by every conversation.
 - **The guide** (`FileGuide`) describes the files in `.kubriko/` from the same `@Description`s as the tools' schemas, so
   those name no tool.
 - **Guards:** `EvalSetTest` replays the calls a real agent made for realistic requests (recorded by `EvalSetLiveTest`,

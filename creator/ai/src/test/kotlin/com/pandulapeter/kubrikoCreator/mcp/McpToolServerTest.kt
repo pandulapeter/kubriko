@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.FakeProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
+import com.pandulapeter.kubrikoCreator.context.FileGuide
 import com.pandulapeter.kubrikoCreator.context.ResultDelta
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
@@ -51,6 +52,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -83,7 +85,7 @@ class McpToolServerTest {
         onToolCalled: (String, JsonObject, Boolean) -> Unit = { _, _, _ -> },
         executor: () -> CommandExecutor?,
     ): Int {
-        val started = McpToolServer(executor = executor, callDispatcher = Dispatchers.Default, version = "1.0.0", onToolCalled = onToolCalled)
+        val started = McpToolServer(executor, Dispatchers.Default, version = "1.0.0", registry = CommandRegistry.everyCommand, onToolCalled = onToolCalled)
         server = started
         return withContext(Dispatchers.IO) { started.start(port = 0, token = token) }
     }
@@ -127,23 +129,25 @@ class McpToolServerTest {
     fun everyCommandIsListedAsAToolWithItsSchemaAndHints() = runTest {
         val port = start(executor = null)
         val tools = connected(port) { listTools().tools }
-        assertEquals(CommandRegistry.editor.tools.map { it.name }, tools.map { it.name })
+        assertEquals(CommandRegistry.everyCommand.tools.map { it.name }, tools.map { it.name })
         val discard = tools.single { it.name == "discard_changes" }
         assertEquals(true, discard.annotations?.destructiveHint)
         assertEquals(false, discard.annotations?.readOnlyHint)
         assertEquals(true, tools.single { it.name == "read_scene" }.annotations?.readOnlyHint)
-        assertEquals(JsonPrimitive(true), tools.single { it.name == "add_block" }.meta?.get("anthropic/alwaysLoad"))
+        assertEquals(JsonPrimitive(true), tools.single { it.name == "start_game" }.meta?.get("anthropic/alwaysLoad"))
         assertNull(tools.single { it.name == "delete_actor_type" }.meta?.get("anthropic/alwaysLoad"))
         assertEquals(listOf("paths"), discard.inputSchema.required)
         assertTrue("paths" in discard.inputSchema.properties.orEmpty())
     }
 
     @Test
-    fun clientsAreAskedToChangeTheProjectOnlyThroughTheTools() = runTest {
-        val port = start(executor = null)
+    fun clientsAreToldWhereTheGuideIsWhichTheyFindInTheProject() = runTest {
+        val executor = CommandExecutor(commandContext(), testScope())
+        val port = start(executor)
         val instructions = connected(port) { serverInstructions }.orEmpty()
-        assertContains(instructions, "Make every change through these tools")
-        assertContains(instructions, "tell the user what is missing")
+        val guide = "${FileGuide.FOLDER}/README.md"
+        assertContains(instructions, guide)
+        assertTrue(File(executor.context.project.rootDirectory, guide).isFile)
     }
 
     @Test
@@ -224,8 +228,12 @@ class McpToolServerTest {
 
     @Test
     fun internalErrorsSayWhatWentWrongAndAreLogged() = runTest {
-        val port = start { throw NoClassDefFoundError("com/example/Missing") }
-        val result = connected(port) { callTool("list_scenes", emptyMap()) }
+        var isConnected = false
+        val port = start { if (isConnected) throw NoClassDefFoundError("com/example/Missing") else null }
+        val result = connected(port) {
+            isConnected = true
+            callTool("list_scenes", emptyMap())
+        }
         assertEquals(true, result.isError)
         assertEquals(
             "Kubriko Creator ran into an internal error, so nothing was done: java.lang.NoClassDefFoundError: com/example/Missing. This is a problem in Kubriko Creator, not in the request.",
@@ -275,7 +283,7 @@ class McpToolServerTest {
                 client.close()
             }
         }
-        assertEquals(CommandRegistry.editor.tools.size, tools.size)
+        assertEquals(CommandRegistry.everyCommand.tools.size, tools.size)
     }
 
     @Test
@@ -310,13 +318,13 @@ class McpToolServerTest {
         val first = server!!.openConversation()
         val second = server!!.openConversation()
         assertEquals("/mcp/conversations/${first.id}", first.path)
-        assertEquals(CommandRegistry.editor.tools.size, connected(port, first.path, first.token) { listTools().tools.size })
+        assertEquals(CommandRegistry.everyCommand.tools.size, connected(port, first.path, first.token) { listTools().tools.size })
         assertEquals(HttpStatusCode.Unauthorized, status(port, first.path, second.token))
         assertEquals(HttpStatusCode.Unauthorized, status(port, first.path, token))
         assertEquals(HttpStatusCode.Unauthorized, status(port, "/mcp", first.token))
         server!!.closeConversation(first.id)
         assertEquals(HttpStatusCode.Unauthorized, status(port, first.path, first.token))
-        assertEquals(CommandRegistry.editor.tools.size, connected(port, second.path, second.token) { listTools().tools.size })
+        assertEquals(CommandRegistry.everyCommand.tools.size, connected(port, second.path, second.token) { listTools().tools.size })
     }
 
     @Test

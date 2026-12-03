@@ -42,6 +42,7 @@ class CreatorProcessTest {
                 "-Dkubriko.creator.kubrikoVersion=9.9.9-creator",
                 "-Dkubriko.creator.useMavenLocal=true",
                 "-Dkubriko.creator.browser=none",
+                "-Dkubriko.creator.offersEveryCommand=true",
                 "-cp",
                 "a.jar${File.pathSeparator}b.jar",
             ),

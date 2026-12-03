@@ -64,23 +64,29 @@ class CommandRegistryTest {
     }
 
     @Test
-    fun theToolListIsTheCommandList() {
-        assertEquals(registry.commands.map { it.name }, registry.tools.map { it.name })
-        assertEquals(registry.commands.map { it.description }, registry.tools.map { it.description })
-        assertEquals(registry.commands.map { it is ReadCommand || (it is ActionCommand && it.leavesEverythingAsItWas) }, registry.tools.map { it.isReadOnly })
-        assertEquals(registry.commands.map { it is ReadCommand }, registry.tools.map { it.readsProject })
-        assertEquals(
-            setOf("ask_user", "remember_for_next_time", "set_plan"),
-            registry.tools.filter { it.isReadOnly && !it.readsProject }.map { it.name }.toSet(),
-        )
+    fun toolsAreMadeFromTheirCommands() {
+        val all = CommandRegistry(registry.commands).tools
+        assertEquals(registry.commands.map { it.name to it.description }, all.map { it.name to it.description })
+        assertEquals(registry.commands.map { it is ReadCommand || (it is ActionCommand && it.leavesEverythingAsItWas) }, all.map { it.isReadOnly })
+        assertEquals(registry.commands.map { it is ReadCommand }, all.map { it.readsProject })
         registry.commands.forEach { assertEquals(it, registry[it.name]) }
+    }
+
+    @Test
+    fun toolsNameOnlyToolsThereAre() {
+        val offered = registry.tools.map { it.name }.toSet()
+        val others = registry.commands.map { it.name }.filter { '_' in it && it !in offered }
+        registry.tools.forEach { tool ->
+            val text = tool.description + tool.inputSchema
+            assertEquals(emptyList(), others.filter { Regex("\\b$it\\b") in text }, tool.name)
+        }
     }
 
     @Test
     fun onlyTheCoreToolsAreLoadedFromTheStart() {
         val alwaysLoaded = CommandRegistry.editor.tools.filter { it.isAlwaysLoaded }.map { it.name }
         assertEquals(CommandRegistry.editor.alwaysLoaded.map { it.name }.toSet(), alwaysLoaded.toSet())
-        assertTrue("add_block" in alwaysLoaded && "press_keys" in alwaysLoaded)
+        assertTrue("check_project" in alwaysLoaded && "press_keys" in alwaysLoaded)
         assertFalse("delete_actor_type" in alwaysLoaded)
         assertFailsWith<IllegalArgumentException> { CommandRegistry(commands = emptyList(), alwaysLoaded = setOf(GetProjectDigest)) }
     }
