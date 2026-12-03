@@ -721,7 +721,22 @@
         {"type": "if", "condition": {"type": "result", "block": "ready", "manager": "EveryManager", "arguments": [], "isOn": false}},
         {"type": "setNumber", "property": "score", "value": {"type": "result", "block": "label", "arguments": []}},
         {"type": "setText", "property": "title", "value": {"type": "result", "block": "missing", "arguments": []}},
-        {"type": "resultToggle", "value": true}
+        {"type": "resultToggle", "value": true},
+        {
+          "type": "callBlock",
+          "block": "com.example.integration.words.walk",
+          "arguments": [
+            {"type": "number", "parameter": "distance", "value": {"type": "property", "property": "score"}},
+            {"type": "number", "parameter": "steps", "value": 2.0}
+          ]
+        },
+        {"type": "callBlock", "block": "com.example.integration.words.paint", "arguments": []},
+        {"type": "callBlock", "block": "com.example.integration.words.greet", "arguments": []},
+        {"type": "callBlock", "block": "com.example.integration.words.boast", "arguments": []},
+        {"type": "callBlock", "block": "com.example.integration.words.scold", "arguments": []},
+        {"type": "setNumber", "property": "score", "value": {"type": "result", "block": "com.example.integration.words.crowdSize", "arguments": []}},
+        {"type": "setText", "property": "title", "value": {"type": "result", "block": "com.example.integration.words.townName", "arguments": []}},
+        {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.isNight", "arguments": [], "isOn": true}}
       ]
     },
     {"type": "keyReleased", "key": "A", "blocks": []},

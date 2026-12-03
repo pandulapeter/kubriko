@@ -120,7 +120,9 @@ internal fun readingOf(callable: CallableCustomBlock): AnnotatedString {
 
 @Composable
 private fun nameOf(callable: CallableCustomBlock) =
-    callable.manager?.let { stringResource(Res.string.block_property_of_manager, callable.signature.name, it) } ?: callable.signature.name
+    callable.manager?.let { stringResource(Res.string.block_property_of_manager, callable.signature.name, it) }
+        ?: callable.signature.word?.functionName
+        ?: callable.signature.name
 
 /**
  * [this] call calling [callable] instead, keeping what it gave the parameters the new one has of the same kind.

@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
@@ -29,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.sprites.sheetOf
  * @param family The families of [actorTypes].
  * @param spriteSheets How the project's sprites are cut into frames, by their names.
  * @param customEvents The project's custom Events, which the Blocks may send and the Actor types may receive.
+ * @param words The project's hand-written functions its Blocks may call.
  */
 internal class GeneratedFamilies(
     actorTypes: List<ActorTypeDefinition>,
@@ -38,6 +40,7 @@ internal class GeneratedFamilies(
     val spriteSheets: Map<String, SpriteSheet> = emptyMap(),
     val hasResizableMasks: Boolean = true,
     val customEvents: List<CustomEventDefinition> = emptyList(),
+    val words: List<KotlinWord> = emptyList(),
 ) {
     private val byName by lazy(LazyThreadSafetyMode.NONE) { actorTypes.associateBy { it.name } }
     private val types by lazy(LazyThreadSafetyMode.NONE) { actorTypes + managerTypes }
@@ -76,7 +79,7 @@ internal class GeneratedFamilies(
         val members = family.familyOf(root).mapNotNull(byName::get)
         val appearances = members.map { family.appearanceOf(it.name) }
         val isAnimated = appearances.any { spriteSheets.sheetOf(it) != null }
-        val scopes = BlockScope.ofFamily(members, nameableTypes, family, customEvents).mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated) }
+        val scopes = BlockScope.ofFamily(members, nameableTypes, family, customEvents, words).mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated) }
         val rootScope = scopes.getValue(root)
         val features = ActorTypeFeatures(
             events = members.flatMap { family.eventsOf(it.name) },

@@ -44,6 +44,14 @@ internal object DigestText {
                 append("- ").append(digest.sharedCustomBlocks.joinToString(", ") { it.name }).append('\n')
             }
         }
+        if (digest.words.isNotEmpty()) {
+            append("\nThe project's own Kotlin functions that Blocks call by these names, as they call custom Blocks:\n")
+            if (level == Level.FULL) {
+                digest.words.forEach { append("- ").append(it.notation).append('\n') }
+            } else {
+                append("- ").append(digest.words.joinToString(", ") { it.name }).append('\n')
+            }
+        }
         if (digest.customEvents.isNotEmpty()) {
             append("\nCustom Events, which sendEvent Blocks send and customEvent Events receive:\n")
             if (level == Level.FULL) {

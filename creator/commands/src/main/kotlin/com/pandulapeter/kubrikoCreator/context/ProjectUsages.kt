@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.resources.knownResourcePaths
@@ -33,7 +34,7 @@ internal fun CommandContext.isInProject(subject: RelationSubject): Boolean = whe
     is RelationSubject.Scene -> subject.name in scenes.names()
     is RelationSubject.Page -> screenplay.existingName(subject.name) == subject.name
     is RelationSubject.Resource -> knownResourcePaths()?.contains(subject.path) ?: true
-    is RelationSubject.CustomBlock -> blockTypes?.get(subject.owner)?.customBlocks?.any { it.name == subject.name } == true
+    is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) blockTypes?.words?.value.orEmpty().any { it.qualifiedName == subject.name } else blockTypes?.get(subject.owner)?.customBlocks?.any { it.name == subject.name } == true
     is RelationSubject.CustomEvent -> blockTypes?.customEvent(subject.name) != null
     is RelationSubject.Timer, is RelationSubject.Image, is RelationSubject.Folder -> true
 }

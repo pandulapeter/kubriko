@@ -374,7 +374,7 @@ public object EveryBlockTypes {
      * The Blocks of the key released, key held, and removed from the Scene Events, besides the key held Event of Spacebar, which has every Block.
      */
     val moreEventBlocks: List<BlockDefinition>
-        get() = listOf(BlockDefinition.Log("Again"), BlockDefinition.AddActor(ActorTypeValue.Fixed("EveryBlock"))) + callBlocks + resultBlocks
+        get() = listOf(BlockDefinition.Log("Again"), BlockDefinition.AddActor(ActorTypeValue.Fixed("EveryBlock"))) + callBlocks + resultBlocks + EveryKotlinWord.blocks
 
     /**
      * The custom Blocks that every type has (an Actor type's child replacing its parent's): one

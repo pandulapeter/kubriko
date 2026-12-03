@@ -13,9 +13,12 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
 
 /**
  * A map of the game that Kubriko Creator computes from its model, not the AI: its types by folder, each with what it is
@@ -30,7 +33,16 @@ public data class ProjectDigest(
     val relations: List<RelationLine>,
     val sharedCustomBlocks: List<SharedCustomBlock> = emptyList(),
     val customEvents: List<CustomEvent> = emptyList(),
+    val words: List<Word> = emptyList(),
 ) {
+    /**
+     * A hand-written function the Blocks can call, with what its call reads and gives as [notation].
+     */
+    public data class Word(
+        val name: String,
+        val notation: String,
+    )
+
     /**
      * A custom Event, with its [notation] as [EventNotation] writes it.
      */
@@ -87,6 +99,7 @@ public data class ProjectDigest(
          * @param sceneDescriptions What each Scene is for, by its name.
          * @param projectBlocks The project's shared custom Blocks ([ProjectCustomBlocks]).
          * @param customEvents The project's custom Events.
+         * @param words The project's hand-written functions its Blocks can call.
          */
         public fun of(
             projectName: String,
@@ -95,6 +108,7 @@ public data class ProjectDigest(
             sceneDescriptions: Map<String, String>,
             projectBlocks: List<EventDefinition> = emptyList(),
             customEvents: List<CustomEventDefinition> = emptyList(),
+            words: List<KotlinWord> = emptyList(),
         ): ProjectDigest {
             val relations = ProjectRelations(ProjectCustomBlocks.withStandIn(types, projectBlocks), sceneCounts, customEvents)
             val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
@@ -110,7 +124,17 @@ public data class ProjectDigest(
                 relations = linesOf(relations.all),
                 sharedCustomBlocks = projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), EventNotation.of(it)) },
                 customEvents = customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
+                words = words.map { Word(it.qualifiedName, notationOf(it)) },
             )
+        }
+
+        private fun notationOf(word: KotlinWord) = buildString {
+            append(word.qualifiedName)
+            append(word.parameters.joinToString(prefix = " (", postfix = ")") { "${it.definition.name}: ${PropertyKind.of(it.definition).serialName}" })
+            word.result?.let { append(", giving a ").append(it.kind.serialName) }
+            word.receiver?.let { append(", for ").append(it) }
+            append(": ").append(word.sentence)
+            word.description?.let { append(" (").append(it).append(')') }
         }
 
         private fun typeOf(type: BlockTypeDefinition, parent: String?) = Type(

@@ -1,0 +1,67 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.EveryKotlinWord
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class KotlinWordReaderTest {
+
+    @Test
+    fun whatAFunctionSaysIsRead() {
+        val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH).associateBy { it.functionName }
+        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold"), words.keys.toList())
+        val walk = words.getValue("walk")
+        assertEquals("com.example.integration.words.walk", walk.qualifiedName)
+        assertEquals("Positionable", walk.receiver)
+        assertEquals("Walk {distance} at {speed}", walk.sentence)
+        assertEquals("Motion", walk.category)
+        assertEquals(CustomBlockIcon.MOVE_TOWARDS, walk.icon)
+        assertEquals("Walks on.", walk.description)
+        assertEquals(
+            listOf(PropertyDefinition.Number("distance"), PropertyDefinition.Number("speed", 2f), PropertyDefinition.Number("steps", 1f)),
+            walk.parameters.map { it.definition },
+        )
+        assertEquals(
+            listOf(CustomBlockResult.NUMBER, CustomBlockResult.TEXT, CustomBlockResult.TOGGLE),
+            listOf("crowdSize", "townName", "isNight").map { words.getValue(it).result },
+        )
+    }
+
+    @Test
+    fun theSentenceMayBeNamedSplitOrHoldWhatLooksLikeCode() {
+        assertEquals(listOf("Say (hi), \"you\""), sentencesOf("@BlockSentence(\n    sentence = \"Say (hi), \" +\n        \"\\\"you\\\"\",\n)\n@Suppress(\"unused\")\ninternal fun say() {}"))
+        assertEquals(listOf("Wait"), sentencesOf("@BlockSentence(\"Wait\")\nfun wait(isLong: Boolean = 2 > 1, seconds: Float) = Unit"))
+        assertEquals(listOf("isLong", "seconds"), read("@BlockSentence(\"Wait\")\nfun wait(isLong: Boolean = 2 > 1, seconds: Float) = Unit").single().parameters.map { it.definition.name })
+    }
+
+    @Test
+    fun aFunctionBlocksCannotCallIsLeftOut() {
+        listOf(
+            "private fun act() {}",
+            "suspend fun act() {}",
+            "fun <T> act() {}",
+            "fun act(values: Map<String, Int>) {}",
+            "fun act(key: Key) {}",
+            "fun Actor.act() {}",
+        ).forEach { assertEquals(emptyList(), sentencesOf("@BlockSentence(\"Act\")\n$it"), it) }
+        assertEquals(emptyList(), sentencesOf("class Walker {\n    @BlockSentence(\"Act\")\n    fun act() {}\n}"))
+        assertEquals(emptyList(), sentencesOf("// @BlockSentence(\"Act\")\nfun act() {}"))
+        assertEquals(emptyList(), sentencesOf("@BlockSentence(\"Act\""))
+    }
+
+    private fun read(code: String) = KotlinWordReader.read("package game\n\n$code", "Words.kt")
+
+    private fun sentencesOf(code: String) = read(code).map { it.sentence }
+}

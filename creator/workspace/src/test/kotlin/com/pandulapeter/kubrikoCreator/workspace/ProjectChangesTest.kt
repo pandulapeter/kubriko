@@ -251,7 +251,7 @@ class ProjectChangesTest {
     @Test
     fun theWatchersSourceChangesMarkTheSceneOutdatedAndRefreshTheUpgradeCheck() = runTest {
         router().onProjectChanged(setOf(ProjectChange.SOURCES))
-        assertEquals(listOf("scene outdated", "upgrade", "code changed", "git"), calls)
+        assertEquals(listOf("reload types", "scene outdated", "upgrade", "code changed", "git"), calls)
         assertEquals(1, scanCount)
     }
 

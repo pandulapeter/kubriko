@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -71,6 +72,11 @@ public interface BlockTypes {
      * moved in, which a reload keeps for those that stay, since Event indices address them.
      */
     public val projectBlocks: StateFlow<List<EventDefinition>>
+
+    /**
+     * The project's hand-written functions its Blocks can call, sorted by name.
+     */
+    public val words: StateFlow<List<KotlinWord>>
 
     /**
      * The project custom Block called [name], if there is one.

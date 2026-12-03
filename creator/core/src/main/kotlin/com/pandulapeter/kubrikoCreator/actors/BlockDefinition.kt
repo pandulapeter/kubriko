@@ -420,7 +420,7 @@ public sealed interface BlockDefinition {
     @SerialName("callBlock")
     @Description("Runs a custom Block (a customBlock Event) here, giving its parameters values: one of the type's own or inherited, or a Manager type's in manager. A parameter left out gets its initialValue.")
     public data class CallBlock(
-        @Description("The name of the custom Block.")
+        @Description("The name of the custom Block, or the full name of a Kotlin function with a @BlockSentence.")
         @SerialName("block") override val block: String = "",
         @Description("The Manager type whose custom Block it calls, or left out for the type's own (or, in an Actor type, one it inherits).")
         @SerialName("manager") override val manager: String? = null,

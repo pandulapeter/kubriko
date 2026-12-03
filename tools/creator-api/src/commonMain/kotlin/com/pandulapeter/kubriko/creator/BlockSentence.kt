@@ -1,0 +1,37 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubriko.creator
+
+/**
+ * Makes a hand-written function a Block in Kubriko Creator, reading as [sentence], where a parameter's name in braces is its
+ * field: `@BlockSentence("Walk to {x}, {y} at {speed}")`.
+ *
+ * The function has to be a top-level one in the source folder Kubriko Creator generates code into. An extension of an engine
+ * type every Actor is (`Positionable`, `Visible`) or of `Manager` is offered to the types it fits, one of a generated class
+ * to that type, and any other function to every type. Its parameters can be numbers (`Float`, `Int`, or `SceneUnit`), a
+ * `String`, a `Boolean`, a `Color`, or a `Key`; others need a default, which
+ * Blocks then always use. A field starts as its parameter's default when that is a plain number, text, or Boolean. One returning a
+ * `Float`, a `String`, or a `Boolean` is also a value or a condition.
+ *
+ * Kubriko Creator reads it from the source, so it isn't in the compiled game.
+ *
+ * @param sentence What the Block reads as.
+ * @param category The Palette category it is in, which can be one of the project's own, or empty for the custom Blocks'.
+ * @param icon The name of the icon it has, as custom Blocks name theirs (`moveTowards`), or empty for the default one.
+ * @param description What it does, shown where a built-in Block's description is.
+ */
+@Target(AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.SOURCE)
+annotation class BlockSentence(
+    val sentence: String,
+    val category: String = "",
+    val icon: String = "",
+    val description: String = "",
+)

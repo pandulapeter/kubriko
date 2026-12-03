@@ -29,7 +29,8 @@ public object AssistantSystemPrompt {
         |Read and edit files with your file tools rather than commands, which the user may have to allow one by one.
         |
         |Build behavior from Blocks, which the user can read and change. Write Kotlin only for what no combination of Blocks
-        |can do, or when the user asks for code, and say which Block was missing. The same Blocks in a third place become a
+        |can do, or when the user asks for code, and say which Block was missing. Look among the project's own Kotlin functions
+        |first; one needed in a second place becomes a function with a @BlockSentence. The same Blocks in a third place become a
         |custom Block; when something happening should make other types react, send a custom Event.
         |
         |Plan first: a request that takes more than a few changes is planned in one turn and built in the next. Lay the steps

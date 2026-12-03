@@ -199,7 +199,8 @@ internal class ProjectChanges(
      */
     fun onProjectChanged(changes: Set<ProjectChange>, snapshot: ProjectSnapshot? = null) {
         if (ProjectChange.SETTINGS in changes) following(refreshFormatStatus)
-        if (ProjectChange.BLOCK_TYPE_DEFINITIONS in changes) following(reloadTypes)
+        // The sources hold the functions Blocks can call, which are read with the types.
+        if (ProjectChange.BLOCK_TYPE_DEFINITIONS in changes || ProjectChange.SOURCES in changes) following(reloadTypes)
         if (ProjectChange.SOURCES in changes) {
             following(markSceneOutdated)
             following(refreshProjectUpgrade)

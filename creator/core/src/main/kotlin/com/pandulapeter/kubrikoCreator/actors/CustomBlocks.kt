@@ -14,6 +14,7 @@ package com.pandulapeter.kubrikoCreator.actors
  *
  * @param owner The type that declares it: for an Actor type's inherited one, the nearest ancestor that does.
  * @param replacesInherited Whether an ancestor of [owner] declares one of its name too, which [owner]'s replaces.
+ * @param word The hand-written function it is, rather than a custom Block; [owner] is then its file.
  */
 public data class CustomBlockSignature(
     val owner: String,
@@ -26,6 +27,7 @@ public data class CustomBlockSignature(
     val icon: CustomBlockIcon? = null,
     val result: CustomBlockResult? = null,
     val kotlinBody: Boolean = false,
+    val word: KotlinWord? = null,
 ) {
     /**
      * The palette category it is in, or null for one of the project's own, named by [category].
@@ -85,9 +87,10 @@ public fun haveSameSignature(parameters: List<PropertyDefinition>, other: List<P
  * The type that owns the custom Block [name] that [typeName] calls as its own: a Manager type itself, or the topmost type
  * of an Actor type's ancestors (or itself) declaring it, whose children's replace it; for an Actor type none of which
  * does, the stand-in of the project custom Blocks when [types] hold one declaring it ([ProjectCustomBlocks.withStandIn]);
- * [typeName] otherwise.
+ * [typeName] otherwise. A hand-written function's is [KotlinWord.OWNER].
  */
 public fun customBlockOwnerOf(typeName: String, name: String, types: List<BlockTypeDefinition>, family: ActorTypeFamily): String {
+    if (KotlinWord.isNamedBy(name)) return KotlinWord.OWNER
     val definition = types.firstOrNull { it.name == typeName } as? ActorTypeDefinition ?: return typeName
     return (family.ancestorsOf(definition.name).reversed() + definition.name)
         .firstOrNull { candidate -> (if (candidate == typeName) definition else family.definitionOf(candidate))?.customBlocks?.any { it.name == name } == true }

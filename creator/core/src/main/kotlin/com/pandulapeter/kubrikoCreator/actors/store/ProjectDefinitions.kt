@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +25,12 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
     val projectBlocks: StateFlow<List<EventDefinition>> = _projectBlocks.asStateFlow()
     private val _customEvents = MutableStateFlow(emptyList<CustomEventDefinition>())
     val customEvents: StateFlow<List<CustomEventDefinition>> = _customEvents.asStateFlow()
+    private val _words = MutableStateFlow(emptyList<KotlinWord>())
+
+    /**
+     * The hand-written functions the Blocks can call, which are only ever read.
+     */
+    val words: StateFlow<List<KotlinWord>> = _words.asStateFlow()
 
     /**
      * Takes what [loaded] holds as it is, for the first load.
@@ -31,6 +38,7 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
     fun setLoaded(loaded: LoadedBlockTypes) {
         _projectBlocks.value = loaded.projectBlocks
         _customEvents.value = loaded.customEvents
+        _words.value = loaded.words
     }
 
     /**
@@ -39,16 +47,17 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
      */
     fun reload(loaded: LoadedBlockTypes): Boolean {
         val projectBlocks = inOrderOfThoseShown(loaded.projectBlocks)
-        if (projectBlocks == _projectBlocks.value && loaded.customEvents == _customEvents.value) return false
+        if (projectBlocks == _projectBlocks.value && loaded.customEvents == _customEvents.value && loaded.words == _words.value) return false
         _projectBlocks.value = projectBlocks
         _customEvents.value = loaded.customEvents
+        _words.value = loaded.words
         return true
     }
 
     /**
      * Whether [loaded] holds other definitions than these, as [reload] would take them.
      */
-    fun differFrom(loaded: LoadedBlockTypes) = inOrderOfThoseShown(loaded.projectBlocks) != _projectBlocks.value || loaded.customEvents != _customEvents.value
+    fun differFrom(loaded: LoadedBlockTypes) = inOrderOfThoseShown(loaded.projectBlocks) != _projectBlocks.value || loaded.customEvents != _customEvents.value || loaded.words != _words.value
 
     fun putProjectBlock(block: EventDefinition) {
         val name = checkNotNull(block.name)

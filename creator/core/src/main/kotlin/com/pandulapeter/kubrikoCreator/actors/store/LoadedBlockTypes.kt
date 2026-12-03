@@ -12,13 +12,15 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 
 /**
  * What [BlockTypeRepository.load] found: the types it could read, sorted by name, the files it couldn't (the project
  * custom Blocks' and custom Events' among them), the names of the Actor types converted to code, which stay taken, the
- * project's own custom Blocks ([ProjectCustomBlocks]), and its custom Events, both sorted by name.
+ * project's own custom Blocks ([ProjectCustomBlocks]), and its custom Events, both sorted by name, with the
+ * hand-written functions its Blocks can call.
  */
 public data class LoadedBlockTypes(
     val types: List<BlockTypeDefinition>,
@@ -26,6 +28,7 @@ public data class LoadedBlockTypes(
     val convertedNames: List<String> = emptyList(),
     val projectBlocks: List<EventDefinition> = emptyList(),
     val customEvents: List<CustomEventDefinition> = emptyList(),
+    val words: List<KotlinWord> = emptyList(),
 )
 
 /**

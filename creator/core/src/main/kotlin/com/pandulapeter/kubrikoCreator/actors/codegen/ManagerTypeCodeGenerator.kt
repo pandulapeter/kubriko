@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
@@ -76,6 +77,7 @@ public object ManagerTypeCodeGenerator {
      * @param managerTypes Every Manager type of the project, whose Properties the Blocks may use.
      * @param family How the Actor types inherit from each other, for the Blocks reaching their Actors.
      * @param customEvents The project's custom Events, which the Blocks may send and the type may receive.
+     * @param words The project's hand-written functions its Blocks may call.
      */
     internal fun generateManagerType(
         definition: ManagerTypeDefinition,
@@ -84,11 +86,12 @@ public object ManagerTypeCodeGenerator {
         managerTypes: List<ManagerTypeDefinition> = listOf(definition),
         family: ActorTypeFamily = ActorTypeFamily(emptyList()),
         customEvents: List<CustomEventDefinition> = emptyList(),
+        words: List<KotlinWord> = emptyList(),
     ): String {
         val name = definition.name
         val scope = BlockScope(
             name, BlockTypeKind.MANAGER, definition.properties, knownActorTypeNames, managerTypes, baseClassNames = family.namesWithChildren,
-            customBlocks = signaturesOf(definition), customEvents = customEvents.associateBy { it.name }, family = family,
+            customBlocks = signaturesOf(definition) + KotlinWord.signaturesCalledBy(name, BlockTypeKind.MANAGER, family, words), customEvents = customEvents.associateBy { it.name }, family = family,
         )
         val events = definition.events.filter { GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, knownActorTypeNames) }
         val keys = KeyEventCode.KeyEvents(events)

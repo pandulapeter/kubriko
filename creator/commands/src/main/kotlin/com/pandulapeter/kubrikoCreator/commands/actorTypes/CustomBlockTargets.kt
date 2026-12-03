@@ -56,7 +56,7 @@ internal class CustomBlockTarget(
  * Why [typeName] has no custom Block called [name] of its own or inherited to change.
  */
 internal fun CommandContext.validateCustomBlock(typeName: String, name: String): Rejection? = validateType(typeName, allowsProject = true) ?: run {
-    val names = scopeOf(requireType(typeName)).customBlocks.map { it.name }
+    val names = scopeOf(requireType(typeName)).customBlocks.filter { it.word == null }.map { it.name }
     if (name in names) null else SimilarNames.rejection(LookupProblem.CUSTOM_BLOCK_UNKNOWN, LookupProblem.CUSTOM_BLOCK_UNKNOWN_SIMILAR, name, names, typeName, name)
 }
 

@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionsFolder
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActedOnCode
@@ -67,6 +68,7 @@ public class BlockTypeStore private constructor(
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
     private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites)
+    private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory))
     private val customEventFiles = NamedDefinitionFiles.customEvents(rootDirectory, ownWrites)
 
     /**
@@ -129,7 +131,7 @@ public class BlockTypeStore private constructor(
         val customEvents = customEventFiles.read(unreadable)
         unreadableFiles = unreadable.mapTo(HashSet()) { File(rootDirectory, it.path) }
         isIndexed = true
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents)
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, wordFiles.read())
     }
 
     override fun saveProjectBlock(block: EventDefinition) {
@@ -283,11 +285,12 @@ public class BlockTypeStore private constructor(
         val spriteSheets: Map<String, SpriteSheet>,
         val kubrikoVersion: String?,
         val customEvents: List<CustomEventDefinition>,
+        val words: List<KotlinWord>,
     )
 
     override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, customEvents: List<CustomEventDefinition>): RegeneratedCode {
         val typeNames = definitions.mapTo(HashSet()) { it.name }
-        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion(), customEvents)
+        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion(), customEvents, wordFiles.read())
         if (overwriting.isEmpty() && lastGeneration == generation && generatedFilesAreAsLeft()) return found(typeNames, removeLeftovers(typeNames))
         lastGeneration = null
         val receivable = CustomEventCode.withReceivable(definitions, customEvents)
@@ -307,6 +310,7 @@ public class BlockTypeStore private constructor(
             spriteSheets = generation.spriteSheets,
             hasResizableMasks = SizeCode.hasResizableMasks(generation.kubrikoVersion),
             customEvents = customEvents,
+            words = generation.words,
         )
         generatedDirectory.mkdirs()
         receivable.forEach { definition ->
@@ -324,7 +328,7 @@ public class BlockTypeStore private constructor(
                         spriteSheets = generation.spriteSheets,
                         families = families,
                     )
-                    is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family, customEvents)
+                    is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family, customEvents, generation.words)
                 },
             )
         }

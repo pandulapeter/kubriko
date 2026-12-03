@@ -1,0 +1,71 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors
+
+/**
+ * A Kotlin file of a game whose package is `com.example.integration`, with functions of every shape Blocks can call, and
+ * calls of each.
+ */
+object EveryKotlinWord {
+    const val PATH = "src/commonMain/kotlin/com/example/integration/words/Words.kt"
+    private const val PACKAGE = "com.example.integration.words"
+
+    val text = """
+        package $PACKAGE
+
+        import androidx.compose.ui.graphics.Color
+        import androidx.compose.ui.input.key.Key
+        import com.example.integration.generated.EveryBlock
+        import com.example.integration.generated.EveryParentBase
+        import com.pandulapeter.kubriko.actor.traits.Positionable
+        import com.pandulapeter.kubriko.creator.BlockSentence
+        import com.pandulapeter.kubriko.manager.Manager
+        import com.pandulapeter.kubriko.types.SceneUnit
+
+        @BlockSentence("Walk {distance} at {speed}", category = "Motion", icon = "moveTowards", description = "Walks on.")
+        fun Positionable.walk(distance: SceneUnit, speed: Float = 2f, steps: Int = 1, onDone: () -> Unit = {}) {
+            repeat(steps) { body.position += com.pandulapeter.kubriko.types.SceneOffset(distance * speed, distance) }
+            onDone()
+        }
+
+        @BlockSentence("Paint it {tint} with {key} for {reason}, loudly: {isLoud}")
+        fun paint(tint: Color, key: Key, reason: String, isLoud: Boolean = true) = println("${'$'}tint ${'$'}key ${'$'}reason ${'$'}isLoud")
+
+        @BlockSentence("the size of the crowd")
+        fun crowdSize(): Float = 3f
+
+        @BlockSentence("the name of the town")
+        fun townName(): String = "Village"
+
+        @BlockSentence("it is night")
+        fun isNight(): Boolean = false
+
+        @BlockSentence("Say hello")
+        fun Manager.greet() = println(this)
+
+        @BlockSentence("Boast")
+        fun EveryBlock.boast() = println(this)
+
+        @BlockSentence("Scold")
+        fun EveryParentBase.scold() = println(this)
+    """.trimIndent() + "\n"
+
+    val blocks: List<BlockDefinition> = listOf(
+        BlockDefinition.CallBlock("$PACKAGE.walk", arguments = listOf(BlockArgument.Number("distance", NumberValue.Property("score")), BlockArgument.Number("steps", NumberValue.Fixed(2f)))),
+        BlockDefinition.CallBlock("$PACKAGE.paint"),
+        BlockDefinition.CallBlock("$PACKAGE.greet"),
+        BlockDefinition.CallBlock("$PACKAGE.boast"),
+        BlockDefinition.CallBlock("$PACKAGE.scold"),
+        BlockDefinition.SetNumber("score", NumberValue.Result("$PACKAGE.crowdSize")),
+        BlockDefinition.SetText("title", TextValue.Result("$PACKAGE.townName")),
+        BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isNight")),
+        BlockDefinition.End,
+    )
+}

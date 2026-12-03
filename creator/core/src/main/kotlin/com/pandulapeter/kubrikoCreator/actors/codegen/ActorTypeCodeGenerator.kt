@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
@@ -82,7 +83,7 @@ public object ActorTypeCodeGenerator {
             managerTypes = managerTypes,
             baseClassNames = family.namesWithChildren,
             isAnimated = spriteSheets.sheetOf(appearance) != null,
-            customBlocks = customBlocksCalledBy(definition, family),
+            customBlocks = customBlocksCalledBy(definition, family) + KotlinWord.signaturesCalledBy(name, BlockTypeKind.ACTOR, family, families.words),
             customEvents = families.customEvents.associateBy { it.name },
             family = family,
         )

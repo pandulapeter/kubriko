@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.PageSummary
 import com.pandulapeter.kubrikoCreator.context.ProjectDigest
@@ -227,6 +228,6 @@ private fun subjectText(subject: RelationSubject) = when (subject) {
     is RelationSubject.Resource -> subject.path
     is RelationSubject.Folder -> subject.path
     is RelationSubject.Timer -> stringResource(Res.string.timer_of_type, subject.name, subject.owner)
-    is RelationSubject.CustomBlock -> stringResource(Res.string.custom_block_of_type, subject.name, subject.owner)
+    is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) subject.name else stringResource(Res.string.custom_block_of_type, subject.name, subject.owner)
     is RelationSubject.CustomEvent -> subject.name
 }

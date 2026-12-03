@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
@@ -47,8 +48,29 @@ internal object CustomBlockCallCode {
      */
     fun expressionOf(call: CallsCustomBlock, scope: BlockScope): String? {
         val signature = generatedCustomBlockOf(call, scope) ?: return null
+        signature.word?.let { return wordCallOf(it, call.arguments, scope) }
         val receiver = if (scope.isOwn(call.manager)) "" else scope.managerField(checkNotNull(call.manager)) + "."
         return argumentsOf(signature.parameters, call.arguments, scope).joinToString(prefix = "$receiver${signature.name}(", postfix = ")")
+    }
+
+    /**
+     * The call of a hand-written function, naming its arguments, since it may have parameters Blocks leave to its defaults.
+     */
+    private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, scope: BlockScope) = word.parameters.zip(argumentsOf(word.parameters.map { it.definition }, arguments, scope)) { parameter, value ->
+        val converted = when (parameter.kotlinType) {
+            "Int" -> "($value).toInt()"
+            "SceneUnit" -> "($value).sceneUnit"
+            else -> value
+        }
+        "${parameter.definition.name} = $converted"
+    }.joinToString(prefix = "${aliasOf(word, scope)}(", postfix = ")")
+
+    /**
+     * What a generated file calls [word]: a name no member of its class has, which Kotlin would call instead.
+     */
+    private fun aliasOf(word: KotlinWord, scope: BlockScope): String {
+        val isShared = scope.customBlocks.any { it.word != null && it.word != word && it.word.functionName == word.functionName }
+        return "_" + if (isShared) word.qualifiedName.replace('.', '_') else word.functionName
     }
 
     /**
@@ -99,6 +121,8 @@ internal object CustomBlockCallCode {
             ColorValueCode.IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Color } },
             BlockCodeGenerator.KEY_IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Key } },
             KotlinBodies.importOf(signature.name).takeIf { signature.kotlinBody },
+            signature.word?.let { "${it.qualifiedName} as ${aliasOf(it, scope)}" },
+            BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT.takeIf { signature.word?.parameters.orEmpty().any { it.kotlinType == "SceneUnit" } },
         ).toSet()
     }.orEmpty()
 
@@ -107,7 +131,7 @@ internal object CustomBlockCallCode {
      */
     private fun generatedCustomBlockOf(call: CallsCustomBlock, scope: BlockScope): CustomBlockSignature? {
         val kind = if (scope.managerTypes.any { it.name == call.manager }) BlockTypeKind.MANAGER else scope.kind
-        return scope.customBlockCalledBy(call)?.takeIf { GeneratedCode.isCustomBlockGenerated(it.name, it.parameters, kind) }
+        return scope.customBlockCalledBy(call)?.takeIf { it.word != null || GeneratedCode.isCustomBlockGenerated(it.name, it.parameters, kind) }
     }
 
     /**

@@ -88,7 +88,7 @@ public object KotlinBodies {
      * null when the file no longer declares it so. Comments and strings are never taken for code.
      */
     public fun withSignature(text: String, typeName: String, oldName: String, signature: String, renamedParameters: Map<String, String> = emptyMap()): String? {
-        val code = text.replace(commentOrString) { match -> match.value.replace(Regex("[^\\n]"), " ") }
+        val code = codeOf(text)
         val start = Regex("fun\\s+" + Regex.escape(typeName) + "\\s*\\.\\s*" + Regex.escape(oldName) + "\\s*\\(").find(code) ?: return null
         var depth = 0
         var index = start.range.last
@@ -104,6 +104,11 @@ public object KotlinBodies {
         val body = renamedParameters.entries.fold(text.substring(bodyStart)) { renamed, (old, new) -> KotlinIdentifiers.withRenamed(renamed, old, new) }
         return text.substring(0, start.range.first) + signature + " " + body
     }
+
+    /**
+     * [text] with its comments and strings blanked out, so that what is found in it is code, at the same place.
+     */
+    internal fun codeOf(text: String): String = text.replace(commentOrString) { match -> match.value.replace(Regex("[^\\n]"), " ") }
 
     private val commentOrString = Regex("//[^\\n]*|/\\*[\\s\\S]*?\\*/|\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\])+'")
 }

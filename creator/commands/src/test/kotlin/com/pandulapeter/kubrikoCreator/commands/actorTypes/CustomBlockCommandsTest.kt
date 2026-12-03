@@ -12,10 +12,12 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -127,6 +129,18 @@ class CustomBlockCommandsTest {
             call(BlockDefinition.CallBlock("explode", arguments = listOf(BlockArgument.Number("strength"), BlockArgument.Number("strength")))),
         )
         assertEquals(Rejection(CommandProblem.CUSTOM_BLOCK_RECURSION, "explode"), call(BlockDefinition.CallBlock("explode"), eventIndex = 0))
+    }
+
+    @Test
+    fun aCallOfAHandWrittenFunctionIsCheckedAgainstTheTypesItFits() {
+        val act = KotlinWord("game.act", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "Act")
+        fun problem(type: ActorTypeDefinition, word: KotlinWord) =
+            validateCall(BlockDefinition.CallBlock("game.act"), BlockScope.of(type, listOf(enemy, bat, wall), emptyList(), words = listOf(word)))
+        assertNull(problem(wall, act))
+        assertNull(problem(wall, act.copy(receiver = "Wall")))
+        assertNull(problem(bat, act.copy(receiver = "EnemyBase")))
+        assertEquals(LookupProblem.CUSTOM_BLOCK_UNKNOWN, problem(wall, act.copy(receiver = "Manager"))?.reason)
+        assertEquals(LookupProblem.CUSTOM_BLOCK_UNKNOWN, problem(enemy, act.copy(receiver = "Enemy"))?.reason)
     }
 
     @Test

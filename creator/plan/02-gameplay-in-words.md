@@ -28,20 +28,13 @@ queries, squad tokens, and its cuboid drawing. They stay Kotlin, hand-written an
 each is called, so Blocks compose them. This widens custom Blocks' Kotlin body (`01-reuse-and-traits.md`) from one function
 Creator writes to any function the project already has.
 
-- **Annotations in the library** (`tool-creator-api`, common code, source retention, so they cost a game nothing at runtime; a
-  library change, released before Creator relies on it). Creator reads them from the project's sources (the scan that already
-  finds its classes), never by loading classes, so a project that doesn't compile keeps its words.
-  - `@BlockSentence("Walk to {place} at {speed}")` on a function makes it a Block: on a member of a class, for the types that
-    extend that class; on a Manager's member, for every type (reached through the generated Manager field); on a top-level or
-    extension function, for the types its receiver fits. Its parameters are the sentence's fields, by their Kotlin types
-    (numbers and Kubriko's scene types, text, toggle, color, a key, an enum as a choice, an Actor class as an Actor of that
-    type, a `SceneOffset` as a place), each with the default the function declares.
-  - On a function or property with a result, the sentence is a value ("the distance to {actor}", "the time of day") or, for a
-    Boolean, a condition ("it is night", "{actor} is within {distance}").
-  - `@EventSentence("When it is struck by {attacker}")` on an open function makes it an Event of the types extending its class:
-    the generated class overrides it, calls the parent's first unless told not to (Run the parent's Event exists), and its
-    parameters are values its Blocks take, an Actor parameter being `other`.
-  - A category and an icon for the Palette, and a description shown where a built-in Block shows its own.
+- **More functions and parameters.** `@BlockSentence` (`tool-creator-api`) makes a top-level function a Block, a value, or a
+  condition today. Still to come: on a member of a class, for the types that extend that class; on a hand-written Manager's
+  member, for every type (reached through the generated Manager field); on a property with a result; and parameters that are
+  an enum as a choice, an Actor class as an Actor of that type, and a `SceneOffset` as a place.
+- **`@EventSentence("When it is struck by {attacker}")`** on an open function makes it an Event of the types extending its
+  class: the generated class overrides it, calls the parent's first unless told not to (Run the parent's Event exists), and
+  its parameters are values its Blocks take, an Actor parameter being `other`.
 - **A Kotlin parent.** An Actor type or Manager type can name a hand-written open class as its parent, as it names another
   type today (`ActorTypeFamily`). The generated class extends it, passes its constructor's parameters through (they become
   Properties a placed or created Actor must give), and leaves to it whatever it already does: its look, body, collision, and
@@ -54,9 +47,6 @@ Creator writes to any function the project already has.
 - **Their cost stays visible.** A word can say it is expensive (a ray cast, a path search): a condition using it is then
   checked at a cadence instead of every frame, staggered across the Actors of the type, with the cadence shown and editable
   on the rule or Event that uses it. This is the generated form of the probe and path-search budgets Tesselar keeps by hand.
-- **The AI:** the guide lists the project's words beside the built-in ones, in the same shape; the system prompt
-  says to look there before writing a Kotlin Block, and to propose a new word (Kotlin with a sentence, and its test) when the
-  same Kotlin Block would be written twice.
 
 ## States
 

@@ -1,3 +1,10 @@
+public abstract interface annotation class com/pandulapeter/kubriko/creator/BlockSentence : java/lang/annotation/Annotation {
+	public abstract fun category ()Ljava/lang/String;
+	public abstract fun description ()Ljava/lang/String;
+	public abstract fun icon ()Ljava/lang/String;
+	public abstract fun sentence ()Ljava/lang/String;
+}
+
 public abstract interface class com/pandulapeter/kubriko/creator/CreatorEntryPoint {
 	public fun createCustomManagers ()Ljava/util/List;
 	public abstract fun createSerializationManager ()Lcom/pandulapeter/kubriko/serialization/SerializationManager;

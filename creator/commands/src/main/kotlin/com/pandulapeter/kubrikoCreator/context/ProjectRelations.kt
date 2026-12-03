@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyBlock
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -43,12 +44,18 @@ import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
  *
  * @param scenes The number of Actors of each type ID that each Scene places, by the Scene's name.
  * @param customEvents The project's custom Events, whose parameters the Events receiving them read like Properties.
+ * @param words The project's hand-written functions its Blocks can call.
  */
 internal class ProjectRelations(
     private val types: List<BlockTypeDefinition>,
     scenes: Map<String, Map<String, Int>>,
     val customEvents: List<CustomEventDefinition> = emptyList(),
+    words: List<KotlinWord> = emptyList(),
 ) {
+    /**
+     * The names of the project's hand-written functions its Blocks can call.
+     */
+    val wordNames: Set<String> = words.mapTo(HashSet()) { it.qualifiedName }
     private val customEventParameters = customEvents.associate { event -> event.name to event.parameters }
 
     /**

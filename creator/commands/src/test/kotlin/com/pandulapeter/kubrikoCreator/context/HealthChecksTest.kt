@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -276,6 +277,15 @@ class HealthChecksTest {
         val parent = ActorTypeDefinition(name = "Parent", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("return")))))
         val child = ActorTypeDefinition(name = "Child", parent = "Parent")
         assertEquals(emptyList(), KotlinBlockScopeChecks.of(listOf(parent, child)))
+    }
+
+    @Test
+    fun aCallOfAHandWrittenFunctionIsMissingOnlyOnceTheFunctionIs() {
+        val actor = ActorTypeDefinition("Actor", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("game.act")))))
+        fun missing(words: List<KotlinWord>) = HealthChecks.of(listOf(actor), ProjectRelations(listOf(actor), emptyMap(), words = words), emptySet())
+            .filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING }.map { it.usage }
+        assertEquals(listOf("Kotlin function game.act"), missing(emptyList()))
+        assertEquals(emptyList(), missing(listOf(KotlinWord("game.act", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "Act"))))
     }
 
     @Test

@@ -242,7 +242,7 @@ public data class BlockScope(
          * The scope of [definition] in a project with [types], [sceneNames], and [audioFiles], whose Actor types make up
          * [family] (passed in when many scopes of one project are made, since building it costs more than the scope), offering an
          * Actor type the project custom Blocks of [projectBlocks] it doesn't declare or inherit one of the name of, and every
-         * type the project's [customEvents].
+         * type the project's [customEvents] and those of its [words] that fit it.
          */
         public fun of(
             definition: BlockTypeDefinition,
@@ -252,6 +252,7 @@ public data class BlockScope(
             family: ActorTypeFamily = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>()),
             projectBlocks: List<EventDefinition> = emptyList(),
             customEvents: List<CustomEventDefinition> = emptyList(),
+            words: List<KotlinWord> = emptyList(),
         ): BlockScope {
             val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
             val timerNames = if (definition is ActorTypeDefinition) {
@@ -264,7 +265,7 @@ public data class BlockScope(
                 .copy(
                     customBlocks = customBlocksCalledBy(definition, family).let { declared ->
                         if (definition is ActorTypeDefinition && definition.name != ProjectCustomBlocks.TYPE_NAME) declared + ProjectCustomBlocks.signaturesCalledBy(declared, projectBlocks) else declared
-                    },
+                    } + KotlinWord.signaturesCalledBy(definition.name, definition.kind, family, words),
                     customBlockCalls = CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family),
                     customEvents = customEvents.associateBy { it.name },
                 ).let { scope ->
@@ -281,12 +282,13 @@ public data class BlockScope(
             types: List<BlockTypeDefinition>,
             family: ActorTypeFamily,
             customEvents: List<CustomEventDefinition> = emptyList(),
+            words: List<KotlinWord> = emptyList(),
         ): Map<String, BlockScope> {
             val customEventsByName = customEvents.associateBy { it.name }
             val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
             val managerTypes = types.filterIsInstance<ManagerTypeDefinition>()
             val timerNames = members.flatMap { it.timerNames }
-            return members.associate { it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames).copy(customBlocks = customBlocksCalledBy(it, family), customEvents = customEventsByName) }
+            return members.associate { it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames).copy(customBlocks = customBlocksCalledBy(it, family) + KotlinWord.signaturesCalledBy(it.name, BlockTypeKind.ACTOR, family, words), customEvents = customEventsByName) }
         }
 
         private fun scopeOf(

@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCategories
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import java.util.IdentityHashMap
 
@@ -60,9 +61,10 @@ internal class TypeEditorContextCache {
         audioFiles: AudioFiles?,
         projectBlocks: List<EventDefinition> = emptyList(),
         customEvents: List<CustomEventDefinition> = emptyList(),
+        words: List<KotlinWord> = emptyList(),
     ): TypeEditorContext {
         val family = familyOf(types)
-        val scopeKey = listOf(family, definition.name, sceneNames, audioFiles, projectBlocks, customEvents)
+        val scopeKey = listOf(family, definition.name, sceneNames, audioFiles, projectBlocks, customEvents, words)
         val scope = scope?.takeIf { scopeKey == this.scopeKey } ?: BlockScope.of(
             definition = definition,
             types = types,
@@ -71,6 +73,7 @@ internal class TypeEditorContextCache {
             family = family,
             projectBlocks = projectBlocks,
             customEvents = customEvents,
+            words = words,
         ).copy(managerTypes = managerTypes, customBlockCalls = null, customEventGraph = null).also {
             this.scopeKey = scopeKey
             this.scope = it

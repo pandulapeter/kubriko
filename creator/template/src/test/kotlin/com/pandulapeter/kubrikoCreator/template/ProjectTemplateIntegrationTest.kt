@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
+import com.pandulapeter.kubrikoCreator.actors.EveryKotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerComposables
@@ -85,6 +86,7 @@ class ProjectTemplateIntegrationTest {
                         val shout = EveryBlockTypes.kotlinBodyEvents.first()
                         directory.resolve(KotlinBodies.pathOf(code, "Hud", checkNotNull(shout.name))).apply { parentFile.mkdirs() }
                             .writeText(KotlinBodies.textOf(code, "Hud", checkNotNull(shout.name), shout.parameters, shout.result, shout.description))
+                        directory.resolve(EveryKotlinWord.PATH).apply { parentFile.mkdirs() }.writeText(EveryKotlinWord.text)
                         val sprites = SpriteFolderStore(directory, OwnWrites())
                         EveryBlockTypes.spriteSheets.forEach { (name, sheet) -> sprites.setSheet(name, sheet) }
                         EveryBlockTypes.all.forEach(store::save)

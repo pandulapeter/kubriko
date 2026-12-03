@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
+import com.pandulapeter.kubrikoCreator.actors.EveryKotlinWord
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
@@ -41,6 +42,7 @@ class GeneratedCodeGoldenTest {
         assertTrue(goldenDirectory.isDirectory, "${goldenDirectory.absolutePath} is missing.")
         File(root, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.integration" }""")
         File(root, "src/commonMain/composeResources/drawable/every-block.png").apply { parentFile.mkdirs() }.createNewFile()
+        File(root, EveryKotlinWord.PATH).apply { parentFile.mkdirs() }.writeText(EveryKotlinWord.text)
         val sprites = SpriteFolderStore(root, OwnWrites())
         EveryBlockTypes.spriteSheets.forEach { (name, sheet) -> sprites.setSheet(name, sheet) }
         val store = assertNotNull(BlockTypeStore.open(root))

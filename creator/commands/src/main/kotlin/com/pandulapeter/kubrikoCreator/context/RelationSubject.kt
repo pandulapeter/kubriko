@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 
 /**
@@ -60,13 +61,14 @@ public sealed interface RelationSubject {
 
     /**
      * A custom Block, by the type that declares it ([owner]): the topmost type of an Actor type's family that has one of
-     * its name, since its children's replace it and their calls reach them all, or a Manager type.
+     * its name, since its children's replace it and their calls reach them all, or a Manager type. A hand-written function Blocks call is one
+     * of [KotlinWord.OWNER].
      */
     public data class CustomBlock(
         val owner: String,
         val name: String,
     ) : RelationSubject {
-        override fun toString(): String = "custom Block $name of $owner"
+        override fun toString(): String = if (owner == KotlinWord.OWNER) "Kotlin function $name" else "custom Block $name of $owner"
     }
 
     /**

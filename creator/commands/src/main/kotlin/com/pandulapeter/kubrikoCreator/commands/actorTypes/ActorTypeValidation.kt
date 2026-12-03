@@ -90,7 +90,7 @@ internal fun CommandContext.requireManagerType(name: String) = checkNotNull(bloc
  * What the Blocks of [definition] can refer to.
  */
 internal fun CommandContext.scopeOf(definition: BlockTypeDefinition) = requireBlockTypes.let { blockTypes ->
-    BlockScope.of(definition, blockTypes.types.value, scenes.names(), audioFiles(), projectBlocks = blockTypes.projectBlocks.value, customEvents = blockTypes.customEvents.value)
+    BlockScope.of(definition, blockTypes.types.value, scenes.names(), audioFiles(), projectBlocks = blockTypes.projectBlocks.value, customEvents = blockTypes.customEvents.value, words = blockTypes.words.value)
 }
 
 /**
@@ -371,7 +371,7 @@ internal fun CommandContext.validateProperty(property: PropertyDefinition, prope
 internal fun CommandContext.validateContents(definition: BlockTypeDefinition): Rejection? {
     val types = requireBlockTypes.types.value + definition
     val projectBlocks = requireBlockTypes.projectBlocks.value
-    val scope = BlockScope.of(definition, types, scenes.names(), audioFiles(), projectBlocks = projectBlocks, customEvents = requireBlockTypes.customEvents.value)
+    val scope = BlockScope.of(definition, types, scenes.names(), audioFiles(), projectBlocks = projectBlocks, customEvents = requireBlockTypes.customEvents.value, words = requireBlockTypes.words.value)
     val actorType = definition as? ActorTypeDefinition
     // An Actor type calls the shared custom Blocks as its own, so it may not declare one of their names.
     val sharedNames = if (actorType != null) sharedCustomBlockNames() else emptyList()
