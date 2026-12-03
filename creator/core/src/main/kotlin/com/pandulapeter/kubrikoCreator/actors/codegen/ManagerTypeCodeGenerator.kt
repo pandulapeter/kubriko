@@ -35,6 +35,8 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STATE_M
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STATE_MANAGER_IMPORT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.eventCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.initialValueLiteral
+import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendClockMembers
+import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendClockUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.EventFunctions.appendFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendHeldKeyCalls
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendKeyDispatch
@@ -166,6 +168,7 @@ public object ManagerTypeCodeGenerator {
             gameOnlyManagers.forEach { appendLine("    private lateinit var ${KotlinManagerCode.fieldOf(it, scope)}: $it") }
             (usedManagers - gameOnlyManagers.toSet()).forEach { appendLine("    private val ${scope.managerField(it)} by manager<$it>()") }
             appendTimerFields(timers, "private")
+            if (BlockNeed.CHECK_CLOCK in needs) appendClockMembers("private", scope.kind)
             if (watches.isNotEmpty()) appendCounterFields(watches)
             if (overridesOnInitialize) {
                 appendLine()
@@ -183,6 +186,7 @@ public object ManagerTypeCodeGenerator {
                 appendLine("    override fun onUpdate(deltaTimeInMilliseconds: Int) {")
                 appendCall(parent, "onUpdate", "deltaTimeInMilliseconds")
                 appendLine("        if (isInSceneEditor || !$STATE_MANAGER_FIELD.isRunning.value) return")
+                if (BlockNeed.CHECK_CLOCK in needs) appendClockUpdate(scope.kind)
                 appendEventCalls(watches)
                 timers.forEach { timer ->
                     appendTimerCountdown(timer) { callOf(timerEvents.filter { it.trigger.timer == timer })?.let { appendLine("                $it") } }
@@ -336,7 +340,7 @@ public object ManagerTypeCodeGenerator {
         BlockNeed.SCENES -> "$SCENES_FIELD by manager<${ScenesCodeGenerator.SCENES_NAME}>()"
         BlockNeed.AUDIO -> "$AUDIO_FIELD by manager<${AudioCodeGenerator.AUDIO_NAME}>()"
         BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
-        BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE,
+        BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
         -> null
     }
 
@@ -346,7 +350,7 @@ public object ManagerTypeCodeGenerator {
         BlockNeed.KEYBOARD_INPUT_MANAGER -> listOf("androidx.compose.ui.input.key.Key", "com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager")
         BlockNeed.STATE_MANAGER -> listOf(STATE_MANAGER_IMPORT)
         BlockNeed.MOVEMENT, BlockNeed.SCENES, BlockNeed.AUDIO, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
-        BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE,
+        BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
         -> emptyList()
     }
 }

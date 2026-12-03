@@ -36,7 +36,11 @@ public val BlockDefinition.actorTypeReferences: List<String>
  * [newName], if it is that one.
  */
 internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: String): BlockDefinition = when (this) {
-    is BlockDefinition.If -> copy(condition = condition.withActorTypeRenamed(oldName, newName))
+    is BlockDefinition.If -> copy(condition = condition.withActorTypeRenamed(oldName, newName)).withCheckedEvery(
+        object : ValueTransform {
+            override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)
+        },
+    )
     is BlockDefinition.WithActors -> if (actorType == oldName) copy(actorType = newName) else this
     is BlockDefinition.SendEvent -> (if (actorType == oldName) copy(actorType = newName) else this).withValues(
         object : ValueTransform {
@@ -72,7 +76,7 @@ public fun BlockDefinition.withTimerRenamed(oldName: String, newName: String): B
  */
 internal fun BlockDefinition.withPropertyRenamed(oldName: String, newName: String, manager: String? = null): BlockDefinition = when {
     // The condition renames its own values, so the Block doesn't walk it again.
-    this is BlockDefinition.If -> copy(condition = condition.withPropertyRenamed(oldName, newName, manager))
+    this is BlockDefinition.If -> copy(condition = condition.withPropertyRenamed(oldName, newName, manager)).withCheckedEvery(propertyRenaming(oldName, newName, manager))
     propertyReference?.let { it.manager == manager && it.name == oldName } == true -> withPropertyReference(manager, newName).withValues(propertyRenaming(oldName, newName, manager))
     this is BlockDefinition.Log -> copy(message = PropertyPlaceholders.withPropertyRenamed(message, manager, oldName, newName))
     this is BlockDefinition.AddActor && manager != null && actorType.fixedName == manager ->
@@ -85,7 +89,7 @@ internal fun BlockDefinition.withPropertyRenamed(oldName: String, newName: Strin
  * Block) taken from [newName] instead.
  */
 internal fun BlockDefinition.withManagerRenamed(oldName: String, newName: String): BlockDefinition = when {
-    this is BlockDefinition.If -> copy(condition = condition.withManagerRenamed(oldName, newName))
+    this is BlockDefinition.If -> copy(condition = condition.withManagerRenamed(oldName, newName)).withCheckedEvery(managerRenaming(oldName, newName))
     propertyReference?.manager == oldName -> withPropertyReference(newName, propertyReference!!.name).withValues(managerRenaming(oldName, newName))
     this is BlockDefinition.CallBlock && manager == oldName -> copy(manager = newName).withValues(managerRenaming(oldName, newName))
     this is BlockDefinition.Log -> copy(message = PropertyPlaceholders.withManagerRenamed(message, oldName, newName))
@@ -101,6 +105,8 @@ public fun BlockDefinition.withPropertyReference(manager: String?, name: String)
     is BlockDefinition.If -> copy(condition = condition.withPropertyReference(manager, name))
     else -> this
 }
+
+private fun BlockDefinition.If.withCheckedEvery(transform: ValueTransform) = copy(checkedEvery = checkedEvery?.let(transform::numberOf))
 
 /**
  * The sound or music file [this] Block plays by its path, if it is one of those and one is chosen (not the one a

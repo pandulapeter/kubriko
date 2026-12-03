@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -50,5 +51,13 @@ class CheckCadenceTest {
         val left = context.blockTypes!!.types.value.single().events.single().blocks.first() as BlockDefinition.If
         assertEquals(NumberValue.Fixed(3f), left.checkedEvery)
         assertEquals<ConditionDefinition>(ConditionDefinition.Combined(listOf(paused), isAll = false), left.condition)
+    }
+
+    @Test
+    fun theTimeFollowsARenamedProperty() = runTest {
+        val context = commandContext(ball)
+        EditProperty.apply(context, EditProperty.Input("Ball", "speed", PropertyDefinition.Number("pace", 3f)))
+        val renamed = context.blockTypes!!.types.value.single().events.single().blocks.first() as BlockDefinition.If
+        assertEquals<NumberValue?>(NumberValue.Property("pace"), renamed.checkedEvery)
     }
 }

@@ -44,6 +44,7 @@ internal fun IfParameters(
                 value = cadence,
                 scope = scope,
                 onValueChange = { onBlockChange(block.copy(checkedEvery = it)) },
+                offersEdges = false,
                 limits = NumberLimits.NON_NEGATIVE,
             )
         }

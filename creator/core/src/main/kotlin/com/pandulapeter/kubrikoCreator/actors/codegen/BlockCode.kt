@@ -95,4 +95,7 @@ internal enum class BlockNeed {
 
     /** What plays the Animate Blocks of the position ([AnimateCode]). */
     POSITION_TWEEN,
+
+    /** What tells if Blocks when to check their conditions again ([CheckCadenceCode]). */
+    CHECK_CLOCK,
 }

@@ -46,6 +46,8 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENE_OFFSET_IMPORT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STATE_MANAGER_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STEP_ANIMATION_FUNCTION
+import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendClockMembers
+import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendClockUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.CollisionMaskCode.appendCollisionMaskUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.EventFunctions.appendFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.InputTrait.Companion.appendInputOverrides
@@ -149,6 +151,7 @@ internal class ActorClassEmitter(
         appendBoundsFields(features.containment, features.firesEdgeEvent, features.firesLeftSceneEvent, isFamilyRoot = role == Role.FAMILY_ROOT)
         if (features.isAnimated) appendAnimationMembers(isFamilyRoot = role == Role.FAMILY_ROOT)
         appendFields(features.animatedTargets, visibility)
+        if (features.checksRarely) appendClockMembers(visibility, scope.kind)
         appendOnAdded(definition.name)
         appendOnRemoved(definition.name)
         appendUpdate()
@@ -372,6 +375,7 @@ internal class ActorClassEmitter(
         appendLine("    override fun update(deltaTimeInMilliseconds: Int) {")
         appendLine(REMOVED_GUARD)
         appendUpdate(features.kotlinParent)
+        if (features.checksRarely) appendClockUpdate(scope.kind)
         if (features.isAnimated) appendLine(if (role == Role.STANDALONE) "        $STEP_ANIMATION_LINE" else "        $STEP_ANIMATION_FUNCTION(deltaTimeInMilliseconds)")
         appendSteps(features.animatedTargets)
         features.timers.forEach { timer ->

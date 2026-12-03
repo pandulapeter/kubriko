@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
@@ -19,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class CheckCadenceCodeTest {
@@ -32,17 +34,16 @@ class CheckCadenceCodeTest {
     )
 
     @Test
-    fun anExpensiveConditionIsCheckedEveryQuarterOfASecondFromARandomMomentOn() {
+    fun anExpensiveConditionIsCheckedEveryQuarterOfASecondOrWhileTheSceneIsNew() {
         assertContains(
             codeOf(ifSees, BlockDefinition.End),
             """
             |    private var _check1Answer = false
-            |    private var _check1RemainingInMilliseconds = Int.MIN_VALUE
+            |    private var _check1Time = Long.MIN_VALUE
             |
             |    private fun onEveryFrame(deltaTimeInMilliseconds: Int) {
-            |        if (_check1RemainingInMilliseconds > 0) _check1RemainingInMilliseconds -= deltaTimeInMilliseconds
-            |        if (_check1RemainingInMilliseconds <= 0) {
-            |            _check1RemainingInMilliseconds = (250f * (if (_check1RemainingInMilliseconds == Int.MIN_VALUE) KubrikoWiring.random.nextFloat() else 1f)).toInt()
+            |        if (_checkClock >= _check1Time || _checkClock < _sceneSettles) {
+            |            _check1Time = _nextCheck(_check1Time, 250f)
             |            _check1Answer = sees_()
             |        }
             |        if (_check1Answer) {
@@ -54,7 +55,7 @@ class CheckCadenceCodeTest {
 
     @Test
     fun anyConditionCanHaveACadenceAndAnExpensiveOneNone() {
-        assertContains(codeOf(BlockDefinition.If(ConditionDefinition.Chance(), checkedEvery = NumberValue.Fixed(2f))), "(2000f * ")
+        assertContains(codeOf(BlockDefinition.If(ConditionDefinition.Chance(), checkedEvery = NumberValue.Fixed(2f))), "_nextCheck(_check1Time, 2000f)")
         assertFalse("_check" in codeOf(ifSees.copy(checkedEvery = NumberValue.Fixed(0f))))
     }
 
@@ -62,6 +63,17 @@ class CheckCadenceCodeTest {
     fun aConditionCheckedSeveralTimesAFrameOrNotOnEveryFrameKeepsNoAnswer() {
         assertFalse("_check" in codeOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), ifSees, BlockDefinition.End, BlockDefinition.End))
         assertFalse("_check" in codeOf(ifSees, type = EventType.GAME_STARTED))
+    }
+
+    @Test
+    fun anActorTypesClockIsCountedOnceAFrameWhereverItsEventRuns() {
+        val parent = ActorTypeDefinition("Animal", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(checkedEvery = NumberValue.Fixed(1f)), BlockDefinition.End))))
+        val repeating = listOf(BlockDefinition.Repeat(NumberValue.Fixed(4f)), BlockDefinition.RunParentEvent, BlockDefinition.End)
+        val child = ActorTypeDefinition("Dog", parent = "Animal", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = repeating)))
+        val types = listOf(parent, child)
+        val code = types.joinToString("") { ActorTypeCodeGenerator.generateActorType(it, "com.example.game", types.map { type -> type.name }, actorTypes = types) }
+        assertEquals(1, Regex("_checkClock \\+= ").findAll(code).count())
+        assertFalse("_sceneSettles" in code)
     }
 
     @Test

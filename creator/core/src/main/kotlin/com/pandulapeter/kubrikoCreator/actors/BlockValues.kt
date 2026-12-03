@@ -50,7 +50,7 @@ public interface ValueTransform {
  * [value] transformed by [this], after the values inside it: those its custom Block's call gives the parameters, or the
  * position of the item it reads.
  */
-private fun ValueTransform.numberOf(value: NumberValue): NumberValue = number(
+internal fun ValueTransform.numberOf(value: NumberValue): NumberValue = number(
     when (value) {
         is NumberValue.Result -> value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.NUMBER))
         is NumberValue.Item -> value.copy(position = positionOf(value.position))

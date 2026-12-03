@@ -11,7 +11,9 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -41,6 +43,14 @@ class IfParametersTest {
         onNodeWithText("0.25").performTextReplacement("1")
         waitForIdle()
         assertEquals<List<BlockDefinition>>(listOf(ifSees.copy(checkedEvery = NumberValue.Fixed(1f))), changes)
+    }
+
+    @Test
+    fun theTimeIsNeverAnEdge() = uiTest(width = 700, height = 500) {
+        showing { IfParameters(ifSees, scope) {} }
+        onNodeWithContentDescription("Kind of number").performClick()
+        onNodeWithText("An edge of the Scene").assertDoesNotExist()
+        saveSnapshot("if-checked-every-kinds")
     }
 
     @Test

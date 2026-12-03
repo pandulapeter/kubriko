@@ -178,7 +178,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.SetFrame -> animationCode(scope, BlockNeed.FRAME, "$SET_FRAME_FUNCTION(${NumberValueCode.whole(block.frame, scope)})")
         is BlockDefinition.SetAnimation -> animationCode(scope, BlockNeed.ANIMATION, "$ANIMATION_SPEED_FIELD = ${NumberValueCode.float(block.speed, scope)}", "$ANIMATION_LOOPING_FIELD = ${block.isLooping}")
         is BlockDefinition.Animate -> AnimateCode.animate(block, scope)
-        is BlockDefinition.If -> ConditionCode.of(block.condition, scope).let { condition -> condition.copy(lines = listOf("if (${condition.lines.single()}) {")) }
+        is BlockDefinition.If -> ConditionCode.of(block.condition, scope).let { condition -> condition.copy(lines = listOf("if (${condition.lines.single()}) {"), needs = condition.needs + CheckCadenceCode.needsOf(block, scope)) }
         is BlockDefinition.Repeat -> BlockCode(listOf("repeat(${NumberValueCode.whole(block.times, scope)}) {"))
         is BlockDefinition.WithActors -> OtherActorCode.withActors(block, scope)
         BlockDefinition.Else, BlockDefinition.End -> BlockCode.NONE

@@ -23,8 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.changesOwnValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.eventCode
-import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendCheckCountdowns
-import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendCheckFields
+import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendAnswerFields
 
 /**
  * The functions the generated classes run their Events in: one per kind of Event (and key, other Actor type, or Timer),
@@ -122,15 +121,13 @@ internal object EventFunctions {
     ) {
         imports += function.imports
         val checks = CheckCadenceCode.numbersIn(events, scope)
-        val checkNumbers = checks.flatMap { it.values }
-        appendCheckFields(checkNumbers)
+        appendAnswerFields(checks.flatMap { it.values })
         appendLine()
         appendLine("    ${if (modifiers.isEmpty()) "" else "$modifiers "}fun ${function.signature} {")
         events.flatMap { event -> changedParametersOf(event, scope) }.distinct().forEach { parameter ->
             appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
             appendLine("$INDENT${INDENT}var $parameter = $parameter")
         }
-        appendCheckCountdowns(checkNumbers)
         events.forEachIndexed { index, event ->
             if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
             codeOf(event, scope, checks[index]).forEach { appendLine(INDENT.repeat(2) + it) }

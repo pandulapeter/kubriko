@@ -131,7 +131,7 @@ class BlockTypeEditsTest {
                     EventType.EVERY_FRAME,
                     blocks = listOf(
                         BlockDefinition.SetVelocity(x = game, y = own),
-                        BlockDefinition.If(ConditionDefinition.Chance(game)),
+                        BlockDefinition.If(ConditionDefinition.Chance(game), checkedEvery = game),
                         BlockDefinition.Repeat(times = own),
                     ),
                 ),
@@ -140,7 +140,7 @@ class BlockTypeEditsTest {
         assertEquals(
             listOf(
                 BlockDefinition.SetVelocity(x = game.copy(property = "points"), y = own),
-                BlockDefinition.If(ConditionDefinition.Chance(game.copy(property = "points"))),
+                BlockDefinition.If(ConditionDefinition.Chance(game.copy(property = "points")), checkedEvery = game.copy(property = "points")),
                 BlockDefinition.Repeat(times = own),
             ),
             brick.withManagerPropertyRenamed("Game", "score", "points").events.single().blocks,
@@ -148,7 +148,7 @@ class BlockTypeEditsTest {
         assertEquals(
             listOf(
                 BlockDefinition.SetVelocity(x = game.copy(manager = "Match"), y = own),
-                BlockDefinition.If(ConditionDefinition.Chance(game.copy(manager = "Match"))),
+                BlockDefinition.If(ConditionDefinition.Chance(game.copy(manager = "Match")), checkedEvery = game.copy(manager = "Match")),
                 BlockDefinition.Repeat(times = own),
             ),
             brick.withManagerRenamed("Game", "Match").events.single().blocks,
@@ -156,7 +156,7 @@ class BlockTypeEditsTest {
         assertEquals(
             listOf(
                 BlockDefinition.SetVelocity(x = game, y = own.copy(property = "points")),
-                BlockDefinition.If(ConditionDefinition.Chance(game)),
+                BlockDefinition.If(ConditionDefinition.Chance(game), checkedEvery = game),
                 BlockDefinition.Repeat(times = own.copy(property = "points")),
             ),
             brick.withPropertyUsesRenamed("score", "points").events.single().blocks,
