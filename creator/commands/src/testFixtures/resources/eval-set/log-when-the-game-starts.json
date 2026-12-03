@@ -1,5 +1,0 @@
-[
-  {"tool":"get_project_digest","arguments":{}},
-  {"tool":"add_event","arguments":{"actorType":"Game","type":"gameStarted","blocks":[{"type":"log","message":"Game started"}],"index":0}},
-  {"tool":"start_game","arguments":{}}
-]

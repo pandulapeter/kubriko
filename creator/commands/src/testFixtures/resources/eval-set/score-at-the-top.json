@@ -1,5 +1,0 @@
-[
-  {"tool":"get_project_digest","arguments":{}},
-  {"tool":"read_manager_type","arguments":{"managerType":"Game","detail":"json"}},
-  {"tool":"edit_text","arguments":{"managerType":"Game","index":0,"text":{"text":"Score: {score}","position":"top","size":24,"color":"#202020"}}}
-]

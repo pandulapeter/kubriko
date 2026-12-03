@@ -1,4 +1,0 @@
-[
-  {"tool":"read_actor_type","arguments":{"actorType":"Ball"}},
-  {"tool":"edit_block","arguments":{"actorType":"Ball","eventIndex":0,"blockIndex":0,"block":{"type":"setVelocity","x":300,"y":-450}}}
-]

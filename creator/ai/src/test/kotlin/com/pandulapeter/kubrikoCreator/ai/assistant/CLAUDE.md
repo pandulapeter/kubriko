@@ -14,8 +14,7 @@
   conversations on the Breakout fixture, which check what the project became, not the words. They cost a few requests on
   the user's subscription, so run them (`./gradlew :creator:ai:test --tests "*AssistantLiveScenariosTest*" --rerun`)
   when the assistant's behaviour changed.
-- `EvalSetLiveTest` has the agent answer every request of the eval set (`EvalSet`), each on a fresh fixture; with
-  `KUBRIKO_CREATOR_EVAL_RECORD=true` it writes the calls of each request that passed as its recording (`EvalRecordings`,
-  in `:creator:commands`' test fixtures' resources), which `EvalSetTest` replays for free. Record again after a tool's
-  input changes, rather than editing a recording by hand. `KUBRIKO_CREATOR_EVAL_REQUESTS` (request IDs, separated by
-  commas) asks only those, so recording one doesn't spend requests on the rest.
+- `EvalSetLiveTest` has the agent answer every request of the eval set (`EvalSet`), each on a fresh fixture, refusing
+  whatever the user would be asked to allow. Run it after the prompt, the guide, or a format agents write changed, and
+  read what the agent did as well as whether it passed. `KUBRIKO_CREATOR_EVAL_REQUESTS` (request IDs, separated by
+  commas) asks only those, so trying one doesn't spend requests on the rest.

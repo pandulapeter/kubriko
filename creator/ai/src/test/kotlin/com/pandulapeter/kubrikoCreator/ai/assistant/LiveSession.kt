@@ -9,16 +9,17 @@
  */
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.FakeProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.ProjectRunner
+import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.BreakoutFixture
-import com.pandulapeter.kubrikoCreator.context.RecordedCall
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.mcp.McpToolServer
 import com.pandulapeter.kubrikoCreator.mcp.clients.ShellProcessRunner
@@ -33,7 +34,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assume.assumeTrue
 import java.io.File
-import java.util.Collections
 import kotlin.io.path.createTempDirectory
 import kotlin.test.assertNotNull
 import kotlin.time.Duration
@@ -96,13 +96,7 @@ internal class LiveSession {
     @Volatile
     var lastSummary: String? = null
 
-    /**
-     * Every tool call the agent made, oldest first, with its whole input.
-     */
-    val calls: MutableList<Call> = Collections.synchronizedList(mutableListOf())
-    val toolServer = McpToolServer(executor = { executor }, callDispatcher = mainThread, version = "1.0.0") { toolName, arguments, isError ->
-        calls += Call(RecordedCall(toolName, arguments), isError)
-    }
+    val toolServer = McpToolServer(executor = { executor }, callDispatcher = mainThread, version = "1.0.0")
     private var assistant = newAssistant()
 
     /**
@@ -114,14 +108,13 @@ internal class LiveSession {
         step = GameStep.Failed(UNPLAYABLE),
     )
 
-    data class Call(
-        val call: RecordedCall,
-        val isError: Boolean,
-    )
-
     @OptIn(EditorMutation::class)
     fun TestScope.prepare(isBlank: Boolean) {
-        context = commandContext(*if (isBlank) emptyArray() else BreakoutFixture.types.toTypedArray(), rootDirectory = projectDirectory, runner = unplayable)
+        File(projectDirectory, ".kubriko").mkdirs()
+        File(projectDirectory, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
+        val types = assertNotNull(BlockTypeStore.open(projectDirectory))
+        if (!isBlank) BreakoutFixture.types.forEach { types.save(it, isReplacing = false) }
+        context = commandContext(blockTypes = blockTypesController(repository = types), rootDirectory = projectDirectory, runner = unplayable)
         if (!isBlank) context.scenes.write("level-1", BreakoutFixture.level)
         executor = CommandExecutor(context, testScope())
     }

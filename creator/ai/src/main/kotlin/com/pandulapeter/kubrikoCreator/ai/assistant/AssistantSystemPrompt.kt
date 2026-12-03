@@ -26,6 +26,8 @@ public object AssistantSystemPrompt {
         |
         |${McpToolServer.INSTRUCTIONS}
         |
+        |Read and edit files with your file tools rather than commands, which the user may have to allow one by one.
+        |
         |Build behavior from Blocks, which the user can read and change. Write Kotlin only for what no combination of Blocks
         |can do, or when the user asks for code, and say which Block was missing. The same Blocks in a third place become a
         |custom Block; when something happening should make other types react, send a custom Event.

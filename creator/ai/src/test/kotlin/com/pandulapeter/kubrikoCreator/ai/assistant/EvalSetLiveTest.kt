@@ -9,11 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
-import com.pandulapeter.kubrikoCreator.context.EvalRecordings
+import com.agentclientprotocol.model.PermissionOptionKind
 import com.pandulapeter.kubrikoCreator.context.EvalSet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlin.test.Test
@@ -23,13 +24,10 @@ import kotlin.time.Duration.Companion.minutes
 /**
  * Has the real Claude Agent answer every request of the [EvalSet] on a fresh project of its own (the Breakout fixture or an empty one), as a user who
  * agrees with everything would (approving its plans, taking its first suggestion), and checks what each project became.
- * Costs requests, so it runs only through [liveTest]'s switch; with `KUBRIKO_CREATOR_EVAL_RECORD=true` too, it writes
- * the calls of each request that passed as its recording, which `EvalSetTest` replays for free from then on.
- * `KUBRIKO_CREATOR_EVAL_REQUESTS` (IDs separated by commas) asks only those requests, to record a new or changed one
- * without spending requests on the rest.
+ * Costs requests, so it runs only through [liveTest]'s switch.
+ * `KUBRIKO_CREATOR_EVAL_REQUESTS` (IDs separated by commas) asks only those requests.
  */
 class EvalSetLiveTest {
-    private val isRecording = System.getenv("KUBRIKO_CREATOR_EVAL_RECORD") == "true"
     private val requests = System.getenv("KUBRIKO_CREATOR_EVAL_REQUESTS")?.split(',')?.map { it.trim() }?.toSet()
         ?.let { ids -> EvalSet.requests.filter { it.id in ids }.also { assertEquals(ids, it.map { request -> request.id }.toSet(), "Not every request asked for exists.") } }
         ?: EvalSet.requests
@@ -46,10 +44,7 @@ class EvalSetLiveTest {
                 } catch (throwable: Throwable) {
                     Result.failure(throwable)
                 }
-                val calls = session.calls.toList()
-                println("\"${request.text}\": ${if (outcome.isSuccess) "passed" else "failed"} with ${calls.size} calls")
-                calls.forEach { println("  ${if (it.isError) "rejected" else "accepted"} ${it.call.tool} ${it.call.arguments}") }
-                if (outcome.isSuccess && isRecording) EvalRecordings.write(request, calls.filterNot { it.isError }.map { it.call })
+                println("\"${request.text}\": ${if (outcome.isSuccess) "passed" else "failed: ${outcome.exceptionOrNull()?.message}"}")
                 outcome.exceptionOrNull()?.let { "\"${request.text}\": ${it.message}" }
             }
         }
@@ -64,13 +59,34 @@ class EvalSetLiveTest {
                 pending.filter { answered.add(it.id) }.forEach { questions.answer(it.id, it.answers.firstOrNull() ?: "Your call.") }
             }
         }
+        val chat = session.chat()
+        // Whatever a user would be asked to allow is refused, so a live run only ever changes its own project.
+        val refusing = launch(Dispatchers.Default) {
+            chat.permissionRequest.filterNotNull().collect { request ->
+                println("  Refused: ${request.toolCall.title}")
+                request.options.firstOrNull { it.kind == PermissionOptionKind.REJECT_ONCE }?.let(chat::answer) ?: chat.stop()
+            }
+        }
         try {
-            val chat = session.chat()
             chat.ask(text, timeout = REQUEST_TIMEOUT)
             if (chat.transcript.value.isPlanAwaitingApproval) chat.ask("The plan is approved: go ahead.", timeout = REQUEST_TIMEOUT)
+            chat.printWhatHappened()
         } finally {
             answering.cancel()
+            refusing.cancel()
         }
+    }
+
+    private fun AssistantChat.printWhatHappened() {
+        transcript.value.items.forEach { item ->
+            when (item) {
+                is TranscriptItem.ToolCall -> println("  ${item.status} ${item.kind} ${item.title}")
+                is TranscriptItem.AgentMessage -> println("  Agent: ${item.text}")
+                is TranscriptItem.Failure -> println("  Failure: ${item.reason} ${item.details}")
+                else -> Unit
+            }
+        }
+        println("  Used: ${transcript.value.usage}")
     }
 
     private companion object {

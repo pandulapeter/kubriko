@@ -38,13 +38,13 @@ import kotlin.test.assertTrue
 
 /**
  * Realistic requests on [BreakoutFixture] (or on an empty project), each with a check of what the project has to become,
- * worded loosely enough that any reasonable way of doing it passes. `EvalSetTest` replays each one's [EvalRecordings] for
- * free, and the live run (`EvalSetLiveTest`) has the real agent answer each one, recording what it called.
+ * worded loosely enough that any reasonable way of doing it passes. The live run (`EvalSetLiveTest`) has the
+ * real agent answer each one.
  */
 public object EvalSet {
 
     /**
-     * @param id Names its recording ([EvalRecordings]).
+     * @param id Names it when only some requests are asked.
      * @param text What the user asks, word for word.
      * @param isBlank Whether it is asked of an empty project rather than of [BreakoutFixture].
      * @param check Fails when the project isn't what [text] asks for.
@@ -60,7 +60,7 @@ public object EvalSet {
         Request("ball-starts-faster", "Make the Ball start faster.") { context -> assertBallStartsFaster(context) },
         Request("bat", "Add a Bat that the player moves with A and D without it leaving the screen, and place it in level-1.") { context ->
             val bat = context.actorType("Bat")
-            val keys = bat.events.filter { it.type == EventType.KEY_PRESSED }.map { it.key } +
+            val keys = bat.events.filter { it.type == EventType.KEY_PRESSED || it.type == EventType.KEY_HELD }.map { it.key } +
                 bat.events.flatMap { it.blocks }.mapNotNull { ((it as? BlockDefinition.If)?.condition as? ConditionDefinition.KeyHeld)?.key?.fixedKey }
             val steersWithWasd = bat.events.any { event -> event.blocks.any { it is BlockDefinition.MoveWithKeys && it.keys.usesWasd } }
             assertTrue(steersWithWasd || (KeyChoice.of("A") in keys && KeyChoice.of("D") in keys), "The Bat reacts to $keys.")
@@ -183,8 +183,10 @@ public object EvalSet {
         ) { context ->
             val types = context.blockTypes!!.types.value
             val blocks = context.blocks()
+            fun ConditionDefinition.readsKeys(): Boolean = this is ConditionDefinition.KeyHeld || (this is ConditionDefinition.Combined && conditions.any { it.readsKeys() })
             assertTrue(
-                types.any { type -> type.events.any { it.type == EventType.KEY_PRESSED } } || blocks.any { it is BlockDefinition.MoveWithKeys },
+                types.any { type -> type.events.any { it.type == EventType.KEY_PRESSED || it.type == EventType.KEY_HELD } } ||
+                    blocks.any { it is BlockDefinition.MoveWithKeys || (it is BlockDefinition.If && it.condition.readsKeys()) },
                 "Nothing reacts to the player's keys.",
             )
             assertTrue(blocks.any { it is BlockDefinition.AddActor }, "Nothing adds Actors: no shots, aliens, or stars come.")

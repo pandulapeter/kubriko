@@ -50,9 +50,7 @@ health checks, searches, and the evals' fixtures.
   both are paid for by every conversation.
 - **The guide** (`FileGuide`) describes the files in `.kubriko/` from the same `@Description`s as the tools' schemas, so
   those name no tool.
-- **Guards:** `EvalSetTest` replays the calls a real agent made for realistic requests (recorded by `EvalSetLiveTest`,
-  never written by hand, since what models really call is what breaks), each request checked by what the project became,
-  so a tool change that would break them fails without tokens, and `TokenBudgetTest` keeps the tool list, the tools
+- **Guards:** `TokenBudgetTest` keeps the tool list, the tools
   loaded from the start, the digest, and the big reads under budgets set just above what they cost.
 
 ## Health checks

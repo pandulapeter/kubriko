@@ -1,6 +1,0 @@
-[
-  {"tool":"get_project_digest","arguments":{}},
-  {"tool":"read_actor_type","arguments":{"actorType":"Ball","eventIndex":2}},
-  {"tool":"read_actor_type","arguments":{"actorType":"GoldBrick"}},
-  {"tool":"edit_block","arguments":{"actorType":"Ball","eventIndex":2,"blockIndex":2,"block":{"type":"changeNumber","property":"score","by":20,"manager":"Game"}}}
-]

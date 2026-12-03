@@ -48,7 +48,7 @@ Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_
   step. "Put the Blocks back" reverses it at one call or every one.
 - **The AI:** the digest names the shared custom Blocks (done). When it writes Kotlin it writes a Kotlin body with parameters and a test rather than a Kotlin Block, unless the code is used once.
   `EvalSet` gains requests that should end in a custom Block ("make all three enemies explode the same way") and one that should
-  end in a Kotlin body rather than a Kotlin Block (recorded by `EvalSetLiveTest` once a live run can be spent on it).
+  end in a Kotlin body rather than a Kotlin Block (tried by `EvalSetLiveTest` once a live run can be spent on it).
 - **Tested:** each of the above lands with generator tests, `EveryBlockTypes` using it, and `GeneratedCodeGoldenTest` pinning it.
 
 **Sharing between projects:** "Add to my Blocks" copies a project custom Block (and its Kotlin body) into a library in Creator's

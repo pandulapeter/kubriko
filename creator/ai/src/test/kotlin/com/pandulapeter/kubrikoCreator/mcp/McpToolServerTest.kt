@@ -82,10 +82,9 @@ class McpToolServerTest {
 
     private suspend fun TestScope.start(
         token: String? = this@McpToolServerTest.token,
-        onToolCalled: (String, JsonObject, Boolean) -> Unit = { _, _, _ -> },
         executor: () -> CommandExecutor?,
     ): Int {
-        val started = McpToolServer(executor, Dispatchers.Default, version = "1.0.0", registry = CommandRegistry.everyCommand, onToolCalled = onToolCalled)
+        val started = McpToolServer(executor, Dispatchers.Default, version = "1.0.0", registry = CommandRegistry.everyCommand)
         server = started
         return withContext(Dispatchers.IO) { started.start(port = 0, token = token) }
     }
@@ -189,33 +188,6 @@ class McpToolServerTest {
         assertEquals("create_actor_type", logged.toolName)
         assertEquals("""{"name":"Ball"}""", logged.arguments)
         assertTrue(logged.isError)
-    }
-
-    @Test
-    fun everyCallIsHandedOverWithItsWholeInput() = runTest {
-        val handedOver = mutableListOf<Triple<String, JsonObject, Boolean>>()
-        val executor = CommandExecutor(commandContext(ActorTypeDefinition("Ball")), testScope())
-        val started = start(onToolCalled = { name, arguments, isError -> synchronized(handedOver) { handedOver += Triple(name, arguments, isError) } }) { executor }
-        val description = "d".repeat(McpToolCall.PREVIEW_LENGTH * 2)
-        connected(started) {
-            callTool("create_actor_type", mapOf("name" to "Ball"))
-            callTool("create_actor_type", mapOf("name" to "Paddle", "description" to description))
-        }
-        assertEquals(
-            listOf(
-                Triple("create_actor_type", buildJsonObject { put("name", "Ball") }, true),
-                Triple("create_actor_type", buildJsonObject { put("name", "Paddle"); put("description", description) }, false),
-            ),
-            synchronized(handedOver) { handedOver.toList() },
-        )
-    }
-
-    @Test
-    fun aCallIsAnsweredEvenWhenWhatItIsHandedToThrows() = runTest {
-        val executor = CommandExecutor(commandContext(ActorTypeDefinition("Ball")), testScope())
-        val started = start(onToolCalled = { _, _, _ -> error("The disk is full.") }) { executor }
-        val result = connected(started) { callTool("list_scenes", emptyMap()) }
-        assertEquals(false, result.isError)
     }
 
     @Test
