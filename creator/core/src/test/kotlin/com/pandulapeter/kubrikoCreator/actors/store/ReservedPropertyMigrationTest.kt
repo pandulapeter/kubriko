@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.project.ProjectFormat
 import com.pandulapeter.kubrikoCreator.project.ProjectFormatStatus
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
@@ -84,6 +85,18 @@ class ReservedPropertyMigrationTest {
         val hero = migratedTypes().getValue("Hero") as ActorTypeDefinition
         assertEquals(listOf<PropertyDefinition>(PropertyDefinition.Text("actorName2", "Ann")), hero.properties)
         assertEquals("""{"actorName2":"Bob"}""", SceneDocument.parse(sceneFile.readText()).single().state)
+    }
+
+    @Test
+    fun theBlocksUsingAnotherActorsPropertyFollowIt() {
+        fun blocks(property: String) = listOf(BlockDefinition.WithActors("Hero"), BlockDefinition.SetText(property, TextValue.Fixed("Ann"), manager = "Hero"), BlockDefinition.End)
+        fun greet(property: String) = EventDefinition(EventType.CUSTOM_BLOCK, name = "greet", blocks = blocks(property))
+        val store = assertNotNull(BlockTypeStore.open(root))
+        store.save(ActorTypeDefinition(name = "Hero", properties = listOf(PropertyDefinition.Text("actorName"))))
+        store.save(ActorTypeDefinition(name = "Villain", events = everyFrame(*blocks("actorName").toTypedArray())))
+        store.saveProjectBlock(greet("actorName"))
+        assertEquals(everyFrame(*blocks("actorName2").toTypedArray()), (migratedTypes().getValue("Villain") as ActorTypeDefinition).events)
+        assertEquals(listOf(greet("actorName2")), assertNotNull(BlockTypeStore.open(root)).load().projectBlocks)
     }
 
     @Test

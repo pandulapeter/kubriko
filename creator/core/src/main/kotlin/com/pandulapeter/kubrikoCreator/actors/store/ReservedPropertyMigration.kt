@@ -16,8 +16,10 @@ import com.pandulapeter.kubrikoCreator.actors.AnimationNaming
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.withManagerPropertyRenamed
+import com.pandulapeter.kubrikoCreator.actors.withOtherPropertyRenamed
 import com.pandulapeter.kubrikoCreator.actors.withPropertyReplaced
 import com.pandulapeter.kubrikoCreator.actors.withPropertyUsesRenamed
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
@@ -51,17 +53,21 @@ internal class ReservedPropertyMigration(private vararg val reservedNames: Strin
 
     override fun migrate(rootDirectory: File) {
         val store = BlockTypeStore.open(rootDirectory) ?: return
-        val loaded = store.load(isCheckingPropertyNames = false).types
+        val definitions = store.load(isCheckingPropertyNames = false)
+        val loaded = definitions.types
+        var projectBlocks: BlockTypeDefinition = ProjectCustomBlocks.standIn(definitions.projectBlocks)
         val renamedTypes = LinkedHashMap<String, BlockTypeDefinition>()
         val sceneRenames = HashMap<String, MutableList<Pair<String, String>>>()
         reservedNames.forEach { reservedName ->
             val types = loaded.map { renamedTypes[it.name] ?: it }
             rename(reservedName, types, renamedTypes).forEach { (typeName, newName) ->
                 sceneRenames.getOrPut(typeName) { ArrayList() } += reservedName to newName
+                projectBlocks = projectBlocks.withOtherPropertyRenamed(listOf(typeName), reservedName, newName)
             }
         }
         if (sceneRenames.isNotEmpty()) renameSceneValues(rootDirectory, sceneRenames)
         val (declarers, users) = loaded.filter { it.name in renamedTypes }.partition { type -> reservedNames.any { type.declares(it) } }
+        (projectBlocks.events - definitions.projectBlocks.toSet()).forEach(store::saveProjectBlock)
         (users + declarers).forEach { store.save(renamedTypes.getValue(it.name)) }
     }
 
@@ -101,7 +107,9 @@ internal class ReservedPropertyMigration(private vararg val reservedNames: Strin
                     },
                 )
             }
-            users.forEach { newNamesByType[it.name] = newName }
+            val userNames = users.map { it.name }
+            types.forEach { type -> put(type, current(type).withOtherPropertyRenamed(userNames, reservedName, newName)) }
+            userNames.forEach { newNamesByType[it] = newName }
         }
         return newNamesByType
     }
