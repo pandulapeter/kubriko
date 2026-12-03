@@ -121,60 +121,60 @@ public sealed interface BlockDefinition {
     @Description("Sets a number Property of the type, or of a Manager type.")
     public data class SetNumber(
         @Description(PROPERTY_DESCRIPTION)
-        @SerialName("property") val property: String = "",
+        @SerialName("property") override val property: String = "",
         @Description("The new value.")
         @SerialName("value") val value: NumberValue = NumberValue.Fixed(0f),
         @Description(MANAGER_DESCRIPTION)
-        @SerialName("manager") val manager: String? = null,
-    ) : BlockDefinition
+        @SerialName("manager") override val manager: String? = null,
+    ) : PropertyBlock
 
     @Serializable
     @SerialName("changeNumber")
     @Description("Adds to a number Property of the type, or of a Manager type (or subtracts from it, with a negative amount).")
     public data class ChangeNumber(
         @Description(PROPERTY_DESCRIPTION)
-        @SerialName("property") val property: String = "",
+        @SerialName("property") override val property: String = "",
         @Description("The amount added.")
         @SerialName("by") val by: NumberValue = NumberValue.Fixed(1f),
         @Description(MANAGER_DESCRIPTION)
-        @SerialName("manager") val manager: String? = null,
-    ) : BlockDefinition
+        @SerialName("manager") override val manager: String? = null,
+    ) : PropertyBlock
 
     @Serializable
     @SerialName("setText")
     @Description("Sets a text Property of the type, or of a Manager type.")
     public data class SetText(
         @Description(PROPERTY_DESCRIPTION)
-        @SerialName("property") val property: String = "",
+        @SerialName("property") override val property: String = "",
         @Description("The new text, or a property text value.")
         @SerialName("value") val value: TextValue = TextValue.Fixed(""),
         @Description(MANAGER_DESCRIPTION)
-        @SerialName("manager") val manager: String? = null,
-    ) : BlockDefinition
+        @SerialName("manager") override val manager: String? = null,
+    ) : PropertyBlock
 
     @Serializable
     @SerialName("setToggle")
     @Description("Turns a toggle Property of the type, or of a Manager type, on or off.")
     public data class SetToggle(
         @Description(PROPERTY_DESCRIPTION)
-        @SerialName("property") val property: String = "",
+        @SerialName("property") override val property: String = "",
         @Description("Whether it is on, or a property toggle value.")
         @SerialName("value") val value: ToggleValue = ToggleValue.Fixed(true),
         @Description(MANAGER_DESCRIPTION)
-        @SerialName("manager") val manager: String? = null,
-    ) : BlockDefinition
+        @SerialName("manager") override val manager: String? = null,
+    ) : PropertyBlock
 
     @Serializable
     @SerialName("setColorProperty")
     @Description("Sets a color Property of the type, or of a Manager type, to a color, or to another color Property's value.")
     public data class SetColorProperty(
         @Description(PROPERTY_DESCRIPTION)
-        @SerialName("property") val property: String = "",
+        @SerialName("property") override val property: String = "",
         @Description("The color, as #RRGGBB, or #AARRGGBB when it isn't opaque, or a property color value.")
         @SerialName("value") val value: ColorValue = ColorValue.Fixed(0xFFFFFFFF),
         @Description(MANAGER_DESCRIPTION)
-        @SerialName("manager") val manager: String? = null,
-    ) : BlockDefinition
+        @SerialName("manager") override val manager: String? = null,
+    ) : PropertyBlock
 
     @Serializable
     @SerialName("addActor")
@@ -216,12 +216,12 @@ public sealed interface BlockDefinition {
     public data class StartTimer(
         @Description("The name of the Timer, like spawnEnemy: a letter, then letters and digits, starting lowercase. A Timer exists once a Block or an Event names it.")
         @Serializable(with = TimerNameSerializer::class)
-        @SerialName("timer") val timer: String = TimerNaming.DEFAULT_NAME,
+        @SerialName("timer") override val timer: String = TimerNaming.DEFAULT_NAME,
         @Description("How long it takes, in seconds. A random number or a Property's value is worked out when the Block runs, and a repeating Timer keeps it for every round; for a new one each round, start the Timer again in its timerFinished Event instead.")
         @SerialName("seconds") val seconds: NumberValue = NumberValue.Fixed(1f),
         @Description("True to start it again each time it finishes, until a stopTimer Block stops it.")
         @SerialName("isRepeating") val isRepeating: Boolean = false,
-    ) : BlockDefinition
+    ) : TimerBlock
 
     @Serializable
     @SerialName("stopTimer")
@@ -229,8 +229,8 @@ public sealed interface BlockDefinition {
     public data class StopTimer(
         @Description("The name of the Timer, like spawnEnemy: a letter, then letters and digits, starting lowercase. A Timer exists once a Block or an Event names it.")
         @Serializable(with = TimerNameSerializer::class)
-        @SerialName("timer") val timer: String = TimerNaming.DEFAULT_NAME,
-    ) : BlockDefinition
+        @SerialName("timer") override val timer: String = TimerNaming.DEFAULT_NAME,
+    ) : TimerBlock
 
     @Serializable
     @SerialName("goToScene")

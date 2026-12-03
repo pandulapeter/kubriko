@@ -14,22 +14,9 @@ package com.pandulapeter.kubrikoCreator.actors
  */
 public val BlockDefinition.propertyReference: PropertyReference?
     get() = when (this) {
-        is BlockDefinition.SetNumber -> PropertyReference(property, PropertyKind.NUMBER, manager)
-        is BlockDefinition.ChangeNumber -> PropertyReference(property, PropertyKind.NUMBER, manager)
-        is BlockDefinition.SetText -> PropertyReference(property, PropertyKind.TEXT, manager)
-        is BlockDefinition.SetToggle -> PropertyReference(property, PropertyKind.TOGGLE, manager)
-        is BlockDefinition.SetColorProperty -> PropertyReference(property, PropertyKind.COLOR, manager)
-        is ListBlock.ChangeNumberList -> PropertyReference(property, PropertyKind.NUMBER_LIST, manager)
-        is ListBlock.ChangeTextList -> PropertyReference(property, PropertyKind.TEXT_LIST, manager)
+        is PropertyBlock -> PropertyReference(property, propertyKind, manager)
         is BlockDefinition.If -> condition.propertyReference
-        is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.Stop, BlockDefinition.RunParentEvent,
-        is BlockDefinition.JumpTo, is BlockDefinition.MoveTowardsOther, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther,
-        BlockDefinition.RemoveOther, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest,
-        is BlockDefinition.StartTimer, is BlockDefinition.StopTimer, is BlockDefinition.GoToScene, BlockDefinition.RestartScene,
-        is BlockDefinition.PauseGame, is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, is CameraBlock.MoveCamera, is CameraBlock.ShakeCamera, is CameraBlock.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation,
-        is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate,
-        BlockDefinition.Else, is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
-        -> null
+        else -> null
     }
 
 /**
@@ -67,33 +54,16 @@ internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: Stri
  * The Timer [this] Block starts or stops, if it is one of those.
  */
 public val BlockDefinition.timerName: String?
-    get() = when (this) {
-        is BlockDefinition.StartTimer -> timer
-        is BlockDefinition.StopTimer -> timer
-        is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.Stop, BlockDefinition.RunParentEvent,
-        is BlockDefinition.JumpTo, is BlockDefinition.MoveTowardsOther, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther,
-        BlockDefinition.RemoveOther, is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText,
-        is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is ListBlock, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest,
-        is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame, is BlockDefinition.PlaySound,
-        is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, is CameraBlock.MoveCamera, is CameraBlock.ShakeCamera, is CameraBlock.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate, is BlockDefinition.If, BlockDefinition.Else,
-        is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
-        -> null
-    }
+    get() = (this as? TimerBlock)?.timer
 
 /**
  * [this] Block with the Timer it starts or stops renamed from [oldName] to [newName], if it is that one.
  */
-public fun BlockDefinition.withTimerRenamed(oldName: String, newName: String): BlockDefinition = when (this) {
-    is BlockDefinition.StartTimer -> if (timer == oldName) copy(timer = newName) else this
-    is BlockDefinition.StopTimer -> if (timer == oldName) copy(timer = newName) else this
-    is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.Stop, BlockDefinition.RunParentEvent,
-    is BlockDefinition.JumpTo, is BlockDefinition.MoveTowardsOther, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther,
-    BlockDefinition.RemoveOther, is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText,
-    is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is ListBlock, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.GoToScene,
-    BlockDefinition.RestartScene, is BlockDefinition.PauseGame, is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic,
-    BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, is CameraBlock.MoveCamera, is CameraBlock.ShakeCamera, is CameraBlock.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate, is BlockDefinition.If, BlockDefinition.Else, is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End,
-    is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
-    -> this
+public fun BlockDefinition.withTimerRenamed(oldName: String, newName: String): BlockDefinition = when {
+    this !is TimerBlock || timer != oldName -> this
+    this is BlockDefinition.StartTimer -> copy(timer = newName)
+    this is BlockDefinition.StopTimer -> copy(timer = newName)
+    else -> this
 }
 
 /**
@@ -127,21 +97,9 @@ internal fun BlockDefinition.withManagerRenamed(oldName: String, newName: String
  * uses a Property.
  */
 public fun BlockDefinition.withPropertyReference(manager: String?, name: String): BlockDefinition = when (this) {
-    is BlockDefinition.SetNumber -> copy(manager = manager, property = name)
-    is BlockDefinition.ChangeNumber -> copy(manager = manager, property = name)
-    is BlockDefinition.SetText -> copy(manager = manager, property = name)
-    is BlockDefinition.SetToggle -> copy(manager = manager, property = name)
-    is BlockDefinition.SetColorProperty -> copy(manager = manager, property = name)
-    is ListBlock.ChangeNumberList -> copy(manager = manager, property = name)
-    is ListBlock.ChangeTextList -> copy(manager = manager, property = name)
+    is PropertyBlock -> changing(manager, name)
     is BlockDefinition.If -> copy(condition = condition.withPropertyReference(manager, name))
-    is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.Stop, BlockDefinition.RunParentEvent,
-    is BlockDefinition.JumpTo, is BlockDefinition.MoveTowardsOther, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther,
-    BlockDefinition.RemoveOther, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.StartTimer,
-    is BlockDefinition.StopTimer, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
-    is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, is CameraBlock.MoveCamera, is CameraBlock.ShakeCamera, is CameraBlock.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate, BlockDefinition.Else,
-    is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
-    -> this
+    else -> this
 }
 
 /**

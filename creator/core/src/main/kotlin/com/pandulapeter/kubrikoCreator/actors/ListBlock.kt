@@ -17,10 +17,8 @@ import kotlinx.serialization.Serializable
  * A Block that changes a list Property.
  */
 @Serializable
-public sealed interface ListBlock : BlockDefinition {
-    public val property: String
+public sealed interface ListBlock : PropertyBlock {
     public val change: ListChange
-    public val manager: String?
 
     /**
      * [this] Block making [change] instead, without its value when the change takes none, so that nothing it doesn't use is read.
