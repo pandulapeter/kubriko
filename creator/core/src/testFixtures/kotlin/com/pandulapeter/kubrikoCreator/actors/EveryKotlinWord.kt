@@ -30,6 +30,8 @@ object EveryKotlinWord {
     val text = """
         package $PACKAGE
 
+        import androidx.compose.foundation.layout.WindowInsets
+        import androidx.compose.runtime.Composable
         import androidx.compose.ui.graphics.Color
         import androidx.compose.ui.graphics.drawscope.DrawScope
         import androidx.compose.ui.input.key.Key
@@ -113,6 +115,36 @@ object EveryKotlinWord {
                 rain = amount
                 println(who)
             }
+        }
+
+        abstract class Record : Manager() {
+            private val weather by manager<Weather>()
+            abstract var pages: Float
+            val state = "open"
+
+            @BlockSentence("Write down {what}")
+            protected fun write(what: String) = println("${'$'}what ${'$'}{weather.rain}")
+        }
+
+        abstract class Chronicle : Record() {
+            abstract val ink: Color
+
+            @BlockSentence("it is full")
+            fun isFull(): Boolean = pages > 9f
+
+            @EventSentence("When {who} finishes page {page}")
+            protected open fun onPageFinished(who: Positionable, page: Int) {
+                println("${'$'}who ${'$'}page ${'$'}ink ${'$'}state")
+            }
+
+            override fun onInitialize(kubriko: Kubriko) = write("${'$'}kubriko")
+
+            override fun onUpdate(deltaTimeInMilliseconds: Int) {
+                pages += 1f
+            }
+
+            @Composable
+            override fun Composable(windowInsets: WindowInsets) = println(windowInsets)
         }
 
         abstract class Creature(private val pace: Int = 1) : Positionable {
@@ -220,6 +252,40 @@ object EveryKotlinWord {
             name = "EveryRelic",
             parent = "EveryIdol",
             events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetColor(listOf(ColorValue.Fixed(0xFF112233)))))),
+        ),
+    )
+
+    /**
+     * A Manager type extending a hand-written Manager, and types reaching it from everywhere the Scene editor, which doesn't have
+     * it, runs their code.
+     */
+    val managersWithParent: List<BlockTypeDefinition> = listOf(
+        ManagerTypeDefinition(
+            name = "EveryChronicle",
+            parent = "$PACKAGE.Chronicle",
+            properties = listOf(PropertyDefinition.Number("pages"), PropertyDefinition.Color("ink"), PropertyDefinition.Text("title")),
+            events = listOf(
+                EventDefinition(
+                    EventType.CUSTOM_EVENT,
+                    customEvent = "$PACKAGE.Chronicle.onPageFinished",
+                    blocks = listOf(BlockDefinition.ChangeNumber("pages", by = NumberValue.Property("page")), BlockDefinition.RemoveOther),
+                ),
+                EventDefinition(EventType.CUSTOM_EVENT, customEvent = "LevelUp", blocks = listOf(BlockDefinition.SetNumber("pages", NumberValue.Property("newLevel")))),
+                EventDefinition(EventType.ACTOR_ADDED, otherActorType = "EveryReader", blocks = listOf(BlockDefinition.CallBlock("$PACKAGE.Record.write"))),
+                EventDefinition(EventType.ACTOR_REMOVED, otherActorType = "EveryReader", blocks = listOf(BlockDefinition.Log("{pages}"))),
+                EventDefinition(EventType.GAME_STARTED, blocks = listOf(BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.Chronicle.isFull")), BlockDefinition.End)),
+            ),
+            texts = listOf(ScreenTextDefinition("{pages}")),
+        ),
+        ManagerTypeDefinition(
+            name = "EveryLibrary",
+            properties = listOf(PropertyDefinition.Number("books")),
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetNumber("books", NumberValue.Property("pages", manager = "EveryChronicle"))))),
+            texts = listOf(ScreenTextDefinition("{EveryChronicle.pages}")),
+        ),
+        ActorTypeDefinition(
+            name = "EveryReader",
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ChangeNumber("pages", by = NumberValue.Fixed(1f), manager = "EveryChronicle")))),
         ),
     )
 

@@ -153,7 +153,7 @@ internal class ActorClassEmitter(
         appendUpdate()
         appendKeyDispatches()
         appendCollisionDispatch()
-        features.kotlinEvents.forEach { appendOverride(it, imports) }
+        features.kotlinEvents.forEach { appendOverride(it, scope.kind, imports) }
         functions.forEach { function ->
             appendFunction(if (function.isCustomEvent) role.publicFunctionModifiers else role.functionModifiers, function, definition.events.filter { EventFunctions.of(it, scope) == function }, scope, imports)
         }
@@ -274,7 +274,7 @@ internal class ActorClassEmitter(
         if (features.lookups.isNotEmpty()) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
         appendLine()
         appendLine("    override fun onAdded(kubriko: Kubriko) {")
-        features.lookups.map { it.substringBefore(':') }.forEach { appendLine("        ${KotlinManagerCode.conditionOf(it)}$it = kubriko.get()") }
+        features.lookups.map { it.split(": ") }.forEach { (field, manager) -> appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = kubriko.get()") }
         appendCall(features.kotlinParent, "onAdded", "kubriko")
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
@@ -331,7 +331,7 @@ internal class ActorClassEmitter(
      */
     private fun StringBuilder.appendNotifications(name: String, watches: List<ActorWatch>) {
         watches.forEach { watch ->
-            val call = "${scope.managerField(watch.manager)}.${watch.notifyFunction}()"
+            val call = "${KotlinManagerCode.conditionOf(watch.manager, scope)}${scope.managerField(watch.manager)}.${watch.notifyFunction}()"
             appendLine(if (watch.actorType == name) "        $call" else "        if (this is ${scope.classOf(watch.actorType)}) $call")
         }
     }

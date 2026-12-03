@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -302,6 +303,17 @@ class HealthChecksTest {
         }
         assertEquals(emptyList(), missing("game.Walker"))
         assertEquals(listOf<String?>("custom Event game.Walker.onHit"), missing(null))
+    }
+
+    @Test
+    fun theHandWrittenParentOfAManagerTypeIsMissingUnlessItIsAManager() {
+        val score = ManagerTypeDefinition("Score", parent = "game.Record")
+        fun missing(kind: BlockTypeKind): List<String?> {
+            val relations = ProjectRelations(listOf(score), emptyMap(), kotlinParents = listOf(KotlinParent("game.Record", "Record.kt", kind = kind)))
+            return HealthChecks.of(listOf(score), relations, emptySet()).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING }.map { it.usage }
+        }
+        assertEquals(emptyList(), missing(BlockTypeKind.MANAGER))
+        assertEquals(listOf<String?>("game.Record"), missing(BlockTypeKind.ACTOR))
     }
 
     @Test

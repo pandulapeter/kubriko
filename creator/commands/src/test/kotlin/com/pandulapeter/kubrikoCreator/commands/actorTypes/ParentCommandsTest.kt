@@ -15,10 +15,12 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -81,6 +83,29 @@ class ParentCommandsTest {
         assertEquals(needed, RemoveProperty.validate(context, RemoveProperty.Input("Enemy", "pace")))
         assertEquals(listOf(true, true), listOf("Bat", ProjectCustomBlocks.TYPE_NAME).map { "stride" in context.familyCustomBlockNames(it) })
         assertEquals(clash, problem("Snail", "Enemy"), "The class is the whole family's.")
+    }
+
+    @Test
+    fun aManagerTypeOnlyInheritsFromAHandWrittenManager() = runTest {
+        val record = KotlinParent("game.Record", "Record.kt", kind = BlockTypeKind.MANAGER, properties = listOf(PropertyDefinition.Number("pages")), memberNames = setOf("state"))
+        val score = ManagerTypeDefinition("Score", properties = listOf(PropertyDefinition.Number("points")))
+        val repository = FakeBlockTypeRepository(listOf(enemy, score)).apply { kotlinParents = listOf(record, KotlinParent("game.Walker", "Walker.kt")) }
+        val context = commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() })
+        fun problem(type: String, parent: String) = SetParent.validate(context, SetParent.Input(type, parent))
+        assertEquals(Rejection(CommandProblem.KOTLIN_MANAGER_PARENT_MISSING, "game.Walker"), problem("Score", "game.Walker"))
+        assertEquals(Rejection(CommandProblem.KOTLIN_MANAGER_PARENT_MISSING, "Enemy"), problem("Score", "Enemy"))
+        assertEquals(Rejection(CommandProblem.KOTLIN_PARENT_MISSING, "game.Record"), problem("Enemy", "game.Record"))
+        val changed = context.assertRoundTrip(Invocation(SetParent, SetParent.Input("Score", "game.Record"))) { context.blockTypes!!.managerType("Score")!! }
+        assertEquals(score.copy(parent = "game.Record", properties = score.properties + record.properties), changed)
+        val needed = Rejection(CommandProblem.KOTLIN_PARENT_NEEDS, "game.Record", "pages")
+        assertEquals(needed, RemoveProperty.validate(context, RemoveProperty.Input("Score", "pages")))
+        assertEquals(needed, EditProperty.validate(context, EditProperty.Input("Score", "pages", PropertyDefinition.Number("leaves"))))
+        val clash = Rejection(CommandProblem.KOTLIN_PARENT_CLASH, "game.Record", "write")
+        repository.kotlinParents = listOf(record.copy(memberNames = setOf("write")))
+        context.blockTypes!!.reload()
+        assertEquals(clash, AddProperty.validate(context, AddProperty.Input("Score", PropertyDefinition.Number("write"))))
+        assertEquals(clash, EditProperty.validate(context, EditProperty.Input("Score", "points", PropertyDefinition.Number("write"))))
+        assertEquals(true, "write" in context.familyCustomBlockNames("Score"))
     }
 
     @Test

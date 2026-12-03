@@ -89,7 +89,7 @@ internal object CustomEventCode {
         val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
         return types.map { type ->
             fun isUnknown(event: EventDefinition) = event.type.isCustomEvent && event.customEvent != null && event.customEvent !in names &&
-                words.none { it.isEvent && it.qualifiedName == event.customEvent && it.fits(type.name, type.kind, family) }
+                words.none { it.isEvent && it.qualifiedName == event.customEvent && it.fits(type, family) }
             if (type.events.none(::isUnknown)) type else type.withEvents(type.events.map { if (isUnknown(it)) it.copy(customEvent = null) else it })
         }
     }

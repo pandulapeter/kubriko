@@ -46,7 +46,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         val known = files.sorted().mapNotNull(knownFiles::get)
         val surroundings = KotlinSurroundings(known.flatMap { it.enums }, generatedPackage, known.flatMapTo(HashSet()) { it.classNames })
         val classes = known.flatMap { it.classes }.filterNot { it.qualifiedName.startsWith("$generatedPackage.") }.associateBy { it.qualifiedName }
-        val parents = classes.values.mapNotNull { it.parentIn(classes) }.sortedBy { it.qualifiedName }
+        val parents = classes.values.mapNotNull { it.parentIn(classes) ?: KotlinManagerClass.parentOf(it, classes) }.sortedBy { it.qualifiedName }
         val creations = known.map { it.creations }.filterNot { it.packageName == generatedPackage }
         val words = known.flatMap { it.wordsWith(surroundings) }.mapNotNull { word ->
             val owner = word.owner ?: return@mapNotNull word

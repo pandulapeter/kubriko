@@ -107,6 +107,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - **A hand-written Manager's members** are words for every type (`isInManager`). The wiring creates each Manager that has some,
   used or not, since it may do more than Blocks ask of it, unless the project's own Kotlin does. The Scene editor has none
   of them, so generated code looks them up only outside it.
+- **A Manager type's hand-written parent** (`KotlinManagerClass`) may look those up as soon as it starts, so the Scene editor
+  doesn't have such a Manager type either, and generated code reaches it as it does them (`KotlinManagerCode`).
 - **A hand-written parent's Events** are words too (`isEvent`), received by customEvent Events through
   `BlockScope.kotlinEvents`, never in `customEvents`, which is what Blocks send. Whatever reads what an Event gives its
   Blocks takes both (`KotlinWord.withEventsOf`).

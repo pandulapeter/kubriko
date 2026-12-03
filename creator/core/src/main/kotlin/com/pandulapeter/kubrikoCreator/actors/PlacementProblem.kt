@@ -37,7 +37,7 @@ public enum class PlacementProblem(override val english: String) : DomainText {
     BLOCK_SIZE_IN_MANAGER_TYPE("A Manager type isn't in a Scene and isn't drawn, so it has no size or scale for the Set the size (setSize), Set the scale (setScale), or Change the scale (changeScale) Blocks to change, except the other Actor's (onOther) in a With Actors section."),
     BLOCK_ANIMATE_IN_MANAGER_TYPE("A Manager type isn't in a Scene and isn't drawn, so it can't have an Animate (animate) Block. It belongs in an Actor type."),
     BLOCK_FOLLOW_WITH_CAMERA_IN_MANAGER_TYPE("A Manager type isn't in a Scene, so the camera can't follow it (followWithCamera). It belongs in an Actor type."),
-    BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE("Only Actor types have parents, so a Manager type can't have a Run the parent's Event (runParentEvent) Block."),
+    BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE("Only Actor types inherit Events, so a Manager type can't have a Run the parent's Event (runParentEvent) Block."),
     BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK("A Result Block (resultNumber, resultText, or resultToggle) ends a custom Block with what it works out, so it works only in a customBlock Event whose result is of its kind."),
     CONDITION_NOT_ALLOWED("Only an Actor type has a velocity, so only its If Blocks can check it (the velocity condition)."),
     KEY_NOT_ALLOWED("Only the key Events (keyPressed, keyReleased, and keyHeld) have a key."),

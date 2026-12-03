@@ -73,9 +73,9 @@ private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<ProjectMi
     fun check(place: String, rejection: Rejection?) {
         if (rejection != null) add(ProjectMistake(path, place, rejection.reason.englishWith(rejection.arguments)))
     }
+    type.parent?.let { check(" parent", validateNewParent(type.name, it, listOf(type)) ?: validateKotlinProperties(type)) }
     if (type is ActorTypeDefinition && !isShared) {
         check("", validateSize(type.width ?: ActorAppearance().width, type.height ?: ActorAppearance().height))
-        type.parent?.let { check(" parent", validateNewParent(type.name, it, listOf(type)) ?: validateKotlinProperties(type)) }
         type.sprite?.ifEmpty { null }?.let { check(" sprite", validateSprite(it)) }
         check("", validateFamilyCustomBlocks(scope.actorTypeNames.mapNotNull { blockTypes?.actorType(it) }, type.name))
     }

@@ -284,8 +284,8 @@ private fun TypeEditorOf(
     val context = remember(definition, blockTypes, vocabulary, sceneNames, audioFiles) {
         typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, vocabulary.projectBlocks, vocabulary.customEvents, vocabulary.words)
     }
-    val kotlinParent = remember(definition.name, blockTypes, vocabulary.kotlinParents) {
-        KotlinParent.of(definition.name, ActorTypeFamily(blockTypes.filterIsInstance<ActorTypeDefinition>()), vocabulary.kotlinParents)
+    val kotlinParent = remember(definition, blockTypes, vocabulary.kotlinParents) {
+        KotlinParent.of(definition, ActorTypeFamily(blockTypes.filterIsInstance<ActorTypeDefinition>()), vocabulary.kotlinParents)
     }
     BlockTypeEditor(
         modifier = modifier,
@@ -293,7 +293,7 @@ private fun TypeEditorOf(
         scope = context.scope,
         sprites = sprites,
         fonts = fonts,
-        inheritance = if (definition is ActorTypeDefinition) context.inheritance.withKotlinParents(vocabulary.kotlinParents, kotlinParent) else context.inheritance,
+        inheritance = context.inheritance.withKotlinParents(vocabulary.kotlinParents.filter { it.kind == definition.kind }, kotlinParent),
         ownCategories = context.ownCategories,
         isChangedByHand = isChangedByHand,
         onCommand = onCommand,

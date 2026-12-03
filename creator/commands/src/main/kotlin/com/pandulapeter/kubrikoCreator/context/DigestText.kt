@@ -53,6 +53,7 @@ internal object DigestText {
             }
         }
         if (digest.kotlinParents.isNotEmpty()) append("\nThe project's own Kotlin classes that Actor types can have as their parent: ").append(digest.kotlinParents.joinToString()).append(".\n")
+        if (digest.kotlinManagerParents.isNotEmpty()) append("\nThe project's own Kotlin Managers that Manager types can have as their parent: ").append(digest.kotlinManagerParents.joinToString()).append(".\n")
         if (digest.kotlinEvents.isNotEmpty()) {
             append("\nEvents of the project's own Kotlin classes, which customEvent Events of the types extending them name in full:\n")
             if (level == Level.FULL) {

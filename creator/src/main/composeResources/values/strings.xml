@@ -900,7 +900,7 @@
     <string name="error_placement_block_follow_with_camera_in_manager_type">A Manager type isn't in a Scene, so the camera can't follow it. A Follow with the camera Block belongs in an Actor type.</string>
     <string name="error_placement_block_animate_in_manager_type">A Manager type isn't in a Scene and isn't drawn, so it can't have an Animate Block. It belongs in an Actor type.</string>
     <string name="error_placement_block_animation_in_manager_type">A Manager type isn't in a Scene and has no sprite, so it can't have the Set the frame or Set the animation Blocks. They belong in an Actor type drawn as a sprite cut into frames.</string>
-    <string name="error_placement_block_run_parent_event_in_manager_type">Only Actor types have parents, so a Manager type can't have a Run the parent's Event Block.</string>
+    <string name="error_placement_block_run_parent_event_in_manager_type">Only Actor types inherit Events, so a Manager type can't have a Run the parent's Event Block.</string>
     <string name="error_command_not_changed_by_hand">The generated code of %1$s wasn't changed by hand.</string>
     <string name="error_command_convert_manager_type">Only an Actor type can be converted to code, and %1$s is a Manager type.</string>
     <string name="error_command_convert_kotlin_body">%1$s has custom Blocks written in Kotlin, which its class would move away from: write them in Blocks again first.</string>
@@ -939,8 +939,9 @@
     <string name="command_set_parent">Change parent</string>
     <string name="error_command_parent_cycle">%1$s already inherits from %2$s, so it can't be its parent.</string>
     <string name="error_command_kotlin_parent_missing">%1$s isn't a class Actor types can inherit from. It has to be a public, open or abstract, top-level Actor of the game's own Kotlin whose constructor needs nothing, leaving the body, the look, collisions, and input to the Actor type.</string>
-    <string name="error_command_kotlin_parent_clash">%1$s leaves no room for something called %2$s in this Actor type or one inheriting from it. Rename one of them first, or give the Property the kind the class has it as.</string>
-    <string name="error_command_kotlin_parent_needs">%1$s, its parent, needs this Actor type to have a Property called %2$s.</string>
+    <string name="error_command_kotlin_manager_parent_missing">%1$s isn't a class Manager types can inherit from. It has to be a public, abstract, top-level Manager of the game's own Kotlin whose constructor needs nothing and whose abstract properties can be Properties, leaving input to the Manager type.</string>
+    <string name="error_command_kotlin_parent_clash">%1$s leaves no room for something called %2$s in this type or one inheriting from it. Rename one of them first, or give the Property the kind the class has it as.</string>
+    <string name="error_command_kotlin_parent_needs">%1$s, its parent, needs this type to have a Property called %2$s.</string>
     <string name="error_command_parent_property_kind">The Property %1$s is of another kind in %2$s. Rename or remove one of them first.</string>
     <string name="error_command_property_kind_in_descendant">%2$s, which inherits from this Actor type, already has a Property called %1$s of another kind.</string>
     <string name="error_command_property_inherited">%1$s comes from %2$s: rename it there, and it changes in every Actor type that inherits it.</string>

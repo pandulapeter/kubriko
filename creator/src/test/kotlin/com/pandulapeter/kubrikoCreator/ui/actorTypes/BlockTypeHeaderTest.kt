@@ -88,6 +88,35 @@ class BlockTypeHeaderTest {
     }
 
     @Test
+    fun aManagerTypeHasAParentOnceThereIsAHandWrittenOne() = uiTest(width = 900, height = 300) {
+        var definition by mutableStateOf(ManagerTypeDefinition(name = "Hud"))
+        var choices by mutableStateOf(emptyList<String>())
+        showing {
+            BlockTypeHeader(
+                definition = definition,
+                inheritance = Inheritance(parentChoices = choices),
+                flashKey = null,
+                onRename = { null },
+                onParentChange = { definition = definition.copy(parent = it) },
+                onOnlyParentChange = {},
+                onTypeSelected = {},
+                onConvertToCode = {},
+                onDelete = {},
+            )
+        }
+        onNodeWithText("None").assertDoesNotExist()
+        choices = listOf("game.Record")
+        waitForIdle()
+        onNodeWithText("None").performClick()
+        onNodeWithText("game.Record").performClick()
+        assertEquals("game.Record", definition.parent)
+        choices = emptyList()
+        waitForIdle()
+        onNodeWithText("game.Record").assertExists("A parent that is gone stays shown.")
+        saveSnapshot("type-header-manager-parent")
+    }
+
+    @Test
     fun aTypeWithChildrenCanBeOnlyAParent() = uiTest(width = 900, height = 120) {
         var definition by mutableStateOf(ActorTypeDefinition(name = "Enemy"))
         var children by mutableStateOf(emptyList<String>())

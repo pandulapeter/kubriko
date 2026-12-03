@@ -58,7 +58,7 @@ class ActorFitTest {
 
     @Test
     fun aFunctionTakingAClassNoActorTypeHasIsOfferedNowhere() {
-        fun isOffered(kotlinType: String, hasDefault: Boolean = false) = word(kotlinType, hasDefault).fits("Wall", BlockTypeKind.ACTOR, ActorTypeFamily(listOf(animal, dog, wall)))
+        fun isOffered(kotlinType: String, hasDefault: Boolean = false) = word(kotlinType, hasDefault).fits(wall, ActorTypeFamily(listOf(animal, dog, wall)))
         assertTrue(isOffered("Dog"))
         assertTrue(isOffered("AnimalBase"))
         assertFalse(isOffered("DogBase"))
@@ -80,5 +80,5 @@ class ActorFitTest {
 
     @Test
     fun aParameterOfAnUnknownClassIsLeftToItsDefault() =
-        assertEquals(emptyList(), KotlinWord.signaturesCalledBy("Wall", BlockTypeKind.ACTOR, ActorTypeFamily(listOf(wall)), listOf(word("Double", hasDefault = true))).single().parameters)
+        assertEquals(emptyList(), KotlinWord.signaturesCalledBy(wall, ActorTypeFamily(listOf(wall)), listOf(word("Double", hasDefault = true))).single().parameters)
 }

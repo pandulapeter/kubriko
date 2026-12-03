@@ -195,7 +195,7 @@ internal fun CommandContext.familyCustomBlockNames(typeName: String): List<Strin
     val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
     val isActorType = requireType(typeName) is ActorTypeDefinition
     val members = if (isActorType) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    val parentNames = if (isActorType) kotlinParentOf(typeName)?.allNames.orEmpty() else emptySet()
+    val parentNames = kotlinParentOf(typeName)?.allNames.orEmpty()
     return (members.flatMap { member -> requireType(member).customBlocks.mapNotNull { it.name } } + parentNames + if (isActorType) projectNames else emptyList()).distinct()
 }
 

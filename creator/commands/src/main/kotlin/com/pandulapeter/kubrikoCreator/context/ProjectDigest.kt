@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
@@ -38,6 +39,7 @@ public data class ProjectDigest(
     val words: List<Word> = emptyList(),
     val kotlinEvents: List<Word> = emptyList(),
     val kotlinParents: List<String> = emptyList(),
+    val kotlinManagerParents: List<String> = emptyList(),
 ) {
     /**
      * A hand-written function the Blocks can call, with what its call reads and gives as [notation].
@@ -120,8 +122,8 @@ public data class ProjectDigest(
             val sorted = types.sortedWith(compareBy({ it.folder }, { it.name }))
             return ProjectDigest(
                 projectName = projectName,
-                actorTypes = sorted.filterIsInstance<ActorTypeDefinition>().map { typeOf(it, it.parent) },
-                managerTypes = sorted.filterIsInstance<ManagerTypeDefinition>().map { typeOf(it, parent = null) },
+                actorTypes = sorted.filterIsInstance<ActorTypeDefinition>().map(::typeOf),
+                managerTypes = sorted.filterIsInstance<ManagerTypeDefinition>().map(::typeOf),
                 scenes = sceneCounts.toSortedMap().map { (name, counts) ->
                     // The Scene settings and the values given to Manager types are no Actors of the Scene; the relations say what it gives values to.
                     Scene(name, sceneDescriptions[name], counts.filterKeys { typeId -> typeId != SceneSettingsCodeGenerator.SETTINGS_NAME && typeId !in managerTypeNames })
@@ -131,10 +133,13 @@ public data class ProjectDigest(
                 customEvents = customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
                 kotlinEvents = words.filter { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
                 words = words.filterNot { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
-                kotlinParents = kotlinParents.map { parent ->
-                    parent.qualifiedName + parent.properties.joinToString { "${it.name}: ${PropertyKind.of(it).serialName}" }.let { if (it.isEmpty()) "" else " (needs the Properties $it)" }
-                },
+                kotlinParents = notationsOf(kotlinParents, BlockTypeKind.ACTOR),
+                kotlinManagerParents = notationsOf(kotlinParents, BlockTypeKind.MANAGER),
             )
+        }
+
+        private fun notationsOf(parents: List<KotlinParent>, kind: BlockTypeKind) = parents.filter { it.kind == kind }.map { parent ->
+            parent.qualifiedName + parent.properties.joinToString { "${it.name}: ${PropertyKind.of(it).serialName}" }.let { if (it.isEmpty()) "" else " (needs the Properties $it)" }
         }
 
         private fun notationOf(word: KotlinWord) = buildString {
@@ -144,16 +149,16 @@ public data class ProjectDigest(
             })
             word.result?.let { append(", giving a ").append(it.kind.serialName) }
             word.receiver?.let { append(", for ").append(it) }
-            if (word.owner != null && !word.isInManager) append(word.parents.sorted().joinToString(prefix = ", for Actor types with the parent ", separator = " or "))
+            if (word.owner != null && !word.isInManager) append(word.parents.sorted().joinToString(prefix = ", for types with the parent ", separator = " or "))
             append(": ").append(word.sentence)
             word.description?.let { append(" (").append(it).append(')') }
         }
 
-        private fun typeOf(type: BlockTypeDefinition, parent: String?) = Type(
+        private fun typeOf(type: BlockTypeDefinition) = Type(
             name = type.name,
             folder = type.folder,
             description = type.description,
-            parent = parent,
+            parent = type.parent,
             properties = type.properties.map(TypeNotation::of),
             events = type.events.map(EventNotation::of),
         )

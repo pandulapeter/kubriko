@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -32,7 +33,9 @@ public object SetParent : WriteCommand<SetParent.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: input.parent?.let { parent ->
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType) ?: input.parent?.let { parent ->
+        val type = context.requireType(input.actorType)
+        if (type !is ActorTypeDefinition) return@let context.validateNewParent(type.name, parent, listOf(type))
         val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value).familyOf(input.actorType)
         context.validateNewParent(input.actorType, parent, family.map(context::requireActorType))
             ?: context.requireBlockTypes.actorTypes.value.map { if (it.name == input.actorType) it.copy(parent = parent) else it }.let { actorTypes ->
@@ -41,21 +44,21 @@ public object SetParent : WriteCommand<SetParent.Input> {
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireActorType(input.actorType)
+        val definition = context.requireType(input.actorType)
         // Each is added as the user would add it, so the values Scenes kept for an earlier Property of its name are looked at, once
         // the parent before has no say in it.
         val additions = context.propertiesToAdd(input)
         if (additions.isNotEmpty()) return CompositeCommand.apply(context, CompositeCommand.Input(listOf(Invocation(SetParent, input.copy(parent = null))) + additions + Invocation(SetParent, input)))
-        context.requireBlockTypes.put(definition.copy(parent = input.parent))
+        context.requireBlockTypes.put(definition.withParent(input.parent))
         return Applied(inverse = Invocation(SetParent, input.copy(parent = definition.parent)))
     }
 
     /**
-     * What gives the Actor type the Properties its new parent needs, if that is a hand-written class.
+     * What gives the type the Properties its new parent needs, if that is a hand-written class.
      */
-    private fun CommandContext.propertiesToAdd(input: Input) = requireBlockTypes.kotlinParents.value.firstOrNull { it.qualifiedName == input.parent }
-        ?.propertiesMissingFrom(requireActorType(input.actorType)).orEmpty()
-        .map { Invocation(AddProperty, AddProperty.Input(input.actorType, it)) }
+    private fun CommandContext.propertiesToAdd(input: Input) = requireType(input.actorType).let { type ->
+        kotlinParentNamed(input.parent, type.kind)?.propertiesMissingFrom(type).orEmpty().map { Invocation(AddProperty, AddProperty.Input(type.name, it)) }
+    }
 
     @Serializable
     public data class Input(

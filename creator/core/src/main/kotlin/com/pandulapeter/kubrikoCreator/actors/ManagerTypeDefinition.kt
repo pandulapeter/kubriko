@@ -25,6 +25,8 @@ public data class ManagerTypeDefinition(
     @SerialName("name") override val name: String,
     @Description("What the Manager type is for in the game, in one short line (\"the ball the player bounces off the paddle\"), or none.")
     @SerialName("description") override val description: String? = null,
+    @Description("The abstract Manager of the project's own Kotlin it extends, by its full name, or none. The Manager type has to have each of its abstract properties as a Property.")
+    @SerialName("parent") override val parent: String? = null,
     @Description("The game-wide values it keeps, like a score, which Blocks of any type can change.")
     @SerialName("properties") override val properties: List<PropertyDefinition> = emptyList(),
     @Description("The Events it reacts to, in order. Each runs its Blocks in order.")
@@ -44,6 +46,8 @@ public data class ManagerTypeDefinition(
     override fun withDescription(description: String?): ManagerTypeDefinition = copy(description = description)
 
     override fun withFolder(folder: String): ManagerTypeDefinition = copy(folder = folder)
+
+    override fun withParent(parent: String?): ManagerTypeDefinition = copy(parent = parent)
 
     override fun withProperties(properties: List<PropertyDefinition>): ManagerTypeDefinition = copy(properties = properties)
 

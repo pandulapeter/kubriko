@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -37,6 +38,8 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.initial
 import com.pandulapeter.kubrikoCreator.actors.codegen.EventFunctions.appendFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendHeldKeyCalls
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendKeyDispatch
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode.appendOverride
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendCall
 import com.pandulapeter.kubrikoCreator.actors.signaturesOf
 import com.pandulapeter.kubrikoCreator.actors.timerName
 
@@ -68,7 +71,7 @@ public object ManagerTypeCodeGenerator {
      */
     public const val RUNNING_INSTANCES: String = "runningInstances"
     public const val FIRST_SCENE_PROPERTY: String = "kubriko.creator.scene"
-    private const val SCENE_EDITOR_GUARD = "if (isInSceneEditor) return"
+    internal const val SCENE_EDITOR_GUARD = "if (isInSceneEditor) return"
     internal const val ACTOR_MANAGER_FIELD = "actorManager"
     internal const val VIEWPORT_MANAGER_FIELD = "viewportManager"
 
@@ -78,6 +81,7 @@ public object ManagerTypeCodeGenerator {
      * @param family How the Actor types inherit from each other, for the Blocks reaching their Actors.
      * @param customEvents The project's custom Events, which the Blocks may send and the type may receive.
      * @param words The project's hand-written functions its Blocks may call.
+     * @param kotlinParents The project's hand-written classes it may extend.
      */
     internal fun generateManagerType(
         definition: ManagerTypeDefinition,
@@ -87,11 +91,14 @@ public object ManagerTypeCodeGenerator {
         family: ActorTypeFamily = ActorTypeFamily(emptyList()),
         customEvents: List<CustomEventDefinition> = emptyList(),
         words: List<KotlinWord> = emptyList(),
+        kotlinParents: List<KotlinParent> = emptyList(),
     ): String {
         val name = definition.name
+        val parent = KotlinParent.of(definition, family, kotlinParents)
         val scope = BlockScope(
             name, BlockTypeKind.MANAGER, definition.properties, knownActorTypeNames, managerTypes, baseClassNames = family.namesWithChildren,
-            customBlocks = signaturesOf(definition) + KotlinWord.signaturesCalledBy(name, BlockTypeKind.MANAGER, family, words), customEvents = customEvents.associateBy { it.name }, family = family,
+            customBlocks = signaturesOf(definition) + KotlinWord.signaturesCalledBy(definition, family, words), customEvents = customEvents.associateBy { it.name }, family = family,
+            kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, words),
         )
         val events = definition.events.filter { GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, knownActorTypeNames) }
         val keys = KeyEventCode.KeyEvents(events)
@@ -104,10 +111,10 @@ public object ManagerTypeCodeGenerator {
         val generatedEvents = startEvents + frameEvents + keys.held + keys.pressed + keys.released + timerEvents + actorEvents + customBlockEvents
         val timers = (timerEvents.mapNotNull { it.timer } + generatedEvents.flatMap { event -> event.blocks.mapNotNull { it.timerName } }).filter(TimerNaming::isValid).distinct().sorted()
         val blockCode = generatedEvents.fold(BlockCode.NONE) { code, event -> code + eventCode(event.blocks, event.type, scope.forEvent(event)) }
-        val ui = ManagerUiCode.of(definition, scope, packageName)
+        val ui = ManagerUiCode.of(definition, scope, packageName, parent)
         val usedManagers = (blockCode.managers + ui?.managers.orEmpty()).distinct().sorted()
-        val kotlinManagers = KotlinManagerCode.among(usedManagers)
-        val overridesOnInitialize = keys.isKeyboardInputAware || kotlinManagers.isNotEmpty() || startEvents.any { it.blocks.isNotEmpty() }
+        val gameOnlyManagers = KotlinManagerCode.among(usedManagers, scope)
+        val overridesOnInitialize = keys.isKeyboardInputAware || gameOnlyManagers.isNotEmpty() || startEvents.any { it.blocks.isNotEmpty() }
         val runsEveryFrame = timers.isNotEmpty() || frameEvents.any { it.blocks.isNotEmpty() } || watches.isNotEmpty() || keys.holdsKeys
         // Key Events add the Manager to the Scene as an Actor, and onUpdate returns early while the game is paused.
         val needs = blockCode.needs + ui?.needs.orEmpty() + buildSet {
@@ -122,11 +129,13 @@ public object ManagerTypeCodeGenerator {
         functions.forEach { function ->
             functionsCode.appendFunction(if (function.isCalledFromOutside) "" else "private", function, generatedEvents.filter { EventFunctions.of(it, scope) == function }, scope, functionImports)
         }
+        customBlockEvents.mapNotNull(scope::kotlinEventOf).distinct().forEach { functionsCode.appendOverride(it, scope.kind, functionImports) }
+        val superclass = if (parent == null) "Manager()" else KotlinParentCode.superclassOf(parent, body = "", functionImports)
         val imports = buildSet {
-            add("com.pandulapeter.kubriko.manager.Manager")
+            if (parent == null) add("com.pandulapeter.kubriko.manager.Manager")
             addAll(functionImports)
             if (overridesOnInitialize) add("com.pandulapeter.kubriko.Kubriko")
-            if (kotlinManagers.isNotEmpty()) add("com.pandulapeter.kubriko.helpers.extensions.get")
+            if (gameOnlyManagers.isNotEmpty()) add("com.pandulapeter.kubriko.helpers.extensions.get")
             if (keys.isKeyboardInputAware) addAll(listOf("androidx.compose.ui.input.key.Key", "com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware"))
             if (definition.properties.any { it is PropertyDefinition.Number }) add("androidx.compose.runtime.mutableFloatStateOf")
             if (definition.properties.any { it is PropertyDefinition.Color }) add("androidx.compose.runtime.mutableLongStateOf")
@@ -148,21 +157,22 @@ public object ManagerTypeCodeGenerator {
             if (watches.isNotEmpty()) appendLine(AtomicsCode.OPT_IN)
             appendLine("class $name(")
             appendLine("    private val isInSceneEditor: Boolean = false,")
-            appendLine(") : Manager()${if (keys.isKeyboardInputAware) ", KeyboardInputAware" else ""} {")
+            appendLine(") : $superclass${if (keys.isKeyboardInputAware) ", KeyboardInputAware" else ""} {")
             definition.properties.forEach { property ->
-                appendManagerProperty(property)
+                appendManagerProperty(property, if (parent?.properties?.any { it.name == property.name } == true) "override " else "")
             }
             if (definition.properties.isNotEmpty()) appendLine()
             BlockNeed.entries.filter { it in needs }.forEach { need -> fieldOf(need)?.let { appendLine("    private val $it") } }
-            kotlinManagers.forEach { appendLine("    private lateinit var ${KotlinManagerCode.fieldOf(it, scope)}: $it") }
-            (usedManagers - kotlinManagers.toSet()).forEach { appendLine("    private val ${scope.managerField(it)} by manager<$it>()") }
+            gameOnlyManagers.forEach { appendLine("    private lateinit var ${KotlinManagerCode.fieldOf(it, scope)}: $it") }
+            (usedManagers - gameOnlyManagers.toSet()).forEach { appendLine("    private val ${scope.managerField(it)} by manager<$it>()") }
             appendTimerFields(timers, "private")
             if (watches.isNotEmpty()) appendCounterFields(watches)
             if (overridesOnInitialize) {
                 appendLine()
                 appendLine("    override fun onInitialize(kubriko: Kubriko) {")
                 appendLine("        $SCENE_EDITOR_GUARD")
-                kotlinManagers.forEach { appendLine("        ${KotlinManagerCode.fieldOf(it, scope)} = kubriko.get()") }
+                gameOnlyManagers.forEach { appendLine("        ${KotlinManagerCode.fieldOf(it, scope)} = kubriko.get()") }
+                appendCall(parent, "onInitialize", "kubriko")
                 // Kubriko tells Actors about key presses, so the Manager is one too (GeneratedScenes keeps it in every Scene).
                 if (keys.isKeyboardInputAware) appendLine("        actorManager.add(this)")
                 callOf(startEvents)?.let { appendLine("        $it") }
@@ -171,6 +181,7 @@ public object ManagerTypeCodeGenerator {
             if (runsEveryFrame) {
                 appendLine()
                 appendLine("    override fun onUpdate(deltaTimeInMilliseconds: Int) {")
+                appendCall(parent, "onUpdate", "deltaTimeInMilliseconds")
                 appendLine("        if (isInSceneEditor || !$STATE_MANAGER_FIELD.isRunning.value) return")
                 appendEventCalls(watches)
                 timers.forEach { timer ->
@@ -194,6 +205,7 @@ public object ManagerTypeCodeGenerator {
     /**
      * @param pluginManagers Which of the plugins' Managers the game needs, which are created here too, so that `Game.kt`
      *   doesn't name a plugin the game doesn't use.
+     * @param gameOnlyManagers Those of [managerTypeNames] extending a hand-written class, which the Scene editor doesn't have.
      * @param kotlinManagers The full names of the hand-written Managers the game doesn't create itself.
      */
     internal fun generateWiring(
@@ -201,6 +213,7 @@ public object ManagerTypeCodeGenerator {
         packageName: String,
         pluginManagers: PluginManagers = PluginManagers(),
         kotlinManagers: List<String> = emptyList(),
+        gameOnlyManagers: Set<String> = emptySet(),
     ) = GeneratedFile.withHeader("", buildString {
         val pluginManagerNames = pluginManagers.managerNames
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
@@ -256,8 +269,8 @@ public object ManagerTypeCodeGenerator {
         appendLine("     * @param firstScene The name of the Scene loaded when the game starts, or null to load none.")
         appendLine("     */")
         appendLine("    fun createManagers(isInSceneEditor: Boolean = false, firstScene: String? = null): List<Manager> {")
-        appendLine("        val managers = listOf<Manager>(")
-        managerTypeNames.sorted().forEach { appendLine("            $it(isInSceneEditor),") }
+        appendLine("        val managers = ${if (gameOnlyManagers.isEmpty()) "listOf" else "listOfNotNull"}<Manager>(")
+        managerTypeNames.sorted().forEach { appendLine(if (it in gameOnlyManagers) "            if (isInSceneEditor) null else $it()," else "            $it(isInSceneEditor),") }
         appendLine("        )")
         val scenes = "listOf(${ScenesCodeGenerator.SCENES_NAME}($FIRST_SCENE_FLAG ?: firstScene, isInSceneEditor, managers.filterIsInstance<Actor>())" +
             (if (pluginManagers.usesAudio) ", ${AudioCodeGenerator.AUDIO_NAME}(isInSceneEditor)" else "") +
@@ -294,13 +307,13 @@ public object ManagerTypeCodeGenerator {
      * and a color, an inline class, in a long state of its packed value, behind a property of its own, so that neither
      * boxes when it changes.
      */
-    private fun StringBuilder.appendManagerProperty(property: PropertyDefinition) = when (property) {
-        is PropertyDefinition.Number -> appendLine("    var ${property.name} by mutableFloatStateOf(${initialValueLiteral(property)})")
+    private fun StringBuilder.appendManagerProperty(property: PropertyDefinition, modifiers: String) = when (property) {
+        is PropertyDefinition.Number -> appendLine("    ${modifiers}var ${property.name} by mutableFloatStateOf(${initialValueLiteral(property)})")
         is PropertyDefinition.Color -> {
             // Property names have no underscores, so the backing field can't be another Property's name.
             val backingField = "_${property.name}"
             appendLine("    private val $backingField = mutableLongStateOf(${initialValueLiteral(property)}.value.toLong())")
-            appendLine("    var ${property.name}: Color")
+            appendLine("    ${modifiers}var ${property.name}: Color")
             appendLine("        get() = Color($backingField.longValue.toULong())")
             appendLine("        set(value) {")
             appendLine("            $backingField.longValue = value.value.toLong()")
@@ -308,7 +321,7 @@ public object ManagerTypeCodeGenerator {
         }
         is PropertyDefinition.Text, is PropertyDefinition.Toggle, is PropertyDefinition.ActorType, is PropertyDefinition.Sound, is PropertyDefinition.Music,
         is PropertyDefinition.Scene, is PropertyDefinition.Key,
-        -> appendLine("    var ${property.name} by mutableStateOf(${initialValueLiteral(property)})")
+        -> appendLine("    ${modifiers}var ${property.name} by mutableStateOf(${initialValueLiteral(property)})")
         // Named in full, since the functions making a list may be called like one of the Manager's own custom Blocks.
         is PropertyDefinition.NumberList, is PropertyDefinition.TextList -> appendLine("    var ${property.name} by mutableStateOf(kotlin.collections.${initialValueLiteral(property)})")
         is PropertyDefinition.Actor -> throw IllegalArgumentException("Only a hand-written function takes an Actor.")

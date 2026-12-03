@@ -69,7 +69,12 @@ internal data class KotlinClass(
     /**
      * Whether it is a Manager that can be created with nothing given to it.
      */
-    val isManager get() = !isAbstract && needs.isEmpty() && superclass != null && names(superclass, "Manager", "com.pandulapeter.kubriko.manager")
+    val isManager get() = !isAbstract && needs.isEmpty() && extendsManager
+
+    /**
+     * Whether it is a Manager itself, rather than through another hand-written class.
+     */
+    val extendsManager get() = superclass != null && names(superclass, "Manager", "com.pandulapeter.kubriko.manager")
 
     /**
      * Whether [type], as written in its file, is the one called [name] of [packageName].
@@ -95,9 +100,56 @@ internal data class KotlinClass(
      */
     fun parentIn(classes: Map<String, KotlinClass>): KotlinParent? {
         if (isInterface || needs.size > 1 || needs.any { !isBody(it.type) }) return null
-        val types = generateSequence(this) { declaring -> declaring.superclass?.let { declaring.named(it, classes) } }.take(MAX_DEPTH).toMutableList()
-        if (types.last().superclass != null) return null
+        val line = lineIn(classes)
+        if (line.last().superclass != null) return null
         val traits = HashSet<String>()
+        val types = typesOf(line, classes, traits) ?: return null
+        if ("Batched" in traits) traits += "Visible"
+        val members = membersOf(types)
+        val overrides = members.filter { it.isFunction && it.name in generatedOverrides && "override" in it.modifiers && "abstract" !in it.modifiers }
+        val (abstract, concrete) = (members - overrides.toSet()).partition { "abstract" in it.modifiers }
+        if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
+        val body = concrete.firstOrNull { !it.isFunction && it.name == "body" && "override" in it.modifiers }
+        if (body != null && (needs.isEmpty() || body.type == null || types.none { body in it.members && it.names(body.type, "BoxBody", BODY_PACKAGE) })) return null
+        val ownMembers = concrete.filterTo(HashSet()) { member ->
+            member == body || ("override" in member.modifiers && traits.any { member.name == givenByTraits[it] && member.isFunction == (member.name == "draw") })
+        }
+        val ownNames = ownMembers.mapTo(HashSet()) { it.name }
+        if (givenByTraits.any { (trait, member) -> trait in traits && trait in needingMembers && member !in ownNames }) return null
+        // What a Batched Actor is drawn as is its look, whatever it draws itself.
+        val isDrawn = (if ("Batched" in traits) "look" else "draw") in ownNames
+        if ((concrete - ownMembers).any { it.isGenerated || KotlinManagerCode.isField(it.name) } || (!isDrawn && "draw" in ownNames)) return null
+        // The generated class would get another one with its look.
+        if (!isDrawn && "Visible" in traits && "Batched" !in traits && concrete.any { it.name == "shouldClip" }) return null
+        val (read, needed) = abstract.partition { member -> types.first { member in it.members }.isAppearance(member) }
+        val properties = needed.map { member -> types.first { member in it.members }.propertyOf(member, BlockTypeKind.ACTOR) ?: return null }
+        return KotlinParent(
+            qualifiedName = qualifiedName,
+            path = path,
+            properties = properties,
+            memberNames = concrete.flatMapTo(HashSet()) { it.takenNames },
+            overrides = overrides.mapTo(HashSet()) { it.name },
+            types = types.mapTo(LinkedHashSet()) { it.qualifiedName },
+            bodyParameter = needs.singleOrNull()?.name,
+            hasBody = body != null,
+            isDrawn = isDrawn,
+            hasCollisionMask = "collisionMask" in ownNames,
+            appearance = read.mapTo(HashSet()) { it.name },
+        )
+    }
+
+    /**
+     * It and the hand-written classes it extends, nearest first.
+     */
+    fun lineIn(classes: Map<String, KotlinClass>): List<KotlinClass> =
+        generateSequence(this) { declaring -> declaring.superclass?.let { declaring.named(it, classes) } }.take(MAX_DEPTH).toList()
+
+    /**
+     * The classes of [line] and the hand-written interfaces they are, with the Traits among those added to [traits], or null
+     * when one is something unknown.
+     */
+    fun typesOf(line: List<KotlinClass>, classes: Map<String, KotlinClass>, traits: MutableSet<String>): List<KotlinClass>? {
+        val types = line.toMutableList()
         var index = 0
         var steps = 0
         while (index < types.size) {
@@ -117,40 +169,14 @@ internal data class KotlinClass(
                 }
             }
         }
-        if ("Batched" in traits) traits += "Visible"
-        // The nearest type to declare a member says what it is, by its name and whether it is a function.
-        val members = types.flatMap { it.members }.filter { "private" !in it.modifiers }.distinctBy { it.name to it.isFunction }
-        val overrides = members.filter { it.isFunction && it.name in generatedOverrides && "override" in it.modifiers && "abstract" !in it.modifiers }
-        val (abstract, concrete) = (members - overrides.toSet()).partition { "abstract" in it.modifiers }
-        if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
-        val body = concrete.firstOrNull { !it.isFunction && it.name == "body" && "override" in it.modifiers }
-        if (body != null && (needs.isEmpty() || body.type == null || types.none { body in it.members && it.names(body.type, "BoxBody", BODY_PACKAGE) })) return null
-        val ownMembers = concrete.filterTo(HashSet()) { member ->
-            member == body || ("override" in member.modifiers && traits.any { member.name == givenByTraits[it] && member.isFunction == (member.name == "draw") })
-        }
-        val ownNames = ownMembers.mapTo(HashSet()) { it.name }
-        if (givenByTraits.any { (trait, member) -> trait in traits && trait in needingMembers && member !in ownNames }) return null
-        // What a Batched Actor is drawn as is its look, whatever it draws itself.
-        val isDrawn = (if ("Batched" in traits) "look" else "draw") in ownNames
-        if ((concrete - ownMembers).any { it.isGenerated || KotlinManagerCode.isField(it.name) } || (!isDrawn && "draw" in ownNames)) return null
-        // The generated class would get another one with its look.
-        if (!isDrawn && "Visible" in traits && "Batched" !in traits && concrete.any { it.name == "shouldClip" }) return null
-        val (read, needed) = abstract.partition { member -> types.first { member in it.members }.isAppearance(member) }
-        val properties = needed.map { member -> types.first { member in it.members }.propertyOf(member) ?: return null }
-        return KotlinParent(
-            qualifiedName = qualifiedName,
-            path = path,
-            properties = properties,
-            memberNames = concrete.flatMapTo(HashSet()) { it.takenNames },
-            overrides = overrides.mapTo(HashSet()) { it.name },
-            types = types.mapTo(LinkedHashSet()) { it.qualifiedName },
-            bodyParameter = needs.singleOrNull()?.name,
-            hasBody = body != null,
-            isDrawn = isDrawn,
-            hasCollisionMask = "collisionMask" in ownNames,
-            appearance = read.mapTo(HashSet()) { it.name },
-        )
+        return types
     }
+
+    /**
+     * What [types] declare that a class extending them sees. The nearest type to declare a member says what it is, by its name
+     * and whether it is a function.
+     */
+    fun membersOf(types: List<KotlinClass>): List<Member> = types.flatMap { it.members }.filter { "private" !in it.modifiers }.distinctBy { it.name to it.isFunction }
 
     /**
      * Whether the abstract [member] is a part of how the Actor looks, which every generated class has.
@@ -174,10 +200,10 @@ internal data class KotlinClass(
         ?.let { "final" !in it.modifiers && (isInterface || "open" in it.modifiers || "override" in it.modifiers) }
 
     /**
-     * The Property the abstract [member] needs, or null when no Property is like it.
+     * The Property a type of [kind] needs for the abstract [member], or null when no Property is like it.
      */
-    private fun propertyOf(member: Member): PropertyDefinition? = when {
-        member.isFunction || "protected" in member.modifiers || "internal" in member.modifiers || PropertyNaming.validate(member.name, emptyList(), BlockTypeKind.ACTOR) != null -> null
+    fun propertyOf(member: Member, kind: BlockTypeKind): PropertyDefinition? = when {
+        member.isFunction || "protected" in member.modifiers || "internal" in member.modifiers || PropertyNaming.validate(member.name, emptyList(), kind) != null -> null
         member.type == "Float" -> PropertyDefinition.Number(member.name)
         member.type == "String" -> PropertyDefinition.Text(member.name)
         member.type == "Boolean" -> PropertyDefinition.Toggle(member.name)

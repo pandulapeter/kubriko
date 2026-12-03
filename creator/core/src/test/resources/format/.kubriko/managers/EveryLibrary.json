@@ -1,0 +1,11 @@
+{
+  "name": "EveryLibrary",
+  "properties": [{"type": "number", "name": "books", "initialValue": 0.0}],
+  "events": [
+    {
+      "type": "everyFrame",
+      "blocks": [{"type": "setNumber", "property": "books", "value": {"type": "property", "property": "pages", "manager": "EveryChronicle"}}]
+    }
+  ],
+  "texts": [{"text": "{EveryChronicle.pages}", "position": "topLeft", "size": 24.0, "color": "#202020", "font": "default", "isBold": false, "isItalic": false}]
+}

@@ -158,8 +158,8 @@ class KotlinWordFilesTest {
                 "class Given(val size: Int) : Manager() {\n" + member("fun give() {}") + "}\n\nabstract class Base : Manager() {\n" + member("fun rest() {}") + "}\n",
         )
         val words = store.load().words
-        assertEquals(listOf("game.Weather.pour"), words.map { it.qualifiedName })
-        assertEquals(true, words.single().isInManager)
+        assertEquals(listOf("game.Base.rest" to false, "game.Weather.pour" to true), words.map { it.qualifiedName to it.isInManager })
+        assertEquals(setOf("game.Base"), words.first().parents, "Only a Manager type extending it has one.")
         val generated = File(file.parentFile, "generated/KubrikoWiring.kt").also { it.parentFile.mkdirs() }
         generated.writeText("package game.generated\n\nval managers = listOf(game.Weather())\n")
         val files = KotlinWordFiles(file.parentFile, file.parentFile, "game.generated")

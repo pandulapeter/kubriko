@@ -37,14 +37,14 @@ internal data class TypeOutline(
      */
     fun toDefinition(): BlockTypeDefinition = when (kind) {
         BlockTypeKind.ACTOR -> ActorTypeDefinition(name = name, parent = parent, isOnlyParent = isOnlyParent, properties = properties, events = customBlocks)
-        BlockTypeKind.MANAGER -> ManagerTypeDefinition(name = name, properties = properties, events = customBlocks)
+        BlockTypeKind.MANAGER -> ManagerTypeDefinition(name = name, parent = parent, properties = properties, events = customBlocks)
     }
 
     companion object {
         fun of(definition: BlockTypeDefinition) = TypeOutline(
             kind = definition.kind,
             name = definition.name,
-            parent = (definition as? ActorTypeDefinition)?.parent,
+            parent = definition.parent,
             isOnlyParent = (definition as? ActorTypeDefinition)?.isOnlyParent == true,
             properties = definition.properties,
             timerNames = definition.timerNames,

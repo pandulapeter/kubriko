@@ -58,6 +58,18 @@ class KotlinParentTest {
     fun aMemberIsCalledByTheWholeFamilyOfItsClass() {
         val family = ActorTypeFamily(listOf(ActorTypeDefinition("Dog", parent = "game.Walker"), ActorTypeDefinition("Puppy", parent = "Dog"), ActorTypeDefinition("Cat")))
         val word = KotlinWord("game.Creature.rest", receiver = null, path = "Walker.kt", parameters = emptyList(), sentence = "Rest", owner = "game.Creature", parents = setOf("game.Walker"))
-        assertEquals(listOf("Dog", "Puppy"), listOf("Dog", "Puppy", "Cat").filter { word.fits(it, BlockTypeKind.ACTOR, family) })
+        assertEquals(listOf("Dog", "Puppy"), listOf("Dog", "Puppy", "Cat").filter { word.fits(checkNotNull(family.definitionOf(it)), family) })
+    }
+
+    @Test
+    fun aManagerTypeOnlyExtendsAManager() {
+        val record = KotlinParent("game.Record", "Record.kt", kind = BlockTypeKind.MANAGER, properties = listOf(PropertyDefinition.Number("pages")))
+        val score = ManagerTypeDefinition("Score", parent = "game.Record")
+        val dog = ActorTypeDefinition("Dog", parent = "game.Record")
+        val lives = ManagerTypeDefinition("Lives", parent = "game.Walker")
+        assertEquals(
+            listOf(score.copy(properties = record.properties), dog.copy(parent = null), lives.copy(parent = null)),
+            KotlinParent.applyTo(listOf(score, dog, lives), listOf(record, walker)),
+        )
     }
 }

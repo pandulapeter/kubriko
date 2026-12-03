@@ -54,7 +54,7 @@ internal class ProjectRelations(
     val words: List<KotlinWord> = emptyList(),
     kotlinParents: List<KotlinParent> = emptyList(),
 ) {
-    private val kotlinParentNames = kotlinParents.mapTo(HashSet()) { it.qualifiedName }
+    private val kotlinParentNames = kotlinParents.mapTo(HashSet()) { it.kind to it.qualifiedName }
     private val wordsByName = words.associateBy { it.qualifiedName }
     private val customEventParameters = KotlinWord.withEventsOf(words, customEvents).associate { event -> event.name to event.parameters }
 
@@ -105,7 +105,7 @@ internal class ProjectRelations(
      */
     fun canCallWord(place: RelationPlace, name: String): Boolean {
         val type = types.firstOrNull { RelationSubject.Type(it.name) == place.owner } ?: return false
-        return wordsByName[name]?.let { !it.isEvent && it.fits(type.name, type.kind, family) } == true
+        return wordsByName[name]?.let { !it.isEvent && it.fits(type, family) } == true
     }
 
     /**
@@ -114,7 +114,7 @@ internal class ProjectRelations(
     fun canReceive(place: RelationPlace, name: String): Boolean {
         if (name in customEventNames) return true
         val type = types.firstOrNull { RelationSubject.Type(it.name) == place.owner } ?: return false
-        return wordsByName[name]?.let { it.isEvent && it.fits(type.name, type.kind, family) } == true
+        return wordsByName[name]?.let { it.isEvent && it.fits(type, family) } == true
     }
 
     private fun MutableList<Relation>.addStartingReferences(place: RelationPlace, properties: List<PropertyDefinition>) = properties.forEach { property ->
@@ -123,7 +123,7 @@ internal class ProjectRelations(
     }
 
     private fun MutableList<Relation>.addRelationsOf(type: BlockTypeDefinition) {
-        if (type is ActorTypeDefinition) type.parent?.takeIf { it !in kotlinParentNames }?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.INHERITS_FROM, RelationSubject.Type(it))) }
+        type.parent?.takeIf { (type.kind to it) !in kotlinParentNames }?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.INHERITS_FROM, RelationSubject.Type(it))) }
         addStartingReferences(RelationPlace.Type(type.name), type.properties + type.customBlocks.flatMap { it.parameters })
         type.events.forEachIndexed { eventIndex, event ->
             // The trigger leaves out a field the Event's type doesn't use, which a file edited by hand may still have.

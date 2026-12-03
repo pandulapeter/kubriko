@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode.TO_ONE
  *
  * @param events The custom Events whose code is generated.
  * @param managerReceivers The Manager types receiving each custom Event, by its name, in the order they are created.
+ * @param gameOnlyManagers The Manager types the Scene editor doesn't have.
  * @param actorReceivers The classes whose Actors receive each custom Event, by its name: the topmost type's of each
  *   family with a member receiving it, which declares the function every member overrides.
  * @param targetedTypes The Actor types Send Blocks send to the Actors of, with the class those Actors are instances of.
@@ -40,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode.TO_ONE
 internal class CustomEventDelivery(
     private val events: List<CustomEventDefinition>,
     private val managerReceivers: Map<String, List<String>>,
+    private val gameOnlyManagers: Set<String>,
     private val actorReceivers: Map<String, List<String>>,
     private val targetedTypes: Map<String, String>,
     private val queuedEvents: Set<String>,
@@ -51,14 +53,16 @@ internal class CustomEventDelivery(
      */
     val imports: Set<String> get() = CustomEventCode.importsOf(events.flatMap { it.parameters })
 
+    private val receivingManagers = managerReceivers.values.flatten().distinct().sorted()
+
     /**
      * Appends the members, the queues' lock first if any custom Event is queued.
      */
     fun StringBuilder.appendMembers() {
         if (events.isEmpty()) return
         appendLine()
-        managerReceivers.values.flatten().distinct().sorted().forEach { manager ->
-            appendLine("    private val ${receivingField(manager)} by manager<$manager>()")
+        receivingManagers.forEach { manager ->
+            appendLine(if (manager in gameOnlyManagers) "    private lateinit var ${receivingField(manager)}: $manager" else "    private val ${receivingField(manager)} by manager<$manager>()")
         }
         if (queuedEvents.isNotEmpty()) appendQueueLock()
         events.forEach { event ->
@@ -67,6 +71,12 @@ internal class CustomEventDelivery(
             if (event.name in queuedEvents) appendQueue(event)
         }
     }
+
+    /**
+     * The lines of `onInitialize` that look up the receivers the Scene editor doesn't have, each after a line break.
+     */
+    val lookups: String
+        get() = receivingManagers.filter { it in gameOnlyManagers }.joinToString("") { "\n        if (!isInSceneEditor) ${receivingField(it)} = kubriko.get($it::class)" }
 
     /**
      * The lines of `onUpdate` that send what was queued since the last frame.
@@ -243,7 +253,7 @@ internal class CustomEventDelivery(
         /**
          * The delivery of a project without custom Events.
          */
-        val NONE = CustomEventDelivery(emptyList(), emptyMap(), emptyMap(), emptyMap(), emptySet())
+        val NONE = CustomEventDelivery(emptyList(), emptyMap(), emptySet(), emptyMap(), emptyMap(), emptySet())
 
         /**
          * What [types] (the project's, with what [CustomEventCode.withReceivable] leaves of their receiving Events) need
@@ -266,7 +276,7 @@ internal class CustomEventDelivery(
             val targetedTypes = sends.mapNotNull { (_, _, send) -> send.actorType?.takeIf { send.to == EventReceivers.ACTORS_OF_TYPE && it in actorTypeNames } }
                 .distinct().associateWith(classOf)
             val queuedEvents = sends.filter { (type, event, _) -> CustomEvents.isSentNextFrame(event.type, type.kind) }.mapTo(HashSet()) { (_, _, send) -> send.event }
-            return CustomEventDelivery(events, managerReceivers, actorReceivers, targetedTypes, queuedEvents)
+            return CustomEventDelivery(events, managerReceivers, managers.filter { it.kotlinParent != null }.mapTo(HashSet()) { it.name }, actorReceivers, targetedTypes, queuedEvents)
         }
 
         /**

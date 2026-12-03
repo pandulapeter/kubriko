@@ -49,6 +49,22 @@ public object PropertyNaming {
     internal fun isDeclaredByGeneratedClasses(name: String) = name in reservedNames || name in actorMemberNames
 
     /**
+     * Whether the generated Manager classes may declare a property called [name] themselves, beside the ones `Manager` has.
+     */
+    internal fun isDeclaredByGeneratedManagers(name: String) = name in managerMemberNames || name in generatedManagerFields || hasReservedPart(name)
+
+    /**
+     * The fields among [reservedNames] that the generated Manager classes have, whose names follow no rule of [hasReservedPart].
+     */
+    private val generatedManagerFields = setOf("isInSceneEditor", "generatedScenes", "generatedAudio")
+
+    /**
+     * Whether [name] begins or ends as those the generated classes make up do.
+     */
+    private fun hasReservedPart(name: String) =
+        name.startsWith("isTouching") || name.startsWith("textStyle") || TimerNaming.fieldSuffixes.any(name::endsWith) || name.endsWith(BlockScope.MANAGER_FIELD_SUFFIX)
+
+    /**
      * [base], or the first of base2, base3, … that can be the name of a Property of a type of [kind] among [existingNames].
      */
     public fun freeName(base: String, existingNames: Collection<String>, kind: BlockTypeKind): String = generateSequence(1) { it + 1 }
@@ -76,8 +92,7 @@ public object PropertyNaming {
         NameFlaw.CHARACTER -> NameProblem.PROPERTY_CHARACTERS
         null -> when {
             name in KotlinIdentifiers.hardKeywords -> NameProblem.NAME_KEYWORD
-            name in reservedNames || (kind == BlockTypeKind.ACTOR && name in actorMemberNames) || (kind == BlockTypeKind.MANAGER && name in managerMemberNames) || name.startsWith("isTouching") || name.startsWith("textStyle") || TimerNaming.fieldSuffixes.any(name::endsWith) ||
-                name.endsWith(BlockScope.MANAGER_FIELD_SUFFIX) -> NameProblem.PROPERTY_RESERVED
+            name in reservedNames || (kind == BlockTypeKind.ACTOR && name in actorMemberNames) || (kind == BlockTypeKind.MANAGER && name in managerMemberNames) || hasReservedPart(name) -> NameProblem.PROPERTY_RESERVED
             existingNames.any { it.equals(name, ignoreCase = true) } -> NameProblem.PROPERTY_TAKEN
             else -> null
         }

@@ -61,8 +61,8 @@ import kubriko.creator.generated.resources.new_manager_type_hint
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The top of a type's editor, on one line: its name, renamed in place, and for an Actor type the type it is based on
- * and the ones based on it (a click opens one), then converting an Actor type to code and deleting it.
+ * The top of a type's editor, on one line: its name, renamed in place, what it is based on, and for an Actor type
+ * the ones based on it (a click opens one), then converting an Actor type to code and deleting it.
  *
  * @param onRename Renames the type, or returns why the name can't be used.
  * @param onTypeSelected Opens another type's editor.
@@ -117,13 +117,15 @@ internal fun BlockTypeHeader(
             onClick = { isRenaming = true },
         )
     }
-    if (definition is ActorTypeDefinition) {
+    if (definition is ActorTypeDefinition || definition.parent != null || inheritance.parentChoices.isNotEmpty()) {
         HeaderDivider()
         ParentChoice(
             parent = definition.parent,
             choices = inheritance.parentChoices,
             onParentChange = onParentChange,
         )
+    }
+    if (definition is ActorTypeDefinition) {
         if (inheritance.children.isNotEmpty()) {
             HeaderDivider()
             ChildTypes(

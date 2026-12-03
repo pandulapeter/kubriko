@@ -24,6 +24,16 @@ public sealed interface BlockTypeDefinition {
      * What the type is for in the game, in one line, filled in by the user or the AI.
      */
     public val description: String?
+
+    /**
+     * What its generated class extends: an Actor type, for another one, or a hand-written class, by its full name.
+     */
+    public val parent: String?
+
+    /**
+     * The hand-written class it extends itself, if any.
+     */
+    public val kotlinParent: String? get() = parent?.takeIf(KotlinParent::isNamedBy)
     public val properties: List<PropertyDefinition>
     public val events: List<EventDefinition>
     public val kind: BlockTypeKind
@@ -39,6 +49,8 @@ public sealed interface BlockTypeDefinition {
     public fun withDescription(description: String?): BlockTypeDefinition
 
     public fun withFolder(folder: String): BlockTypeDefinition
+
+    public fun withParent(parent: String?): BlockTypeDefinition
 
     public fun withProperties(properties: List<PropertyDefinition>): BlockTypeDefinition
 

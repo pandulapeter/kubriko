@@ -23,7 +23,7 @@ import kubriko.creator.generated.resources.actor_type_parent_none
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A choice of the Actor type an Actor type inherits from, or none.
+ * A choice of what a type inherits from, or none.
  */
 @Composable
 internal fun ParentChoice(

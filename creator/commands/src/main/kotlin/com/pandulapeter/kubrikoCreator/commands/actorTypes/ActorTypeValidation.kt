@@ -379,7 +379,7 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
     // Only the command writing a custom Block in Kotlin makes the file its calls need.
     definition.events.firstOrNull { it.kotlinBody }?.let { return Rejection(CommandProblem.KOTLIN_BODY_NOT_MADE, it.name.orEmpty()) }
     return actorType?.let { validateSize(it.width ?: ActorAppearance().width, it.height ?: ActorAppearance().height) }
-        ?: actorType?.parent?.let { parent -> validateNewParent(definition.name, parent, listOf(actorType)) ?: validateKotlinProperties(actorType) }
+        ?: definition.parent?.let { parent -> validateNewParent(definition.name, parent, listOf(definition)) ?: validateKotlinProperties(definition) }
         ?: actorType?.sprite?.ifEmpty { null }?.let { validateSprite(it) }
         ?: definition.properties.indices.firstNotNullOfOrNull { index ->
             validateProperty(definition.properties[index], definition.properties.take(index), definition.kind, scope.actorTypeNames, scope.managerTypes.map { it.name }, audioFiles = scope.audioFiles)
@@ -393,14 +393,14 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
 }
 
 /**
- * Why the Actor type [actorType] can't inherit from [parent]: it doesn't exist, it would make a cycle, it has one of the Properties
- * of [family] (the Actor type and its descendants) of another kind, or the hand-written class it is or extends clashes with them.
+ * Why the type [typeName] can't inherit from [parent]: it doesn't exist, it isn't a hand-written class for a Manager type, it would make a cycle, it has one of the Properties
+ * of [family] (the type and its descendants) of another kind, or the hand-written class it is or extends clashes with them.
  */
-internal fun CommandContext.validateNewParent(actorType: String, parent: String, family: List<ActorTypeDefinition>): Rejection? {
+internal fun CommandContext.validateNewParent(typeName: String, parent: String, family: List<BlockTypeDefinition>): Rejection? {
     val actorTypes = requireBlockTypes.actorTypes.value
-    if (KotlinParent.isNamedBy(parent)) return validateKotlinParent(parent, family)
+    if (KotlinParent.isNamedBy(parent) || family.first().kind == BlockTypeKind.MANAGER) return validateKotlinParent(parent, family)
     return validateActorType(parent) ?: when {
-        ActorTypeFamily.isAncestor(actorType, parent, actorTypes.associate { it.name to it.parent }) -> Rejection(CommandProblem.PARENT_CYCLE, parent, actorType)
+        ActorTypeFamily.isAncestor(typeName, parent, actorTypes.associate { it.name to it.parent }) -> Rejection(CommandProblem.PARENT_CYCLE, parent, typeName)
         else -> {
             val inherited = ActorTypeFamily(actorTypes).propertiesOf(parent).associateBy { it.name }
             family.flatMap { it.properties }.firstOrNull { property ->

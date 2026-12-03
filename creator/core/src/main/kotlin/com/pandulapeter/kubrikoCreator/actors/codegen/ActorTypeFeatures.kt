@@ -165,7 +165,7 @@ internal class ActorTypeFeatures(
         // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the
         // position another Actor's Block changes.
         if ((hasMask || hasMaskOfParent) && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)
-        if (watches.any { !it.isAdded } || countedTypes.isNotEmpty() || kotlinEvents.isNotEmpty() || KotlinManagerCode.among(blockCode.managers).isNotEmpty()) add(BlockNeed.SCENES)
+        if (watches.any { !it.isAdded } || countedTypes.isNotEmpty() || kotlinEvents.isNotEmpty() || KotlinManagerCode.among(blockCode.managers + watches.map { it.manager }, scope).isNotEmpty()) add(BlockNeed.SCENES)
     }
     val isDynamic = BlockNeed.MOVEMENT in needs
 
@@ -228,7 +228,7 @@ internal class ActorTypeFeatures(
      */
     val lookups = lookupNeeds.mapNotNull(::lookupOf) +
         listOfNotNull("$SPRITE_MANAGER_FIELD: SpriteManager".takeIf { hasSprite }) +
-        (blockCode.managers + watches.map { it.manager }).distinct().sorted().map { "${if (KotlinWord.isNamedBy(it)) KotlinManagerCode.fieldOf(it, scope) else scope.managerField(it)}: $it" }
+        (blockCode.managers + watches.map { it.manager }).distinct().sorted().map { "${KotlinManagerCode.fieldOf(it, scope)}: $it" }
 
     /**
      * What the [lookups] import.

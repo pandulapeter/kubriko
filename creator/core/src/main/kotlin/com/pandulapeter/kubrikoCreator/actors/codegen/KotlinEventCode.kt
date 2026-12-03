@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
@@ -38,9 +39,9 @@ internal object KotlinEventCode {
     fun handlerName(function: String) = "_$function"
 
     /**
-     * Overrides the parent's function for [event], whose Blocks only run while the Actor is in the game.
+     * Overrides the parent's function for [event], whose Blocks only run while the Actor is in the game, or the Manager started.
      */
-    fun StringBuilder.appendOverride(event: KotlinWord, imports: MutableSet<String>) {
+    fun StringBuilder.appendOverride(event: KotlinWord, kind: BlockTypeKind, imports: MutableSet<String>) {
         imports += importsOf(event)
         val names = event.parameters.map { it.definition.name }
         val arguments = listOfNotNull(event.actorParameter?.definition?.name) +
@@ -48,7 +49,12 @@ internal object KotlinEventCode {
         appendLine()
         appendLine("    override fun ${event.functionName}(${event.parameters.joinToString { "${it.definition.name}: ${typeOf(it)}" }}) {")
         appendLine("        super<${KotlinParentCode.NAME}>.${event.functionName}(${names.joinToString()})")
-        appendLine("        if (!this.$IN_GAME_FIELD || this.$SCENES_FIELD.isInSceneEditor || this.$REMOVED_FIELD) return")
+        appendLine(
+            when (kind) {
+                BlockTypeKind.ACTOR -> "        if (!this.$IN_GAME_FIELD || this.$SCENES_FIELD.isInSceneEditor || this.$REMOVED_FIELD) return"
+                BlockTypeKind.MANAGER -> "        if (!this.isInitialized.value) return"
+            },
+        )
         appendLine("        this.${handlerName(event.functionName)}(${arguments.joinToString()})")
         appendLine("    }")
     }

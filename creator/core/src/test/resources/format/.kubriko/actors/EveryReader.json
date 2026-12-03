@@ -1,0 +1,7 @@
+{
+  "name": "EveryReader",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "events": [{"type": "everyFrame", "blocks": [{"type": "changeNumber", "property": "pages", "by": 1.0, "manager": "EveryChronicle"}]}]
+}

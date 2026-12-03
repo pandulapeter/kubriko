@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinUi
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
@@ -19,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STATE_M
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.colorLiteral
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.floatLiteral
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.templateLiteral
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendCall
 
 /**
  * What a generated Manager draws on top of the game: its texts, then its Kotlin UI, then its hand-written Composable
@@ -42,7 +44,7 @@ internal class ManagerUiCode private constructor(
          * The UI of [definition], whose Blocks see [scope], in a game whose code is in [packageName], or null if it shows
          * nothing.
          */
-        fun of(definition: ManagerTypeDefinition, scope: BlockScope, packageName: String): ManagerUiCode? {
+        fun of(definition: ManagerTypeDefinition, scope: BlockScope, packageName: String, kotlinParent: KotlinParent? = null): ManagerUiCode? {
             val kotlinUi = KotlinUi.of(definition.kotlinUi)
             val composable = definition.composable?.takeIf(ManagerComposables::isValid)
             if (definition.texts.isEmpty() && kotlinUi == null && composable == null) return null
@@ -65,11 +67,16 @@ internal class ManagerUiCode private constructor(
                 kotlinUi?.let { ui -> BlockCodeGenerator.randomImportFor(ui.statements.joinToString("\n"), ui.imports)?.let(::add) }
                 composable?.let { add("$it as $COMPOSABLE_ALIAS") }
             }
+            val managers = texts.flatMapTo(HashSet()) { it.managers } + conditionCode.managers + scope.managersNamedIn(kotlinUi)
+            val firstLines = buildString {
+                if (KotlinManagerCode.among(managers, scope).isNotEmpty()) appendLine("        ${ManagerTypeCodeGenerator.SCENE_EDITOR_GUARD}")
+                appendCall(kotlinParent, "Composable", "windowInsets")
+            }
             return ManagerUiCode(
-                members = buildString { appendComposable(definition.texts, texts.map { it.code }, conditions.map { it?.lines?.single() }, fontAccessors, kotlinUi, composable != null) },
+                members = buildString { appendComposable(definition.texts, texts.map { it.code }, conditions.map { it?.lines?.single() }, fontAccessors, kotlinUi, composable != null, firstLines) },
                 needs = needs,
                 imports = imports,
-                managers = texts.flatMapTo(HashSet()) { it.managers } + conditionCode.managers + scope.managersNamedIn(kotlinUi),
+                managers = managers,
             )
         }
 
@@ -80,6 +87,8 @@ internal class ManagerUiCode private constructor(
          * @param conditions The expression each text is shown while, or null for one shown always.
          * @param fontAccessors The accessor of the font file each text is drawn in, or null for one drawn in its family.
          * @param showsComposable Whether the Manager shows a hand-written Composable, imported as [COMPOSABLE_ALIAS].
+         * @param firstLines What comes before all of it: the hand-written parent's, and nothing in the Scene editor where it
+         *   reads a Manager that isn't there.
          */
         private fun StringBuilder.appendComposable(
             definitions: List<ScreenTextDefinition>,
@@ -88,6 +97,7 @@ internal class ManagerUiCode private constructor(
             fontAccessors: List<String?>,
             kotlinUi: KotlinUi?,
             showsComposable: Boolean,
+            firstLines: String,
         ) {
             definitions.forEachIndexed { index, definition ->
                 appendLine()
@@ -96,6 +106,7 @@ internal class ManagerUiCode private constructor(
             appendLine()
             appendLine("    @Composable")
             appendLine("    override fun Composable(windowInsets: WindowInsets) {")
+            append(firstLines)
             fontAccessors.forEachIndexed { index, accessor -> if (accessor != null) appendFontFileStyle(index, accessor) }
             if (texts.isNotEmpty()) {
                 appendLine("        Box(")

@@ -272,10 +272,10 @@ public data class BlockScope(
                 .copy(
                     customBlocks = customBlocksCalledBy(definition, family).let { declared ->
                         if (definition is ActorTypeDefinition && definition.name != ProjectCustomBlocks.TYPE_NAME) declared + ProjectCustomBlocks.signaturesCalledBy(declared, projectBlocks) else declared
-                    } + KotlinWord.signaturesCalledBy(definition.name, definition.kind, family, words),
+                    } + KotlinWord.signaturesCalledBy(definition, family, words),
                     customBlockCalls = CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family),
                     customEvents = customEvents.associateBy { it.name },
-                    kotlinEvents = KotlinWord.eventsReceivedBy(definition.name, definition.kind, family, words),
+                    kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, words),
                 ).let { scope ->
                     scope.copy(customEventGraph = CustomEventGraph(types + ProjectCustomBlocks.standIn(projectBlocks), checkNotNull(scope.customBlockCalls)))
                 }
@@ -298,9 +298,9 @@ public data class BlockScope(
             val timerNames = members.flatMap { it.timerNames }
             return members.associate {
                 it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames).copy(
-                    customBlocks = customBlocksCalledBy(it, family) + KotlinWord.signaturesCalledBy(it.name, BlockTypeKind.ACTOR, family, words),
+                    customBlocks = customBlocksCalledBy(it, family) + KotlinWord.signaturesCalledBy(it, family, words),
                     customEvents = customEventsByName,
-                    kotlinEvents = KotlinWord.eventsReceivedBy(it.name, BlockTypeKind.ACTOR, family, words),
+                    kotlinEvents = KotlinWord.eventsReceivedBy(it, family, words),
                 )
             }
         }

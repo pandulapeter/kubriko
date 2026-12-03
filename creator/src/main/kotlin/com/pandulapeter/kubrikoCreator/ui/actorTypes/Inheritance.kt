@@ -19,9 +19,9 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 
 /**
  * What a type's editor shows about inheritance: the Properties an Actor type gets from its parent, the Events it does and
- * doesn't replace, the Actor types it can have as a parent, and the ones that have it as theirs.
+ * doesn't replace, the types and classes it can have as a parent, and the ones that have it as theirs.
  *
- * @param kotlinParent The hand-written class its family extends.
+ * @param kotlinParent The hand-written class it, or an Actor type's family, extends.
  */
 internal data class Inheritance(
     val properties: List<InheritedProperty> = emptyList(),
@@ -32,7 +32,7 @@ internal data class Inheritance(
     val kotlinParent: KotlinParent? = null,
 ) {
     /**
-     * With the hand-written classes [parents] among the parents to choose from, of which its family extends [parent].
+     * With the hand-written classes [parents] among the parents to choose from, of which it extends [parent].
      */
     fun withKotlinParents(parents: List<KotlinParent>, parent: KotlinParent?) = if (parents.isEmpty()) this else copy(
         parentChoices = parentChoices + parents.map { it.qualifiedName },
@@ -42,7 +42,7 @@ internal data class Inheritance(
     companion object {
 
         /**
-         * The inheritance of [definition] among [types]; nothing for a Manager type. The Events come from [types], so
+         * The inheritance of [definition] among [types]; nothing for a Manager type, which only hand-written classes can be a parent of. The Events come from [types], so
          * [family] only has to match their names, parents, and Properties.
          */
         fun of(

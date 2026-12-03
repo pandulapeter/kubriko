@@ -198,7 +198,7 @@ public object ScenesCodeGenerator {
         appendLine(
             """
             |
-            |    override fun onInitialize(kubriko: Kubriko) {
+            |    override fun onInitialize(kubriko: Kubriko) {${delivery.lookups}
             |        if (!isInSceneEditor && firstScene != null) load(firstScene, isFirst = true)
             |    }
             |

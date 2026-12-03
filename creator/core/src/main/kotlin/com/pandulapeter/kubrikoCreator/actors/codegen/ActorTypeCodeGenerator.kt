@@ -83,10 +83,10 @@ public object ActorTypeCodeGenerator {
             managerTypes = managerTypes,
             baseClassNames = family.namesWithChildren,
             isAnimated = spriteSheets.sheetOf(appearance) != null,
-            customBlocks = customBlocksCalledBy(definition, family) + KotlinWord.signaturesCalledBy(name, BlockTypeKind.ACTOR, family, families.words),
+            customBlocks = customBlocksCalledBy(definition, family) + KotlinWord.signaturesCalledBy(definition, family, families.words),
             customEvents = families.customEvents.associateBy { it.name },
             family = family,
-            kotlinEvents = KotlinWord.eventsReceivedBy(name, BlockTypeKind.ACTOR, family, families.words),
+            kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, families.words),
         )
         val role = ActorClassEmitter.Role.STANDALONE
         val features = ActorTypeFeatures(

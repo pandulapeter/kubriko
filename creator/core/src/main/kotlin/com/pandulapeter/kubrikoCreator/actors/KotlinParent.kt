@@ -10,12 +10,13 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * A hand-written class of the project that Actor types can have as their parent, named by its [qualifiedName]: the generated
- * class of the topmost type of a family extends it.
+ * A hand-written class of the project that types can have as their parent, named by its [qualifiedName]: the generated class
+ * of a Manager type, or of the topmost Actor type of a family, extends it.
  *
  * @param path The file it is in, from the project's root.
- * @param properties Its abstract properties, which the Actor type has to have as Properties.
- * @param memberNames What else it declares, which the Actor type's Properties and custom Blocks can't be called.
+ * @param kind The kind of type that can extend it.
+ * @param properties Its abstract properties, which the type has to have as Properties.
+ * @param memberNames What else it declares, which the type's Properties and custom Blocks can't be called.
  * @param types It and the other hand-written classes and interfaces it is, whose members the types extending it have.
  * @param overrides Those of the functions Kubriko calls that it has, which the generated ones call first.
  * @param bodyParameter The parameter its constructor takes the Actor's body as, if any.
@@ -27,6 +28,7 @@ package com.pandulapeter.kubrikoCreator.actors
 public data class KotlinParent(
     val qualifiedName: String,
     val path: String,
+    val kind: BlockTypeKind = BlockTypeKind.ACTOR,
     val properties: List<PropertyDefinition> = emptyList(),
     val memberNames: Set<String> = emptySet(),
     val overrides: Set<String> = emptySet(),
@@ -38,10 +40,10 @@ public data class KotlinParent(
     val appearance: Set<String> = emptySet(),
 ) {
     /**
-     * The name of one of [types], a whole family with the one whose parent this is first, that this class leaves no room
-     * for, or null when it can be their parent.
+     * The name of something of one of [types], the one whose parent this is and those inheriting from it, that this class leaves
+     * no room for, or null when it can be their parent.
      */
-    public fun clashWith(types: List<ActorTypeDefinition>): String? {
+    public fun clashWith(types: List<BlockTypeDefinition>): String? {
         val kinds = properties.associate { it.name to PropertyKind.of(it) }
         return types.firstNotNullOfOrNull { type ->
             type.properties.firstOrNull { it.name in memberNames || kinds[it.name]?.let { kind -> kind != PropertyKind.of(it) } == true }?.name
@@ -57,7 +59,7 @@ public data class KotlinParent(
     /**
      * The Properties [type] lacks to have this class as its parent.
      */
-    public fun propertiesMissingFrom(type: ActorTypeDefinition): List<PropertyDefinition> = properties.filter { property -> type.properties.none { it.name == property.name } }
+    public fun propertiesMissingFrom(type: BlockTypeDefinition): List<PropertyDefinition> = properties.filter { property -> type.properties.none { it.name == property.name } }
 
     public companion object {
 
@@ -68,17 +70,23 @@ public data class KotlinParent(
             if (parents.none { it.isDrawn }) return types
             val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
             @Suppress("UNCHECKED_CAST")
-            return types.map { type -> if (type is ActorTypeDefinition && of(type.name, family, parents)?.isDrawn == true) type.copy(sprite = null, tintsSprite = null) as T else type }
+            return types.map { type -> if (type is ActorTypeDefinition && of(type, family, parents)?.isDrawn == true) type.copy(sprite = null, tintsSprite = null) as T else type }
         }
 
         /**
-         * The one of [parents] that the [family] of the Actor type [name] extends, or null when it has none it can.
+         * The one of [parents] that [type] extends, an Actor type with the rest of its [family], or null when it has none it can.
          */
-        public fun of(name: String, family: ActorTypeFamily, parents: List<KotlinParent>): KotlinParent? {
-            val root = family.rootOf(name)
-            val parent = family.definitionOf(root)?.parent ?: return null
-            return parents.firstOrNull { it.qualifiedName == parent && it.clashWith(family.familyOf(root).mapNotNull(family::definitionOf)) == null }
+        public fun of(type: BlockTypeDefinition, family: ActorTypeFamily, parents: List<KotlinParent>): KotlinParent? {
+            val parent = nameFor(type, family) ?: return null
+            val types = if (type is ActorTypeDefinition) family.familyOf(family.rootOf(type.name)).mapNotNull(family::definitionOf) else listOf(type)
+            return parents.firstOrNull { it.kind == type.kind && it.qualifiedName == parent && it.clashWith(types) == null }
         }
+
+        /**
+         * The hand-written class [type] says it extends, an Actor type through the topmost one of its [family].
+         */
+        public fun nameFor(type: BlockTypeDefinition, family: ActorTypeFamily): String? =
+            (if (type is ActorTypeDefinition) family.definitionOf(family.rootOf(type.name)) else type)?.kotlinParent
 
         /**
          * Whether [parent] names a hand-written class rather than an Actor type, whose names have no package.
@@ -90,12 +98,12 @@ public data class KotlinParent(
          * hand-written parent it can't have, so that the game still compiles.
          */
         internal fun applyTo(types: List<BlockTypeDefinition>, parents: List<KotlinParent>): List<BlockTypeDefinition> {
-            if (types.none { it is ActorTypeDefinition && it.parent?.let(::isNamedBy) == true }) return types
+            if (types.none { it.kotlinParent != null }) return types
             val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
             return withSpritesDrawn(types, parents).map { type ->
-                if ((type as? ActorTypeDefinition)?.parent?.let(::isNamedBy) != true) return@map type
-                val parent = of(type.name, family, parents)
-                if (parent == null) type.copy(parent = null) else type.copy(properties = parent.propertiesMissingFrom(type) + type.properties)
+                if (type.kotlinParent == null) return@map type
+                val parent = of(type, family, parents)
+                if (parent == null) type.withParent(null) else type.withProperties(parent.propertiesMissingFrom(type) + type.properties)
             }
         }
     }

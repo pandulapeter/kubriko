@@ -1,0 +1,32 @@
+{
+  "name": "EveryChronicle",
+  "parent": "com.example.integration.words.Chronicle",
+  "properties": [
+    {"type": "number", "name": "pages", "initialValue": 0.0},
+    {"type": "color", "name": "ink", "initialValue": "#FFFFFF"},
+    {"type": "text", "name": "title", "initialValue": ""}
+  ],
+  "events": [
+    {
+      "type": "customEvent",
+      "customEvent": "com.example.integration.words.Chronicle.onPageFinished",
+      "blocks": [{"type": "changeNumber", "property": "pages", "by": {"type": "property", "property": "page"}}]
+    },
+    {
+      "type": "customEvent",
+      "customEvent": "LevelUp",
+      "blocks": [{"type": "setNumber", "property": "pages", "value": {"type": "property", "property": "newLevel"}}]
+    },
+    {
+      "type": "actorAdded",
+      "otherActorType": "EveryReader",
+      "blocks": [{"type": "callBlock", "block": "com.example.integration.words.Record.write", "arguments": []}]
+    },
+    {"type": "actorRemoved", "otherActorType": "EveryReader", "blocks": [{"type": "log", "message": "{pages}"}]},
+    {
+      "type": "gameStarted",
+      "blocks": [{"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.Chronicle.isFull", "arguments": [], "isOn": true}}]
+    }
+  ],
+  "texts": [{"text": "{pages}", "position": "topLeft", "size": 24.0, "color": "#202020", "font": "default", "isBold": false, "isItalic": false}]
+}

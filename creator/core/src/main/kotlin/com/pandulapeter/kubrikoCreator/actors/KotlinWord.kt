@@ -70,16 +70,16 @@ public data class KotlinWord(
     public fun hasOwnDefaultFor(parameter: String): Boolean = parameters.any { it.definition.name == parameter && it.hasDefault && !it.isDefaultKnown }
 
     /**
-     * Whether the Blocks of the type [typeName] of [kind] can call it: one extending a generated class only where the Blocks
+     * Whether the Blocks of [type] can call it: one extending a generated class only where the Blocks
      * are generated into that class or one extending it, which for a type with children is its base class.
      */
-    public fun fits(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily): Boolean = takesActorsOf(family) && isMemberIn(typeName, family) && when (receiver) {
-        null, in receivers.getValue(kind) -> true
-        else -> receiver == (if (family.hasChildren(typeName)) typeName + BlockTypeNaming.BASE_SUFFIX else typeName) ||
-            (kind == BlockTypeKind.ACTOR && family.ancestorsOf(typeName).any { receiver == it + BlockTypeNaming.BASE_SUFFIX })
+    public fun fits(type: BlockTypeDefinition, family: ActorTypeFamily): Boolean = takesActorsOf(family) && isMemberIn(type, family) && when (receiver) {
+        null, in receivers.getValue(type.kind) -> true
+        else -> receiver == (if (family.hasChildren(type.name)) type.name + BlockTypeNaming.BASE_SUFFIX else type.name) ||
+            (type.kind == BlockTypeKind.ACTOR && family.ancestorsOf(type.name).any { receiver == it + BlockTypeNaming.BASE_SUFFIX })
     }
 
-    private fun isMemberIn(typeName: String, family: ActorTypeFamily) = owner == null || isInManager || family.definitionOf(family.rootOf(typeName))?.parent?.let { it in parents } == true
+    private fun isMemberIn(type: BlockTypeDefinition, family: ActorTypeFamily) = owner == null || isInManager || KotlinParent.nameFor(type, family)?.let { it in parents } == true
 
     /**
      * Whether every Actor it needs is of a class [family] has, rather than one of another generated class.
@@ -176,16 +176,16 @@ public data class KotlinWord(
         )
 
         /**
-         * Those of [words] the Blocks of the type [typeName] of [kind] can call ([fits]).
+         * Those of [words] the Blocks of [type] can call ([fits]).
          */
-        public fun signaturesCalledBy(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily, words: List<KotlinWord>): List<CustomBlockSignature> =
-            words.filter { !it.isEvent && it.fits(typeName, kind, family) }.map { it.withoutUnknownActors(family).signature }
+        public fun signaturesCalledBy(type: BlockTypeDefinition, family: ActorTypeFamily, words: List<KotlinWord>): List<CustomBlockSignature> =
+            words.filter { !it.isEvent && it.fits(type, family) }.map { it.withoutUnknownActors(family).signature }
 
         /**
-         * Those of [words] that are Events, for the type [typeName] of [kind].
+         * Those of [words] that are Events, for [type].
          */
-        public fun eventsReceivedBy(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily, words: List<KotlinWord>): List<KotlinWord> =
-            words.filter { it.isEvent && it.fits(typeName, kind, family) }
+        public fun eventsReceivedBy(type: BlockTypeDefinition, family: ActorTypeFamily, words: List<KotlinWord>): List<KotlinWord> =
+            words.filter { it.isEvent && it.fits(type, family) }
 
         /**
          * [customEvents] with those of [words] that are Events, for what reads what any Event gives its Blocks.
