@@ -73,8 +73,8 @@ class ActorTypeCodeGeneratorTest {
     @Test
     fun anyComposeKeyIsHandledAndUnknownOnesAreLeftOut() {
         val code = generate(
-            EventDefinition(EventType.KEY_PRESSED, KeyChoice("F5"), blocks = listOf(BlockDefinition.Stop)),
-            EventDefinition(EventType.KEY_PRESSED, KeyChoice("Hyper"), blocks = listOf(BlockDefinition.Stop)),
+            EventDefinition(EventType.KEY_PRESSED, KeyChoice("F5"), blocks = listOf(BlockDefinition.Stop())),
+            EventDefinition(EventType.KEY_PRESSED, KeyChoice("Hyper"), blocks = listOf(BlockDefinition.Stop())),
             EventDefinition(
                 EventType.EVERY_FRAME,
                 blocks = listOf(BlockDefinition.If(ConditionDefinition.KeyHeld(KeyChoice("NumPad8"))), BlockDefinition.End, BlockDefinition.If(ConditionDefinition.KeyHeld(KeyChoice("Hyper"), isHeld = false)), BlockDefinition.End),
@@ -176,7 +176,7 @@ class ActorTypeCodeGeneratorTest {
 
     @Test
     fun everyFrameBlocksRunBeforeTheActorMoves() {
-        val code = generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop)))
+        val code = generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop())))
         val update = functionBody(code, "update(deltaTimeInMilliseconds: Int)")
         val call = update.indexOf("        onEveryFrame(deltaTimeInMilliseconds)\n")
         assertTrue(call >= 0 && call < update.indexOf("body.position += velocity * (deltaTimeInMilliseconds.coerceAtMost(33) / 1000f)"), update)
@@ -295,7 +295,7 @@ class ActorTypeCodeGeneratorTest {
 
     @Test
     fun anActorRestingAtTheEdgeDoesNotTouchItAgain() {
-        val code = generate(EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Stop)))
+        val code = generate(EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Stop())))
         assertContains(code, "val isTouchingLeftEdge = box.min.x < leftEdge")
         assertContains(code, "val isTouchingRightEdge = box.max.x > rightEdge")
         assertContains(code, "val isTouchingTopEdge = box.min.y < topEdge")
@@ -304,7 +304,7 @@ class ActorTypeCodeGeneratorTest {
 
     @Test
     fun edgesAreTheSceneSettingsBoundsWhenTheSceneHasThemAndTheScreensOtherwise() {
-        val code = generate(EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Stop)))
+        val code = generate(EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Stop())))
         assertContains(code, "    private lateinit var generatedScenes: GeneratedScenes\n")
         assertContains(code, "        generatedScenes = kubriko.get()\n")
         assertContains(
@@ -319,7 +319,7 @@ class ActorTypeCodeGeneratorTest {
     fun keyEventsMakeTheActorKeyboardAwareAndShareOneBranchPerKey() {
         assertFalse("KeyboardInputAware" in generate())
         val code = generate(
-            EventDefinition(EventType.KEY_PRESSED, KeyChoice.SPACE, blocks = listOf(BlockDefinition.Stop)),
+            EventDefinition(EventType.KEY_PRESSED, KeyChoice.SPACE, blocks = listOf(BlockDefinition.Stop())),
             EventDefinition(EventType.KEY_PRESSED, KeyChoice.LEFT, blocks = listOf(BlockDefinition.AddToVelocity(NumberValue.Fixed(-50f), NumberValue.Fixed(0f)))),
             EventDefinition(EventType.KEY_PRESSED, KeyChoice.SPACE, blocks = listOf(BlockDefinition.RemoveSelf)),
         )
@@ -336,14 +336,14 @@ class ActorTypeCodeGeneratorTest {
 
     @Test
     fun aKeyEventWithoutAKeyIsIgnored() {
-        assertFalse("KeyboardInputAware" in generate(EventDefinition(EventType.KEY_PRESSED, key = null, blocks = listOf(BlockDefinition.Stop))))
+        assertFalse("KeyboardInputAware" in generate(EventDefinition(EventType.KEY_PRESSED, key = null, blocks = listOf(BlockDefinition.Stop()))))
     }
 
     @Test
     fun everyBlockBecomesItsStatement() {
         assertEquals(listOf("velocity = SceneOffset(1.5f.sceneUnit, -2f.sceneUnit)"), BlockCodeGenerator.blockCode(BlockDefinition.SetVelocity(NumberValue.Fixed(1.5f), NumberValue.Fixed(-2f)), EventType.EVERY_FRAME, BlockScope("Ball")).lines)
         assertEquals(listOf("velocity += SceneOffset(0f.sceneUnit, 3f.sceneUnit)"), BlockCodeGenerator.blockCode(BlockDefinition.AddToVelocity(NumberValue.Fixed(0f), NumberValue.Fixed(3f)), EventType.EVERY_FRAME, BlockScope("Ball")).lines)
-        assertEquals(listOf("velocity = SceneOffset.Zero"), BlockCodeGenerator.blockCode(BlockDefinition.Stop, EventType.EVERY_FRAME, BlockScope("Ball")).lines)
+        assertEquals(listOf("velocity = SceneOffset.Zero"), BlockCodeGenerator.blockCode(BlockDefinition.Stop(), EventType.EVERY_FRAME, BlockScope("Ball")).lines)
         assertEquals(listOf("body.position = SceneOffset(-10f.sceneUnit, 10f.sceneUnit)"), BlockCodeGenerator.blockCode(BlockDefinition.JumpTo(NumberValue.Fixed(-10f), NumberValue.Fixed(10f)), EventType.EVERY_FRAME, BlockScope("Ball")).lines)
         assertEquals(listOf("isRemoved = true", "actorManager.remove(this)"), BlockCodeGenerator.blockCode(BlockDefinition.RemoveSelf, EventType.EVERY_FRAME, BlockScope("Ball")).lines)
         assertEquals(4, BlockCodeGenerator.blockCode(BlockDefinition.BounceOffEdge, EventType.EDGE_TOUCHED, BlockScope("Ball")).lines.size)
@@ -367,7 +367,7 @@ class ActorTypeCodeGeneratorTest {
             BlockCodeGenerator.blockCode(BlockDefinition.Log("Say \"\$hi\" \\ to\neveryone"), EventType.EVERY_FRAME, BlockScope("Ball")).lines,
         )
         assertContains(generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Log("Hello")))), "import com.pandulapeter.kubriko.logger.Logger")
-        assertFalse("Logger" in generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop))))
+        assertFalse("Logger" in generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop()))))
     }
 
     @Test
@@ -466,7 +466,7 @@ class ActorTypeCodeGeneratorTest {
 
     @Test
     fun theOutputIsTheSameEveryTime() {
-        val events = EventType.entries.map { EventDefinition(it, KeyChoice.A, blocks = listOf(BlockDefinition.Stop)) }.toTypedArray()
+        val events = EventType.entries.map { EventDefinition(it, KeyChoice.A, blocks = listOf(BlockDefinition.Stop())) }.toTypedArray()
         assertEquals(generate(*events), generate(*events))
     }
 
@@ -502,7 +502,7 @@ class ActorTypeCodeGeneratorTest {
                 events = listOf(
                     EventDefinition(EventType.COLLISION, otherActorType = "Paddle", blocks = listOf(BlockDefinition.BounceOffOther)),
                     EventDefinition(EventType.COLLISION, otherActorType = "Brick", blocks = listOf(BlockDefinition.RemoveOther)),
-                    EventDefinition(EventType.COLLISION, otherActorType = "Paddle", blocks = listOf(BlockDefinition.Stop)),
+                    EventDefinition(EventType.COLLISION, otherActorType = "Paddle", blocks = listOf(BlockDefinition.Stop())),
                 ),
             ),
             packageName,
@@ -525,8 +525,8 @@ class ActorTypeCodeGeneratorTest {
             ActorTypeDefinition(
                 name = "Ball",
                 events = listOf(
-                    EventDefinition(EventType.COLLISION, otherActorType = "Deleted", blocks = listOf(BlockDefinition.Stop)),
-                    EventDefinition(EventType.COLLISION, otherActorType = null, blocks = listOf(BlockDefinition.Stop)),
+                    EventDefinition(EventType.COLLISION, otherActorType = "Deleted", blocks = listOf(BlockDefinition.Stop())),
+                    EventDefinition(EventType.COLLISION, otherActorType = null, blocks = listOf(BlockDefinition.Stop())),
                 ),
             ),
             packageName,
@@ -628,13 +628,13 @@ class ActorTypeCodeGeneratorTest {
             BlockDefinition.End,
             BlockDefinition.If(ConditionDefinition.Chance(NumberValue.Fixed(25f))),
             BlockDefinition.Repeat(times = NumberValue.Fixed(2f)),
-            BlockDefinition.Stop,
+            BlockDefinition.Stop(),
             BlockDefinition.End,
             BlockDefinition.Else,
             BlockDefinition.RemoveSelf,
             BlockDefinition.Else,
             BlockDefinition.If(ConditionDefinition.Velocity(Axis.VERTICAL, Comparison.LESS_OR_EQUAL, NumberValue.Fixed(-3f))),
-            BlockDefinition.Stop,
+            BlockDefinition.Stop(),
         )
         assertEquals(
             listOf(
@@ -701,7 +701,7 @@ class ActorTypeCodeGeneratorTest {
         assertFalse("RemainingInMilliseconds" in generate())
         val code = generate(
             EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.StartTimer(timer = "timer2", seconds = NumberValue.Fixed(1.5f), isRepeating = true))),
-            EventDefinition(EventType.TIMER_FINISHED, timer = "timer2", blocks = listOf(BlockDefinition.Stop, BlockDefinition.StopTimer(timer = "timer2"))),
+            EventDefinition(EventType.TIMER_FINISHED, timer = "timer2", blocks = listOf(BlockDefinition.Stop(), BlockDefinition.StopTimer(timer = "timer2"))),
         )
         assertContains(code, "    private var timer2RemainingInMilliseconds = 0L\n    private var timer2PeriodInMilliseconds = 0L\n")
         assertContains(code, "        timer2RemainingInMilliseconds = 1500\n        timer2PeriodInMilliseconds = 1500\n")
@@ -730,7 +730,7 @@ class ActorTypeCodeGeneratorTest {
         assertEquals(listOf("timerRemainingInMilliseconds = 1", "timerPeriodInMilliseconds = 0"), lines(BlockDefinition.StartTimer(seconds = NumberValue.Fixed(0f))))
         assertEquals(listOf("spawnEnemy2RemainingInMilliseconds = 0"), lines(BlockDefinition.StopTimer(timer = "spawnEnemy2")))
         assertEquals(listOf("// Give this Block's Timer a name made of letters and digits."), lines(BlockDefinition.StartTimer(timer = "Spawn enemy")))
-        assertFalse("Spawn" in generate(EventDefinition(EventType.TIMER_FINISHED, timer = "Spawn", blocks = listOf(BlockDefinition.Stop))))
+        assertFalse("Spawn" in generate(EventDefinition(EventType.TIMER_FINISHED, timer = "Spawn", blocks = listOf(BlockDefinition.Stop()))))
     }
 
     @Test

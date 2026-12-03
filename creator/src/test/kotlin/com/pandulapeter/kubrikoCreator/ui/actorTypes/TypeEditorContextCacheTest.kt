@@ -97,7 +97,7 @@ class TypeEditorContextCacheTest {
     @Test
     fun theInheritanceFollowsAnAncestorsEventsAndTheTypesOwnTriggers() {
         val before = cache.contextOf(bat, types, sceneNames, audioFiles)
-        val parentChanged = enemy.withEvents(enemy.events.map { if (it.type == EventType.ADDED_TO_SCENE) it.copy(blocks = listOf(BlockDefinition.Stop)) else it })
+        val parentChanged = enemy.withEvents(enemy.events.map { if (it.type == EventType.ADDED_TO_SCENE) it.copy(blocks = listOf(BlockDefinition.Stop())) else it })
         val afterParent = cache.contextOf(bat, listOf(parentChanged, bat, game), sceneNames, audioFiles)
         assertEquals(Inheritance.of(bat, listOf(parentChanged, bat, game)), afterParent.inheritance)
         assertNotSame(before.inheritance, afterParent.inheritance)

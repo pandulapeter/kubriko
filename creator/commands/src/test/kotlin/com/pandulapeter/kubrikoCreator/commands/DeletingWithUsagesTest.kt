@@ -57,7 +57,7 @@ class DeletingWithUsagesTest {
                 EventType.EVERY_FRAME,
                 blocks = listOf(
                     BlockDefinition.AddActor(ActorTypeValue.Fixed("Brick")),
-                    BlockDefinition.Stop,
+                    BlockDefinition.Stop(),
                     BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Brick")),
                     BlockDefinition.Kotlin("println(Brick::class)"),
                 ),
@@ -87,7 +87,7 @@ class DeletingWithUsagesTest {
         val after = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Brick"))) { context.snapshot() }
         val ballAfter = after.first.single()
         assertEquals(listOf("Ball"), after.first.map { it.name })
-        assertEquals(listOf(BlockDefinition.Stop, BlockDefinition.Kotlin("println(Brick::class)")), ballAfter.events[0].blocks)
+        assertEquals(listOf(BlockDefinition.Stop(), BlockDefinition.Kotlin("println(Brick::class)")), ballAfter.events[0].blocks)
         assertEquals(listOf(EventType.EVERY_FRAME, EventType.COLLISION), ballAfter.events.map { it.type })
         assertEquals("Ball", ballAfter.events[1].otherActorType)
         assertEquals(listOf("Ball"), context.scenes.actors("level")!!.map { it.typeId })
@@ -148,7 +148,7 @@ class DeletingWithUsagesTest {
                     blocks = listOf(
                         BlockDefinition.If(ConditionDefinition.Number("score", value = NumberValue.Fixed(3f), manager = "Game")),
                         BlockDefinition.If(ConditionDefinition.Chance()),
-                        BlockDefinition.Stop,
+                        BlockDefinition.Stop(),
                         BlockDefinition.End,
                         BlockDefinition.Else,
                         BlockDefinition.RemoveSelf,
@@ -238,13 +238,13 @@ class DeletingWithUsagesTest {
         val player = ActorTypeDefinition(
             name = "Player",
             properties = listOf(PropertyDefinition.Number("hp")),
-            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop, BlockDefinition.If(ConditionDefinition.Number("hp")), BlockDefinition.RemoveSelf))),
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop(), BlockDefinition.If(ConditionDefinition.Number("hp")), BlockDefinition.RemoveSelf))),
         )
         val context = commandContext(player)
         val usages = context.usagesOf(RelationSubject.Property("Player", "hp"))
         assertEquals(listOf(Usage(UsagePlace.InModel(RelationPlace.Type("Player", 0, 1)), RelationKind.READS, RelationSubject.Property("Player", "hp"), UsageEffect.SECTION_REMOVED, blocksInside = 1)), usages)
         val after = context.assertRoundTrip(Invocation(RemoveProperty, RemoveProperty.Input("Player", "hp"))) { context.snapshot() }.first.single()
-        assertEquals(listOf(BlockDefinition.Stop), after.events[0].blocks)
+        assertEquals(listOf(BlockDefinition.Stop()), after.events[0].blocks)
         assertEquals(emptyList(), after.properties)
     }
 

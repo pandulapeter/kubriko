@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ActorTypeFamilyTest {
-    private val hitWall = EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = listOf(BlockDefinition.Stop))
+    private val hitWall = EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = listOf(BlockDefinition.Stop()))
     private val enemy = ActorTypeDefinition(
         name = "Enemy",
         properties = listOf(PropertyDefinition.Number("hp", initialValue = 3f), PropertyDefinition.Text("cry")),
@@ -85,7 +85,7 @@ class ActorTypeFamilyTest {
 
     @Test
     fun aStrayFieldDoesNotStopAnEventReplacingItsParents() {
-        val parent = ActorTypeDefinition(name = "Enemy", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop))))
+        val parent = ActorTypeDefinition(name = "Enemy", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop()))))
         val stray = EventDefinition(EventType.EVERY_FRAME, timer = "x", blocks = listOf(BlockDefinition.RemoveSelf))
         val child = ActorTypeDefinition(name = "Bat", parent = "Enemy", events = listOf(stray))
         assertEquals(listOf(stray), ActorTypeFamily(listOf(parent, child)).eventsOf("Bat"))
@@ -105,7 +105,7 @@ class ActorTypeFamilyTest {
         val parent = ActorTypeDefinition(name = "Enemy", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE)))
         val child = ActorTypeDefinition(name = "Bat", parent = "Enemy")
         val kept = ActorTypeFamily(listOf(parent, child))
-        val changedParent = parent.withEvents(listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop))))
+        val changedParent = parent.withEvents(listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop()))))
         val newer = mapOf("Enemy" to changedParent, "Bat" to child)
         assertEquals(changedParent.events, kept.eventsOf("Bat", newer::get))
         assertEquals(parent.events, kept.eventsOf("Bat"))

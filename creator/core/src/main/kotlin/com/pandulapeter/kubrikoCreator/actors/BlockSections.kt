@@ -50,10 +50,10 @@ public fun outsideWithActors(blocks: List<BlockDefinition>): List<BlockDefinitio
     valuesOf(blocks, outside = true) { _, _ -> false }.let { isOutside -> blocks.filterIndexed { index, _ -> isOutside[index] } }
 
 /**
- * Whether [this] Block reaches the other Actor: to remove it, bounce off it, or send to it, or through a Property of one of
+ * Whether [this] Block reaches the other Actor: to move, draw, or remove it, bounce off it, or send to it, or through a Property of one of
  * [actorTypeNames]. A Kotlin Block may too.
  */
-public fun BlockDefinition.reachesOther(actorTypeNames: Collection<String>): Boolean = BlockKind.of(this).needsOther ||
+public fun BlockDefinition.reachesOther(actorTypeNames: Collection<String>): Boolean = needsOther ||
     (this is BlockDefinition.SendEvent && to == EventReceivers.OTHER) ||
     (listOfNotNull(propertyReference) + (this as? BlockDefinition.If)?.condition?.propertyReferences.orEmpty() + valuePropertyReferences).any { it.manager in actorTypeNames } ||
     (this is BlockDefinition.Log && PropertyPlaceholders.find(message).any { it.manager in actorTypeNames })
@@ -71,4 +71,4 @@ public fun BlockScope.indexWithOther(blocks: List<BlockDefinition>): Int? {
 /**
  * The scope a Block added after the last of [blocks] would run in, of the Event whose scope is [this] one.
  */
-public fun BlockScope.scopeAfter(blocks: List<BlockDefinition>): BlockScope = scopesOf(blocks + BlockDefinition.Stop).last()
+public fun BlockScope.scopeAfter(blocks: List<BlockDefinition>): BlockScope = scopesOf(blocks + BlockDefinition.Stop()).last()

@@ -64,7 +64,7 @@ internal object ActorFamilyCodeGenerator {
                 appendBase(definition, family, features, hookOf, imports) { generatedFamily.scopeOf(name, it) }
                 appendLine()
             }
-            appendConcrete(definition, family, features, families.spriteSheets.sheetOf(definition), hookOf, packageName, imports) { generatedFamily.scopeOf(name, it) }
+            appendConcrete(definition, family, features, MaskBody.of(definition, families.actedOn.actsOn(name), family), families.spriteSheets.sheetOf(definition), hookOf, packageName, imports) { generatedFamily.scopeOf(name, it) }
         }
         return GeneratedFile.withHeader(" from ${DefinitionPaths.definitionPath(definition)}", buildString {
             appendLine("package $packageName.$GENERATED_PACKAGE")
@@ -118,6 +118,7 @@ internal object ActorFamilyCodeGenerator {
         definition: ActorTypeDefinition,
         family: ActorTypeFamily,
         features: ActorTypeFeatures,
+        body: MaskBody,
         sheet: SpriteSheet?,
         hookOf: (EventDefinition) -> EventFunctions.Function?,
         packageName: String,
@@ -128,7 +129,7 @@ internal object ActorFamilyCodeGenerator {
         val hasChildren = family.hasChildren(name)
         val newProperties = if (hasChildren) emptyList() else newPropertiesOf(name, family)
         imports += "com.pandulapeter.kubriko.sceneEditor.Editable"
-        val maskKinds = features.maskKindsOf(MaskBody.of(definition, family))
+        val maskKinds = features.maskKindsOf(body)
         if (features.isCollidable) imports += CollisionMaskCode.classImportsOf(maskKinds)
         if (newProperties.isNotEmpty()) imports += EXPOSED_IMPORT
         val superName = baseNameOf(if (hasChildren) name else checkNotNull(family.parentOf(name)))

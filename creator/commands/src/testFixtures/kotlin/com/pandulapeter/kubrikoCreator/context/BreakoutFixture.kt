@@ -72,8 +72,8 @@ public object BreakoutFixture {
         events = listOf(
             EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.LEFT, blocks = listOf(BlockDefinition.SetVelocity(NumberValue.Fixed(-400f), NumberValue.Fixed(0f)))),
             EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.of("DirectionRight"), blocks = listOf(BlockDefinition.SetVelocity(NumberValue.Fixed(400f), NumberValue.Fixed(0f)))),
-            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.KeyHeld(KeyChoice.LEFT, isHeld = false)), BlockDefinition.Stop, BlockDefinition.End)),
-            EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Stop)),
+            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.KeyHeld(KeyChoice.LEFT, isHeld = false)), BlockDefinition.Stop(), BlockDefinition.End)),
+            EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Stop())),
         ),
     )
     val brick = ActorTypeDefinition(name = "Brick", description = "a brick the ball breaks", shape = ActorShape.RECTANGLE, width = 60f, height = 24f)

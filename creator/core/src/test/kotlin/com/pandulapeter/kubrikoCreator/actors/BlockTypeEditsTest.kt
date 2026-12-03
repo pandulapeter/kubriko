@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 class BlockTypeEditsTest {
-    private val stop = BlockDefinition.Stop
+    private val stop = BlockDefinition.Stop()
     private val jump = BlockDefinition.JumpTo(NumberValue.Fixed(1f), NumberValue.Fixed(2f))
     private val remove = BlockDefinition.RemoveSelf
     private val definition = ActorTypeDefinition(

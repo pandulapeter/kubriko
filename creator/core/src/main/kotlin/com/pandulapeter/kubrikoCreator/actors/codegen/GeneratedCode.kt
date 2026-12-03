@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
@@ -22,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
+import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
 
 /**
  * Where the generated code holds an Event's or a Block's code, so the generators and what decides the plugins a game uses
@@ -71,5 +71,5 @@ internal object GeneratedCode {
      * Whether [block] in an Event of [eventType] of a type of [kind] may be generated as code rather than as a comment; one
      * that needs another Actor still isn't where there is none, but needs no plugin anywhere.
      */
-    fun isGenerated(block: BlockDefinition, eventType: EventType, kind: BlockTypeKind) = BlockKind.of(block).isAvailableIn(eventType, kind, hasOther = true)
+    fun isGenerated(block: BlockDefinition, eventType: EventType, kind: BlockTypeKind) = block.isAvailableIn(eventType, kind, hasOther = true)
 }

@@ -9,11 +9,15 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActingBlock
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.acting
+import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -43,11 +47,12 @@ class PlacementsTest {
     fun everyBlockInEveryEventOfEveryTypeHasAProblemExactlyWhenItIsntAvailable() {
         BlockTypeKind.entries.forEach { kind ->
             EventType.entries.forEach { eventType ->
-                BlockKind.entries.forEach { blockKind ->
+                BlockKind.entries.map { it.createDefault() }.flatMap { block -> listOfNotNull(block, (block as? ActingBlock)?.acting(onOther = true)) }.forEach { block ->
                     listOf(true, false).forEach { hasOther ->
-                        val problem = blockKind.problemIn(eventType, kind, hasOther)
-                        assertEquals(!blockKind.isAvailableIn(eventType, kind, hasOther), problem != null, "$blockKind in $eventType of $kind")
-                        assertTrue(problem == null || (problem.name.endsWith("IN_MANAGER_TYPE") == (kind == BlockTypeKind.MANAGER && blockKind.needsActor)), "$blockKind in $eventType of $kind")
+                        val problem = block.problemIn(eventType, kind, hasOther)
+                        val needsActor = BlockKind.of(block).needsActor && !(block is ActingBlock && block.onOther)
+                        assertEquals(!block.isAvailableIn(eventType, kind, hasOther), problem != null, "$block in $eventType of $kind")
+                        assertTrue(problem == null || (problem.name.endsWith("IN_MANAGER_TYPE") == (kind == BlockTypeKind.MANAGER && needsActor)), "$block in $eventType of $kind")
                     }
                 }
             }
@@ -56,16 +61,19 @@ class PlacementsTest {
 
     @Test
     fun aBlockIsRejectedForItsOwnReasonAndAManagerTypesFirst() {
-        assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED, BlockKind.BOUNCE_OFF_EDGE.problemIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = false))
-        assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER, BlockKind.BOUNCE_OFF_OTHER.problemIn(EventType.EDGE_TOUCHED, BlockTypeKind.ACTOR, hasOther = false))
-        assertEquals(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER, BlockKind.REMOVE_OTHER.problemIn(EventType.KEY_PRESSED, BlockTypeKind.ACTOR, hasOther = false))
-        assertEquals(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, BlockKind.BOUNCE_OFF_EDGE.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false))
-        assertEquals(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, BlockKind.JUMP_TO.problemIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER, hasOther = false))
-        assertEquals(PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE, BlockKind.REMOVE_SELF.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false))
-        assertEquals(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER, BlockKind.REMOVE_OTHER.problemIn(EventType.KEY_PRESSED, BlockTypeKind.MANAGER, hasOther = false))
-        assertEquals(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE, BlockKind.RUN_PARENT_EVENT.problemIn(EventType.TIMER_FINISHED, BlockTypeKind.MANAGER, hasOther = false))
-        assertNull(BlockKind.REMOVE_OTHER.problemIn(EventType.COLLISION, BlockTypeKind.ACTOR, hasOther = true))
-        assertNull(BlockKind.REMOVE_OTHER.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = true))
+        assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED, BlockKind.BOUNCE_OFF_EDGE.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER, BlockKind.BOUNCE_OFF_OTHER.createDefault().problemIn(EventType.EDGE_TOUCHED, BlockTypeKind.ACTOR, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER, BlockKind.REMOVE_OTHER.createDefault().problemIn(EventType.KEY_PRESSED, BlockTypeKind.ACTOR, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, BlockKind.BOUNCE_OFF_EDGE.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, BlockKind.JUMP_TO.createDefault().problemIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE, BlockKind.REMOVE_SELF.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER, BlockKind.REMOVE_OTHER.createDefault().problemIn(EventType.KEY_PRESSED, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE, BlockKind.RUN_PARENT_EVENT.createDefault().problemIn(EventType.TIMER_FINISHED, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_ON_OTHER_WITHOUT_OTHER, BlockDefinition.Stop(onOther = true).problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false))
+        assertEquals(PlacementProblem.BLOCK_MOVE_TOWARDS_OTHER_WITHOUT_OTHER, BlockKind.MOVE_TOWARDS_OTHER.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = false))
+        assertNull(BlockDefinition.Stop(onOther = true).problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = true))
+        assertNull(BlockKind.REMOVE_OTHER.createDefault().problemIn(EventType.COLLISION, BlockTypeKind.ACTOR, hasOther = true))
+        assertNull(BlockKind.REMOVE_OTHER.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = true))
     }
 
     @Test
@@ -84,7 +92,7 @@ class PlacementsTest {
             PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE to listOf(BlockKind.REMOVE_SELF.serialName),
             PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE to listOf(BlockKind.RUN_PARENT_EVENT.serialName),
             PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE to BlockKind.entries
-                .filter { it.problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false) == PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE }
+                .filter { it.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = false) == PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE }
                 .map { it.serialName },
         )
         named.forEach { (problem, ids) -> ids.forEach { assertTrue(Regex("\\b$it\\b").containsMatchIn(problem.english), "$problem names $it") } }

@@ -58,7 +58,7 @@ class DeletingFullFolderTest {
         events = listOf(
             EventDefinition(
                 EventType.EVERY_FRAME,
-                blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed("Bat")), BlockDefinition.Stop, BlockDefinition.Kotlin("println(Bat::class)"), BlockDefinition.GoToScene("levels/1")),
+                blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed("Bat")), BlockDefinition.Stop(), BlockDefinition.Kotlin("println(Bat::class)"), BlockDefinition.GoToScene("levels/1")),
             ),
             EventDefinition(EventType.COLLISION, otherActorType = "Monster"),
         ),
@@ -86,7 +86,7 @@ class DeletingFullFolderTest {
         context.writeScene("level")
         val after = context.assertRoundTrip(deleting(FolderGroup.ACTOR_TYPES, "enemies")) { context.snapshot() }
         val ballAfter = after.first.single()
-        assertEquals(listOf(BlockDefinition.Stop, BlockDefinition.Kotlin("println(Bat::class)"), BlockDefinition.GoToScene("levels/1")), ballAfter.events.single().blocks)
+        assertEquals(listOf(BlockDefinition.Stop(), BlockDefinition.Kotlin("println(Bat::class)"), BlockDefinition.GoToScene("levels/1")), ballAfter.events.single().blocks)
         assertEquals(emptySet(), after.third)
         DeleteFolder.apply(context, DeleteFolder.Input(FolderGroup.ACTOR_TYPES, "enemies"))
         assertEquals(listOf("Ball"), context.scenes.actors("level")!!.map { it.typeId })

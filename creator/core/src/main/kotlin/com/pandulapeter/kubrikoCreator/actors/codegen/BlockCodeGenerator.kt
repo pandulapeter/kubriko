@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActingBlock
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
@@ -62,7 +63,7 @@ public object BlockCodeGenerator {
     internal const val SCENE_OFFSET_IMPORT = "com.pandulapeter.kubriko.types.SceneOffset"
     private const val ABSOLUTE_VALUE = "absoluteValue"
     internal const val SCENE_UNIT_EXTENSION_IMPORT = "com.pandulapeter.kubriko.helpers.extensions.sceneUnit"
-    private const val NORMALIZED_IMPORT = "com.pandulapeter.kubriko.helpers.extensions.normalized"
+    internal const val NORMALIZED_IMPORT = "com.pandulapeter.kubriko.helpers.extensions.normalized"
     private const val LOGGER_IMPORT = "com.pandulapeter.kubriko.logger.Logger"
     internal const val KEY_IMPORT = "androidx.compose.ui.input.key.Key"
     private const val RANDOM_IMPORT = "kotlin.random.Random"
@@ -102,7 +103,8 @@ public object BlockCodeGenerator {
     ): BlockCode {
         val kind = BlockKind.of(block)
         return when {
-            kind.needsActor && scope.kind != BlockTypeKind.ACTOR -> BlockCode(listOf("// This Block only works in an Actor type."))
+            block is ActingBlock && block.onOther && scope.otherActor == null -> BlockCode(listOf("// This Block acts on the other Actor, and there is none here."))
+            kind.needsActor && !(block is ActingBlock && block.onOther) && scope.kind != BlockTypeKind.ACTOR -> BlockCode(listOf("// This Block only works in an Actor type."))
             !kind.isAvailableIn(eventType, scope.kind, hasOther = scope.otherActor != null) -> BlockCode(listOfNotNull(kind.misplacedComment))
             else -> emittedCode(block, eventType, scope).let { code ->
                 val values = block.values
@@ -121,16 +123,9 @@ public object BlockCodeGenerator {
         eventType: EventType,
         scope: BlockScope,
     ): BlockCode = when (block) {
-        is BlockDefinition.SetVelocity -> movementCode("velocity = ${offsetCode(block.x, block.y, scope)}")
-        is BlockDefinition.AddToVelocity -> movementCode("velocity += ${offsetCode(block.x, block.y, scope)}")
-        is BlockDefinition.MoveInDirection -> BlockCode(
-            lines = listOf("velocity = $DIRECTION_FUNCTION(${NumberValueCode.float(block.direction, scope)}, ${NumberValueCode.float(block.speed, scope)})"),
-            needs = setOf(BlockNeed.MOVEMENT, BlockNeed.DIRECTION),
-        )
+        is ActingBlock -> ActingBlockCode.of(block, scope)
         is BlockDefinition.MoveWithKeys -> moveWithKeysCode(block, scope)
-        BlockDefinition.Stop -> movementCode("velocity = SceneOffset.Zero")
         BlockDefinition.RunParentEvent -> BlockCode(listOf(scope.parentEventCall ?: "// Only an Actor type with a parent runs its parent's Event."))
-        is BlockDefinition.JumpTo -> movementCode("body.position = ${offsetCode(block.x, block.y, scope)}")
         BlockDefinition.BounceOffEdge -> BlockCode(
             lines = listOf(
                 "if (isTouchingLeftEdge) velocity = SceneOffset(velocity.x.raw.absoluteValue.sceneUnit, velocity.y)",
@@ -148,6 +143,7 @@ public object BlockCodeGenerator {
         -> PropertyBlockCode.of(block, scope)
         is BlockDefinition.AddActor -> AddActorCode.of(block, scope)
         is BlockDefinition.MoveTowardsNearest -> moveTowardsNearestCode(block, scope)
+        is BlockDefinition.MoveTowardsOther -> OtherActorCode.moveTowardsOther(block, scope)
         is BlockDefinition.StartTimer -> startTimerCode(block, scope)
         is BlockDefinition.StopTimer -> BlockCode(listOf(if (TimerNaming.isValid(block.timer)) "${TimerNaming.remainingField(block.timer)} = 0" else "// Give this Block's Timer a name made of letters and digits."))
         is BlockDefinition.GoToScene -> KeyValueCode.scene(block.scene, scope)?.let { scene ->
@@ -175,12 +171,6 @@ public object BlockCodeGenerator {
         is CameraBlock.ZoomCamera -> CameraBlockCode.zoomCamera(block, scope)
         is BlockDefinition.SetFrame -> animationCode(scope, BlockNeed.FRAME, "$SET_FRAME_FUNCTION(${NumberValueCode.whole(block.frame, scope)})")
         is BlockDefinition.SetAnimation -> animationCode(scope, BlockNeed.ANIMATION, "$ANIMATION_SPEED_FIELD = ${NumberValueCode.float(block.speed, scope)}", "$ANIMATION_LOOPING_FIELD = ${block.isLooping}")
-        is BlockDefinition.SetColor -> AppearanceCode.setColor(block, scope)
-        is BlockDefinition.SetOpacity -> AppearanceCode.setOpacity(block, scope)
-        is BlockDefinition.ChangeOpacity -> AppearanceCode.changeOpacity(block, scope)
-        is BlockDefinition.SetSize -> SizeCode.setSize(block, scope)
-        is BlockDefinition.SetScale -> SizeCode.setScale(block, scope)
-        is BlockDefinition.ChangeScale -> SizeCode.changeScale(block, scope)
         is BlockDefinition.Animate -> AnimateCode.animate(block, scope)
         is BlockDefinition.If -> ConditionCode.of(block.condition, scope).let { condition -> condition.copy(lines = listOf("if (${condition.lines.single()}) {")) }
         is BlockDefinition.Repeat -> BlockCode(listOf("repeat(${NumberValueCode.whole(block.times, scope)}) {"))
@@ -218,8 +208,6 @@ public object BlockCodeGenerator {
             )
         }
     }
-
-    private fun movementCode(line: String) = BlockCode(listOf(line), needs = setOf(BlockNeed.MOVEMENT), imports = setOf(SCENE_OFFSET_IMPORT))
 
     /**
      * A position in the Scene, or, if [isRelative], from this Actor's. An edge is where it is in the Scene either way, so

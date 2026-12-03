@@ -40,15 +40,15 @@ internal data class MaskBody(
     companion object {
         /**
          * The body of [definition], whose Blocks are its own and, in a [family], its ancestors' too, since a Run the
-         * parent's Event Block runs those.
+         * parent's Event Block runs those, and which the Blocks of others do [acts] to.
          */
-        fun of(definition: ActorTypeDefinition, family: ActorTypeFamily? = null): MaskBody {
+        fun of(definition: ActorTypeDefinition, acts: Set<ActedOnTypes.Act>, family: ActorTypeFamily? = null): MaskBody {
             val events = family?.let { (listOf(definition.name) + it.ancestorsOf(definition.name)).flatMap(it::eventsOf) } ?: definition.events
             val blocks = events.flatMap { it.blocks }
             return MaskBody(
                 shape = definition.shape,
                 isSquare = definition.width == definition.height,
-                isResizedBySizeBlock = blocks.any { it is BlockDefinition.SetSize },
+                isResizedBySizeBlock = ActedOnTypes.Act.SIZE in acts || blocks.any { it is BlockDefinition.SetSize && !it.onOther },
                 isResizedByKotlin = blocks.any { it is BlockDefinition.Kotlin },
             )
         }

@@ -29,7 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class ReplaceBlocksTest {
-    private val stop = BlockDefinition.Stop
+    private val stop = BlockDefinition.Stop()
     private val jump = BlockDefinition.JumpTo(NumberValue.Fixed(1f), NumberValue.Fixed(2f))
     private val log = BlockDefinition.Log("hit")
     private val ball = ActorTypeDefinition(

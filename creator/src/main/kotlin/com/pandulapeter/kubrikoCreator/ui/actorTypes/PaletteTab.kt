@@ -39,10 +39,10 @@ internal sealed interface PaletteTab {
         /**
          * The tabs an Event of [eventType] of a type of [typeKind] shows: each category with a Block for it or a custom
          * Block of [customBlocks] in it, and after the Custom Blocks one, those of the project's own, by name; the Timers
-         * one only where Blocks [takesTimers].
+         * one only where Blocks [takesTimers], and those with nothing but Blocks about the other Actor only if a place in the Event [hasOther].
          */
-        fun availableIn(eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>, takesTimers: Boolean = true): List<PaletteTab> {
-            val available = BlockCategory.availableIn(eventType, typeKind).toSet()
+        fun availableIn(eventType: EventType, typeKind: BlockTypeKind, customBlocks: List<CallableCustomBlock>, takesTimers: Boolean = true, hasOther: Boolean = false): List<PaletteTab> {
+            val available = BlockCategory.availableIn(eventType, typeKind, hasOther).toSet()
             val withCustomBlocks = customBlocks.mapNotNullTo(HashSet()) { it.signature.paletteCategory?.let(BlockCategory::of) }
             val own = customBlocks.mapNotNull { it.ownCategory }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER).map(::Own)
             return BlockCategory.entries.filter { (it in available || it in withCustomBlocks) && (takesTimers || it != BlockCategory.TIMERS) }.flatMap { category ->
@@ -74,7 +74,7 @@ internal fun paletteEntriesOf(
     is PaletteTab.BuiltIn -> if (tab.category == BlockCategory.CUSTOM) {
         customBlocks.map(CallableCustomBlock::toCall)
     } else {
-        tab.category.kinds.filter { it.isAvailableIn(eventType, typeKind, hasOther) && it.givesResultOf(result) }.map { it.createDefault() } +
+        tab.category.kinds.filter { it.isAvailableIn(eventType, typeKind, hasOther) && it.givesResultOf(result) }.map { it.createDefaultIn(typeKind) } +
             customBlocks.filter { it.signature.paletteCategory == tab.category.id }.map(CallableCustomBlock::toCall)
     }
     is PaletteTab.Own -> customBlocks.filter { it.ownCategory == tab.name }.map(CallableCustomBlock::toCall)

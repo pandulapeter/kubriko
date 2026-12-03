@@ -135,7 +135,7 @@ public object EvalSet {
             val paddle = context.actorType("Paddle")
             val everyFrame = paddle.events.filter { it.type == EventType.EVERY_FRAME }.flatMap { it.blocks }
             assertTrue(everyFrame.any { it is BlockDefinition.MoveWithKeys && it.keys.usesArrows }, "The Paddle's Every frame Events are $everyFrame.")
-            assertTrue(BlockDefinition.Stop !in everyFrame, "The Paddle still stops every frame: $everyFrame")
+            assertTrue(BlockDefinition.Stop() !in everyFrame, "The Paddle still stops every frame: $everyFrame")
             assertEquals(emptyList(), paddle.events.filter { it.type == EventType.KEY_PRESSED }, "The Paddle keeps key Events.")
         },
         Request("win-when-bricks-are-gone", "Go to a new win Scene once the last Brick is broken.") { context ->
@@ -229,7 +229,7 @@ public object EvalSet {
                 is BlockDefinition.Repeat -> sections.addLast(true to true)
                 BlockDefinition.Else -> sections.removeLastOrNull()?.let { (_, condition) -> sections.addLast(!condition to condition) }
                 BlockDefinition.End -> sections.removeLastOrNull()
-                BlockDefinition.Stop -> if (isRunning()) return true
+                BlockDefinition.Stop() -> if (isRunning()) return true
                 else -> Unit
             }
         }

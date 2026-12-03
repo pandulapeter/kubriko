@@ -94,7 +94,7 @@ class BlockTypeEditorActionsTest {
 
     @Test
     fun aBlockThatOpensASectionComesWithItsEndBlock() {
-        val actions = actionsOf(ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop, BlockDefinition.Stop)))))
+        val actions = actionsOf(ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop(), BlockDefinition.Stop())))))
 
         actions.addBlock(0, BlockKind.IF.createDefault())
         actions.addBlock(0, BlockKind.REPEAT.createDefault(), gap = 1)
@@ -135,8 +135,8 @@ class BlockTypeEditorActionsTest {
         val actions = actionsOf(
             ball.copy(
                 events = listOf(
-                    EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop)),
-                    EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Stop, BlockDefinition.RemoveSelf)),
+                    EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop())),
+                    EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Stop(), BlockDefinition.RemoveSelf)),
                 ),
             ),
         )
@@ -166,7 +166,7 @@ class BlockTypeEditorActionsTest {
 
     @Test
     fun overridingAnEventRunsTheParentsFirst() {
-        val inherited = EventDefinition(EventType.COLLISION, otherActorType = "Brick", blocks = listOf(BlockDefinition.Stop))
+        val inherited = EventDefinition(EventType.COLLISION, otherActorType = "Brick", blocks = listOf(BlockDefinition.Stop()))
 
         var added = 0
         actionsOf(ball).overrideEvent(inherited) { added++ }

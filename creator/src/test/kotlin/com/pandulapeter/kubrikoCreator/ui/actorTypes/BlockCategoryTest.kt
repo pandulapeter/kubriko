@@ -26,12 +26,17 @@ class BlockCategoryTest {
 
     @Test
     fun aManagerTypesCameraTabOffersEveryCameraBlockButFollowing() {
-        assertEquals(true, BlockCategory.CAMERA in BlockCategory.availableIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER))
+        assertEquals(true, BlockCategory.CAMERA in BlockCategory.availableIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER, hasOther = false))
         assertEquals(
             listOf(BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA),
             BlockCategory.CAMERA.kinds.filter { it.isAvailableIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER, hasOther = false) },
         )
         assertEquals(BlockCategory.CAMERA.kinds, BlockCategory.CAMERA.kinds.filter { it.isAvailableIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = false) })
+    }
+
+    @Test
+    fun aManagerTypeHasAMovementTabOnlyWhereThereIsAnotherActor() {
+        assertEquals(listOf(false, true), listOf(false, true).map { BlockCategory.MOVEMENT in BlockCategory.availableIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = it) })
     }
 
     @Test

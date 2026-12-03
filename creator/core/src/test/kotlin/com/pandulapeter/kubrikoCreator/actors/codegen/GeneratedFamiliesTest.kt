@@ -31,7 +31,7 @@ class GeneratedFamiliesTest {
         ActorTypeDefinition(
             name = "Enemy$index",
             parent = "Enemy",
-            events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop))),
+            events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop()))),
         )
     }
     private val wall = ActorTypeDefinition(name = "Wall", parent = "Brick")

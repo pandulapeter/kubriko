@@ -20,6 +20,7 @@ internal object GeneratedNames {
     const val AUDIO = "GeneratedAudio"
     const val SPRITES = "GeneratedSprites"
     const val NAMED_ACTOR = "GeneratedNamedActor"
+    const val OTHER_ACTOR = "GeneratedOtherActor"
 
-    val ALL = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR)
+    val ALL = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR)
 }

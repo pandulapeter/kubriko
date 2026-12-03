@@ -71,6 +71,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.SetColorProperty -> copy(value = transform.color(value))
     is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType), x = transform.numberOf(x), y = transform.numberOf(y), arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.MoveTowardsNearest -> copy(actorType = transform.actorType(actorType), speed = transform.numberOf(speed))
+    is BlockDefinition.MoveTowardsOther -> copy(speed = transform.numberOf(speed))
     is BlockDefinition.StartTimer -> copy(seconds = transform.numberOf(seconds))
     is BlockDefinition.SetFrame -> copy(frame = transform.numberOf(frame))
     is BlockDefinition.SetAnimation -> copy(speed = transform.numberOf(speed))
@@ -95,7 +96,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.ResultNumber -> copy(value = transform.numberOf(value))
     is BlockDefinition.ResultText -> copy(value = transform.textOf(value))
     is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))
-    BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
+    is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
     BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
     BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, BlockDefinition.Else,
     BlockDefinition.End, is BlockDefinition.Log, is BlockDefinition.Kotlin,

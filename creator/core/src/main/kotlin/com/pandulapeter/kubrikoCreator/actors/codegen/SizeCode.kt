@@ -22,9 +22,9 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
  * scale that isn't a finite number (a Property divided by zero) is left out, as the camera's positions are.
  */
 internal object SizeCode {
-    private const val SIZE_FUNCTION = "_setSize"
-    private const val SCALE_FUNCTION = "_setScale"
-    private const val CHANGE_SCALE_FUNCTION = "_changeScale"
+    const val SIZE_FUNCTION = "_setSize"
+    const val SCALE_FUNCTION = "_setScale"
+    const val CHANGE_SCALE_FUNCTION = "_changeScale"
     private const val PIVOT_FRACTION_X = "_pivotFractionX"
     private const val PIVOT_FRACTION_Y = "_pivotFractionY"
     private const val TYPES = AnimationNaming.TYPES_PACKAGE
@@ -38,18 +38,18 @@ internal object SizeCode {
     fun hasResizableMasks(kubrikoVersion: String?) =
         kubrikoVersion == null || KubrikoBuildFiles.compareVersions(kubrikoVersion, RESIZABLE_MASKS_SINCE) >= 0
 
-    fun setSize(block: BlockDefinition.SetSize, scope: BlockScope) = BlockCode(
-        lines = listOf("$SIZE_FUNCTION(${NumberValueCode.float(block.width, scope)}, ${NumberValueCode.float(block.height, scope)})"),
+    fun setSize(block: BlockDefinition.SetSize, scope: BlockScope, actor: String) = BlockCode(
+        lines = listOf("$actor$SIZE_FUNCTION(${NumberValueCode.float(block.width, scope)}, ${NumberValueCode.float(block.height, scope)})"),
         needs = setOf(BlockNeed.SIZE),
     )
 
-    fun setScale(block: BlockDefinition.SetScale, scope: BlockScope) = BlockCode(
-        lines = listOf("$SCALE_FUNCTION(${NumberValueCode.float(block.scale, scope)})"),
+    fun setScale(block: BlockDefinition.SetScale, scope: BlockScope, actor: String) = BlockCode(
+        lines = listOf("$actor$SCALE_FUNCTION(${NumberValueCode.float(block.scale, scope)})"),
         needs = setOf(BlockNeed.SCALE),
     )
 
-    fun changeScale(block: BlockDefinition.ChangeScale, scope: BlockScope) = BlockCode(
-        lines = listOf("$CHANGE_SCALE_FUNCTION(${NumberValueCode.float(block.by, scope)})"),
+    fun changeScale(block: BlockDefinition.ChangeScale, scope: BlockScope, actor: String) = BlockCode(
+        lines = listOf("$actor$CHANGE_SCALE_FUNCTION(${NumberValueCode.float(block.by, scope)})"),
         needs = setOf(BlockNeed.SCALE),
     )
 
@@ -58,14 +58,14 @@ internal object SizeCode {
      * grows around its middle or its sprite's origin; the fraction is remembered from the last size that had one, for an
      * Actor that grows again from nothing.
      */
-    fun StringBuilder.appendSizeFunction(visibility: String) {
+    fun StringBuilder.appendSizeFunction(modifiers: String) {
         appendLine(
             """
             |
             |    private var $PIVOT_FRACTION_X = 0.5f
             |    private var $PIVOT_FRACTION_Y = 0.5f
             |
-            |    $visibility fun $SIZE_FUNCTION(width: Float, height: Float) {
+            |    $modifiers fun $SIZE_FUNCTION(width: Float, height: Float) {
             |        if (!width.isFinite() || !height.isFinite()) return
             |        val size = body.size
             |        if (size.width.raw > 0f) $PIVOT_FRACTION_X = body.pivot.x.raw / size.width.raw
@@ -83,17 +83,17 @@ internal object SizeCode {
      * The functions the Set the scale and Change the scale Blocks call: setting the scale makes it the same across and
      * down, as Animate does, while changing it adds to each, so an Actor placed wider than tall stays so.
      */
-    fun StringBuilder.appendScaleFunctions(visibility: String) {
+    fun StringBuilder.appendScaleFunctions(modifiers: String) {
         appendLine(
             """
             |
-            |    $visibility fun $SCALE_FUNCTION(scale: Float) {
+            |    $modifiers fun $SCALE_FUNCTION(scale: Float) {
             |        if (!scale.isFinite()) return
             |        val kept = scale.coerceAtLeast(0f)
             |        body.scale = $TYPES.Scale(kept, kept)
             |    }
             |
-            |    $visibility fun $CHANGE_SCALE_FUNCTION(by: Float) {
+            |    $modifiers fun $CHANGE_SCALE_FUNCTION(by: Float) {
             |        if (!by.isFinite()) return
             |        body.scale = $TYPES.Scale((body.scale.horizontal + by).coerceAtLeast(0f), (body.scale.vertical + by).coerceAtLeast(0f))
             |    }

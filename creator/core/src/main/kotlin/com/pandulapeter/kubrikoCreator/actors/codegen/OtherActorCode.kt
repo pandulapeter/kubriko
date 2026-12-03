@@ -96,6 +96,15 @@ internal object OtherActorCode {
         needs = setOf(BlockNeed.MOVEMENT, BlockNeed.BOUNCE_OFF),
     )
 
+    fun moveTowardsOther(block: BlockDefinition.MoveTowardsOther, scope: BlockScope) = BlockCode(
+        lines = listOf(
+            (if (scope.otherActor?.actorType == null) "if ($OTHER is ${ActorTypeValueCode.POSITIONABLE}) " else "") +
+                "velocity = ($OTHER.body.position - body.position).normalized() * ${NumberValueCode.float(block.speed, scope)}",
+        ),
+        needs = setOf(BlockNeed.MOVEMENT),
+        imports = setOf(BlockCodeGenerator.NORMALIZED_IMPORT, BlockCodeGenerator.SCENE_OFFSET_IMPORT),
+    )
+
     /**
      * The start of the section of [block], an inline call that allocates nothing, or one that never runs while the Block's
      * type isn't chosen. A section inside another, or in an Event with another Actor, has an `other` hiding the outer one.

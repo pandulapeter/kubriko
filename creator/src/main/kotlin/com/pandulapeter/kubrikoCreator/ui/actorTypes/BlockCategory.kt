@@ -61,6 +61,7 @@ internal enum class BlockCategory(
             BlockKind.STOP,
             BlockKind.JUMP_TO,
             BlockKind.MOVE_TOWARDS_NEAREST,
+            BlockKind.MOVE_TOWARDS_OTHER,
             BlockKind.BOUNCE_OFF_EDGE,
             BlockKind.BOUNCE_OFF_OTHER,
         ),
@@ -78,10 +79,11 @@ internal enum class BlockCategory(
     companion object {
 
         /**
-         * The categories that have a Block for an Event of [eventType] of a type of [typeKind], which are the tabs shown.
+         * The categories that have a Block for an Event of [eventType] of a type of [typeKind] with a place that [hasOther] Actor or
+         * without one, which are the tabs shown.
          * Code is always one of them.
          */
-        fun availableIn(eventType: EventType, typeKind: BlockTypeKind) = entries.filter { category -> category.kinds.any { it.isAvailableIn(eventType, typeKind, hasOther = true) } }
+        fun availableIn(eventType: EventType, typeKind: BlockTypeKind, hasOther: Boolean) = entries.filter { category -> category.kinds.any { it.isAvailableIn(eventType, typeKind, hasOther) } }
 
         fun of(id: PaletteCategory) = entries.first { it.id == id }
     }

@@ -213,7 +213,7 @@ internal fun validateBlocks(event: EventDefinition, indexes: Iterable<Int>, scop
 private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope: BlockScope): Rejection? = Rejection(CommandProblem.BLOCK_IN_KOTLIN_BODY, event.name.orEmpty()).takeIf { event.kotlinBody }
     // A project custom Block's timer would be each calling type's own, which nothing there could tell.
     ?: Rejection(CommandProblem.PROJECT_BLOCK_TIMER).takeIf { scope.typeName == ProjectCustomBlocks.TYPE_NAME && (block is BlockDefinition.StartTimer || block is BlockDefinition.StopTimer) }
-    ?: BlockKind.of(block).problemIn(event.type, scope.kind, hasOther = scope.otherActor != null)?.let(::Rejection)
+    ?: block.problemIn(event.type, scope.kind, hasOther = scope.otherActor != null)?.let(::Rejection)
     ?: validateBlockValues(block, scope)
     ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, scope) }
     ?: validateCallAgainstLoops(block, scope)

@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.ActingBlock
 import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
@@ -40,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
+import com.pandulapeter.kubrikoCreator.actors.needsOther
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
@@ -132,6 +134,7 @@ internal fun BlockRow(
                 text = stringResource(kind.title),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (block is ActingBlock) ActedOnChoice(block, scope, onBlockChange)
             Box {
                 IconActionButton(
                     modifier = Modifier.revealedWhen(hover.isActive),
@@ -157,7 +160,7 @@ internal fun BlockRow(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        if (kind.needsOther && scope.otherActor == null) {
+        if (block.needsOther && scope.otherActor == null) {
             Text(
                 modifier = Modifier.padding(start = 46.dp, bottom = 4.dp),
                 text = stringResource(Res.string.block_other_missing),
@@ -210,14 +213,13 @@ private fun InlineParameters(
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         ActorTypeValueField(block.actorType, scope) { onBlockChange(block.copy(actorType = it)) }
-        NumberValueField(
-            label = Res.string.block_parameter_speed,
-            value = block.speed,
-            scope = scope,
-            onValueChange = { onBlockChange(block.copy(speed = it)) },
-            offersEdges = false,
-        )
-        UnitText(Res.string.block_velocity_unit)
+        SpeedParameter(block.speed, scope) { onBlockChange(block.copy(speed = it)) }
+    }
+    is BlockDefinition.MoveTowardsOther -> FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        SpeedParameter(block.speed, scope) { onBlockChange(block.copy(speed = it)) }
     }
     is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty,
     -> PropertyBlockParameters(block, scope, onBlockChange)
@@ -282,8 +284,23 @@ private fun InlineParameters(
         onValueChange = { onBlockChange(block.copy(message = it)) },
         placeholder = stringResource(Res.string.block_parameter_message),
     )
-    BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther,
+    is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther,
     BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.Kotlin, BlockDefinition.RestartScene, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera -> Unit
+}
+
+/**
+ * A speed of the Actor and its unit.
+ */
+@Composable
+private fun SpeedParameter(speed: NumberValue, scope: BlockScope, onSpeedChange: (NumberValue) -> Unit) {
+    NumberValueField(
+        label = Res.string.block_parameter_speed,
+        value = speed,
+        scope = scope,
+        onValueChange = onSpeedChange,
+        offersEdges = false,
+    )
+    UnitText(Res.string.block_velocity_unit)
 }
 
 /**
@@ -300,7 +317,7 @@ private val BlockKind.hasInlineParameters
         BlockKind.REMOVE_OTHER, BlockKind.ELSE, BlockKind.END, BlockKind.KOTLIN, BlockKind.RESTART_SCENE, BlockKind.STOP_MUSIC, BlockKind.FOLLOW_WITH_CAMERA,
         -> false
         BlockKind.SET_VELOCITY, BlockKind.ADD_TO_VELOCITY, BlockKind.MOVE_IN_DIRECTION, BlockKind.MOVE_WITH_KEYS, BlockKind.JUMP_TO, BlockKind.SET_NUMBER, BlockKind.CHANGE_NUMBER,
-        BlockKind.SET_TEXT, BlockKind.SET_TOGGLE, BlockKind.SET_COLOR_PROPERTY, BlockKind.ADD_ACTOR, BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.START_TIMER,
+        BlockKind.SET_TEXT, BlockKind.SET_TOGGLE, BlockKind.SET_COLOR_PROPERTY, BlockKind.ADD_ACTOR, BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.MOVE_TOWARDS_OTHER, BlockKind.START_TIMER,
         BlockKind.STOP_TIMER, BlockKind.GO_TO_SCENE, BlockKind.PAUSE_GAME, BlockKind.PLAY_SOUND, BlockKind.PLAY_MUSIC,
         BlockKind.IF, BlockKind.REPEAT, BlockKind.WITH_ACTORS, BlockKind.CALL_BLOCK, BlockKind.SEND_EVENT, BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT, BlockKind.RESULT_TOGGLE, BlockKind.LOG, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR,
         BlockKind.SET_OPACITY, BlockKind.CHANGE_OPACITY, BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE, BlockKind.ANIMATE, BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA,

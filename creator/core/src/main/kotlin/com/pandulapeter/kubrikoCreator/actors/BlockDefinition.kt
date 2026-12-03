@@ -11,6 +11,8 @@ package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.schema.SummarizedSchema
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -20,6 +22,7 @@ import kotlinx.serialization.Serializable
  * Speeds and velocities are in scene units per second. Every number is a [NumberValue], so it can also be random or a
  * Property's value.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @Description("A Block: its type and that type's properties.")
 @SummarizedSchema("Which Block; get_block_catalog lists their properties and the Events allowing them.")
@@ -33,7 +36,8 @@ public sealed interface BlockDefinition {
         @SerialName("x") val x: NumberValue = NumberValue.Fixed(0f),
         @Description("The vertical velocity, positive downwards.")
         @SerialName("y") val y: NumberValue = NumberValue.Fixed(0f),
-    ) : BlockDefinition
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("addToVelocity")
@@ -43,7 +47,8 @@ public sealed interface BlockDefinition {
         @SerialName("x") val x: NumberValue = NumberValue.Fixed(0f),
         @Description("Added to the vertical velocity, positive downwards.")
         @SerialName("y") val y: NumberValue = NumberValue.Fixed(0f),
-    ) : BlockDefinition
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("moveInDirection")
@@ -53,7 +58,8 @@ public sealed interface BlockDefinition {
         @SerialName("direction") val direction: NumberValue = NumberValue.Fixed(0f),
         @Description("The speed, in scene units per second. Not an edge.")
         @SerialName("speed") val speed: NumberValue = NumberValue.Fixed(200f),
-    ) : BlockDefinition
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("moveWithKeys")
@@ -75,7 +81,9 @@ public sealed interface BlockDefinition {
     @Serializable
     @SerialName("stop")
     @Description("Sets the velocity of the Actor to zero.")
-    public data object Stop : BlockDefinition
+    public data class Stop(
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("jumpTo")
@@ -85,7 +93,8 @@ public sealed interface BlockDefinition {
         @SerialName("x") val x: NumberValue = NumberValue.Fixed(0f),
         @Description("The vertical position, where 0 is the center of the Scene, positive downwards.")
         @SerialName("y") val y: NumberValue = NumberValue.Fixed(0f),
-    ) : BlockDefinition
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("bounceOffEdge")
@@ -194,6 +203,14 @@ public sealed interface BlockDefinition {
     ) : BlockDefinition
 
     @Serializable
+    @SerialName("moveTowardsOther")
+    @Description("Sets the velocity of the Actor towards the other Actor, at a speed.")
+    public data class MoveTowardsOther(
+        @Description("The speed, in scene units per second; a negative one moves away from it instead. Not an edge.")
+        @SerialName("speed") val speed: NumberValue = NumberValue.Fixed(200f),
+    ) : BlockDefinition
+
+    @Serializable
     @SerialName("startTimer")
     @Description("Starts one of the Actor's Timers, or starts it again from the beginning. When it finishes, the timerFinished Event of that Timer runs.")
     public data class StartTimer(
@@ -290,7 +307,8 @@ public sealed interface BlockDefinition {
     public data class SetColor(
         @Description("The colors, as #RRGGBB (opaque; the opacity Blocks set the opacity) or property color values: one, or up to $MAXIMUM_COLORS to pick one of at random.")
         @SerialName("colors") val colors: List<ColorValue> = listOf(ColorValue.Fixed(DEFAULT_COLOR)),
-    ) : BlockDefinition {
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock {
         public companion object {
             /** The most colors one Block picks from. */
             public const val MAXIMUM_COLORS: Int = 8
@@ -306,7 +324,8 @@ public sealed interface BlockDefinition {
     public data class SetOpacity(
         @Description("The opacity, in percent: 100 is opaque, 0 invisible (an invisible Actor still collides). A number from 0 to 100; a random number or a Property's value is kept between them. Not an edge.")
         @SerialName("percent") val percent: NumberValue = NumberValue.Fixed(50f),
-    ) : BlockDefinition
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("changeOpacity")
@@ -314,7 +333,8 @@ public sealed interface BlockDefinition {
     public data class ChangeOpacity(
         @Description("The percent added, such as -10 to fade it a little. Not an edge.")
         @SerialName("by") val by: NumberValue = NumberValue.Fixed(-10f),
-    ) : BlockDefinition
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("setSize")
@@ -324,7 +344,8 @@ public sealed interface BlockDefinition {
         @SerialName("width") val width: NumberValue = NumberValue.Fixed(DEFAULT_SIZE),
         @Description("The height in scene units, 0 or more. Not an edge.")
         @SerialName("height") val height: NumberValue = NumberValue.Fixed(DEFAULT_SIZE),
-    ) : BlockDefinition
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("setScale")
@@ -332,7 +353,8 @@ public sealed interface BlockDefinition {
     public data class SetScale(
         @Description("The scale, 0 or more. Not an edge.")
         @SerialName("scale") val scale: NumberValue = NumberValue.Fixed(2f),
-    ) : BlockDefinition
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("changeScale")
@@ -340,7 +362,8 @@ public sealed interface BlockDefinition {
     public data class ChangeScale(
         @Description("What is added to the scale, such as 0.1, or -0.1 to shrink it. Not an edge.")
         @SerialName("by") val by: NumberValue = NumberValue.Fixed(0.1f),
-    ) : BlockDefinition
+        @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("onOther") override val onOther: Boolean = false,
+    ) : ActingBlock
 
     @Serializable
     @SerialName("animate")

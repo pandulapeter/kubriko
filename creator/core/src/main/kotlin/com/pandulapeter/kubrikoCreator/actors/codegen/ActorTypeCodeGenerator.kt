@@ -88,15 +88,13 @@ public object ActorTypeCodeGenerator {
         val features = ActorTypeFeatures(
             events = definition.events,
             scope = scope,
-            bodies = setOf(MaskBody.of(definition)),
+            bodies = setOf(MaskBody.of(definition, families.actedOn.actsOn(name))),
             hasSprite = definition.sprite?.let(SpriteFiles::accessorOf) != null,
             isAnimated = scope.isAnimated,
             isCollidableAnyway = name in collidableActorTypeNames,
             containment = SceneContainment.of(listOf(definition)),
             isFamily = role.isFamily,
-            projectWatches = families.watches,
-            projectCountedTypes = families.countedTypes,
-            hasResizableMasks = families.hasResizableMasks,
+            project = families,
         )
         val imports = mutableSetOf<String>()
         val code = buildString {

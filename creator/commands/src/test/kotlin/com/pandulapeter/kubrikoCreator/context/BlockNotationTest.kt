@@ -91,6 +91,12 @@ class BlockNotationTest {
     }
 
     @Test
+    fun aBlockActingOnTheOtherActorSaysSo() {
+        assertEquals("On the other Actor: Stop", BlockNotation.of(BlockDefinition.Stop(onOther = true)))
+        assertEquals("Move towards the other Actor at speed 200", BlockNotation.of(BlockDefinition.MoveTowardsOther()))
+    }
+
+    @Test
     fun anEventListsItsBlocksIndexedAndIndented() {
         val event = EventDefinition(
             type = EventType.COLLISION,

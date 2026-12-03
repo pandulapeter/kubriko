@@ -617,7 +617,7 @@ class CommandExecutorTest {
         val context = commandContext(blockTypes = blockTypesController(repository = repository))
         val executor = executorOver(context)
         executor.execute(editBlock(2f))
-        val reordered = ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop, BlockDefinition.SetVelocity(NumberValue.Fixed(2f), NumberValue.Fixed(1f))))))
+        val reordered = ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop(), BlockDefinition.SetVelocity(NumberValue.Fixed(2f), NumberValue.Fixed(1f))))))
         repository.stored["Ball"] = reordered
         context.blockTypes!!.reload()
         assertEquals(changedOutside("Ball"), executor.step(isUndo = true))

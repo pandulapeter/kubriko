@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.ManagerFieldMigration
 import com.pandulapeter.kubrikoCreator.actors.store.MoreEventsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.NewActorValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.NumberValuesMigration
+import com.pandulapeter.kubrikoCreator.actors.store.OtherActingMigration
 import com.pandulapeter.kubrikoCreator.actors.store.OtherActorsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ProjectBlocksMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ProjectSettingsReader
@@ -151,6 +152,7 @@ public class ProjectFormat(
             OtherActorsMigration,
             ReservedPropertyMigration.ACTOR_NAMES,
             NewActorValuesMigration,
+            OtherActingMigration,
         )
 
         /**

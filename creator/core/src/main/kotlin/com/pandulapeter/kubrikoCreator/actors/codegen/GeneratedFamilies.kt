@@ -57,6 +57,11 @@ internal class GeneratedFamilies(
      * The Actor types the actorCount conditions count, which `GeneratedScenes` keeps the counts of.
      */
     val countedTypes by lazy(LazyThreadSafetyMode.NONE) { ActorCountCode.countedTypesOf(types, actorTypeNames) }
+
+    /**
+     * What the project's Blocks do to the other Actors of each type.
+     */
+    val actedOn by lazy(LazyThreadSafetyMode.NONE) { ActedOnTypes(types, family, customEvents) }
     private val actorTypeNames by lazy(LazyThreadSafetyMode.NONE) { actorTypes.map { it.name } }
 
     /**
@@ -75,16 +80,14 @@ internal class GeneratedFamilies(
         val features = ActorTypeFeatures(
             events = members.flatMap { family.eventsOf(it.name) },
             scope = rootScope,
-            bodies = members.mapTo(mutableSetOf()) { MaskBody.of(it, family) },
+            bodies = members.mapTo(mutableSetOf()) { MaskBody.of(it, actedOn.actsOn(it.name), family) },
             hasSprite = members.any { it.sprite?.let(SpriteFiles::accessorOf) != null },
             isAnimated = isAnimated,
             isCollidableAnyway = members.any { it.name in collidableActorTypeNames },
             containment = SceneContainment.of(members),
             isFamily = ActorClassEmitter.Role.FAMILY_ROOT.isFamily,
-            projectWatches = watches,
-            projectCountedTypes = countedTypes,
+            project = this,
             eventScopes = members.map { it.events to scopes.getValue(it.name) },
-            hasResizableMasks = hasResizableMasks,
         )
         return GeneratedFamily(root, rootScope, features, scopes)
     }

@@ -9,11 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActingBlock
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
 
 /**
  * Why a type of [kind] can't have an Event of this type, or null if it can: the Event's own reason
@@ -26,15 +29,16 @@ internal fun EventType.problemIn(kind: BlockTypeKind): PlacementProblem? = if (i
 }
 
 /**
- * Why a Block of this kind can't be in an Event of [eventType] of a type of [kind], where it [hasOther] Actor to reach or
- * not, or null if it can: what a Manager
- * type lacks comes first, since no Event of one could take the Block, then the Event the Block needs. Each reason is the
- * Block's own ([BlockKind.managerTypeProblem], [BlockKind.otherEventProblem]).
+ * Why [this] Block can't be in an Event of [eventType] of a type of [kind], where it [hasOther] Actor to reach or not, or null if it
+ * can: what a Manager type lacks comes first, since no Event of one could take the Block, then what the Block needs of where it is.
+ * Except for acting on the other Actor, each reason is its kind's own ([BlockKind.managerTypeProblem], [BlockKind.otherEventProblem]).
  */
-internal fun BlockKind.problemIn(eventType: EventType, kind: BlockTypeKind, hasOther: Boolean): PlacementProblem? = if (isAvailableIn(eventType, kind, hasOther)) {
-    null
-} else {
-    checkNotNull(managerTypeProblem.takeIf { kind == BlockTypeKind.MANAGER } ?: otherEventProblem) { "$this has no reason for not being in a $eventType Event of a $kind type." }
+internal fun BlockDefinition.problemIn(eventType: EventType, kind: BlockTypeKind, hasOther: Boolean): PlacementProblem? = when {
+    isAvailableIn(eventType, kind, hasOther) -> null
+    this is ActingBlock && onOther -> PlacementProblem.BLOCK_ON_OTHER_WITHOUT_OTHER
+    else -> BlockKind.of(this).let { blockKind ->
+        checkNotNull(blockKind.managerTypeProblem.takeIf { kind == BlockTypeKind.MANAGER } ?: blockKind.otherEventProblem) { "$this has no reason for not being in a $eventType Event of a $kind type." }
+    }
 }
 
 /**

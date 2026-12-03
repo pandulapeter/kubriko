@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 class BlockNestingTest {
     private val ifBlock = BlockDefinition.If()
     private val repeat = BlockDefinition.Repeat()
-    private val stop = BlockDefinition.Stop
+    private val stop = BlockDefinition.Stop()
 
     @Test
     fun sectionsNestAndElseAndEndStandAtTheDepthOfWhatOpenedThem() {

@@ -23,11 +23,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.indexWithOther
+import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
+import com.pandulapeter.kubrikoCreator.actors.needsOther
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
 
 /**
@@ -162,14 +163,14 @@ internal fun blockDropOf(dragged: DraggedBlock, shownIndex: Int?, blocks: List<B
 private fun BlockScope.allows(blocks: List<BlockDefinition>, event: EventDefinition): Boolean {
     val before = event.blocks.take(gapFor(blocks.first(), event) ?: event.blocks.size)
     val scopes = forEvent(event).scopesOf(before + blocks).drop(before.size)
-    return blocks.indices.all { BlockKind.of(blocks[it]).isAvailableIn(event.type, kind, hasOther = scopes[it].otherActor != null) }
+    return blocks.indices.all { blocks[it].isAvailableIn(event.type, kind, hasOther = scopes[it].otherActor != null) }
 }
 
 /**
  * Where [block] goes in [event] of the type [this] scope is about when it isn't placed by hand: null for last, unless it
  * needs another Actor, which there may be only in a With Actors section.
  */
-internal fun BlockScope.gapFor(block: BlockDefinition, event: EventDefinition): Int? = if (BlockKind.of(block).needsOther) forEvent(event).indexWithOther(event.blocks) else null
+internal fun BlockScope.gapFor(block: BlockDefinition, event: EventDefinition): Int? = if (block.needsOther) forEvent(event).indexWithOther(event.blocks) else null
 
 /**
  * Makes the row of the Event keyed [key] a place [drop]'s Blocks can be dropped on.

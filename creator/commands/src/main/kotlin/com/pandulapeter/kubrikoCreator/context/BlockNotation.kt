@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.ActingBlock
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AnimatedValue
 import com.pandulapeter.kubrikoCreator.actors.AnimationEasing
@@ -120,7 +121,9 @@ internal object BlockNotation {
         }
     }
 
-    fun of(block: BlockDefinition): String = when (block) {
+    fun of(block: BlockDefinition): String = if (block is ActingBlock && block.onOther) "On the other Actor: " + actionOf(block) else actionOf(block)
+
+    private fun actionOf(block: BlockDefinition): String = when (block) {
         is BlockDefinition.SetVelocity -> "Set velocity to ${point(block.x, block.y)}"
         is BlockDefinition.AddToVelocity -> "Add ${point(block.x, block.y)} to velocity"
         is BlockDefinition.MoveInDirection -> "Move in a direction: ${value(block.direction)} degrees at speed ${value(block.speed)}"
@@ -129,7 +132,7 @@ internal object BlockNotation {
             SteeringKeys.WASD -> "WASD"
             SteeringKeys.ARROWS_AND_WASD -> "the arrow keys or WASD"
         } + " at speed ${value(block.speed)}, " + if (block.movesDiagonally) "in eight directions" else "in four directions"
-        BlockDefinition.Stop -> "Stop"
+        is BlockDefinition.Stop -> "Stop"
         BlockDefinition.RunParentEvent -> "Run the parent's Event"
         is BlockDefinition.JumpTo -> "Jump to position ${point(block.x, block.y)}"
         BlockDefinition.BounceOffEdge -> "Bounce off the edge"
@@ -150,6 +153,7 @@ internal object BlockNotation {
             else -> "from this Actor"
         } + (if (block.arguments.isEmpty()) "" else block.arguments.joinToString(prefix = " with ") { "${it.parameter} ${of(it)}" })
         is BlockDefinition.MoveTowardsNearest -> "Move towards the nearest ${actorType(block.actorType)} at speed ${value(block.speed)}"
+        is BlockDefinition.MoveTowardsOther -> "Move towards the other Actor at speed ${value(block.speed)}"
         is BlockDefinition.StartTimer -> "Start Timer ${block.timer} for ${value(block.seconds)} s" + if (block.isRepeating) ", repeating" else ""
         is BlockDefinition.StopTimer -> "Stop Timer ${block.timer}"
         is BlockDefinition.GoToScene -> "Go to Scene ${scene(block.scene)}"

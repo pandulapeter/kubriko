@@ -64,6 +64,19 @@ class WithActorsCommandsTest {
     }
 
     @Test
+    fun aBlockActsOnTheOtherActorOnlyWhereThereIsOne() = runTest {
+        val context = context(withEnemies, BlockDefinition.End)
+        val stopOther = BlockDefinition.Stop(onOther = true)
+        assertNull(AddBlock.validate(context, AddBlock.Input("Bomb", 0, stopOther, index = 1)))
+        assertEquals(Rejection(PlacementProblem.BLOCK_ON_OTHER_WITHOUT_OTHER), AddBlock.validate(context, AddBlock.Input("Bomb", 0, stopOther)))
+        assertNull(ReplaceBlocks.validate(context, ReplaceBlocks.Input("Game", 0, 0, blocks = listOf(withEnemies, stopOther, BlockDefinition.End))))
+        assertEquals(
+            Rejection(PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
+            ReplaceBlocks.validate(context, ReplaceBlocks.Input("Game", 0, 0, blocks = listOf(withEnemies, BlockDefinition.Stop(), BlockDefinition.End))),
+        )
+    }
+
+    @Test
     fun onlyAnActorHasANearestOne() = runTest {
         val context = context()
         assertEquals(Rejection(PlacementProblem.WITH_NEAREST_IN_MANAGER_TYPE), AddBlock.validate(context, AddBlock.Input("Game", 0, withEnemies.copy(which = WhichActors.NEAREST))))
@@ -96,8 +109,8 @@ class WithActorsCommandsTest {
 
     @Test
     fun deletingItsActorTypeRemovesTheSection() = runTest {
-        val context = context(BlockDefinition.Stop, BlockDefinition.WithActors("Wall"), BlockDefinition.RemoveOther, BlockDefinition.End, BlockDefinition.Stop)
-        assertEquals(listOf<BlockDefinition>(BlockDefinition.Stop, BlockDefinition.Stop), context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Wall"))) { context.bombBlocks() })
+        val context = context(BlockDefinition.Stop(), BlockDefinition.WithActors("Wall"), BlockDefinition.RemoveOther, BlockDefinition.End, BlockDefinition.Stop())
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.Stop(), BlockDefinition.Stop()), context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Wall"))) { context.bombBlocks() })
     }
 
     @Test

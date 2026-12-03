@@ -61,7 +61,7 @@ class MoveWithKeysCodeTest {
 
     @Test
     fun theFunctionCancelsOppositeKeysKeepsDiagonalsAsFastAndIsDeclaredOnlyWhenUsed() {
-        assertFalse("velocityFromKeys" in generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop))))
+        assertFalse("velocityFromKeys" in generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop()))))
         val code = generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.MoveWithKeys())))
         assertContains(
             code,

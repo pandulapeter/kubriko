@@ -36,7 +36,7 @@ import kotlin.test.assertNull
  */
 class DistanceConditionTest {
     private val dog = ActorTypeDefinition(name = "Dog")
-    private val fleeing = listOf(BlockDefinition.If(ConditionDefinition.Distance(ActorTypeValue.Fixed("Dog"))), BlockDefinition.Stop, BlockDefinition.End)
+    private val fleeing = listOf(BlockDefinition.If(ConditionDefinition.Distance(ActorTypeValue.Fixed("Dog"))), BlockDefinition.Stop(), BlockDefinition.End)
     private val sheep = ActorTypeDefinition(name = "Sheep", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = fleeing)))
     private val game = ManagerTypeDefinition(name = "Game", events = listOf(EventDefinition(EventType.EVERY_FRAME)))
 

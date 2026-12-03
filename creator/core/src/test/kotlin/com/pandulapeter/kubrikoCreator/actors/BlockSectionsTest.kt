@@ -21,29 +21,29 @@ class BlockSectionsTest {
 
     @Test
     fun theBlocksOfASectionHaveTheActorItRunsForAsTheirOtherOne() {
-        assertEquals(listOf("Wall", "Wall", "Enemy", "Wall", "Wall"), othersOf(BlockDefinition.Stop, withEnemies, BlockDefinition.Stop, BlockDefinition.End, BlockDefinition.Stop))
+        assertEquals(listOf("Wall", "Wall", "Enemy", "Wall", "Wall"), othersOf(BlockDefinition.Stop(), withEnemies, BlockDefinition.Stop(), BlockDefinition.End, BlockDefinition.Stop()))
     }
 
     @Test
     fun anIfInASectionKeepsItsOtherActorAndASectionInItHasItsOwn() {
         assertEquals(
             listOf("Wall", "Enemy", "Enemy", "Enemy", "Bomb", "Enemy", "Enemy", "Wall"),
-            othersOf(withEnemies, BlockDefinition.If(), BlockDefinition.Else, BlockDefinition.WithActors("Bomb"), BlockDefinition.Stop, BlockDefinition.End, BlockDefinition.End, BlockDefinition.End),
+            othersOf(withEnemies, BlockDefinition.If(), BlockDefinition.Else, BlockDefinition.WithActors("Bomb"), BlockDefinition.Stop(), BlockDefinition.End, BlockDefinition.End, BlockDefinition.End),
         )
     }
 
     @Test
     fun aSectionWithoutAnActorTypeHasNoOtherActor() {
-        assertEquals(listOf("Wall", null, "Wall"), othersOf(BlockDefinition.WithActors(), BlockDefinition.Stop, BlockDefinition.End))
+        assertEquals(listOf("Wall", null, "Wall"), othersOf(BlockDefinition.WithActors(), BlockDefinition.Stop(), BlockDefinition.End))
     }
 
     @Test
     fun aBlockAboutTheOtherActorGoesLastWhereThereIsOneOrIntoTheLastSectionWithOne() {
-        val blocks = listOf(withEnemies, BlockDefinition.End, BlockDefinition.WithActors("Wall"), BlockDefinition.Stop, BlockDefinition.End, BlockDefinition.WithActors(), BlockDefinition.End)
+        val blocks = listOf(withEnemies, BlockDefinition.End, BlockDefinition.WithActors("Wall"), BlockDefinition.Stop(), BlockDefinition.End, BlockDefinition.WithActors(), BlockDefinition.End)
         assertEquals(blocks.size, scope.indexWithOther(blocks))
         val withoutOther = scope.copy(otherActor = null)
         assertEquals(4, withoutOther.indexWithOther(blocks))
-        assertEquals(2, withoutOther.indexWithOther(listOf(withEnemies, BlockDefinition.Stop)), "A section without an end Block runs to the end.")
-        assertNull(withoutOther.indexWithOther(listOf(BlockDefinition.Stop)))
+        assertEquals(2, withoutOther.indexWithOther(listOf(withEnemies, BlockDefinition.Stop())), "A section without an end Block runs to the end.")
+        assertNull(withoutOther.indexWithOther(listOf(BlockDefinition.Stop())))
     }
 }

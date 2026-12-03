@@ -77,7 +77,7 @@ class SizeCodeTest {
 
     @Test
     fun anActorWhoseSizeNeverChangesLeavesItsBoxMaskAsItIs() {
-        val code = generate(EventDefinition(EventType.COLLISION, otherActorType = "Balloon", blocks = listOf(BlockDefinition.Stop)))
+        val code = generate(EventDefinition(EventType.COLLISION, otherActorType = "Balloon", blocks = listOf(BlockDefinition.Stop())))
         assertContains(code, "        collisionMask.rotation = body.rotation\n")
         assertFalse("collisionMask.size" in code, code)
     }

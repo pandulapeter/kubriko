@@ -52,12 +52,12 @@ internal object ActorClassCode {
         appendLine("    var $REMOVED_FIELD = false")
     }
 
-    fun StringBuilder.appendVelocityField() {
+    fun StringBuilder.appendVelocityField(modifiers: String) {
         appendLine()
         appendLine("    /**")
         appendLine("     * In scene units per second: the Actor moves by this much every second.")
         appendLine("     */")
-        appendLine("    var velocity = SceneOffset.Zero")
+        appendLine("    ${modifiers}var velocity = SceneOffset.Zero")
     }
 
     fun StringBuilder.appendBodyCenter() {

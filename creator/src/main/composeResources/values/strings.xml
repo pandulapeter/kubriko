@@ -324,6 +324,7 @@
     <string name="block_parameter_text">Text</string>
     <string name="block_add_actor">Add an Actor</string>
     <string name="block_move_towards_nearest">Move towards the nearest</string>
+    <string name="block_move_towards_other">Move towards it</string>
     <string name="block_parameter_relative">From this Actor</string>
     <string name="block_new_actor_give_value">Give it a value</string>
     <string name="block_parameter_speed">Speed</string>
@@ -398,6 +399,8 @@
     <string name="with_actors_random">a random Actor of</string>
     <string name="with_actors_named">the named Actors of</string>
     <string name="with_actors_name">called</string>
+    <string name="block_on_this">This Actor</string>
+    <string name="block_on_other">The other Actor</string>
     <string name="block_other_missing">This does nothing: there's no other Actor here. Put it in a With Actors section.</string>
     <string name="block_end">End</string>
     <string name="block_parameter_frame">Frame</string>
@@ -854,11 +857,13 @@
     <string name="error_placement_block_bounce_off_edge_outside_edge_touched">Bounce off the edge works only in a When it reaches an edge of the Scene Event, the only one that knows which edge was touched.</string>
     <string name="error_placement_block_bounce_off_other_without_other">Bounce off it works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
     <string name="error_placement_block_remove_other_without_other">Remove the other Actor works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
+    <string name="error_placement_block_move_towards_other_without_other">Move towards it works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
+    <string name="error_placement_block_on_other_without_other">A Block acting on the other Actor works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
     <string name="error_placement_block_move_with_keys_outside_every_frame">Move with keys works only in an Every frame Event, which checks the keys held on every frame.</string>
-    <string name="error_placement_block_movement_in_manager_type">A Manager type isn't in a Scene, so it has nothing for the Movement Blocks to move. They belong in an Actor type.</string>
+    <string name="error_placement_block_movement_in_manager_type">A Manager type isn't in a Scene, so it has nothing for the Movement Blocks to move. They belong in an Actor type, or act on the other Actor in a With Actors section.</string>
     <string name="error_placement_block_remove_self_in_manager_type">A Manager type isn't in a Scene, so it can't have a Remove this Actor Block.</string>
-    <string name="error_placement_block_size_in_manager_type">A Manager type isn't in a Scene and isn't drawn, so it has no size or scale for the Set the size, Set the scale, or Change the scale Blocks to change. They belong in an Actor type.</string>
-    <string name="error_placement_block_appearance_in_manager_type">A Manager type isn't in a Scene and isn't drawn, so it can't have the Set the color, Set the opacity, or Change the opacity Blocks. They belong in an Actor type.</string>
+    <string name="error_placement_block_size_in_manager_type">A Manager type isn't in a Scene and isn't drawn, so it has no size or scale for the Set the size, Set the scale, or Change the scale Blocks to change, except the other Actor's in a With Actors section.</string>
+    <string name="error_placement_block_appearance_in_manager_type">A Manager type isn't in a Scene and isn't drawn, so it can't have the Set the color, Set the opacity, or Change the opacity Blocks, except to act on the other Actor in a With Actors section.</string>
     <string name="error_placement_block_follow_with_camera_in_manager_type">A Manager type isn't in a Scene, so the camera can't follow it. A Follow with the camera Block belongs in an Actor type.</string>
     <string name="error_placement_block_animate_in_manager_type">A Manager type isn't in a Scene and isn't drawn, so it can't have an Animate Block. It belongs in an Actor type.</string>
     <string name="error_placement_block_animation_in_manager_type">A Manager type isn't in a Scene and has no sprite, so it can't have the Set the frame or Set the animation Blocks. They belong in an Actor type drawn as a sprite cut into frames.</string>

@@ -89,6 +89,7 @@ class BlockCodeTest {
             BlockKind.SET_COLOR_PROPERTY to Expected(imports = setOf(color)),
             BlockKind.ADD_ACTOR to Expected(),
             BlockKind.MOVE_TOWARDS_NEAREST to Expected(),
+            BlockKind.MOVE_TOWARDS_OTHER to Expected(setOf(MOVEMENT), setOf("com.pandulapeter.kubriko.helpers.extensions.normalized", sceneOffset)),
             BlockKind.START_TIMER to Expected(),
             BlockKind.STOP_TIMER to Expected(),
             BlockKind.GO_TO_SCENE to Expected(),

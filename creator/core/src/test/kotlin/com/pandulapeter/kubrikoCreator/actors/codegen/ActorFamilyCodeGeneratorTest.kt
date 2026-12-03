@@ -28,7 +28,7 @@ class ActorFamilyCodeGeneratorTest {
         properties = listOf(PropertyDefinition.Number("hp", initialValue = 3f)),
         events = listOf(
             EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ChangeNumber("hp", by = NumberValue.Fixed(-1f)))),
-            EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = listOf(BlockDefinition.Stop)),
+            EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = listOf(BlockDefinition.Stop())),
         ),
     )
     private val bat = ActorTypeDefinition(
@@ -36,9 +36,9 @@ class ActorFamilyCodeGeneratorTest {
         parent = "Enemy",
         shape = ActorShape.RECTANGLE,
         properties = listOf(PropertyDefinition.Number("hp", initialValue = 1f), PropertyDefinition.Toggle("isAsleep")),
-        events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop))),
+        events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop()))),
     )
-    private val wall = ActorTypeDefinition(name = "Wall", events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Enemy", blocks = listOf(BlockDefinition.Stop))))
+    private val wall = ActorTypeDefinition(name = "Wall", events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Enemy", blocks = listOf(BlockDefinition.Stop()))))
     private val actorTypes = listOf(enemy, bat, wall)
 
     private fun generate(definition: ActorTypeDefinition) = ActorTypeCodeGenerator.generateActorType(
@@ -115,7 +115,7 @@ class ActorFamilyCodeGeneratorTest {
         val hunter = ActorTypeDefinition(
             name = "Hunter",
             events = listOf(
-                EventDefinition(EventType.COLLISION, otherActorType = "Enemy", blocks = listOf(BlockDefinition.Stop)),
+                EventDefinition(EventType.COLLISION, otherActorType = "Enemy", blocks = listOf(BlockDefinition.Stop())),
                 EventDefinition(EventType.COLLISION, otherActorType = "Bat", blocks = listOf(BlockDefinition.RemoveOther)),
             ),
         )
@@ -139,7 +139,7 @@ class ActorFamilyCodeGeneratorTest {
 
     @Test
     fun theBaseClassOfAFamilyOfOneShapeKeepsTheMaskAsThatShape() {
-        val paddle = ActorTypeDefinition(name = "Paddle", shape = ActorShape.RECTANGLE, events = listOf(EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Stop))))
+        val paddle = ActorTypeDefinition(name = "Paddle", shape = ActorShape.RECTANGLE, events = listOf(EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Stop()))))
         val brick = ActorTypeDefinition(name = "Brick", parent = "Paddle", shape = ActorShape.RECTANGLE)
         val ball = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Paddle")))
         val types = listOf(paddle, brick, ball)

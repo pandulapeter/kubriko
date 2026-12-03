@@ -252,7 +252,7 @@ class HealthChecksTest {
         val paddle = ActorTypeDefinition(
             name = "Paddle",
             events = listOf(
-                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop, kotlin("if (velocity.x > 0f.sceneUnit) return"))),
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop(), kotlin("if (velocity.x > 0f.sceneUnit) return"))),
                 EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(kotlin("body.position = box.min"), kotlin("Logger.log(\"box\") // box"))),
                 EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = listOf(kotlin("println(key)"), kotlin("val key = 1\nprintln(key)"))),
                 EventDefinition(EventType.TIMER_FINISHED, timer = "spawn", blocks = listOf(kotlin("listOf(1).forEach { return@forEach }"), kotlin("fun skip(): Int { return 1 }\nprintln(skip())"))),

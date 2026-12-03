@@ -95,6 +95,15 @@ internal class ActorClassEmitter(
     private val visibility = role.visibility
 
     /**
+     * The modifiers of the members other Actors' Blocks reach, for a class they act on ([ActedOnCode]).
+     */
+    private val overrides = when {
+        !features.isActedOn -> ""
+        role.isFamily -> "final override "
+        else -> "override "
+    }
+
+    /**
      * The functions the class runs its Events in, in the order of [ActorTypeFeatures.generatedEvents].
      */
     private val functions = features.generatedEvents
@@ -120,13 +129,13 @@ internal class ActorClassEmitter(
         appendHeader(definition, properties)
         if (features.isDynamic) {
             imports += SCENE_OFFSET_IMPORT
-            appendVelocityField()
+            appendVelocityField(overrides)
             appendAlwaysActive()
         }
         appendRemovedField()
         appendRemovedFieldSetter()
         appendProperties(properties)
-        appendCollisionMembers(MaskBody.of(definition))
+        appendCollisionMembers()
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
         if (features.keepsSceneChanges) appendSceneChangesField()
@@ -163,9 +172,9 @@ internal class ActorClassEmitter(
         if (features.usesNumberText) appendNumberTextFunction(visibility)
         if (features.usesSize) {
             imports += BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT
-            appendSizeFunction(visibility)
+            appendSizeFunction(overrides.trim().ifEmpty { visibility })
         }
-        if (features.usesScale) appendScaleFunctions(visibility)
+        if (features.usesScale) appendScaleFunctions(overrides.trim().ifEmpty { visibility })
         if (features.countedTypes.isNotEmpty()) appendStopFunction(definition.name, features.countedTypes, scope)
         if (role == Role.STANDALONE) appendSavedState(definition, properties, packageName, imports)
         appendLine("}")
@@ -180,7 +189,7 @@ internal class ActorClassEmitter(
             "KeyboardInputAware".takeIf { features.keys.isKeyboardInputAware },
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
-        val traits = importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE })
+        val traits = importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {
@@ -206,12 +215,12 @@ internal class ActorClassEmitter(
             }
         }
         appendLine("    @set:Exposed(name = \"color\")")
-        appendLine("    var color: Color = ${if (role == Role.STANDALONE) "state.color" else "color"}")
+        appendLine("    ${overrides}var color: Color = ${if (role == Role.STANDALONE) "state.color" else "color"}")
         appendLine()
         appendLine("    /**")
         appendLine("     * How opaque the Actor is drawn, from 0 to 1, on top of its color's own opacity; set by the opacity Blocks.")
         appendLine("     */")
-        appendLine("    var $OPACITY_FIELD = 1f")
+        appendLine("    ${overrides}var $OPACITY_FIELD = 1f")
     }
 
     private fun StringBuilder.appendProperties(properties: List<PropertyDefinition>) = when (role) {
@@ -223,13 +232,12 @@ internal class ActorClassEmitter(
      * The members of a collidable Actor: a type of its own builds its mask around the middle of its body, which a family's
      * base class takes in its constructor and moves there only if it moves.
      */
-    private fun StringBuilder.appendCollisionMembers(body: MaskBody) {
+    private fun StringBuilder.appendCollisionMembers() {
         when (role) {
             Role.STANDALONE -> if (features.isCollidable) {
-                val maskKinds = features.maskKindsOf(body)
-                imports += CollisionMaskCode.typeImportsOf(maskKinds) + CollisionMaskCode.classImportsOf(maskKinds)
+                imports += CollisionMaskCode.typeImportsOf(features.maskKinds) + CollisionMaskCode.classImportsOf(features.maskKinds)
                 appendBodyCenter()
-                appendLine(CollisionMaskCode.declarationOf(maskKinds, center = "bodyCenter"))
+                appendLine(CollisionMaskCode.declarationOf(features.maskKinds, center = "bodyCenter"))
             }
             Role.FAMILY_ROOT -> if (features.isCollidable && features.isDynamic) appendBodyCenter()
         }

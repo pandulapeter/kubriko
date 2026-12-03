@@ -53,7 +53,7 @@ class CombinedConditionsTest {
                             listOf(ConditionDefinition.Toggle("isOver", manager = "Game"), ConditionDefinition.Combined(listOf(ConditionDefinition.Number("speed")), isAll = false)),
                         ),
                     ),
-                    BlockDefinition.Stop,
+                    BlockDefinition.Stop(),
                     BlockDefinition.End,
                 ),
             ),
@@ -126,13 +126,13 @@ class CombinedConditionsTest {
             properties = listOf(PropertyDefinition.Toggle("isOver")),
             texts = listOf(ScreenTextDefinition("Careful", shownWhen = ConditionDefinition.Combined(listOf(ConditionDefinition.Toggle("isOver"), ConditionDefinition.Number("lives", manager = "Game")), isAll = false))),
         )
-        val paddle = ActorTypeDefinition(name = "Paddle", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(or), BlockDefinition.Stop, BlockDefinition.End))))
+        val paddle = ActorTypeDefinition(name = "Paddle", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(or), BlockDefinition.Stop(), BlockDefinition.End))))
         val context = commandContext(paddle, game, hud)
         val usages = context.usagesOf(RelationSubject.Property("Game", "lives"))
         assertEquals(setOf(UsageEffect.CONDITION_DROPPED), usages.mapTo(HashSet()) { it.effect })
         val after = context.assertRoundTrip(Invocation(RemoveProperty, RemoveProperty.Input("Game", "lives"))) { context.blockTypes!!.types.value }
         assertEquals(
-            listOf(BlockDefinition.If(ConditionDefinition.Combined(listOf(ConditionDefinition.KeyHeld()), isAll = false)), BlockDefinition.Stop, BlockDefinition.End),
+            listOf(BlockDefinition.If(ConditionDefinition.Combined(listOf(ConditionDefinition.KeyHeld()), isAll = false)), BlockDefinition.Stop(), BlockDefinition.End),
             after.single { it.name == "Paddle" }.events.single().blocks,
         )
         assertEquals(ConditionDefinition.Combined(listOf(ConditionDefinition.Toggle("isOver")), isAll = false), (after.single { it.name == "Hud" } as ManagerTypeDefinition).texts.single().shownWhen)
@@ -141,7 +141,7 @@ class CombinedConditionsTest {
     @Test
     fun deletingEverythingAnOrChecksRemovesTheSection() = runTest {
         val or = ConditionDefinition.Combined(listOf(ConditionDefinition.Toggle("isOver", manager = "Game"), ConditionDefinition.Number("lives", manager = "Game")), isAll = false)
-        val paddle = ActorTypeDefinition(name = "Paddle", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(or), BlockDefinition.Stop, BlockDefinition.End))))
+        val paddle = ActorTypeDefinition(name = "Paddle", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(or), BlockDefinition.Stop(), BlockDefinition.End))))
         val context = commandContext(paddle, game)
         val after = context.assertRoundTrip(Invocation(DeleteManagerType, DeleteManagerType.Input("Game"))) { context.blockTypes!!.types.value }
         assertEquals(emptyList<BlockDefinition>(), after.single { it.name == "Paddle" }.events.single().blocks)

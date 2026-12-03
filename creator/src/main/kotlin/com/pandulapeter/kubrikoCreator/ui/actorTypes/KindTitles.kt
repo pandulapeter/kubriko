@@ -33,6 +33,7 @@ import kubriko.creator.generated.resources.block_log
 import kubriko.creator.generated.resources.block_move_camera
 import kubriko.creator.generated.resources.block_move_in_direction
 import kubriko.creator.generated.resources.block_move_towards_nearest
+import kubriko.creator.generated.resources.block_move_towards_other
 import kubriko.creator.generated.resources.block_move_with_keys
 import kubriko.creator.generated.resources.block_pause_game
 import kubriko.creator.generated.resources.block_play_music
@@ -112,6 +113,7 @@ internal val BlockKind.title: StringResource
         BlockKind.SET_TOGGLE -> Res.string.block_set_toggle
         BlockKind.SET_COLOR_PROPERTY -> Res.string.block_set_color_property
         BlockKind.ADD_ACTOR -> Res.string.block_add_actor
+        BlockKind.MOVE_TOWARDS_OTHER -> Res.string.block_move_towards_other
         BlockKind.MOVE_TOWARDS_NEAREST -> Res.string.block_move_towards_nearest
         BlockKind.START_TIMER -> Res.string.block_start_timer
         BlockKind.STOP_TIMER -> Res.string.block_stop_timer

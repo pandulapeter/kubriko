@@ -33,7 +33,7 @@ public enum class BlockKind(
     ADD_TO_VELOCITY({ BlockDefinition.AddToVelocity(x = NumberValue.Fixed(50f)) }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     MOVE_IN_DIRECTION({ BlockDefinition.MoveInDirection() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     MOVE_WITH_KEYS({ BlockDefinition.MoveWithKeys() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, onlyIn = EventType.EVERY_FRAME, misplacedComment = "// Move with keys only works in an every frame Event.", otherEventProblem = PlacementProblem.BLOCK_MOVE_WITH_KEYS_OUTSIDE_EVERY_FRAME),
-    STOP({ BlockDefinition.Stop }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
+    STOP({ BlockDefinition.Stop() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     RUN_PARENT_EVENT({ BlockDefinition.RunParentEvent }, managerTypeProblem = PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE),
     JUMP_TO({ BlockDefinition.JumpTo() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     BOUNCE_OFF_EDGE({ BlockDefinition.BounceOffEdge }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, onlyIn = EventType.EDGE_TOUCHED, misplacedComment = "// Bounce off the edge only works in an edge Event.", otherEventProblem = PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED),
@@ -47,6 +47,7 @@ public enum class BlockKind(
     SET_COLOR_PROPERTY({ BlockDefinition.SetColorProperty() }),
     ADD_ACTOR({ BlockDefinition.AddActor() }),
     MOVE_TOWARDS_NEAREST({ BlockDefinition.MoveTowardsNearest() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
+    MOVE_TOWARDS_OTHER({ BlockDefinition.MoveTowardsOther() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, needsOther = true, misplacedComment = "// Move towards it only works where there is another Actor.", otherEventProblem = PlacementProblem.BLOCK_MOVE_TOWARDS_OTHER_WITHOUT_OTHER),
     START_TIMER({ BlockDefinition.StartTimer() }),
     STOP_TIMER({ BlockDefinition.StopTimer() }),
     GO_TO_SCENE({ BlockDefinition.GoToScene() }),
@@ -86,6 +87,12 @@ public enum class BlockKind(
      */
     public val needsActor: Boolean get() = managerTypeProblem != null
 
+    /**
+     * Whether a Block of this kind can act on the other Actor instead ([ActingBlock]), so a Manager type can have it where there
+     * is one.
+     */
+    public val canActOnOther: Boolean = createDefault() is ActingBlock
+
     init {
         val worksEverywhere = onlyIn == null && !needsOther
         require(worksEverywhere == (misplacedComment == null) && worksEverywhere == (otherEventProblem == null)) {
@@ -96,10 +103,17 @@ public enum class BlockKind(
     /**
      * Whether an Event of [eventType] of a type of [kind] can have this Block, one that [needsOther] only where the Event
      * [hasOther]: an Event without another Actor has one only in its With Actors sections. Some Blocks need what only one
-     * Event knows: which edge was touched. Those that move or remove the Actor need one, so a Manager doesn't have them.
+     * Event knows: which edge was touched. Those that move or remove the Actor need one, so a Manager
+     * has only those that [canActOnOther], where there is one.
      */
     public fun isAvailableIn(eventType: EventType, kind: BlockTypeKind, hasOther: Boolean): Boolean =
-        !(needsActor && kind != BlockTypeKind.ACTOR) && (onlyIn == null || onlyIn == eventType) && (!needsOther || hasOther)
+        (!needsActor || kind == BlockTypeKind.ACTOR || (canActOnOther && hasOther)) && (onlyIn == null || onlyIn == eventType) && (!needsOther || hasOther)
+
+    /**
+     * A new Block of this kind for a type of [kind]: one that only [canActOnOther] there does.
+     */
+    public fun createDefaultIn(kind: BlockTypeKind): BlockDefinition =
+        createDefault().let { if (it is ActingBlock && kind == BlockTypeKind.MANAGER) it.acting(onOther = true) else it }
 
     public companion object {
 
@@ -108,7 +122,7 @@ public enum class BlockKind(
             is BlockDefinition.AddToVelocity -> ADD_TO_VELOCITY
             is BlockDefinition.MoveInDirection -> MOVE_IN_DIRECTION
             is BlockDefinition.MoveWithKeys -> MOVE_WITH_KEYS
-            BlockDefinition.Stop -> STOP
+            is BlockDefinition.Stop -> STOP
             BlockDefinition.RunParentEvent -> RUN_PARENT_EVENT
             is BlockDefinition.JumpTo -> JUMP_TO
             BlockDefinition.BounceOffEdge -> BOUNCE_OFF_EDGE
@@ -122,6 +136,7 @@ public enum class BlockKind(
             is BlockDefinition.SetColorProperty -> SET_COLOR_PROPERTY
             is BlockDefinition.AddActor -> ADD_ACTOR
             is BlockDefinition.MoveTowardsNearest -> MOVE_TOWARDS_NEAREST
+            is BlockDefinition.MoveTowardsOther -> MOVE_TOWARDS_OTHER
             is BlockDefinition.StartTimer -> START_TIMER
             is BlockDefinition.StopTimer -> STOP_TIMER
             is BlockDefinition.GoToScene -> GO_TO_SCENE

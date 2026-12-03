@@ -124,14 +124,14 @@ class CreatorBenchmarkTest {
 
         val type = BenchmarkProject.actorTypeName(42)
         totalStart = System.nanoTime()
-        mainTime = withContext(main) { timed { controller.commands.dispatch(Invocation(AddBlock, AddBlock.Input(type, eventIndex = 1, block = BlockDefinition.Stop))) } }
+        mainTime = withContext(main) { timed { controller.commands.dispatch(Invocation(AddBlock, AddBlock.Input(type, eventIndex = 1, block = BlockDefinition.Stop()))) } }
         awaitHistorySize(controller, 1)
         blockTypes.awaitWrites()
         report("Add a Block to an Actor type (until its code is written)", mainTime, System.nanoTime() - totalStart)
 
         val wideFamilyMember = BenchmarkProject.actorTypeName(BenchmarkProject.WIDE_FAMILY_ROOT + 50)
         totalStart = System.nanoTime()
-        mainTime = withContext(main) { timed { controller.commands.dispatch(Invocation(AddBlock, AddBlock.Input(wideFamilyMember, eventIndex = 1, block = BlockDefinition.Stop))) } }
+        mainTime = withContext(main) { timed { controller.commands.dispatch(Invocation(AddBlock, AddBlock.Input(wideFamilyMember, eventIndex = 1, block = BlockDefinition.Stop()))) } }
         awaitHistorySize(controller, 2)
         blockTypes.awaitWrites()
         report("Add a Block to a member of a family of ${BenchmarkProject.ACTOR_TYPE_COUNT - BenchmarkProject.WIDE_FAMILY_ROOT} (until written)", mainTime, System.nanoTime() - totalStart)

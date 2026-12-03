@@ -38,7 +38,7 @@ class BlockTypeEditorBlockDropTest {
         name = "Ball",
         events = listOf(
             EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Log("added-blocks"))),
-            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop)),
+            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop())),
             EventDefinition(EventType.COLLISION, otherActorType = "Ball", blocks = listOf(BlockDefinition.RemoveOther)),
         ),
     )

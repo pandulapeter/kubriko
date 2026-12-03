@@ -38,14 +38,9 @@ import com.pandulapeter.kubrikoCreator.actors.timerName
  * @param containment Which of them stay inside the Scene's bounds.
  * @param isFamily Whether they are a family, whose base class runs the added-to-the-Scene hook even when its Event has
  * no Blocks, since a child may override it.
- * @param projectCountedTypes The Actor types the project's actorCount conditions count ([ActorCountCode]), of which the
- *   classes count their own Actors.
- * @param projectWatches Every Manager type's actorAdded and actorRemoved Events of the project ([ActorWatch]), worked out
- *   once per regeneration, of which the classes tell those about their own Actors.
+ * @param project What the whole project's Blocks need of its Actor types' classes, worked out once per regeneration.
  * @param eventScopes The Events whose code the generated classes hold, each with the scope it is generated in: for a
  * family, every Actor type's own Events in its own scope, so that the base class declares what any of them needs.
- * @param hasResizableMasks Whether the project's Kubriko resizes box and oval masks in place and has ovals
- *   ([SizeCode.hasResizableMasks]).
  */
 internal class ActorTypeFeatures(
     events: List<EventDefinition>,
@@ -56,10 +51,8 @@ internal class ActorTypeFeatures(
     isCollidableAnyway: Boolean,
     val containment: SceneContainment,
     isFamily: Boolean,
-    projectWatches: List<ActorWatch> = emptyList(),
-    projectCountedTypes: List<String> = emptyList(),
+    private val project: GeneratedFamilies,
     eventScopes: List<Pair<List<EventDefinition>, BlockScope>> = listOf(events to scope),
-    private val hasResizableMasks: Boolean = true,
 ) {
     private val knownActorTypeNames = scope.actorTypeNames
     val keys = KeyEventCode.KeyEvents(events.filter { it.type.takesKey && isGenerated(it) }, isFamily)
@@ -98,6 +91,23 @@ internal class ActorTypeFeatures(
         events.filter(::isGenerated).fold(code) { eventsCode, event -> eventsCode + eventCode(event.blocks, event.type, eventScope.forEvent(event)) }
     }
 
+    private val members = eventScopes.mapTo(HashSet()) { (_, eventScope) -> eventScope.typeName }
+
+    /**
+     * What the Blocks of other Actors do to these.
+     */
+    private val acts = members.flatMapTo(HashSet()) { project.actedOn.actsOn(it) }
+
+    /**
+     * What the Blocks of these Actors and of those acting on them need the class to declare.
+     */
+    private val blockNeeds = blockCode.needs + acts.mapNotNull { it.need }
+
+    /**
+     * Whether the Blocks of other Actors reach these through [ActedOnCode.INTERFACE].
+     */
+    val isActedOn = acts.any { it != ActedOnTypes.Act.JUMP }
+
     /**
      * What the code of the Events imports, for the class that holds all of it.
      */
@@ -106,29 +116,29 @@ internal class ActorTypeFeatures(
     /**
      * The Manager types' actorAdded and actorRemoved Events about these Actors, which they tell those Managers about.
      */
-    private val members = eventScopes.mapTo(HashSet()) { (_, eventScope) -> eventScope.typeName }
-    val watches = projectWatches.filter { it.actorType in members }
+    val watches = project.watches.filter { it.actorType in members }
 
     /**
      * The counted Actor types these Actors are counted among.
      */
-    val countedTypes = projectCountedTypes.filter { it in members }
+    val countedTypes = project.countedTypes.filter { it in members }
 
     /**
      * What the class declares for the Blocks and the Events: the Scene's bounds, which GeneratedScenes knows, are looked
      * at after every move, key Events check whether the game is paused, held keys are asked about every frame, and an Actor a Manager hears about the removal of
      * asks GeneratedScenes whether it left with its Scene.
      */
-    private val resizesWithBlocks get() = BlockNeed.SIZE in blockCode.needs || BlockNeed.SCALE in blockCode.needs
+    private val resizesWithBlocks get() = BlockNeed.SIZE in blockNeeds || BlockNeed.SCALE in blockNeeds
     private val hasKotlinBlocks = eventScopes.any { (scopeEvents, _) -> scopeEvents.any { event -> event.blocks.any { it is BlockDefinition.Kotlin } } }
-    private val needs = blockCode.needs + buildSet {
+    private val needs = blockNeeds + buildSet {
         if (checksSceneBounds) addAll(listOf(BlockNeed.MOVEMENT, BlockNeed.VIEWPORT_MANAGER, BlockNeed.SCENES))
         if (timers.isNotEmpty() || everyFrameEvents.any { it.blocks.isNotEmpty() } || keys.holdsKeys) add(BlockNeed.MOVEMENT)
         if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         if (keys.isKeyboardInputAware) add(BlockNeed.STATE_MANAGER)
         if (isAnimated) add(BlockNeed.MOVEMENT)
-        // The collision mask follows the size and the scale in the update, wherever the Blocks change them.
-        if (isCollidable && (resizesWithBlocks || hasKotlinBlocks)) add(BlockNeed.MOVEMENT)
+        // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the
+        // position another Actor's Block changes.
+        if (isCollidable && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)
         if (watches.any { !it.isAdded } || countedTypes.isNotEmpty()) add(BlockNeed.SCENES)
     }
     val isDynamic = BlockNeed.MOVEMENT in needs
@@ -137,12 +147,12 @@ internal class ActorTypeFeatures(
      * Whether the masks this Kubriko can have are its boxes and ovals, resized in place, which one without them has only
      * when the size or scale Blocks need them anyway, so such a project still builds as it always has otherwise.
      */
-    private val usesResizableMasks = hasResizableMasks || resizesWithBlocks
+    private val usesResizableMasks = project.hasResizableMasks || resizesWithBlocks
 
     /**
      * The mask classes an Actor of [body] may have ([CollisionMaskCode.kindsOf]).
      */
-    fun maskKindsOf(body: MaskBody) = CollisionMaskCode.kindsOf(body, hasOvalMasks = hasResizableMasks)
+    fun maskKindsOf(body: MaskBody) = CollisionMaskCode.kindsOf(body, hasOvalMasks = project.hasResizableMasks)
 
     /**
      * The mask classes the Actors may have, those of every type in a family.

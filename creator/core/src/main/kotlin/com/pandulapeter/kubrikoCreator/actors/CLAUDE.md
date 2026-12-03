@@ -284,6 +284,11 @@
   judges one Block takes its own scope (`BlockScope.scopesOf`), never the Event's. Its Properties are named by the Actor type
   in the field that otherwise names a Manager type, since the two never share a name: one the other Actor only may be
   (a child's) is checked first, a value reads as its kind's default and a change or condition does nothing while it isn't.
+- The Blocks that move or draw an Actor (`ActingBlock`) take the other Actor instead (`onOther`), a Manager type only that, so where
+  one may be depends on the Block (`BlockDefinition.isAvailableIn`), not its kind alone. They reach it through the generated
+  interface `GeneratedOtherActor`, which only the classes some Block of the project acts on implement (`ActedOnTypes`), so a class
+  nothing moves doesn't start updating, and one changed by hand or converted to code before it was acted on still compiles,
+  and is left as it is.
 - An Actor's name (`ActorNames`) is saved like a text Property, but is none of the type's, so no Block sets it. Only the final
   classes have it, through the generated interface `GeneratedNamedActor`, so a family with a class changed by hand before names
   existed still compiles. It isn't the engine's `Identifiable`, whose `name` would take that name from Properties and which

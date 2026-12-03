@@ -18,23 +18,24 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.OPACITY
  * every frame. The opacity is a `Float` of its own rather than the color's alpha, which Compose keeps in 1/255 steps, so a
  * fade by small steps adds up; and a color keeps the alpha it had, so a translucent type stays as translucent. Every
  * value is a `Color`, an inline class, or a `Float`, so none of them allocates.
+ * Each is about the Actor `actor` (with the dot after it) is, or the one whose Block it is if it is empty.
  */
 internal object AppearanceCode {
-    fun setColor(block: BlockDefinition.SetColor, scope: BlockScope): BlockCode {
+    fun setColor(block: BlockDefinition.SetColor, scope: BlockScope, actor: String): BlockCode {
         val colors = block.colors.map { ColorValueCode.color(it, scope) }
         val color = when (colors.size) {
             0 -> return BlockCode(listOf("// Choose a color for this Block."))
             1 -> colors.single()
             else -> colors.dropLast(1).withIndex().joinToString(separator = "; ", prefix = "when (${NumberValueCode.RANDOM}.nextInt(${colors.size})) { ", postfix = "; else -> ${colors.last()} }") { (index, color) -> "$index -> $color" }
         }
-        return BlockCode(listOf("color = $color.copy(alpha = color.alpha)"))
+        return BlockCode(listOf("${actor}color = $color.copy(alpha = ${actor}color.alpha)"))
     }
 
-    fun setOpacity(block: BlockDefinition.SetOpacity, scope: BlockScope) = BlockCode(
-        listOf("$OPACITY_FIELD = (${NumberValueCode.float(block.percent, scope)} / 100f).coerceIn(0f, 1f)"),
+    fun setOpacity(block: BlockDefinition.SetOpacity, scope: BlockScope, actor: String) = BlockCode(
+        listOf("$actor$OPACITY_FIELD = (${NumberValueCode.float(block.percent, scope)} / 100f).coerceIn(0f, 1f)"),
     )
 
-    fun changeOpacity(block: BlockDefinition.ChangeOpacity, scope: BlockScope) = BlockCode(
-        listOf("$OPACITY_FIELD = ($OPACITY_FIELD + ${NumberValueCode.float(block.by, scope)} / 100f).coerceIn(0f, 1f)"),
+    fun changeOpacity(block: BlockDefinition.ChangeOpacity, scope: BlockScope, actor: String) = BlockCode(
+        listOf("$actor$OPACITY_FIELD = ($actor$OPACITY_FIELD + ${NumberValueCode.float(block.by, scope)} / 100f).coerceIn(0f, 1f)"),
     )
 }

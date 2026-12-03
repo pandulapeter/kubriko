@@ -44,7 +44,7 @@ class WithActorsParametersTest {
         BlockDefinition.RemoveOther,
         BlockDefinition.End,
         BlockDefinition.End,
-        BlockDefinition.Stop,
+        BlockDefinition.Stop(),
     )
     private val dispatched = mutableListOf<Invocation<*>>()
 
@@ -88,7 +88,7 @@ class WithActorsParametersTest {
     }
 
     @Test
-    fun aBlockAboutTheOtherActorClickedInThePaletteGoesIntoTheSection() = showingBomb(listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.End, BlockDefinition.Stop)) {
+    fun aBlockAboutTheOtherActorClickedInThePaletteGoesIntoTheSection() = showingBomb(listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.End, BlockDefinition.Stop())) {
         onNodeWithContentDescription("Actors").performClick()
         onNodeWithText("Remove the other Actor").performClick()
         waitForIdle()

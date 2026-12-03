@@ -20,8 +20,10 @@ import kubriko.creator.generated.resources.error_placement_block_appearance_in_m
 import kubriko.creator.generated.resources.error_placement_block_bounce_off_edge_outside_edge_touched
 import kubriko.creator.generated.resources.error_placement_block_bounce_off_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_follow_with_camera_in_manager_type
+import kubriko.creator.generated.resources.error_placement_block_move_towards_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_move_with_keys_outside_every_frame
 import kubriko.creator.generated.resources.error_placement_block_movement_in_manager_type
+import kubriko.creator.generated.resources.error_placement_block_on_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_remove_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_remove_self_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_result_outside_custom_block
@@ -89,6 +91,8 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED -> Res.string.error_placement_block_bounce_off_edge_outside_edge_touched
     PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_bounce_off_other_without_other
     PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_remove_other_without_other
+    PlacementProblem.BLOCK_MOVE_TOWARDS_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_move_towards_other_without_other
+    PlacementProblem.BLOCK_ON_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_on_other_without_other
     PlacementProblem.BLOCK_MOVE_WITH_KEYS_OUTSIDE_EVERY_FRAME -> Res.string.error_placement_block_move_with_keys_outside_every_frame
     PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK -> Res.string.error_placement_block_result_outside_custom_block
     PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE -> Res.string.error_placement_block_movement_in_manager_type

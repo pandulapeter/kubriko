@@ -55,7 +55,7 @@ public object EveryBlockTypes {
     val everyBlock = listOf(
         BlockDefinition.SetVelocity(x = NumberValue.Fixed(1.5f), y = NumberValue.Fixed(-2f)),
         BlockDefinition.AddToVelocity(x = NumberValue.Fixed(1e-4f), y = NumberValue.Fixed(3f)),
-        BlockDefinition.Stop,
+        BlockDefinition.Stop(),
         BlockDefinition.JumpTo(x = NumberValue.Fixed(-10f), y = NumberValue.Fixed(10f)),
         BlockDefinition.BounceOffEdge,
         BlockDefinition.RemoveSelf,
@@ -91,7 +91,7 @@ public object EveryBlockTypes {
         BlockDefinition.If(ConditionDefinition.Chance(NumberValue.Fixed(12.5f))),
         BlockDefinition.If(ConditionDefinition.Paused(isPaused = false)),
         BlockDefinition.If(ConditionDefinition.Number("missing")),
-        BlockDefinition.Stop,
+        BlockDefinition.Stop(),
         BlockDefinition.Else,
         BlockDefinition.Else,
         BlockDefinition.RemoveSelf,
@@ -165,7 +165,7 @@ public object EveryBlockTypes {
     val combinedConditionBlocks: List<BlockDefinition>
         get() = listOf(
             BlockDefinition.If(ConditionDefinition.Combined(listOf(ConditionDefinition.Number("score"), ConditionDefinition.Toggle("isShielded", manager = "EveryManager")))),
-            BlockDefinition.Stop,
+            BlockDefinition.Stop(),
             BlockDefinition.End,
             BlockDefinition.If(
                 ConditionDefinition.Combined(
@@ -756,6 +756,43 @@ public object EveryBlockTypes {
         )
     }
 
+    /**
+     * Every Block that can act on the other Actor doing so, each value of a kind of its own.
+     */
+    private val actingOnOtherBlocks = listOf(
+        BlockDefinition.SetVelocity(x = NumberValue.Property("score"), y = NumberValue.Fixed(2f), onOther = true),
+        BlockDefinition.AddToVelocity(x = NumberValue.Random(1f, 2f), onOther = true),
+        BlockDefinition.MoveInDirection(onOther = true),
+        BlockDefinition.Stop(onOther = true),
+        BlockDefinition.JumpTo(x = NumberValue.Edge(SceneEdge.LEFT), onOther = true),
+        BlockDefinition.SetColor(listOf(ColorValue.Fixed(0xFF00FF00), ColorValue.Property("tint")), onOther = true),
+        BlockDefinition.SetColor(listOf(ColorValue.Fixed(0xFF00FF00)), onOther = true),
+        BlockDefinition.SetColor(emptyList(), onOther = true),
+        BlockDefinition.SetOpacity(NumberValue.Property("score"), onOther = true),
+        BlockDefinition.ChangeOpacity(NumberValue.Fixed(-5f), onOther = true),
+        BlockDefinition.SetSize(onOther = true),
+        BlockDefinition.SetScale(NumberValue.Fixed(2f), onOther = true),
+        BlockDefinition.ChangeScale(NumberValue.Fixed(0.5f), onOther = true),
+    )
+
+    /**
+     * The Events of format version 39, by the type they are in: moving and drawing the other Actor, of a type with a family,
+     * of one without, and of any that sent a custom Event, and where there is none.
+     */
+    val actingOnOtherEvents: Map<String, EventDefinition> = mapOf(
+        "EveryBlock" to EventDefinition(
+            EventType.EVERY_FRAME,
+            blocks = listOf(BlockDefinition.WithActors("EveryParent")) + actingOnOtherBlocks + BlockDefinition.MoveTowardsOther() + BlockDefinition.End +
+                actingOnOtherBlocks + BlockDefinition.MoveTowardsOther() + BlockDefinition.WithActors("Missing") + actingOnOtherBlocks,
+        ),
+        "EveryChild" to EventDefinition(
+            EventType.CUSTOM_EVENT,
+            customEvent = "Hit",
+            blocks = actingOnOtherBlocks + BlockDefinition.MoveTowardsOther(NumberValue.Property("extra")),
+        ),
+        "EveryManager" to EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("EveryBlock")) + actingOnOtherBlocks),
+    )
+
     val everyBlockInEveryEvent = ActorTypeDefinition(
         name = "EveryBlock",
         shape = ActorShape.RECTANGLE,
@@ -763,7 +800,7 @@ public object EveryBlockTypes {
         tintsSprite = true,
         staysInsideScene = true,
         properties = properties + PropertyDefinition.Number("every"),
-        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock"),
+        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock"),
     )
 
     /**
@@ -784,7 +821,7 @@ public object EveryBlockTypes {
             staysInsideScene = true,
             properties = listOf(properties.first(), PropertyDefinition.Number("extra", initialValue = 2f)),
             events = everyEvent(listOf(BlockDefinition.RunParentEvent) + everyBlock + BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("EveryParent"), speed = NumberValue.Fixed(10f))) +
-                EventDefinition(EventType.COLLISION, otherActorType = "EveryParent", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.RemoveOther)),
+                EventDefinition(EventType.COLLISION, otherActorType = "EveryParent", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.RemoveOther)) + actingOnOtherEvents.getValue("EveryChild"),
         ),
         ActorTypeDefinition(
             name = "EveryGrandchild",
@@ -792,7 +829,7 @@ public object EveryBlockTypes {
             sprite = "drawable/every-block.png",
             properties = listOf(PropertyDefinition.Toggle("isLast")),
             events = listOf(
-                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop, BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)))),
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop(), BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)))),
                 projectBlockCallEvents.getValue("EveryGrandchild"),
             ) + customEventEvents.getValue("EveryGrandchild"),
         ),
@@ -822,7 +859,7 @@ public object EveryBlockTypes {
     val everyManager = ManagerTypeDefinition(
         name = "EveryManager",
         properties = properties,
-        events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager") + newActorValueEvents.getValue("EveryManager"),
+        events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager") + newActorValueEvents.getValue("EveryManager") + actingOnOtherEvents.getValue("EveryManager"),
         texts = ScreenPosition.entries.map { ScreenTextDefinition("{score} {EveryManager.title} \"\$\" {missing}", it, size = 12.5f, color = 0x80FF0000) },
     )
 

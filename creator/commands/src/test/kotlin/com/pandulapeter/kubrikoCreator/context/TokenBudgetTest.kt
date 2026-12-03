@@ -101,13 +101,13 @@ class TokenBudgetTest {
          * custom Events, three of them taking a parameter's whole schema, as add_parameter does, and
          * set_event_custom_event changes which one an Event receives.
          */
-        const val TOOL_LIST_BUDGET = 32_800
+        const val TOOL_LIST_BUDGET = 32_850
 
         /**
          * Color, Actor type reference, sound, and music Properties are in add_property's schema, and add_event names the
          * project's shared custom Blocks and the custom Event a customEvent Event receives.
          */
-        const val ALWAYS_LOADED_BUDGET = 4_790
+        const val ALWAYS_LOADED_BUDGET = 4_800
         const val DIGEST_BUDGET = 300
 
         /**

@@ -90,7 +90,7 @@ internal fun BlockPalette(
         )
         return@Column
     }
-    val tabs = remember(eventType, typeKind, customBlocks, takesTimers) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers) }
+    val tabs = remember(eventType, typeKind, customBlocks, takesTimers, hasOther) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers, hasOther) }
     val tab = tabs.firstOrNull { it.key == requestedTab } ?: tabs.first()
     CategoryTabs(
         tabs = tabs,

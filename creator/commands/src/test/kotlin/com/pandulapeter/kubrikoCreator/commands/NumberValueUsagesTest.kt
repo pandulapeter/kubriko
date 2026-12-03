@@ -49,10 +49,10 @@ class NumberValueUsagesTest {
                 blocks = listOf(
                     BlockDefinition.SetVelocity(x = speed, y = NumberValue.Random(-1f, 1f)),
                     BlockDefinition.If(ConditionDefinition.Number("hp", Comparison.GREATER, speed)),
-                    BlockDefinition.Stop,
+                    BlockDefinition.Stop(),
                     BlockDefinition.End,
                     BlockDefinition.If(ConditionDefinition.Number("speed")),
-                    BlockDefinition.Stop,
+                    BlockDefinition.Stop(),
                     BlockDefinition.End,
                 ),
             ),
@@ -124,7 +124,7 @@ class NumberValueUsagesTest {
             listOf(
                 BlockDefinition.SetVelocity(x = NumberValue.Fixed(120f), y = NumberValue.Random(-1f, 1f)),
                 BlockDefinition.If(ConditionDefinition.Number("hp", Comparison.GREATER, NumberValue.Fixed(120f))),
-                BlockDefinition.Stop,
+                BlockDefinition.Stop(),
                 BlockDefinition.End,
             ),
             after.single().events.single().blocks,
@@ -141,7 +141,7 @@ class NumberValueUsagesTest {
                     EventType.EVERY_FRAME,
                     blocks = listOf(
                         BlockDefinition.SetVelocity(x = NumberValue.Property("level", manager = "Game"), y = NumberValue.Property(manager = "Game")),
-                        BlockDefinition.Stop,
+                        BlockDefinition.Stop(),
                     ),
                 ),
             ),
@@ -150,7 +150,7 @@ class NumberValueUsagesTest {
         assertEquals(listOf(UsageEffect.VALUE_TO_FIXED, UsageEffect.VALUE_TO_FIXED), context.usagesOf(RelationSubject.Type("Game")).map { it.effect })
         val after = context.assertRoundTrip(Invocation(DeleteManagerType, DeleteManagerType.Input("Game"))) { context.blockTypes!!.types.value }
         assertEquals(
-            listOf(BlockDefinition.SetVelocity(x = NumberValue.Fixed(3f), y = NumberValue.Fixed(0f)), BlockDefinition.Stop),
+            listOf(BlockDefinition.SetVelocity(x = NumberValue.Fixed(3f), y = NumberValue.Fixed(0f)), BlockDefinition.Stop()),
             after.single().events.single().blocks,
         )
     }

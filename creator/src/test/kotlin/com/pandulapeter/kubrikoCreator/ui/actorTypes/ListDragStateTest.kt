@@ -97,7 +97,7 @@ class ListDragStateTest {
 
     @Test
     fun aBlockDroppedOutsideTheListOrCancelledLandsNowhere() {
-        val block = DraggedBlock.Existing(0, BlockDefinition.Stop)
+        val block = DraggedBlock.Existing(0, BlockDefinition.Stop())
         state.start(block, Offset(50f, 10f))
         state.moveTo(Offset(150f, 10f))
         state.end()

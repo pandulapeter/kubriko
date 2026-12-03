@@ -61,7 +61,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class ActorTypeCommandsTest {
-    private val stop = BlockDefinition.Stop
+    private val stop = BlockDefinition.Stop()
     private val jump = BlockDefinition.JumpTo(NumberValue.Fixed(1f), NumberValue.Fixed(2f))
     private val ball = ActorTypeDefinition(
         name = "Ball",
