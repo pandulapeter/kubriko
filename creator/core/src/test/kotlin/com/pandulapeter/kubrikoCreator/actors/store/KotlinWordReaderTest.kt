@@ -94,9 +94,16 @@ class KotlinWordReaderTest {
         listOf("var a: Float = 1f", "val a: String\n    get() = \"\"", "internal val a: Boolean by lazy { true }", "lateinit var a: String").forEach {
             assertEquals(listOf("A"), sentencesOf("@BlockSentence(\"A\")\n$it"), it)
         }
-        listOf("val a = 1f", "val a: Float? = null", "val a: Int = 1", "val a: Float.() -> Unit = {}", "private val a: Float = 1f", "val <T> T.a: Float get() = 1f").forEach {
+        listOf("val a = 1f", "val a: Float? = null", "val a: Int = 1", "val a: Float.() -> Unit = {}", "private val a: Float = 1f", "val a: String @Composable get() = \"\"", "val a: String\n    @Composable\n    get() = \"\"", "@get:Composable val a: String get() = \"\"", "val <T> T.a: Float get() = 1f").forEach {
             assertEquals(emptyList(), sentencesOf("@BlockSentence(\"A\")\n$it"), it)
         }
+    }
+
+    @Test
+    fun accentedNamesAndNestedAnnotationsAreRead() {
+        val word = read("@BlockSentence(\"S\u00e9ta\")\n@Deprecated(\"Old\", ReplaceWith(\"walk()\"))\nfun s\u00e9ta(t\u00e1v: Float) {}").single()
+        assertEquals("s\u00e9ta" to listOf("t\u00e1v"), word.functionName to word.parameters.map { it.definition.name })
+        assertEquals(emptyList(), sentencesOf("@get:Composable\n@BlockSentence(\"A\")\nval a: String get() = \"\""))
     }
 
     @Test

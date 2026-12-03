@@ -23,17 +23,29 @@ internal data class KotlinEnum(
     private val packageName get() = qualifiedName.substringBeforeLast('.', "")
 
     /**
-     * Whether [type] names it in [code], a file of [codePackage].
+     * The entry [expression] names, or null when it is anything else, whose value only the running code knows.
      */
-    fun isNamedBy(type: String, code: String, codePackage: String): Boolean = type == qualifiedName || (
-        type == name && Regex("import\\s+([\\w.]+)\\.$name\\s*(?:\\n|;|$)").find(code).let { import ->
-            if (import != null) import.groupValues[1] == packageName else packageName == codePackage || Regex("import\\s+${Regex.escape(packageName)}\\.\\*").containsMatchIn(code)
-        }
-        )
+    fun entryNamedBy(expression: String): String? = entries.firstOrNull { expression == it || expression == "$name.$it" || expression == "$qualifiedName.$it" }
 
     companion object {
-        private val declaration = Regex("((?:\\b[a-z]+[ \\t]+)*)\\benum\\s+class\\s+(\\w+)")
-        private val entry = Regex("\\s*(?:@[\\w.]+(?:\\([^)]*\\))?\\s*)*(\\w+)")
+        private val declaration = Regex("(?U)((?:\\b[a-z]+[ \\t]+)*)\\benum\\s+class\\s+(\\w+)")
+        private val entry = Regex("(?U)\\s*+(?:${KotlinWordReader.ANNOTATION_PATTERN}\\s*+)*+(\\w++|`[^`]++`)(?=\\s*(?:[({]|$))")
+
+        /**
+         * The one of [enums] that [type] names in [code], a file of [codePackage]: as in Kotlin, an import by name comes before
+         * the file's own package, and that before a whole package's import.
+         */
+        fun namedBy(type: String, code: String, codePackage: String, enums: List<KotlinEnum>): KotlinEnum? {
+            enums.firstOrNull { it.qualifiedName == type }?.let { return it }
+            val candidates = enums.filter { it.name == type }.ifEmpty { return null }
+            val imported = Regex("(?U)import\\s+([\\w.]+)\\.${Regex.escape(type)}\\s*(?:\\n|;|$)").find(code)?.groupValues?.get(1)
+            return if (imported != null) {
+                candidates.firstOrNull { it.packageName == imported }
+            } else {
+                candidates.firstOrNull { it.packageName == codePackage }
+                    ?: candidates.firstOrNull { Regex("import\\s+${Regex.escape(it.packageName)}\\.\\*").containsMatchIn(code) }
+            }
+        }
 
         /**
          * The enums the Kotlin file holding [text] declares, which other files can name.

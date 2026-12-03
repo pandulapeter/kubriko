@@ -49,9 +49,11 @@ The assistant working on the project's files landed the same day (its plan file 
 ten findings are fixed (2026-12-03).
 
 The first part of `02-gameplay-in-words.md` → The project's own words landed on 2026-12-03 too: `@BlockSentence` on top-level
-functions (`KotlinWord`), as Blocks, values, and conditions. A medium review ran over it, all ten findings are fixed, and the
-integration project builds with them. Next is the rest of that section, in its order. Members of a class need a Kotlin parent,
-so those two go together.
+functions and properties (`KotlinWord`), as Blocks, values, and conditions, with enum parameters as a choice (`KotlinEnum`).
+Medium reviews ran over all of it, every finding is fixed, and the integration project built with it before the last review's
+fixes, which change none of its generated code. Next is the rest of that section: parameters that are an Actor first, which need a
+value type for an Actor (this one or the other one, and later the one a state carries), then `@EventSentence`, and a Kotlin parent.
+Members of a class need a Kotlin parent, so those two go together.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 

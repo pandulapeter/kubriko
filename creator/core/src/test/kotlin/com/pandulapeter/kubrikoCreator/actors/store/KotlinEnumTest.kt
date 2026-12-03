@@ -32,15 +32,32 @@ class KotlinEnumTest {
     ).forEach { assertEquals(emptyList(), KotlinEnum.allIn("package game\n\n$it\n"), it) }
 
     @Test
-    fun aTypeNamesTheEnumItsFileImports() {
-        val gait = KotlinEnum("game.moves.Gait", listOf("WALK"))
-        fun isNamed(type: String, code: String = "", codePackage: String = "game") = gait.isNamedBy(type, code, codePackage)
-        assertEquals(true, isNamed("game.moves.Gait"))
-        assertEquals(true, isNamed("Gait", codePackage = "game.moves"))
-        assertEquals(true, isNamed("Gait", "import game.moves.Gait\n"))
-        assertEquals(true, isNamed("Gait", "import game.moves.*\n"))
-        assertEquals(false, isNamed("Gait"))
-        assertEquals(false, isNamed("Gait", "import game.other.Gait\n", "game.moves"))
-        assertEquals(false, isNamed("Gait", "import game.moves.Gait as Pace\n"))
+    fun anEntrysNameIsReadWhole() {
+        fun entries(body: String) = KotlinEnum.allIn("package game\n\nenum class Gait { $body }\n").single().entries
+        assertEquals(listOf("WALK", "RUN"), entries("@Deprecated(\"Use RUN\", ReplaceWith(\"RUN\")) WALK, RUN"))
+        assertEquals(listOf("NY\u00c1R", "T\u00c9L"), entries("NY\u00c1R, T\u00c9L"))
+        assertEquals(listOf("`on foot`", "RUN"), entries("`on foot`, RUN"))
+    }
+
+    @Test
+    fun aTypeNamesTheEnumKotlinMeans() {
+        val moves = KotlinEnum("game.moves.Gait", listOf("WALK"))
+        val words = KotlinEnum("game.words.Gait", listOf("RUN"))
+        fun named(type: String, code: String = "", codePackage: String = "game") = KotlinEnum.namedBy(type, code, codePackage, listOf(moves, words))
+        assertEquals(moves, named("game.moves.Gait"))
+        assertEquals(moves, named("Gait", codePackage = "game.moves"))
+        assertEquals(words, named("Gait", "import game.words.Gait\r\n", "game.moves"))
+        assertEquals(moves, named("Gait", "import game.moves.*\n"))
+        assertEquals(words, named("Gait", "import game.moves.*\n", "game.words"))
+        assertEquals(null, named("Gait"))
+        assertEquals(null, named("Gait", "import game.other.Gait\n", "game.moves"))
+        assertEquals(null, named("Gait", "import game.moves.Gait as Pace\n"))
+    }
+
+    @Test
+    fun onlyAPlainEntryIsAKnownDefault() {
+        val gait = KotlinEnum("game.Gait", listOf("WALK", "RUN"))
+        listOf("RUN", "Gait.RUN", "game.Gait.RUN").forEach { assertEquals("RUN", gait.entryNamedBy(it), it) }
+        listOf("if (isNight()) Gait.WALK else Gait.RUN", "Defaults.RUN").forEach { assertEquals(null, gait.entryNamedBy(it), it) }
     }
 }

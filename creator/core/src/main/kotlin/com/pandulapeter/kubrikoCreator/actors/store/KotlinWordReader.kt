@@ -23,13 +23,19 @@ import com.pandulapeter.kubrikoCreator.project.KotlinPackages
  */
 internal object KotlinWordReader {
     private const val ANNOTATION = "@BlockSentence"
+
+    /**
+     * An annotation in a regular expression, whose arguments may hold calls of calls.
+     */
+    const val ANNOTATION_PATTERN = "@[\\w.:]++(?:\\((?:[^()]|\\((?:[^()]|\\([^()]*+\\))*+\\))*+\\))?+"
+    private val getter = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)get\\s*\\(")
     private val annotation = Regex("@BlockSentence\\s*\\(")
     private val lineBreaks = Regex("\\s*\\n\\s*")
     private val annotationParameters = listOf("sentence", "category", "icon", "description")
-    private val declaration = Regex("\\s*((?:@[\\w.]+(?:\\([^)]*\\))?\\s+|[a-z]+\\s+)*?)fun\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*\\(")
-    private val propertyDeclaration = Regex("\\s*((?:@[\\w.]+(?:\\([^)]*\\))?\\s+|[a-z]+\\s+)*?)va[lr]\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*:\\s*([\\w.]++)(?!\\s*[?<(])")
-    private val parameter = Regex("\\s*(\\w+)\\s*:\\s*([^=]+?)\\s*(=[\\s\\S]*)?")
-    private val returnType = Regex("\\s*:\\s*([\\w.]+)\\s*[={]")
+    private val declaration = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)fun\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*\\(")
+    private val propertyDeclaration = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)va[lr]\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*:\\s*([\\w.]++)(?!\\s*[?<(])")
+    private val parameter = Regex("(?U)\\s*(\\w+)\\s*:\\s*([^=]+?)\\s*(=[\\s\\S]*)?")
+    private val returnType = Regex("(?U)\\s*:\\s*([\\w.]+)\\s*[={]")
     private val argumentName = Regex("\\s*(\\w+)\\s*=")
     private val uncallable = Regex("\\b(?:private|suspend|Composable)\\b")
     private val modifiers = setOf("public", "internal", "private", "suspend", "inline", "tailrec", "operator", "infix", "external", "expect", "actual", "const", "lateinit")
@@ -72,7 +78,8 @@ internal object KotlinWordReader {
         val arguments = argumentsIn(text, code, annotation.last + 1, argumentsEnd)
         if (uncallable.containsMatchIn(code.substring(declarationStart(code, annotation.first), annotation.first))) return null
         propertyDeclaration.matchAt(code, argumentsEnd + 1)?.let { property ->
-            if (uncallable.containsMatchIn(property.groupValues[1])) return null
+            val getterModifiers = getter.matchAt(code, property.range.last + 1)?.groupValues?.get(1).orEmpty()
+            if (uncallable.containsMatchIn(property.groupValues[1] + getterModifiers)) return null
             return wordOf(property, arguments, parameters = emptyList(), result = resultOf(property.groupValues[4]) ?: return null, code, packageName, path, isProperty = true)
         }
         val function = declaration.matchAt(code, argumentsEnd + 1)?.takeIf { !uncallable.containsMatchIn(it.groupValues[1]) } ?: return null
@@ -80,7 +87,7 @@ internal object KotlinWordReader {
         val parameters = splitAtCommas(code, function.range.last + 1, end).filter { code.substring(it).isNotBlank() }.mapNotNull { range ->
             val match = parameter.matchEntire(code.substring(range)) ?: return null
             val default = match.groups[3]?.let { text.substring(range.first + it.range.first + 1, range.last + 1).trim() }
-            enums.firstOrNull { it.isNamedBy(match.groupValues[2], code, packageName) }?.let { return@mapNotNull choiceOf(match.groupValues[1], it, default) }
+            KotlinEnum.namedBy(match.groupValues[2], code, packageName, enums)?.let { return@mapNotNull choiceOf(match.groupValues[1], it, default) }
             val kotlinType = libraryNameOf(match.groupValues[2], code)
             val plain = kotlinType?.let { definitionOf(match.groupValues[1], it, default) }
             val definition = plain ?: kotlinType?.let { definitionOf(match.groupValues[1], it, default = null) }
@@ -121,7 +128,7 @@ internal object KotlinWordReader {
      * The parameter [name] taking an entry of [enum], starting as [default] when that names one.
      */
     private fun choiceOf(name: String, enum: KotlinEnum, default: String?): KotlinWord.Parameter {
-        val entry = default?.substringAfterLast('.')?.takeIf { it in enum.entries }
+        val entry = default?.let(enum::entryNamedBy)
         return KotlinWord.Parameter(
             definition = PropertyDefinition.Text(name, entry ?: enum.entries.first()),
             kotlinType = enum.qualifiedName,
@@ -179,7 +186,7 @@ internal object KotlinWordReader {
             while (end > 0 && code[end - 1].isWhitespace()) end--
             val nameEnd = if (end > 0 && code[end - 1] == ')') openingOf(code, end - 1) else end
             var nameStart = nameEnd
-            while (nameStart > 0 && (code[nameStart - 1].isLetterOrDigit() || code[nameStart - 1] in "_.")) nameStart--
+            while (nameStart > 0 && (code[nameStart - 1].isLetterOrDigit() || code[nameStart - 1] in "_.:")) nameStart--
             start = when {
                 nameStart == nameEnd -> return start
                 nameStart > 0 && code[nameStart - 1] == '@' -> nameStart - 1
