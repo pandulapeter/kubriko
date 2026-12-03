@@ -313,8 +313,8 @@ public class CommandExecutor(
                 is ActionCommand -> command.run(context, input, origin)
             }
             var outcome = run()
-            // An agent uses a file right after making it, with a tool or on its own, before the watcher has seen it.
-            if (((outcome as? CommandOutcome.Rejected)?.rejection?.reason as? LookupProblem)?.isAboutScannedFile == true) {
+            // An agent uses a file right after making or deleting it, with a tool or on its own, before the watcher has seen it.
+            if ((outcome as? CommandOutcome.Rejected)?.rejection?.mayBeOutdated == true) {
                 context.rescanFiles()
                 outcome = run()
             }

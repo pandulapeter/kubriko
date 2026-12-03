@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -44,5 +45,22 @@ class NewlyMadeFilesTest {
         assertEquals(1, rescans)
         assertIs<CommandOutcome.Rejected>(executor.call("add_block", playing("files/sounds/gone.wav")))
         assertEquals(2, rescans)
+        assertIs<CommandOutcome.Rejected>(executor.call("add_block", playing("new")))
+        assertEquals(2, rescans, "no file could be there")
+    }
+
+    @Test
+    fun anAiReusesThePathOfAFileDeletedSinceTheLastScan() = runTest {
+        var sounds = listOf("drawable/ship.png")
+        val context = commandContext(ball, scannedAudioFiles = { AudioFiles(sounds = sounds) }, spriteFiles = SpriteFiles(), rescan = { sounds = emptyList() })
+        assertIs<CommandOutcome.Success>(CommandExecutor(context, testScope()).call("create_sprite", Json.parseToJsonElement("""{"path":"drawable/ship.png"}""").jsonObject))
+    }
+
+    @Test
+    fun anAiEditsADocumentMadeSinceTheLastScan() = runTest {
+        lateinit var context: CommandContext
+        context = commandContext(ball, rescan = { context.documents.refresh(listOf("notes.md")) })
+        context.project.rootDirectory.resolve("notes.md").writeText("# Notes\n")
+        assertIs<CommandOutcome.Success>(CommandExecutor(context, testScope()).call("edit_document", Json.parseToJsonElement("""{"document":"notes.md","text":"# New notes"}""").jsonObject))
     }
 }
