@@ -34,7 +34,9 @@ public object EditBlock : WriteCommand<EditBlock.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateBlock(input.actorType, input.eventIndex, input.blockIndex)
         ?: context.requireType(input.actorType).let { type ->
-            validateBlocks(type.withBlockReplaced(input.eventIndex, input.blockIndex, input.block).events[input.eventIndex], listOf(input.blockIndex), context.scopeOf(type))
+            val scope = context.scopeOf(type)
+            val block = input.block.withoutLostNewActorValues(type.events[input.eventIndex].blocks[input.blockIndex], scope)
+            validateBlocks(type.withBlockReplaced(input.eventIndex, input.blockIndex, block).events[input.eventIndex], listOf(input.blockIndex), scope)
         }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateBlock(input.actorType, input.eventIndex, input.blockIndex)

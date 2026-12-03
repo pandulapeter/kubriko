@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -24,4 +25,14 @@ internal fun validateNewActorValues(block: BlockDefinition.AddActor, scope: Bloc
     if (block.arguments.isEmpty()) return null
     val actorType = block.actorType.fixedName ?: return Rejection(CommandProblem.NEW_ACTOR_VALUES_WITHOUT_TYPE)
     return validateArguments(block.arguments, scope.propertiesOfNew(block), actorType, LookupProblem.ACTOR_PROPERTY_MISSING, LookupProblem.ACTOR_PROPERTY_MISSING_SIMILAR)
+}
+
+/**
+ * [this] Block as it is judged when it replaces [previous]: without the values both give Properties the new Actor no longer has
+ * (its type's parent changed, for one), so that each can be taken from it one at a time, and the rest of the Block be edited.
+ */
+internal fun BlockDefinition.withoutLostNewActorValues(previous: BlockDefinition, scope: BlockScope): BlockDefinition {
+    if (this !is BlockDefinition.AddActor || previous !is BlockDefinition.AddActor || actorType != previous.actorType) return this
+    val properties = scope.propertiesOfNew(this)
+    return copy(arguments = arguments.filter { argument -> argument !in previous.arguments || properties.any { it.name == argument.parameter && PropertyKind.of(it) == argument.kind } })
 }

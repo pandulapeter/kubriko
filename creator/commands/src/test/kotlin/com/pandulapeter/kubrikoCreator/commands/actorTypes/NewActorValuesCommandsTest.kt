@@ -97,4 +97,15 @@ class NewActorValuesCommandsTest {
         val context = context(addRocket)
         assertEquals(listOf("Gun#0.0" to UsageEffect.BLOCK_REMOVED), context.usagesOf(RelationSubject.Type("Rocket")).map { it.place.toString() to it.effect })
     }
+
+    @Test
+    fun valuesTheNewActorLostThePropertiesForAreTakenOneAtATime() = runTest {
+        val lost = BlockArgument.Number("speed")
+        val context = context(addRocket.copy(arguments = listOf(power, lost, fuel)))
+        SetParent.apply(context, SetParent.Input("Rocket", parent = null))
+        suspend fun problemWith(vararg arguments: BlockArgument) = EditBlock.validate(context, EditBlock.Input("Gun", 0, 0, addRocket.copy(arguments = arguments.toList())))
+        assertNull(problemWith(lost, fuel), "One of two can be taken.")
+        assertNull(problemWith(power, lost, fuel.copy(value = NumberValue.Fixed(9f))), "What is still there can be changed.")
+        assertEquals(Rejection(LookupProblem.ACTOR_PROPERTY_MISSING, "Rocket", "power"), problemWith(BlockArgument.Number("power", NumberValue.Fixed(1f))), "A lost one can't be given another value.")
+    }
 }
