@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import kotlin.math.roundToLong
+
 /**
  * What [withValues] makes of each value a Block, a condition, or an animated value takes, by its kind; each kind is left
  * as it is unless overridden. Every value field of every Block is reached through the one exhaustive `when` of
@@ -51,7 +53,7 @@ public interface ValueTransform {
 private fun ValueTransform.numberOf(value: NumberValue): NumberValue = number(
     when (value) {
         is NumberValue.Result -> value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.NUMBER))
-        is NumberValue.Item -> value.copy(position = numberOf(value.position))
+        is NumberValue.Item -> value.copy(position = positionOf(value.position))
         else -> value
     },
 )
@@ -59,10 +61,17 @@ private fun ValueTransform.numberOf(value: NumberValue): NumberValue = number(
 private fun ValueTransform.textOf(value: TextValue): TextValue = text(
     when (value) {
         is TextValue.Result -> value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.TEXT))
-        is TextValue.Item -> value.copy(position = numberOf(value.position))
+        is TextValue.Item -> value.copy(position = positionOf(value.position))
         else -> value
     },
 )
+
+/**
+ * [position] transformed as [numberOf] does, and whole, as it is saved, when what it became is a fixed number.
+ */
+private fun ValueTransform.positionOf(position: NumberValue): NumberValue = numberOf(position).let {
+    if (it is NumberValue.Fixed && it.value.isFinite()) NumberValue.Fixed(it.value.roundToLong().toFloat()) else it
+}
 
 private fun CustomBlockCall.withArgumentValues(transform: ValueTransform) = copy(arguments = arguments.map { it.withValues(transform) })
 

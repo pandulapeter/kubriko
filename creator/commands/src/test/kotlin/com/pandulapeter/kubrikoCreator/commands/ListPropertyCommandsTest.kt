@@ -101,6 +101,14 @@ class ListPropertyCommandsTest {
     }
 
     @Test
+    fun aDeletedPropertysPositionBecomesTheWholeNumberItIsSavedAs() = runTest {
+        val reading = listOf(BlockDefinition.SetNumber("hp", NumberValue.Item("scores", NumberValue.Property("slot"), manager = "Game")))
+        val context = commandContext(hero.copy(properties = hero.properties + PropertyDefinition.Number("slot", 1.5f), events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = reading))), game)
+        RemoveProperty.apply(context, RemoveProperty.Input("Hero", "slot"))
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.SetNumber("hp", NumberValue.Item("scores", NumberValue.Fixed(2f), manager = "Game"))), blocksOf(context))
+    }
+
+    @Test
     fun theBlocksReadAsSentences() {
         assertEquals(
             listOf("Add item 1 of bag of Game to bag of Game", "Set hp to item (the number of items of bag of Game) of scores of Game", "If the number of items of bag of Game is more than the number of items of scores of Game"),
