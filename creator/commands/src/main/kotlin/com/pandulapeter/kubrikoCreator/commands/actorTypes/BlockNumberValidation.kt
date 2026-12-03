@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
@@ -79,7 +80,7 @@ internal val BlockDefinition.areNumbersValid
         is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is BlockDefinition.StopTimer, BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.WithActors,
         is BlockDefinition.Log, is BlockDefinition.Kotlin, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
         is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
-        is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.MoveCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
+        is BlockDefinition.ChangeOpacity, CameraBlock.FollowWithCamera, is CameraBlock.MoveCamera, is CameraBlock.ShakeCamera, is CameraBlock.ZoomCamera,
         is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent,
         is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
         -> true
@@ -91,7 +92,7 @@ internal val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.AddToVelocity -> areEdgesAlong(x, y)
         is BlockDefinition.JumpTo -> areEdgesAlong(x, y)
         is BlockDefinition.AddActor -> areEdgesAlong(x, y) && numberValues.none { it.isBetweenAcross }
-        is BlockDefinition.MoveCamera -> areEdgesAlong(x, y)
+        is CameraBlock.MoveCamera -> areEdgesAlong(x, y)
         is BlockDefinition.Animate -> (value as? AnimatedValue.Position)?.let { areEdgesAlong(it.x, it.y) } ?: true
         is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetAnimation,
         is BlockDefinition.If, is BlockDefinition.Repeat, is BlockDefinition.StartTimer, is BlockDefinition.SetFrame,
@@ -99,7 +100,7 @@ internal val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is BlockDefinition.StopTimer, BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.WithActors,
         is BlockDefinition.Log, is BlockDefinition.Kotlin, is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
         is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity,
-        is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
+        is BlockDefinition.ChangeOpacity, CameraBlock.FollowWithCamera, is CameraBlock.ShakeCamera, is CameraBlock.ZoomCamera,
         is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent,
         is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
         -> numberValues.none { it.isBetweenAcross }
@@ -126,8 +127,8 @@ internal val BlockDefinition.edgelessNumberValues
         is BlockDefinition.SetSize -> listOf(width, height)
         is BlockDefinition.SetScale -> listOf(scale)
         is BlockDefinition.ChangeScale -> listOf(by)
-        is BlockDefinition.ShakeCamera -> listOf(strength, durationInMilliseconds)
-        is BlockDefinition.ZoomCamera -> listOf(zoom)
+        is CameraBlock.ShakeCamera -> listOf(strength, durationInMilliseconds)
+        is CameraBlock.ZoomCamera -> listOf(zoom)
         is BlockDefinition.Animate -> if (value is AnimatedValue.Position) listOf(seconds) else value.numberValues + seconds
         is BlockDefinition.If -> condition.leaves.mapNotNull { (it as? ConditionDefinition.ActorCount)?.value ?: (it as? ConditionDefinition.Distance)?.value }
         else -> emptyList()

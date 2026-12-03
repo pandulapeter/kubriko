@@ -10,7 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -24,7 +24,7 @@ import kotlin.test.assertFalse
 class CameraCodeTest {
     private val scenes = ScenesCodeGenerator.generate("com.example.game")
     private val hero = ActorTypeCodeGenerator.generateActorType(
-        ActorTypeDefinition(name = "Hero", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.FollowWithCamera)))),
+        ActorTypeDefinition(name = "Hero", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(CameraBlock.FollowWithCamera)))),
         "com.example.game",
     )
 
@@ -48,12 +48,12 @@ class CameraCodeTest {
     @Test
     fun anActorsCameraBlocksPassTheActorAndAManagersDont() {
         val manager = ManagerTypeCodeGenerator.generateManagerType(
-            ManagerTypeDefinition(name = "Game", events = listOf(EventDefinition(EventType.GAME_STARTED, blocks = listOf(BlockDefinition.ZoomCamera())))),
+            ManagerTypeDefinition(name = "Game", events = listOf(EventDefinition(EventType.GAME_STARTED, blocks = listOf(CameraBlock.ZoomCamera())))),
             "com.example.game",
         )
         assertContains(manager, "generatedScenes.zoomCamera(1f)\n")
         val zooming = ActorTypeCodeGenerator.generateActorType(
-            ActorTypeDefinition(name = "Lens", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.ZoomCamera())))),
+            ActorTypeDefinition(name = "Lens", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(CameraBlock.ZoomCamera())))),
             "com.example.game",
         )
         assertContains(zooming, "generatedScenes.zoomCamera(1f, this)\n")

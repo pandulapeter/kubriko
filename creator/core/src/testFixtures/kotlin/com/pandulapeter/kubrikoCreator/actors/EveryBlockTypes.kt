@@ -236,12 +236,12 @@ public object EveryBlockTypes {
      */
     val cameraBlocks: List<BlockDefinition>
         get() = listOf(
-            BlockDefinition.FollowWithCamera,
-            BlockDefinition.MoveCamera(NumberValue.Fixed(120f), NumberValue.Property("score")),
-            BlockDefinition.ShakeCamera(),
-            BlockDefinition.ShakeCamera(strength = NumberValue.Random(4f, 12f), durationInMilliseconds = NumberValue.Fixed(500f)),
-            BlockDefinition.ZoomCamera(NumberValue.Fixed(150f)),
-            BlockDefinition.ZoomCamera(NumberValue.Property("score")),
+            CameraBlock.FollowWithCamera,
+            CameraBlock.MoveCamera(NumberValue.Fixed(120f), NumberValue.Property("score")),
+            CameraBlock.ShakeCamera(),
+            CameraBlock.ShakeCamera(strength = NumberValue.Random(4f, 12f), durationInMilliseconds = NumberValue.Fixed(500f)),
+            CameraBlock.ZoomCamera(NumberValue.Fixed(150f)),
+            CameraBlock.ZoomCamera(NumberValue.Property("score")),
         )
 
     /**

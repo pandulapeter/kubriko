@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -72,7 +73,7 @@ class BlockRowTest {
     fun aShakeTheCameraBlockShowsItsNumbersWhole() = uiTest(width = 520) {
         showing {
             BlockRow(
-                block = BlockDefinition.ShakeCamera(durationInMilliseconds = NumberValue.Fixed(1500f)),
+                block = CameraBlock.ShakeCamera(durationInMilliseconds = NumberValue.Fixed(1500f)),
                 nesting = BlockNesting(0, BlockNesting.Role.PLAIN),
                 scope = BlockScope.of(ball, listOf(ball)),
                 index = 0,

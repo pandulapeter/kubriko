@@ -266,39 +266,6 @@ public sealed interface BlockDefinition {
     public data object StopMusic : BlockDefinition
 
     @Serializable
-    @SerialName("followWithCamera")
-    @Description("Keeps the Actor in the center of the screen until a moveCamera Block, another Actor's followWithCamera, or another Scene.")
-    public data object FollowWithCamera : BlockDefinition
-
-    @Serializable
-    @SerialName("moveCamera")
-    @Description("Centers the camera on a position in the Scene and stops it following an Actor.")
-    public data class MoveCamera(
-        @Description("The horizontal position, where 0 is the center of the Scene.")
-        @SerialName("x") val x: NumberValue = NumberValue.Fixed(0f),
-        @Description("The vertical position, where 0 is the center of the Scene, positive downwards.")
-        @SerialName("y") val y: NumberValue = NumberValue.Fixed(0f),
-    ) : BlockDefinition
-
-    @Serializable
-    @SerialName("shakeCamera")
-    @Description("Shakes the camera, less and less until it stops. A strength or duration of 0 or less stops a shake.")
-    public data class ShakeCamera(
-        @Description("How far it moves at most, in scene units.")
-        @SerialName("strength") val strength: NumberValue = NumberValue.Fixed(DEFAULT_SHAKE_STRENGTH),
-        @Description("In milliseconds.")
-        @SerialName("duration") val durationInMilliseconds: NumberValue = NumberValue.Fixed(DEFAULT_SHAKE_DURATION),
-    ) : BlockDefinition
-
-    @Serializable
-    @SerialName("zoomCamera")
-    @Description("Zooms the camera until another zoomCamera Block or a Scene that fits the view to its bounds.")
-    public data class ZoomCamera(
-        @Description("In percent, at least 1: 100 is the Scene's size. Kept within 20 to 500 unless the game's code sets other limits.")
-        @SerialName("zoom") val zoom: NumberValue = NumberValue.Fixed(FULL_ZOOM),
-    ) : BlockDefinition
-
-    @Serializable
     @SerialName("setFrame")
     @Description("Shows a frame of the Actor's sprite, when its sprite is cut into frames; the animation goes on from there.")
     public data class SetFrame(

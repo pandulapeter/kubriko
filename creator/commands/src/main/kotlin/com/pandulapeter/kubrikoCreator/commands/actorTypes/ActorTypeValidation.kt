@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
@@ -229,8 +230,8 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
     block is BlockDefinition.SetScale && block.scale !in NumberLimits.NON_NEGATIVE -> Rejection(CommandProblem.SCALE_NEGATIVE)
     block is BlockDefinition.PlaySound && block.volume !in NumberLimits.VOLUME -> Rejection(CommandProblem.VOLUME_OUT_OF_RANGE)
     block is BlockDefinition.PlayMusic && block.volume !in NumberLimits.VOLUME -> Rejection(CommandProblem.VOLUME_OUT_OF_RANGE)
-    block is BlockDefinition.ZoomCamera && block.zoom !in NumberLimits.ZOOM -> Rejection(CommandProblem.ZOOM_OUT_OF_RANGE)
-    block is BlockDefinition.ShakeCamera && !(block.strength in NumberLimits.NON_NEGATIVE && block.durationInMilliseconds in NumberLimits.NON_NEGATIVE) -> Rejection(CommandProblem.SHAKE_NEGATIVE)
+    block is CameraBlock.ZoomCamera && block.zoom !in NumberLimits.ZOOM -> Rejection(CommandProblem.ZOOM_OUT_OF_RANGE)
+    block is CameraBlock.ShakeCamera && !(block.strength in NumberLimits.NON_NEGATIVE && block.durationInMilliseconds in NumberLimits.NON_NEGATIVE) -> Rejection(CommandProblem.SHAKE_NEGATIVE)
     block is BlockDefinition.SetColor && block.colors.size !in 1..BlockDefinition.SetColor.MAXIMUM_COLORS ->
         Rejection(CommandProblem.COLORS_COUNT, BlockDefinition.SetColor.MAXIMUM_COLORS.toString())
     block is BlockDefinition.SetColor && block.colors.any { it.fixedArgb?.let(ColorHex::isOpaque) == false } -> Rejection(CommandProblem.COLORS_NOT_OPAQUE)

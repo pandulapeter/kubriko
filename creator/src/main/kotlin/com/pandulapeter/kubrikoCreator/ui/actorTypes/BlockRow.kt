@@ -36,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
@@ -269,9 +270,9 @@ private fun InlineParameters(
     is BlockDefinition.SetScale -> SizeBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.ChangeScale -> SizeBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.Animate -> AnimateParameters(block, scope, onBlockChange)
-    is BlockDefinition.MoveCamera -> OffsetParameters(block.x, block.y, scope, isVelocity = false) { x, y -> onBlockChange(block.copy(x = x, y = y)) }
-    is BlockDefinition.ShakeCamera -> ShakeCameraParameters(block, scope, onBlockChange)
-    is BlockDefinition.ZoomCamera -> PercentField(Res.string.block_parameter_zoom, block.zoom, scope, { onBlockChange(block.copy(zoom = it)) }, limits = NumberLimits.ZOOM)
+    is CameraBlock.MoveCamera -> OffsetParameters(block.x, block.y, scope, isVelocity = false) { x, y -> onBlockChange(block.copy(x = x, y = y)) }
+    is CameraBlock.ShakeCamera -> ShakeCameraParameters(block, scope, onBlockChange)
+    is CameraBlock.ZoomCamera -> PercentField(Res.string.block_parameter_zoom, block.zoom, scope, { onBlockChange(block.copy(zoom = it)) }, limits = NumberLimits.ZOOM)
     is BlockDefinition.CallBlock -> CallBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.SendEvent -> SendEventParameters(block, scope, onBlockChange)
     is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle -> ResultBlockParameters(block, scope, onBlockChange)
@@ -282,7 +283,7 @@ private fun InlineParameters(
         placeholder = stringResource(Res.string.block_parameter_message),
     )
     BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther,
-    BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.Kotlin, BlockDefinition.RestartScene, BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera -> Unit
+    BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.Kotlin, BlockDefinition.RestartScene, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera -> Unit
 }
 
 /**

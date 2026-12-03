@@ -86,9 +86,9 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound), volume = transform.numberOf(volume))
     is BlockDefinition.PlayMusic -> copy(music = transform.music(music), volume = transform.numberOf(volume))
     is BlockDefinition.GoToScene -> copy(scene = transform.scene(scene))
-    is BlockDefinition.MoveCamera -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
-    is BlockDefinition.ShakeCamera -> copy(strength = transform.numberOf(strength), durationInMilliseconds = transform.numberOf(durationInMilliseconds))
-    is BlockDefinition.ZoomCamera -> copy(zoom = transform.numberOf(zoom))
+    is CameraBlock.MoveCamera -> copy(x = transform.numberOf(x), y = transform.numberOf(y))
+    is CameraBlock.ShakeCamera -> copy(strength = transform.numberOf(strength), durationInMilliseconds = transform.numberOf(durationInMilliseconds))
+    is CameraBlock.ZoomCamera -> copy(zoom = transform.numberOf(zoom))
     is BlockDefinition.If -> copy(condition = condition.withValues(transform))
     is BlockDefinition.CallBlock -> copy(arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.SendEvent -> copy(arguments = arguments.map { it.withValues(transform) })
@@ -97,7 +97,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))
     BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
     BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
-    BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, BlockDefinition.Else,
+    BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, BlockDefinition.Else,
     BlockDefinition.End, is BlockDefinition.Log, is BlockDefinition.Kotlin,
     -> this
 }

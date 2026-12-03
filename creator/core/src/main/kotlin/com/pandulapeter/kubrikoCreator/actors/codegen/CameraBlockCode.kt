@@ -9,9 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.FULL_ZOOM
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
@@ -24,16 +24,16 @@ internal object CameraBlockCode {
 
     val FOLLOW_WITH_CAMERA = BlockCode(listOf("$SCENES_FIELD.${CameraCode.FOLLOW_FUNCTION}(this)"), needs = setOf(BlockNeed.SCENES, BlockNeed.CAMERA))
 
-    fun moveCamera(block: BlockDefinition.MoveCamera, scope: BlockScope) =
+    fun moveCamera(block: CameraBlock.MoveCamera, scope: BlockScope) =
         cameraCode(CameraCode.MOVE_FUNCTION, "${NumberValueCode.float(block.x, scope)}, ${NumberValueCode.float(block.y, scope)}", scope)
 
-    fun shakeCamera(block: BlockDefinition.ShakeCamera, scope: BlockScope) =
+    fun shakeCamera(block: CameraBlock.ShakeCamera, scope: BlockScope) =
         cameraCode(CameraCode.SHAKE_FUNCTION, "${NumberValueCode.float(block.strength, scope)}, ${NumberValueCode.float(block.durationInMilliseconds, scope)}", scope)
 
     /**
      * The zoom is in percent in the Block, and a scale factor in the viewport.
      */
-    fun zoomCamera(block: BlockDefinition.ZoomCamera, scope: BlockScope) = cameraCode(
+    fun zoomCamera(block: CameraBlock.ZoomCamera, scope: BlockScope) = cameraCode(
         function = CameraCode.ZOOM_FUNCTION,
         arguments = when (val zoom = block.zoom) {
             is NumberValue.Fixed -> floatLiteral(zoom.value / FULL_ZOOM)

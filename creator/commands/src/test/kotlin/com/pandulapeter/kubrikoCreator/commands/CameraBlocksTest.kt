@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -43,43 +44,43 @@ class CameraBlocksTest {
     fun theCameraMovesShakesAndZoomsWithNumbersThatAreRandomOrAPropertysValue() = runTest {
         val context = commandContext(hero, game)
         listOf(
-            BlockDefinition.FollowWithCamera,
-            BlockDefinition.MoveCamera(NumberValue.Edge(SceneEdge.LEFT, 100f), NumberValue.Property("zoom")),
-            BlockDefinition.ShakeCamera(NumberValue.Random(0f, 20f), NumberValue.Fixed(0f)),
-            BlockDefinition.ZoomCamera(NumberValue.Property("zoom")),
-            BlockDefinition.ZoomCamera(NumberValue.Random(1f, 300f)),
+            CameraBlock.FollowWithCamera,
+            CameraBlock.MoveCamera(NumberValue.Edge(SceneEdge.LEFT, 100f), NumberValue.Property("zoom")),
+            CameraBlock.ShakeCamera(NumberValue.Random(0f, 20f), NumberValue.Fixed(0f)),
+            CameraBlock.ZoomCamera(NumberValue.Property("zoom")),
+            CameraBlock.ZoomCamera(NumberValue.Random(1f, 300f)),
         ).forEach { assertNull(context.rejection(it), it.toString()) }
-        assertNull(context.rejection(BlockDefinition.ZoomCamera(), type = "Game"))
+        assertNull(context.rejection(CameraBlock.ZoomCamera(), type = "Game"))
     }
 
     @Test
     fun onlyAnActorCanBeFollowed() = runTest {
-        assertEquals(Rejection(PlacementProblem.BLOCK_FOLLOW_WITH_CAMERA_IN_MANAGER_TYPE), commandContext(hero, game).rejection(BlockDefinition.FollowWithCamera, type = "Game"))
+        assertEquals(Rejection(PlacementProblem.BLOCK_FOLLOW_WITH_CAMERA_IN_MANAGER_TYPE), commandContext(hero, game).rejection(CameraBlock.FollowWithCamera, type = "Game"))
     }
 
     @Test
     fun aZoomIsAtLeastOnePercentAndAShakeNeverNegative() = runTest {
         val context = commandContext(hero)
-        assertEquals(Rejection(CommandProblem.ZOOM_OUT_OF_RANGE), context.rejection(BlockDefinition.ZoomCamera(NumberValue.Fixed(0f))))
-        assertEquals(Rejection(CommandProblem.ZOOM_OUT_OF_RANGE), context.rejection(BlockDefinition.ZoomCamera(NumberValue.Random(0.5f, 2f))))
-        assertEquals(Rejection(CommandProblem.SHAKE_NEGATIVE), context.rejection(BlockDefinition.ShakeCamera(strength = NumberValue.Fixed(-1f))))
-        assertEquals(Rejection(CommandProblem.SHAKE_NEGATIVE), context.rejection(BlockDefinition.ShakeCamera(durationInMilliseconds = NumberValue.Random(-5f, 5f))))
+        assertEquals(Rejection(CommandProblem.ZOOM_OUT_OF_RANGE), context.rejection(CameraBlock.ZoomCamera(NumberValue.Fixed(0f))))
+        assertEquals(Rejection(CommandProblem.ZOOM_OUT_OF_RANGE), context.rejection(CameraBlock.ZoomCamera(NumberValue.Random(0.5f, 2f))))
+        assertEquals(Rejection(CommandProblem.SHAKE_NEGATIVE), context.rejection(CameraBlock.ShakeCamera(strength = NumberValue.Fixed(-1f))))
+        assertEquals(Rejection(CommandProblem.SHAKE_NEGATIVE), context.rejection(CameraBlock.ShakeCamera(durationInMilliseconds = NumberValue.Random(-5f, 5f))))
     }
 
     @Test
     fun onlyWhereTheCameraMovesCanBeAnEdge() = runTest {
         val context = commandContext(hero)
-        assertEquals(Rejection(CommandProblem.NUMBER_EDGE_ACROSS), context.rejection(BlockDefinition.MoveCamera(x = NumberValue.Edge(SceneEdge.TOP))))
-        assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), context.rejection(BlockDefinition.ShakeCamera(strength = NumberValue.Edge(SceneEdge.LEFT))))
-        assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), context.rejection(BlockDefinition.ZoomCamera(NumberValue.Edge(SceneEdge.RIGHT))))
+        assertEquals(Rejection(CommandProblem.NUMBER_EDGE_ACROSS), context.rejection(CameraBlock.MoveCamera(x = NumberValue.Edge(SceneEdge.TOP))))
+        assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), context.rejection(CameraBlock.ShakeCamera(strength = NumberValue.Edge(SceneEdge.LEFT))))
+        assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), context.rejection(CameraBlock.ZoomCamera(NumberValue.Edge(SceneEdge.RIGHT))))
         assertContains(CommandProblem.NUMBER_EDGE_NOT_TAKEN.english, "a shake's strength, a zoom")
     }
 
     @Test
     fun theAiReadsWhatEachCameraBlockDoes() {
-        assertEquals("Follow this Actor with the camera", BlockNotation.of(BlockDefinition.FollowWithCamera))
-        assertEquals("Move the camera to (0, 0)", BlockNotation.of(BlockDefinition.MoveCamera()))
-        assertEquals("Shake the camera 8 far for 300 ms", BlockNotation.of(BlockDefinition.ShakeCamera()))
-        assertEquals("Zoom the camera to 150 percent", BlockNotation.of(BlockDefinition.ZoomCamera(NumberValue.Fixed(150f))))
+        assertEquals("Follow this Actor with the camera", BlockNotation.of(CameraBlock.FollowWithCamera))
+        assertEquals("Move the camera to (0, 0)", BlockNotation.of(CameraBlock.MoveCamera()))
+        assertEquals("Shake the camera 8 far for 300 ms", BlockNotation.of(CameraBlock.ShakeCamera()))
+        assertEquals("Zoom the camera to 150 percent", BlockNotation.of(CameraBlock.ZoomCamera(NumberValue.Fixed(150f))))
     }
 }

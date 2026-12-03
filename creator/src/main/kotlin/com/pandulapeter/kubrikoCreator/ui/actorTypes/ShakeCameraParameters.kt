@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_milliseconds_unit
@@ -30,7 +31,7 @@ import kubriko.creator.generated.resources.block_units_unit
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ShakeCameraParameters(
-    block: BlockDefinition.ShakeCamera,
+    block: CameraBlock.ShakeCamera,
     scope: BlockScope,
     onBlockChange: (BlockDefinition) -> Unit,
 ) = FlowRow(
