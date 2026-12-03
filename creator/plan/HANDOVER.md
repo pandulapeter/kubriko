@@ -26,7 +26,7 @@ review (`README.md`) ran and what it fixed; one that stopped before the review s
   (`AudioCodeGenerator.takesSoundVolume`), and `BoxCollisionMask.size` resizing a box in place with a physics body's mass
   following any mask's `shapeRevision` (b437b5956, c254ebb80), and `EllipseCollisionMask` (10a7eb60e, b9752253b), which round
   Actors that may not stay round collide as, which the size and scale Blocks need and Animate's scale uses
-  where the Kubriko has it (`SizeCode.hasResizableBoxMasks`). 0.9.1 also adds `@BlockSentence` to `tool-creator-api`. Kubriko has to be on
+  where the Kubriko has it (`SizeCode.hasResizableBoxMasks`). 0.9.1 also adds `@BlockSentence` and `@EventSentence` to `tool-creator-api`. Kubriko has to be on
   Maven Central before a Creator release relies on any of them.
 - `README.md` → Roadmap is in dependency order as of 2026-11-09: every file depends only on the ones before it, so work goes
   file by file from `01`. What waits on something outside this repository is under its file's Waiting on others.
@@ -54,7 +54,9 @@ an Actor (`ActorValue`: this one or the other one, and later the one a state car
 finding is fixed, and the integration project builds with it. An Actor type can also have a hand-written class as its parent
 (`KotlinParent`, `KotlinClass`), whose abstract properties are the type's Properties. A medium review ran over it, and all ten
 findings are fixed. `@BlockSentence` works on that class's members. A medium review ran over that too, and all seven findings are fixed.
-Next is `@EventSentence` on its open functions, whose design is in `02-gameplay-in-words.md`; nothing of it is written yet.
+`@EventSentence` makes that class's open functions Events (`KotlinEventCode`). A medium review ran over it, and all eight findings are fixed.
+Next is a hand-written Manager's members, which starts with a decision `02-gameplay-in-words.md` describes: who registers the
+Manager, and what a call does without it. Nothing of it is written yet.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
