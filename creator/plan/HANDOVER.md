@@ -40,14 +40,17 @@ nothing in them is started: `02-gameplay-in-words.md`, `03-story.md`, `05-kotlin
 `07-tesselar-gameplay.md`; the Traits and templates moved to `13-traits-and-templates.md`. This replaces the same day's
 earlier ask for a beginner's MVP as what decides the order.
 
-In `01-reuse-and-traits.md`, custom Blocks, custom Events, other Actors' Properties, acting on many Actors, and the named Actor
-are done up to what that file still lists under each; next in its order is creating with values. A call of a custom Block and a Send
-already give values by name (`BlockArgument`), which addActor can take for the new Actor's Properties.
+In `01-reuse-and-traits.md`, custom Blocks, custom Events, other Actors' Properties, acting on many Actors, the named Actor, and
+creating with values are done up to what that file still lists under each; next in its order is moving and drawing the other Actor.
+What to settle first there: `velocity`, `opacity`, and the rest are generated only into a class whose own Blocks need them, so the
+classes acted on have to get them too, and a class changed by hand or converted to code has none. `GeneratedNamedActor`
+(`codegen/NamedActorCode.kt`) solved the same for names: a generated interface, reached through a safe cast.
 
-The named Actor landed on 2026-12-03 (format 37): Scenes name their Actors, and a With Actors section runs for those of a name
-(`ActorNames`, `core/.../actors/CLAUDE.md`). A medium review ran over it and its eight findings are fixed, and the integration
-project's real build passed afterwards. No eval request asks for a name yet; `EvalSetLiveTest` can record one when a live run is
-spent on the next items.
+Creating with values landed on 2026-12-03 (format 38): addActor gives the new Actor's Properties values (`AddActorCode`,
+`core/.../actors/CLAUDE.md`). A medium review ran over it; four of its five findings are fixed, and the fifth, that Blocks read as
+they are written even where a value has no Property any more, is how every missing reference reads (`HealthChecks` reports them).
+The integration project's real build passed with it. No eval request asks for an Actor's name or for a value for a new Actor yet;
+`EvalSetLiveTest` can record them when a live run is spent on the next items.
 
 ## Working with the live app
 
