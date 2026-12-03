@@ -58,8 +58,9 @@ findings are fixed. `@BlockSentence` works on that class's members. A medium rev
 `@BlockSentence` also works on the members of a hand-written Manager, for every type (`KotlinManagerCode`): the generated wiring
 creates the Manager unless the project's own Kotlin does (`KotlinCreations`). A medium review ran over that, and all six findings are fixed.
 A hand-written parent of Actor types can also take and keep their body, draw them, and have its own collision mask (`KotlinParentCode`).
-A medium review ran over that, and all ten findings are fixed. The integration project builds with all of it. Next in The project's
-own words is a Manager type's Kotlin parent.
+A medium review ran over that, and all ten findings are fixed. A Manager type can extend an abstract
+hand-written Manager (`KotlinManagerClass`), which the Scene editor then doesn't have; a medium review ran over that, and all six findings
+are fixed. The integration project builds with all of it. Next in The project's own words is a Kotlin parent that handles input.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
