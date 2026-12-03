@@ -149,6 +149,7 @@ public class AssistantChat(
 
     @Volatile
     private var conversation: AgentConversation? = null
+    private val toolCalls = RunningToolCalls()
     private var seenRevision = 0
     private var pendingAnswer: CompletableDeferred<RequestPermissionOutcome>? = null
     private var isClosed = false
@@ -222,7 +223,7 @@ public class AssistantChat(
                 turnStart?.let { seenRevision = it }
                 val changes = log?.let { ChangesSummary.of(it.since(since), since, _toolsId.value) }
                 val content = listOfNotNull(changes?.let(ContentBlock::Text)) + lastContext + ContentBlock.Text(text)
-                val response = project.trackingTurn(turnStart) { content.sendTo(conversation) }
+                val response = project.trackingTurn(turnStart) { content.sendTo(conversation, turnStart) }
                 _transcript.update { it.withTurnEnd(response.stopReason) }
                 _lastMessageAt.value = clock()
                 if (log != null && turnStart != null) {
@@ -251,7 +252,12 @@ public class AssistantChat(
         turn.start()
     }
 
-    private suspend fun List<ContentBlock>.sendTo(conversation: AgentConversation) = conversation.prompt(this) { update -> _transcript.update { it.withUpdate(update) } }
+    private suspend fun List<ContentBlock>.sendTo(conversation: AgentConversation, turnStart: Int?) = conversation.prompt(this) { update ->
+        _transcript.update { it.withUpdate(update) }
+        val edited = toolCalls.follow(update)?.editedPaths.orEmpty()
+        val toolsId = _toolsId.value
+        if (edited.isNotEmpty() && turnStart != null && toolsId != null) project.noteEdits(toolsId, turnStart, edited)
+    }
 
     /**
      * Runs [turn], which begins at [revision], so that it can be undone however it ends. Mistakes it left in the project's
@@ -266,7 +272,7 @@ public class AssistantChat(
             val mistakes = if (response.stopReason == StopReason.END_TURN) newMistakes(toolsId, revision) else emptyList()
             val conversation = conversation
             if (mistakes.isEmpty() || conversation == null) return response
-            return listOf(ContentBlock.Text(MISTAKES_LEAD + mistakes.joinToString("\n"))).sendTo(conversation)
+            return listOf(ContentBlock.Text(MISTAKES_LEAD + mistakes.joinToString("\n"))).sendTo(conversation, revision)
         } finally {
             withContext(NonCancellable) { endTurn(toolsId, revision) }
         }

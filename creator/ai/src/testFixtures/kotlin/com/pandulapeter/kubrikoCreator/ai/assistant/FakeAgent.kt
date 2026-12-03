@@ -47,6 +47,7 @@ import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.SetSessionConfigOptionResponse
 import com.agentclientprotocol.model.StopReason
 import com.agentclientprotocol.model.ToolCallId
+import com.agentclientprotocol.model.ToolCallLocation
 import com.agentclientprotocol.model.ToolCallStatus
 import com.agentclientprotocol.model.ToolKind
 import com.agentclientprotocol.protocol.JsonRpcException
@@ -77,8 +78,7 @@ import kotlin.time.Duration
  * - `tool`: a plan, a tool call of Kubriko Creator's that completes, and a message;
  * - `propose`: a plan of two steps it hasn't started, and a message asking for its approval;
  * - `model`: says which model the conversation uses (`sonnet` or `opus`);
- * - `mode`: says whether the conversation is in its read-only mode (`read-only`) or not (`writable`);
- * - `write`: edits a file with its own tool without asking, or, in its read-only mode, says it can't (`refused`).
+ * - `write`: reports editing [WRITTEN_FILE] with its own tool without asking.
  *
  * While [isSignedIn] is false, every prompt is refused with the `authRequired` error. The agent offers an agent sign-in
  * method and a terminal one, whose `_meta["terminal-auth"]` runs [TERMINAL_LOGIN].
@@ -259,6 +259,10 @@ public class FakeAgent(
                     emit(Event.SessionUpdateEvent(SessionUpdate.PlanUpdate(steps.map { PlanEntry(it, PlanEntryPriority.MEDIUM, PlanEntryStatus.PENDING) })))
                     emit(Event.SessionUpdateEvent(message("Shall I go ahead?")))
                 }
+                "write" -> {
+                    emit(Event.SessionUpdateEvent(SessionUpdate.ToolCall(ToolCallId("write-1"), "Edit a file", kind = ToolKind.EDIT, status = ToolCallStatus.PENDING, locations = listOf(ToolCallLocation(WRITTEN_FILE)))))
+                    emit(Event.SessionUpdateEvent(SessionUpdate.ToolCallUpdate(ToolCallId("write-1"), status = ToolCallStatus.COMPLETED)))
+                }
                 "model" -> emit(Event.SessionUpdateEvent(message(model)))
                 "wait" -> awaitCancellation()
                 "crash" -> {
@@ -281,6 +285,7 @@ public class FakeAgent(
     companion object {
         const val HISTORY = "history"
         const val LATER = "later"
+        const val WRITTEN_FILE = "Notes.kt"
         const val MODEL = "model"
         const val REFUSED_MODEL = "refused"
         const val SLOW_MODEL = "slow"

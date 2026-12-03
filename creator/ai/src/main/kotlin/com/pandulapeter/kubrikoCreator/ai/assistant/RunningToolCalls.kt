@@ -21,7 +21,10 @@ import java.util.concurrent.ConcurrentHashMap
 internal class RunningToolCalls {
     private val calls = ConcurrentHashMap<ToolCallId, SessionUpdate.ToolCallUpdate>()
 
-    fun follow(update: SessionUpdate) {
+    /**
+     * Notes what [update] says of a tool call, returning all that is known of the call, or null if it is about none.
+     */
+    fun follow(update: SessionUpdate): SessionUpdate.ToolCallUpdate? {
         val call = when (update) {
             is SessionUpdate.ToolCall -> SessionUpdate.ToolCallUpdate(
                 toolCallId = update.toolCallId,
@@ -32,9 +35,10 @@ internal class RunningToolCalls {
                 locations = update.locations,
             )
             is SessionUpdate.ToolCallUpdate -> complete(update)
-            else -> return
+            else -> return null
         }
         if (call.status == ToolCallStatus.COMPLETED || call.status == ToolCallStatus.FAILED) calls.remove(call.toolCallId) else calls[call.toolCallId] = call
+        return call
     }
 
     /**

@@ -89,6 +89,10 @@ class AssistantChatTest {
 
                 override suspend fun beginTurn(toolsId: String, revision: Int) = Unit
 
+                override fun noteEdits(toolsId: String, revision: Int, paths: List<String>) {
+                    notedEdits += paths
+                }
+
                 override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = mistakes
 
                 override suspend fun endTurn(toolsId: String, revision: Int) {
@@ -113,6 +117,7 @@ class AssistantChatTest {
     }
 
     private var mistakes = emptyList<String>()
+    private val notedEdits = CopyOnWriteArrayList<String>()
 
     /**
      * How many prompts the agent had been sent when each turn ended.
@@ -447,6 +452,15 @@ class AssistantChatTest {
         withContext(mainThread) { chat.undoChanges(changes.sinceRevision) }
         chat.transcript.first { transcript -> transcript.items.any { it is TranscriptItem.TurnReview && it.state == TranscriptItem.TurnReview.State.UNDONE } }
         assertEquals(listOf("tools" to 1), undoneTurns)
+    }
+
+    @Test
+    fun theFilesTheAgentEditsItselfAreNoted() = blockingTest {
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("tool")
+        assertEquals(emptyList<String>(), notedEdits)
+        chat.sendAndWait("write")
+        assertEquals(listOf(FakeAgent.WRITTEN_FILE), notedEdits.distinct())
     }
 
     @Test

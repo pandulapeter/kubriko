@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
+import com.pandulapeter.kubrikoCreator.context.ChangesSummary
 import com.pandulapeter.kubrikoCreator.context.notation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.test.TestScope
@@ -165,5 +166,84 @@ class TurnUndoTest {
         assertEquals(1, executor.turns.undo("conversation", revision))
         assertEquals(50f, executor.widthOf("Bat"))
         assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun whatTheUserChangesAfterTheTurnKeepsNoneOfItsFiles() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.context.blockTypes!!.awaitWrites()
+        executor.context.scenes.ownWrites.record(ball)
+        executor.turns.end("conversation", revision)
+        executor.changeLog.record("set_project_settings", CommandTarget.Project)
+        assertEquals(0, executor.turns.undo("conversation", revision))
+        assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun aProjectSettingChangedDuringTheTurnKeepsNoneOfWhatItsToolsWrote() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.context.blockTypes!!.awaitWrites()
+        executor.context.scenes.ownWrites.record(ball)
+        executor.changeLog.record("set_project_settings", CommandTarget.Project)
+        executor.turns.end("conversation", revision)
+        executor.turns.undo("conversation", revision)
+        assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun theUsersChangesDuringTheTurnStayHoweverManyFollowIt() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.setWidth("Bat", 50, origin = null)
+        executor.turns.end("conversation", revision)
+        repeat(300) { executor.changeLog.record("build", null) }
+        executor.turns.undo("conversation", revision)
+        assertEquals(50f, executor.widthOf("Bat"))
+    }
+
+    @Test
+    fun theAgentIsToldWhatWasUndone() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        File(root, "Notes.kt").writeText("new")
+        executor.turns.end("conversation", revision)
+        val afterTurn = executor.changeLog.revision
+        executor.turns.undo("conversation", revision)
+        val summary = ChangesSummary.of(executor.changeLog.since(afterTurn), afterTurn, "conversation")
+        assertContains(summary.orEmpty(), "undid edit_files at Notes.kt")
+    }
+
+    @Test
+    fun turnsRunningAtOnceKeepToTheirOwnFiles() = runTest {
+        val executor = executor()
+        val bat = File(root, ".kubriko/actors/Bat.json")
+        val revision = executor.changeLog.revision
+        executor.turns.begin("first", revision)
+        executor.turns.begin("second", revision)
+        executor.turns.noteEdits("first", revision, listOf(ball.path))
+        executor.turns.noteEdits("second", revision, listOf(".kubriko/actors/Bat.json"))
+        ball.writeText("{")
+        bat.writeText(bat.readText().replace("\"Bat\"", "\"Cat\""))
+        assertContains(executor.turns.newMistakes("second", revision).single(), "Bat.json")
+        executor.turns.end("second", revision)
+        ball.writeText("{}")
+        executor.turns.end("first", revision)
+        fun changesOf(conversation: String) = executor.changeLog.since(revision).filter { it.origin?.conversationId == conversation }.map { it.target?.notation() }
+        assertEquals(listOf<String?>("Bat"), changesOf("second"))
+        assertEquals(listOf<String?>("Ball"), changesOf("first"))
+        executor.turns.undo("second", revision)
+        assertEquals("{}", ball.readText())
+        assertContains(bat.readText(), "\"Bat\"")
+        executor.turns.undo("first", revision)
+        assertContains(ball.readText(), "\"Ball\"")
     }
 }

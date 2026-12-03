@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.model.SessionUpdate
-import com.agentclientprotocol.model.ToolCallContent
 import com.agentclientprotocol.model.ToolKind
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import java.io.File
@@ -29,8 +28,7 @@ internal class UndoableEdits(rootDirectory: File) {
      */
     fun covers(toolCall: SessionUpdate.ToolCallUpdate): Boolean {
         if (toolCall.kind != ToolKind.EDIT && toolCall.kind != ToolKind.DELETE) return false
-        val paths = toolCall.locations.orEmpty().map { it.path } + toolCall.content.orEmpty().filterIsInstance<ToolCallContent.Diff>().map { it.path }
-        return paths.isNotEmpty() && paths.all(::isUndoable)
+        return toolCall.paths.isNotEmpty() && toolCall.paths.all(::isUndoable)
     }
 
     private fun isUndoable(path: String): Boolean {

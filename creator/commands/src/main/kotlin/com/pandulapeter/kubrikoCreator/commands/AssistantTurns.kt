@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The turns of the assistant's conversations, each undone by putting the files it changed back, whichever way the agent
@@ -39,14 +40,48 @@ public class AssistantTurns internal constructor(
 ) {
     private val turns = HashMap<Pair<String, Int>, Turn>()
 
-    private class Turn(val before: FileCheckpoint, val mistakes: List<ProjectMistake>?, var after: FileCheckpoint? = null)
+    private class Turn(val before: FileCheckpoint) {
+        var mistakes: List<ProjectMistake>? = null
+        var after: FileCheckpoint? = null
+        var isRunning = true
+
+        /**
+         * The turns of other conversations that ran at any time during this one.
+         */
+        val overlapping: MutableSet<Turn> = ConcurrentHashMap.newKeySet()
+
+        /**
+         * The files the agent said it edits, as it named them.
+         */
+        val editedPaths: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        /**
+         * What someone else changed during the turn, and what the turn changed itself, once it ended.
+         */
+        var othersFiles = emptySet<String>()
+        var changes = emptyList<ChangeRecord>()
+    }
 
     /**
      * Keeps the files as they are before a turn. If they can't be kept (a full disk), the turn goes on and can't be undone.
      */
     public suspend fun begin(conversationId: String, revision: Int) {
         val before = checkpoint() ?: return
-        turns[conversationId to revision] = Turn(before, mistakes = mistakes())
+        val turn = Turn(before)
+        turns.filter { (key, other) -> other.isRunning && key.first != conversationId }.values.forEach { other ->
+            other.overlapping += turn
+            turn.overlapping += other
+        }
+        turns[conversationId to revision] = turn
+        turn.mistakes = mistakes()
+    }
+
+    /**
+     * Notes that the turn's agent edits the files at [paths] itself, so that a turn of another conversation running meanwhile
+     * doesn't take them for its own.
+     */
+    public fun noteEdits(conversationId: String, revision: Int, paths: Collection<String>) {
+        turns[conversationId to revision]?.editedPaths?.addAll(paths)
     }
 
     /**
@@ -64,7 +99,8 @@ public class AssistantTurns internal constructor(
         val now = mistakes() ?: return emptyList()
         val moved = (known - now.toSet()).toMutableList()
         return withContext(context.ioDispatcher) {
-            (now - known.toSet()).filterNot { mistake ->
+            val othersEdits = filesOtherTurnsEdited()
+            (now - known.toSet()).filter { it.path !in othersEdits }.filterNot { mistake ->
                 val old = moved.firstOrNull { it.reason == mistake.reason && (it.path == mistake.path || isRenamed(it.path, mistake.path)) }
                 old != null && moved.remove(old)
             }
@@ -96,21 +132,27 @@ public class AssistantTurns internal constructor(
         val turn = turns[conversationId to revision] ?: return
         val after = checkpoint()
         turn.after = after
+        turn.isRunning = false
         val changed = after?.let(turn.before::changesUntil).orEmpty()
         if (changed.isEmpty()) {
             turns -= conversationId to revision
             return
         }
         val recorded = changeLog.since(revision).mapNotNull { it.target }
-        val known = withContext(context.ioDispatcher) { context.filesChangedBy(recorded, turn.before) }
+        val known = withContext(context.ioDispatcher) {
+            turn.othersFiles = turn.filesOthersChanged(conversationId, revision)
+            context.filesChangedBy(recorded, turn.before) + (turn.filesOtherTurnsEdited() - turn.editedPaths.toProjectPaths())
+        }
         val generated = context.blockTypes?.codeLocation?.directoryOf(GENERATED_PACKAGE)
         changed.filter { it !in known && (generated == null || !it.startsWith("$generated/")) }.map(::targetOf).distinct()
             .forEach { changeLog.record(EDIT_FILES, it, AiStepOrigin(conversationId), isByAi = true) }
+        turn.changes = changeLog.since(revision).filter { it.step == null && it.origin?.conversationId == conversationId }
     }
 
     /**
      * Puts the files the turn changed back as they were before it, except those changed since, and those someone else
-     * changed through Kubriko Creator during it.
+     * changed through Kubriko Creator, or another conversation's agent itself, during it. The agent hears of it as a change of
+     * the user's.
      *
      * @return How many files were left as they are.
      */
@@ -119,9 +161,10 @@ public class AssistantTurns internal constructor(
         val after = turn?.after ?: return 1
         val left = changes.withLock {
             context.blockTypes?.awaitWrites()
-            withContext(context.ioDispatcher) { context.checkpoints.restore(turn.before, after, excluded = turn.filesOthersChanged(conversationId, revision)) }
+            withContext(context.ioDispatcher) { context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles) }
                 .also { context.reloadTypes() }
         }
+        turn.changes.distinctBy { it.commandName to it.target }.forEach { changeLog.record(it.commandName, it.target, step = ChangeRecord.Step.UNDO) }
         forgetSteps(conversationId, revision)
         turns -= conversationId to revision
         return left.size
@@ -137,7 +180,7 @@ public class AssistantTurns internal constructor(
         val path = PageNaming.pathOf(page)
         return withContext(context.ioDispatcher) {
             val changed = turn.before.changesUntil(after)
-            if (path !in changed || path in turn.filesOthersChanged(conversationId, revision)) return@withContext null
+            if (path !in changed || path in turn.othersFiles) return@withContext null
             try {
                 if (context.checkpoints.isAsAt(after, path)) turn.contentBefore(path, after, changed) else null
             } catch (_: IOException) {
@@ -157,8 +200,30 @@ public class AssistantTurns internal constructor(
         return if (text in removed.values) null else removed.entries.singleOrNull { File(it.key).name == File(path).name }?.value.orEmpty()
     }
 
-    private fun Turn.filesOthersChanged(conversationId: String, revision: Int) =
-        context.filesChangedBy(changeLog.since(revision).filter { it.origin?.conversationId != conversationId }.mapNotNull { it.target }, before)
+    /**
+     * The files someone else changed since the turn began. A change of theirs that names no file leaves out those the
+     * conversation's own changes name. Reads the disk.
+     */
+    private fun Turn.filesOthersChanged(conversationId: String, revision: Int): Set<String> {
+        val (own, others) = changeLog.since(revision).partition { it.origin?.conversationId == conversationId }
+        val (unnamed, named) = others.mapNotNull { it.target }.partition { it == CommandTarget.Project }
+        val unnamedFiles = if (unnamed.isEmpty()) emptySet() else context.filesChangedBy(unnamed, before) - context.filesChangedBy(own.mapNotNull { it.target } - CommandTarget.Project, before)
+        return context.filesChangedBy(named, before) + unnamedFiles + filesOtherTurnsEdited()
+    }
+
+    private fun Turn.filesOtherTurnsEdited() = overlapping.flatMapTo(HashSet()) { it.editedPaths.toProjectPaths() }
+
+    private fun Collection<String>.toProjectPaths(): List<String> {
+        if (isEmpty()) return emptyList()
+        val root = context.project.rootDirectory.canonicalFile
+        return mapNotNull { path ->
+            try {
+                File(path).let { if (it.isAbsolute) it else File(root, path) }.canonicalFile.takeIf { it.startsWith(root) }?.relativeTo(root)?.invariantSeparatorsPath
+            } catch (_: IOException) {
+                null
+            }
+        }
+    }
 
     /**
      * Null if they can't be read, so that none is taken for new.

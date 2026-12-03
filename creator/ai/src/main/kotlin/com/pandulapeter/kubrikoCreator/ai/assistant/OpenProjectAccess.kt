@@ -34,6 +34,9 @@ public interface OpenProjectAccess {
     /** Notes that a conversation's turn begins, at the project's [revision], so that it can be undone. */
     public suspend fun beginTurn(toolsId: String, revision: Int)
 
+    /** Notes that the agent edits the files at [paths] itself in the turn that began at [revision]. */
+    public fun noteEdits(toolsId: String, revision: Int, paths: List<String>)
+
     /** The mistakes in the project's files that weren't there when the turn that began at [revision] did, each on a line. */
     public suspend fun newMistakes(toolsId: String, revision: Int): List<String>
 
@@ -61,6 +64,8 @@ public interface OpenProjectAccess {
 
             override suspend fun beginTurn(toolsId: String, revision: Int) = Unit
 
+            override fun noteEdits(toolsId: String, revision: Int, paths: List<String>) = Unit
+
             override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = emptyList()
 
             override suspend fun endTurn(toolsId: String, revision: Int) = Unit
@@ -82,6 +87,10 @@ public interface OpenProjectAccess {
 
             override suspend fun beginTurn(toolsId: String, revision: Int) {
                 executor()?.turns?.begin(toolsId, revision)
+            }
+
+            override fun noteEdits(toolsId: String, revision: Int, paths: List<String>) {
+                executor()?.turns?.noteEdits(toolsId, revision, paths)
             }
 
             override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = executor()?.turns?.newMistakes(toolsId, revision).orEmpty()
