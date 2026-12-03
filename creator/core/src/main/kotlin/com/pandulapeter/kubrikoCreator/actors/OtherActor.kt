@@ -17,4 +17,11 @@ package com.pandulapeter.kubrikoCreator.actors
  */
 public data class OtherActor(
     val actorType: String? = null,
-)
+) {
+    public companion object {
+        /**
+         * What Kotlin calls it.
+         */
+        public const val NAME: String = "other"
+    }
+}

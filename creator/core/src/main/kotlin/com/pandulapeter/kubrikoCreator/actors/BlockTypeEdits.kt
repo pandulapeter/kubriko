@@ -202,10 +202,23 @@ public fun BlockTypeDefinition.withManagerPropertyRenamed(manager: String, oldNa
     .withKotlinCode { if (name == manager) it else KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = scope.managerField(manager)) }
 
 /**
- * Every Block that uses the Property [oldName] of the other Actor as one of [actorTypes] uses [newName] instead.
+ * Every Block that uses the Property [oldName] of the other Actor as one of [actorTypes] uses [newName] instead, as does a
+ * Kotlin Block where the other Actor is one of them.
  */
-public fun BlockTypeDefinition.withOtherPropertyRenamed(actorTypes: Collection<String>, oldName: String, newName: String): BlockTypeDefinition =
-    withBlocks { block -> actorTypes.fold(block) { renamed, actorType -> renamed.withPropertyRenamed(oldName, newName, actorType) } }
+public fun BlockTypeDefinition.withOtherPropertyRenamed(actorTypes: Collection<String>, oldName: String, newName: String): BlockTypeDefinition = withEvents(
+    events.map { event ->
+        val others = otherActorTypesOf(event)
+        event.copy(
+            blocks = event.blocks.mapIndexed { index, block ->
+                if (block is BlockDefinition.Kotlin) {
+                    if (others[index] in actorTypes) block.copy(code = withStatementsChanged(block.code) { KotlinIdentifiers.withRenamed(it, oldName, newName, receiver = OtherActor.NAME) }) else block
+                } else {
+                    actorTypes.fold(block) { renamed, actorType -> renamed.withPropertyRenamed(oldName, newName, actorType) }
+                }
+            },
+        )
+    },
+)
 
 /**
  * [property] inserted at [index], or at the nearest end when [index] is out of range.

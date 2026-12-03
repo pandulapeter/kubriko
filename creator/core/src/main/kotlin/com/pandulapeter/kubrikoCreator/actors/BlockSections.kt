@@ -38,6 +38,12 @@ private fun <T> valuesOf(blocks: List<BlockDefinition>, outside: T, inside: (T, 
 }
 
 /**
+ * The Actor type of the other Actor each Block of [event] reaches, or null where there is none or it may be any Actor.
+ */
+public fun otherActorTypesOf(event: EventDefinition): List<String?> =
+    valuesOf(event.blocks, outside = event.otherActorType.takeIf { event.type == EventType.COLLISION }) { _, section -> section.actorType }
+
+/**
  * Those of [blocks], one Event's, whose other Actor is the Event's: in no With Actors section, which has one of its own.
  */
 public fun outsideWithActors(blocks: List<BlockDefinition>): List<BlockDefinition> =

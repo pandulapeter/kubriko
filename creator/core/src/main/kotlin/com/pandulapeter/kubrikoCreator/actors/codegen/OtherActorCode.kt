@@ -24,7 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED
  * function, or of the section running for it.
  */
 internal object OtherActorCode {
-    const val OTHER = "other"
+    const val OTHER = OtherActor.NAME
     private const val EVERY_FUNCTION = "withEvery"
     private const val NEAREST_FUNCTION = "withNearest"
     private const val RANDOM_FUNCTION = "withRandom"

@@ -28,6 +28,8 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
+import com.pandulapeter.kubrikoCreator.commands.usagesOf
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -77,6 +79,19 @@ class WithActorsCommandsTest {
             listOf(withEnemies, hurt.copy(property = "health"), BlockDefinition.If(ConditionDefinition.Number("health", manager = "Boss")), BlockDefinition.Log("{Enemy.health}"), BlockDefinition.End, BlockDefinition.End),
             renamed,
         )
+    }
+
+    @Test
+    fun renamingAPropertyReachesKotlinBlocksWhoseOtherActorHasIt() = runTest {
+        fun kotlin(property: String) = BlockDefinition.Kotlin("println(other.$property)")
+        val withWalls = BlockDefinition.WithActors("Wall")
+        val context = context(withEnemies, kotlin("hp"), BlockDefinition.End, BlockDefinition.WithActors("Boss"), kotlin("hp"), BlockDefinition.End, withWalls, kotlin("hp"), BlockDefinition.End)
+        val usages = context.usagesOf(RelationSubject.Property("Enemy", "hp"))
+        assertEquals(listOf("Bomb#0.1", "Bomb#0.4"), usages.map { it.place.toString() })
+        val ownKotlin = commandContext(enemy.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("this.hp = 1f"))))))
+        assertEquals(listOf("Enemy#0.0"), ownKotlin.usagesOf(RelationSubject.Property("Enemy", "hp")).map { it.place.toString() })
+        val renamed = context.assertRoundTrip(Invocation(EditProperty, EditProperty.Input("Enemy", "hp", PropertyDefinition.Number("health", 3f)))) { context.bombBlocks() }
+        assertEquals(listOf(kotlin("health"), kotlin("health"), kotlin("hp")), renamed.filterIsInstance<BlockDefinition.Kotlin>())
     }
 
     @Test

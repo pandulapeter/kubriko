@@ -18,9 +18,11 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
+import com.pandulapeter.kubrikoCreator.actors.otherActorTypesOf
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
@@ -204,7 +206,7 @@ internal class ProjectReferences(
     /**
      * Kotlin Blocks and Kotlin UI naming a Property, which [ProjectRelations] doesn't follow, since a Property's name is
      * an ordinary word: those of the family of the Actor type declaring it, or, for a Manager type's, those reaching it
-     * through its field (and its own).
+     * through its field (and its own). For an Actor type's, also those reaching it through the other Actor.
      */
     private fun kotlinBlockUsagesOf(subject: RelationSubject) = buildList {
         val reaching: (BlockTypeDefinition) -> (KotlinIdentifiers.Occurrence) -> Boolean = when (subject) {
@@ -212,9 +214,9 @@ internal class ProjectReferences(
                 val ownerType = types.firstOrNull { it.name == subject.owner }
                 when {
                     ownerType is ManagerTypeDefinition -> { occurrence ->
-                        occurrence.name == subject.name && (occurrence.receiver == BlockScope.managerFieldOf(ownerType.name) || (type.name == ownerType.name && occurrence.receiver == null))
+                        occurrence.name == subject.name && (occurrence.receiver == BlockScope.managerFieldOf(ownerType.name) || (type.name == ownerType.name && KotlinIdentifiers.isReachedThrough(occurrence, null)))
                     }
-                    type.name in family.familyOf(subject.owner) -> { occurrence -> occurrence.name == subject.name && occurrence.receiver == null }
+                    type.name in family.familyOf(subject.owner) -> { occurrence -> occurrence.name == subject.name && KotlinIdentifiers.isReachedThrough(occurrence, null) }
                     else -> { _ -> false }
                 }
             }
@@ -230,12 +232,18 @@ internal class ProjectReferences(
             is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).let { names -> { _ -> { occurrence -> occurrence.name in names } } }
             is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.Folder -> return@buildList
         }
+        val ownersOfProperty = if (subject is RelationSubject.Property) family.familyOf(subject.owner) else emptyList()
         types.forEach { type ->
             if (subject is RelationSubject.Type && type.name == subject.name) return@forEach
             val isNaming = reaching(type)
             type.events.forEachIndexed { eventIndex, event ->
+                val others = otherActorTypesOf(event)
                 event.blocks.forEachIndexed { blockIndex, block ->
-                    if (block is BlockDefinition.Kotlin && KotlinIdentifiers.find(block.code).any(isNaming)) {
+                    if (block !is BlockDefinition.Kotlin) return@forEachIndexed
+                    val isNamingOthers = { occurrence: KotlinIdentifiers.Occurrence ->
+                        others[blockIndex] in ownersOfProperty && occurrence.receiver == OtherActor.NAME && occurrence.name == (subject as? RelationSubject.Property)?.name
+                    }
+                    if (KotlinIdentifiers.find(block.code).any { isNaming(it) || isNamingOthers(it) }) {
                         add(Usage(UsagePlace.InModel(RelationPlace.Type(type.name, eventIndex, blockIndex)), RelationKind.NAMES_IN_KOTLIN, subject, UsageEffect.KOTLIN_TO_CHANGE))
                     }
                 }
