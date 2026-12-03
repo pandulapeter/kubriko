@@ -65,8 +65,11 @@ internal class ProjectReferences(
     fun usagesOf(asked: RelationSubject): List<Usage> = buildList {
         // A custom Block is one subject whichever type of its family it was asked about through, as a Timer is.
         val subject = if (asked is RelationSubject.CustomBlock) asked.copy(owner = customBlockOwnerOf(asked.owner, asked.name, types, family)) else asked
-        relations.to(subject)
-            .filterNot { subject is RelationSubject.Type && it.place.owner == subject }
+        val related = relations.to(subject)
+        // A Block adding the type is one usage, whatever it gives the new Actor's Properties.
+        val adding = related.filter { it.kind == RelationKind.ADDS }.mapTo(HashSet()) { it.place }
+        related
+            .filterNot { subject is RelationSubject.Type && (it.place.owner == subject || (it.kind == RelationKind.GIVES_NEW_ACTOR && it.place in adding)) }
             .distinct()
             .forEach { relation -> add(usageOf(relation)) }
         if (subject is RelationSubject.Resource) addAll(resourceUsagesOf(subject, types, sceneMusic, relations.customEvents))

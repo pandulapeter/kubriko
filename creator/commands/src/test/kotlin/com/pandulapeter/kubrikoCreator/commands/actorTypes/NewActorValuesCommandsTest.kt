@@ -91,4 +91,10 @@ class NewActorValuesCommandsTest {
         )
         assertEquals(listOf("Rocket#0.0"), context.usagesOf(RelationSubject.Property("Rocket", "fuel")).map { it.place.toString() })
     }
+
+    @Test
+    fun aBlockAddingADeletedTypeIsOneUsageWhateverItGives() = runTest {
+        val context = context(addRocket)
+        assertEquals(listOf("Gun#0.0" to UsageEffect.BLOCK_REMOVED), context.usagesOf(RelationSubject.Type("Rocket")).map { it.place.toString() to it.effect })
+    }
 }
