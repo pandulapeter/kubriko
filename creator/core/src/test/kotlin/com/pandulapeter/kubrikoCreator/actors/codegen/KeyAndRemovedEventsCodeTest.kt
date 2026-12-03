@@ -94,6 +94,15 @@ class KeyAndRemovedEventsCodeTest {
     }
 
     @Test
+    fun anActorAnEventRemovedRunsNoneOfItsEventsOfTheSameKind() {
+        val log = BlockDefinition.Log("again")
+        val code = actor(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RemoveSelf)), EventDefinition(EventType.EVERY_FRAME, blocks = listOf(log)))
+        assertContains(code, "        actorManager.remove(this)\n        if (isRemoved) return\n")
+        val removed = actor(EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = listOf(log)), EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = listOf(log)))
+        assertFalse("if (isRemoved) return" in removed.substringAfter("fun onRemovedFromScene()"))
+    }
+
+    @Test
     fun aHeldKeyWithoutBlocksImportsNothing() {
         val code = actor(EventDefinition(EventType.KEY_HELD, key = KeyChoice.A), EventDefinition(EventType.EVERY_FRAME, blocks = log))
         assertFalse("import androidx.compose.ui.input.key.Key\n" in code)

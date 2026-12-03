@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -96,7 +97,7 @@ internal object EventFunctions {
 
     /**
      * Writes [function] with [modifiers] (such as `private`), running the code of [events] in order, each in [scope],
-     * and adds what its parameters use to [imports].
+     * until one of them removes the Actor, and adds what its parameters use to [imports].
      */
     fun StringBuilder.appendFunction(
         modifiers: String,
@@ -112,7 +113,10 @@ internal object EventFunctions {
             appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
             appendLine("$INDENT${INDENT}var $parameter = $parameter")
         }
-        events.forEach { event -> codeOf(event, scope).forEach { appendLine(INDENT.repeat(2) + it) } }
+        events.forEachIndexed { index, event ->
+            if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
+            codeOf(event, scope).forEach { appendLine(INDENT.repeat(2) + it) }
+        }
         function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
         }

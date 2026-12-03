@@ -41,7 +41,7 @@ class LocalValuesTest {
             code,
             "    private fun onEveryFrame(deltaTimeInMilliseconds: Int) {\n        run {\n            var count = 2f\n            count += 1f\n            speed = count\n",
         )
-        assertContains(code, "        }\n        run {\n            var count = 2f\n        }\n    }")
+        assertContains(code, "        }\n        if (isRemoved) return\n        run {\n            var count = 2f\n        }\n    }")
     }
 
     @Test

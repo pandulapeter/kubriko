@@ -328,7 +328,7 @@ class ActorTypeCodeGeneratorTest {
         assertEquals(1, Regex("Key.Spacebar ->").findAll(code).count())
         assertContains(code, "            Key.Spacebar -> onKeyPressedSpacebar()\n")
         assertEquals(
-            "        velocity = SceneOffset.Zero\n        isRemoved = true\n        actorManager.remove(this)",
+            "        velocity = SceneOffset.Zero\n        if (isRemoved) return\n        isRemoved = true\n        actorManager.remove(this)",
             functionBody(code, "onKeyPressedSpacebar()"),
         )
         assertTrue(code.indexOf("Key.DirectionLeft") < code.indexOf("Key.Spacebar"), "Keys follow the order of the key list")
