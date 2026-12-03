@@ -46,19 +46,15 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
         val definition = context.requireActorType(input.actorType)
         val sprite = input.sprite?.ifEmpty { null }
         val spriteSize = if (sprite != null && sprite != context.appearanceOf(input.actorType).sprite && input.width == null && input.height == null && AppearancePart.SIZE !in input.inherited) {
-            val imageSize = context.spriteFiles()?.files?.get(sprite)?.let { file -> withContext(context.ioDispatcher) { SpriteFiles.sizeOf(file) } }
-            // A sheet that no longer fits its image (one replaced outside Kubriko Creator) says nothing about its size.
-            context.spriteFolders.state.value.sheets.sheetOfSprite(sprite)
-                ?.takeIf { sheet -> imageSize == null || sheet.problemWithImage(imageSize.first, imageSize.second) == null }
-                ?.let { it.frameWidth to it.frameHeight }
-                ?: imageSize
+            context.sizeOfSprite(sprite)
         } else {
             null
         }
         val width = input.width ?: spriteSize?.first?.toFloat()
         val height = input.height ?: spriteSize?.second?.toFloat()
-        // The parent's size is the one its sprite was given.
-        val inherited = if (AppearancePart.SPRITE in input.inherited) input.inherited + AppearancePart.SIZE else input.inherited
+        val followsSprite = AppearancePart.SPRITE in input.inherited && definition.sprite?.ifEmpty { null }?.let { context.sizeOfSprite(it) }
+            ?.let { (width, height) -> definition.width == width.toFloat() && definition.height == height.toFloat() } == true
+        val inherited = if (followsSprite) input.inherited + AppearancePart.SIZE else input.inherited
         fun <T> partOf(part: AppearancePart, own: T?) = own.takeIf { part !in inherited }
         val drawn = if (input.sprite?.isEmpty() == true) definition.withoutSprite() else definition.copy(sprite = input.sprite ?: partOf(AppearancePart.SPRITE, definition.sprite))
         context.requireBlockTypes.put(
@@ -71,6 +67,18 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
             ),
         )
         return Applied(inverse = Invocation(SetAppearance, inverseOf(input, definition)))
+    }
+
+    /**
+     * The size choosing [sprite] gives an Actor type: its image's, or a frame's for one cut into frames.
+     */
+    private suspend fun CommandContext.sizeOfSprite(sprite: String): Pair<Int, Int>? {
+        val imageSize = spriteFiles()?.files?.get(sprite)?.let { file -> withContext(ioDispatcher) { SpriteFiles.sizeOf(file) } }
+        // A sheet that no longer fits its image (one replaced outside Kubriko Creator) says nothing about its size.
+        return spriteFolders.state.value.sheets.sheetOfSprite(sprite)
+            ?.takeIf { sheet -> imageSize == null || sheet.problemWithImage(imageSize.first, imageSize.second) == null }
+            ?.let { it.frameWidth to it.frameHeight }
+            ?: imageSize
     }
 
     /**

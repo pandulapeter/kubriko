@@ -118,7 +118,7 @@ class ParentCommandsTest {
         assertEquals(inherited.copy(sprite = null, width = 50f, tintsSprite = true), context.assertRoundTrip(Invocation(SetAppearance, SetAppearance.Input("Boo", sprite = ""))) { look() })
         Invocation(SetAppearance, SetAppearance.Input("Boo", sprite = "", color = 0xFF445566, shape = ActorShape.RECTANGLE, width = 50f)).apply(context)
         val back = Invocation(SetAppearance, SetAppearance.Input("Boo", inherited = listOf(AppearancePart.SPRITE, AppearancePart.COLOR)))
-        assertEquals(inherited.copy(shape = ActorShape.RECTANGLE), context.assertRoundTrip(back) { look() })
+        assertEquals(inherited.copy(shape = ActorShape.RECTANGLE, width = 50f), context.assertRoundTrip(back) { look() })
     }
 
     @Test

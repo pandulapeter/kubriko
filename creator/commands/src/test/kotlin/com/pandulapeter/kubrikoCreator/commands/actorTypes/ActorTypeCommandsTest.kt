@@ -179,6 +179,21 @@ class ActorTypeCommandsTest {
     }
 
     @Test
+    fun goingBackToTheParentsSpriteTakesOnlyTheSizeTheSpriteGave() = runTest {
+        val root = testDirectory()
+        val image = File(root, "ball.png").apply { ImageIO.write(BufferedImage(24, 16, BufferedImage.TYPE_INT_ARGB), "png", this) }
+        val child = ActorTypeDefinition("Child", parent = "Ball")
+        val context = commandContext(ball, child, rootDirectory = root, spriteFiles = SpriteFiles(mapOf("drawable/ball.png" to image)))
+        val goBack = Invocation(SetAppearance, SetAppearance.Input("Child", inherited = listOf(AppearancePart.SPRITE)))
+        suspend fun after(width: Float?): ActorTypeDefinition {
+            Invocation(SetAppearance, SetAppearance.Input("Child", sprite = "drawable/ball.png", width = width)).apply(context)
+            return context.assertRoundTrip(goBack) { context.blockTypes!!.actorType("Child")!! }
+        }
+        assertEquals(child, after(width = null))
+        assertEquals(child.copy(width = 50f), after(width = 50f))
+    }
+
+    @Test
     @OptIn(EditorMutation::class)
     fun choosingASpriteCutIntoFramesSizesTheActorTypeToAFrame() = runTest {
         val root = createTempDirectory().toFile()

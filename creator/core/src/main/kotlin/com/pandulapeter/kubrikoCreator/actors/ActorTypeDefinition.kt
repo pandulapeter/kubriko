@@ -17,10 +17,10 @@ import kotlinx.serialization.Transient
 /**
  * A block-built Actor type, as stored in `.kubriko/actors/<name>.json`. Kubriko Creator generates a Kotlin class from it.
  *
- * @param name The Actor type's name, which is also its Kotlin class name and its Scene type ID.
  * What its Actors look like is null where it takes its parent's, or the [ActorAppearance] every type starts with:
  * [ActorTypeFamily.appearanceOf] works out the whole of it.
  *
+ * @param name The Actor type's name, which is also its Kotlin class name and its Scene type ID.
  * @param color The Actor's color as `0xAARRGGBB`, stored as `"#RRGGBB"` ([HexColorSerializer]).
  */
 @Serializable

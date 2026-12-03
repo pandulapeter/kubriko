@@ -14,7 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 
 /**
- * How [definition]'s sprite is cut into frames, from sheets by their sprites' names, if it is drawn as one that is.
+ * How [appearance]'s sprite is cut into frames, from sheets by their sprites' names, if it is drawn as one that is.
  */
 public fun Map<String, SpriteSheet>.sheetOf(appearance: ActorAppearance): SpriteSheet? = appearance.sprite?.let(::sheetOfSprite)
 
