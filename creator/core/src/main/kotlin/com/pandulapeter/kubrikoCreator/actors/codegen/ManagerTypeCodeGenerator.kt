@@ -293,6 +293,8 @@ public object ManagerTypeCodeGenerator {
         is PropertyDefinition.Text, is PropertyDefinition.Toggle, is PropertyDefinition.ActorType, is PropertyDefinition.Sound, is PropertyDefinition.Music,
         is PropertyDefinition.Scene, is PropertyDefinition.Key,
         -> appendLine("    var ${property.name} by mutableStateOf(${initialValueLiteral(property)})")
+        // Named in full, since the functions making a list may be called like one of the Manager's own custom Blocks.
+        is PropertyDefinition.NumberList, is PropertyDefinition.TextList -> appendLine("    var ${property.name} by mutableStateOf(kotlin.collections.${initialValueLiteral(property)})")
     }
 
     private fun fieldOf(need: BlockNeed) = when (need) {

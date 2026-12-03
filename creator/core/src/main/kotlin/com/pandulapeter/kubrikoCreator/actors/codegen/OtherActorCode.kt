@@ -67,7 +67,11 @@ internal object OtherActorCode {
     fun propertyExpression(reference: PropertyReference, scope: BlockScope): String {
         val actorType = checkNotNull(reference.manager)
         val property = "$OTHER.${reference.name}"
-        return if (scope.isOtherAlways(actorType)) property else "(if (${checkOf(actorType, scope)}) $property else ${defaultOf(reference.kind)})"
+        return when {
+            scope.isOtherAlways(actorType) -> property
+            reference.kind.isList -> "(if (${checkOf(actorType, scope)}) $property else null).orEmpty()"
+            else -> "(if (${checkOf(actorType, scope)}) $property else ${defaultOf(reference.kind)})"
+        }
     }
 
     private fun checkOf(actorType: String, scope: BlockScope) = "$OTHER is ${scope.classOf(actorType)}"
@@ -78,6 +82,7 @@ internal object OtherActorCode {
         PropertyKind.COLOR -> "Color.White"
         PropertyKind.KEY -> "Key.Unknown"
         PropertyKind.TEXT, PropertyKind.ACTOR_TYPE, PropertyKind.SOUND, PropertyKind.MUSIC, PropertyKind.SCENE -> "\"\""
+        PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST -> throw IllegalArgumentException("$kind has no one value.")
     }
 
     /**

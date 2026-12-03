@@ -45,13 +45,24 @@ public interface ValueTransform {
 }
 
 /**
- * [value] transformed by [this], after the values its custom Block's call gives the parameters, if it makes one.
+ * [value] transformed by [this], after the values inside it: those its custom Block's call gives the parameters, or the
+ * position of the item it reads.
  */
-private fun ValueTransform.numberOf(value: NumberValue): NumberValue =
-    number(if (value is NumberValue.Result) value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.NUMBER)) else value)
+private fun ValueTransform.numberOf(value: NumberValue): NumberValue = number(
+    when (value) {
+        is NumberValue.Result -> value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.NUMBER))
+        is NumberValue.Item -> value.copy(position = numberOf(value.position))
+        else -> value
+    },
+)
 
-private fun ValueTransform.textOf(value: TextValue): TextValue =
-    text(if (value is TextValue.Result) value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.TEXT)) else value)
+private fun ValueTransform.textOf(value: TextValue): TextValue = text(
+    when (value) {
+        is TextValue.Result -> value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.TEXT))
+        is TextValue.Item -> value.copy(position = numberOf(value.position))
+        else -> value
+    },
+)
 
 private fun CustomBlockCall.withArgumentValues(transform: ValueTransform) = copy(arguments = arguments.map { it.withValues(transform) })
 
@@ -69,6 +80,8 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.SetText -> copy(value = transform.textOf(value))
     is BlockDefinition.SetToggle -> copy(value = transform.toggle(value))
     is BlockDefinition.SetColorProperty -> copy(value = transform.color(value))
+    is ListBlock.ChangeNumberList -> copy(value = transform.numberOf(value))
+    is ListBlock.ChangeTextList -> copy(value = transform.textOf(value))
     is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType), x = transform.numberOf(x), y = transform.numberOf(y), arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.MoveTowardsNearest -> copy(actorType = transform.actorType(actorType), speed = transform.numberOf(speed))
     is BlockDefinition.MoveTowardsOther -> copy(speed = transform.numberOf(speed))
@@ -115,6 +128,9 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
     is ConditionDefinition.Distance -> copy(actorType = transform.actorType(actorType), value = transform.numberOf(value))
     is ConditionDefinition.Chance -> copy(percent = transform.numberOf(percent))
     is ConditionDefinition.Text -> copy(value = transform.textOf(value))
+    is ConditionDefinition.NumberList -> copy(value = transform.numberOf(value))
+    is ConditionDefinition.TextList -> copy(value = transform.textOf(value))
+    is ConditionDefinition.ListCount -> copy(value = transform.numberOf(value))
     is ConditionDefinition.Toggle -> copy(isOn = transform.toggle(isOn))
     is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withValues(transform) })
     is ConditionDefinition.Result -> withCall(transform.call(call.withArgumentValues(transform), CustomBlockResult.TOGGLE))

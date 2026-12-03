@@ -28,16 +28,18 @@ import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_text
 import kubriko.creator.generated.resources.ic_custom_block
+import kubriko.creator.generated.resources.ic_list
 import kubriko.creator.generated.resources.ic_property
 import kubriko.creator.generated.resources.ic_text
 import kubriko.creator.generated.resources.text_value_fixed
 import kubriko.creator.generated.resources.text_value_kind
 import kubriko.creator.generated.resources.text_value_property
+import kubriko.creator.generated.resources.value_item
 import kubriko.creator.generated.resources.value_result
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A text a Block or a condition takes: a fixed one, typed in a field [fieldWidth] wide, a text Property's value, or what a
+ * A text a Block or a condition takes: a fixed one, typed in a field [fieldWidth] wide, a text Property's value, an item of a text list one, or what a
  * custom Block with a text result works out, unless it [offersResults] not (a text's condition, which follows only
  * Compose state).
  */
@@ -48,7 +50,7 @@ internal fun TextValueField(
     fieldWidth: Dp,
     offersResults: Boolean = true,
     onValueChange: (TextValue) -> Unit,
-) = Row(
+): Unit = Row(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -71,6 +73,15 @@ internal fun TextValueField(
         is TextValue.Property -> PropertyChoice(PropertyReference(value.property, PropertyKind.TEXT, value.manager), scope) {
             onValueChange(TextValue.Property(property = it.name, manager = it.manager))
         }
+        is TextValue.Item -> ListItemFields(
+            list = PropertyReference(value.property, PropertyKind.TEXT_LIST, value.manager),
+            position = value.position,
+            scope = scope,
+            offersRandom = offersResults,
+            offersResults = offersResults,
+            onListChange = { onValueChange(value.copy(property = it.name, manager = it.manager)) },
+            onPositionChange = { onValueChange(value.copy(position = it)) },
+        )
         is TextValue.Result -> CustomBlockCallFields(value.call, CustomBlockResult.TEXT, scope) { onValueChange(value.withCall(it)) }
     }
 }
@@ -81,12 +92,14 @@ internal fun TextValueField(
 internal enum class TextValueKind {
     FIXED,
     PROPERTY,
+    ITEM,
     RESULT,
     ;
 
     fun create(): TextValue = when (this) {
         FIXED -> TextValue.Fixed("")
         PROPERTY -> TextValue.Property()
+        ITEM -> TextValue.Item()
         RESULT -> TextValue.Result()
     }
 
@@ -94,6 +107,7 @@ internal enum class TextValueKind {
         get() = when (this) {
             FIXED -> Res.drawable.ic_text
             PROPERTY -> Res.drawable.ic_property
+            ITEM -> Res.drawable.ic_list
             RESULT -> Res.drawable.ic_custom_block
         }
 
@@ -101,6 +115,7 @@ internal enum class TextValueKind {
         get() = when (this) {
             FIXED -> Res.string.text_value_fixed
             PROPERTY -> Res.string.text_value_property
+            ITEM -> Res.string.value_item
             RESULT -> Res.string.value_result
         }
 
@@ -108,6 +123,7 @@ internal enum class TextValueKind {
         fun of(value: TextValue) = when (value) {
             is TextValue.Fixed -> FIXED
             is TextValue.Property -> PROPERTY
+            is TextValue.Item -> ITEM
             is TextValue.Result -> RESULT
         }
     }

@@ -17,6 +17,9 @@ public val ConditionDefinition.propertyReference: PropertyReference?
         is ConditionDefinition.Number -> PropertyReference(property, PropertyKind.NUMBER, manager)
         is ConditionDefinition.Text -> PropertyReference(property, PropertyKind.TEXT, manager)
         is ConditionDefinition.Toggle -> PropertyReference(property, PropertyKind.TOGGLE, manager)
+        is ConditionDefinition.NumberList -> PropertyReference(property, PropertyKind.NUMBER_LIST, manager)
+        is ConditionDefinition.TextList -> PropertyReference(property, PropertyKind.TEXT_LIST, manager)
+        is ConditionDefinition.ListCount -> PropertyReference.ofAnyList(property, manager)
         is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.Chance,
         is ConditionDefinition.Paused, is ConditionDefinition.Combined, is ConditionDefinition.Result,
         -> null
@@ -57,6 +60,9 @@ public fun ConditionDefinition.withPropertyReference(manager: String?, name: Str
     is ConditionDefinition.Number -> copy(manager = manager, property = name)
     is ConditionDefinition.Text -> copy(manager = manager, property = name)
     is ConditionDefinition.Toggle -> copy(manager = manager, property = name)
+    is ConditionDefinition.NumberList -> copy(manager = manager, property = name)
+    is ConditionDefinition.TextList -> copy(manager = manager, property = name)
+    is ConditionDefinition.ListCount -> copy(manager = manager, property = name)
     is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.Chance,
     is ConditionDefinition.Paused, is ConditionDefinition.Combined, is ConditionDefinition.Result,
     -> this

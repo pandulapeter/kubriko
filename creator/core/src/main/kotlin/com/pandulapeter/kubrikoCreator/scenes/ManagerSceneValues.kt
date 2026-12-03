@@ -9,8 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.scenes
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The values a Scene gives the Properties of a Manager type when it starts: an entry of the Scene whose type ID is the
@@ -29,21 +29,21 @@ public object ManagerSceneValues {
      * What [actors] give each of [managerTypes], by Manager type and then by Property name, from the entry [indexIn]
      * finds for it (the first, should a Scene changed by hand have several).
      */
-    public fun valuesByManagerType(actors: List<SceneActorEntry>, managerTypes: Set<String>): Map<String, Map<String, JsonPrimitive>> = buildMap {
+    public fun valuesByManagerType(actors: List<SceneActorEntry>, managerTypes: Set<String>): Map<String, Map<String, JsonElement>> = buildMap {
         actors.forEach { actor -> if (actor.typeId in managerTypes && actor.typeId !in this) put(actor.typeId, valuesOf(actor.state)) }
     }
 
     /**
      * The values [state] sets, by Property name; empty if it can't be read.
      */
-    public fun valuesOf(state: String): Map<String, JsonPrimitive> = SceneDocument.stateObject(state)?.mapNotNull { (name, value) -> (value as? JsonPrimitive)?.let { name to it } }?.toMap().orEmpty()
+    public fun valuesOf(state: String): Map<String, JsonElement> = SceneDocument.stateObject(state).orEmpty()
 
     /**
      * [state] (null for a Scene that sets nothing yet) setting [values] and no longer setting [cleared], with the rest
      * kept, or null if it would set nothing. Values are kept in [order] (the Manager type's Properties), and any it
      * doesn't name after them as they were, so the same values are always written alike, whatever changed them.
      */
-    public fun withValues(state: String?, values: Map<String, JsonPrimitive>, cleared: Collection<String>, order: List<String>): String? {
+    public fun withValues(state: String?, values: Map<String, JsonElement>, cleared: Collection<String>, order: List<String>): String? {
         val kept = state?.let { SceneDocument.stateObject(it) }.orEmpty()
         val changed = (kept + values) - cleared.toSet()
         if (changed.isEmpty()) return null

@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
+import com.pandulapeter.kubrikoCreator.actors.EveryListUse
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
@@ -173,8 +174,12 @@ class FormatFixturesTest {
      * up to the current format doesn't make up.
      */
     private fun BlockTypeDefinition.asOf(version: Int): BlockTypeDefinition {
-        if (version >= 39) return this
-        val withoutActingOnOther = withEvents(events - EveryBlockTypes.actingOnOtherEvents.values.toSet())
+        if (version >= 40) return this
+        val withoutLists = withEvents(events - EveryListUse.events.values.toSet())
+            .let { it.withProperties(it.properties - (EveryListUse.properties + EveryListUse.changedProperty).toSet()) }
+            .let { if (it is ManagerTypeDefinition) it.copy(texts = it.texts - EveryListUse.text) else it }
+        if (version == 39) return withoutLists
+        val withoutActingOnOther = withoutLists.withEvents(withoutLists.events - EveryBlockTypes.actingOnOtherEvents.values.toSet())
         if (version == 38) return withoutActingOnOther
         val withoutNewActorValues = withoutActingOnOther.withEvents(withoutActingOnOther.events - EveryBlockTypes.newActorValueEvents.values.toSet())
         if (version == 37) return withoutNewActorValues

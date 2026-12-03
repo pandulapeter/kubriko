@@ -19,6 +19,8 @@ public val BlockDefinition.propertyReference: PropertyReference?
         is BlockDefinition.SetText -> PropertyReference(property, PropertyKind.TEXT, manager)
         is BlockDefinition.SetToggle -> PropertyReference(property, PropertyKind.TOGGLE, manager)
         is BlockDefinition.SetColorProperty -> PropertyReference(property, PropertyKind.COLOR, manager)
+        is ListBlock.ChangeNumberList -> PropertyReference(property, PropertyKind.NUMBER_LIST, manager)
+        is ListBlock.ChangeTextList -> PropertyReference(property, PropertyKind.TEXT_LIST, manager)
         is BlockDefinition.If -> condition.propertyReference
         is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.Stop, BlockDefinition.RunParentEvent,
         is BlockDefinition.JumpTo, is BlockDefinition.MoveTowardsOther, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther,
@@ -71,7 +73,7 @@ public val BlockDefinition.timerName: String?
         is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.Stop, BlockDefinition.RunParentEvent,
         is BlockDefinition.JumpTo, is BlockDefinition.MoveTowardsOther, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther,
         BlockDefinition.RemoveOther, is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText,
-        is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest,
+        is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is ListBlock, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest,
         is BlockDefinition.GoToScene, BlockDefinition.RestartScene, is BlockDefinition.PauseGame, is BlockDefinition.PlaySound,
         is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, is CameraBlock.MoveCamera, is CameraBlock.ShakeCamera, is CameraBlock.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate, is BlockDefinition.If, BlockDefinition.Else,
         is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
@@ -87,7 +89,7 @@ public fun BlockDefinition.withTimerRenamed(oldName: String, newName: String): B
     is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.Stop, BlockDefinition.RunParentEvent,
     is BlockDefinition.JumpTo, is BlockDefinition.MoveTowardsOther, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther,
     BlockDefinition.RemoveOther, is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText,
-    is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.GoToScene,
+    is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is ListBlock, is BlockDefinition.AddActor, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.GoToScene,
     BlockDefinition.RestartScene, is BlockDefinition.PauseGame, is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic,
     BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, is CameraBlock.MoveCamera, is CameraBlock.ShakeCamera, is CameraBlock.ZoomCamera, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation, is BlockDefinition.SetColor, is BlockDefinition.SetOpacity, is BlockDefinition.ChangeOpacity, is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.Animate, is BlockDefinition.If, BlockDefinition.Else, is BlockDefinition.Repeat, is BlockDefinition.WithActors, BlockDefinition.End,
     is BlockDefinition.CallBlock, is BlockDefinition.SendEvent, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Log, is BlockDefinition.Kotlin,
@@ -130,6 +132,8 @@ public fun BlockDefinition.withPropertyReference(manager: String?, name: String)
     is BlockDefinition.SetText -> copy(manager = manager, property = name)
     is BlockDefinition.SetToggle -> copy(manager = manager, property = name)
     is BlockDefinition.SetColorProperty -> copy(manager = manager, property = name)
+    is ListBlock.ChangeNumberList -> copy(manager = manager, property = name)
+    is ListBlock.ChangeTextList -> copy(manager = manager, property = name)
     is BlockDefinition.If -> copy(condition = condition.withPropertyReference(manager, name))
     is BlockDefinition.SetVelocity, is BlockDefinition.AddToVelocity, is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.Stop, BlockDefinition.RunParentEvent,
     is BlockDefinition.JumpTo, is BlockDefinition.MoveTowardsOther, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther,

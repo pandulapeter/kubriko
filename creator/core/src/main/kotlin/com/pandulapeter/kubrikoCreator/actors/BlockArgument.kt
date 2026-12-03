@@ -192,6 +192,7 @@ public sealed interface BlockArgument {
             is PropertyDefinition.Music -> Music(parameter.name, MusicValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Scene -> Scene(parameter.name, SceneValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Key -> Key(parameter.name, KeyValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.NumberList, is PropertyDefinition.TextList -> null
         }
     }
 }

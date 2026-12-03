@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 
 /**
@@ -29,17 +30,18 @@ internal object PropertyBlockCode {
         if (narrowed == null) return BlockCode(listOf("// Choose a Property for this Block."))
         val property = BlockCodeGenerator.propertyExpression(reference, narrowed.scope)
         return BlockCode(
-            lines = listOf((narrowed.check?.let { "if ($it) " } ?: "") + "$property ${changeOf(block, narrowed.scope)}"),
+            lines = listOf((narrowed.check?.let { "if ($it) " } ?: "") + "$property ${changeOf(block, property, narrowed.scope)}"),
             managers = BlockCodeGenerator.managersReachedBy(reference.manager, scope),
         )
     }
 
-    private fun changeOf(block: BlockDefinition, scope: BlockScope) = when (block) {
+    private fun changeOf(block: BlockDefinition, property: String, scope: BlockScope) = when (block) {
         is BlockDefinition.SetNumber -> "= ${NumberValueCode.float(block.value, scope)}"
         is BlockDefinition.ChangeNumber -> "+= ${NumberValueCode.float(block.by, scope)}"
         is BlockDefinition.SetText -> "= ${TextAndToggleValueCode.text(block.value, scope)}"
         is BlockDefinition.SetToggle -> "= ${TextAndToggleValueCode.toggle(block.value, scope)}"
         is BlockDefinition.SetColorProperty -> "= ${ColorValueCode.color(block.value, scope)}"
+        is ListBlock -> "= ${ListCode.changed(block, property, scope)}"
         else -> throw IllegalArgumentException("$block changes no Property.")
     }
 }

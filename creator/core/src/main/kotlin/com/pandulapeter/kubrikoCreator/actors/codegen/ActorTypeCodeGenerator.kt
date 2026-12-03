@@ -268,6 +268,7 @@ public object ActorTypeCodeGenerator {
         // Even without Actor types, since a Manager type's Blocks can take their type from a Property that names none.
         with(ActorTypeValueCode) { appendLookups(actorTypeNames, baseClassNames) }
         with(OtherActorCode) { appendSections(actorTypeNames, baseClassNames) }
+        with(ListCode) { appendFunctions() }
         sceneValues.forEach { with(ManagerSceneValuesCode) { appendSceneValues(it, packageName) } }
         appendLine("}")
     })

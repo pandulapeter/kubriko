@@ -21,6 +21,9 @@ public enum class ConditionKind(
     NUMBER({ ConditionDefinition.Number() }, isAvailableForTexts = true),
     TEXT({ ConditionDefinition.Text() }, isAvailableForTexts = true),
     TOGGLE({ ConditionDefinition.Toggle() }, isAvailableForTexts = true),
+    NUMBER_LIST({ ConditionDefinition.NumberList() }, isAvailableForTexts = true),
+    TEXT_LIST({ ConditionDefinition.TextList() }, isAvailableForTexts = true),
+    LIST_COUNT({ ConditionDefinition.ListCount() }, isAvailableForTexts = true),
     KEY_HELD({ ConditionDefinition.KeyHeld() }),
     VELOCITY({ ConditionDefinition.Velocity() }, needsActor = true),
     ACTOR_COUNT({ ConditionDefinition.ActorCount() }),
@@ -38,6 +41,9 @@ public enum class ConditionKind(
             is ConditionDefinition.Number -> NUMBER
             is ConditionDefinition.Text -> TEXT
             is ConditionDefinition.Toggle -> TOGGLE
+            is ConditionDefinition.NumberList -> NUMBER_LIST
+            is ConditionDefinition.TextList -> TEXT_LIST
+            is ConditionDefinition.ListCount -> LIST_COUNT
             is ConditionDefinition.KeyHeld -> KEY_HELD
             is ConditionDefinition.Velocity -> VELOCITY
             is ConditionDefinition.ActorCount -> ACTOR_COUNT

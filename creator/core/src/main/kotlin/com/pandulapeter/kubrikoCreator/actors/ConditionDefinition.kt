@@ -64,6 +64,48 @@ public sealed interface ConditionDefinition {
     ) : ConditionDefinition
 
     @Serializable
+    @SerialName("numberList")
+    @Description("Checks whether a number list Property holds a number.")
+    public data class NumberList(
+        @Description("The number list Property\'s name.")
+        @SerialName("property") val property: String = "",
+        @Description("The number looked for.")
+        @SerialName("value") val value: NumberValue = NumberValue.Fixed(0f),
+        @Description("False to check that it doesn't.")
+        @SerialName("isHeld") val isHeld: Boolean = true,
+        @Description(MANAGER_DESCRIPTION)
+        @SerialName("manager") val manager: String? = null,
+    ) : ConditionDefinition
+
+    @Serializable
+    @SerialName("textList")
+    @Description("Checks whether a text list Property holds a text.")
+    public data class TextList(
+        @Description("The text list Property\'s name.")
+        @SerialName("property") val property: String = "",
+        @Description("The text looked for.")
+        @SerialName("value") val value: TextValue = TextValue.Fixed(""),
+        @Description("False to check that it doesn't.")
+        @SerialName("isHeld") val isHeld: Boolean = true,
+        @Description(MANAGER_DESCRIPTION)
+        @SerialName("manager") val manager: String? = null,
+    ) : ConditionDefinition
+
+    @Serializable
+    @SerialName("listCount")
+    @Description("Compares how many items a list Property has with a value.")
+    public data class ListCount(
+        @Description("The list Property\'s name.")
+        @SerialName("property") val property: String = "",
+        @Description("How the count is compared with the value.")
+        @SerialName("comparison") val comparison: Comparison = Comparison.GREATER,
+        @Description("The value. Not an edge.")
+        @SerialName("value") val value: NumberValue = NumberValue.Fixed(0f),
+        @Description(MANAGER_DESCRIPTION)
+        @SerialName("manager") val manager: String? = null,
+    ) : ConditionDefinition
+
+    @Serializable
     @SerialName("keyHeld")
     @Description("Checks whether a key is being held down.")
     public data class KeyHeld(

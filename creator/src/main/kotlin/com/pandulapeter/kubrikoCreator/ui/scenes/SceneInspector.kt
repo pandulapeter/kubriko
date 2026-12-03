@@ -38,7 +38,7 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.ReferenceChoices
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonElement
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_bring_actor_to_front
 import kubriko.creator.generated.resources.action_duplicate_actor
@@ -165,7 +165,7 @@ internal fun SceneInspector(
 @Composable
 private fun SceneValues(
     managerTypes: List<ManagerTypeDefinition>,
-    values: Map<String, Map<String, JsonPrimitive>>,
+    values: Map<String, Map<String, JsonElement>>,
     sceneName: String,
     actorTypes: List<ActorTypeDefinition>,
     audioFiles: AudioFiles?,

@@ -1,0 +1,258 @@
+{
+    "name": "EveryGrandchild",
+    "parent": "EveryChild",
+    "shape": "circle",
+    "sprite": "drawable/every-block.png",
+    "color": "#6060AA",
+    "tintsSprite": false,
+    "width": 80.0,
+    "height": 80.0,
+    "staysInsideScene": false,
+    "properties": [
+        {
+            "type": "toggle",
+            "name": "isLast",
+            "initialValue": false
+        }
+    ],
+    "events": [
+        {
+            "type": "everyFrame",
+            "blocks": [
+                {
+                    "type": "runParentEvent"
+                },
+                {
+                    "type": "stop"
+                },
+                {
+                    "type": "setToggle",
+                    "property": "isLast",
+                    "value": true
+                }
+            ]
+        },
+        {
+            "type": "removedFromScene",
+            "blocks": [
+                {
+                    "type": "runParentEvent"
+                },
+                {
+                    "type": "callBlock",
+                    "block": "wobble",
+                    "arguments": []
+                }
+            ]
+        },
+        {
+            "type": "customEvent",
+            "customEvent": "Hit",
+            "blocks": [
+                {
+                    "type": "runParentEvent"
+                },
+                {
+                    "type": "removeOther"
+                },
+                {
+                    "type": "bounceOffOther"
+                }
+            ]
+        },
+        {
+            "type": "customEvent",
+            "customEvent": "LevelUp",
+            "blocks": [
+                {
+                    "type": "changeNumberList",
+                    "property": "scores",
+                    "change": "add",
+                    "value": {
+                        "type": "item",
+                        "property": "route",
+                        "position": {
+                            "type": "count",
+                            "property": "scores"
+                        }
+                    }
+                },
+                {
+                    "type": "changeTextList",
+                    "property": "inventory",
+                    "change": "add",
+                    "value": {
+                        "type": "item",
+                        "property": "notes",
+                        "position": {
+                            "type": "random",
+                            "from": 0.0,
+                            "to": 3.0,
+                            "isWhole": false
+                        }
+                    }
+                },
+                {
+                    "type": "changeNumberList",
+                    "property": "scores",
+                    "change": "remove",
+                    "value": {
+                        "type": "item",
+                        "property": "route",
+                        "position": {
+                            "type": "count",
+                            "property": "scores"
+                        }
+                    }
+                },
+                {
+                    "type": "changeTextList",
+                    "property": "inventory",
+                    "change": "remove",
+                    "value": {
+                        "type": "item",
+                        "property": "notes",
+                        "position": {
+                            "type": "random",
+                            "from": 0.0,
+                            "to": 3.0,
+                            "isWhole": false
+                        }
+                    }
+                },
+                {
+                    "type": "changeNumberList",
+                    "property": "scores",
+                    "change": "removeFirst",
+                    "value": 0.0
+                },
+                {
+                    "type": "changeTextList",
+                    "property": "inventory",
+                    "change": "removeFirst",
+                    "value": ""
+                },
+                {
+                    "type": "changeNumberList",
+                    "property": "scores",
+                    "change": "removeLast",
+                    "value": 0.0
+                },
+                {
+                    "type": "changeTextList",
+                    "property": "inventory",
+                    "change": "removeLast",
+                    "value": ""
+                },
+                {
+                    "type": "changeNumberList",
+                    "property": "scores",
+                    "change": "clear",
+                    "value": 0.0
+                },
+                {
+                    "type": "changeTextList",
+                    "property": "inventory",
+                    "change": "clear",
+                    "value": ""
+                },
+                {
+                    "type": "log",
+                    "message": "{scores} {inventory}"
+                },
+                {
+                    "type": "if",
+                    "condition": {
+                        "type": "numberList",
+                        "property": "scores",
+                        "value": 1.0,
+                        "isHeld": true
+                    }
+                },
+                {
+                    "type": "if",
+                    "condition": {
+                        "type": "numberList",
+                        "property": "scores",
+                        "value": {
+                            "type": "item",
+                            "property": "scores",
+                            "position": {
+                                "type": "item",
+                                "property": "route",
+                                "position": 0
+                            }
+                        },
+                        "isHeld": false
+                    }
+                },
+                {
+                    "type": "if",
+                    "condition": {
+                        "type": "textList",
+                        "property": "inventory",
+                        "value": "key",
+                        "isHeld": true
+                    }
+                },
+                {
+                    "type": "if",
+                    "condition": {
+                        "type": "textList",
+                        "property": "inventory",
+                        "value": "",
+                        "isHeld": false
+                    }
+                },
+                {
+                    "type": "if",
+                    "condition": {
+                        "type": "listCount",
+                        "property": "notes",
+                        "comparison": "equal",
+                        "value": {
+                            "type": "count",
+                            "property": "route"
+                        }
+                    }
+                },
+                {
+                    "type": "repeat",
+                    "times": {
+                        "type": "count",
+                        "property": "inventory"
+                    }
+                },
+                {
+                    "type": "repeat",
+                    "times": {
+                        "type": "item",
+                        "property": "scores",
+                        "position": 1
+                    }
+                },
+                {
+                    "type": "end"
+                },
+                {
+                    "type": "end"
+                },
+                {
+                    "type": "end"
+                },
+                {
+                    "type": "end"
+                },
+                {
+                    "type": "end"
+                },
+                {
+                    "type": "end"
+                },
+                {
+                    "type": "end"
+                }
+            ]
+        }
+    ]
+}

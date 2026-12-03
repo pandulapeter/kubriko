@@ -22,6 +22,7 @@ import kubriko.creator.generated.resources.audio_music_none_yet
 import kubriko.creator.generated.resources.audio_sounds_none_yet
 import kubriko.creator.generated.resources.block_music_choose
 import kubriko.creator.generated.resources.block_sound_choose
+import kubriko.creator.generated.resources.property_initial_items
 import kubriko.creator.generated.resources.property_initial_value
 import kubriko.creator.generated.resources.property_toggle_initially_on
 import org.jetbrains.compose.resources.stringResource
@@ -71,6 +72,8 @@ internal fun InitialValueField(
         is PropertyDefinition.Music -> AudioFileChoice(property.initialValue, choices.audioFiles?.music, Res.string.block_music_choose, Res.string.audio_music_none_yet, canChooseNone = true) {
             onChange(property.copy(initialValue = it))
         }
+        is PropertyDefinition.NumberList -> NumberListField(stringResource(Res.string.property_initial_items), property.initialValue, { onChange(property.copy(initialValue = it)) })
+        is PropertyDefinition.TextList -> TextListField(stringResource(Res.string.property_initial_items), property.initialValue, { onChange(property.copy(initialValue = it)) })
         is PropertyDefinition.Scene -> SceneChoice(property.initialValue, choices.sceneNames) { onChange(property.copy(initialValue = it)) }
         is PropertyDefinition.Key -> KeyChoiceButton(key = property.initialValue, onSelected = { onChange(property.copy(initialValue = it)) })
     }

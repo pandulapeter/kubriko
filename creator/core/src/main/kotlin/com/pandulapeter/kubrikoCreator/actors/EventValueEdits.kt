@@ -53,7 +53,7 @@ public fun isOwnValueCheckedOrNamedInKotlin(event: EventDefinition, name: String
  * What every value reading the value [removed] of an Event's own becomes once it is gone: its starting value.
  */
 private fun startingValueOf(removed: PropertyDefinition): ValueTransform = object : ValueTransform {
-    fun isIt(reference: PropertyReference?) = reference != null && reference.manager == null && reference.name == removed.name && reference.kind == PropertyKind.of(removed)
+    fun isIt(reference: PropertyReference?) = reference != null && reference.manager == null && reference.name == removed.name && reference.fits(removed)
 
     override fun number(value: NumberValue) = if (isIt(value.propertyReference)) NumberValue.Fixed((removed as PropertyDefinition.Number).initialValue) else value
 

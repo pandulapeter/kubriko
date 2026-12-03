@@ -20,8 +20,10 @@ import kubriko.creator.generated.resources.block_bounce_off_edge
 import kubriko.creator.generated.resources.block_bounce_off_other
 import kubriko.creator.generated.resources.block_call_block
 import kubriko.creator.generated.resources.block_change_number
+import kubriko.creator.generated.resources.block_change_number_list
 import kubriko.creator.generated.resources.block_change_opacity
 import kubriko.creator.generated.resources.block_change_scale
+import kubriko.creator.generated.resources.block_change_text_list
 import kubriko.creator.generated.resources.block_else
 import kubriko.creator.generated.resources.block_end
 import kubriko.creator.generated.resources.block_follow_with_camera
@@ -70,10 +72,13 @@ import kubriko.creator.generated.resources.condition_chance
 import kubriko.creator.generated.resources.condition_combined
 import kubriko.creator.generated.resources.condition_distance
 import kubriko.creator.generated.resources.condition_key_held
+import kubriko.creator.generated.resources.condition_list_count
 import kubriko.creator.generated.resources.condition_number
+import kubriko.creator.generated.resources.condition_number_list
 import kubriko.creator.generated.resources.condition_paused
 import kubriko.creator.generated.resources.condition_result
 import kubriko.creator.generated.resources.condition_text
+import kubriko.creator.generated.resources.condition_text_list
 import kubriko.creator.generated.resources.condition_toggle
 import kubriko.creator.generated.resources.condition_velocity
 import kubriko.creator.generated.resources.property_kind_actor_type
@@ -81,9 +86,11 @@ import kubriko.creator.generated.resources.property_kind_color
 import kubriko.creator.generated.resources.property_kind_key
 import kubriko.creator.generated.resources.property_kind_music
 import kubriko.creator.generated.resources.property_kind_number
+import kubriko.creator.generated.resources.property_kind_number_list
 import kubriko.creator.generated.resources.property_kind_scene
 import kubriko.creator.generated.resources.property_kind_sound
 import kubriko.creator.generated.resources.property_kind_text
+import kubriko.creator.generated.resources.property_kind_text_list
 import kubriko.creator.generated.resources.property_kind_toggle
 import org.jetbrains.compose.resources.StringResource
 
@@ -111,6 +118,8 @@ internal val BlockKind.title: StringResource
         BlockKind.CHANGE_NUMBER -> Res.string.block_change_number
         BlockKind.SET_TEXT -> Res.string.block_set_text
         BlockKind.SET_TOGGLE -> Res.string.block_set_toggle
+        BlockKind.CHANGE_NUMBER_LIST -> Res.string.block_change_number_list
+        BlockKind.CHANGE_TEXT_LIST -> Res.string.block_change_text_list
         BlockKind.SET_COLOR_PROPERTY -> Res.string.block_set_color_property
         BlockKind.ADD_ACTOR -> Res.string.block_add_actor
         BlockKind.MOVE_TOWARDS_OTHER -> Res.string.block_move_towards_other
@@ -148,6 +157,9 @@ internal val ConditionKind.title: StringResource
         ConditionKind.NUMBER -> Res.string.condition_number
         ConditionKind.TEXT -> Res.string.condition_text
         ConditionKind.TOGGLE -> Res.string.condition_toggle
+        ConditionKind.NUMBER_LIST -> Res.string.condition_number_list
+        ConditionKind.TEXT_LIST -> Res.string.condition_text_list
+        ConditionKind.LIST_COUNT -> Res.string.condition_list_count
         ConditionKind.KEY_HELD -> Res.string.condition_key_held
         ConditionKind.VELOCITY -> Res.string.condition_velocity
         ConditionKind.ACTOR_COUNT -> Res.string.condition_actor_count
@@ -167,6 +179,8 @@ internal val PropertyKind.title: StringResource
         PropertyKind.ACTOR_TYPE -> Res.string.property_kind_actor_type
         PropertyKind.SOUND -> Res.string.property_kind_sound
         PropertyKind.MUSIC -> Res.string.property_kind_music
+        PropertyKind.NUMBER_LIST -> Res.string.property_kind_number_list
+        PropertyKind.TEXT_LIST -> Res.string.property_kind_text_list
         PropertyKind.SCENE -> Res.string.property_kind_scene
         PropertyKind.KEY -> Res.string.property_kind_key
     }

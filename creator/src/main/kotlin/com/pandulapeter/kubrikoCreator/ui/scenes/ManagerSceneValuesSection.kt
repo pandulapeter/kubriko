@@ -26,7 +26,7 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.ReferenceChoices
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
-import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonElement
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_clear_scene_value
 import kubriko.creator.generated.resources.ic_close
@@ -44,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun ManagerSceneValuesSection(
     managerTypes: List<ManagerTypeDefinition>,
-    values: Map<String, Map<String, JsonPrimitive>>,
+    values: Map<String, Map<String, JsonElement>>,
     onSet: (managerType: String, ActorValueChanges.PropertyValue) -> Unit,
     onClear: (managerType: String, property: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -81,7 +81,7 @@ internal fun ManagerSceneValuesSection(
 private fun SceneValueRow(
     property: PropertyDefinition,
     choices: ReferenceChoices,
-    value: JsonPrimitive?,
+    value: JsonElement?,
     onSet: (ActorValueChanges.PropertyValue) -> Unit,
     onClear: () -> Unit,
 ) = Row(

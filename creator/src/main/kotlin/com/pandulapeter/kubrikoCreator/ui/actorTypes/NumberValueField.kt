@@ -32,10 +32,12 @@ import com.pandulapeter.kubrikoCreator.ui.components.NumberField
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_custom_block
 import kubriko.creator.generated.resources.ic_edge
+import kubriko.creator.generated.resources.ic_list
 import kubriko.creator.generated.resources.ic_number
 import kubriko.creator.generated.resources.ic_property
 import kubriko.creator.generated.resources.ic_random
 import kubriko.creator.generated.resources.number_value_between_edges
+import kubriko.creator.generated.resources.number_value_count
 import kubriko.creator.generated.resources.number_value_edge
 import kubriko.creator.generated.resources.number_value_fixed
 import kubriko.creator.generated.resources.number_value_from
@@ -49,6 +51,7 @@ import kubriko.creator.generated.resources.scene_edge_bottom
 import kubriko.creator.generated.resources.scene_edge_left
 import kubriko.creator.generated.resources.scene_edge_right
 import kubriko.creator.generated.resources.scene_edge_top
+import kubriko.creator.generated.resources.value_item
 import kubriko.creator.generated.resources.value_result
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -80,7 +83,7 @@ internal fun NumberValueField(
     offersResults: Boolean = true,
     limits: NumberLimits = NumberLimits.ANY,
     numberWidth: Dp = NUMBER_WIDTH,
-) = Row(
+): Unit = Row(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -120,6 +123,24 @@ internal fun NumberValueField(
             FieldName(label)
             PropertyChoice(PropertyReference(value.property, PropertyKind.NUMBER, value.manager), scope) {
                 onValueChange(NumberValue.Property(property = it.name, manager = it.manager))
+            }
+        }
+        is NumberValue.Item -> {
+            FieldName(label)
+            ListItemFields(
+                list = PropertyReference(value.property, PropertyKind.NUMBER_LIST, value.manager),
+                position = value.position,
+                scope = scope,
+                offersRandom = offersRandom,
+                offersResults = offersResults,
+                onListChange = { onValueChange(value.copy(property = it.name, manager = it.manager)) },
+                onPositionChange = { onValueChange(value.copy(position = it)) },
+            )
+        }
+        is NumberValue.Count -> {
+            FieldName(label)
+            PropertyChoice(PropertyReference.ofAnyList(value.property, value.manager), scope) {
+                onValueChange(NumberValue.Count(property = it.name, manager = it.manager))
             }
         }
         is NumberValue.Edge -> {
@@ -179,6 +200,7 @@ private val NumberValueKind.icon
         NumberValueKind.FIXED -> Res.drawable.ic_number
         NumberValueKind.RANDOM, NumberValueKind.RANDOM_WHOLE -> Res.drawable.ic_random
         NumberValueKind.PROPERTY -> Res.drawable.ic_property
+        NumberValueKind.ITEM, NumberValueKind.COUNT -> Res.drawable.ic_list
         NumberValueKind.EDGE, NumberValueKind.BETWEEN_EDGES -> Res.drawable.ic_edge
         NumberValueKind.RESULT -> Res.drawable.ic_custom_block
     }
@@ -189,6 +211,8 @@ private val NumberValueKind.title
         NumberValueKind.RANDOM -> Res.string.number_value_random
         NumberValueKind.RANDOM_WHOLE -> Res.string.number_value_random_whole
         NumberValueKind.PROPERTY -> Res.string.number_value_property
+        NumberValueKind.ITEM -> Res.string.value_item
+        NumberValueKind.COUNT -> Res.string.number_value_count
         NumberValueKind.EDGE -> Res.string.number_value_edge
         NumberValueKind.BETWEEN_EDGES -> Res.string.number_value_between_edges
         NumberValueKind.RESULT -> Res.string.value_result

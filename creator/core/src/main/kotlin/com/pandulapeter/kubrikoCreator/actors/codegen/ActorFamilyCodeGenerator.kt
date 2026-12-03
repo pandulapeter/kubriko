@@ -90,7 +90,7 @@ internal object ActorFamilyCodeGenerator {
         val newProperties = newPropertiesOf(definition.name, family)
         imports += listOf("com.pandulapeter.kubriko.actor.body.BoxBody", "androidx.compose.ui.graphics.Color")
         if (features.isCollidable) imports += CollisionMaskCode.typeImportsOf(features.maskKinds)
-        if (newProperties.isNotEmpty()) imports += EXPOSED_IMPORT
+        if (newProperties.any { !PropertyKind.of(it).isList }) imports += EXPOSED_IMPORT
         appendLine("/**")
         appendLine(" * What every ${definition.name} does, and every Actor type that inherits from it.")
         appendLine(" */")
@@ -131,7 +131,7 @@ internal object ActorFamilyCodeGenerator {
         imports += "com.pandulapeter.kubriko.sceneEditor.Editable"
         val maskKinds = features.maskKindsOf(body)
         if (features.isCollidable) imports += CollisionMaskCode.classImportsOf(maskKinds)
-        if (newProperties.isNotEmpty()) imports += EXPOSED_IMPORT
+        if (newProperties.any { !PropertyKind.of(it).isList }) imports += EXPOSED_IMPORT
         val superName = baseNameOf(if (hasChildren) name else checkNotNull(family.parentOf(name)))
         val superProperties = family.propertiesOf(if (hasChildren) name else family.parentOf(name)!!)
         appendLine("class $name private constructor(state: State) : $superName(")

@@ -94,6 +94,9 @@ internal object ConditionCode {
                 ),
                 managers = managers,
             )
+            is ConditionDefinition.NumberList -> BlockCode(listOf((if (condition.isHeld) "" else "!") + ListCode.holds(checkNotNull(property), condition.value, scope)), managers = managers)
+            is ConditionDefinition.TextList -> BlockCode(listOf((if (condition.isHeld) "" else "!") + "$property.contains(${TextAndToggleValueCode.text(condition.value, scope)})"), managers = managers)
+            is ConditionDefinition.ListCount -> BlockCode(listOf("$property.size.toFloat() ${condition.comparison.operator} ${NumberValueCode.float(condition.value, scope)}"), managers = managers)
             is ConditionDefinition.KeyHeld -> KeyValueCode.key(condition.key, scope)?.let { key ->
                 BlockCode(
                     lines = listOf((if (condition.isHeld) "" else "!") + "$KEYBOARD_INPUT_MANAGER_FIELD.isKeyPressed($key)"),

@@ -43,6 +43,8 @@ internal object TypeNotation {
         is PropertyDefinition.Sound -> "${property.name}: sound = ${property.initialValue.ifEmpty { "none" }}"
         is PropertyDefinition.Music -> "${property.name}: music = ${property.initialValue.ifEmpty { "none" }}"
         is PropertyDefinition.Scene -> "${property.name}: Scene = ${property.initialValue.ifEmpty { "none" }}"
+        is PropertyDefinition.NumberList -> "${property.name}: number list = ${BlockNotation.items(property)}"
+        is PropertyDefinition.TextList -> "${property.name}: text list = ${BlockNotation.items(property)}"
         is PropertyDefinition.Key -> "${property.name}: key = ${property.initialValue.composeKeyName}"
     }
 

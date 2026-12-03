@@ -45,6 +45,11 @@
   reach its starting value and the values Scenes save for it too; `GeneratedAudio` skips the empty path such a Property
   holds while it names none, and preloads every one's starting file, while one a Scene or a Block sets later loads as it
   first plays.
+- A list Property (`ListCode`) is a read-only Kotlin list that a Block replaces with a changed copy, so reading one allocates
+  nothing and a Manager type's texts follow it as any other Property. An item out of range, or of a list that isn't there, reads as
+  its kind's default, and numbers are looked for by the registry's own functions, since the list's would box one for each
+  look. Only Properties are lists, never parameters or local values, and their fields leave out `@Exposed`, since
+  Kubriko's own Scene editor has no field for one. What counts items takes either kind (`PropertyReference.otherKind`).
 - A text or toggle a Block sets, or a condition compares with, is a `TextValue` or a `ToggleValue`, so a Property can be
   copied into another or compared with another; a fixed one stays a bare string or boolean, and a deleted Property's
   becomes its starting value.

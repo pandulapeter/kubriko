@@ -14,7 +14,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * A text a Block or a condition takes: a fixed text, the value of a text Property, or what a custom Block works out, as
+ * A text a Block or a condition takes: a fixed text, the value of a text Property, an item of a text list one, or what a custom Block works out, as
  * [NumberValue] is for numbers.
  *
  * A fixed text is written as a bare string, as those fields were before they could be anything else, and a Property's as
@@ -39,6 +39,18 @@ public sealed interface TextValue {
     ) : TextValue
 
     @Serializable
+    @SerialName("item")
+    @Description("The item at a position of a text list Property, or an empty text where it has none.")
+    public data class Item(
+        @Description("The text list Property\'s name.")
+        @SerialName("property") val property: String = "",
+        @Description("Which item, counting from 0.")
+        @SerialName("position") @Serializable(with = WholeNumberValueSerializer::class) val position: NumberValue = NumberValue.Fixed(0f),
+        @Description(MANAGER_DESCRIPTION)
+        @SerialName("manager") val manager: String? = null,
+    ) : TextValue
+
+    @Serializable
     @SerialName("result")
     @Description("What a customBlock whose result is a text works out, called each time the Block runs.")
     public data class Result(
@@ -55,23 +67,37 @@ public sealed interface TextValue {
     }
 
     public companion object {
-        internal const val SUMMARY = "A text, a property text value {\"type\": \"property\", \"property\", \"manager\"}, or a result one {\"type\": \"result\", \"block\", \"manager\", \"arguments\"} as callBlock takes them."
+        internal const val SUMMARY = "A text, a property text value {\"type\": \"property\", \"property\", \"manager\"}, a text list's item {\"type\": \"item\", \"property\", \"position\", \"manager\"}, or a result one {\"type\": \"result\", \"block\", \"manager\", \"arguments\"} as callBlock takes them."
     }
 }
 
 /**
- * The text Property [this] value reads, if it reads one.
+ * The text Property, or the text list one, [this] value reads, if it reads one.
  */
 public val TextValue.propertyReference: PropertyReference?
-    get() = (this as? TextValue.Property)?.let { PropertyReference(it.property, PropertyKind.TEXT, it.manager) }
+    get() = when (this) {
+        is TextValue.Property -> PropertyReference(property, PropertyKind.TEXT, manager)
+        is TextValue.Item -> PropertyReference(property, PropertyKind.TEXT_LIST, manager)
+        is TextValue.Fixed, is TextValue.Result -> null
+    }
 
 /**
  * [this] value reading the Property [newName] instead, if it reads [oldName] of [manager] (the type's own one, if null).
  */
 internal fun TextValue.withPropertyRenamed(oldName: String, newName: String, manager: String?) =
-    if (this is TextValue.Property && this.manager == manager && property == oldName) copy(property = newName) else this
+    if (propertyReference?.let { it.manager == manager && it.name == oldName } == true) withPropertyReference(manager, newName) else this
 
 /**
  * [this] value reading its Property from the Manager type [newName] instead, if it reads one of [oldName].
  */
-internal fun TextValue.withManagerRenamed(oldName: String, newName: String) = if (this is TextValue.Property && manager == oldName) copy(manager = newName) else this
+internal fun TextValue.withManagerRenamed(oldName: String, newName: String) =
+    propertyReference?.takeIf { it.manager == oldName }?.let { withPropertyReference(newName, it.name) } ?: this
+
+/**
+ * [this] value reading the Property called [name] of [manager] instead, if it reads one.
+ */
+private fun TextValue.withPropertyReference(manager: String?, name: String) = when (this) {
+    is TextValue.Property -> copy(property = name, manager = manager)
+    is TextValue.Item -> copy(property = name, manager = manager)
+    is TextValue.Fixed, is TextValue.Result -> this
+}

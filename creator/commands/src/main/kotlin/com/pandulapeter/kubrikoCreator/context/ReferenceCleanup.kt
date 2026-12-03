@@ -201,8 +201,7 @@ internal class ReferenceCleanup(
 
         override fun number(value: NumberValue) = when {
             value is NumberValue.Result && isDeletedCall(value) -> NumberValue.Fixed(0f)
-            else -> (value as? NumberValue.Property)?.let { definitionRead(it.manager, it.property) }
-                ?.let { NumberValue.Fixed((it.definition as? PropertyDefinition.Number)?.initialValue ?: 0f) } ?: value
+            else -> value.propertyReference?.let { definitionRead(it.manager, it.name) }?.let { NumberValue.Fixed(startingNumberOf(value, it.definition)) } ?: value
         }
 
         override fun color(value: ColorValue) = (value as? ColorValue.Property)?.let { definitionRead(it.manager, it.property) }
@@ -218,8 +217,7 @@ internal class ReferenceCleanup(
 
         override fun text(value: TextValue) = when {
             value is TextValue.Result && isDeletedCall(value) -> TextValue.Fixed("")
-            else -> (value as? TextValue.Property)?.let { definitionRead(it.manager, it.property) }
-                ?.let { TextValue.Fixed((it.definition as? PropertyDefinition.Text)?.initialValue.orEmpty()) } ?: value
+            else -> value.propertyReference?.let { definitionRead(it.manager, it.name) }?.let { TextValue.Fixed(startingTextOf(value, it.definition)) } ?: value
         }
 
         override fun toggle(value: ToggleValue) = (value as? ToggleValue.Property)?.let { definitionRead(it.manager, it.property) }
@@ -241,6 +239,24 @@ internal class ReferenceCleanup(
                 ?.let { MusicValue.Fixed((it.definition as? PropertyDefinition.Music)?.initialValue.orEmpty()) } ?: value
         }
     }
+
+    /**
+     * What [value] reads of [property], a deleted one, while it is what it starts as; a list's item only at a fixed position.
+     */
+    private fun startingNumberOf(value: NumberValue, property: PropertyDefinition?): Float = when (property) {
+        is PropertyDefinition.Number -> property.initialValue
+        is PropertyDefinition.NumberList -> if (value is NumberValue.Item) value.position.itemOf(property.initialValue) ?: 0f else property.initialValue.size.toFloat()
+        is PropertyDefinition.TextList -> property.initialValue.size.toFloat()
+        else -> 0f
+    }
+
+    private fun startingTextOf(value: TextValue, property: PropertyDefinition?): String = when (property) {
+        is PropertyDefinition.Text -> property.initialValue
+        is PropertyDefinition.TextList -> (value as? TextValue.Item)?.position?.itemOf(property.initialValue).orEmpty()
+        else -> ""
+    }
+
+    private fun <T> NumberValue.itemOf(items: List<T>): T? = (this as? NumberValue.Fixed)?.let { items.getOrNull(it.value.toInt()) }
 
     private fun PropertyDefinition.cleared(deleted: Deleted) = when {
         this is PropertyDefinition.ActorType && initialValue in deleted.types -> copy(initialValue = "")

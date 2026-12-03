@@ -157,6 +157,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     BLOCK_IN_KOTLIN_BODY("%1\$s is written in Kotlin, so it takes no Blocks. Write it in Blocks again first."),
     PROPERTY_KIND_NOT_ALLOWED("Only a custom Block's parameter can be a Scene or a key, not a Property."),
     LOCAL_NOTHING_TO_SET("Name the local value to change or remove, give the one to add, or both."),
+    PARAMETER_KIND_NOT_ALLOWED("A parameter can't be a list, only a Property can."),
     LOCAL_KIND_NOT_ALLOWED("A local value is a number, a text, or a toggle."),
     LOCAL_TAKEN("This Event already has a parameter or a local value called %1\$s, or one differing only in capital letters."),
     LOCAL_IS_PROPERTY("%1\$s already has a Property called %2\$s (or one of its family has), which the local value would hide. Name it differently."),

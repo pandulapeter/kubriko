@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.scenes.ManagerSceneValues
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.floatOrNull
 import kotlin.math.hypot
 import kotlin.test.assertEquals
@@ -111,7 +112,7 @@ public object EvalSet {
             val lives = context.managerType("Game").properties.filterIsInstance<PropertyDefinition.Number>().single { it.name == "lives" }
             assertEquals(3f, lives.initialValue, "Game's lives start at ${lives.initialValue} everywhere.")
             val values = ManagerSceneValues.valuesByManagerType(SceneDocument.parse(context.scenes.read("level-1")!!), setOf("Game"))["Game"]
-            assertEquals(5f, values?.get("lives")?.floatOrNull, "level-1 gives Game $values.")
+            assertEquals(5f, (values?.get("lives") as? JsonPrimitive)?.floatOrNull, "level-1 gives Game $values.")
         },
         Request("paddle-hit-color", "Give the Paddle a color Property, hitColor, and turn the Paddle that color whenever the Ball hits it.") { context ->
             val paddle = context.actorType("Paddle")

@@ -85,7 +85,8 @@ internal object ActorClassCode {
      */
     fun StringBuilder.appendPropertyFields(properties: List<PropertyDefinition>, source: String = "") = properties.forEach { property ->
         appendLine()
-        appendLine("    @set:Exposed(name = ${stringLiteral(property.name)})")
+        // Kubriko's Scene editor has no field for a list, which Creator's own shows.
+        if (!PropertyKind.of(property).isList) appendLine("    @set:Exposed(name = ${stringLiteral(property.name)})")
         appendLine("    var ${property.name}: ${PropertyKind.of(property).kotlinType} = $source${property.name}")
     }
 

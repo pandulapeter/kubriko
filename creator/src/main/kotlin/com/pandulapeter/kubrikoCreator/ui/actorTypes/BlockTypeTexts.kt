@@ -56,6 +56,7 @@ import kubriko.creator.generated.resources.ic_edge
 import kubriko.creator.generated.resources.ic_end
 import kubriko.creator.generated.resources.ic_keyboard
 import kubriko.creator.generated.resources.ic_leave
+import kubriko.creator.generated.resources.ic_list
 import kubriko.creator.generated.resources.ic_loop
 import kubriko.creator.generated.resources.ic_manager_type
 import kubriko.creator.generated.resources.ic_move_towards
@@ -164,6 +165,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.SET_TEXT -> Res.drawable.ic_text
         BlockKind.SET_TOGGLE -> Res.drawable.ic_toggle
         BlockKind.SET_COLOR_PROPERTY -> Res.drawable.ic_palette
+        BlockKind.CHANGE_NUMBER_LIST, BlockKind.CHANGE_TEXT_LIST -> Res.drawable.ic_list
         BlockKind.ADD_ACTOR -> Res.drawable.ic_add_actor
         BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.MOVE_TOWARDS_OTHER -> Res.drawable.ic_move_towards
         BlockKind.START_TIMER -> Res.drawable.ic_timer
@@ -231,6 +233,7 @@ internal val PropertyKind.icon: DrawableResource
         PropertyKind.MUSIC -> Res.drawable.ic_music
         PropertyKind.SCENE -> Res.drawable.ic_scene
         PropertyKind.KEY -> Res.drawable.ic_keyboard
+        PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST -> Res.drawable.ic_list
     }
 
 internal val ScreenPosition.title: StringResource

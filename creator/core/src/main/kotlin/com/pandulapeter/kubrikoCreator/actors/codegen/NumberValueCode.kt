@@ -49,6 +49,8 @@ internal object NumberValueCode {
             }
         }
         is NumberValue.Property -> propertyOf(value, scope) ?: "0f"
+        is NumberValue.Item -> ListCode.item(value, scope)
+        is NumberValue.Count -> ListCode.count(value, scope)?.let { "$it.toFloat()" } ?: "0f"
         is NumberValue.Edge -> edgeOf(value.edge).let { edge -> if (value.offset == 0f) edge else "($edge ${if (value.offset < 0f) "-" else "+"} ${BlockCodeGenerator.floatLiteral(abs(value.offset))})" }
         is NumberValue.Result -> CustomBlockCallCode.expressionOf(value, scope) ?: CustomBlockCallCode.defaultOf(CustomBlockResult.NUMBER)
         is NumberValue.BetweenEdges -> "$SCENES.randomBetweenEdges(${ScenesCodeGenerator.edgeConstantOf(value.from)}, ${BlockCodeGenerator.floatLiteral(value.fromOffset)}, " +
@@ -67,7 +69,8 @@ internal object NumberValueCode {
             wholeRange(from, to).let { range -> if (range.first == range.last) range.first.toString() else wholeRandom(range) }
         }
         is NumberValue.Property -> propertyOf(value, scope)?.let { "$it.toInt().coerceAtLeast($minimum)" } ?: minimum.toString()
-        is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> "${float(value, scope)}.toInt().coerceAtLeast($minimum)"
+        is NumberValue.Count -> (ListCode.count(value, scope) ?: "0").let { if (minimum > 0) "$it.coerceAtLeast($minimum)" else it }
+        is NumberValue.Item, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> "${float(value, scope)}.toInt().coerceAtLeast($minimum)"
     }
 
     /**

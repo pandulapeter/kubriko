@@ -297,13 +297,13 @@ private fun validatePropertyReference(reference: PropertyReference, scope: Block
             if (otherType == null) Rejection(PlacementProblem.OTHER_PROPERTY_WITHOUT_OTHER, manager) else Rejection(PlacementProblem.OTHER_PROPERTY_OF_OTHER_TYPE, manager, otherType)
         }
         manager != null && scope.propertiesOf(manager) == null -> missingManagerType(manager, scope.managerTypes.map { it.name }, scope.actorTypeNames)
-        reference.name.isNotEmpty() && scope.propertiesOf(manager).orEmpty().any { it.name == reference.name && PropertyKind.of(it) != reference.kind } ->
-            Rejection(reference.kind.otherKindProblem, reference.name, manager ?: scope.typeName)
+        reference.name.isNotEmpty() && scope.propertiesOf(manager).orEmpty().any { it.name == reference.name && !reference.fits(it) } ->
+            Rejection(reference.otherKindProblem, reference.name, manager ?: scope.typeName)
         reference.name.isNotEmpty() && !scope.hasProperty(reference) -> SimilarNames.rejection(
             reference.kind.missingProblem,
             reference.kind.missingSimilarProblem,
             reference.name,
-            scope.propertiesOf(manager).orEmpty().filter { PropertyKind.of(it) == reference.kind }.map { it.name },
+            scope.propertiesOf(manager).orEmpty().filter { reference.fits(it) }.map { it.name },
             reference.name,
             manager ?: scope.typeName,
         )
@@ -341,6 +341,7 @@ internal fun validateProperty(
     ?: when {
         !PropertyKind.of(property).isPropertyKind -> Rejection(CommandProblem.PROPERTY_KIND_NOT_ALLOWED)
         property is PropertyDefinition.Number && !property.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
+        property is PropertyDefinition.NumberList && property.initialValue.any { !it.isFinite() } -> Rejection(CommandProblem.NUMBER_INVALID)
         property is PropertyDefinition.ActorType && property.initialValue.isNotEmpty() && property.initialValue !in actorTypeNames ->
             missingActorType(property.initialValue, actorTypeNames, managerTypeNames)
         property is PropertyDefinition.Sound -> property.initialValue.ifEmpty { null }?.let { audioFiles?.missingSound(it) }

@@ -24,6 +24,7 @@ import kotlinx.serialization.Serializable
     "Its kind, with name (a lowercase letter, then letters and numbers, also its name in Kotlin) and initialValue (what it starts as, unless a Scene says " +
         "otherwise; left out for its kind's default): a number, a text, a toggle (true or false), a color (#RRGGBB, or #AARRGGBB when it isn't opaque), " +
         "an actorType (an Actor type's name, or empty for none), a sound or music file (its path from composeResources, or empty for none), " +
+        "a numberList or textList (an array; only Properties), " +
         "or, only as a custom Block's parameter, a scene (a Scene's name) or a key.",
 )
 public sealed interface PropertyDefinition {
@@ -145,6 +146,30 @@ public sealed interface PropertyDefinition {
         @SerialName("initialValue") val initialValue: KeyChoice = KeyChoice.SPACE,
     ) : PropertyDefinition {
         override fun withName(name: String): Key = copy(name = name)
+    }
+
+    @Serializable
+    @SerialName("numberList")
+    @Description("A list of numbers. Not a custom Block's parameter.")
+    public data class NumberList(
+        @Description(NAME_DESCRIPTION)
+        @SerialName("name") override val name: String,
+        @Description(INITIAL_VALUE_DESCRIPTION)
+        @SerialName("initialValue") val initialValue: List<Float> = emptyList(),
+    ) : PropertyDefinition {
+        override fun withName(name: String): NumberList = copy(name = name)
+    }
+
+    @Serializable
+    @SerialName("textList")
+    @Description("A list of texts. Not a custom Block's parameter.")
+    public data class TextList(
+        @Description(NAME_DESCRIPTION)
+        @SerialName("name") override val name: String,
+        @Description(INITIAL_VALUE_DESCRIPTION)
+        @SerialName("initialValue") val initialValue: List<String> = emptyList(),
+    ) : PropertyDefinition {
+        override fun withName(name: String): TextList = copy(name = name)
     }
 
     /**

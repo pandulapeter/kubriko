@@ -110,6 +110,7 @@ internal fun ConditionParameters(
             CustomBlockCallFields(condition.call, CustomBlockResult.TOGGLE, scope) { onConditionChange(condition.withCall(it)) }
             YesNoChoice(condition.isOn, Res.string.condition_is_on, Res.string.condition_is_off) { onConditionChange(condition.copy(isOn = it)) }
         }
+        is ConditionDefinition.NumberList, is ConditionDefinition.TextList, is ConditionDefinition.ListCount -> ListConditionParameters(condition, scope, isForText, onConditionChange)
         is ConditionDefinition.KeyHeld -> {
             KeyValueField(condition.key, scope) { onConditionChange(condition.copy(key = it)) }
             YesNoChoice(condition.isHeld, Res.string.condition_is_held, Res.string.condition_is_not_held) { onConditionChange(condition.copy(isHeld = it)) }
@@ -166,40 +167,6 @@ internal fun ConditionParameters(
         is ConditionDefinition.Paused -> YesNoChoice(condition.isPaused, Res.string.condition_is_paused, Res.string.condition_is_not_paused) { onConditionChange(condition.copy(isPaused = it)) }
     }
 }
-
-@Composable
-private fun ComparisonChoice(
-    comparison: Comparison,
-    onSelected: (Comparison) -> Unit,
-) = MenuButton(
-    label = stringResource(comparison.title),
-    options = Comparison.entries,
-    optionText = { stringResource(it.title) },
-    onSelected = onSelected,
-)
-
-@Composable
-private fun YesNoChoice(
-    value: Boolean,
-    yes: StringResource,
-    no: StringResource,
-    onSelected: (Boolean) -> Unit,
-) = MenuButton(
-    label = stringResource(if (value) yes else no),
-    options = listOf(true, false),
-    optionText = { stringResource(if (it) yes else no) },
-    onSelected = onSelected,
-)
-
-private val Comparison.title
-    get() = when (this) {
-        Comparison.LESS -> Res.string.condition_comparison_less
-        Comparison.LESS_OR_EQUAL -> Res.string.condition_comparison_less_or_equal
-        Comparison.EQUAL -> Res.string.condition_is
-        Comparison.NOT_EQUAL -> Res.string.condition_is_not
-        Comparison.GREATER_OR_EQUAL -> Res.string.condition_comparison_greater_or_equal
-        Comparison.GREATER -> Res.string.condition_comparison_greater
-    }
 
 private val Axis.title
     get() = when (this) {

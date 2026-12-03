@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
 
 /**
@@ -55,6 +56,7 @@ internal val PropertyKind.missingProblem: PlacementProblem
         PropertyKind.MUSIC -> PlacementProblem.MUSIC_PROPERTY_MISSING
         PropertyKind.SCENE -> PlacementProblem.SCENE_PROPERTY_MISSING
         PropertyKind.KEY -> PlacementProblem.KEY_PROPERTY_MISSING
+        PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST -> PlacementProblem.LIST_PROPERTY_MISSING
     }
 
 /**
@@ -72,13 +74,14 @@ internal val PropertyKind.missingSimilarProblem: PlacementProblem
         PropertyKind.MUSIC -> PlacementProblem.MUSIC_PROPERTY_MISSING_SIMILAR
         PropertyKind.SCENE -> PlacementProblem.SCENE_PROPERTY_MISSING_SIMILAR
         PropertyKind.KEY -> PlacementProblem.KEY_PROPERTY_MISSING_SIMILAR
+        PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST -> PlacementProblem.LIST_PROPERTY_MISSING_SIMILAR
     }
 
 /**
- * Why a Block can't name a Property of this kind that its type (or the Manager type it names) has only of another kind.
+ * Why a Block can't name a Property that its type (or the Manager type it names) has only of a kind it can't use.
  */
-internal val PropertyKind.otherKindProblem: PlacementProblem
-    get() = when (this) {
+internal val PropertyReference.otherKindProblem: PlacementProblem
+    get() = if (otherKind != null) PlacementProblem.LIST_PROPERTY_OF_OTHER_KIND else when (kind) {
         PropertyKind.NUMBER -> PlacementProblem.NUMBER_PROPERTY_OF_OTHER_KIND
         PropertyKind.TEXT -> PlacementProblem.TEXT_PROPERTY_OF_OTHER_KIND
         PropertyKind.TOGGLE -> PlacementProblem.TOGGLE_PROPERTY_OF_OTHER_KIND
@@ -88,4 +91,6 @@ internal val PropertyKind.otherKindProblem: PlacementProblem
         PropertyKind.MUSIC -> PlacementProblem.MUSIC_PROPERTY_OF_OTHER_KIND
         PropertyKind.SCENE -> PlacementProblem.SCENE_PROPERTY_OF_OTHER_KIND
         PropertyKind.KEY -> PlacementProblem.KEY_PROPERTY_OF_OTHER_KIND
+        PropertyKind.NUMBER_LIST -> PlacementProblem.NUMBER_LIST_PROPERTY_OF_OTHER_KIND
+        PropertyKind.TEXT_LIST -> PlacementProblem.TEXT_LIST_PROPERTY_OF_OTHER_KIND
     }

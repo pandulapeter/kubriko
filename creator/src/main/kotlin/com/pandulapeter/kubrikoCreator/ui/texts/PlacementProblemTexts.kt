@@ -47,9 +47,13 @@ import kubriko.creator.generated.resources.error_placement_key_not_allowed
 import kubriko.creator.generated.resources.error_placement_key_property_missing
 import kubriko.creator.generated.resources.error_placement_key_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_key_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_list_property_missing
+import kubriko.creator.generated.resources.error_placement_list_property_missing_similar
+import kubriko.creator.generated.resources.error_placement_list_property_of_other_kind
 import kubriko.creator.generated.resources.error_placement_music_property_missing
 import kubriko.creator.generated.resources.error_placement_music_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_music_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_number_list_property_of_other_kind
 import kubriko.creator.generated.resources.error_placement_number_property_missing
 import kubriko.creator.generated.resources.error_placement_number_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_number_property_of_other_kind
@@ -66,6 +70,7 @@ import kubriko.creator.generated.resources.error_placement_send_with_sender_from
 import kubriko.creator.generated.resources.error_placement_sound_property_missing
 import kubriko.creator.generated.resources.error_placement_sound_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_sound_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_text_list_property_of_other_kind
 import kubriko.creator.generated.resources.error_placement_text_property_missing
 import kubriko.creator.generated.resources.error_placement_text_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_text_property_of_other_kind
@@ -128,6 +133,11 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.SCENE_PROPERTY_MISSING -> Res.string.error_placement_scene_property_missing
     PlacementProblem.SCENE_PROPERTY_MISSING_SIMILAR -> Res.string.error_placement_scene_property_missing_similar
     PlacementProblem.SCENE_PROPERTY_OF_OTHER_KIND -> Res.string.error_placement_scene_property_of_other_kind
+    PlacementProblem.LIST_PROPERTY_MISSING -> Res.string.error_placement_list_property_missing
+    PlacementProblem.LIST_PROPERTY_MISSING_SIMILAR -> Res.string.error_placement_list_property_missing_similar
+    PlacementProblem.LIST_PROPERTY_OF_OTHER_KIND -> Res.string.error_placement_list_property_of_other_kind
+    PlacementProblem.NUMBER_LIST_PROPERTY_OF_OTHER_KIND -> Res.string.error_placement_number_list_property_of_other_kind
+    PlacementProblem.TEXT_LIST_PROPERTY_OF_OTHER_KIND -> Res.string.error_placement_text_list_property_of_other_kind
     PlacementProblem.KEY_PROPERTY_MISSING -> Res.string.error_placement_key_property_missing
     PlacementProblem.KEY_PROPERTY_MISSING_SIMILAR -> Res.string.error_placement_key_property_missing_similar
     PlacementProblem.KEY_PROPERTY_OF_OTHER_KIND -> Res.string.error_placement_key_property_of_other_kind

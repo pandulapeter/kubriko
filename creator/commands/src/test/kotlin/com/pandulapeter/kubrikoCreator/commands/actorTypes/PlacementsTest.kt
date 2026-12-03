@@ -102,13 +102,13 @@ class PlacementsTest {
     fun aMissingPropertyIsNamedByItsKind() {
         assertEquals(
             listOf(PlacementProblem.NUMBER_PROPERTY_MISSING, PlacementProblem.TEXT_PROPERTY_MISSING, PlacementProblem.TOGGLE_PROPERTY_MISSING, PlacementProblem.COLOR_PROPERTY_MISSING, PlacementProblem.ACTOR_TYPE_PROPERTY_MISSING,
-                PlacementProblem.SOUND_PROPERTY_MISSING, PlacementProblem.MUSIC_PROPERTY_MISSING, PlacementProblem.SCENE_PROPERTY_MISSING, PlacementProblem.KEY_PROPERTY_MISSING,
+                PlacementProblem.SOUND_PROPERTY_MISSING, PlacementProblem.MUSIC_PROPERTY_MISSING, PlacementProblem.SCENE_PROPERTY_MISSING, PlacementProblem.KEY_PROPERTY_MISSING, PlacementProblem.LIST_PROPERTY_MISSING, PlacementProblem.LIST_PROPERTY_MISSING,
             ),
             PropertyKind.entries.map { it.missingProblem },
         )
         PropertyKind.entries.forEach { kind ->
             val english = kind.missingProblem.english
-            assertTrue(if (kind.isPropertyKind) " ${kind.serialName} Property" in english else " ${kind.serialName} parameter" in english.lowercase(), "$kind")
+            assertTrue(if (kind.isList) " list Property" in english else if (kind.isPropertyKind) " ${kind.serialName} Property" in english else " ${kind.serialName} parameter" in english.lowercase(), "$kind")
         }
     }
 }

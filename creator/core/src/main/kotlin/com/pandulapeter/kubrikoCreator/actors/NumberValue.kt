@@ -14,7 +14,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * A number a Block takes: a fixed number, a random number between two, the value of a number Property, where an edge of
+ * A number a Block takes: a fixed number, a random number between two, the value of a number Property, an item of a list Property or how many it has, where an edge of
  * the Scene is, a random number between two edges, or what a custom Block works out. Every number field of every Block is one, so any of them can be any
  * of these, worked out each time the Block runs.
  *
@@ -46,6 +46,28 @@ public sealed interface NumberValue {
     @Description("The value of a number Property, of the type itself or of a Manager type, as it is when the Block runs.")
     public data class Property(
         @Description("The name of one of the number Properties of the type itself, or of the Manager type in manager.")
+        @SerialName("property") val property: String = "",
+        @Description(MANAGER_DESCRIPTION)
+        @SerialName("manager") val manager: String? = null,
+    ) : NumberValue
+
+    @Serializable
+    @SerialName("item")
+    @Description("The item at a position of a number list Property, or 0 where it has none.")
+    public data class Item(
+        @Description("The number list Property\'s name.")
+        @SerialName("property") val property: String = "",
+        @Description("Which item, counting from 0.")
+        @SerialName("position") @Serializable(with = WholeNumberValueSerializer::class) val position: NumberValue = Fixed(0f),
+        @Description(MANAGER_DESCRIPTION)
+        @SerialName("manager") val manager: String? = null,
+    ) : NumberValue
+
+    @Serializable
+    @SerialName("count")
+    @Description("How many items a number list or text list Property has.")
+    public data class Count(
+        @Description("The list Property\'s name.")
         @SerialName("property") val property: String = "",
         @Description(MANAGER_DESCRIPTION)
         @SerialName("manager") val manager: String? = null,
@@ -96,7 +118,7 @@ public sealed interface NumberValue {
         /**
          * How a schema that doesn't list the kinds of numbers names them, after the field's own description.
          */
-        internal const val SUMMARY = "A number, or a random, property, edge, betweenEdges, or result number value (get_block_catalog's numberValue describes them)."
+        internal const val SUMMARY = "A number, or one of get_block_catalog's numberValue objects."
     }
 }
 
@@ -104,18 +126,34 @@ public sealed interface NumberValue {
  * [this] value reading the Property [newName] instead, if it reads [oldName] of [manager] (the type's own one, if null).
  */
 internal fun NumberValue.withPropertyRenamed(oldName: String, newName: String, manager: String?) =
-    if (this is NumberValue.Property && this.manager == manager && property == oldName) copy(property = newName) else this
+    if (propertyReference?.let { it.manager == manager && it.name == oldName } == true) withPropertyReference(manager, newName) else this
 
 /**
  * [this] value reading its Property from the Manager type [newName] instead, if it reads one of [oldName].
  */
-internal fun NumberValue.withManagerRenamed(oldName: String, newName: String) = if (this is NumberValue.Property && manager == oldName) copy(manager = newName) else this
+internal fun NumberValue.withManagerRenamed(oldName: String, newName: String) =
+    propertyReference?.takeIf { it.manager == oldName }?.let { withPropertyReference(newName, it.name) } ?: this
+
+/**
+ * [this] value reading the Property called [name] of [manager] instead, if it reads one.
+ */
+private fun NumberValue.withPropertyReference(manager: String?, name: String) = when (this) {
+    is NumberValue.Property -> copy(property = name, manager = manager)
+    is NumberValue.Item -> copy(property = name, manager = manager)
+    is NumberValue.Count -> copy(property = name, manager = manager)
+    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> this
+}
 
 /**
  * The Property [this] value reads, if it reads one.
  */
 public val NumberValue.propertyReference: PropertyReference?
-    get() = (this as? NumberValue.Property)?.let { PropertyReference(it.property, PropertyKind.NUMBER, it.manager) }
+    get() = when (this) {
+        is NumberValue.Property -> PropertyReference(property, PropertyKind.NUMBER, manager)
+        is NumberValue.Item -> PropertyReference(property, PropertyKind.NUMBER_LIST, manager)
+        is NumberValue.Count -> PropertyReference.ofAnyList(property, manager)
+        is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> null
+    }
 
 /**
  * Whether every number [this] value names is finite: one that isn't would generate code that doesn't compile.
@@ -124,7 +162,7 @@ public val NumberValue.isFinite: Boolean
     get() = when (this) {
         is NumberValue.Fixed -> value.isFinite()
         is NumberValue.Random -> from.isFinite() && to.isFinite()
-        is NumberValue.Property, is NumberValue.Result -> true
+        is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result -> true
         is NumberValue.Edge -> offset.isFinite()
         is NumberValue.BetweenEdges -> fromOffset.isFinite() && toOffset.isFinite()
     }
@@ -141,7 +179,7 @@ public val NumberValue.readsEdges: Boolean
 public fun NumberValue.readsEdgeAcross(axis: Axis): Boolean = when (this) {
     is NumberValue.Edge -> edge.axis != axis
     is NumberValue.BetweenEdges -> from.axis != axis || to.axis != axis
-    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Result -> false
+    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result -> false
 }
 
 /**

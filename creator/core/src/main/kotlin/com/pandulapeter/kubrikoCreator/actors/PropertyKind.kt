@@ -30,12 +30,19 @@ public enum class PropertyKind(
     SOUND("String", "sound", { PropertyDefinition.Sound(it) }),
     MUSIC("String", "music", { PropertyDefinition.Music(it) }),
     SCENE("String", "scene", { PropertyDefinition.Scene(it) }),
-    KEY("Key", "hotkey", { PropertyDefinition.Key(it) });
+    KEY("Key", "hotkey", { PropertyDefinition.Key(it) }),
+    NUMBER_LIST("List<Float>", "numbers", { PropertyDefinition.NumberList(it) }),
+    TEXT_LIST("List<String>", "texts", { PropertyDefinition.TextList(it) });
 
     /**
      * Whether a type's Property can be of this kind, rather than only a custom Block's parameter.
      */
     public val isPropertyKind: Boolean get() = this != SCENE && this != KEY
+
+    /**
+     * Whether a Property of this kind holds several values.
+     */
+    public val isList: Boolean get() = this == NUMBER_LIST || this == TEXT_LIST
 
     public companion object {
 
@@ -49,6 +56,8 @@ public enum class PropertyKind(
             is PropertyDefinition.Music -> MUSIC
             is PropertyDefinition.Scene -> SCENE
             is PropertyDefinition.Key -> KEY
+            is PropertyDefinition.NumberList -> NUMBER_LIST
+            is PropertyDefinition.TextList -> TEXT_LIST
         }
     }
 }

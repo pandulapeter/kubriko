@@ -28,6 +28,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
 import com.pandulapeter.kubrikoCreator.actors.KeyValue
+import com.pandulapeter.kubrikoCreator.actors.ListBlock
+import com.pandulapeter.kubrikoCreator.actors.ListChange
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -91,7 +93,17 @@ internal object BlockNotation {
         is PropertyDefinition.AudioFile -> name(parameter.initialValue)
         is PropertyDefinition.Scene -> name(parameter.initialValue)
         is PropertyDefinition.Key -> parameter.initialValue.composeKeyName
+        is PropertyDefinition.NumberList, is PropertyDefinition.TextList -> items(parameter)
     }
+
+    /**
+     * The items [property] starts with, if it is a list: `[1, 2.5]`, or `["key"]`.
+     */
+    fun items(property: PropertyDefinition): String = when (property) {
+        is PropertyDefinition.NumberList -> property.initialValue.map(::number)
+        is PropertyDefinition.TextList -> property.initialValue.map(::text)
+        else -> emptyList()
+    }.joinToString(prefix = "[", postfix = "]")
 
     private fun scene(value: SceneValue) = when (value) {
         is SceneValue.Fixed -> name(value.name)
@@ -147,6 +159,8 @@ internal object BlockNotation {
             is ToggleValue.Property -> "Turn ${property(block.property, block.manager)} on or off as ${property(value.property, value.manager)} is"
         }
         is BlockDefinition.SetColorProperty -> "Set ${property(block.property, block.manager)} to ${color(block.value)}"
+        is ListBlock.ChangeNumberList -> listChange(block, value(block.value))
+        is ListBlock.ChangeTextList -> listChange(block, text(block.value))
         is BlockDefinition.AddActor -> "Add an Actor of ${actorType(block.actorType)} at ${point(block.x, block.y)} " + when {
             !block.isRelative -> "from the center"
             block.x.readsEdges || block.y.readsEdges -> "from this Actor (an edge is the Scene's own)"
@@ -208,6 +222,19 @@ internal object BlockNotation {
         is BlockDefinition.Kotlin -> "Run Kotlin code ${text(block.code)}"
     }
 
+    private fun item(position: NumberValue, property: String, manager: String?) =
+        "item ${value(position).let { if (position is NumberValue.Fixed) it else "($it)" }} of ${property(property, manager)}"
+
+    private fun listChange(block: ListBlock, value: String) = property(block.property, block.manager).let { list ->
+        when (block.change) {
+            ListChange.ADD -> "Add $value to $list"
+            ListChange.REMOVE -> "Remove $value from $list"
+            ListChange.REMOVE_FIRST -> "Remove the first item of $list"
+            ListChange.REMOVE_LAST -> "Remove the last item of $list"
+            ListChange.CLEAR -> "Remove every item of $list"
+        }
+    }
+
     private fun of(animated: AnimatedValue) = when (animated) {
         is AnimatedValue.Scale -> "the scale from ${value(animated.from)} to ${value(animated.to)}"
         is AnimatedValue.Opacity -> "the opacity from ${value(animated.from)} to ${value(animated.to)} percent"
@@ -256,6 +283,9 @@ internal object BlockNotation {
             is ToggleValue.Fixed -> "${property(condition.property, condition.manager)} ${if (isOn.isOn) "is on" else "is off"}"
             is ToggleValue.Property -> "${property(condition.property, condition.manager)} is on or off as ${property(isOn.property, isOn.manager)} is"
         }
+        is ConditionDefinition.NumberList -> "${property(condition.property, condition.manager)} ${if (condition.isHeld) "holds" else "doesn't hold"} ${value(condition.value)}"
+        is ConditionDefinition.TextList -> "${property(condition.property, condition.manager)} ${if (condition.isHeld) "holds" else "doesn't hold"} ${text(condition.value)}"
+        is ConditionDefinition.ListCount -> "the number of items of ${property(condition.property, condition.manager)} ${of(condition.comparison)} ${value(condition.value)}"
         is ConditionDefinition.KeyHeld -> "${key(condition.key)} ${if (condition.isHeld) "is held" else "isn't held"}"
         is ConditionDefinition.Velocity -> "the ${if (condition.axis == Axis.HORIZONTAL) "horizontal" else "vertical"} velocity ${of(condition.comparison)} ${value(condition.value)}"
         is ConditionDefinition.Distance -> "the distance to the nearest Actor of ${actorType(condition.actorType)} ${of(condition.comparison)} ${value(condition.value)}"
@@ -297,13 +327,15 @@ internal object BlockNotation {
     }
 
     /**
-     * A number a Block takes: `200`, `a random number from 1 to 5`, `speed of Game`, `the right edge + 50`, or
+     * A number a Block takes: `200`, `a random number from 1 to 5`, `speed of Game`, `item 0 of scores`, `the right edge + 50`, or
      * `a random number from the top edge to the bottom edge`.
      */
     fun value(value: NumberValue): String = when (value) {
         is NumberValue.Fixed -> number(value.value)
         is NumberValue.Random -> "a random ${if (value.isWhole) "whole " else ""}number from ${number(value.from)} to ${number(value.to)}"
         is NumberValue.Property -> property(value.property, value.manager)
+        is NumberValue.Item -> item(value.position, value.property, value.manager)
+        is NumberValue.Count -> "the number of items of ${property(value.property, value.manager)}"
         is NumberValue.Edge -> edge(value.edge, value.offset)
         is NumberValue.BetweenEdges -> "a random number from ${edge(value.from, value.fromOffset)} to ${edge(value.to, value.toOffset)}"
         is NumberValue.Result -> "the result of ${call(value)}"
@@ -332,6 +364,7 @@ internal object BlockNotation {
     private fun text(value: TextValue): String = when (value) {
         is TextValue.Fixed -> text(value.text)
         is TextValue.Property -> property(value.property, value.manager)
+        is TextValue.Item -> item(value.position, value.property, value.manager)
         is TextValue.Result -> "the result of ${call(value)}"
     }
 

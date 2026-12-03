@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
@@ -149,7 +150,7 @@ internal class ProjectRelations(
                 add(Relation(place, RelationKind.SENDS, RelationSubject.CustomEvent(name)))
                 block.actorType?.takeIf { block.to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }?.let { add(Relation(place, RelationKind.SENDS_TO, RelationSubject.Type(it))) }
             }
-            is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty,
+            is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is ListBlock,
             -> block.propertyReference?.takeIf { it.name.isNotEmpty() }?.let { reference ->
                 addProperty(typeName, place, RelationKind.CHANGES, reference.manager, reference.name)
             }

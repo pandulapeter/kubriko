@@ -49,11 +49,11 @@ public data class ScreenTextDefinition(
 
         /**
          * Whether a text can be shown only while [condition] holds: a condition on a Property, whose number (if it
-         * compares one) is fixed or another Property's, since those are what the text's `Composable` follows. A random
+         * compares one) is fixed or read from another Property, since those are what the text's `Composable` follows. A random
          * number would change at every recomposition, and an edge or a custom Block's result isn't Compose state.
          */
         public fun isShownWhenAllowed(condition: ConditionDefinition): Boolean = condition.leaves.all { ConditionKind.of(it).isAvailableForTexts } &&
-            condition.numberValues.all { it is NumberValue.Fixed || it is NumberValue.Property } && condition.customBlockCalls.isEmpty()
+            condition.numberValues.all { it is NumberValue.Fixed || it.propertyReference != null } && condition.customBlockCalls.isEmpty()
 
         /**
          * The condition a text starts with when it is made to show only while one holds: on the first toggle Property of
@@ -68,7 +68,9 @@ public data class ScreenTextDefinition(
                 is PropertyDefinition.Toggle -> ConditionDefinition.Toggle(property.name)
                 is PropertyDefinition.Number -> ConditionDefinition.Number(property.name)
                 is PropertyDefinition.Text -> ConditionDefinition.Text(property.name)
-                is PropertyDefinition.Color, is PropertyDefinition.ActorType, is PropertyDefinition.Sound, is PropertyDefinition.Music, is PropertyDefinition.Scene, is PropertyDefinition.Key, null ->
+                is PropertyDefinition.Color, is PropertyDefinition.ActorType, is PropertyDefinition.Sound, is PropertyDefinition.Music, is PropertyDefinition.Scene, is PropertyDefinition.Key,
+                is PropertyDefinition.NumberList, is PropertyDefinition.TextList, null,
+                ->
                     ConditionDefinition.Toggle()
             }
         }

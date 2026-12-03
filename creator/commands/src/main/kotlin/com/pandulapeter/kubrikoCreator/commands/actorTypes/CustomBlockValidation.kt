@@ -68,6 +68,7 @@ private fun validateStartingValue(parameter: PropertyDefinition, scope: BlockSco
         ?.let { SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it, scope.sceneNames.orEmpty(), it) }
     is PropertyDefinition.Key -> parameter.initialValue.takeUnless { it.isKnown }?.let(::unknownKey)
     is PropertyDefinition.Number, is PropertyDefinition.Text, is PropertyDefinition.Toggle, is PropertyDefinition.Color -> null
+    is PropertyDefinition.NumberList, is PropertyDefinition.TextList -> Rejection(CommandProblem.PARAMETER_KIND_NOT_ALLOWED)
 }
 
 /**

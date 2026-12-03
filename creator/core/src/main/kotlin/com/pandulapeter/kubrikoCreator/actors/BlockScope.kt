@@ -176,7 +176,7 @@ public data class BlockScope(
         else -> managerTypes.firstOrNull { it.name == manager }?.properties
     }
 
-    public fun hasProperty(reference: PropertyReference): Boolean = propertiesOf(reference.manager)?.any { it.name == reference.name && PropertyKind.of(it) == reference.kind } == true
+    public fun hasProperty(reference: PropertyReference): Boolean = propertiesOf(reference.manager)?.any { it.name == reference.name && reference.fits(it) } == true
 
     /**
      * The field the generated code looks [manager] up in: `scoreManager` for `Score`. No Property can end with `Manager`

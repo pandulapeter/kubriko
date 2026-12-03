@@ -15,9 +15,24 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param name Empty until one is chosen.
  * @param manager The type it belongs to: a Manager type, an Actor type for a Property of the other Actor ([OtherActor]),
  *   or null for the type's own Property.
+ * @param otherKind Another kind the Property may be of instead, for what reads any list.
  */
 public data class PropertyReference(
     val name: String,
     val kind: PropertyKind,
     val manager: String? = null,
-)
+    val otherKind: PropertyKind? = null,
+) {
+    /**
+     * Whether [property] is of a kind this can use.
+     */
+    public fun fits(property: PropertyDefinition): Boolean = PropertyKind.of(property).let { it == kind || it == otherKind }
+
+    public companion object {
+
+        /**
+         * The Property of something that takes a list of any kind.
+         */
+        public fun ofAnyList(name: String, manager: String?): PropertyReference = PropertyReference(name, PropertyKind.NUMBER_LIST, manager, otherKind = PropertyKind.TEXT_LIST)
+    }
+}

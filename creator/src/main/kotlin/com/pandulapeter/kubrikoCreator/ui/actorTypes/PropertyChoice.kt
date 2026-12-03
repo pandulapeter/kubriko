@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
@@ -24,10 +25,11 @@ import kubriko.creator.generated.resources.block_property_choose
 import kubriko.creator.generated.resources.block_property_none
 import kubriko.creator.generated.resources.block_property_of_manager
 import kubriko.creator.generated.resources.block_property_of_other
+import kubriko.creator.generated.resources.property_kind_list
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Which of the Properties in [scope] of the [reference]'s kind a Block uses: one of the type's own, the other Actor's, or a
+ * Which of the Properties in [scope] of a kind the [reference] can use a Block uses: one of the type's own, the other Actor's, or a
  * Manager type's, or a hint to add one if there is none.
  */
 @Composable
@@ -36,12 +38,12 @@ internal fun PropertyChoice(
     scope: BlockScope,
     onSelected: (PropertyReference) -> Unit,
 ) {
-    val choices = propertyChoices(scope, reference.kind)
+    val choices = propertyChoices(scope, reference.kind, reference.otherKind)
     val isMissing = reference.name.isNotEmpty() && !scope.hasProperty(reference)
     if (choices.isEmpty() && !isMissing) {
         Text(
             modifier = Modifier.padding(vertical = 6.dp),
-            text = stringResource(Res.string.block_property_none, stringResource(reference.kind.title).lowercase()),
+            text = stringResource(Res.string.block_property_none, stringResource(if (reference.otherKind == null) reference.kind.title else Res.string.property_kind_list).lowercase()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -66,11 +68,12 @@ private fun propertyChoiceText(reference: PropertyReference, scope: BlockScope) 
 } ?: reference.name
 
 /**
- * The Properties of [kind] a Block in [scope] can use: the type's own first, then the other Actor's, then those of
- * each other Manager type.
+ * The Properties of [kind] (or of [otherKind], if there is one) a Block in [scope] can use: the type's own first, then the
+ * other Actor's, then those of each other Manager type.
  */
-internal fun propertyChoices(scope: BlockScope, kind: PropertyKind) = scope.properties.filter { PropertyKind.of(it) == kind }.map { PropertyReference(it.name, kind) } +
-    scope.otherProperties.filter { (_, property) -> PropertyKind.of(property) == kind }.map { (actorType, property) -> PropertyReference(property.name, kind, actorType) } +
-    scope.managerTypes.filter { it.name != scope.typeName }.flatMap { manager ->
-        manager.properties.filter { PropertyKind.of(it) == kind }.map { PropertyReference(it.name, kind, manager.name) }
-    }
+internal fun propertyChoices(scope: BlockScope, kind: PropertyKind, otherKind: PropertyKind? = null): List<PropertyReference> {
+    fun choiceOf(property: PropertyDefinition, owner: String?) = PropertyKind.of(property).takeIf { it == kind || it == otherKind }?.let { PropertyReference(property.name, it, owner) }
+    return scope.properties.mapNotNull { choiceOf(it, null) } +
+        scope.otherProperties.mapNotNull { (actorType, property) -> choiceOf(property, actorType) } +
+        scope.managerTypes.filter { it.name != scope.typeName }.flatMap { manager -> manager.properties.mapNotNull { choiceOf(it, manager.name) } }
+}

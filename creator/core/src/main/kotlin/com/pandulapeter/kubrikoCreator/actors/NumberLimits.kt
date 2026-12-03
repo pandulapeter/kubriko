@@ -34,7 +34,7 @@ public data class NumberLimits(
     public operator fun contains(value: NumberValue): Boolean = when (value) {
         is NumberValue.Fixed -> value.value in this
         is NumberValue.Random -> value.from in this && value.to in this
-        is NumberValue.Property, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> true
+        is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> true
     }
 
     /**

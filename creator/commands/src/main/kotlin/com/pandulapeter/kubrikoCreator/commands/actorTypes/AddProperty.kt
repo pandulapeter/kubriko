@@ -34,7 +34,7 @@ public object AddProperty : WriteCommand<AddProperty.Input> {
     override val name: String = "add_property"
     override val description: String = "Adds a Property to a block-built Actor type or Manager type. In an Actor type, it is a value each of its Actors keeps " +
         "(like its health), editable per Actor in Scenes; in a Manager type, a game-wide value (like the score) that the Blocks of every type can use. " +
-        "The setNumber, changeNumber, setText, and setToggle Blocks change it, and log Blocks and a Manager's texts can show it."
+        "Blocks like setNumber change it, and log Blocks and a Manager's texts can show it."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)

@@ -45,6 +45,8 @@ public enum class BlockKind(
     SET_TEXT({ BlockDefinition.SetText() }),
     SET_TOGGLE({ BlockDefinition.SetToggle() }),
     SET_COLOR_PROPERTY({ BlockDefinition.SetColorProperty() }),
+    CHANGE_NUMBER_LIST({ ListBlock.ChangeNumberList() }),
+    CHANGE_TEXT_LIST({ ListBlock.ChangeTextList() }),
     ADD_ACTOR({ BlockDefinition.AddActor() }),
     MOVE_TOWARDS_NEAREST({ BlockDefinition.MoveTowardsNearest() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     MOVE_TOWARDS_OTHER({ BlockDefinition.MoveTowardsOther() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, needsOther = true, misplacedComment = "// Move towards it only works where there is another Actor.", otherEventProblem = PlacementProblem.BLOCK_MOVE_TOWARDS_OTHER_WITHOUT_OTHER),
@@ -134,6 +136,8 @@ public enum class BlockKind(
             is BlockDefinition.SetText -> SET_TEXT
             is BlockDefinition.SetToggle -> SET_TOGGLE
             is BlockDefinition.SetColorProperty -> SET_COLOR_PROPERTY
+            is ListBlock.ChangeNumberList -> CHANGE_NUMBER_LIST
+            is ListBlock.ChangeTextList -> CHANGE_TEXT_LIST
             is BlockDefinition.AddActor -> ADD_ACTOR
             is BlockDefinition.MoveTowardsNearest -> MOVE_TOWARDS_NEAREST
             is BlockDefinition.MoveTowardsOther -> MOVE_TOWARDS_OTHER

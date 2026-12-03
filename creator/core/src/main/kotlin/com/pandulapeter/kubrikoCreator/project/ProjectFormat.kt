@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.EdgeValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.FontFilesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.KotlinBlockImportsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.KotlinBodiesMigration
+import com.pandulapeter.kubrikoCreator.actors.store.ListPropertiesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.LocalValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ManagerFieldMigration
 import com.pandulapeter.kubrikoCreator.actors.store.MoreEventsMigration
@@ -153,6 +154,7 @@ public class ProjectFormat(
             ReservedPropertyMigration.ACTOR_NAMES,
             NewActorValuesMigration,
             OtherActingMigration,
+            ListPropertiesMigration,
         )
 
         /**

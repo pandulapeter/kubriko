@@ -25,11 +25,15 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ActorTypeChoice
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.AudioFileChoice
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.NumberListField
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ReferenceChoices
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.TextListField
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
 import com.pandulapeter.kubrikoCreator.ui.components.ColorField
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.NumberField
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.floatOrNull
@@ -46,7 +50,7 @@ import kubriko.creator.generated.resources.block_sound_choose
 @Composable
 internal fun PropertyValueField(
     property: PropertyDefinition,
-    value: JsonPrimitive?,
+    value: JsonElement?,
     onChange: (ActorValueChanges.PropertyValue) -> Unit,
     modifier: Modifier = Modifier,
     label: String = property.name,
@@ -55,25 +59,25 @@ internal fun PropertyValueField(
     is PropertyDefinition.Number -> NumberField(
         modifier = modifier.fillMaxWidth(),
         label = label,
-        value = value?.floatOrNull ?: property.initialValue,
+        value = (value as? JsonPrimitive)?.floatOrNull ?: property.initialValue,
         onValueChange = { onChange(ActorValueChanges.PropertyValue(property.name, number = it)) },
     )
     is PropertyDefinition.Text -> BufferedTextField(
         modifier = modifier.fillMaxWidth(),
-        value = value?.takeIf { it.isString }?.content ?: property.initialValue,
+        value = value.text ?: property.initialValue,
         onValueChange = { onChange(ActorValueChanges.PropertyValue(property.name, text = it)) },
         label = label,
     )
     is PropertyDefinition.Toggle -> LabeledSwitch(
         modifier = modifier.fillMaxWidth().padding(start = 4.dp),
         label = label,
-        checked = value?.booleanOrNull ?: property.initialValue,
+        checked = (value as? JsonPrimitive)?.booleanOrNull ?: property.initialValue,
         onCheckedChange = { onChange(ActorValueChanges.PropertyValue(property.name, toggle = it)) },
         labelStyle = MaterialTheme.typography.bodyMedium,
     )
     is PropertyDefinition.Color -> ColorField(
         modifier = modifier.fillMaxWidth(),
-        color = value?.longOrNull?.let(SceneSettingsState::argbOf) ?: property.initialValue,
+        color = (value as? JsonPrimitive)?.longOrNull?.let(SceneSettingsState::argbOf) ?: property.initialValue,
         onColorChange = { onChange(ActorValueChanges.PropertyValue(property.name, color = it)) },
         label = label,
     )
@@ -84,7 +88,7 @@ internal fun PropertyValueField(
     ) {
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
         ActorTypeChoice(
-            actorType = value?.takeIf { it.isString }?.content ?: property.initialValue,
+            actorType = value.text ?: property.initialValue,
             actorTypeNames = choices.actorTypeNames,
             onSelected = { onChange(ActorValueChanges.PropertyValue(property.name, actorType = it)) },
             isNoneOffered = true,
@@ -93,10 +97,22 @@ internal fun PropertyValueField(
     is PropertyDefinition.AudioFile -> AudioPropertyField(
         property = property,
         label = label,
-        path = value?.takeIf { it.isString }?.content ?: property.initialValue,
+        path = value.text ?: property.initialValue,
         audioFiles = choices.audioFiles,
         onChange = onChange,
         modifier = modifier,
+    )
+    is PropertyDefinition.NumberList -> NumberListField(
+        modifier = modifier,
+        label = label,
+        items = (value as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.floatOrNull } ?: property.initialValue,
+        onItemsChange = { onChange(ActorValueChanges.PropertyValue(property.name, numberList = it)) },
+    )
+    is PropertyDefinition.TextList -> TextListField(
+        modifier = modifier,
+        label = label,
+        items = (value as? JsonArray)?.mapNotNull { it.text } ?: property.initialValue,
+        onItemsChange = { onChange(ActorValueChanges.PropertyValue(property.name, textList = it)) },
     )
     // Only a custom Block's parameter can be a Scene or a key, never a Property a Scene keeps.
     is PropertyDefinition.Scene, is PropertyDefinition.Key -> Unit
@@ -126,3 +142,5 @@ private fun AudioPropertyField(
         onSelected = { onChange(if (isMusic) ActorValueChanges.PropertyValue(property.name, music = it) else ActorValueChanges.PropertyValue(property.name, sound = it)) },
     )
 }
+
+private val JsonElement?.text get() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content

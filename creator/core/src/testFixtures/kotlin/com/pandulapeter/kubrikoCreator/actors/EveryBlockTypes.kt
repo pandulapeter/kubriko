@@ -799,8 +799,8 @@ public object EveryBlockTypes {
         sprite = "drawable/every-block.png",
         tintsSprite = true,
         staysInsideScene = true,
-        properties = properties + PropertyDefinition.Number("every"),
-        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock"),
+        properties = properties + PropertyDefinition.Number("every") + EveryListUse.properties,
+        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock"),
     )
 
     /**
@@ -811,7 +811,7 @@ public object EveryBlockTypes {
     val family = listOf(
         ActorTypeDefinition(
             name = "EveryParent",
-            properties = properties,
+            properties = properties + EveryListUse.properties,
             events = everyEvent(everyBlock) + customEventEvents.getValue("EveryParent") + otherActorEvents.getValue("EveryParent"),
         ),
         ActorTypeDefinition(
@@ -819,7 +819,7 @@ public object EveryBlockTypes {
             parent = "EveryParent",
             shape = ActorShape.RECTANGLE,
             staysInsideScene = true,
-            properties = listOf(properties.first(), PropertyDefinition.Number("extra", initialValue = 2f)),
+            properties = listOf(properties.first(), PropertyDefinition.Number("extra", initialValue = 2f), EveryListUse.changedProperty),
             events = everyEvent(listOf(BlockDefinition.RunParentEvent) + everyBlock + BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("EveryParent"), speed = NumberValue.Fixed(10f))) +
                 EventDefinition(EventType.COLLISION, otherActorType = "EveryParent", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.RemoveOther)) + actingOnOtherEvents.getValue("EveryChild"),
         ),
@@ -831,7 +831,7 @@ public object EveryBlockTypes {
             events = listOf(
                 EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop(), BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)))),
                 projectBlockCallEvents.getValue("EveryGrandchild"),
-            ) + customEventEvents.getValue("EveryGrandchild"),
+            ) + customEventEvents.getValue("EveryGrandchild") + EveryListUse.events.getValue("EveryGrandchild"),
         ),
     )
 
@@ -858,8 +858,8 @@ public object EveryBlockTypes {
      */
     val everyManager = ManagerTypeDefinition(
         name = "EveryManager",
-        properties = properties,
-        events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager") + newActorValueEvents.getValue("EveryManager") + actingOnOtherEvents.getValue("EveryManager"),
+        properties = properties + EveryListUse.properties,
+        events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager") + newActorValueEvents.getValue("EveryManager") + actingOnOtherEvents.getValue("EveryManager") + EveryListUse.events.getValue("EveryManager"),
         texts = ScreenPosition.entries.map { ScreenTextDefinition("{score} {EveryManager.title} \"\$\" {missing}", it, size = 12.5f, color = 0x80FF0000) },
     )
 
@@ -883,7 +883,7 @@ public object EveryBlockTypes {
         name = "Hud",
         properties = properties,
         events = everyEvent(everyManagerBlock) + kotlinBodyEvents,
-        texts = listOf(ScreenTextDefinition("{EveryManager.score} / {score}"), ScreenTextDefinition()) + textOptionTexts + combinedConditionText + textAndToggleValueText + fontFileText,
+        texts = listOf(ScreenTextDefinition("{EveryManager.score} / {score}"), ScreenTextDefinition()) + textOptionTexts + combinedConditionText + textAndToggleValueText + fontFileText + EveryListUse.text,
         kotlinUi = """
             import androidx.compose.foundation.layout.Column
             import androidx.compose.foundation.layout.windowInsetsPadding

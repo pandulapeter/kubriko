@@ -41,7 +41,7 @@ public object ActorStateEdits {
         val scaleVertical: Float? = null,
         val color: Long? = null,
         val name: String? = null,
-        val properties: Map<String, JsonPrimitive> = emptyMap(),
+        val properties: Map<String, JsonElement> = emptyMap(),
     )
 
     /**
@@ -89,12 +89,12 @@ public object ActorStateEdits {
     /**
      * The name of the Actor saved as [state] ([ActorNames]), or null if it has none.
      */
-    public fun nameOf(state: String): String? = if (ActorNames.PROPERTY in state) propertyOf(state, ActorNames.PROPERTY)?.content?.ifEmpty { null } else null
+    public fun nameOf(state: String): String? = if (ActorNames.PROPERTY in state) (propertyOf(state, ActorNames.PROPERTY) as? JsonPrimitive)?.content?.ifEmpty { null } else null
 
     /**
      * The value saved in [state] for the Property [name], or null if it has none.
      */
-    public fun propertyOf(state: String, name: String): JsonPrimitive? = SceneDocument.stateObject(state)?.get(name) as? JsonPrimitive
+    public fun propertyOf(state: String, name: String): JsonElement? = SceneDocument.stateObject(state)?.get(name)
 
     /**
      * The values [state] keeps besides its body, in the order it keeps them: those of an Actor type written by hand, which

@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.KotlinUi
+import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -139,7 +140,7 @@ public object BlockCodeGenerator {
         BlockDefinition.RemoveSelf -> BlockCode(listOf("$REMOVED_FIELD = true", "actorManager.remove(this)"), needs = setOf(BlockNeed.ACTOR_MANAGER))
         BlockDefinition.BounceOffOther -> OtherActorCode.bounceOffOther(scope)
         BlockDefinition.RemoveOther -> OtherActorCode.removeOther(scope)
-        is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty,
+        is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is ListBlock,
         -> PropertyBlockCode.of(block, scope)
         is BlockDefinition.AddActor -> AddActorCode.of(block, scope)
         is BlockDefinition.MoveTowardsNearest -> moveTowardsNearestCode(block, scope)
@@ -394,10 +395,13 @@ public object BlockCodeGenerator {
                 val property = scope.propertyOf(placeholder)?.takeUnless { it is PropertyDefinition.Color } ?: return@forEach
                 appendEscaped(text.substring(end, placeholder.range.first))
                 append("\${").append(propertyExpression(PropertyReference(placeholder.name, PropertyKind.of(property), placeholder.manager), scope))
-                if (property is PropertyDefinition.Number) {
-                    append(".$NUMBER_TEXT_FUNCTION()")
-                    usesNumberText = true
+                when (property) {
+                    is PropertyDefinition.Number -> append(".$NUMBER_TEXT_FUNCTION()")
+                    is PropertyDefinition.NumberList -> append(".joinToString { it.$NUMBER_TEXT_FUNCTION() }")
+                    is PropertyDefinition.TextList -> append(".joinToString()")
+                    else -> Unit
                 }
+                if (property is PropertyDefinition.Number || property is PropertyDefinition.NumberList) usesNumberText = true
                 append('}')
                 managers += managersReachedBy(placeholder.manager, scope)
                 end = placeholder.range.last + 1
@@ -437,6 +441,8 @@ public object BlockCodeGenerator {
         is PropertyDefinition.AudioFile -> stringLiteral(property.initialValue)
         is PropertyDefinition.Scene -> stringLiteral(property.initialValue)
         is PropertyDefinition.Key -> KeyValueCode.literalOf(property.initialValue) ?: "Key.Unknown"
+        is PropertyDefinition.NumberList -> ListCode.literal(property.initialValue.map(::floatLiteral), "Float")
+        is PropertyDefinition.TextList -> ListCode.literal(property.initialValue.map(::stringLiteral), "String")
     }
 
     internal fun offsetCode(x: NumberValue, y: NumberValue, scope: BlockScope) = "SceneOffset(${NumberValueCode.sceneUnit(x, scope)}, ${NumberValueCode.sceneUnit(y, scope)})"

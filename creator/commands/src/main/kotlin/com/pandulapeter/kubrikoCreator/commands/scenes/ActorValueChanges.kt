@@ -30,6 +30,8 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
@@ -62,7 +64,7 @@ public data class ActorValueChanges(
     @SerialName("properties") val properties: List<PropertyValue> = emptyList(),
 ) {
     @Serializable
-    @Description("The value of one Property: a number, a text, or a toggle, as the Property's kind is.")
+    @Description("The value of one Property: the field of the Property's kind.")
     public data class PropertyValue(
         @Description("The name of the Property.")
         @SerialName("name") val name: String,
@@ -80,7 +82,13 @@ public data class ActorValueChanges(
         @SerialName("sound") val sound: String? = null,
         @Description("The value of a music Property: a file's path, or empty for none.")
         @SerialName("music") val music: String? = null,
+        @Description("The items of a number list Property.")
+        @SerialName("numberList") val numberList: List<Float>? = null,
+        @Description("The items of a text list Property.")
+        @SerialName("textList") val textList: List<String>? = null,
     ) {
+        internal val areNumbersFinite: Boolean get() = number?.isFinite() != false && numberList?.all { it.isFinite() } != false
+
         /**
          * The kind of Property the value is given for, by which of its fields is set, or null unless exactly one is.
          */
@@ -93,12 +101,14 @@ public data class ActorValueChanges(
                 actorType?.let { PropertyKind.ACTOR_TYPE },
                 sound?.let { PropertyKind.SOUND },
                 music?.let { PropertyKind.MUSIC },
+                numberList?.let { PropertyKind.NUMBER_LIST },
+                textList?.let { PropertyKind.TEXT_LIST },
             ).singleOrNull()
 
         /**
          * The value as it is saved, or null unless exactly one kind of value is given.
          */
-        internal fun toJson() = listOfNotNull(
+        internal fun toJson(): JsonElement? = listOfNotNull<JsonElement>(
             number?.let(::JsonPrimitive),
             text?.let(::JsonPrimitive),
             toggle?.let(::JsonPrimitive),
@@ -106,6 +116,8 @@ public data class ActorValueChanges(
             actorType?.let(::JsonPrimitive),
             sound?.let(::JsonPrimitive),
             music?.let(::JsonPrimitive),
+            numberList?.let { items -> JsonArray(items.map(::JsonPrimitive)) },
+            textList?.let { items -> JsonArray(items.map(::JsonPrimitive)) },
         ).singleOrNull()
     }
 }
@@ -118,7 +130,7 @@ internal fun CommandContext.validateActorValues(actor: SceneActorEntry, changes:
     val numbers = with(changes) { listOfNotNull(x, y, width, height, rotation, scaleHorizontal, scaleVertical) }
     return when {
         SceneDocument.stateObject(actor.state) == null -> Rejection(CommandProblem.SCENE_CONTENT_INVALID)
-        numbers.any { !it.isFinite() } || changes.properties.any { it.number?.isFinite() == false } -> Rejection(CommandProblem.NUMBER_INVALID)
+        numbers.any { !it.isFinite() } || changes.properties.any { !it.areNumbersFinite } -> Rejection(CommandProblem.NUMBER_INVALID)
         listOfNotNull(changes.width, changes.height).any { it <= 0f } -> Rejection(CommandProblem.SIZE_INVALID)
         (changes.color != null || changes.name != null || changes.properties.isNotEmpty()) && definition == null -> Rejection(CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, actor.typeId)
         else -> validatePropertyValues(changes.properties, definition?.properties.orEmpty(), actor.typeId)
