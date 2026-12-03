@@ -31,6 +31,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -69,6 +70,13 @@ class CustomEventCommandsTest {
         val context = context(hit)
         assertNull(CreateActorType.validate(context, enemy.copy(name = "Guard")))
         assertNull(CreateActorType.validate(context, player.copy(name = "Rival")))
+    }
+
+    @Test
+    fun aParameterStartsAsNothingOnceWhatItStartsAsIsDeleted() = runTest {
+        val context = context(CustomEventDefinition("Spawn", parameters = listOf(PropertyDefinition.ActorType("spawned", "Enemy"))))
+        val events = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Enemy"))) { context.customEvents() }
+        assertEquals(listOf<PropertyDefinition>(PropertyDefinition.ActorType("spawned")), events.single().parameters)
     }
 
     @Test

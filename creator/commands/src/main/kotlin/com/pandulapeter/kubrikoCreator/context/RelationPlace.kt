@@ -56,6 +56,17 @@ public sealed interface RelationPlace {
         override fun toString(): String = "$manager Kotlin UI"
     }
 
+    /**
+     * A custom Event, whose parameters may start as something.
+     */
+    public data class CustomEvent(
+        val name: String,
+    ) : RelationPlace {
+        override val owner: RelationSubject get() = RelationSubject.CustomEvent(name)
+
+        override fun toString(): String = owner.toString()
+    }
+
     public data class Scene(
         val name: String,
     ) : RelationPlace {

@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
+import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -28,20 +29,27 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 
 /**
- * Makes the types that use each of [renames]' keys (resource paths from `composeResources`) use its value.
+ * Makes the types and custom Events that use each of [renames]' keys (resource paths from `composeResources`) use its value.
  *
- * @return What puts back the types it changed as they were, or null if it changed none.
+ * @return What puts back those it changed as they were.
  */
 @EditorMutation
-internal fun CommandContext.followInTypes(renames: Map<String, String>): Invocation<*>? {
-    val blockTypes = blockTypes ?: return null
+internal fun CommandContext.followInTypes(renames: Map<String, String>): List<Invocation<*>> {
+    val blockTypes = blockTypes ?: return emptyList()
     val previous = typesWithProject().mapNotNull { definition ->
         renames.entries.fold(definition) { renamed, (path, newPath) -> renamed.withResourceRenamed(path, newPath) }.takeIf { it != definition }?.let { renamed ->
             blockTypes.put(renamed)
             definition
         }
     }
-    return previous.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceTypes, ReplaceTypes.Input(it)) }
+    val previousEvents = blockTypes.customEvents.value.filter { event ->
+        val renamed = renames.entries.fold(event) { renamed, (path, newPath) -> renamed.withResourceRenamed(path, newPath) }
+        (renamed != event).also { hasChanged -> if (hasChanged) blockTypes.putCustomEvent(renamed) }
+    }
+    return listOfNotNull(
+        previous.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceTypes, ReplaceTypes.Input(it)) },
+        previousEvents.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = it)) },
+    )
 }
 
 /**

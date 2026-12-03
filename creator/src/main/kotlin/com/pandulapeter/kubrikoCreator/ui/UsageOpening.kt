@@ -41,6 +41,7 @@ internal fun SelectionController.open(place: UsagePlace, actorIds: List<String> 
         is RelationPlace.Type -> selectType(inModel.name, RevealedPlace.InType(inModel.name, inModel.eventIndex, inModel.blockIndex))
         is RelationPlace.Text -> selectType(inModel.manager, RevealedPlace.InType(inModel.manager))
         is RelationPlace.KotlinUi -> selectType(inModel.manager, RevealedPlace.InType(inModel.manager))
+        is RelationPlace.CustomEvent -> true.also { openCustomEvents(inModel.name) }
         is RelationPlace.Scene -> openScene(inModel.name, actorIds)
     }
     is UsagePlace.Markdown -> true.also { PageNaming.nameOf(place.path)?.let(::openPage) ?: openDocument(place.path) }

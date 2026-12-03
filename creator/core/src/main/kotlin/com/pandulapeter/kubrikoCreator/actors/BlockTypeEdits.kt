@@ -132,12 +132,12 @@ internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newN
     events.map { event ->
         event.copy(
             otherActorType = if (event.otherActorType == oldName) newName else event.otherActorType,
-            parameters = event.parameters.map { if (it is PropertyDefinition.ActorType && it.initialValue == oldName) it.copy(initialValue = newName) else it },
+            parameters = event.parameters.map { it.withActorTypeRenamed(oldName, newName) },
             blocks = event.blocks.map { it.withActorTypeRenamed(oldName, newName).withManagerRenamed(oldName, newName) },
         )
     },
 ).withTexts { it.copy(shownWhen = it.shownWhen?.withActorTypeRenamed(oldName, newName)) }
-    .withProperties(properties.map { if (it is PropertyDefinition.ActorType && it.initialValue == oldName) it.copy(initialValue = newName) else it })
+    .withProperties(properties.map { it.withActorTypeRenamed(oldName, newName) })
     .withKotlinCode { KotlinIdentifiers.withRenamed(it, oldName, newName) }.let { renamed ->
     if (renamed is ActorTypeDefinition && renamed.parent == oldName) renamed.copy(parent = newName) else renamed
 }
@@ -153,7 +153,7 @@ public fun BlockTypeDefinition.withScenesRenamed(renamed: Map<String, String>): 
     return withBlocks { it.withValues(renaming) }.let { type ->
         type.withEvents(
             type.events.map { event ->
-                event.copy(parameters = event.parameters.map { if (it is PropertyDefinition.Scene && it.initialValue in renamed) it.copy(initialValue = renamed.getValue(it.initialValue)) else it })
+                event.copy(parameters = event.parameters.map { it.withScenesRenamed(renamed) })
             },
         )
     }
@@ -169,10 +169,9 @@ public fun BlockTypeDefinition.withResourceRenamed(oldPath: String, newPath: Str
 
         override fun music(value: MusicValue) = if (value.fixedPath == oldPath) MusicValue.Fixed(newPath) else value
     }
-    fun PropertyDefinition.renamed() = if (this is PropertyDefinition.AudioFile && initialValue == oldPath) withInitialValue(newPath) else this
     val withBlocks = withBlocks { it.withValues(renaming) }.let { renamed ->
-        renamed.withProperties(renamed.properties.map { it.renamed() })
-            .let { it.withEvents(it.events.map { event -> event.copy(parameters = event.parameters.map { parameter -> parameter.renamed() }) }) }
+        renamed.withProperties(renamed.properties.map { it.withResourceRenamed(oldPath, newPath) })
+            .let { it.withEvents(it.events.map { event -> event.copy(parameters = event.parameters.map { parameter -> parameter.withResourceRenamed(oldPath, newPath) }) }) }
     }
     return when {
         withBlocks is ActorTypeDefinition && withBlocks.sprite == oldPath -> withBlocks.copy(sprite = newPath)

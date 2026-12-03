@@ -82,7 +82,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.CHECKS_RESULT,
         RelationKind.MENTIONS,
     )
-    private val sceneKinds = setOf(RelationKind.GOES_TO, RelationKind.STARTS_WITH, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
+    private val sceneKinds = setOf(RelationKind.GOES_TO, RelationKind.STARTS_AS, RelationKind.STARTS_WITH, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val propertyKinds = setOf(RelationKind.READS, RelationKind.READS_VALUE, RelationKind.CHANGES)
     private val pageKinds = setOf(RelationKind.MENTIONS)
     private val spriteKinds = setOf(RelationKind.DRAWN_AS, RelationKind.SHOWS, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
@@ -149,7 +149,7 @@ class RenamingFollowsReferencesTest {
         )
         val spawner = ActorTypeDefinition(name = "Spawner", properties = listOf(PropertyDefinition.ActorType("spawned", "Brick")))
         val context = commandContext(ball, brick, bigBrick, game, spawner)
-        context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Shake", parameters = listOf(PropertyDefinition.ActorType("by"))))
+        context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Shake", parameters = listOf(PropertyDefinition.ActorType("by", "Brick"))))
         context.writeFile("src/commonMain/composeResources/files/scenes/level.json", """[{"typeId":"Brick","state":"{}"},{"typeId":"Spawner","state":"{\"spawned\":\"Brick\"}"}]""")
         context.scenes.refresh()
         context.writeFile("src/commonMain/kotlin/Game.kt", "val first = Brick()")
@@ -196,6 +196,7 @@ class RenamingFollowsReferencesTest {
     fun renamingASceneFollowsEveryReferenceToIt() = runTest {
         val door = ActorTypeDefinition(name = "Door", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.GoToScene("cave")))))
         val context = commandContext(door)
+        context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Travel", parameters = listOf(PropertyDefinition.Scene("to", "cave"))))
         context.writeFile("src/commonMain/composeResources/files/scenes/cave.json", "[]")
         context.scenes.refresh()
         context.writeFile("build.gradle.kts", "val gameFirstScene = providers.gradleProperty(\"game.firstScene\")\n")
@@ -277,6 +278,7 @@ class RenamingFollowsReferencesTest {
             events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.PlayMusic(MusicValue.Fixed("files/music/theme.mp3"))))),
         )
         val context = commandContext(ball)
+        context.requireBlockTypes.putCustomEvent(CustomEventDefinition("Dance", parameters = listOf(PropertyDefinition.Music("tune", "files/music/theme.mp3"))))
         File(context.project.rootDirectory, "src/commonMain/composeResources/files/music/theme.mp3").apply { parentFile.mkdirs() }.writeBytes(byteArrayOf(1))
         context.writeFile(
             "src/commonMain/composeResources/files/scenes/level.json",

@@ -140,11 +140,11 @@ private fun isAudioWithin(resourcePath: String, folder: String): Boolean {
  * Makes what uses each sound or music file of [renames] (from `composeResources`) use its new path, as renaming each
  * would, in one pass: the hand-written Kotlin read once, and the Scenes written together.
  *
- * @return What puts back the types and Scenes it changed exactly, or nothing if it changed none.
+ * @return What puts back the types, custom Events, and Scenes it changed exactly, or nothing if it changed none.
  */
 @EditorMutation
 internal suspend fun CommandContext.followAudioFiles(renames: Map<String, String>): List<Invocation<*>> {
     if (renames.isEmpty()) return emptyList()
     withKotlinFilesHeld { renames.forEach { (path, newPath) -> reportNamedInCode(path, newPath) } }
-    return listOfNotNull(followInTypes(renames), followInScenes(renames))
+    return followInTypes(renames) + listOfNotNull(followInScenes(renames))
 }

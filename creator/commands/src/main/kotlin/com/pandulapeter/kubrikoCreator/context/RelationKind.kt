@@ -18,7 +18,7 @@ public enum class RelationKind(
     INHERITS_FROM("inherits from"),
 
     /**
-     * An Actor type reference Property of a type starting as an Actor type.
+     * A Property of a type, or a parameter of a custom Block or custom Event, starting as an Actor type or a Scene.
      */
     STARTS_AS("has a Property starting as"),
 

@@ -59,6 +59,7 @@ internal suspend fun CommandContext.renameScenes(renamed: Map<String, String>): 
             val withScenesRenamed = definition.withScenesRenamed(renamed)
             if (withScenesRenamed != definition) blockTypes.put(withScenesRenamed)
         }
+        blockTypes.customEvents.value.forEach { event -> event.withScenesRenamed(renamed).takeIf { it != event }?.let(blockTypes::putCustomEvent) }
     }
     followFirstScene(renamed)
     reportScenesNamedInCode(renamed)

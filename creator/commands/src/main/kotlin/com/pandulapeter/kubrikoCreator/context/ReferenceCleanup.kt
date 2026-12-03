@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -59,6 +60,13 @@ internal class ReferenceCleanup(
         return types.mapNotNull { type ->
             val removal = removals[type.name] ?: return@mapNotNull null
             cleaned(type, removal, deleted).takeIf { it != type }
+        }
+    }
+
+    fun customEventsAfter(usages: List<Usage>): List<CustomEventDefinition> {
+        val deleted = deletedBy(usages)
+        return relations.customEvents.mapNotNull { event ->
+            event.copy(parameters = event.parameters.map { it.cleared(deleted) }).takeIf { it != event }
         }
     }
 
@@ -123,7 +131,7 @@ internal class ReferenceCleanup(
                     }
                     else -> Unit
                 }
-                is RelationPlace.KotlinUi, is RelationPlace.Scene -> Unit
+                is RelationPlace.KotlinUi, is RelationPlace.Scene, is RelationPlace.CustomEvent -> Unit
             }
         }
         return removals
@@ -153,14 +161,8 @@ internal class ReferenceCleanup(
             if (!removal.clearsStartingValues) {
                 changed
             } else {
-                fun PropertyDefinition.cleared() = when {
-                    this is PropertyDefinition.ActorType && initialValue in deleted.types -> copy(initialValue = "")
-                    this is PropertyDefinition.Scene && initialValue in deleted.scenes -> copy(initialValue = "")
-                    this is PropertyDefinition.AudioFile && initialValue in deleted.files -> withInitialValue("")
-                    else -> this
-                }
-                changed.withProperties(changed.properties.map { it.cleared() })
-                    .let { it.withEvents(it.events.map { event -> event.copy(parameters = event.parameters.map { parameter -> parameter.cleared() }) }) }
+                changed.withProperties(changed.properties.map { it.cleared(deleted) })
+                    .let { it.withEvents(it.events.map { event -> event.copy(parameters = event.parameters.map { parameter -> parameter.cleared(deleted) }) }) }
             }
         }
         return if (withEvents is ManagerTypeDefinition && withEvents.texts.isNotEmpty()) {
@@ -230,6 +232,13 @@ internal class ReferenceCleanup(
             (value as? MusicValue.Property)?.let { definitionRead(it.manager, it.property) }
                 ?.let { MusicValue.Fixed((it.definition as? PropertyDefinition.Music)?.initialValue.orEmpty()) } ?: value
         }
+    }
+
+    private fun PropertyDefinition.cleared(deleted: Deleted) = when {
+        this is PropertyDefinition.ActorType && initialValue in deleted.types -> copy(initialValue = "")
+        this is PropertyDefinition.Scene && initialValue in deleted.scenes -> copy(initialValue = "")
+        this is PropertyDefinition.AudioFile && initialValue in deleted.files -> withInitialValue("")
+        else -> this
     }
 
     /**

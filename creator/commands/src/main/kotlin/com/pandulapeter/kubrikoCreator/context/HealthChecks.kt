@@ -46,7 +46,7 @@ internal object HealthChecks {
         val family = ActorTypeFamily(actorTypes)
         // A type or Scene a custom Block or Event is given, or one of its parameters starts as, may be added or gone to through it.
         val handedOn = setOf(RelationKind.HANDS_ON, RelationKind.STARTS_AS)
-        val startingParameters = types.flatMap { type -> type.customBlocks.flatMap { it.parameters } }.mapNotNull { (it as? PropertyDefinition.ActorType)?.initialValue }
+        val startingParameters = (types.flatMap { type -> type.customBlocks.flatMap { it.parameters } } + relations.customEvents.flatMap { it.parameters }).mapNotNull { (it as? PropertyDefinition.ActorType)?.initialValue }
         val instantiated = relations.all.filter { it.kind == RelationKind.PLACES || it.kind == RelationKind.ADDS || it.kind == RelationKind.HANDS_ON }
             .mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Type)?.name } + startingParameters
         fun isPresent(name: String) = name in instantiated || family.descendantsOf(name).any { it in instantiated }

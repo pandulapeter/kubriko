@@ -75,7 +75,7 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
         if (input.movesOnly) return Applied(inverse = movingBack)
         context.reportNamedInCode(input.path, input.newPath)
         val renames = mapOf(input.path to input.newPath)
-        val restoring = listOfNotNull(movingBack, context.followInTypes(renames), context.followInScenes(renames))
+        val restoring = listOf(movingBack) + context.followInTypes(renames) + listOfNotNull(context.followInScenes(renames))
         return context.withMentionsFollowed(moves, Applied(inverse = restoring.singleOrNull() ?: Invocation(CompositeCommand, CompositeCommand.Input(restoring))))
     }
 

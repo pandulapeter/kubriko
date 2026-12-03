@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferenceProperties
+import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.folders.contentDeletesOf
 import com.pandulapeter.kubrikoCreator.commands.folders.folderUsagesOf
 import com.pandulapeter.kubrikoCreator.commands.resources.scenesWithAudioReplaced
@@ -51,6 +52,7 @@ internal suspend fun CommandContext.deleteWithUsages(subject: RelationSubject, d
     val parts = buildList {
         scenesWithout(subject, usages).takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceScenes, ReplaceScenes.Input(it))) }
         references.typesAfterDeleting(usages).takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceTypes, ReplaceTypes.Input(it))) }
+        references.customEventsAfterDeleting(usages).takeIf { it.isNotEmpty() }?.let { add(Invocation(ReplaceCustomEvents, ReplaceCustomEvents.Input(put = it))) }
         delete?.let(::add)
         references.mentionedPath?.takeIf { mentioning.isNotEmpty() }?.let { add(Invocation(UnlinkMentions, UnlinkMentions.Input(it, mentioning))) }
         shownImage?.let { add(Invocation(KeepPageImages, it)) }

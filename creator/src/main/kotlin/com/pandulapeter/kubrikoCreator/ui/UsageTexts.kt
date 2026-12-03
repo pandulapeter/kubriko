@@ -48,6 +48,7 @@ import kubriko.creator.generated.resources.usage_effect_starting_value_cleared
 import kubriko.creator.generated.resources.usage_effect_text_removed
 import kubriko.creator.generated.resources.usage_effect_value_to_fixed
 import kubriko.creator.generated.resources.usage_place_block
+import kubriko.creator.generated.resources.usage_place_custom_event
 import kubriko.creator.generated.resources.usage_place_event
 import kubriko.creator.generated.resources.usage_place_game_settings
 import kubriko.creator.generated.resources.usage_place_kotlin_ui
@@ -97,6 +98,7 @@ internal fun UsagePlace.text() = when (val place = this) {
         }
         is RelationPlace.Text -> stringResource(if (inModel.isCondition) Res.string.usage_place_text_condition else Res.string.usage_place_text, inModel.manager, inModel.textIndex + 1)
         is RelationPlace.KotlinUi -> stringResource(Res.string.usage_place_kotlin_ui, inModel.manager)
+        is RelationPlace.CustomEvent -> stringResource(Res.string.usage_place_custom_event, inModel.name)
         is RelationPlace.Scene -> stringResource(Res.string.usage_place_scene, inModel.name)
     }
     is UsagePlace.KotlinFile -> place.path

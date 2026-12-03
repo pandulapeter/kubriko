@@ -20,6 +20,7 @@ import kubriko.creator.generated.resources.ic_font
 import kubriko.creator.generated.resources.ic_music
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_scene
+import kubriko.creator.generated.resources.ic_send
 import kubriko.creator.generated.resources.ic_settings
 import kubriko.creator.generated.resources.ic_sound
 import kubriko.creator.generated.resources.ic_sprite
@@ -32,6 +33,7 @@ internal val UsagePlace.look: Pair<DrawableResource, Accent?>
     get() = when (this) {
         is UsagePlace.InModel -> when (place) {
             is RelationPlace.Scene -> Res.drawable.ic_scene to Accent.SCENE
+            is RelationPlace.CustomEvent -> Res.drawable.ic_send to Accent.EVENT
             is RelationPlace.Type, is RelationPlace.Text, is RelationPlace.KotlinUi -> Res.drawable.ic_block to Accent.EVENT
         }
         is UsagePlace.KotlinFile -> Res.drawable.ic_code to Accent.CODE

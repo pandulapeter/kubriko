@@ -46,7 +46,7 @@ import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
 internal class ProjectRelations(
     private val types: List<BlockTypeDefinition>,
     scenes: Map<String, Map<String, Int>>,
-    customEvents: List<CustomEventDefinition> = emptyList(),
+    val customEvents: List<CustomEventDefinition> = emptyList(),
 ) {
     private val customEventParameters = customEvents.associate { event -> event.name to event.parameters }
 
@@ -62,6 +62,7 @@ internal class ProjectRelations(
 
     val all: List<Relation> = buildList {
         types.forEach { type -> addRelationsOf(type) }
+        customEvents.forEach { event -> addStartingReferences(RelationPlace.CustomEvent(event.name), event.parameters) }
         scenes.forEach { (scene, counts) ->
             counts.forEach { (typeId, count) ->
                 when (typeId) {
@@ -91,12 +92,14 @@ internal class ProjectRelations(
     fun ownerOfProperty(typeName: String, name: String) = (listOf(typeName) + family.ancestorsOf(typeName))
         .firstOrNull { declaredProperties[it]?.contains(name) == true } ?: typeName
 
+    private fun MutableList<Relation>.addStartingReferences(place: RelationPlace, properties: List<PropertyDefinition>) = properties.forEach { property ->
+        (property as? PropertyDefinition.ActorType)?.initialValue?.ifEmpty { null }?.let { add(Relation(place, RelationKind.STARTS_AS, RelationSubject.Type(it))) }
+        (property as? PropertyDefinition.Scene)?.initialValue?.ifEmpty { null }?.let { add(Relation(place, RelationKind.STARTS_AS, RelationSubject.Scene(it))) }
+    }
+
     private fun MutableList<Relation>.addRelationsOf(type: BlockTypeDefinition) {
         if (type is ActorTypeDefinition) type.parent?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.INHERITS_FROM, RelationSubject.Type(it))) }
-        (type.properties + type.customBlocks.flatMap { it.parameters }).forEach { property ->
-            (property as? PropertyDefinition.ActorType)?.initialValue?.ifEmpty { null }?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.STARTS_AS, RelationSubject.Type(it))) }
-            (property as? PropertyDefinition.Scene)?.initialValue?.ifEmpty { null }?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.STARTS_AS, RelationSubject.Scene(it))) }
-        }
+        addStartingReferences(RelationPlace.Type(type.name), type.properties + type.customBlocks.flatMap { it.parameters })
         type.events.forEachIndexed { eventIndex, event ->
             // The trigger leaves out a field the Event's type doesn't use, which a file edited by hand may still have.
             event.trigger.otherActorType?.let {

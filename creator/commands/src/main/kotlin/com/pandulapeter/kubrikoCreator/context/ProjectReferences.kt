@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -68,7 +69,7 @@ internal class ProjectReferences(
             .filterNot { subject is RelationSubject.Type && it.place.owner == subject }
             .distinct()
             .forEach { relation -> add(usageOf(relation)) }
-        if (subject is RelationSubject.Resource) addAll(resourceUsagesOf(subject, types, sceneMusic))
+        if (subject is RelationSubject.Resource) addAll(resourceUsagesOf(subject, types, sceneMusic, relations.customEvents))
         if (subject is RelationSubject.Timer) addAll(timerUsagesOf(subject, types, family))
         if (subject is RelationSubject.CustomBlock) addAll(customBlockUsagesOf(subject, types, family))
         val savedName = (subject as? RelationSubject.Type)?.name ?: (subject as? RelationSubject.Resource)?.path
@@ -108,6 +109,12 @@ internal class ProjectReferences(
      * and the placeholders turned into text.
      */
     fun typesAfterDeleting(usages: List<Usage>): List<BlockTypeDefinition> = ReferenceCleanup(types, relations).typesAfter(usages)
+
+    /**
+     * The custom Events as deleting what [usages] refer to leaves them, only those it changes: parameters starting as it
+     * start as nothing.
+     */
+    fun customEventsAfterDeleting(usages: List<Usage>): List<CustomEventDefinition> = ReferenceCleanup(types, relations).customEventsAfter(usages)
 
     /**
      * [usages] as they are once deleting has removed the Blocks and Events it removes: the Kotlin left to change at the
@@ -161,7 +168,7 @@ internal class ProjectReferences(
             } else {
                 usage(UsageEffect.TEXT_REMOVED, 0)
             }
-            is RelationPlace.KotlinUi, is RelationPlace.Scene -> error("$place checks no condition.")
+            is RelationPlace.KotlinUi, is RelationPlace.Scene, is RelationPlace.CustomEvent -> error("$place checks no condition.")
         }
     }
 

@@ -58,19 +58,21 @@ internal object MissingReferenceChecks {
                     (saved.sounds.filter { it !in files.sounds } + saved.music.filter { it !in files.music }).map { finding(RelationPlace.Scene(scene), it) }
                 }
         }.orEmpty()
-        return (missingRelations + audioFiles?.let { missingAudioFiles(types, it) }.orEmpty() + missingSceneMusic).distinct()
+        return (missingRelations + audioFiles?.let { missingAudioFiles(types, relations, it) }.orEmpty() + missingSceneMusic).distinct()
     }
 
-    private fun missingAudioFiles(types: List<BlockTypeDefinition>, audioFiles: AudioFiles) = buildList {
-        types.forEach { type ->
-            type.properties.forEach { property ->
-                val missing = when (property) {
-                    is PropertyDefinition.Sound -> property.initialValue.takeIf { it.isNotEmpty() && it !in audioFiles.sounds }
-                    is PropertyDefinition.Music -> property.initialValue.takeIf { it.isNotEmpty() && it !in audioFiles.music }
-                    else -> null
-                }
-                if (missing != null) add(finding(RelationPlace.Type(type.name), missing))
+    private fun missingAudioFiles(types: List<BlockTypeDefinition>, relations: ProjectRelations, audioFiles: AudioFiles) = buildList {
+        fun addMissing(place: RelationPlace, properties: List<PropertyDefinition>) = properties.forEach { property ->
+            val missing = when (property) {
+                is PropertyDefinition.Sound -> property.initialValue.takeIf { it.isNotEmpty() && it !in audioFiles.sounds }
+                is PropertyDefinition.Music -> property.initialValue.takeIf { it.isNotEmpty() && it !in audioFiles.music }
+                else -> null
             }
+            if (missing != null) add(finding(place, missing))
+        }
+        relations.customEvents.forEach { event -> addMissing(RelationPlace.CustomEvent(event.name), event.parameters) }
+        types.forEach { type ->
+            addMissing(RelationPlace.Type(type.name), type.properties + type.customBlocks.flatMap { it.parameters })
             type.events.forEachIndexed { eventIndex, event ->
                 event.blocks.forEachIndexed { blockIndex, block ->
                     val missing = when (block) {
