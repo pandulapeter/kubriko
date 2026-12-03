@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
@@ -112,7 +113,7 @@ internal fun WorkspaceCenter(
     val contentModifier = modifier.fadeInOnChange(shownContentKey(selection, sceneEditing))
     val newestReveal = remember { NewestHighlight() }.revealIfNewer(revealed, shownAiStep?.flashKey)
     val markdownTitle = markdownTitleOf(selection)
-    val actorTypes = remember(blockTypes) { blockTypes.filterIsInstance<ActorTypeDefinition>() }
+    val actorTypes = remember(blockTypes, vocabulary.kotlinParents) { KotlinParent.withSpritesDrawn(blockTypes.filterIsInstance<ActorTypeDefinition>(), vocabulary.kotlinParents) }
     val managerTypes = remember(blockTypes) { blockTypes.filterIsInstance<ManagerTypeDefinition>() }
     val audioFiles = remember(resources) { AudioFiles.ofScanned(resources) }
     SceneContent(

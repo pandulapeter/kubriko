@@ -28,10 +28,9 @@ queries, squad tokens, and its cuboid drawing. They stay Kotlin, hand-written an
 each is called, so Blocks compose them. This widens custom Blocks' Kotlin body (`01-reuse-and-traits.md`) from one function
 Creator writes to any function the project already has.
 
-- **A Kotlin parent that does more.** An Actor type can have a hand-written Actor class as its parent today (`KotlinParent`), as long as
-  that class leaves the body, the look, collisions, and input to the type. Still to come: leaving to it whatever it already does (appearance
-  settings offered only where the parent leaves them open), constructors taking the type's body, and a hand-written Manager as a Manager
-  type's parent.
+- **A Kotlin parent that does more.** A type's hand-written parent can keep its body, draw it, and have its collision mask. Still to
+  come: one that handles input itself (its plugins' Managers then have to be in the game), and a hand-written Manager as a
+  Manager type's parent.
 - **Kept in step.** A sentence, parameter, or function renamed in Kotlin is followed by the Blocks using it where the change is
   unambiguous (the same function with a new sentence), and is otherwise a health-check error on each Block with the old
   sentence shown, as a missing choice is; find usages lists a word's Blocks, and its row opens its Kotlin

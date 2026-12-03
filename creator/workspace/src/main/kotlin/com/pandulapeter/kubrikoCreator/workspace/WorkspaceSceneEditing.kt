@@ -8,6 +8,7 @@
  * https://mozilla.org/MPL/2.0/.
  */
 package com.pandulapeter.kubrikoCreator.workspace
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
@@ -57,5 +58,5 @@ internal class WorkspaceSceneSources(
 
     override fun spriteFiles() = SpriteFiles.of(resources.value).filesByAccessor
 
-    override fun actorTypeLooks() = ActorTypeLook.of(blockTypes?.actorTypes?.value.orEmpty(), SpriteFiles.of(resources.value).files, spriteSheets())
+    override fun actorTypeLooks() = ActorTypeLook.of(KotlinParent.withSpritesDrawn(blockTypes?.actorTypes?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty()), SpriteFiles.of(resources.value).files, spriteSheets())
 }

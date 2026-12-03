@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AppearancePart
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
@@ -40,6 +41,7 @@ import kubriko.creator.generated.resources.action_use_inherited_sprite
 import kubriko.creator.generated.resources.actor_type_appearance
 import kubriko.creator.generated.resources.actor_type_appearance_inherited
 import kubriko.creator.generated.resources.actor_type_collision_shape
+import kubriko.creator.generated.resources.actor_type_drawn_by_parent
 import kubriko.creator.generated.resources.actor_type_height
 import kubriko.creator.generated.resources.actor_type_shape_circle
 import kubriko.creator.generated.resources.actor_type_shape_rectangle
@@ -55,6 +57,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param inherited How it looks where it sets nothing.
  * @param sprites The images it can be drawn as.
+ * @param kotlinParent The hand-written class it extends, which may draw it and have its collision mask.
  * @param onSheetChange Cuts the sprite at the given path into frames, or shows it whole for null.
  */
 @Composable
@@ -65,10 +68,12 @@ internal fun AppearanceColumn(
     onChange: (SetAppearance.Input) -> Unit,
     onSheetChange: (path: String, SpriteSheet?) -> Unit,
     modifier: Modifier = Modifier,
+    kotlinParent: KotlinParent? = null,
 ) = Column(
     modifier = modifier,
 ) {
-    val appearance = inherited.with(definition)
+    val isDrawnByParent = kotlinParent?.isDrawn == true
+    val appearance = inherited.with(definition).let { if (isDrawnByParent) it.copy(sprite = null) else it }
     fun inherit(part: AppearancePart, isOwn: Boolean): (() -> Unit)? = if (isOwn) ({ onChange(SetAppearance.Input(definition.name, inherited = listOf(part))) }) else null
     PanelHeader(
         icon = Res.drawable.ic_palette,
@@ -86,16 +91,24 @@ internal fun AppearanceColumn(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        InheritedPartRow(
-            parent = definition.parentType,
-            useInherited = Res.string.action_use_inherited_sprite,
-            onInherited = inherit(AppearancePart.SPRITE, definition.sprite != null || definition.tintsSprite != null),
-        ) {
-            SpriteChoice(
-                sprite = appearance.sprite,
-                sprites = sprites.paths,
-                onSpriteChange = { onChange(SetAppearance.Input(definition.name, sprite = it)) },
+        if (isDrawnByParent) {
+            Text(
+                text = stringResource(Res.string.actor_type_drawn_by_parent, kotlinParent.qualifiedName.substringAfterLast('.')),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        } else {
+            InheritedPartRow(
+                parent = definition.parentType,
+                useInherited = Res.string.action_use_inherited_sprite,
+                onInherited = inherit(AppearancePart.SPRITE, definition.sprite != null || definition.tintsSprite != null),
+            ) {
+                SpriteChoice(
+                    sprite = appearance.sprite,
+                    sprites = sprites.paths,
+                    onSpriteChange = { onChange(SetAppearance.Input(definition.name, sprite = it)) },
+                )
+            }
         }
         appearance.sprite?.let { sprite ->
             SpriteFramesRow(
@@ -127,21 +140,23 @@ internal fun AppearanceColumn(
                 )
             }
         }
-        if (appearance.sprite != null) {
-            Text(
-                text = stringResource(Res.string.actor_type_collision_shape),
-                style = MaterialTheme.typography.labelMedium,
-            )
-        }
-        InheritedPartRow(
-            parent = definition.parentType,
-            useInherited = Res.string.action_use_inherited_shape,
-            onInherited = inherit(AppearancePart.SHAPE, definition.shape != null),
-        ) {
-            ShapeChoice(
-                shape = appearance.shape,
-                onShapeChange = { onChange(SetAppearance.Input(definition.name, shape = it)) },
-            )
+        if (!isDrawnByParent || !kotlinParent.hasCollisionMask) {
+            if (appearance.sprite != null || isDrawnByParent) {
+                Text(
+                    text = stringResource(Res.string.actor_type_collision_shape),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+            InheritedPartRow(
+                parent = definition.parentType,
+                useInherited = Res.string.action_use_inherited_shape,
+                onInherited = inherit(AppearancePart.SHAPE, definition.shape != null),
+            ) {
+                ShapeChoice(
+                    shape = appearance.shape,
+                    onShapeChange = { onChange(SetAppearance.Input(definition.name, shape = it)) },
+                )
+            }
         }
         InheritedPartRow(
             parent = definition.parentType,

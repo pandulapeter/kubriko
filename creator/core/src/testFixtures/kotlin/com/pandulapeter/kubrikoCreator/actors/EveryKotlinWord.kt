@@ -22,17 +22,29 @@ object EveryKotlinWord {
      */
     const val PARENT = "$PACKAGE.Walker"
 
+    /**
+     * Another one, which keeps its body, draws itself, and has its own collision mask.
+     */
+    private const val DRAWING_PARENT = "$PACKAGE.Statue"
+
     val text = """
         package $PACKAGE
 
         import androidx.compose.ui.graphics.Color
+        import androidx.compose.ui.graphics.drawscope.DrawScope
         import androidx.compose.ui.input.key.Key
         import com.example.integration.generated.EveryBlock
         import com.example.integration.generated.EveryGrandchild
         import com.example.integration.generated.EveryParentBase
         import com.pandulapeter.kubriko.Kubriko
+        import com.pandulapeter.kubriko.actor.Actor
+        import com.pandulapeter.kubriko.actor.body.BoxBody
         import com.pandulapeter.kubriko.actor.traits.Dynamic
+        import com.pandulapeter.kubriko.actor.traits.Group
         import com.pandulapeter.kubriko.actor.traits.Positionable
+        import com.pandulapeter.kubriko.actor.traits.Visible
+        import com.pandulapeter.kubriko.collision.Collidable
+        import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
         import com.pandulapeter.kubriko.creator.BlockSentence
         import com.pandulapeter.kubriko.creator.EventSentence
         import com.pandulapeter.kubriko.manager.Manager
@@ -139,6 +151,17 @@ object EveryKotlinWord {
                 if (isWornOut) onStruck(this, 1, SceneUnit.Zero, Gait.WALK, Color.Red, Key.A, isFatal = false, cause = "Age")
             }
         }
+
+        abstract class Monument(protected val height: Float, override val body: BoxBody) : Visible
+
+        abstract class Statue(place: BoxBody) : Monument(height = 2f, body = place), Collidable, Group {
+            abstract val color: Color
+            abstract val opacity: Float
+            override val collisionMask = CircleCollisionMask(initialPosition = place.position)
+            override val actors = emptyList<Actor>()
+
+            override fun DrawScope.draw() = drawRect(color.copy(alpha = opacity), size = body.size.raw / height)
+        }
     """.trimIndent() + "\n"
 
     /**
@@ -177,6 +200,24 @@ object EveryKotlinWord {
      * Another one, in a type inheriting the parent, which runs its own parent's Event too.
      */
     val inheritingEvent: EventDefinition = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "$PACKAGE.Walker.onMet", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.BounceOffOther))
+
+    /**
+     * Types whose parent does what types otherwise do, one of them with a child: the sprite and the mask they ask for are the parent's to have.
+     */
+    val drawnByParent: List<ActorTypeDefinition> = listOf(
+        ActorTypeDefinition(
+            name = "EveryStatue",
+            parent = DRAWING_PARENT,
+            sprite = "drawable/every-block.png",
+            events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "EveryIdol", blocks = listOf(BlockDefinition.SetOpacity(NumberValue.Fixed(50f)), BlockDefinition.RemoveOther))),
+        ),
+        ActorTypeDefinition(name = "EveryIdol", parent = DRAWING_PARENT, sprite = "drawable/every-block.png"),
+        ActorTypeDefinition(
+            name = "EveryRelic",
+            parent = "EveryIdol",
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetColor(listOf(ColorValue.Fixed(0xFF112233)))))),
+        ),
+    )
 
     /**
      * Calls of the members of a Manager, which every type can make.

@@ -38,22 +38,20 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator.app
 import com.pandulapeter.kubrikoCreator.actors.codegen.AnimateCode.appendFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.AnimateCode.appendFunctions
 import com.pandulapeter.kubrikoCreator.actors.codegen.AnimateCode.appendSteps
+import com.pandulapeter.kubrikoCreator.actors.codegen.AnimationMembersCode.appendAnimationMembers
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.ABSOLUTE_VALUE_IMPORT
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.ANIMATION_LOOPING_FIELD
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.ANIMATION_SPEED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.OPACITY_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENE_OFFSET_IMPORT
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SET_FRAME_FUNCTION
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STATE_MANAGER_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STEP_ANIMATION_FUNCTION
 import com.pandulapeter.kubrikoCreator.actors.codegen.CollisionMaskCode.appendCollisionMaskUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.EventFunctions.appendFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendHeldKeyCalls
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendPairedKeyDispatches
-import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode.KOTLIN_PARENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode.appendOverride
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinParentCode.appendCall
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsHandling
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_CHANGES_WHEN_ADDED_FIELD
@@ -144,7 +142,7 @@ internal class ActorClassEmitter(
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)
         appendBoundsFields(features.containment, features.firesEdgeEvent, features.firesLeftSceneEvent, isFamilyRoot = role == Role.FAMILY_ROOT)
-        if (features.isAnimated) appendAnimationMembers()
+        if (features.isAnimated) appendAnimationMembers(isFamilyRoot = role == Role.FAMILY_ROOT)
         appendFields(features.animatedTargets, visibility)
         appendOnAdded(definition.name)
         appendOnRemoved(definition.name)
@@ -171,7 +169,7 @@ internal class ActorClassEmitter(
             imports += AnimateCode.importsOf(features.animatedTargets)
             appendFunctions(features.animatedTargets, visibility)
         }
-        if (role == Role.STANDALONE) appendLook(family.appearanceOf(definition.name), imports, sheet, isFamilyMember = false, usesSetFrame = features.usesSetFrame)
+        if (role == Role.STANDALONE && !features.isDrawnByParent) appendLook(family.appearanceOf(definition.name), imports, sheet, isFamilyMember = false, usesSetFrame = features.usesSetFrame)
         if (features.usesNumberText) appendNumberTextFunction(visibility)
         if (features.usesSize) {
             imports += BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT
@@ -183,27 +181,36 @@ internal class ActorClassEmitter(
         appendLine("}")
     }
 
+    /**
+     * [overrides] for [member], which the hand-written class the Actors extend may read too.
+     */
+    private fun overridesOf(member: String) = if (features.kotlinParent?.appearance?.contains(member) == true) overrides.ifEmpty { "override " } else overrides
+
+    /**
+     * Whether the hand-written class the Actors extend has their body.
+     */
+    private val keepsBody get() = features.kotlinParent?.hasBody == true
+
     private fun StringBuilder.appendHeader(definition: ActorTypeDefinition, properties: List<PropertyDefinition>) {
         val importedTraits = listOfNotNull(
-            "Batched",
+            "Batched".takeIf { !features.isDrawnByParent },
             "Dynamic".takeIf { features.isDynamic },
             if (features.collisionEvents.isNotEmpty()) "CollisionDetector" else "Collidable".takeIf { features.isCollidable },
             "Editable<${definition.name}>".takeIf { role == Role.STANDALONE },
             "KeyboardInputAware".takeIf { features.keys.isKeyboardInputAware },
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
-        val superclass = features.kotlinParent?.let {
-            imports += "${it.qualifiedName} as $KOTLIN_PARENT"
-            "$KOTLIN_PARENT()"
-        }
+        val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
         val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {
             Role.STANDALONE -> {
                 appendLine("class ${definition.name} private constructor(state: State) : ${traits.joinToString()} {")
-                appendLine("    override val body = state.body")
-                appendLine()
+                if (!keepsBody) {
+                    appendLine("    override val body = state.body")
+                    appendLine()
+                }
             }
             Role.FAMILY_ROOT -> {
                 imports += "com.pandulapeter.kubriko.actor.body.BoxBody"
@@ -211,10 +218,10 @@ internal class ActorClassEmitter(
                 appendLine(" * What every ${definition.name} does, and every Actor type that inherits from it.")
                 appendLine(" */")
                 appendLine("abstract class ${ActorFamilyCodeGenerator.baseNameOf(definition.name)}(")
-                appendLine("    final override val body: BoxBody,")
+                appendLine("    ${if (keepsBody) "" else "final override val "}body: BoxBody,")
                 appendLine("    color: Color,")
                 properties.forEach { appendLine("    ${it.name}: ${PropertyKind.of(it).kotlinType},") }
-                if (features.isCollidable) {
+                if (features.hasMask) {
                     imports += CollisionMaskCode.typeImportsOf(features.maskKinds)
                     appendLine("    final override val collisionMask: ${CollisionMaskCode.typeOf(features.maskKinds)},")
                 }
@@ -222,12 +229,12 @@ internal class ActorClassEmitter(
             }
         }
         appendLine("    @set:Exposed(name = \"color\")")
-        appendLine("    ${overrides}var color: Color = ${if (role == Role.STANDALONE) "state.color" else "color"}")
+        appendLine("    ${overridesOf("color")}var color: Color = ${if (role == Role.STANDALONE) "state.color" else "color"}")
         appendLine()
         appendLine("    /**")
         appendLine("     * How opaque the Actor is drawn, from 0 to 1, on top of its color's own opacity; set by the opacity Blocks.")
         appendLine("     */")
-        appendLine("    ${overrides}var $OPACITY_FIELD = 1f")
+        appendLine("    ${overridesOf(OPACITY_FIELD)}var $OPACITY_FIELD = 1f")
     }
 
     private fun StringBuilder.appendProperties(properties: List<PropertyDefinition>) = when (role) {
@@ -238,24 +245,17 @@ internal class ActorClassEmitter(
     private val overriddenProperties get() = features.kotlinParent?.properties.orEmpty().mapTo(HashSet()) { it.name }
 
     /**
-     * Runs what the hand-written class the Actors extend does in [function], which Kubriko calls.
-     */
-    private fun StringBuilder.appendParentCall(function: String, argument: String = "") {
-        if (features.kotlinParent?.overrides?.contains(function) == true) appendLine("        super<$KOTLIN_PARENT>.$function($argument)")
-    }
-
-    /**
      * The members of a collidable Actor: a type of its own builds its mask around the middle of its body, which a family's
      * base class takes in its constructor and moves there only if it moves.
      */
     private fun StringBuilder.appendCollisionMembers() {
         when (role) {
-            Role.STANDALONE -> if (features.isCollidable) {
+            Role.STANDALONE -> if (features.hasMask) {
                 imports += CollisionMaskCode.typeImportsOf(features.maskKinds) + CollisionMaskCode.classImportsOf(features.maskKinds)
                 appendBodyCenter()
                 appendLine(CollisionMaskCode.declarationOf(features.maskKinds, center = "bodyCenter"))
             }
-            Role.FAMILY_ROOT -> if (features.isCollidable && features.isDynamic) appendBodyCenter()
+            Role.FAMILY_ROOT -> if (features.hasMask && features.isDynamic) appendBodyCenter()
         }
         if (features.collisionEvents.isNotEmpty()) {
             imports += listOf("kotlin.reflect.KClass", COLLIDABLE_IMPORT)
@@ -271,7 +271,7 @@ internal class ActorClassEmitter(
         appendLine()
         appendLine("    override fun onAdded(kubriko: Kubriko) {")
         features.lookups.map { it.substringBefore(':') }.forEach { appendLine("        ${KotlinManagerCode.conditionOf(it)}$it = kubriko.get()") }
-        appendParentCall("onAdded", "kubriko")
+        appendCall(features.kotlinParent, "onAdded", "kubriko")
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
         appendNotifications(name, features.watches.filter { it.isAdded })
@@ -305,7 +305,7 @@ internal class ActorClassEmitter(
         appendLine()
         appendLine("    override fun onRemoved() {")
         if (features.kotlinEvents.isNotEmpty()) appendLine("        ${KotlinEventCode.IN_GAME_FIELD} = false")
-        appendParentCall("onRemoved")
+        appendCall(features.kotlinParent, "onRemoved")
         if (features.countedTypes.isNotEmpty()) appendLine("        ${ActorCountCode.STOP_CALL}")
         val leftWithScene = "$SCENE_CHANGES_WHEN_ADDED_FIELD != $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}"
         if (features.usesCamera) {
@@ -366,7 +366,7 @@ internal class ActorClassEmitter(
         appendLine()
         appendLine("    override fun update(deltaTimeInMilliseconds: Int) {")
         appendLine(REMOVED_GUARD)
-        appendParentCall("update", "deltaTimeInMilliseconds")
+        appendCall(features.kotlinParent, "update", "deltaTimeInMilliseconds")
         if (features.isAnimated) appendLine(if (role == Role.STANDALONE) "        $STEP_ANIMATION_LINE" else "        $STEP_ANIMATION_FUNCTION(deltaTimeInMilliseconds)")
         appendSteps(features.animatedTargets)
         features.timers.forEach { timer ->
@@ -391,40 +391,11 @@ internal class ActorClassEmitter(
                 leftSceneCall = if (features.firesLeftSceneEvent) checkNotNull(callOf(features.leftSceneEvents)) else null,
             )
         }
-        if (features.isCollidable) {
+        if (features.hasMask) {
             if (features.maskKinds.size > 1) imports += CollisionMaskCode.classImportsOf(features.maskKinds)
             appendCollisionMaskUpdate(features.maskKinds, followsSize = features.followsMaskSize)
         }
         appendLine("    }")
-    }
-
-    /**
-     * What plays the frames of the sprite: how fast and whether looping, which the Blocks set, and, in a family's base
-     * class, the hooks a member drawn as a sprite cut into frames overrides ([ActorTypeCodeGenerator.appendLook]), since
-     * the base class runs every member's Blocks and frames while only each member's final class knows its sprite.
-     */
-    private fun StringBuilder.appendAnimationMembers() {
-        appendLine()
-        appendLine("    /**")
-        appendLine("     * How fast its sprite's frames play: 1 for their own pace, 0 to stop, and below 0 backwards.")
-        appendLine("     */")
-        appendLine("    var $ANIMATION_SPEED_FIELD = 1f")
-        appendLine()
-        appendLine("    /**")
-        appendLine("     * Whether its sprite's frames start over after the last one.")
-        appendLine("     */")
-        appendLine("    var $ANIMATION_LOOPING_FIELD = true")
-        if (role != Role.FAMILY_ROOT) return
-        appendLine()
-        appendLine("    /**")
-        appendLine("     * Shows [frame] of its sprite, when it is cut into frames.")
-        appendLine("     */")
-        appendLine("    protected open fun $SET_FRAME_FUNCTION(frame: Int) = Unit")
-        appendLine()
-        appendLine("    /**")
-        appendLine("     * Plays its sprite's frames for [deltaTimeInMilliseconds], when it is cut into frames.")
-        appendLine("     */")
-        appendLine("    protected open fun $STEP_ANIMATION_FUNCTION(deltaTimeInMilliseconds: Int) = Unit")
     }
 
     /**

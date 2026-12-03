@@ -88,7 +88,7 @@ internal object ActorFamilyCodeGenerator {
         val inherited = family.propertiesOf(checkNotNull(family.parentOf(definition.name)))
         val newProperties = newPropertiesOf(definition.name, family)
         imports += listOf("com.pandulapeter.kubriko.actor.body.BoxBody", "androidx.compose.ui.graphics.Color")
-        if (features.isCollidable) imports += CollisionMaskCode.typeImportsOf(features.maskKinds)
+        if (features.hasMask) imports += CollisionMaskCode.typeImportsOf(features.maskKinds)
         if (newProperties.any { !PropertyKind.of(it).isList }) imports += EXPOSED_IMPORT
         appendLine("/**")
         appendLine(" * What every ${definition.name} does, and every Actor type that inherits from it.")
@@ -97,12 +97,12 @@ internal object ActorFamilyCodeGenerator {
         appendLine("    body: BoxBody,")
         appendLine("    color: Color,")
         family.propertiesOf(definition.name).forEach { appendLine("    ${it.name}: ${PropertyKind.of(it).kotlinType},") }
-        if (features.isCollidable) appendLine("    collisionMask: ${CollisionMaskCode.typeOf(features.maskKinds)},")
+        if (features.hasMask) appendLine("    collisionMask: ${CollisionMaskCode.typeOf(features.maskKinds)},")
         appendLine(") : ${baseNameOf(family.parentOf(definition.name)!!)}(")
         appendLine("    body = body,")
         appendLine("    color = color,")
         inherited.forEach { appendLine("    ${it.name} = ${it.name},") }
-        if (features.isCollidable) appendLine("    collisionMask = collisionMask,")
+        if (features.hasMask) appendLine("    collisionMask = collisionMask,")
         appendLine(") {")
         appendPropertyFields(newProperties)
         appendOverrides(definition, hookOf, imports, scopeOf)
@@ -129,7 +129,7 @@ internal object ActorFamilyCodeGenerator {
         val newProperties = if (hasChildren) emptyList() else newPropertiesOf(name, family)
         imports += "com.pandulapeter.kubriko.sceneEditor.Editable"
         val maskKinds = features.maskKindsOf(body)
-        if (features.isCollidable) imports += CollisionMaskCode.classImportsOf(maskKinds)
+        if (features.hasMask) imports += CollisionMaskCode.classImportsOf(maskKinds)
         if (newProperties.any { !PropertyKind.of(it).isList }) imports += EXPOSED_IMPORT
         val superName = baseNameOf(if (hasChildren) name else checkNotNull(family.parentOf(name)))
         val superProperties = family.propertiesOf(if (hasChildren) name else family.parentOf(name)!!)
@@ -137,14 +137,14 @@ internal object ActorFamilyCodeGenerator {
         appendLine("    body = state.body,")
         appendLine("    color = state.color,")
         superProperties.forEach { appendLine("    ${it.name} = state.${it.name},") }
-        if (features.isCollidable) appendLine("    collisionMask = ${CollisionMaskCode.expressionOf(maskKinds, body = "state.body", center = "state.body.axisAlignedBoundingBox.let { (it.min + it.max) / 2 }")},")
+        if (features.hasMask) appendLine("    collisionMask = ${CollisionMaskCode.expressionOf(maskKinds, body = "state.body", center = "state.body.axisAlignedBoundingBox.let { (it.min + it.max) / 2 }")},")
         appendLine("), Editable<$name>, ${NamedActorCode.INTERFACE} {")
         if (features.containment == SceneContainment.SOME && definition.staysInsideScene) appendLine("    override val ${SceneBoundsCode.STAYS_INSIDE_FIELD} = true")
         if (!hasChildren) {
             appendPropertyFields(newProperties, source = "state.")
             appendOverrides(definition, hookOf, imports, scopeOf)
         }
-        appendLook(family.appearanceOf(name), imports, sheet, isFamilyMember = true, usesSetFrame = features.usesSetFrame)
+        if (!features.isDrawnByParent) appendLook(family.appearanceOf(name), imports, sheet, isFamilyMember = true, usesSetFrame = features.usesSetFrame)
         appendSavedState(definition, family.appearanceOf(name), family.propertiesOf(name), packageName, imports)
         appendLine("}")
     }

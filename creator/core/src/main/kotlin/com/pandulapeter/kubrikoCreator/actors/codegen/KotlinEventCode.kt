@@ -21,11 +21,6 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_
  */
 internal object KotlinEventCode {
     /**
-     * What the hand-written class the Actors extend is imported as, which no type and no Property can be called.
-     */
-    const val KOTLIN_PARENT = "KotlinParent_"
-
-    /**
      * Whether the Actor is in the game, which its Events are only for: not while it is being added, on Kubriko's own thread.
      */
     const val IN_GAME_FIELD = "_isInGame"
@@ -52,7 +47,7 @@ internal object KotlinEventCode {
             event.parameters.filterNot { it.definition is PropertyDefinition.Actor }.map { valueOf(it) }
         appendLine()
         appendLine("    override fun ${event.functionName}(${event.parameters.joinToString { "${it.definition.name}: ${typeOf(it)}" }}) {")
-        appendLine("        super<$KOTLIN_PARENT>.${event.functionName}(${names.joinToString()})")
+        appendLine("        super<${KotlinParentCode.NAME}>.${event.functionName}(${names.joinToString()})")
         appendLine("        if (!this.$IN_GAME_FIELD || this.$SCENES_FIELD.isInSceneEditor || this.$REMOVED_FIELD) return")
         appendLine("        this.${handlerName(event.functionName)}(${arguments.joinToString()})")
         appendLine("    }")

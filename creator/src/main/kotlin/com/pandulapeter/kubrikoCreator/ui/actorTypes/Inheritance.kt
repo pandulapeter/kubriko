@@ -20,6 +20,8 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 /**
  * What a type's editor shows about inheritance: the Properties an Actor type gets from its parent, the Events it does and
  * doesn't replace, the Actor types it can have as a parent, and the ones that have it as theirs.
+ *
+ * @param kotlinParentName The hand-written class its family extends, which is [kotlinParent] while there is one of that name.
  */
 internal data class Inheritance(
     val properties: List<InheritedProperty> = emptyList(),
@@ -27,11 +29,16 @@ internal data class Inheritance(
     val parentChoices: List<String> = emptyList(),
     val children: List<String> = emptyList(),
     val appearance: ActorAppearance = ActorAppearance(),
+    val kotlinParentName: String? = null,
+    val kotlinParent: KotlinParent? = null,
 ) {
     /**
      * With the hand-written classes [parents] among the parents to choose from.
      */
-    fun withKotlinParents(parents: List<KotlinParent>) = if (parents.isEmpty()) this else copy(parentChoices = parentChoices + parents.map { it.qualifiedName })
+    fun withKotlinParents(parents: List<KotlinParent>) = if (parents.isEmpty()) this else copy(
+        parentChoices = parentChoices + parents.map { it.qualifiedName },
+        kotlinParent = parents.firstOrNull { it.qualifiedName == kotlinParentName },
+    )
 
     companion object {
 
@@ -61,6 +68,7 @@ internal data class Inheritance(
                 parentChoices = actorTypes.map { it.name }.filter { it != definition.name && it !in descendants },
                 children = actorTypes.filter { it.parent == definition.name }.map { it.name }.sorted(),
                 appearance = family.parentOf(definition.name)?.let { family.appearanceOf(it, byName::get) } ?: ActorAppearance(),
+                kotlinParentName = family.definitionOf(family.rootOf(definition.name))?.parent?.takeIf(KotlinParent::isNamedBy),
             )
         }
     }

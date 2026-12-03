@@ -1,0 +1,9 @@
+{
+  "name": "EveryStatue",
+  "parent": "com.example.integration.words.Statue",
+  "isOnlyParent": false,
+  "sprite": "drawable/every-block.png",
+  "staysInsideScene": false,
+  "properties": [],
+  "events": [{"type": "collision", "otherActorType": "EveryIdol", "blocks": [{"type": "setOpacity", "percent": 50.0}]}]
+}

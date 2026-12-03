@@ -72,6 +72,16 @@ internal class ActorTypeFeatures(
     val isCollidable = collisionEvents.isNotEmpty() || isCollidableAnyway
 
     /**
+     * Whether the class has a collision mask, rather than leaving it to the hand-written one.
+     */
+    val hasMask = isCollidable && kotlinParent?.hasCollisionMask != true
+
+    /**
+     * Whether the hand-written class says what they look like.
+     */
+    val isDrawnByParent = kotlinParent?.isDrawn == true
+
+    /**
      * Whether the edge Event runs: a family's base class runs it even without Blocks, since a child may override it.
      */
     val firesEdgeEvent = edgeEvents.any { isFamily || it.blocks.isNotEmpty() }
@@ -149,7 +159,7 @@ internal class ActorTypeFeatures(
         if (isAnimated || kotlinParent?.overrides?.contains("update") == true) add(BlockNeed.MOVEMENT)
         // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the
         // position another Actor's Block changes.
-        if (isCollidable && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)
+        if (hasMask && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)
         if (watches.any { !it.isAdded } || countedTypes.isNotEmpty() || kotlinEvents.isNotEmpty() || KotlinManagerCode.among(blockCode.managers).isNotEmpty()) add(BlockNeed.SCENES)
     }
     val isDynamic = BlockNeed.MOVEMENT in needs
@@ -174,7 +184,7 @@ internal class ActorTypeFeatures(
      * Whether the update brings a box's or oval's size in line with the body's size and scale: only when they can change
      * (a size, scale, or Animate Block of the scale, or a Kotlin Block), and only on a Kubriko that resizes them in place.
      */
-    val followsMaskSize = isCollidable && (MaskKind.BOX in maskKinds || MaskKind.ELLIPSE in maskKinds) &&
+    val followsMaskSize = hasMask && (MaskKind.BOX in maskKinds || MaskKind.ELLIPSE in maskKinds) &&
         (resizesWithBlocks || BlockNeed.SCALE_TWEEN in blockCode.needs || hasKotlinBlocks) && usesResizableMasks
     val usesBounceOff = BlockNeed.BOUNCE_OFF in needs
     val usesDirection = BlockNeed.DIRECTION in needs

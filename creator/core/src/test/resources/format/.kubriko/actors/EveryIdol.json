@@ -1,0 +1,9 @@
+{
+  "name": "EveryIdol",
+  "parent": "com.example.integration.words.Statue",
+  "isOnlyParent": false,
+  "sprite": "drawable/every-block.png",
+  "staysInsideScene": false,
+  "properties": [],
+  "events": []
+}

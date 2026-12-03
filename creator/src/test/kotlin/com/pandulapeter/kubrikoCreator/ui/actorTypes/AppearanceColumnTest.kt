@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AppearancePart
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
@@ -136,5 +137,27 @@ class AppearanceColumnTest {
         saveSnapshot("appearance-inherited")
         onNodeWithContentDescription("Use the shape of Enemy").performClick()
         assertEquals(listOf(SetAppearance.Input("Bat", inherited = listOf(AppearancePart.SHAPE))), changes)
+    }
+
+    @Test
+    fun aTypeItsHandWrittenParentDrawsHasNoSprite() = uiTest(width = 320, height = 420) {
+        var parent by mutableStateOf(KotlinParent("game.Statue", "Statue.kt", isDrawn = true))
+        showing {
+            AppearanceColumn(
+                definition = hero.copy(parent = "game.Statue"),
+                inherited = ActorAppearance(),
+                sprites = sprites(mapOf("hero" to sheet)),
+                onChange = {},
+                onSheetChange = { _, _ -> },
+                kotlinParent = parent,
+            )
+        }
+        onNodeWithText("Statue draws it, in this color if it uses one.").assertExists()
+        onNodeWithText("Frames…").assertDoesNotExist()
+        onNodeWithText("Collision shape").assertExists()
+        saveSnapshot("appearance-drawn-by-parent")
+        parent = parent.copy(hasCollisionMask = true)
+        waitForIdle()
+        onNodeWithText("Collision shape").assertDoesNotExist()
     }
 }

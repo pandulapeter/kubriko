@@ -29,6 +29,17 @@ class KotlinClassTest {
                 overrides = setOf("onAdded", "update"),
                 types = setOf(EveryKotlinWord.PARENT, "com.example.integration.words.Creature"),
             ),
+            KotlinParent(
+                qualifiedName = "com.example.integration.words.Statue",
+                path = EveryKotlinWord.PATH,
+                memberNames = setOf("height", "body", "collisionMask", "actors", "draw"),
+                types = setOf("com.example.integration.words.Statue", "com.example.integration.words.Monument"),
+                bodyParameter = "place",
+                hasBody = true,
+                isDrawn = true,
+                hasCollisionMask = true,
+                appearance = setOf("color", "opacity"),
+            ),
         ),
         parentsIn(EveryKotlinWord.text),
     )
@@ -54,13 +65,31 @@ class KotlinClassTest {
             "abstract class Walker : Actor {\n    var velocity = 1f\n}",
             "abstract class Walker : Actor {\n    open fun onEveryFrame(deltaTimeInMilliseconds: Int) = Unit\n}",
             "abstract class Walker : Dynamic {\n    final override fun update(deltaTimeInMilliseconds: Int) = Unit\n}",
-            "abstract class Walker : Visible {\n    override fun DrawScope.draw() = Unit\n}",
+            "abstract class Walker(body: BoxBody, pace: Float) : Actor",
+            "abstract class Walker(override val body: PointBody) : Positionable",
+            "abstract class Walker : Positionable {\n    override val body: BoxBody = BoxBody()\n}",
+            "abstract class Walker : Actor {\n    fun DrawScope.draw() = Unit\n}",
+            "abstract class Walker : Visible, Batched {\n    override fun DrawScope.draw() = Unit\n}",
+            "abstract class Walker : Collidable",
+            "abstract class Walker : Group",
+            "abstract class Walker : Actor {\n    abstract val color: Float\n}",
             "interface Damageable {\n    fun damage(amount: Float)\n}\n\nabstract class Walker : Actor, Damageable",
             "open class Walker : Actor {\n    constructor(pace: Float) {\n        println(pace)\n    }\n}",
             "open class Walker : Actor {\n    fun isRemoved(): Boolean = false\n}",
             "open class Walker : Actor {\n    fun isVisible(): Boolean = false\n}",
             "open class Walker : Actor {\n    fun getVelocity(): Float = 1f\n}",
         ).forEach { assertEquals(emptyList(), namesIn(it), it) }
+    }
+
+    @Test
+    fun aParentMayDoPartOfWhatTypesDo() {
+        fun parent(declaration: String) = parentsIn("$HEADER$declaration\n").single().copy(memberNames = emptySet())
+        val walker = KotlinParent("game.Walker", EveryKotlinWord.PATH)
+        assertEquals(walker.copy(bodyParameter = "place"), parent("abstract class Walker(place: PointBody, pace: Float = 1f) : Actor"))
+        assertEquals(walker.copy(isDrawn = true), parent("abstract class Walker : Visible {\n    override fun DrawScope.draw() = Unit\n}"))
+        assertEquals(walker.copy(isDrawn = true), parent("abstract class Walker : Batched {\n    override val look = RectangleLook(Color.Red)\n}"))
+        assertEquals(walker, parent("abstract class Walker : Batched"))
+        assertEquals(walker.copy(hasCollisionMask = true), parent("abstract class Walker : Collidable {\n    override val collisionMask = CircleCollisionMask()\n}"))
     }
 
     @Test
@@ -95,5 +124,9 @@ class KotlinClassTest {
     private fun parentsIn(text: String) = KotlinClass.allIn(text, EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { it.parentIn(classes) } }
 
     private fun namesIn(declaration: String) =
-        parentsIn("package game\n\nimport com.pandulapeter.kubriko.actor.Actor\nimport com.pandulapeter.kubriko.actor.traits.*\n\n$declaration\n").map { it.qualifiedName.substringAfterLast('.') }
+        parentsIn("$HEADER$declaration\n").map { it.qualifiedName.substringAfterLast('.') }
+
+    private companion object {
+        const val HEADER = "package game\n\nimport com.pandulapeter.kubriko.actor.Actor\nimport com.pandulapeter.kubriko.actor.body.*\nimport com.pandulapeter.kubriko.actor.traits.*\nimport com.pandulapeter.kubriko.collision.Collidable\n\n"
+    }
 }

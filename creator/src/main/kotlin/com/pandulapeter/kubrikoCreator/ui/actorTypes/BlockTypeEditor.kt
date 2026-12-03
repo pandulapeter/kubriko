@@ -38,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -332,6 +333,7 @@ private fun PropertiesColumn(
     propertyKeys: List<Long>,
     inheritedProperties: List<InheritedProperty>,
     inheritedAppearance: ActorAppearance,
+    kotlinParent: KotlinParent?,
     actions: BlockTypeEditorActions,
     flashedProperty: Pair<Any, String>?,
     modifier: Modifier = Modifier,
@@ -345,6 +347,7 @@ private fun PropertiesColumn(
                 AppearanceColumn(
                     definition = definition,
                     inherited = inheritedAppearance,
+                    kotlinParent = kotlinParent,
                     sprites = sprites,
                     onChange = actions::setAppearance,
                     onSheetChange = actions::setSpriteSheet,
@@ -440,6 +443,7 @@ private fun DetailsColumn(
     propertyKeys = propertyKeys,
     inheritedProperties = inheritance.properties,
     inheritedAppearance = inheritance.appearance,
+    kotlinParent = inheritance.kotlinParent,
     actions = actions,
     flashedProperty = highlight?.property?.let { property -> highlight.key to property },
 )

@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.project.KotlinPackages
  * @param interfaces The other types it is, as written.
  * @param imports What its file imports, which those names go by.
  * @param isAbstract Whether only the classes extending it have instances.
+ * @param needs The parameters its constructor has to be given, whose types are as written.
  */
 internal data class KotlinClass(
     val qualifiedName: String,
@@ -36,7 +37,10 @@ internal data class KotlinClass(
     val imports: Set<String>,
     val isInterface: Boolean = false,
     val isAbstract: Boolean = isInterface,
+    val needs: List<Parameter> = emptyList(),
 ) {
+    data class Parameter(val name: String, val type: String)
+
     /**
      * @param type Its type as written, for a property.
      * @param parameters The names of its parameters, for a function.
@@ -65,7 +69,7 @@ internal data class KotlinClass(
     /**
      * Whether it is a Manager that can be created with nothing given to it.
      */
-    val isManager get() = !isAbstract && superclass != null && names(superclass, "Manager", "com.pandulapeter.kubriko.manager")
+    val isManager get() = !isAbstract && needs.isEmpty() && superclass != null && names(superclass, "Manager", "com.pandulapeter.kubriko.manager")
 
     /**
      * Whether [type], as written in its file, is the one called [name] of [packageName].
@@ -90,7 +94,7 @@ internal data class KotlinClass(
      * Traits need a Manager or members only the generated class can give, or that has members of its names.
      */
     fun parentIn(classes: Map<String, KotlinClass>): KotlinParent? {
-        if (isInterface) return null
+        if (isInterface || needs.size > 1 || needs.any { !isBody(it.type) }) return null
         val types = generateSequence(this) { declaring -> declaring.superclass?.let { declaring.named(it, classes) } }.take(MAX_DEPTH).toMutableList()
         if (types.last().superclass != null) return null
         val traits = HashSet<String>()
@@ -118,10 +122,38 @@ internal data class KotlinClass(
         val overrides = members.filter { it.isFunction && it.name in generatedOverrides && "override" in it.modifiers && "abstract" !in it.modifiers }
         val (abstract, concrete) = (members - overrides.toSet()).partition { "abstract" in it.modifiers }
         if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
-        if (concrete.any { it.isGenerated || KotlinManagerCode.isField(it.name) }) return null
-        val properties = abstract.map { member -> types.first { member in it.members }.propertyOf(member) ?: return null }
-        return KotlinParent(qualifiedName, path, properties, concrete.flatMapTo(HashSet()) { it.takenNames }, overrides.mapTo(HashSet()) { it.name }, types.mapTo(LinkedHashSet()) { it.qualifiedName })
+        val body = concrete.firstOrNull { !it.isFunction && it.name == "body" }
+        if (body != null && (needs.isEmpty() || body.type == null || types.none { body in it.members && it.names(body.type, "BoxBody", BODY_PACKAGE) })) return null
+        val ownMembers = concrete.filterTo(HashSet()) { it == body || traits.any { trait -> it.name == givenByTraits[trait] && it.isFunction == (it.name == "draw") } }
+        val ownNames = ownMembers.mapTo(HashSet()) { it.name }
+        if (givenByTraits.any { (trait, member) -> trait in traits && trait in needingMembers && member !in ownNames }) return null
+        // What a Batched Actor is drawn as is its look, whatever it draws itself.
+        val isDrawn = (if ("Batched" in traits) "look" else "draw") in ownNames
+        if ((concrete - ownMembers).any { it.isGenerated || KotlinManagerCode.isField(it.name) } || (!isDrawn && "draw" in ownNames)) return null
+        val (read, needed) = abstract.partition { member -> types.first { member in it.members }.isAppearance(member) }
+        val properties = needed.map { member -> types.first { member in it.members }.propertyOf(member) ?: return null }
+        return KotlinParent(
+            qualifiedName = qualifiedName,
+            path = path,
+            properties = properties,
+            memberNames = concrete.flatMapTo(HashSet()) { it.takenNames },
+            overrides = overrides.mapTo(HashSet()) { it.name },
+            types = types.mapTo(LinkedHashSet()) { it.qualifiedName },
+            bodyParameter = needs.singleOrNull()?.name,
+            hasBody = body != null,
+            isDrawn = isDrawn,
+            hasCollisionMask = "collisionMask" in ownNames,
+            appearance = read.mapTo(HashSet()) { it.name },
+        )
     }
+
+    /**
+     * Whether the abstract [member] is a part of how the Actor looks, which every generated class has.
+     */
+    private fun isAppearance(member: Member) = !member.isFunction && member.type != null &&
+        ((member.name == "color" && names(member.type, "Color", "androidx.compose.ui.graphics")) || (member.name == "opacity" && member.type == "Float"))
+
+    private fun isBody(type: String) = names(type, "BoxBody", BODY_PACKAGE) || names(type, "PointBody", BODY_PACKAGE)
 
     /**
      * Whether it overrides a function called [name] with other names for its [parameters], which calls would then have to use.
@@ -151,6 +183,7 @@ internal data class KotlinClass(
     companion object {
         private const val MAX_DEPTH = 20
         private const val MAX_STEPS = 1000
+        private const val BODY_PACKAGE = "com.pandulapeter.kubriko.actor.body"
 
         /**
          * The functions Kubriko calls that the generated classes also have.
@@ -160,8 +193,18 @@ internal data class KotlinClass(
         /**
          * The Traits every generated Actor is or can be, without a Manager.
          */
-        private val traitsWithPackages = listOf("Positionable", "Visible", "Batched", "Dynamic", "LayerAware", "Disposable").associateWith { "com.pandulapeter.kubriko.actor.traits" } +
-            ("Actor" to "com.pandulapeter.kubriko.actor")
+        private val traitsWithPackages = listOf("Positionable", "Visible", "Batched", "Dynamic", "LayerAware", "Disposable", "Group", "Unique").associateWith { "com.pandulapeter.kubriko.actor.traits" } +
+            ("Actor" to "com.pandulapeter.kubriko.actor") + ("Collidable" to "com.pandulapeter.kubriko.collision")
+
+        /**
+         * The member each of these Traits is about, which a parent may have itself.
+         */
+        private val givenByTraits = mapOf("Visible" to "draw", "Batched" to "look", "Collidable" to "collisionMask", "Group" to "actors")
+
+        /**
+         * Those whose member the generated classes don't have for their parent.
+         */
+        private val needingMembers = setOf("Collidable", "Group")
 
         /**
          * What a parent may override for good, since no generated class does.
@@ -194,8 +237,7 @@ internal data class KotlinClass(
         private val hiding = setOf("private", "internal", "protected", "sealed", "expect", "inline", "value")
 
         /**
-         * The classes the Kotlin file at [path], which holds [text], declares that a generated one can extend without giving
-         * their constructor anything, and its Managers.
+         * The classes the Kotlin file at [path], which holds [text], declares that others can extend, and its Managers.
          */
         fun allIn(text: String, path: String): List<KotlinClass> {
             if ("abstract" !in text && "open" !in text && "interface" !in text && "Manager" !in text) return emptyList()
@@ -213,7 +255,7 @@ internal data class KotlinClass(
         }
 
         /**
-         * The class called [qualifiedName], whose name ends at [start] in [code], or null when it has type parameters, or a constructor taking or hiding something.
+         * The class called [qualifiedName], whose name ends at [start] in [code], or null when it has type parameters or hides its constructor.
          */
         private fun classFrom(code: String, start: Int, qualifiedName: String, path: String, imports: Set<String>, isInterface: Boolean): KotlinClass? {
             val bodyStart = outsideBrackets(code, start).firstOrNull { (index, char) -> char == '{' || (char == '\n' && endsHeader(code, index)) }?.first ?: code.length
@@ -222,7 +264,6 @@ internal data class KotlinClass(
             val constructor = header.substring(0, colon).trim()
             if (constructor.startsWith('<') || hiding.any { Regex("\\b$it\\s+constructor").containsMatchIn(constructor) }) return null
             val parameters = constructor.substringAfter('(', "").substringBeforeLast(')')
-            if (splitOutsideBrackets(parameters).any { '=' !in it }) return null
             val supertypes = splitOutsideBrackets(header.substring((colon + 1).coerceAtMost(header.length)))
             if (supertypes.any { '<' in it || " by " in it }) return null
             val bodyEnd = if (bodyStart < code.length && code[bodyStart] == '{') closingOf(code, bodyStart) else bodyStart
@@ -236,6 +277,7 @@ internal data class KotlinClass(
                 members = membersIn(splitOutsideBrackets(parameters).joinToString("\n"), isInterface = false) + membersIn(body, isInterface),
                 imports = imports,
                 isInterface = isInterface,
+                needs = splitOutsideBrackets(parameters).filter { '=' !in it }.map { Parameter(name = it.substringBefore(':').trim().substringAfterLast(' '), type = it.substringAfter(':').trim()) },
             )
         }
 

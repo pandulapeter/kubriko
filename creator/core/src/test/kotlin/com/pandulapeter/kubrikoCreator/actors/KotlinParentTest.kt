@@ -31,6 +31,16 @@ class KotlinParentTest {
     }
 
     @Test
+    fun theSpritesOfAFamilyItsHandWrittenParentDrawsAreNotDrawn() {
+        val dog = ActorTypeDefinition("Dog", parent = "game.Walker", sprite = "drawable/dog.png", tintsSprite = true)
+        val puppy = ActorTypeDefinition("Puppy", parent = "Dog", sprite = "drawable/puppy.png")
+        val cat = ActorTypeDefinition("Cat", sprite = "drawable/cat.png")
+        val types = listOf(dog, puppy, cat)
+        assertEquals(types, KotlinParent.withSpritesDrawn(types, listOf(walker)))
+        assertEquals(listOf(dog.copy(sprite = null, tintsSprite = null), puppy.copy(sprite = null), cat), KotlinParent.withSpritesDrawn(types, listOf(walker.copy(isDrawn = true))))
+    }
+
+    @Test
     fun aHandWrittenParentStaysWithTheChildrenOfADeletedType() {
         val dog = ActorTypeDefinition("Dog", parent = "game.Walker", properties = walker.properties)
         val family = ActorTypeFamily(listOf(dog, ActorTypeDefinition("Puppy", parent = "Dog")))

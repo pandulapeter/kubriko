@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
@@ -53,7 +54,8 @@ internal fun SidebarDragPreview(
     val dragged = state.dragged ?: return
     val sheets = context.spriteFolders.state.collectAsState().value.sheets
     val sprites = remember(resources, sheets) { SpriteChoices(GameResources.of(context).spritesAmong(SpriteFiles.of(resources)), sheets) }
-    val actorTypes = remember(blockTypes) { blockTypes.filterIsInstance<ActorTypeDefinition>() }
+    val kotlinParents = context.blockTypes?.kotlinParents?.collectAsState()?.value.orEmpty()
+    val actorTypes = remember(blockTypes, kotlinParents) { KotlinParent.withSpritesDrawn(blockTypes.filterIsInstance<ActorTypeDefinition>(), kotlinParents) }
     val look = remember(dragged, actorTypes, sprites) { draggedLookOf(dragged, actorTypes, sprites) }
     DragPreviewChip(
         pointer = { state.pointer },

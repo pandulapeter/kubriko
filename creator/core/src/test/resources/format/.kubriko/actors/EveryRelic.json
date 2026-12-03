@@ -1,0 +1,8 @@
+{
+  "name": "EveryRelic",
+  "parent": "EveryIdol",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "events": [{"type": "everyFrame", "blocks": [{"type": "setColor", "colors": ["#112233"]}]}]
+}

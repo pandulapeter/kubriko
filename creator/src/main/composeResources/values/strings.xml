@@ -604,6 +604,7 @@
     <string name="actor_type_sprite_none">None: draw the shape</string>
     <string name="manager_type_text_fonts_empty">Put .ttf or .otf files right in the font folder of composeResources to draw texts alike on every platform.</string>
     <string name="actor_type_sprites_empty">Put .png images right in the drawable folder of composeResources to draw Actors as sprites.</string>
+    <string name="actor_type_drawn_by_parent">%1$s draws it, in this color if it uses one.</string>
     <string name="actor_type_collision_shape">Collision shape</string>
     <string name="actor_type_sprite_frames">Frames…</string>
     <string name="actor_type_sprite_whole">The whole image</string>
