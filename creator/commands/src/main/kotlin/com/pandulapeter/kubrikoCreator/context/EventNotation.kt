@@ -64,6 +64,7 @@ internal object EventNotation {
         is PropertyDefinition.Scene -> name(parameter.initialValue)
         is PropertyDefinition.Key -> parameter.initialValue.composeKeyName
         is PropertyDefinition.NumberList, is PropertyDefinition.TextList -> items(parameter)
+        is PropertyDefinition.Actor -> NONE
     }
 
     /**

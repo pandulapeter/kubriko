@@ -29,6 +29,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.indexWithOther
 import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
 import com.pandulapeter.kubrikoCreator.actors.needsOther
+import com.pandulapeter.kubrikoCreator.actors.parameterWithoutActor
+import com.pandulapeter.kubrikoCreator.actors.scopeAfter
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
 
 /**
@@ -170,7 +172,15 @@ private fun BlockScope.allows(blocks: List<BlockDefinition>, event: EventDefinit
  * Where [block] goes in [event] of the type [this] scope is about when it isn't placed by hand: null for last, unless it
  * needs another Actor, which there may be only in a With Actors section.
  */
-internal fun BlockScope.gapFor(block: BlockDefinition, event: EventDefinition): Int? = if (block.needsOther) forEvent(event).indexWithOther(event.blocks) else null
+internal fun BlockScope.gapFor(block: BlockDefinition, event: EventDefinition): Int? = forEvent(event).let { scope ->
+    if (block.needsOther || scope.scopeAfter(event.blocks).lacksActorFor(block)) scope.indexWithOther(event.blocks) else null
+}
+
+/**
+ * Whether [block] calls a hand-written function taking an Actor that none here can be.
+ */
+private fun BlockScope.lacksActorFor(block: BlockDefinition): Boolean =
+    (block as? BlockDefinition.CallBlock)?.let(::customBlockCalledBy)?.word?.let(::parameterWithoutActor) != null
 
 /**
  * Makes the row of the Event keyed [key] a place [drop]'s Blocks can be dropped on.

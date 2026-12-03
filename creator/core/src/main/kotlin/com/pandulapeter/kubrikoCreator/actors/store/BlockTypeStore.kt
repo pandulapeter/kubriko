@@ -69,7 +69,7 @@ public class BlockTypeStore private constructor(
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
     private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites)
-    private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory))
+    private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory), "${settings.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
     private val customEventFiles = NamedDefinitionFiles.customEvents(rootDirectory, ownWrites)
 
     /**

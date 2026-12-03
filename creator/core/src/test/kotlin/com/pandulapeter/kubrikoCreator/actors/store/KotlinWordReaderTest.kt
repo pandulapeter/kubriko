@@ -20,8 +20,8 @@ class KotlinWordReaderTest {
 
     @Test
     fun whatAFunctionSaysIsRead() {
-        val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinEnum.allIn(EveryKotlinWord.text)).associateBy { it.functionName }
-        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp"), words.keys.toList())
+        val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinEnum.allIn(EveryKotlinWord.text), "com.example.integration.generated").associateBy { it.functionName }
+        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired"), words.keys.toList())
         val walk = words.getValue("walk")
         assertEquals("com.example.integration.words.walk", walk.qualifiedName)
         assertEquals("Positionable", walk.receiver)
@@ -104,6 +104,19 @@ class KotlinWordReaderTest {
         val word = read("@BlockSentence(\"S\u00e9ta\")\n@Deprecated(\"Old\", ReplaceWith(\"walk()\"))\nfun s\u00e9ta(t\u00e1v: Float) {}").single()
         assertEquals("s\u00e9ta" to listOf("t\u00e1v"), word.functionName to word.parameters.map { it.definition.name })
         assertEquals(emptyList(), sentencesOf("@get:Composable\n@BlockSentence(\"A\")\nval a: String get() = \"\""))
+    }
+
+    @Test
+    fun anActorMayBeAnyOrOfAGeneratedClass() {
+        fun typesIn(imports: String, parameter: String) =
+            KotlinWordReader.read("package game\n\n$imports\n\n@BlockSentence(\"Act\")\nfun act($parameter) {}", "Words.kt", generatedPackage = "game.generated").singleOrNull()?.parameters?.map { it.definition to it.kotlinType }
+        fun actor(kotlinType: String) = listOf(PropertyDefinition.Actor("who") to kotlinType)
+        assertEquals(actor("Positionable"), typesIn("import com.pandulapeter.kubriko.actor.traits.Positionable", "who: Positionable"))
+        assertEquals(actor("Goblin"), typesIn("import game.generated.Goblin", "who: Goblin"))
+        assertEquals(actor("Goblin"), typesIn("import game.generated.*", "who: Goblin"))
+        assertEquals(actor("Goblin"), typesIn("", "who: game.generated.Goblin"))
+        listOf("import game.other.Goblin\nimport game.generated.*", "import game.generated.GoblinBase", "").forEach { assertEquals(null, typesIn(it, "who: Goblin"), it) }
+        assertEquals(null, typesIn("import game.generated.*", "who: Goblin?"))
     }
 
     @Test

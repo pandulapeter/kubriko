@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
@@ -131,7 +132,7 @@ public data class ProjectDigest(
         private fun notationOf(word: KotlinWord) = buildString {
             append(word.qualifiedName)
             if (!word.isProperty) append(word.parameters.joinToString(prefix = " (", postfix = ")") { parameter ->
-                "${parameter.definition.name}: ${PropertyKind.of(parameter.definition).serialName}" + if (parameter.choices.isEmpty()) "" else parameter.choices.joinToString(" or ", prefix = " ")
+                "${parameter.definition.name}: " + (if (parameter.definition is PropertyDefinition.Actor) "actor ${parameter.kotlinType}" else PropertyKind.of(parameter.definition).serialName) + if (parameter.choices.isEmpty()) "" else parameter.choices.joinToString(" or ", prefix = " ")
             })
             word.result?.let { append(", giving a ").append(it.kind.serialName) }
             word.receiver?.let { append(", for ").append(it) }

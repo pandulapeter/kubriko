@@ -16,8 +16,9 @@ package com.pandulapeter.kubriko.creator
  * The function has to be a top-level one in the source folder Kubriko Creator generates code into. An extension of an engine
  * type every Actor is (`Positionable`, `Visible`) or of `Manager` is offered to the types it fits, one of a generated class
  * to that type, and any other function to every type. Its parameters can be numbers (`Float`, `Int`, or `SceneUnit`), a
- * `String`, a `Boolean`, a `Color`, a `Key`, or a top-level enum of the same source folder; others need a default, which
- * Blocks then always use. A field starts as its parameter's default when that is a plain number, text, Boolean, or enum entry. One returning a
+ * `String`, a `Boolean`, a `Color`, a `Key`, a top-level enum of the same source folder, or an Actor (`Actor`, `Positionable`,
+ * `Visible`, `Batched`, or the generated class of an Actor type), which Blocks give their own or the other one; others need a
+ * default, which Blocks then always use. A field starts as its parameter's default when that is a plain number, text, Boolean, or enum entry. One returning a
  * `Float`, a `String`, or a `Boolean` is also a value or a condition.
  *
  * A top-level property, with its type declared, that is a `Float`, a `String`, or a `Boolean` is a value or a condition too.

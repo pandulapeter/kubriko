@@ -25,6 +25,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.ActorValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
@@ -40,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
+import com.pandulapeter.kubrikoCreator.actors.actorsFor
 import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.signaturesOf
@@ -197,40 +199,39 @@ internal fun CustomBlockCallFields(
     fun isOwnDefault(parameter: PropertyDefinition) = signature.word?.hasOwnDefaultFor(parameter.name) == true && call.arguments.none { it.parameter == parameter.name }
     fun choicesOf(parameter: PropertyDefinition) = signature.word?.choicesOf(parameter.name).orEmpty()
     val onArgumentChange = { parameter: PropertyDefinition, argument: BlockArgument -> onCallChange(call.withArgument(parameter, argument)) }
+    fun actorsFor(parameter: PropertyDefinition) = signature.word?.let { scope.actorsFor(it, parameter.name) }.orEmpty()
+    fun startingArgumentOf(parameter: PropertyDefinition) =
+        if (parameter is PropertyDefinition.Actor) BlockArgument.Actor(parameter.name, actorsFor(parameter).firstOrNull() ?: ActorValue.OTHER) else BlockArgument.defaultOf(parameter)
+    fun argumentOf(parameter: PropertyDefinition) =
+        call.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: startingArgumentOf(parameter)
     signature.sentence?.let { sentence ->
         CustomBlockSentence.partsOf(sentence, signature.parameters).forEach { part ->
             when (part) {
                 is CustomBlockSentence.Part.Words -> Text(text = part.text.trim(), style = MaterialTheme.typography.bodyMedium)
                 is CustomBlockSentence.Part.Parameter -> if (isOwnDefault(part.parameter)) {
-                    OwnDefaultButton(part.parameter, onArgumentChange)
+                    OwnDefaultButton(part.parameter, startingArgumentOf(part.parameter), onArgumentChange)
                 } else {
-                    argumentOf(call, part.parameter)?.let { ArgumentValueField(it, scope, choicesOf(part.parameter)) { changed -> onArgumentChange(part.parameter, changed) } }
+                    argumentOf(part.parameter)?.let { ArgumentValueField(it, scope, choicesOf(part.parameter), actorsFor(part.parameter)) { changed -> onArgumentChange(part.parameter, changed) } }
                 }
             }
         }
     }
     CustomBlockSentence.parametersAfter(signature.sentence, signature.parameters).forEach { parameter ->
-        if (isOwnDefault(parameter)) OwnDefaultButton(parameter, onArgumentChange) else argumentOf(call, parameter)?.let { ArgumentField(parameter, it, scope, choicesOf(parameter)) { changed -> onArgumentChange(parameter, changed) } }
+        if (isOwnDefault(parameter)) OwnDefaultButton(parameter, startingArgumentOf(parameter), onArgumentChange) else argumentOf(parameter)?.let { ArgumentField(parameter, it, scope, choicesOf(parameter), actorsFor(parameter)) { changed -> onArgumentChange(parameter, changed) } }
     }
 }
 
 /**
- * What [call] gives [parameter]: its argument of the parameter's kind, or the parameter's starting value.
- */
-private fun argumentOf(call: CustomBlockCall, parameter: PropertyDefinition) =
-    call.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
-
-/**
- * Stands for the value of [parameter] while a hand-written function's own default is used, and gives it one when clicked.
+ * Stands for the value of [parameter] while a hand-written function's own default is used, and gives it [argument] when clicked.
  */
 @Composable
-private fun OwnDefaultButton(parameter: PropertyDefinition, onArgumentChange: (PropertyDefinition, BlockArgument) -> Unit) =
-    TextButton(onClick = { BlockArgument.defaultOf(parameter)?.let { onArgumentChange(parameter, it) } }) {
+private fun OwnDefaultButton(parameter: PropertyDefinition, argument: BlockArgument?, onArgumentChange: (PropertyDefinition, BlockArgument) -> Unit) =
+    TextButton(onClick = { argument?.let { onArgumentChange(parameter, it) } }) {
         Text(stringResource(Res.string.custom_block_own_default, parameter.name))
     }
 
 /**
- * The value a call or a Send gives [parameter], named after it: one of [choices], if there are any.
+ * The value a call or a Send gives [parameter], named after it: one of [choices], if there are any, or of [actors], for an Actor.
  */
 @Composable
 internal fun ArgumentField(
@@ -238,6 +239,7 @@ internal fun ArgumentField(
     argument: BlockArgument,
     scope: BlockScope,
     choices: List<String> = emptyList(),
+    actors: List<ActorValue> = emptyList(),
     onArgumentChange: (BlockArgument) -> Unit,
 ) = Row(
     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -248,17 +250,19 @@ internal fun ArgumentField(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    ArgumentValueField(argument, scope, choices, onArgumentChange)
+    ArgumentValueField(argument, scope, choices, actors, onArgumentChange)
 }
 
 /**
- * The field of the value a call gives a parameter, of its kind, or the choice of one of [choices], if there are any.
+ * The field of the value a call gives a parameter, of its kind, or the choice of one of [choices], if there are any, or of
+ * [actors], for an Actor.
  */
 @Composable
 private fun ArgumentValueField(
     argument: BlockArgument,
     scope: BlockScope,
     choices: List<String>,
+    actors: List<ActorValue>,
     onArgumentChange: (BlockArgument) -> Unit,
 ) = when (argument) {
     is BlockArgument.Number -> NumberValueField(
@@ -292,4 +296,5 @@ private fun ArgumentValueField(
     is BlockArgument.Music -> MusicValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
     is BlockArgument.Scene -> SceneValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
     is BlockArgument.Key -> KeyValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
+    is BlockArgument.Actor -> ActorValueField(argument.value, actors) { onArgumentChange(argument.copy(value = it)) }
 }

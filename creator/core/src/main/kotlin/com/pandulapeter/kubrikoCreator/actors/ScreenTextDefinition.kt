@@ -69,7 +69,7 @@ public data class ScreenTextDefinition(
                 is PropertyDefinition.Number -> ConditionDefinition.Number(property.name)
                 is PropertyDefinition.Text -> ConditionDefinition.Text(property.name)
                 is PropertyDefinition.Color, is PropertyDefinition.ActorType, is PropertyDefinition.Sound, is PropertyDefinition.Music, is PropertyDefinition.Scene, is PropertyDefinition.Key,
-                is PropertyDefinition.NumberList, is PropertyDefinition.TextList, null,
+                is PropertyDefinition.NumberList, is PropertyDefinition.TextList, is PropertyDefinition.Actor, null,
                 ->
                     ConditionDefinition.Toggle()
             }

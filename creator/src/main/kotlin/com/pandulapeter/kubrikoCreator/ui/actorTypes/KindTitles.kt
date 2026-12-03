@@ -81,6 +81,7 @@ import kubriko.creator.generated.resources.condition_text
 import kubriko.creator.generated.resources.condition_text_list
 import kubriko.creator.generated.resources.condition_toggle
 import kubriko.creator.generated.resources.condition_velocity
+import kubriko.creator.generated.resources.property_kind_actor
 import kubriko.creator.generated.resources.property_kind_actor_type
 import kubriko.creator.generated.resources.property_kind_color
 import kubriko.creator.generated.resources.property_kind_key
@@ -183,4 +184,5 @@ internal val PropertyKind.title: StringResource
         PropertyKind.TEXT_LIST -> Res.string.property_kind_text_list
         PropertyKind.SCENE -> Res.string.property_kind_scene
         PropertyKind.KEY -> Res.string.property_kind_key
+        PropertyKind.ACTOR -> Res.string.property_kind_actor
     }

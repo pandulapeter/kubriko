@@ -76,4 +76,5 @@ internal fun InitialValueField(
         is PropertyDefinition.TextList -> TextListField(stringResource(Res.string.property_initial_items), property.initialValue, { onChange(property.copy(initialValue = it)) })
         is PropertyDefinition.Scene -> SceneChoice(property.initialValue, choices.sceneNames) { onChange(property.copy(initialValue = it)) }
         is PropertyDefinition.Key -> KeyChoiceButton(key = property.initialValue, onSelected = { onChange(property.copy(initialValue = it)) })
+        is PropertyDefinition.Actor -> Unit
     }

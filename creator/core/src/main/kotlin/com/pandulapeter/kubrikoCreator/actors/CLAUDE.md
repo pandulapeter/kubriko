@@ -96,7 +96,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - **The project's own words** (`KotlinWord`): hand-written functions with a `@BlockSentence`, read from the source text
   (`KotlinWordReader`), never from classes, so a project that doesn't compile keeps them. A call names one by its full name,
   whose dots tell it from a custom Block's, and `KotlinWord.OWNER` owns them all. One extending a generated class fits only
-  where the Blocks are generated into it, so a type with children needs its base class.
+  where the Blocks are generated into it, so a type with children needs its base class. An Actor is a value only they take
+  (`ActorValue`), so no file declares a parameter of that kind, and the call checks its class where only the running game
+  knows it (`ActorFit`).
 - **Custom Events** share the custom Blocks' parameter model. One whose receivers would send it again at once is refused
   (`CustomEventGraph`), and so is a Send in a custom Block that an added Event runs (`isRunOffTheFrame`), since one
   function for every caller can't wait for the next frame.

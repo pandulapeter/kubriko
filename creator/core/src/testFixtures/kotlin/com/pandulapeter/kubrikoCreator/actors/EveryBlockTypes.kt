@@ -690,7 +690,7 @@ public object EveryBlockTypes {
         BlockDefinition.BounceOffOther,
         BlockDefinition.RemoveOther,
         BlockDefinition.End,
-    )
+    ) + EveryKotlinWord.actorBlocks
 
     /**
      * Events, by the type they are in: With Actors sections for every, the nearest, and a random

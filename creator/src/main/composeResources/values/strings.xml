@@ -510,6 +510,7 @@
     <string name="property_kind_music">Music</string>
     <string name="property_kind_scene">Scene</string>
     <string name="property_kind_key">Key</string>
+    <string name="property_kind_actor">Actor</string>
     <string name="property_kind_number_list">Number list</string>
     <string name="property_kind_text_list">Text list</string>
     <string name="property_kind_list">List</string>
@@ -1709,6 +1710,7 @@
     <string name="error_command_sentence_parameter_repeated">The sentence names {%1$s} more than once; each parameter is one field of the call.</string>
     <string name="error_command_category_invalid">A category's name is one line of at most %1$s characters.</string>
     <string name="error_command_custom_block_signature_in_family">%1$s has a custom Block called %2$s that takes other parameters or works out something else. Every custom Block of one name in a family takes the same parameters, in the same order, and works out the same.</string>
+    <string name="error_command_actor_not_here">The parameter %1$s of %2$s takes a %3$s, which the Actor it would get here isn't. There is another Actor only in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
     <string name="error_command_choice_unknown">The parameter %1$s of %2$s takes one of these as a fixed text: %3$s.</string>
     <string name="error_command_property_called">%1$s is a Kotlin property, which Blocks can only read in a value or a condition, not call.</string>
     <string name="error_command_result_not_given">%1$s works out no %2$s, so a value or a condition can't read one from it. Give it a %2$s result first, or call another custom Block.</string>

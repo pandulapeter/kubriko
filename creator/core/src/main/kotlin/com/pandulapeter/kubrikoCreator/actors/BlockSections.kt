@@ -50,11 +50,12 @@ public fun outsideWithActors(blocks: List<BlockDefinition>): List<BlockDefinitio
     valuesOf(blocks, outside = true) { _, _ -> false }.let { isOutside -> blocks.filterIndexed { index, _ -> isOutside[index] } }
 
 /**
- * Whether [this] Block reaches the other Actor: to move, draw, or remove it, bounce off it, or send to it, or through a Property of one of
- * [actorTypeNames]. A Kotlin Block may too.
+ * Whether [this] Block reaches the other Actor: to move, draw, or remove it, bounce off it, or send to it, by giving it to a
+ * hand-written function, or through a Property of one of [actorTypeNames]. A Kotlin Block may too.
  */
 public fun BlockDefinition.reachesOther(actorTypeNames: Collection<String>): Boolean = needsOther ||
     (this is BlockDefinition.SendEvent && to == EventReceivers.OTHER) ||
+    customBlockCalls.any { call -> call.arguments.any { it is BlockArgument.Actor && it.value == ActorValue.OTHER } } ||
     (listOfNotNull(propertyReference) + (this as? BlockDefinition.If)?.condition?.propertyReferences.orEmpty() + valuePropertyReferences).any { it.manager in actorTypeNames } ||
     (this is BlockDefinition.Log && PropertyPlaceholders.find(message).any { it.manager in actorTypeNames })
 

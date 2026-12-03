@@ -744,7 +744,19 @@
           "arguments": [{"type": "text", "parameter": "gait", "value": "RUN"}, {"type": "text", "parameter": "next", "value": "WALK"}]
         },
         {"type": "setNumber", "property": "score", "value": {"type": "result", "block": "com.example.integration.words.WIND", "arguments": []}},
-        {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.isHighUp", "arguments": [], "isOn": true}}
+        {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.isHighUp", "arguments": [], "isOn": true}},
+        {"type": "callBlock", "block": "com.example.integration.words.follow", "arguments": []},
+        {"type": "callBlock", "block": "com.example.integration.words.follow", "arguments": [{"type": "actor", "parameter": "leader", "value": "this"}]},
+        {"type": "callBlock", "block": "com.example.integration.words.adopt", "arguments": []},
+        {
+          "type": "repeat",
+          "times": {
+            "type": "result",
+            "block": "com.example.integration.words.distanceBetween",
+            "arguments": [{"type": "actor", "parameter": "second", "value": "other"}]
+          }
+        },
+        {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.isTired", "arguments": [], "isOn": false}}
       ]
     },
     {"type": "keyReleased", "key": "A", "blocks": []},

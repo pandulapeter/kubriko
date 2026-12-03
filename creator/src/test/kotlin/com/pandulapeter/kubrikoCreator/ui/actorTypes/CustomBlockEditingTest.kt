@@ -18,11 +18,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
@@ -31,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
@@ -77,6 +80,30 @@ class CustomBlockEditingTest {
         onNodeWithText("RUN").performClick()
         waitForIdle()
         assertEquals(listOf<BlockArgument>(BlockArgument.Text("gait", TextValue.Fixed("RUN"))), block.arguments)
+    }
+
+    @Test
+    fun anActorParameterIsChosenFromTheActorsThere() = uiTest(width = 640) {
+        val who = KotlinWord.Parameter(PropertyDefinition.Actor("who"), "Positionable")
+        val greet = KotlinWord("game.greet", null, "Words.kt", listOf(who), "Greet {who}")
+        var block by mutableStateOf(BlockDefinition.CallBlock("game.greet"))
+        val scope = BlockScope.of(enemy, listOf(enemy, game), words = listOf(greet)).copy(otherActor = OtherActor("Enemy"))
+        showing { CallBlockParameters(block, scope) { block = it as BlockDefinition.CallBlock } }
+        saveSnapshot("actorParameter")
+        onNodeWithText("The other Actor").performClick()
+        waitForIdle()
+        onNodeWithText("This Actor").performClick()
+        waitForIdle()
+        assertEquals(listOf<BlockArgument>(BlockArgument.Actor("who", ActorValue.THIS)), block.arguments)
+    }
+
+    @Test
+    fun aCallNeedingAnotherActorGoesIntoTheSectionWithOne() {
+        val greet = KotlinWord("game.greet", null, "Words.kt", listOf(KotlinWord.Parameter(PropertyDefinition.Actor("who"), "Positionable")), "Greet {who}")
+        val event = EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.End))
+        fun gapIn(type: BlockTypeDefinition) = BlockScope.of(type, listOf(enemy, game), words = listOf(greet)).gapFor(BlockDefinition.CallBlock("game.greet"), event)
+        assertEquals(1, gapIn(game))
+        assertEquals(null, gapIn(enemy))
     }
 
     @Test

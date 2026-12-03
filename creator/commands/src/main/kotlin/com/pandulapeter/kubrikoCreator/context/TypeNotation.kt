@@ -35,5 +35,6 @@ internal object TypeNotation {
         is PropertyDefinition.NumberList -> "${property.name}: number list = ${EventNotation.items(property)}"
         is PropertyDefinition.TextList -> "${property.name}: text list = ${EventNotation.items(property)}"
         is PropertyDefinition.Key -> "${property.name}: key = ${property.initialValue.composeKeyName}"
+        is PropertyDefinition.Actor -> "${property.name}: Actor"
     }
 }

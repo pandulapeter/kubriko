@@ -159,6 +159,20 @@ public sealed interface BlockArgument {
         override fun withParameter(parameter: String): Key = copy(parameter = parameter)
     }
 
+    @Serializable
+    @SerialName("actor")
+    @Description("An Actor parameter's value, which only a hand-written Kotlin function has.")
+    public data class Actor(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The Actor.")
+        @SerialName("value") val value: ActorValue = ActorValue.THIS,
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.ACTOR
+
+        override fun withParameter(parameter: String): Actor = copy(parameter = parameter)
+    }
+
     public companion object {
 
         /**
@@ -177,8 +191,8 @@ public sealed interface BlockArgument {
         )
 
         /**
-         * An argument for [parameter] holding the value it has when a call leaves it out, or null for a kind a parameter
-         * can't be.
+         * An argument for [parameter] holding the value it has when a call leaves it out, or null for a kind a custom Block's
+         * parameter can't be.
          */
         public fun defaultOf(parameter: PropertyDefinition): BlockArgument? = when (parameter) {
             is PropertyDefinition.Number -> Number(parameter.name, NumberValue.Fixed(parameter.initialValue))
@@ -190,7 +204,7 @@ public sealed interface BlockArgument {
             is PropertyDefinition.Music -> Music(parameter.name, MusicValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Scene -> Scene(parameter.name, SceneValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Key -> Key(parameter.name, KeyValue.Fixed(parameter.initialValue))
-            is PropertyDefinition.NumberList, is PropertyDefinition.TextList -> null
+            is PropertyDefinition.NumberList, is PropertyDefinition.TextList, is PropertyDefinition.Actor -> null
         }
     }
 }

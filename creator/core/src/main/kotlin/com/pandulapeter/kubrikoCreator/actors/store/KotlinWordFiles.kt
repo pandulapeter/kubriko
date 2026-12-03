@@ -17,9 +17,10 @@ import java.io.IOException
 
 /**
  * The words of a project ([KotlinWordReader]) in [sourceDirectory], the folder its generated code can call functions of,
- * reading again only the files that changed since they were last read.
+ * reading again only the files that changed since they were last read. Its generated classes are in
+ * [generatedPackage].
  */
-internal class KotlinWordFiles(private val rootDirectory: File, private val sourceDirectory: File) {
+internal class KotlinWordFiles(private val rootDirectory: File, private val sourceDirectory: File, private val generatedPackage: String) {
     private val knownFiles = HashMap<File, KnownFile>()
 
     /**
@@ -42,7 +43,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         }
         val known = files.sorted().mapNotNull(knownFiles::get)
         val enums = known.flatMap { it.enums }
-        return known.flatMap { it.wordsWith(enums) }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName }
+        return known.flatMap { it.wordsWith(enums, generatedPackage) }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName }
     }
 
     /**
@@ -54,10 +55,10 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         private val text = text.takeIf(KotlinWordReader::mayHaveWords)
         private var words: Pair<List<KotlinEnum>, List<KotlinWord>>? = null
 
-        fun wordsWith(enums: List<KotlinEnum>): List<KotlinWord> {
+        fun wordsWith(enums: List<KotlinEnum>, generatedPackage: String): List<KotlinWord> {
             val text = text ?: return emptyList()
             words?.takeIf { it.first == enums }?.let { return it.second }
-            return KotlinWordReader.read(text, path, enums).also { words = enums to it }
+            return KotlinWordReader.read(text, path, enums, generatedPackage).also { words = enums to it }
         }
     }
 }

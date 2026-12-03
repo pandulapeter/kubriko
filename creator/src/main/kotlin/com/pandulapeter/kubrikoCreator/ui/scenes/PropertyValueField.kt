@@ -114,8 +114,8 @@ internal fun PropertyValueField(
         items = (value as? JsonArray)?.mapNotNull { it.text } ?: property.initialValue,
         onItemsChange = { onChange(ActorValueChanges.PropertyValue(property.name, textList = it)) },
     )
-    // Only a custom Block's parameter can be a Scene or a key, never a Property a Scene keeps.
-    is PropertyDefinition.Scene, is PropertyDefinition.Key -> Unit
+    // Only a parameter can be a Scene, a key, or an Actor, never a Property a Scene keeps.
+    is PropertyDefinition.Scene, is PropertyDefinition.Key, is PropertyDefinition.Actor -> Unit
 }
 
 @Composable

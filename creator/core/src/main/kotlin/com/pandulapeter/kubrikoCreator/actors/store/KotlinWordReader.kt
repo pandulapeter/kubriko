@@ -38,6 +38,7 @@ internal object KotlinWordReader {
     private val returnType = Regex("(?U)\\s*:\\s*([\\w.]+)\\s*[={]")
     private val argumentName = Regex("\\s*(\\w+)\\s*=")
     private val uncallable = Regex("\\b(?:private|suspend|Composable)\\b")
+    private val plainTypes = setOf("Float", "Int", "String", "Boolean", "SceneUnit", "Color", "Key")
     private val modifiers = setOf("public", "internal", "private", "suspend", "inline", "tailrec", "operator", "infix", "external", "expect", "actual", "const", "lateinit")
 
     /**
@@ -56,14 +57,15 @@ internal object KotlinWordReader {
     )
 
     /**
-     * The words of the file at [path], from the project's root, which holds [text], whose parameters may be any of [enums].
+     * The words of the file at [path], from the project's root, which holds [text], whose parameters may be any of [enums],
+     * or an Actor of a class of [generatedPackage].
      */
-    fun read(text: String, path: String, enums: List<KotlinEnum> = emptyList()): List<KotlinWord> {
+    fun read(text: String, path: String, enums: List<KotlinEnum> = emptyList(), generatedPackage: String? = null): List<KotlinWord> {
         if (!mayHaveWords(text)) return emptyList()
         val code = KotlinBodies.codeOf(text)
         val uncommented = KotlinBodies.withoutComments(text)
         val packageName = KotlinPackages.declaredPackage(text.lineSequence())
-        return annotation.findAll(code).filter { isTopLevel(code, it.range.first) }.mapNotNull { wordAt(uncommented, code, it.range, packageName, path, enums) }.toList()
+        return annotation.findAll(code).filter { isTopLevel(code, it.range.first) }.mapNotNull { wordAt(uncommented, code, it.range, packageName, path, enums, generatedPackage) }.toList()
     }
 
     /**
@@ -73,7 +75,7 @@ internal object KotlinWordReader {
 
     private fun isTopLevel(code: String, end: Int) = (0 until end).count { code[it] == '{' } == (0 until end).count { code[it] == '}' }
 
-    private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String, enums: List<KotlinEnum>): KotlinWord? {
+    private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String, enums: List<KotlinEnum>, generatedPackage: String?): KotlinWord? {
         val argumentsEnd = closingOf(code, annotation.last) ?: return null
         val arguments = argumentsIn(text, code, annotation.last + 1, argumentsEnd)
         if (uncallable.containsMatchIn(code.substring(declarationStart(code, annotation.first), annotation.first))) return null
@@ -88,6 +90,7 @@ internal object KotlinWordReader {
             val match = parameter.matchEntire(code.substring(range)) ?: return null
             val default = match.groups[3]?.let { text.substring(range.first + it.range.first + 1, range.last + 1).trim() }
             KotlinEnum.namedBy(match.groupValues[2], code, packageName, enums)?.let { return@mapNotNull choiceOf(match.groupValues[1], it, default) }
+            actorClassOf(match.groupValues[2], code, generatedPackage)?.let { return@mapNotNull KotlinWord.Parameter(PropertyDefinition.Actor(match.groupValues[1]), it, hasDefault = default != null) }
             val kotlinType = libraryNameOf(match.groupValues[2], code)
             val plain = kotlinType?.let { definitionOf(match.groupValues[1], it, default) }
             val definition = plain ?: kotlinType?.let { definitionOf(match.groupValues[1], it, default = null) }
@@ -162,6 +165,20 @@ internal object KotlinWordReader {
         val name = type.substringAfterLast('.')
         val libraryPackage = packages[name] ?: return name
         return name.takeIf { type == "$libraryPackage.$name" || (type == name && Regex("import\\s+${Regex.escape(libraryPackage)}\\.(?:$name\\b|\\*)(?!\\s+as\\b)").containsMatchIn(code)) }
+    }
+
+    /**
+     * The class of Actors [type] names in [code], a Trait every generated Actor has or a class of [generatedPackage], or null
+     * when it is none. As in Kotlin, a whole package's import gives way to one by name.
+     */
+    private fun actorClassOf(type: String, code: String, generatedPackage: String?): String? {
+        val name = type.substringAfterLast('.')
+        if (name in KotlinWord.actorTraits) return libraryNameOf(type, code)
+        if (generatedPackage == null || !name.all { it.isLetterOrDigit() || it == '_' }) return null
+        if (type != name) return name.takeIf { type == "$generatedPackage.$name" }
+        val imported = Regex("(?U)import\\s+([\\w.]+)\\.$name\\s*(?:\\n|;|$)").find(code)?.groupValues?.get(1)
+        val isGenerated = if (imported == null) Regex("import\\s+${Regex.escape(generatedPackage)}\\.\\*").containsMatchIn(code) else imported == generatedPackage
+        return name.takeIf { isGenerated && it !in plainTypes }
     }
 
     /**

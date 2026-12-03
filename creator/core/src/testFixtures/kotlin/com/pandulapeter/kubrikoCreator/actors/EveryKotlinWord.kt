@@ -23,6 +23,7 @@ object EveryKotlinWord {
         import androidx.compose.ui.graphics.Color
         import androidx.compose.ui.input.key.Key
         import com.example.integration.generated.EveryBlock
+        import com.example.integration.generated.EveryGrandchild
         import com.example.integration.generated.EveryParentBase
         import com.pandulapeter.kubriko.actor.traits.Positionable
         import com.pandulapeter.kubriko.creator.BlockSentence
@@ -66,7 +67,33 @@ object EveryKotlinWord {
 
         @BlockSentence("it is high up")
         val Positionable.isHighUp: Boolean get() = body.position.y < SceneUnit.Zero
+
+        @BlockSentence("Follow {leader}")
+        fun Positionable.follow(leader: Positionable, closely: EveryBlock? = null) = println("${'$'}this ${'$'}leader ${'$'}closely")
+
+        @BlockSentence("Adopt {who}")
+        fun adopt(who: EveryGrandchild, from: EveryParentBase) = println("${'$'}who ${'$'}from")
+
+        @BlockSentence("the distance from {first} to {second}")
+        fun distanceBetween(first: Positionable, second: EveryParentBase): Float = (second.body.position.x - first.body.position.x).raw
+
+        @BlockSentence("{who} is tired")
+        fun isTired(who: EveryBlock): Boolean = who.isRemoved
     """.trimIndent() + "\n"
+
+    /**
+     * Calls of the functions taking an Actor, which the Event or section they are in may not have.
+     */
+    val actorBlocks: List<BlockDefinition>
+        get() = listOf(
+            BlockDefinition.CallBlock("$PACKAGE.follow"),
+            BlockDefinition.CallBlock("$PACKAGE.follow", arguments = listOf(BlockArgument.Actor("leader", ActorValue.THIS))),
+            BlockDefinition.CallBlock("$PACKAGE.adopt"),
+            BlockDefinition.Repeat(NumberValue.Result("$PACKAGE.distanceBetween", arguments = listOf(BlockArgument.Actor("second", ActorValue.OTHER)))),
+            BlockDefinition.End,
+            BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isTired", isOn = false)),
+            BlockDefinition.End,
+        )
 
     val blocks: List<BlockDefinition> = listOf(
         BlockDefinition.CallBlock("$PACKAGE.walk", arguments = listOf(BlockArgument.Number("distance", NumberValue.Property("score")), BlockArgument.Number("steps", NumberValue.Fixed(2f)))),
@@ -83,5 +110,5 @@ object EveryKotlinWord {
         BlockDefinition.SetNumber("score", NumberValue.Result("$PACKAGE.WIND")),
         BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isHighUp")),
         BlockDefinition.End,
-    )
+    ) + actorBlocks
 }

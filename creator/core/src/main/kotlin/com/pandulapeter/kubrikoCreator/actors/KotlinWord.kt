@@ -63,10 +63,17 @@ public data class KotlinWord(
      * Whether the Blocks of the type [typeName] of [kind] can call it: one extending a generated class only where the Blocks
      * are generated into that class or one extending it, which for a type with children is its base class.
      */
-    public fun fits(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily): Boolean = when (receiver) {
+    public fun fits(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily): Boolean = takesActorsOf(family) && when (receiver) {
         null, in receivers.getValue(kind) -> true
         else -> receiver == (if (family.hasChildren(typeName)) typeName + BlockTypeNaming.BASE_SUFFIX else typeName) ||
             (kind == BlockTypeKind.ACTOR && family.ancestorsOf(typeName).any { receiver == it + BlockTypeNaming.BASE_SUFFIX })
+    }
+
+    /**
+     * Whether every Actor it needs is of a class [family] has, rather than one of another generated class.
+     */
+    private fun takesActorsOf(family: ActorTypeFamily) = parameters.none {
+        it.definition is PropertyDefinition.Actor && !it.hasDefault && it.kotlinType !in actorTraits && actorTypeOfClass(it.kotlinType, family) == null
     }
 
     /**
@@ -97,11 +104,27 @@ public data class KotlinWord(
          */
         public fun isNamedBy(name: String): Boolean = '.' in name
 
+        internal const val ACTOR_CLASS = "Actor"
+
+        /**
+         * What every generated Actor is.
+         */
+        internal val actorTraits = setOf(ACTOR_CLASS, "Positionable", "Visible", "Batched")
+
+        /**
+         * The Actor type of [family] whose Actors, or whose family's, are instances of the generated class [name], or null when
+         * none is.
+         */
+        internal fun actorTypeOfClass(name: String, family: ActorTypeFamily): String? {
+            val base = name.removeSuffix(BlockTypeNaming.BASE_SUFFIX)
+            return if (base != name) base.takeIf(family::hasChildren) else name.takeIf { family.definitionOf(it)?.isOnlyParent == false }
+        }
+
         /**
          * What every generated class of each kind is, so that a function extending one of these can be called on it.
          */
         private val receivers = mapOf(
-            BlockTypeKind.ACTOR to setOf("Actor", "Positionable", "Visible", "Batched"),
+            BlockTypeKind.ACTOR to actorTraits,
             BlockTypeKind.MANAGER to setOf("Manager"),
         )
 

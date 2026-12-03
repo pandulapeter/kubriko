@@ -443,6 +443,7 @@ public object BlockCodeGenerator {
         is PropertyDefinition.Key -> KeyValueCode.literalOf(property.initialValue) ?: "Key.Unknown"
         is PropertyDefinition.NumberList -> ListCode.literal(property.initialValue.map(::floatLiteral), "Float")
         is PropertyDefinition.TextList -> ListCode.literal(property.initialValue.map(::stringLiteral), "String")
+        is PropertyDefinition.Actor -> throw IllegalArgumentException("Only a hand-written function takes an Actor.")
     }
 
     internal fun offsetCode(x: NumberValue, y: NumberValue, scope: BlockScope) = "SceneOffset(${NumberValueCode.sceneUnit(x, scope)}, ${NumberValueCode.sceneUnit(y, scope)})"

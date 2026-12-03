@@ -173,6 +173,16 @@ public sealed interface PropertyDefinition {
     }
 
     /**
+     * An Actor a hand-written function takes ([KotlinWord]), which no Property or parameter in a file is.
+     */
+    @Serializable(with = ActorParameterSerializer::class)
+    public data class Actor(
+        override val name: String,
+    ) : PropertyDefinition {
+        override fun withName(name: String): Actor = copy(name = name)
+    }
+
+    /**
      * A [Sound] or [Music] Property, which starts as the file at [initialValue] (from `composeResources`), or as none
      * when it is empty.
      */

@@ -20,13 +20,16 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.actorsFor
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.haveSameSignature
+import com.pandulapeter.kubrikoCreator.actors.parameterWithoutActor
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -69,7 +72,7 @@ private fun validateStartingValue(parameter: PropertyDefinition, scope: BlockSco
         ?.let { SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it, scope.sceneNames.orEmpty(), it) }
     is PropertyDefinition.Key -> parameter.initialValue.takeUnless { it.isKnown }?.let(::unknownKey)
     is PropertyDefinition.Number, is PropertyDefinition.Text, is PropertyDefinition.Toggle, is PropertyDefinition.Color -> null
-    is PropertyDefinition.NumberList, is PropertyDefinition.TextList -> Rejection(CommandProblem.PARAMETER_KIND_NOT_ALLOWED)
+    is PropertyDefinition.NumberList, is PropertyDefinition.TextList, is PropertyDefinition.Actor -> Rejection(CommandProblem.PARAMETER_KIND_NOT_ALLOWED)
 }
 
 /**
@@ -97,8 +100,19 @@ internal fun validateCall(block: CallsCustomBlock, scope: BlockScope): Rejection
         val choices = signature.word?.choicesOf(argument.parameter).orEmpty()
         if (choices.isNotEmpty() && argument.fixedText !in choices) return Rejection(CommandProblem.CHOICE_UNKNOWN, argument.parameter, signature.name, choices.joinToString())
     }
+    signature.word?.let { word -> validateActors(block.arguments, word, scope)?.let { return it } }
     val called = scope.customBlockCalls?.calledBy(scope.typeName, block) ?: return null
     return if (scope.wouldRecurse(called)) Rejection(CommandProblem.CUSTOM_BLOCK_RECURSION, signature.name) else null
+}
+
+/**
+ * Why a call of [word] giving [arguments] can't get the Actors it takes where [scope] is: one it names, or any at all when it names none.
+ */
+private fun validateActors(arguments: List<BlockArgument>, word: KotlinWord, scope: BlockScope): Rejection? {
+    val misfit = arguments.filterIsInstance<BlockArgument.Actor>().firstOrNull { it.value !in scope.actorsFor(word, it.parameter) }?.parameter
+        ?: scope.parameterWithoutActor(word)
+        ?: return null
+    return Rejection(CommandProblem.ACTOR_NOT_HERE, misfit, word.qualifiedName, word.parameters.first { it.definition.name == misfit }.kotlinType)
 }
 
 private fun BlockScope.isOwnManager(manager: String?) = manager == null || manager == typeName

@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -151,6 +152,20 @@ class CustomBlockCommandsTest {
         assertNull(problem(TextValue.Fixed("RUN")))
         assertEquals(Rejection(CommandProblem.CHOICE_UNKNOWN, "gait", "game.go", "WALK, RUN"), problem(TextValue.Fixed("FLY")))
         assertEquals(Rejection(CommandProblem.CHOICE_UNKNOWN, "gait", "game.go", "WALK, RUN"), problem(TextValue.Property("title")))
+    }
+
+    @Test
+    fun aFunctionTakesOnlyAnActorThatIsThere() {
+        val who = KotlinWord.Parameter(PropertyDefinition.Actor("who"), "Positionable")
+        val scope = BlockScope.of(wall, listOf(wall), emptyList(), words = listOf(KotlinWord("game.greet", receiver = null, path = "Words.kt", parameters = listOf(who), sentence = "Greet {who}")))
+        fun call(value: ActorValue) = BlockDefinition.CallBlock("game.greet", arguments = listOf(BlockArgument.Actor("who", value)))
+        assertNull(validateCall(BlockDefinition.CallBlock("game.greet"), scope))
+        assertNull(validateCall(call(ActorValue.THIS), scope))
+        assertEquals(Rejection(CommandProblem.ACTOR_NOT_HERE, "who", "game.greet", "Positionable"), validateCall(call(ActorValue.OTHER), scope))
+        assertEquals(
+            Rejection(CommandProblem.ARGUMENT_OF_OTHER_KIND, "who", "game.greet", "actor"),
+            validateCall(BlockDefinition.CallBlock("game.greet", arguments = listOf(BlockArgument.Number("who"))), scope),
+        )
     }
 
     @Test

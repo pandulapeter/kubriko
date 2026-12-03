@@ -9,7 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorFit
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.ActorValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -18,9 +20,12 @@ import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
+import com.pandulapeter.kubrikoCreator.actors.actorsFor
+import com.pandulapeter.kubrikoCreator.actors.fitOf
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
@@ -34,6 +39,10 @@ import com.pandulapeter.kubrikoCreator.actors.propertyReference
 internal object CustomBlockCallCode {
 
     fun of(block: BlockDefinition.CallBlock, scope: BlockScope): BlockCode {
+        val word = generatedCustomBlockOf(block, scope)?.word
+        if (word != null && word.parameters.any { !isLeftOut(it, block.arguments) && it.definition is PropertyDefinition.Actor && actorFor(word, it, block.arguments, scope) == null }) {
+            return BlockCode(listOf("// There is no Actor here to give ${word.functionName}."))
+        }
         val expression = expressionOf(block, scope)
             ?: return BlockCode(listOf(if (block.block.isEmpty()) "// Choose a custom Block for this Block." else "// There is no custom Block called ${block.block} to call."))
         return BlockCode(
@@ -49,10 +58,52 @@ internal object CustomBlockCallCode {
      */
     fun expressionOf(call: CallsCustomBlock, scope: BlockScope): String? {
         val signature = generatedCustomBlockOf(call, scope) ?: return null
-        signature.word?.let { return wordCallOf(it, call.arguments, scope) }
+        signature.word?.let { return checkedWordCallOf(it, call, scope) }
         val receiver = if (scope.isOwn(call.manager)) "" else scope.managerField(checkNotNull(call.manager)) + "."
         return argumentsOf(signature.parameters, call.arguments, scope).joinToString(prefix = "$receiver${signature.name}(", postfix = ")")
     }
+
+    /**
+     * The call of [word], made only while each Actor it takes is one, which may be known only as the game runs; null if none is.
+     */
+    private fun checkedWordCallOf(word: KotlinWord, call: CallsCustomBlock, scope: BlockScope): String? {
+        val checks = word.parameters.filter { it.definition is PropertyDefinition.Actor && !isLeftOut(it, call.arguments) }.mapNotNull { parameter ->
+            val actor = actorFor(word, parameter, call.arguments, scope) ?: return null
+            "${nameOf(actor)} is ${classNameOf(parameter.kotlinType)}".takeIf { scope.fitOf(actor, parameter.kotlinType) == ActorFit.SOMETIMES }
+        }.distinct().joinToString(" && ")
+        val expression = wordCallOf(word, call.arguments, scope)
+        val result = call.readsResult
+        return when {
+            checks.isEmpty() -> expression
+            result == null -> "if ($checks) $expression"
+            else -> "(if ($checks) $expression else ${defaultOf(result)})"
+        }
+    }
+
+    /**
+     * Whether a call giving [arguments] leaves [parameter] to the function's own default.
+     */
+    private fun isLeftOut(parameter: KotlinWord.Parameter, arguments: List<BlockArgument>) =
+        parameter.hasDefault && arguments.none { it.parameter == parameter.definition.name && it.kind == PropertyKind.of(parameter.definition) }
+
+    /**
+     * The Actor a call giving [arguments] gives [parameter] of [word], or null when none here can be it.
+     */
+    private fun actorFor(word: KotlinWord, parameter: KotlinWord.Parameter, arguments: List<BlockArgument>, scope: BlockScope): ActorValue? {
+        val actors = scope.actorsFor(word, parameter.definition.name)
+        val given = arguments.firstOrNull { it.parameter == parameter.definition.name && it is BlockArgument.Actor } as? BlockArgument.Actor ?: return actors.firstOrNull()
+        return given.value.takeIf { it in actors }
+    }
+
+    private fun nameOf(actor: ActorValue) = when (actor) {
+        ActorValue.THIS -> "this"
+        ActorValue.OTHER -> OtherActor.NAME
+    }
+
+    /**
+     * What generated code calls [kotlinType], a library's Trait in full, since the file doesn't import it.
+     */
+    private fun classNameOf(kotlinType: String) = if (kotlinType in KotlinWord.actorTraits) "com.pandulapeter.kubriko.actor.traits.$kotlinType" else kotlinType
 
     /**
      * The call of a hand-written function, naming its arguments and leaving those with no value to the function's defaults, or
@@ -60,7 +111,8 @@ internal object CustomBlockCallCode {
      */
     private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, scope: BlockScope) = if (word.isProperty) aliasOf(word.qualifiedName, scope) else word.parameters.mapNotNull { parameter ->
         val definition = parameter.definition
-        if (parameter.hasDefault && arguments.none { it.parameter == definition.name && it.kind == PropertyKind.of(definition) }) return@mapNotNull null
+        if (isLeftOut(parameter, arguments)) return@mapNotNull null
+        if (definition is PropertyDefinition.Actor) return@mapNotNull "${definition.name} = ${nameOf(checkNotNull(actorFor(word, parameter, arguments, scope)))}"
         if (parameter.choices.isNotEmpty()) {
             val entry = arguments.firstNotNullOfOrNull { argument -> argument.takeIf { it.parameter == definition.name }?.fixedText?.takeIf { it in parameter.choices } }
             if (entry == null && parameter.hasDefault) return@mapNotNull null
@@ -162,6 +214,7 @@ internal object CustomBlockCallCode {
         is BlockArgument.Music -> pathOf(argument.value.fixedPath, argument.value.propertyReference, scope)
         is BlockArgument.Scene -> KeyValueCode.scene(argument.value, scope) ?: "\"\""
         is BlockArgument.Key -> KeyValueCode.key(argument.value, scope) ?: "Key.Unknown"
+        is BlockArgument.Actor -> throw IllegalArgumentException("Only a hand-written function takes an Actor.")
     }
 
     /**
