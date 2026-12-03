@@ -61,8 +61,9 @@ A hand-written parent of Actor types can also take and keep their body, draw the
 A medium review ran over that, and all ten findings are fixed. A Manager type can extend an abstract
 hand-written Manager (`KotlinManagerClass`), which the Scene editor then doesn't have; a medium review ran over that, and all six findings
 are fixed. The integration project builds with all of it. A hand-written parent of Actor types can also
-hear the keyboard, the pointer, and gamepads (`InputTrait`); a medium review ran over that, and all five findings are fixed. Next in
-The project's own words is Kept in step.
+hear the keyboard, the pointer, and gamepads (`InputTrait`); a medium review ran over that, and all five findings are fixed. Blocks
+follow hand-written functions renamed in Kotlin (`KotlinWordHistory`, `FollowKotlinWords`); a medium review ran over that, and all nine
+findings are fixed. Next in The project's own words is Their cost stays visible.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
