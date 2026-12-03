@@ -40,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  * @param sounds The sound files the Blocks play, by their path from `composeResources`.
  * @param usesSoundVolume Whether a Block plays a sound at less than full volume ([AudioCodeGenerator.generate]).
  * @param music The music files the Blocks and the Scenes play, by their path from `composeResources`.
+ * @param createdByGame The names of those the game's own Kotlin creates, which another one would replace.
  * @param sprites The resource accessors of the sprites the Actor types are drawn as ([SpritesCodeGenerator]); the game uses
  *   the sprites plugin when there are any.
  */
@@ -53,6 +54,7 @@ internal data class PluginManagers(
     val usesSoundVolume: Boolean = false,
     val music: Set<String> = emptySet(),
     val sprites: Set<String> = emptySet(),
+    val createdByGame: Set<String> = emptySet(),
 ) {
     val usesCollisions get() = collidableActorTypeNames.isNotEmpty()
     val usesSprites get() = sprites.isNotEmpty()
@@ -64,11 +66,16 @@ internal data class PluginManagers(
         get() = listOfNotNull(
             "CollisionManager".takeIf { usesCollisions },
             InputTrait.KEYBOARD.managerName.takeIf { usesKeyboard },
-            InputTrait.POINTER.managerName.takeIf { usesPointer },
-            InputTrait.GAMEPAD.managerName.takeIf { usesGamepad },
+            InputTrait.POINTER.qualifiedManagerName.takeIf { usesPointer },
+            InputTrait.GAMEPAD.qualifiedManagerName.takeIf { usesGamepad },
             "MusicManager".takeIf { usesAudio },
             "SoundManager".takeIf { usesAudio },
-        )
+        ).filterNot { it.substringAfterLast('.') in createdByGame }
+
+    /**
+     * Those the Scene editor has only when it is given them.
+     */
+    val sceneEditorManagerNames get() = listOfNotNull(InputTrait.GAMEPAD.qualifiedManagerName.takeIf { usesGamepad })
 
     companion object {
         /**

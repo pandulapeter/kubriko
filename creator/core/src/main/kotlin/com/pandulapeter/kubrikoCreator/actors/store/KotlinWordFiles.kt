@@ -62,6 +62,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             words = words.sortedBy { it.isEvent }.distinctBy { it.qualifiedName }.withOneEventEach(parents).sortedBy { it.qualifiedName },
             parents = parents,
             managers = words.filter { it.isInManager }.mapNotNull { it.owner }.distinct().filterNot { manager -> creations.any { it.creates(manager) } && creations.none { it.hidesCreationOf(manager) } }.sorted(),
+            createdPluginManagers = creations.flatMapTo(HashSet()) { it.pluginManagers },
         )
     }
 

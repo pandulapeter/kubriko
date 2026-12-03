@@ -79,7 +79,11 @@ class PluginManagersTest {
     fun theGameHasTheManagersOfTheInputItsHandWrittenParentsHear() {
         val rider = KotlinParent("game.Rider", "Rider.kt", inputTraits = setOf("PointerInputAware", "GamepadInputAware"))
         val horse = ActorTypeDefinition("Horse", parent = "game.Rider")
-        assertEquals(listOf("PointerInputManager", "GamepadInputManager"), PluginManagers.of(listOf(horse), kotlinParents = listOf(rider)).managerNames)
+        val managers = PluginManagers.of(listOf(horse), kotlinParents = listOf(rider))
+        val gamepad = "com.pandulapeter.kubriko.gamepadInput.GamepadInputManager"
+        assertEquals(listOf("com.pandulapeter.kubriko.pointerInput.PointerInputManager", gamepad), managers.managerNames)
+        assertEquals(listOf(gamepad), managers.copy(createdByGame = setOf("PointerInputManager")).managerNames)
+        assertEquals(listOf(gamepad), managers.copy(createdByGame = setOf("GamepadInputManager")).sceneEditorManagerNames, "The Scene editor doesn't run the game's own Kotlin.")
         assertEquals(emptyList(), PluginManagers.of(listOf(horse.copy(parent = null)), kotlinParents = listOf(rider)).managerNames)
     }
 }

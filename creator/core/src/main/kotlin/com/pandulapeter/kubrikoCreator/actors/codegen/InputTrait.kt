@@ -66,6 +66,11 @@ internal enum class InputTrait(
 
     val functionNames get() = functions.keys
 
+    /**
+     * Its Manager's full name, for where a type of the project may have the short one.
+     */
+    val qualifiedManagerName get() = "$packageName.$managerName"
+
     companion object {
         /**
          * Whether [parent] hears input, which the Scene editor has too and no Actor may react to there.

@@ -60,6 +60,8 @@ internal object KotlinParentCode {
         val movesMask = parent?.hasCollisionMask == true && "update" in parent.overrides
         if (movesMask) appendMaskMovement()
         appendCall(parent, "update", "deltaTimeInMilliseconds")
+        // Its Events may have removed the Actor.
+        if (parent != null && "update" in parent.overrides) appendLine(ActorClassCode.REMOVED_GUARD)
         if (movesMask) appendLine("        $MASKED_POSITION_FIELD = body.position")
     }
 }

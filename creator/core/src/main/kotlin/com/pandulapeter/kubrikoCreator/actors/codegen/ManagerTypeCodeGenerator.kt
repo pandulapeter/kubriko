@@ -220,13 +220,11 @@ public object ManagerTypeCodeGenerator {
         appendLine()
         appendLine("import com.pandulapeter.kubriko.Kubriko")
         appendLine("import com.pandulapeter.kubriko.actor.Actor")
-        if (pluginManagers.usesAudio) appendLine("import com.pandulapeter.kubriko.audioPlayback.MusicManager")
-        if (pluginManagers.usesAudio) appendLine("import com.pandulapeter.kubriko.audioPlayback.SoundManager")
-        if (pluginManagers.usesCollisions) appendLine("import com.pandulapeter.kubriko.collision.CollisionManager")
-        if (pluginManagers.usesGamepad) appendLine("import ${InputTrait.GAMEPAD.packageName}.${InputTrait.GAMEPAD.managerName}")
-        if (pluginManagers.usesKeyboard) appendLine("import ${InputTrait.KEYBOARD.packageName}.${InputTrait.KEYBOARD.managerName}")
+        if ("MusicManager" in pluginManagerNames) appendLine("import com.pandulapeter.kubriko.audioPlayback.MusicManager")
+        if ("SoundManager" in pluginManagerNames) appendLine("import com.pandulapeter.kubriko.audioPlayback.SoundManager")
+        if ("CollisionManager" in pluginManagerNames) appendLine("import com.pandulapeter.kubriko.collision.CollisionManager")
+        if (InputTrait.KEYBOARD.managerName in pluginManagerNames) appendLine("import ${InputTrait.KEYBOARD.packageName}.${InputTrait.KEYBOARD.managerName}")
         appendLine("import com.pandulapeter.kubriko.manager.Manager")
-        if (pluginManagers.usesPointer) appendLine("import ${InputTrait.POINTER.packageName}.${InputTrait.POINTER.managerName}")
         if (pluginManagers.usesSprites) appendLine("import com.pandulapeter.kubriko.sprites.SpriteManager")
         appendLine("import kotlin.concurrent.Volatile")
         appendLine("import kotlin.random.Random")
@@ -267,7 +265,7 @@ public object ManagerTypeCodeGenerator {
         appendLine("     * Kubriko.newInstance.")
         appendLine("     *")
         appendLine("     * @param isInSceneEditor True in the Scene editor, where their Events don't run, no Scene is loaded, and the plugins'")
-        appendLine("     *   Managers are left to the editor (except the one that draws sprites, which it doesn't have).")
+        appendLine("     *   Managers are left to the editor (except those it doesn't have).")
         appendLine("     * @param firstScene The name of the Scene loaded when the game starts, or null to load none.")
         appendLine("     */")
         appendLine("    fun createManagers(isInSceneEditor: Boolean = false, firstScene: String? = null): List<Manager> {")
@@ -288,11 +286,12 @@ public object ManagerTypeCodeGenerator {
         }
         // Before the Manager types, whose game started Events may already call them.
         val kotlinManagersFirst = if (kotlinManagers.isEmpty()) "" else "kotlinManagers + "
-        if (pluginManagerNames.isEmpty()) {
+        val sceneEditorManagerNames = pluginManagers.sceneEditorManagerNames
+        if (pluginManagerNames.isEmpty() && sceneEditorManagerNames.isEmpty()) {
             appendLine("        return $kotlinManagersFirst$scenes + managers")
         } else {
             appendLine("        val pluginManagers = if (isInSceneEditor) {")
-            appendLine("            emptyList()")
+            appendLine("            ${if (sceneEditorManagerNames.isEmpty()) "emptyList()" else sceneEditorManagerNames.joinToString(prefix = "listOf<Manager>(", postfix = ")") { "$it.newInstance()" }}")
             appendLine("        } else {")
             appendLine("            listOf<Manager>(")
             pluginManagerNames.forEach { appendLine("                $it.newInstance(),") }

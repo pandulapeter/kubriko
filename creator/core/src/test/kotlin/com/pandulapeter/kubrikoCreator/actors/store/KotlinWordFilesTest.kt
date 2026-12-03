@@ -189,4 +189,21 @@ class KotlinWordFilesTest {
         store.regenerateAll()
         return File(root, "${store.generatedPath}/Walker.kt").readText()
     }
+
+    @Test
+    fun thePluginManagersAGameCreatesForItsOnlyInstanceAreItsOwn() {
+        file.parentFile.mkdirs()
+        val files = KotlinWordFiles(file.parentFile, file.parentFile, "game.generated")
+        fun createdWith(import: String, code: String): Set<String> {
+            file.writeText("package game\n\nimport $import\n\n$code\n")
+            return files.read().createdPluginManagers
+        }
+        val pointer = "com.pandulapeter.kubriko.pointerInput.PointerInputManager"
+        val game = "val pointer = PointerInputManager.newInstance(isActiveAboveViewport = true)\nval kubriko = Kubriko.newInstance(pointer, *KubrikoWiring.createManagers().toTypedArray())"
+        assertEquals(setOf("PointerInputManager"), createdWith(pointer, game))
+        assertEquals(setOf("PointerInputManager"), createdWith("com.pandulapeter.kubriko.Kubriko", game.replace("= Pointer", "= com.pandulapeter.kubriko.pointerInput.Pointer")))
+        assertEquals(emptySet(), createdWith("other.PointerInputManager", game))
+        assertEquals(emptySet(), createdWith(pointer, "$game\nval menu = Kubriko.newInstance()"), "It may be the menu's.")
+        assertEquals(emptySet(), createdWith(pointer, game.substringBefore('\n')))
+    }
 }

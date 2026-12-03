@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.InputTrait
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinManagerCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
@@ -97,7 +98,8 @@ internal data class KotlinClass(
 
     /**
      * It as a parent Actor types can have, or null when the generated classes couldn't extend it: one that isn't an Actor, whose
-     * Traits need a Manager or members only the generated class can give, or that has members of its names.
+     * Traits need members only the generated class can give, or that has members of its names. The game gets the Managers of the
+     * input Traits it has ([PluginManagers]).
      */
     fun parentIn(classes: Map<String, KotlinClass>): KotlinParent? {
         if (isInterface || needs.size > 1 || needs.any { !isBody(it.type) }) return null
@@ -226,7 +228,7 @@ internal data class KotlinClass(
         private val generatedOverrides = setOf("onAdded", "onRemoved", "update")
 
         /**
-         * The Traits every generated Actor is or can be, without a Manager.
+         * The Traits a parent may have: those every generated Actor is or can be, and those hearing input.
          */
         private val traitsWithPackages = listOf("Positionable", "Visible", "Batched", "Dynamic", "LayerAware", "Disposable", "Group", "Unique").associateWith { "com.pandulapeter.kubriko.actor.traits" } +
             ("Actor" to "com.pandulapeter.kubriko.actor") + ("Collidable" to "com.pandulapeter.kubriko.collision") +

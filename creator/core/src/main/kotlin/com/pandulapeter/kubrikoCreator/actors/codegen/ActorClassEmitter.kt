@@ -414,10 +414,15 @@ internal class ActorClassEmitter(
         return appendPairedKeyDispatches(
             keys = features.keys,
             callOf = ::callOf,
-            pressGuards = listOf(REMOVED_GUARD) + InputTrait.callOf(features.kotlinParent, "onKeyPressed", "key") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return",
-            releaseGuards = listOf(REMOVED_GUARD) + InputTrait.callOf(features.kotlinParent, "onKeyReleased", "key"),
+            pressGuards = listOf(REMOVED_GUARD) + inputOfParent("onKeyPressed") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return",
+            releaseGuards = listOf(REMOVED_GUARD) + inputOfParent("onKeyReleased"),
         )
     }
+
+    /**
+     * The lines running the parent's [function], whose Events may remove the Actor.
+     */
+    private fun inputOfParent(function: String) = InputTrait.callOf(features.kotlinParent, function, "key").flatMap { listOf(it, REMOVED_GUARD) }
 
     private fun StringBuilder.appendCollisionDispatch() {
         if (features.collisionEvents.isEmpty()) return

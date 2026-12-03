@@ -18,9 +18,11 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
  * @param words The functions and properties their Blocks can call.
  * @param parents The classes its Actor types can extend.
  * @param managers The Managers some of [words] are members of that the game doesn't create itself.
+ * @param createdPluginManagers The names of the plugins' Managers the game creates itself.
  */
 internal data class ProjectKotlin(
     val words: List<KotlinWord>,
     val parents: List<KotlinParent>,
     val managers: List<String> = emptyList(),
+    val createdPluginManagers: Set<String> = emptySet(),
 )

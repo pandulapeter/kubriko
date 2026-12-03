@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
+import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator.WIRING_NAME
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
@@ -21,6 +22,17 @@ internal class KotlinCreations(text: String, enums: List<KotlinEnum>) {
     private val imports = importLine.findAll(code).mapTo(HashSet()) { it.groupValues[1] }
     private val functions = function.findAll(code).mapTo(HashSet()) { it.groupValues[1] }
     private val names = creation.findAll(code).mapTo(HashSet()) { it.groupValues[1] + it.groupValues[2] } - enums.flatMapTo(HashSet()) { it.entries }
+    private val factories = factory.findAll(code).map { it.groupValues[1] }.toList()
+
+    /**
+     * The names of the plugins' Managers it gives the Kubriko instance the generated wiring's are given to, which is only certain
+     * of the file's only one.
+     */
+    val pluginManagers: Set<String> = if ("$WIRING_NAME.createManagers" !in code || factories.count { it.substringAfterLast('.') == "Kubriko" } != 1) {
+        emptySet()
+    } else {
+        factories.filter { it.endsWith("Manager") && isFromKubriko(it) }.mapTo(HashSet()) { it.substringAfterLast('.') }
+    }
     val packageName = KotlinPackages.declaredPackage(text.lineSequence())
 
     /**
@@ -39,7 +51,12 @@ internal class KotlinCreations(text: String, enums: List<KotlinEnum>) {
      */
     fun hidesCreationOf(qualifiedName: String) = packageName == qualifiedName.substringBeforeLast('.') && qualifiedName.substringAfterLast('.') in functions
 
+    private fun isFromKubriko(name: String) = name.startsWith(KUBRIKO_PACKAGE) ||
+        (imports.firstOrNull { it.endsWith(".$name") }?.startsWith(KUBRIKO_PACKAGE) ?: imports.any { it.startsWith(KUBRIKO_PACKAGE) && it.endsWith(".*") })
+
     private companion object {
+        const val KUBRIKO_PACKAGE = "com.pandulapeter.kubriko."
+        val factory = Regex("(?U)(?<![\\w.])((?:\\w+\\.)*\\p{Lu}\\w*)\\.newInstance\\s*\\(")
         val importLine = Regex("(?mU)^import\\s+([\\w.]+(?:\\.\\*)?)\\s*;?\\s*$")
         val function = Regex("(?mU)^(?:[\\w@]+\\s+)*fun\\s+(\\w+)\\s*\\(")
 

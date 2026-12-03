@@ -307,6 +307,7 @@ public class BlockTypeStore private constructor(
         // counts them, since their classes, now the user's, still use it.
         val supportTypes = KotlinParent.withSpritesDrawn(definitions, generation.kotlin.parents) + generation.converted
         val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted), KotlinWord.withEventsOf(generation.kotlin.words, customEvents), generation.kotlin.parents)
+            .copy(createdByGame = generation.kotlin.createdPluginManagers)
         val families = GeneratedFamilies(
             actorTypes = actorTypes + generation.converted,
             managerTypes = managerTypes,
