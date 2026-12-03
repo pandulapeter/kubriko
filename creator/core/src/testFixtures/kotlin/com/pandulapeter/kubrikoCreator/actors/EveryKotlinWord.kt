@@ -139,6 +139,10 @@ object EveryKotlinWord {
 
             override fun onInitialize(kubriko: Kubriko) = write("${'$'}kubriko")
 
+            fun onGameStarted(kubriko: Kubriko) = println(kubriko)
+
+            fun onEveryReaderAdded() = Unit
+
             override fun onUpdate(deltaTimeInMilliseconds: Int) {
                 pages += 1f
             }
@@ -273,6 +277,7 @@ object EveryKotlinWord {
                 EventDefinition(EventType.CUSTOM_EVENT, customEvent = "LevelUp", blocks = listOf(BlockDefinition.SetNumber("pages", NumberValue.Property("newLevel")))),
                 EventDefinition(EventType.ACTOR_ADDED, otherActorType = "EveryReader", blocks = listOf(BlockDefinition.CallBlock("$PACKAGE.Record.write"))),
                 EventDefinition(EventType.ACTOR_REMOVED, otherActorType = "EveryReader", blocks = listOf(BlockDefinition.Log("{pages}"))),
+                EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.ENTER, blocks = listOf(BlockDefinition.ChangeNumber("pages"))),
                 EventDefinition(EventType.GAME_STARTED, blocks = listOf(BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.Chronicle.isFull")), BlockDefinition.End)),
             ),
             texts = listOf(ScreenTextDefinition("{pages}")),

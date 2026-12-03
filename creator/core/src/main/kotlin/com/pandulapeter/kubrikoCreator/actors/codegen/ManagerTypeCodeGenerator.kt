@@ -152,7 +152,7 @@ public object ManagerTypeCodeGenerator {
             imports.map { KotlinBodies.resolvedImport(it, packageName) }.sorted().forEach { appendLine("import $it") }
             appendLine()
             appendLine("/**")
-            appendLine(" * @param isInSceneEditor True in the Scene editor, where its Events don't run, but Actors placed there can still use it.")
+            appendLine(" * @param isInSceneEditor True in the Scene editor, " + if (parent == null) "where its Events don't run, but Actors placed there can still use it." else "which doesn't have this Manager, since the one it extends may need the running game.")
             appendLine(" */")
             if (watches.isNotEmpty()) appendLine(AtomicsCode.OPT_IN)
             appendLine("class $name(")

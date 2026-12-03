@@ -174,9 +174,9 @@ internal data class KotlinClass(
 
     /**
      * What [types] declare that a class extending them sees. The nearest type to declare a member says what it is, by its name
-     * and whether it is a function.
+     * and, for a function, what it takes.
      */
-    fun membersOf(types: List<KotlinClass>): List<Member> = types.flatMap { it.members }.filter { "private" !in it.modifiers }.distinctBy { it.name to it.isFunction }
+    fun membersOf(types: List<KotlinClass>): List<Member> = types.flatMap { it.members }.filter { "private" !in it.modifiers }.distinctBy { Triple(it.name, it.isFunction, it.parameterTypes) }
 
     /**
      * Whether the abstract [member] is a part of how the Actor looks, which every generated class has.

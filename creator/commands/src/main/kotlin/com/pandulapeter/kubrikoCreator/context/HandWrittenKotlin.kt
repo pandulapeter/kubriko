@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import kotlinx.coroutines.withContext
@@ -54,4 +55,20 @@ internal suspend fun <T> CommandContext.withKotlinFilesHeld(block: suspend () ->
     } finally {
         heldKotlinFiles = null
     }
+}
+
+/**
+ * The text of each type's generated code that was changed by hand, which Kubriko Creator leaves as it is, by its path from the
+ * project's root. Reads the disk.
+ */
+internal fun CommandContext.generatedKotlinChangedByHand(): Map<String, String> {
+    val directory = blockTypes?.codeLocation?.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE) ?: return emptyMap()
+    return blockTypes?.changedByHand?.value.orEmpty().mapNotNull { name ->
+        val path = "$directory/$name.kt"
+        try {
+            path to File(project.rootDirectory, path).readText()
+        } catch (_: IOException) {
+            null
+        }
+    }.toMap()
 }

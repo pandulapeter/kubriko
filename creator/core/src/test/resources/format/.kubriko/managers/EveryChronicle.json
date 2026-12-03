@@ -23,6 +23,7 @@
       "blocks": [{"type": "callBlock", "block": "com.example.integration.words.Record.write", "arguments": []}]
     },
     {"type": "actorRemoved", "otherActorType": "EveryReader", "blocks": [{"type": "log", "message": "{pages}"}]},
+    {"type": "keyPressed", "key": "Enter", "blocks": [{"type": "changeNumber", "property": "pages", "by": 1.0}]},
     {
       "type": "gameStarted",
       "blocks": [{"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.Chronicle.isFull", "arguments": [], "isOn": true}}]

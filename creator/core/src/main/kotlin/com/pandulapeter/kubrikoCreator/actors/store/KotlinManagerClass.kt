@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.codegen.EventFunctions
 
 /**
  * Which hand-written classes Manager types can have as their parent.
@@ -23,22 +24,23 @@ internal object KotlinManagerClass {
     private val generatedOverrides = setOf("onInitialize", "onUpdate", "onDispose", "Composable")
 
     /**
-     * The functions the generated classes declare for Events and texts, with what they take, or which Kubriko's input calls.
+     * The functions, with what they take, that the generated classes declare for others to call, or get from Kubriko's input.
      */
     private val generatedFunctions = Regex(
-        "on(?:GameStarted\\(Kubriko\\)|EveryFrame\\(Int\\)|Key(?:Pressed|Released)\\w*\\((?:Key)?\\)|\\w+(?:Added|Removed)\\(\\)|\\w+Finished\\(Int\\)|\\w+Received\\(.*\\))|" +
-            "whileKeyHeld\\w+\\(Int\\)|notify\\w+(?:Added|Removed)\\(\\)|(?:asText|handleActiveKeys)\\(.*\\)",
+        "on(?:Added\\(Kubriko\\)|Removed\\(\\)|Key(?:Pressed|Released)\\(Key\\)|\\w+Received\\(.*\\))|" +
+            "notify\\w+(?:Added|Removed)\\(\\)|(?:asText|handleActiveKeys|\\w+${EventFunctions.BESIDE_PARENT_SUFFIX})\\(.*\\)",
     )
 
     /**
      * [type] as a parent Manager types can have, or null when the generated classes couldn't extend it: one that isn't an abstract
-     * Manager, whose constructor needs something, that is an Actor too, or that has members of their names.
+     * Manager, whose constructor needs something, that is an Actor too, that has members of their names, or that extends one
+     * which isn't abstract, so that the game may have another one of it.
      */
     fun parentOf(type: KotlinClass, classes: Map<String, KotlinClass>): KotlinParent? {
         if (type.isInterface || !type.isAbstract || type.needs.isNotEmpty()) return null
         val line = type.lineIn(classes)
         val traits = HashSet<String>()
-        val types = if (line.last().extendsManager) type.typesOf(line, classes, traits) else null
+        val types = if (line.last().extendsManager && line.all { it.isAbstract }) type.typesOf(line, classes, traits) else null
         if (types == null || traits.isNotEmpty()) return null
         val (abstract, concrete) = type.membersOf(types).partition { "abstract" in it.modifiers }
         val overrides = concrete.filter { it.isFunction && it.name in generatedOverrides && "override" in it.modifiers }

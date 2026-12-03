@@ -939,7 +939,7 @@
     <string name="command_set_parent">Change parent</string>
     <string name="error_command_parent_cycle">%1$s already inherits from %2$s, so it can't be its parent.</string>
     <string name="error_command_kotlin_parent_missing">%1$s isn't a class Actor types can inherit from. It has to be a public, open or abstract, top-level Actor of the game's own Kotlin whose constructor needs nothing, leaving the body, the look, collisions, and input to the Actor type.</string>
-    <string name="error_command_kotlin_manager_parent_missing">%1$s isn't a class Manager types can inherit from. It has to be a public, abstract, top-level Manager of the game's own Kotlin whose constructor needs nothing and whose abstract properties can be Properties, leaving input to the Manager type.</string>
+    <string name="error_command_kotlin_manager_parent_missing">%1$s isn't a class Manager types can inherit from. It has to be a public, abstract, top-level Manager of the game's own Kotlin whose constructor needs nothing and whose abstract properties can be Properties, extending only abstract ones, leaving input to the Manager type, and declaring nothing the generated code does, such as a function called onHitReceived.</string>
     <string name="error_command_kotlin_parent_clash">%1$s leaves no room for something called %2$s in this type or one inheriting from it. Rename one of them first, or give the Property the kind the class has it as.</string>
     <string name="error_command_kotlin_parent_needs">%1$s, its parent, needs this type to have a Property called %2$s.</string>
     <string name="error_command_parent_property_kind">The Property %1$s is of another kind in %2$s. Rename or remove one of them first.</string>
@@ -1322,6 +1322,7 @@
     <string name="health_count_of_absent_type">%1$s: %2$s is never in a Scene, so counting its Actors always gives 0.</string>
     <string name="health_distance_to_absent_type">%1$s: %2$s is never in a Scene, so its nearest Actor is always endlessly far.</string>
     <string name="health_actor_name_unused">%1$s: a With Actors Block runs for no Actor, since no Scene has one of its type called %2$s.</string>
+    <string name="health_manager_not_in_scene_editor">%1$s: %2$s looks it up in the Scene editor too, which doesn't have it, since its parent is written in Kotlin. Look it up only where GeneratedScenes.isInSceneEditor is false.</string>
     <string name="health_text_never_shown">%1$s: text %2$s never shows, since the condition it is shown while has no Property chosen.</string>
     <string name="health_reference_missing">%1$s: names %2$s, which no longer exists.</string>
     <string name="health_kotlin_block_return">%1$s: return in this Kotlin Block now ends only its Event, not the rest of the frame.</string>

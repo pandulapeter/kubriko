@@ -57,13 +57,26 @@ internal object EventFunctions {
     }
 
     /**
+     * What the functions only a Manager type's own class calls end in where it extends a hand-written one, whose functions may
+     * be called like them.
+     */
+    const val BESIDE_PARENT_SUFFIX = "_"
+
+    /**
      * The function [event] runs in, or null if its code isn't generated: an Event the kind of type doesn't have, or one
      * with an unknown key, other Actor type, or Timer.
      *
      * @param scope The scope of the type, or of a family's topmost type, for the kind of type and the classes collision
      *   Events name.
      */
-    fun of(event: EventDefinition, scope: BlockScope): Function? = if (!event.type.isAvailableIn(scope.kind)) null else when (event.type) {
+    fun of(event: EventDefinition, scope: BlockScope): Function? {
+        val function = functionOf(event, scope)
+        val isBesideParent = scope.kind == BlockTypeKind.MANAGER && scope.managerTypes.any { it.name == scope.typeName && it.kotlinParent != null }
+        if (function == null || function.isCalledFromOutside || event.type.isCustomEvent || !isBesideParent) return function
+        return function.copy(signature = function.signature.replaceFirst("(", "$BESIDE_PARENT_SUFFIX("), call = function.call.replaceFirst("(", "$BESIDE_PARENT_SUFFIX("))
+    }
+
+    private fun functionOf(event: EventDefinition, scope: BlockScope): Function? = if (!event.type.isAvailableIn(scope.kind)) null else when (event.type) {
         EventType.ADDED_TO_SCENE -> Function("$ADDED($KUBRIKO_PARAMETER)", "$ADDED(kubriko)", setOf(KUBRIKO_IMPORT))
         EventType.GAME_STARTED -> Function("$GAME_STARTED($KUBRIKO_PARAMETER)", "$GAME_STARTED(kubriko)", setOf(KUBRIKO_IMPORT))
         EventType.EVERY_FRAME -> Function("$EVERY_FRAME($DELTA_TIME_PARAMETER)", "$EVERY_FRAME($DELTA_TIME)")

@@ -19,12 +19,14 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
  * which Kubriko calls on a thread of its own, so the Manager only counts them there and runs the Events on its next frame.
  * Both classes are generated from the same list ([of]), so a Manager counts exactly what its Actors tell it.
  *
+ * @param isBesideParent Whether the Manager type extends a hand-written class.
  * @param index Where the Manager keeps its count among those of the same kind (added or removed).
  */
 internal data class ActorWatch(
     val manager: String,
     val actorType: String,
     val isAdded: Boolean,
+    val isBesideParent: Boolean = false,
     val index: Int = 0,
 ) {
     val notifyFunction get() = "notify$actorType${if (isAdded) "Added" else "Removed"}"
@@ -32,7 +34,7 @@ internal data class ActorWatch(
     /**
      * How the Manager runs the Events this is about, in the function [EventFunctions] names for them.
      */
-    val eventCall get() = (if (isAdded) EventFunctions.actorAdded(actorType) else EventFunctions.actorRemoved(actorType)) + "()"
+    val eventCall get() = (if (isAdded) EventFunctions.actorAdded(actorType) else EventFunctions.actorRemoved(actorType)) + (if (isBesideParent) EventFunctions.BESIDE_PARENT_SUFFIX else "") + "()"
 
     companion object {
 
@@ -42,7 +44,7 @@ internal data class ActorWatch(
          */
         fun of(manager: ManagerTypeDefinition, actorTypeNames: Collection<String>) = manager.events
             .filter { (it.type == EventType.ACTOR_ADDED || it.type == EventType.ACTOR_REMOVED) && it.blocks.isNotEmpty() && GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, actorTypeNames) }
-            .map { ActorWatch(manager.name, checkNotNull(it.trigger.otherActorType), it.type == EventType.ACTOR_ADDED) }
+            .map { ActorWatch(manager.name, checkNotNull(it.trigger.otherActorType), it.type == EventType.ACTOR_ADDED, isBesideParent = manager.kotlinParent != null) }
             .distinct()
             .sortedWith(compareBy({ !it.isAdded }, { it.actorType }))
             .let { watches -> watches.map { watch -> watch.copy(index = watches.filter { it.isAdded == watch.isAdded }.indexOf(watch)) } }

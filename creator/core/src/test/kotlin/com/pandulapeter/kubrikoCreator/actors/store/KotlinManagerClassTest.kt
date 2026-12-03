@@ -32,7 +32,7 @@ class KotlinManagerClassTest {
                 path = EveryKotlinWord.PATH,
                 kind = BlockTypeKind.MANAGER,
                 properties = listOf(PropertyDefinition.Color("ink"), PropertyDefinition.Number("pages")),
-                memberNames = setOf("isFull", "onPageFinished", "state", "write"),
+                memberNames = setOf("isFull", "onPageFinished", "onGameStarted", "onEveryReaderAdded", "state", "write"),
                 overrides = setOf("onInitialize", "onUpdate", "Composable"),
                 types = setOf("com.example.integration.words.Chronicle", "com.example.integration.words.Record"),
             ),
@@ -44,7 +44,7 @@ class KotlinManagerClassTest {
     fun aManagerMayHaveAnyMemberTheGeneratedOnesDoNotDeclare() = listOf(
         "abstract class Score : Manager()",
         "abstract class Score(private val start: Float = 0f) : Manager() {\n    override fun onDispose() = Unit\n}",
-        "abstract class Score : Manager() {\n    val state = 1\n    fun update(amount: Float) = Unit\n    fun onWaveFinished() = Unit\n    private val _points = 1\n}",
+        "abstract class Score : Manager() {\n    val state = 1\n    fun update(amount: Float) = Unit\n    fun onWaveFinished(wave: Int) = Unit\n    fun onCoinAdded() = Unit\n    fun onEveryFrame(deltaTimeInMilliseconds: Int) = Unit\n    private val _points = 1\n}",
         "interface Counter {\n    fun count()\n}\n\nabstract class Score : Manager(), Counter {\n    override fun count() = Unit\n}",
     ).forEach { assertEquals(listOf("Score"), namesIn(it), it) }
 
@@ -63,12 +63,23 @@ class KotlinManagerClassTest {
         "abstract class Score : Manager() {\n    abstract var place: SceneOffset\n}",
         "abstract class Score : Manager() {\n    final override fun onUpdate(deltaTimeInMilliseconds: Int) = Unit\n}",
         "abstract class Score : Manager() {\n    abstract override fun onInitialize(kubriko: Kubriko)\n}",
-        "abstract class Score : Manager() {\n    fun onEveryFrame(deltaTimeInMilliseconds: Int) = Unit\n}",
+        "abstract class Score : Manager() {\n    fun onEveryFrame_(deltaTimeInMilliseconds: Int) = Unit\n}",
+        "abstract class Score : Manager() {\n    fun onRemoved() = Unit\n}",
+        "abstract class Score : Manager() {\n    fun onAdded(kubriko: Kubriko) = Unit\n}",
+        "abstract class Score : Manager() {\n    fun onScoreReceived(amount: Float) = Unit\n}",
+        "abstract class Score : Manager() {\n    fun count() = 1\n    abstract fun count(by: Int)\n}",
+        "open class Points : Manager()\n\nabstract class Score : Points()",
         "abstract class Score : Manager() {\n    fun notifyCoinAdded() = Unit\n}",
         "abstract class Score : Manager() {\n    protected val stateManager by manager<StateManager>()\n}",
         "abstract class Score : Manager() {\n    val _points = 1\n}",
         "abstract class Score : Manager() {\n    fun getActorsAdded() = 1\n}",
     ).forEach { assertEquals(emptyList(), namesIn(it), it) }
+
+    @Test
+    fun aFunctionOfTheSameNameHidesNoOverride() {
+        val text = "${HEADER}abstract class Score : Manager() {\n    fun onInitialize(force: Boolean) = Unit\n    override fun onInitialize(kubriko: Kubriko) = Unit\n}\n"
+        assertEquals(setOf("onInitialize"), parentsIn(text).single().overrides)
+    }
 
     private fun parentsIn(text: String) =
         KotlinClass.allIn(text, EveryKotlinWord.PATH).associateBy { it.qualifiedName }.let { classes -> classes.values.mapNotNull { KotlinManagerClass.parentOf(it, classes) } }

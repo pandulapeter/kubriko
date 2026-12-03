@@ -108,7 +108,7 @@ public object KotlinBodies {
     /**
      * [text] with its comments and strings blanked out, so that what is found in it is code, at the same place.
      */
-    internal fun codeOf(text: String): String = text.replace(commentOrString) { match -> match.value.replace(Regex("[^\\n]"), " ") }
+    public fun codeOf(text: String): String = text.replace(commentOrString) { match -> match.value.replace(Regex("[^\\n]"), " ") }
 
     /**
      * [text] with only its comments blanked out, at the same place as [codeOf] has the code.
