@@ -141,8 +141,9 @@ internal fun BlockTypeEditor(
                 events = { columnModifier ->
                     EventList(
                         modifier = columnModifier,
-                        addableEvents = addableEventsOf(if (isProject) listOf(EventType.CUSTOM_BLOCK) else EventType.entries.filter { it.isAvailableIn(definition.kind) }, scope.customEvents.keys),
+                        addableEvents = addableEventsOf(if (isProject) listOf(EventType.CUSTOM_BLOCK) else EventType.entries.filter { it.isAvailableIn(definition.kind) }, scope.customEvents.keys, scope.kotlinEvents),
                         events = definition.events,
+                        scope = scope,
                         keys = eventKeys,
                         isRecentlyAdded = eventSelection::isRecentlyAdded,
                         listIdentity = name,

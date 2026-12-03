@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EveryKotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import kotlin.test.Test
@@ -21,7 +22,7 @@ class KotlinWordReaderTest {
     @Test
     fun whatAFunctionSaysIsRead() {
         val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinSurroundings(KotlinEnum.allIn(EveryKotlinWord.text), "com.example.integration.generated")).associateBy { it.functionName }
-        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired", "rest", "isWornOut"), words.keys.toList())
+        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired", "rest", "onStruck", "isWornOut", "onMet"), words.keys.toList())
         val walk = words.getValue("walk")
         assertEquals("com.example.integration.words.walk", walk.qualifiedName)
         assertEquals("Positionable", walk.receiver)
@@ -145,6 +146,26 @@ class KotlinWordReaderTest {
     fun aMemberKnowsItsClass() {
         val members = read("abstract class Walker(\n    val pace: Float = 1f,\n) : Actor {\n    @BlockSentence(\"Act\")\n    protected open fun act() {}\n\n    @BlockSentence(\"Wave\")\n    fun Actor.wave() {}\n}\n\nfun interface Talker {\n    @BlockSentence(\"Talk\")\n    fun talk()\n}")
         assertEquals(listOf<Pair<String, String?>>("game.Walker.act" to "game.Walker", "game.Talker.talk" to "game.Talker"), members.map { it.qualifiedName to it.owner })
+    }
+
+    @Test
+    fun anEventIsAMemberWithoutAResultWhoseParametersBlocksCanAllRead() {
+        fun eventsOf(function: String) = read("open class Walker : Actor {\n    @EventSentence(\"When it is hit\", \"Ouch\")\n    open $function\n}").map { it.asCustomEvent }
+        assertEquals(
+            listOf(CustomEventDefinition("game.Walker.onHit", description = "Ouch", parameters = listOf(PropertyDefinition.Number("power")), hasSender = true)),
+            eventsOf("fun onHit(by: com.pandulapeter.kubriko.actor.Actor, power: Int) {}"),
+        )
+        listOf("fun onHit(): Unit = act()", "fun onHit() = Unit", "fun onHit()\n\n    val x = 3").forEach { assertEquals(1, eventsOf(it).size, it) }
+        listOf(
+            "fun onHit() = act()",
+            "fun onHit(): Boolean = true",
+            "fun onHit(where: Place) {}",
+            "fun onHit(where: Place = Place()) {}",
+            "fun onHit(body: Float) {}",
+            "fun onHit(a: com.pandulapeter.kubriko.actor.Actor, b: com.pandulapeter.kubriko.actor.Actor) {}",
+            "val hit: Boolean get() = true",
+        ).forEach { assertEquals(emptyList(), eventsOf(it), it) }
+        assertEquals(emptyList(), read("@EventSentence(\"When it is hit\")\nfun onHit() {}"))
     }
 
     private fun read(code: String) = KotlinWordReader.read("package game\n\n$code", "Words.kt")

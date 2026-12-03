@@ -109,6 +109,21 @@ class KotlinWordFilesTest {
         assertEquals(mapOf("game.Creature.eat" to setOf("game.Creature"), "game.Creature.rest" to setOf("game.Creature", "game.Walker")), loaded.words.associate { it.qualifiedName to it.parents })
     }
 
+    @Test
+    fun anEventIsOnlyOneOfTheParentsWhoseChildrenCanOverrideIt() {
+        fun event(name: String, modifier: String = "open ") = "    @EventSentence(\"When $name\")\n    ${modifier}fun $name() {}\n"
+        file.parentFile.mkdirs()
+        file.writeText(
+            "package game\n\nimport com.pandulapeter.kubriko.actor.Actor\n\ninterface Talker {\n${event("onSpokenTo", "")}}\n\nopen class Creature : Actor, Talker {\n" +
+                event("onHit") + event("onFed", "") + event("onPet") + "    private fun _onPet() {}\n    @BlockSentence(\"Call it\")\n" + event("onCalled") + "}\n",
+        )
+        File(file.parentFile, "Walker.kt").writeText("package game\n\nopen class Walker : Creature() {\n    final override fun onHit() {}\n}\n")
+        val both = setOf("game.Creature", "game.Walker")
+        val words = store.load().words
+        assertEquals(mapOf("game.Creature.onHit" to setOf("game.Creature"), "game.Talker.onSpokenTo" to both), words.filter { it.isEvent }.associate { it.qualifiedName to it.parents })
+        assertEquals(listOf("game.Creature.onCalled"), words.filterNot { it.isEvent }.map { it.qualifiedName })
+    }
+
     private fun generated(): String {
         store.regenerateAll()
         return File(root, "${store.generatedPath}/Walker.kt").readText()

@@ -8,6 +8,7 @@
   "events": [
     {"type": "everyFrame", "blocks": [{"type": "setToggle", "property": "isLast", "value": true}]},
     {"type": "removedFromScene", "blocks": [{"type": "callBlock", "block": "wobble", "arguments": []}]},
+    {"type": "customEvent", "customEvent": "com.example.integration.words.Walker.onMet", "blocks": []},
     {"type": "customEvent", "customEvent": "Hit", "blocks": []},
     {"type": "customEvent", "customEvent": "LevelUp", "blocks": []}
   ]

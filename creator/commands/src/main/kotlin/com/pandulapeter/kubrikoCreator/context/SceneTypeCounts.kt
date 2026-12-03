@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
@@ -111,6 +112,11 @@ internal suspend fun CommandContext.projectRelations() = ProjectRelations(types 
  * The project's custom Events.
  */
 internal fun CommandContext.customEvents(): List<CustomEventDefinition> = blockTypes?.customEvents?.value.orEmpty()
+
+/**
+ * Everything a customEvent Event can name: the project's custom Events, and the Events of its hand-written classes.
+ */
+internal fun CommandContext.receivableEvents(): List<CustomEventDefinition> = KotlinWord.withEventsOf(blockTypes?.words?.value.orEmpty(), customEvents())
 
 /**
  * The project's types with the stand-in of its custom Blocks among them ([ProjectCustomBlocks.withStandIn]).

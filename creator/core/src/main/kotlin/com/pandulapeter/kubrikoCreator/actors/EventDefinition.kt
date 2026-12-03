@@ -69,7 +69,7 @@ public data class EventDefinition(
     @Description("Whether a customBlock is written in Kotlin, as the function its file in the project's blocks package holds.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("kotlinBody") val kotlinBody: Boolean = false,
-    @Description("The custom Event a customEvent Event reacts to. Only those have one.")
+    @Description("The custom Event a customEvent Event reacts to, or the full name of a function with an @EventSentence of the type's Kotlin parent. Only those have one.")
     @SerialName("customEvent") val customEvent: String? = null,
     @Description("Local values only its Blocks use.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)

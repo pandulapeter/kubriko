@@ -20,12 +20,12 @@ class KotlinClassTest {
     @Test
     fun aParentHasWhatItsWholeLineDeclares() = assertEquals(
         listOf(
-            KotlinParent("com.example.integration.words.Creature", EveryKotlinWord.PATH, memberNames = setOf("ageInFrames", "grow", "rest")),
+            KotlinParent("com.example.integration.words.Creature", EveryKotlinWord.PATH, memberNames = setOf("ageInFrames", "grow", "rest", "onStruck")),
             KotlinParent(
                 qualifiedName = EveryKotlinWord.PARENT,
                 path = EveryKotlinWord.PATH,
                 properties = listOf(PropertyDefinition.Number("score"), PropertyDefinition.Number("stamina")),
-                memberNames = setOf("ageInFrames", "grow", "rest", "isWornOut"),
+                memberNames = setOf("ageInFrames", "grow", "rest", "onStruck", "isWornOut", "onMet"),
                 overrides = setOf("onAdded", "update"),
                 types = setOf(EveryKotlinWord.PARENT, "com.example.integration.words.Creature"),
             ),

@@ -30,7 +30,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
-import com.pandulapeter.kubrikoCreator.context.customEvents
+import com.pandulapeter.kubrikoCreator.context.receivableEvents
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
@@ -59,7 +59,7 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!input.keepsUsages) {
             val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
-            val children = family.childrenOf(input.actorType).mapNotNull { family.withoutParent(it, context.customEvents()) }
+            val children = family.childrenOf(input.actorType).mapNotNull { family.withoutParent(it, context.receivableEvents()) }
             return if (children.isEmpty()) {
                 context.deleteWithUsages(subject(input), Invocation(DeleteActorType, input.copy(keepsUsages = true)))
             } else {

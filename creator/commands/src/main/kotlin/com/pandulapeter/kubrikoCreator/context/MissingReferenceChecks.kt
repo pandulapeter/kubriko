@@ -49,7 +49,7 @@ internal object MissingReferenceChecks {
                 is RelationSubject.Scene -> subject.name !in scenes
                 is RelationSubject.Property -> declared[subject.owner]?.contains(subject.name) != true
                 is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) !relations.canCallWord(relation.place, subject.name) else customBlocks[subject.owner]?.contains(subject.name) != true
-                is RelationSubject.CustomEvent -> subject.name !in relations.customEventNames
+                is RelationSubject.CustomEvent -> !relations.canReceive(relation.place, subject.name)
                 is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Folder -> false
             }
         }.map { finding(it.place, it.subject.toString()) }

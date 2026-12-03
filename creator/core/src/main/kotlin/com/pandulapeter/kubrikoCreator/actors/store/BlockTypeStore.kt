@@ -297,7 +297,7 @@ public class BlockTypeStore private constructor(
         val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion(), customEvents, wordFiles.read())
         if (overwriting.isEmpty() && lastGeneration == generation && generatedFilesAreAsLeft()) return found(typeNames, removeLeftovers(typeNames))
         lastGeneration = null
-        val receivable = KotlinParent.applyTo(CustomEventCode.withReceivable(definitions, customEvents), generation.kotlin.parents)
+        val receivable = CustomEventCode.withReceivable(KotlinParent.applyTo(definitions, generation.kotlin.parents), customEvents, generation.kotlin.words)
         val actorTypes = receivable.filterIsInstance<ActorTypeDefinition>()
         val family = ActorTypeFamily(actorTypes)
         val actorTypeNames = actorTypes.map { it.name }
@@ -305,7 +305,7 @@ public class BlockTypeStore private constructor(
         // Converted types get no class, but what the others' code gives the game (sprites, sounds, plugins, counts) still
         // counts them, since their classes, now the user's, still use it.
         val supportTypes = definitions + generation.converted
-        val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted), customEvents)
+        val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted), KotlinWord.withEventsOf(generation.kotlin.words, customEvents))
         val families = GeneratedFamilies(
             actorTypes = actorTypes + generation.converted,
             managerTypes = managerTypes,

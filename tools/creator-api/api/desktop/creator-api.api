@@ -16,3 +16,8 @@ public final class com/pandulapeter/kubriko/creator/CreatorEntryPoint$DefaultImp
 	public static fun getRunningInstances (Lcom/pandulapeter/kubriko/creator/CreatorEntryPoint;)Ljava/util/List;
 }
 
+public abstract interface annotation class com/pandulapeter/kubriko/creator/EventSentence : java/lang/annotation/Annotation {
+	public abstract fun description ()Ljava/lang/String;
+	public abstract fun sentence ()Ljava/lang/String;
+}
+

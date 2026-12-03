@@ -19,6 +19,15 @@ open annotation class com.pandulapeter.kubriko.creator/BlockSentence : kotlin/An
         final fun <get-sentence>(): kotlin/String // com.pandulapeter.kubriko.creator/BlockSentence.sentence.<get-sentence>|<get-sentence>(){}[0]
 }
 
+open annotation class com.pandulapeter.kubriko.creator/EventSentence : kotlin/Annotation { // com.pandulapeter.kubriko.creator/EventSentence|null[0]
+    constructor <init>(kotlin/String, kotlin/String = ...) // com.pandulapeter.kubriko.creator/EventSentence.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val description // com.pandulapeter.kubriko.creator/EventSentence.description|{}description[0]
+        final fun <get-description>(): kotlin/String // com.pandulapeter.kubriko.creator/EventSentence.description.<get-description>|<get-description>(){}[0]
+    final val sentence // com.pandulapeter.kubriko.creator/EventSentence.sentence|{}sentence[0]
+        final fun <get-sentence>(): kotlin/String // com.pandulapeter.kubriko.creator/EventSentence.sentence.<get-sentence>|<get-sentence>(){}[0]
+}
+
 abstract interface com.pandulapeter.kubriko.creator/CreatorEntryPoint { // com.pandulapeter.kubriko.creator/CreatorEntryPoint|null[0]
     abstract fun createSerializationManager(): com.pandulapeter.kubriko.serialization/SerializationManager<com.pandulapeter.kubriko.sceneEditor/EditableMetadata<*>, com.pandulapeter.kubriko.sceneEditor/Editable<*>> // com.pandulapeter.kubriko.creator/CreatorEntryPoint.createSerializationManager|createSerializationManager(){}[0]
     open fun createCustomManagers(): kotlin.collections/List<com.pandulapeter.kubriko.manager/Manager> // com.pandulapeter.kubriko.creator/CreatorEntryPoint.createCustomManagers|createCustomManagers(){}[0]

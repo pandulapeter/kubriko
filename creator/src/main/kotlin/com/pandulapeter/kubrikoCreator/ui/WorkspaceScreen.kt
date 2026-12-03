@@ -309,6 +309,7 @@ private fun WorkspaceDialogsOf(
     rootDirectory = controller.project.rootDirectory,
     blockTypes = controller.blockTypes?.types,
     customEvents = controller.blockTypes?.customEvents,
+    words = controller.blockTypes?.words,
     resources = controller.resources,
     pageNames = controller.commands.context.screenplay.current,
     scenes = controller.scenes,

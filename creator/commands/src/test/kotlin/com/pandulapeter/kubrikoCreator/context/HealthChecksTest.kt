@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
@@ -289,6 +290,18 @@ class HealthChecksTest {
         assertEquals(emptyList(), missing(listOf(act)))
         assertEquals(emptyList(), missing(listOf(act.copy(receiver = "Actor"))))
         assertEquals(listOf("Kotlin function game.act"), missing(listOf(act.copy(receiver = "Enemy"))))
+    }
+
+    @Test
+    fun anEventOfAHandWrittenParentIsMissingOnceTheTypeHasAnotherParent() {
+        val hit = KotlinWord("game.Walker.onHit", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "When hit", owner = "game.Walker", parents = setOf("game.Walker"), isEvent = true)
+        fun missing(parent: String?): List<String?> {
+            val actor = ActorTypeDefinition("Actor", parent = parent, events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "game.Walker.onHit")))
+            val relations = ProjectRelations(listOf(actor), emptyMap(), words = listOf(hit), kotlinParents = listOf(KotlinParent("game.Walker", "Words.kt")))
+            return HealthChecks.of(listOf(actor), relations, emptySet()).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING }.map { it.usage }
+        }
+        assertEquals(emptyList(), missing("game.Walker"))
+        assertEquals(listOf<String?>("custom Event game.Walker.onHit"), missing(null))
     }
 
     @Test

@@ -16,27 +16,33 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.otherActorTypesOf
 
 /**
  * What the Blocks of a project do to their other Actors, by the type of those, so that only the classes acted on get what it
  * takes: a wall nothing moves doesn't start updating every frame. Where any Actor may be the other one, having sent the custom
- * Event the Blocks react to, it is each type whose Blocks or Kotlin send that, or every type if only hand-written Kotlin can.
+ * Event the Blocks react to, it is each type whose Blocks or Kotlin send that, or every type if only hand-written Kotlin can,
+ * as with an Event of a hand-written parent.
  *
  * @param types Every type of the project whose Blocks may act, with the shared custom Blocks merged into them.
  */
-internal class ActedOnTypes(types: List<BlockTypeDefinition>, private val family: ActorTypeFamily, customEvents: List<CustomEventDefinition>) {
+internal class ActedOnTypes(types: List<BlockTypeDefinition>, private val family: ActorTypeFamily, customEvents: List<CustomEventDefinition>, words: List<KotlinWord> = emptyList()) {
 
     private val acts: Map<String, Set<Act>> = HashMap<String, MutableSet<Act>>().also { acts ->
         val eventsWithSender = customEvents.filter { it.hasSender }.mapTo(HashSet()) { it.name }
         val senders = HashMap<String, List<String>>()
+        val kotlinEvents = words.filter { it.isEvent }.associateBy { it.qualifiedName }
+        val actorTypes = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
+        fun given(event: EventDefinition) = kotlinEvents[event.customEvent]?.otherActorIn(family)?.let { other -> other.actorType?.let(::listOf) ?: actorTypes }
         types.forEach { type ->
             type.events.filter { event -> event.blocks.any { it is ActingBlock && it.onOther } }.forEach { event ->
                 val others = otherActorTypesOf(event)
                 event.blocks.forEachIndexed { index, block ->
                     if (block is ActingBlock && block.onOther) {
-                        val actedOn = others[index]?.let(::listOf) ?: event.customEvent?.takeIf { it in eventsWithSender }?.let { name -> senders.getOrPut(name) { sendersOf(name, types) } }.orEmpty()
+                        val actedOn = others[index]?.let(::listOf) ?: given(event) ?: event.customEvent?.takeIf { it in eventsWithSender }?.let { name -> senders.getOrPut(name) { sendersOf(name, types) } }.orEmpty()
                         actedOn.forEach { acts.getOrPut(it, ::HashSet) += Act.of(block) }
                     }
                 }

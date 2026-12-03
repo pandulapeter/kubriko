@@ -36,6 +36,7 @@ public data class ProjectDigest(
     val sharedCustomBlocks: List<SharedCustomBlock> = emptyList(),
     val customEvents: List<CustomEvent> = emptyList(),
     val words: List<Word> = emptyList(),
+    val kotlinEvents: List<Word> = emptyList(),
     val kotlinParents: List<String> = emptyList(),
 ) {
     /**
@@ -114,7 +115,7 @@ public data class ProjectDigest(
             words: List<KotlinWord> = emptyList(),
             kotlinParents: List<KotlinParent> = emptyList(),
         ): ProjectDigest {
-            val relations = ProjectRelations(ProjectCustomBlocks.withStandIn(types, projectBlocks), sceneCounts, customEvents)
+            val relations = ProjectRelations(ProjectCustomBlocks.withStandIn(types, projectBlocks), sceneCounts, customEvents, words, kotlinParents)
             val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
             val sorted = types.sortedWith(compareBy({ it.folder }, { it.name }))
             return ProjectDigest(
@@ -128,7 +129,8 @@ public data class ProjectDigest(
                 relations = linesOf(relations.all),
                 sharedCustomBlocks = projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), EventNotation.of(it)) },
                 customEvents = customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
-                words = words.map { Word(it.qualifiedName, notationOf(it)) },
+                kotlinEvents = words.filter { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
+                words = words.filterNot { it.isEvent }.map { Word(it.qualifiedName, notationOf(it)) },
                 kotlinParents = kotlinParents.map { parent ->
                     parent.qualifiedName + parent.properties.joinToString { "${it.name}: ${PropertyKind.of(it).serialName}" }.let { if (it.isEmpty()) "" else " (needs the Properties $it)" }
                 },

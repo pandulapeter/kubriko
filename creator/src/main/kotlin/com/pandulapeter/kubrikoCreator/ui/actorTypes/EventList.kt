@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
@@ -59,6 +60,7 @@ import org.jetbrains.compose.resources.stringResource
  * The Events of an Actor type or Manager type, as in GameMaker's object window: selecting one shows its Blocks next to it.
  *
  * @param addableEvents The Events that can be added.
+ * @param scope The type's, which knows what its Events react to.
  * @param onMoved Moves an Event, or null where Events keep their order, as the shared custom Blocks do.
  * @param keys The Events' [ListItemKeys], index by index.
  * @param isRecentlyAdded Whether the Event of a key was just added, so it is pointed out.
@@ -68,6 +70,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun EventList(
     addableEvents: List<AddableEvent>,
     events: List<EventDefinition>,
+    scope: BlockScope,
     keys: List<Long>,
     isRecentlyAdded: (Long) -> Boolean,
     selectedIndex: Int?,
@@ -122,6 +125,7 @@ internal fun EventList(
                     EventListItem(
                         modifier = Modifier.animateItem().zIndex(if (eventKey == draggedKey) 1f else 0f).blockDropRow(blockDrop, eventKey),
                         event = events[index],
+                        scope = scope,
                         index = index,
                         isSelected = index == selectedIndex,
                         dragState = dragState.takeIf { onMoved != null },
@@ -144,10 +148,10 @@ internal fun EventList(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    items(inheritedEvents) { event -> InheritedEventItem(event = event, isFaded = blockDrop?.dragState?.dragged != null, onOverride = { onOverride(event) }) }
+                    items(inheritedEvents) { event -> InheritedEventItem(event = event, scope = scope, isFaded = blockDrop?.dragState?.dragged != null, onOverride = { onOverride(event) }) }
                 }
             }
-            EventDragPreview(dragState, events)
+            EventDragPreview(dragState, events, scope)
         }
     }
 }
@@ -156,13 +160,13 @@ internal fun EventList(
  * The Event being dragged, following the pointer.
  */
 @Composable
-private fun BoxScope.EventDragPreview(dragState: ListDragState<Int>, events: List<EventDefinition>) {
+private fun BoxScope.EventDragPreview(dragState: ListDragState<Int>, events: List<EventDefinition>, scope: BlockScope) {
     val event = dragState.dragged?.let(events::getOrNull) ?: return
     DragPreviewChip(
         pointer = { dragState.pointer },
         icon = event.type.icon,
         tint = Accent.EVENT.color,
-        text = stringResource(event.type.title),
+        text = event.titleIn(scope),
         modifier = Modifier.matchParentSize(),
     )
 }
@@ -176,6 +180,7 @@ private const val EVENT_CONTENT_TYPE = "event"
 @Composable
 private fun InheritedEventItem(
     event: EventDefinition,
+    scope: BlockScope,
     isFaded: Boolean,
     onOverride: () -> Unit,
 ) = Row(
@@ -198,13 +203,13 @@ private fun InheritedEventItem(
         modifier = Modifier.weight(1f).padding(vertical = 4.dp),
     ) {
         Text(
-            text = stringResource(event.type.title),
+            text = event.titleIn(scope),
             style = MaterialTheme.typography.bodyMedium,
             color = color,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        event.detail()?.let { detail ->
+        event.detailIn(scope)?.let { detail ->
             Text(
                 text = detail,
                 style = MaterialTheme.typography.bodySmall,
@@ -218,17 +223,4 @@ private fun InheritedEventItem(
         label = Res.string.action_override_event,
         onClick = onOverride,
     )
-}
-
-/**
- * What tells apart Events of the same type: the key, the other Actor type, the Timer, or the custom Event received.
- */
-@Composable
-internal fun EventDefinition.detail(): String? = when (type) {
-    EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> key?.text()
-    EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> otherActorType ?: stringResource(Res.string.event_collision_choose)
-    EventType.TIMER_FINISHED -> timer
-    EventType.CUSTOM_EVENT -> customEvent ?: stringResource(Res.string.custom_event_choose)
-    EventType.CUSTOM_BLOCK -> name?.let { name -> parameters.joinToString(prefix = "$name(", postfix = ")") { it.name } }
-    else -> null
 }

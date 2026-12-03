@@ -24,8 +24,8 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
-import com.pandulapeter.kubrikoCreator.context.customEvents
 import com.pandulapeter.kubrikoCreator.context.projectReferences
+import com.pandulapeter.kubrikoCreator.context.receivableEvents
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.withContext
@@ -93,7 +93,7 @@ internal suspend fun CommandContext.usagesOfDeleting(subjects: List<RelationSubj
 }
 
 internal fun CommandContext.inheritanceAfterDeleting(subjects: List<RelationSubject>) =
-    InheritanceAfterDeleting(typesWithProject(), subjects.filterIsInstance<RelationSubject.Type>().mapTo(HashSet()) { it.name }, customEvents())
+    InheritanceAfterDeleting(typesWithProject(), subjects.filterIsInstance<RelationSubject.Type>().mapTo(HashSet()) { it.name }, receivableEvents())
 
 /**
  * Whether [subject] is a Property its type only declares again, to start it as something else: once deleted, it is the

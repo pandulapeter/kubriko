@@ -34,6 +34,7 @@ object EveryKotlinWord {
         import com.pandulapeter.kubriko.actor.traits.Dynamic
         import com.pandulapeter.kubriko.actor.traits.Positionable
         import com.pandulapeter.kubriko.creator.BlockSentence
+        import com.pandulapeter.kubriko.creator.EventSentence
         import com.pandulapeter.kubriko.manager.Manager
         import com.pandulapeter.kubriko.types.SceneUnit
 
@@ -95,6 +96,11 @@ object EveryKotlinWord {
             @BlockSentence("Rest for {duration}")
             protected open fun rest(duration: Float, isDeep: Boolean = false) = println("${'$'}duration ${'$'}isDeep")
 
+            @EventSentence("When it is struck by {attacker} with a power of {power}", description = "Something hit it.")
+            protected open fun onStruck(attacker: Positionable, power: Int, reach: SceneUnit, gait: Gait, shade: Color, hotkey: Key, isFatal: Boolean, cause: String) {
+                println("${'$'}attacker ${'$'}power ${'$'}reach ${'$'}gait ${'$'}shade ${'$'}hotkey ${'$'}isFatal ${'$'}cause")
+            }
+
             protected fun grow() {
                 age += pace
             }
@@ -107,11 +113,15 @@ object EveryKotlinWord {
             @BlockSentence("it is worn out")
             val isWornOut: Boolean get() = stamina < 1f
 
+            @EventSentence("When it meets {who}")
+            open fun onMet(who: EveryParentBase) = Unit
+
             override fun onAdded(kubriko: Kubriko) = println("${'$'}kubriko ${'$'}stamina")
 
             override fun update(deltaTimeInMilliseconds: Int) {
                 grow()
                 score += stamina
+                if (isWornOut) onStruck(this, 1, SceneUnit.Zero, Gait.WALK, Color.Red, Key.A, isFatal = false, cause = "Age")
             }
         }
     """.trimIndent() + "\n"
@@ -129,6 +139,29 @@ object EveryKotlinWord {
             BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isTired", isOn = false)),
             BlockDefinition.End,
         )
+
+    /**
+     * Events for the functions of [PARENT], one of which reaches the Actor it was given, and one for a function it doesn't have.
+     */
+    val events: List<EventDefinition> = listOf(
+        EventDefinition(
+            EventType.CUSTOM_EVENT,
+            customEvent = "$PACKAGE.Creature.onStruck",
+            blocks = listOf(
+                BlockDefinition.ChangeNumber("power", by = NumberValue.Property("reach")),
+                BlockDefinition.Log("{power} {gait} {isFatal} {cause}"),
+                BlockDefinition.SetColor(listOf(ColorValue.Property("shade"))),
+                BlockDefinition.Stop(onOther = true),
+            ),
+        ),
+        EventDefinition(EventType.CUSTOM_EVENT, customEvent = "$PACKAGE.Walker.onMet", blocks = listOf(BlockDefinition.SetNumber("score", NumberValue.Property("score", manager = "EveryParent")), BlockDefinition.RemoveOther)),
+        EventDefinition(EventType.CUSTOM_EVENT, customEvent = "$PACKAGE.Walker.onMissing", blocks = listOf(BlockDefinition.Log("Never"))),
+    )
+
+    /**
+     * Another one, in a type inheriting the parent, which runs its own parent's Event too.
+     */
+    val inheritingEvent: EventDefinition = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "$PACKAGE.Walker.onMet", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.BounceOffOther))
 
     val blocks: List<BlockDefinition> = listOf(
         BlockDefinition.CallBlock("$PACKAGE.walk", arguments = listOf(BlockArgument.Number("distance", NumberValue.Property("score")), BlockArgument.Number("steps", NumberValue.Fixed(2f)))),

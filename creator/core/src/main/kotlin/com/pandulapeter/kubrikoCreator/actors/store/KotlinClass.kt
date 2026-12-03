@@ -120,6 +120,13 @@ internal data class KotlinClass(
         members.any { it.isFunction && it.name == name && "override" in it.modifiers && it.parameters.size == parameters.size && it.parameters != parameters }
 
     /**
+     * Whether a class that is this type can override its function called [name] with [parameterCount] parameters, or null when it
+     * declares none.
+     */
+    fun isOpen(name: String, parameterCount: Int): Boolean? = members.firstOrNull { it.isFunction && it.name == name && it.parameters.size == parameterCount }
+        ?.let { "final" !in it.modifiers && (isInterface || "open" in it.modifiers || "override" in it.modifiers) }
+
+    /**
      * The Property the abstract [member] needs, or null when no Property is like it.
      */
     private fun propertyOf(member: Member): PropertyDefinition? = when {

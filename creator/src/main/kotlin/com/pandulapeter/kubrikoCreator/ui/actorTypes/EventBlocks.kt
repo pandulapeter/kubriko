@@ -42,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
@@ -125,7 +126,7 @@ internal fun EventBlocks(
                 actorTypeNames = scope.actorTypeNames,
                 onSelected = onOtherActorTypeChange,
             )
-            EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), onCustomEventChange)
+            EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), scope.kotlinEvents, onCustomEventChange)
             else -> Unit
         }
     }
@@ -236,20 +237,24 @@ private fun DropIndicator(isVisible: Boolean) = Box(
 )
 
 /**
- * Which of the project's custom Events [customEvents] an Event receives.
+ * Which of the project's custom Events [customEvents], or of the hand-written parent's [kotlinEvents], an Event receives.
  */
 @Composable
 private fun CustomEventChoice(
     customEvent: String,
     customEvents: List<String>,
+    kotlinEvents: List<KotlinWord>,
     onSelected: (String) -> Unit,
-) = SearchableChoiceButton(
-    label = when {
-        isMissingChoice(customEvent, customEvents) -> missingChoiceLabel(customEvent)
-        else -> customEvent.ifEmpty { stringResource(Res.string.custom_event_choose) }
-    },
-    options = customEvents,
-    optionText = { it },
-    onSelected = onSelected,
-    isMissing = isMissingChoice(customEvent, customEvents),
-)
+) {
+    val titles = customEvents.associateWith { it } + kotlinEvents.associate { it.qualifiedName to it.title }
+    SearchableChoiceButton(
+        label = when {
+            isMissingChoice(customEvent, titles.keys.toList()) -> missingChoiceLabel(customEvent)
+            else -> titles[customEvent] ?: stringResource(Res.string.custom_event_choose)
+        },
+        options = titles.keys.toList(),
+        optionText = { titles.getValue(it) },
+        onSelected = onSelected,
+        isMissing = isMissingChoice(customEvent, titles.keys.toList()),
+    )
+}

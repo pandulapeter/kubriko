@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
@@ -166,6 +167,23 @@ class CustomEventCommandsTest {
         assertEquals("a blow", kept.description)
         val cleared = context.assertRoundTrip(Invocation(SetCustomEventDetails, SetCustomEventDetails.Input("Hit", description = " "))) { context.customEvents().single().description }
         assertNull(cleared)
+    }
+
+    @Test
+    fun anEventOfAHandWrittenParentIsReceivedByItsTypesButNeverSent() = runTest {
+        val power = KotlinWord.Parameter(PropertyDefinition.Number("power"), "Int")
+        val onHit = KotlinWord("game.Walker.onHit", receiver = null, path = "Words.kt", parameters = listOf(power), sentence = "When hit", owner = "game.Walker", parents = setOf("game.Walker"), isEvent = true)
+        val repository = FakeBlockTypeRepository(listOf(ActorTypeDefinition("Dog", parent = "game.Walker"), ActorTypeDefinition("Rock"))).apply {
+            words = listOf(onHit)
+            kotlinParents = listOf(KotlinParent("game.Walker", "Words.kt"))
+        }
+        val context = commandContext(blockTypes = blockTypesController(repository = repository).apply { reload() })
+        fun add(type: String) = AddEvent.Input(type, EventType.CUSTOM_EVENT, customEvent = "game.Walker.onHit")
+        assertEquals(LookupProblem.CUSTOM_EVENT_UNKNOWN, AddEvent.validate(context, add("Rock"))?.reason)
+        Invocation(AddEvent, add("Dog")).apply(context)
+        assertNull(AddBlock.validate(context, AddBlock.Input("Dog", 0, BlockDefinition.ChangeNumber("power"))))
+        assertEquals(LookupProblem.CUSTOM_EVENT_UNKNOWN, AddBlock.validate(context, AddBlock.Input("Dog", 0, BlockDefinition.SendEvent("game.Walker.onHit")))?.reason)
+        assertEquals(Rejection(CommandProblem.PROPERTY_IS_CUSTOM_EVENT_PARAMETER, "Dog", "power"), AddProperty.validate(context, AddProperty.Input("Dog", PropertyDefinition.Number("power"))))
     }
 
     @Test

@@ -52,6 +52,8 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CollisionMaskCode.appendCo
 import com.pandulapeter.kubrikoCreator.actors.codegen.EventFunctions.appendFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendHeldKeyCalls
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendPairedKeyDispatches
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode.KOTLIN_PARENT
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode.appendOverride
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoundsHandling
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_CHANGES_WHEN_ADDED_FIELD
@@ -148,6 +150,7 @@ internal class ActorClassEmitter(
         appendUpdate()
         appendKeyDispatches()
         appendCollisionDispatch()
+        features.kotlinEvents.forEach { appendOverride(it, imports) }
         functions.forEach { function ->
             appendFunction(if (function.isCustomEvent) role.publicFunctionModifiers else role.functionModifiers, function, definition.events.filter { EventFunctions.of(it, scope) == function }, scope, imports)
         }
@@ -266,8 +269,8 @@ internal class ActorClassEmitter(
         if (features.lookups.isNotEmpty()) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
         appendLine()
         appendLine("    override fun onAdded(kubriko: Kubriko) {")
-        appendParentCall("onAdded", "kubriko")
         features.lookups.forEach { appendLine("        ${it.substringBefore(':')} = kubriko.get()") }
+        appendParentCall("onAdded", "kubriko")
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
         appendNotifications(name, features.watches.filter { it.isAdded })
@@ -457,10 +460,6 @@ internal class ActorClassEmitter(
         const val SCENE_UNIT_IMPORT = "com.pandulapeter.kubriko.types.SceneUnit"
         const val KEY_IMPORT = "androidx.compose.ui.input.key.Key"
 
-        /**
-         * What the hand-written class the Actors extend is imported as, which no type and no Property can be called.
-         */
-        const val KOTLIN_PARENT = "KotlinParent_"
         const val CAMERA_FOLLOWER = "${ScenesCodeGenerator.SCENES_NAME}.${CameraCode.FOLLOWER_INTERFACE}"
 
         /**

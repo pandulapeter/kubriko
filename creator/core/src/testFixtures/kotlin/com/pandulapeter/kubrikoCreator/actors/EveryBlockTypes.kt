@@ -803,7 +803,7 @@ public object EveryBlockTypes {
         height = 80f,
         staysInsideScene = true,
         properties = properties + PropertyDefinition.Number("every") + EveryListUse.properties,
-        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock"),
+        events = everyEvent(everyBlock) + EveryKotlinWord.events + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock"),
     )
 
     /**
@@ -817,7 +817,7 @@ public object EveryBlockTypes {
             parent = EveryKotlinWord.PARENT,
             isOnlyParent = true,
             properties = properties + EveryListUse.properties,
-            events = everyEvent(everyBlock) + customEventEvents.getValue("EveryParent") + otherActorEvents.getValue("EveryParent"),
+            events = everyEvent(everyBlock) + EveryKotlinWord.events + customEventEvents.getValue("EveryParent") + otherActorEvents.getValue("EveryParent"),
         ),
         ActorTypeDefinition(
             name = "EveryChild",
@@ -836,7 +836,7 @@ public object EveryBlockTypes {
             events = listOf(
                 EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop(), BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)))),
                 projectBlockCallEvents.getValue("EveryGrandchild"),
-            ) + customEventEvents.getValue("EveryGrandchild") + EveryListUse.events.getValue("EveryGrandchild"),
+            ) + EveryKotlinWord.inheritingEvent + customEventEvents.getValue("EveryGrandchild") + EveryListUse.events.getValue("EveryGrandchild"),
         ),
     )
 

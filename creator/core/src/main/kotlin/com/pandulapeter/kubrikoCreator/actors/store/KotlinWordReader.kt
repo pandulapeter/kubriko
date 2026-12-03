@@ -9,20 +9,21 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
- * Finds the functions and properties with a `@BlockSentence`, top-level ones and members of classes, in the text of a Kotlin file, without compiling it, so that a project
+ * Finds the functions and properties with a `@BlockSentence` or an `@EventSentence`, top-level ones and members of classes, in the text of a Kotlin file, without compiling it, so that a project
  * that doesn't build keeps its words. A function Blocks can't call (a private, suspending, or generic one, or one that
  * needs a value Blocks don't have) is left out, and so is a property without a declared type they can read.
  */
 internal object KotlinWordReader {
-    private const val ANNOTATION = "@BlockSentence"
 
     /**
      * An annotation in a regular expression, whose arguments may hold calls of calls.
@@ -34,12 +35,14 @@ internal object KotlinWordReader {
      * A top-level declaration, with the name of the class or interface it is, if any.
      */
     private val enclosing = Regex("(?mU)^(?:[^\\s}].*?)??\\b(?:(?:fun\\s+)?(?:class|interface)\\s+(\\w+)|(?:object|fun|va[lr])\\s)")
-    private val annotation = Regex("@BlockSentence\\s*\\(")
+    private val annotation = Regex("@(Block|Event)Sentence\\s*\\(")
     private val lineBreaks = Regex("\\s*\\n\\s*")
     private val annotationParameters = listOf("sentence", "category", "icon", "description")
+    private val eventAnnotationParameters = listOf("sentence", "description")
     private val declaration = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)fun\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*\\(")
     private val propertyDeclaration = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)va[lr]\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*:\\s*([\\w.]++)(?!\\s*[?<(])")
     private val parameter = Regex("(?U)\\s*(\\w+)\\s*:\\s*([^=]+?)\\s*(=[\\s\\S]*)?")
+    private val givesResult = Regex("\\s*[:=](?!\\s*Unit\\b)")
     private val returnType = Regex("(?U)\\s*:\\s*([\\w.]+)\\s*[={]")
     private val argumentName = Regex("\\s*(\\w+)\\s*=")
     private val uncallable = Regex("\\b(?:private|suspend|Composable)\\b")
@@ -74,7 +77,9 @@ internal object KotlinWordReader {
             val depth = depthAt(code, match.range.first)
             val owner = if (depth == 1) enclosing.findAll(code.substring(0, match.range.first)).lastOrNull()?.groupValues?.get(1)?.ifEmpty { null } else null
             if (depth > 1 || (depth == 1 && owner == null)) return@mapNotNull null
-            val word = wordAt(uncommented, code, match.range, packageName, path, surroundings)
+            val isEvent = match.groupValues[1] == "Event"
+            if (isEvent && owner == null) return@mapNotNull null
+            val word = wordAt(uncommented, code, match.range, packageName, path, surroundings, isEvent)
             if (owner == null) word else word?.takeIf { it.receiver == null }?.copy(qualifiedName = "$packageName.$owner.${word.functionName}", owner = "$packageName.$owner")
         }.toList()
     }
@@ -82,15 +87,15 @@ internal object KotlinWordReader {
     /**
      * Whether a file holding [text] is worth reading for words.
      */
-    fun mayHaveWords(text: String): Boolean = ANNOTATION in text
+    fun mayHaveWords(text: String): Boolean = "@BlockSentence" in text || "@EventSentence" in text
 
     private fun depthAt(code: String, end: Int) = (0 until end).count { code[it] in "{(" } - (0 until end).count { code[it] in "})" }
 
-    private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String, surroundings: KotlinSurroundings): KotlinWord? {
+    private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String, surroundings: KotlinSurroundings, isEvent: Boolean): KotlinWord? {
         val argumentsEnd = closingOf(code, annotation.last) ?: return null
-        val arguments = argumentsIn(text, code, annotation.last + 1, argumentsEnd)
+        val arguments = argumentsIn(text, code, annotation.last + 1, argumentsEnd, if (isEvent) eventAnnotationParameters else annotationParameters)
         if (uncallable.containsMatchIn(code.substring(declarationStart(code, annotation.first), annotation.first))) return null
-        propertyDeclaration.matchAt(code, argumentsEnd + 1)?.let { property ->
+        propertyDeclaration.matchAt(code, argumentsEnd + 1)?.takeUnless { isEvent }?.let { property ->
             val getterModifiers = getter.matchAt(code, property.range.last + 1)?.groupValues?.get(1).orEmpty()
             if (uncallable.containsMatchIn(property.groupValues[1] + getterModifiers)) return null
             return wordOf(property, arguments, parameters = emptyList(), result = resultOf(property.groupValues[4]) ?: return null, code, packageName, path, isProperty = true)
@@ -105,10 +110,20 @@ internal object KotlinWordReader {
             val kotlinType = libraryNameOf(match.groupValues[2], code)
             val plain = kotlinType?.let { definitionOf(match.groupValues[1], it, default) }
             val definition = plain ?: kotlinType?.let { definitionOf(match.groupValues[1], it, default = null) }
-            if (kotlinType == null || definition == null) if (default == null) return null else return@mapNotNull null
+            if (kotlinType == null || definition == null) if (default == null || isEvent) return null else return@mapNotNull null
             KotlinWord.Parameter(definition, kotlinType, hasDefault = default != null, isDefaultKnown = default != null && plain != null)
         }
-        return wordOf(function, arguments, parameters, resultOf(returnType.matchAt(code, end + 1)?.groupValues?.get(1)), code, packageName, path, isProperty = false)
+        if (isEvent && (givesResult.matchesAt(code, end + 1) || !areGivenToBlocks(parameters))) return null
+        val result = if (isEvent) null else resultOf(returnType.matchAt(code, end + 1)?.groupValues?.get(1))
+        return wordOf(function, arguments, parameters, result, code, packageName, path, isProperty = false)?.copy(isEvent = isEvent)
+    }
+
+    /**
+     * Whether the Blocks of an Event can read all its [parameters]: one Actor at most, and values named as their own are.
+     */
+    private fun areGivenToBlocks(parameters: List<KotlinWord.Parameter>): Boolean {
+        val (actors, values) = parameters.map { it.definition }.partition { it is PropertyDefinition.Actor }
+        return actors.size <= 1 && values.indices.all { index -> PropertyNaming.validateLocal(values[index].name, values.take(index).map { it.name }, BlockTypeKind.ACTOR) == null }
     }
 
     /**
@@ -160,11 +175,11 @@ internal object KotlinWordReader {
     }
 
     /**
-     * What the annotation's arguments between [start] and [end] say, by parameter, leaving out the blank ones.
+     * What the annotation's arguments between [start] and [end] say, by its parameter among [parameterNames], leaving out the blank ones.
      */
-    private fun argumentsIn(text: String, code: String, start: Int, end: Int): Map<String, String> = splitAtCommas(code, start, end).mapIndexedNotNull { index, range ->
+    private fun argumentsIn(text: String, code: String, start: Int, end: Int, parameterNames: List<String>): Map<String, String> = splitAtCommas(code, start, end).mapIndexedNotNull { index, range ->
         val named = argumentName.matchAt(code.substring(range), 0)
-        val name = named?.groupValues?.get(1) ?: annotationParameters.getOrNull(index)
+        val name = named?.groupValues?.get(1) ?: parameterNames.getOrNull(index)
         val value = KotlinLiterals.textOf(text.substring(range.first + (named?.value?.length ?: 0), range.last + 1))
         if (name == null || value.isNullOrBlank()) null else name to value.trim().replace(lineBreaks, " ")
     }.toMap()

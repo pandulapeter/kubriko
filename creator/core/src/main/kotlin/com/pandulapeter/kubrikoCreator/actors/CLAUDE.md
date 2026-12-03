@@ -102,6 +102,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   where the Blocks are generated into it, so a type with children needs its base class. An Actor is a value only they take
   (`ActorValue`), so no file declares a parameter of that kind, and the call checks its class where only the running game
   knows it (`ActorFit`).
+- **A hand-written parent's Events** are words too (`isEvent`), received by customEvent Events through
+  `BlockScope.kotlinEvents`, never in `customEvents`, which is what Blocks send. Whatever reads what an Event gives its
+  Blocks takes both (`KotlinWord.withEventsOf`).
 - **Custom Events** share the custom Blocks' parameter model. One whose receivers would send it again at once is refused
   (`CustomEventGraph`), and so is a Send in a custom Block that an added Event runs (`isRunOffTheFrame`), since one
   function for every caller can't wait for the next frame.

@@ -368,6 +368,9 @@
     {"type": "customBlock", "name": "measure", "parameters": [{"type": "number", "name": "by", "initialValue": 2.0}], "result": "number", "blocks": []},
     {"type": "customBlock", "name": "label", "result": "text", "blocks": []},
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
+    {"type": "customEvent", "customEvent": "com.example.integration.words.Creature.onStruck", "blocks": []},
+    {"type": "customEvent", "customEvent": "com.example.integration.words.Walker.onMet", "blocks": []},
+    {"type": "customEvent", "customEvent": "com.example.integration.words.Walker.onMissing", "blocks": []},
     {"type": "customEvent", "customEvent": "LevelUp", "blocks": [{"type": "log", "message": "{newLevel}"}]},
     {"type": "customEvent", "customEvent": "Hit", "blocks": [{"type": "withActors", "actorType": "EveryChild", "which": "every"}]}
   ]

@@ -79,7 +79,7 @@ internal object EventFunctions {
         EventType.ACTOR_ADDED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorAdded(it)}()", "${actorAdded(it)}()") }
         EventType.ACTOR_REMOVED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorRemoved(it)}()", "${actorRemoved(it)}()") }
         EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event, scope.kind) && !event.kotlinBody }?.let { name -> customBlock(name, event.parameters, event.result) }
-        EventType.CUSTOM_EVENT -> scope.customEventOf(event)?.takeIf(GeneratedCode::isCustomEventGenerated)?.let(CustomEventCode::handlerOf)
+        EventType.CUSTOM_EVENT -> scope.kotlinEventOf(event)?.let { KotlinEventCode.functionOf(it, scope) } ?: scope.customEventOf(event)?.takeIf(GeneratedCode::isCustomEventGenerated)?.let(CustomEventCode::handlerOf)
     }
 
     private fun customBlock(name: String, parameters: List<PropertyDefinition>, result: CustomBlockResult?) = Function(

@@ -56,12 +56,12 @@ internal class ProjectRelations(
 ) {
     private val kotlinParentNames = kotlinParents.mapTo(HashSet()) { it.qualifiedName }
     private val words = words.associateBy { it.qualifiedName }
-    private val customEventParameters = customEvents.associate { event -> event.name to event.parameters }
+    private val customEventParameters = KotlinWord.withEventsOf(words, customEvents).associate { event -> event.name to event.parameters }
 
     /**
      * The names of the project's custom Events.
      */
-    val customEventNames: Set<String> = customEventParameters.keys
+    private val customEventNames: Set<String> = customEvents.mapTo(HashSet()) { it.name }
     private val typeNames = types.mapTo(HashSet()) { it.name }
     private val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
     private val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().mapTo(HashSet()) { it.name }
@@ -105,7 +105,16 @@ internal class ProjectRelations(
      */
     fun canCallWord(place: RelationPlace, name: String): Boolean {
         val type = types.firstOrNull { RelationSubject.Type(it.name) == place.owner } ?: return false
-        return words[name]?.fits(type.name, type.kind, family) == true
+        return words[name]?.let { !it.isEvent && it.fits(type.name, type.kind, family) } == true
+    }
+
+    /**
+     * Whether the type at [place] can have Events for the custom Event, or the function of its hand-written parent, called [name].
+     */
+    fun canReceive(place: RelationPlace, name: String): Boolean {
+        if (name in customEventNames) return true
+        val type = types.firstOrNull { RelationSubject.Type(it.name) == place.owner } ?: return false
+        return words[name]?.let { it.isEvent && it.fits(type.name, type.kind, family) } == true
     }
 
     private fun MutableList<Relation>.addStartingReferences(place: RelationPlace, properties: List<PropertyDefinition>) = properties.forEach { property ->

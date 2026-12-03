@@ -19,6 +19,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param owner The class or interface it is a member of, or null for a top-level one.
  * @param parents The hand-written parents that have it as a member, whose types' Blocks can call it.
  * @param isProperty Whether it is a property, which only values and conditions read.
+ * @param isEvent Whether it is an open member (`@EventSentence`) that the types of its [parents] have an Event for, rather than one Blocks call.
  */
 public data class KotlinWord(
     val qualifiedName: String,
@@ -33,6 +34,7 @@ public data class KotlinWord(
     val isProperty: Boolean = false,
     val owner: String? = null,
     val parents: Set<String> = emptySet(),
+    val isEvent: Boolean = false,
 ) {
     /**
      * @param kotlinType The type the function takes, which the value a Block gives is converted to.
@@ -92,6 +94,32 @@ public data class KotlinWord(
     private fun withoutUnknownActors(family: ActorTypeFamily) = copy(parameters = parameters.filter { it.isActorOf(family) != false })
 
     /**
+     * The parameter taking the Actor an Event reaches as its other one, if any.
+     */
+    internal val actorParameter: Parameter? get() = parameters.firstOrNull { it.definition is PropertyDefinition.Actor }
+
+    /**
+     * An Event's function as the custom Event that Events react to, whose sender is the Actor it takes.
+     */
+    public val asCustomEvent: CustomEventDefinition
+        get() = CustomEventDefinition(
+            name = qualifiedName,
+            description = description,
+            parameters = parameters.map { it.definition }.filterNot { it is PropertyDefinition.Actor },
+            hasSender = actorParameter != null,
+        )
+
+    /**
+     * What an Event's function reads as where nothing is filled in.
+     */
+    public val title: String get() = PropertyPlaceholders.withPlaceholdersAsText(sentence) { true }
+
+    /**
+     * The other Actor of the Blocks an Event's function runs in [family], if it takes one.
+     */
+    internal fun otherActorIn(family: ActorTypeFamily?): OtherActor? = actorParameter?.let { parameter -> OtherActor(family?.let { actorTypeOfClass(parameter.kotlinType, it) }) }
+
+    /**
      * The function as calls see it.
      */
     public val signature: CustomBlockSignature
@@ -147,7 +175,19 @@ public data class KotlinWord(
          * Those of [words] the Blocks of the type [typeName] of [kind] can call ([fits]).
          */
         public fun signaturesCalledBy(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily, words: List<KotlinWord>): List<CustomBlockSignature> =
-            words.filter { it.fits(typeName, kind, family) }.map { it.withoutUnknownActors(family).signature }
+            words.filter { !it.isEvent && it.fits(typeName, kind, family) }.map { it.withoutUnknownActors(family).signature }
+
+        /**
+         * Those of [words] that are Events, for the type [typeName] of [kind].
+         */
+        public fun eventsReceivedBy(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily, words: List<KotlinWord>): List<KotlinWord> =
+            words.filter { it.isEvent && it.fits(typeName, kind, family) }
+
+        /**
+         * [customEvents] with those of [words] that are Events, for what reads what any Event gives its Blocks.
+         */
+        public fun withEventsOf(words: List<KotlinWord>, customEvents: List<CustomEventDefinition>): List<CustomEventDefinition> =
+            customEvents + words.filter { it.isEvent }.map { it.asCustomEvent }
 
         /**
          * [words] with their categories in the spelling the custom Blocks of [types], or a word before them, already use.

@@ -36,6 +36,7 @@ package com.pandulapeter.kubrikoCreator.actors
  *   every member's Blocks), so that the animation Blocks have frames to play.
  * @param family How the project's Actor types inherit from each other, which says what Properties the other Actor has, or
  *   null where nothing reads one.
+ * @param kotlinEvents The functions of the type's hand-written parent it can have Events for.
  */
 public data class BlockScope(
     val typeName: String,
@@ -60,11 +61,17 @@ public data class BlockScope(
     val receivedCustomEvent: String? = null,
     val eventType: EventType? = null,
     val family: ActorTypeFamily? = null,
+    val kotlinEvents: List<KotlinWord> = emptyList(),
 ) {
     /**
-     * The custom Event [event] receives, if it is a customEvent Event naming one of the project's.
+     * The custom Event [event] receives, if it is a customEvent Event naming one of the project's or of the type's hand-written parent.
      */
-    public fun customEventOf(event: EventDefinition): CustomEventDefinition? = event.trigger.customEvent?.let(customEvents::get)
+    public fun customEventOf(event: EventDefinition): CustomEventDefinition? = event.trigger.customEvent?.let(customEvents::get) ?: kotlinEventOf(event)?.asCustomEvent
+
+    /**
+     * The function of the type's hand-written parent that [event] runs for, if any.
+     */
+    public fun kotlinEventOf(event: EventDefinition): KotlinWord? = event.trigger.customEvent?.let { name -> kotlinEvents.firstOrNull { it.qualifiedName == name } }
 
     /**
      * The custom Block a call names: one of [manager]'s, or of the type itself (its own, or one it inherits) if it is null
@@ -88,7 +95,7 @@ public data class BlockScope(
         event.type.isCustomEvent -> customEventOf(event).let { received ->
             copy(
                 properties = received?.parameters.orEmpty() + event.locals + properties,
-                otherActor = OtherActor().takeIf { received?.hasSender == true },
+                otherActor = kotlinEventOf(event)?.otherActorIn(family) ?: OtherActor().takeIf { received?.hasSender == true },
                 receivedCustomEvent = event.customEvent,
             )
         }
@@ -268,6 +275,7 @@ public data class BlockScope(
                     } + KotlinWord.signaturesCalledBy(definition.name, definition.kind, family, words),
                     customBlockCalls = CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family),
                     customEvents = customEvents.associateBy { it.name },
+                    kotlinEvents = KotlinWord.eventsReceivedBy(definition.name, definition.kind, family, words),
                 ).let { scope ->
                     scope.copy(customEventGraph = CustomEventGraph(types + ProjectCustomBlocks.standIn(projectBlocks), checkNotNull(scope.customBlockCalls)))
                 }
@@ -288,7 +296,13 @@ public data class BlockScope(
             val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
             val managerTypes = types.filterIsInstance<ManagerTypeDefinition>()
             val timerNames = members.flatMap { it.timerNames }
-            return members.associate { it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames).copy(customBlocks = customBlocksCalledBy(it, family) + KotlinWord.signaturesCalledBy(it.name, BlockTypeKind.ACTOR, family, words), customEvents = customEventsByName) }
+            return members.associate {
+                it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames).copy(
+                    customBlocks = customBlocksCalledBy(it, family) + KotlinWord.signaturesCalledBy(it.name, BlockTypeKind.ACTOR, family, words),
+                    customEvents = customEventsByName,
+                    kotlinEvents = KotlinWord.eventsReceivedBy(it.name, BlockTypeKind.ACTOR, family, words),
+                )
+            }
         }
 
         private fun scopeOf(

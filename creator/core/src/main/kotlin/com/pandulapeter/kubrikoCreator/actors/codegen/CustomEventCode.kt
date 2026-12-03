@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
@@ -16,8 +18,10 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomEvents
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
@@ -56,12 +60,16 @@ internal object CustomEventCode {
     /**
      * The function receiving [event]: its sender first, as `other`, if it has one, then its parameters.
      */
-    fun handlerOf(event: CustomEventDefinition) = EventFunctions.Function(
-        signature = (listOfNotNull("$OTHER: Actor".takeIf { event.hasSender }) + event.parameters.map { "${it.name}: ${PropertyKind.of(it).kotlinType}" })
-            .joinToString(prefix = "${handlerName(event.name)}(", postfix = ")"),
-        call = (listOfNotNull(OTHER.takeIf { event.hasSender }) + event.parameters.map { it.name }).joinToString(prefix = "${handlerName(event.name)}(", postfix = ")"),
-        imports = importsOf(event.parameters) + listOfNotNull(ACTOR_IMPORT.takeIf { event.hasSender }),
-        isCustomEvent = true,
+    fun handlerOf(event: CustomEventDefinition) = functionOf(event, handlerName(event.name), otherClass = ACTOR).copy(isCustomEvent = true)
+
+    /**
+     * The function called [name] that takes what [event] gives, with its sender as one of [otherClass].
+     */
+    fun functionOf(event: CustomEventDefinition, name: String, otherClass: String) = EventFunctions.Function(
+        signature = (listOfNotNull("$OTHER: $otherClass".takeIf { event.hasSender }) + event.parameters.map { "${it.name}: ${PropertyKind.of(it).kotlinType}" })
+            .joinToString(prefix = "$name(", postfix = ")"),
+        call = (listOfNotNull(OTHER.takeIf { event.hasSender }) + event.parameters.map { it.name }).joinToString(prefix = "$name(", postfix = ")"),
+        imports = importsOf(event.parameters) + listOfNotNull(ACTOR_IMPORT.takeIf { event.hasSender && otherClass == ACTOR }),
     )
 
     /**
@@ -73,17 +81,16 @@ internal object CustomEventCode {
     ).toSet()
 
     /**
-     * [types] with every customEvent Event naming no custom Event of [customEvents] whose code is generated left
-     * unchosen, so that no code is generated for it and no class receives what nothing sends.
+     * [types] with every customEvent Event naming no custom Event of [customEvents] whose code is generated, nor an Event
+     * among [words] that the type has, left unchosen, so that no code is generated for it and no class receives what nothing sends.
      */
-    fun withReceivable(types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>): List<BlockTypeDefinition> {
+    fun withReceivable(types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>, words: List<KotlinWord> = emptyList()): List<BlockTypeDefinition> {
         val names = customEvents.filter(GeneratedCode::isCustomEventGenerated).mapTo(HashSet()) { it.name }
+        val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
         return types.map { type ->
-            if (type.events.none { it.type.isCustomEvent && it.customEvent != null && it.customEvent !in names }) {
-                type
-            } else {
-                type.withEvents(type.events.map { if (it.type.isCustomEvent && it.customEvent !in names) it.copy(customEvent = null) else it })
-            }
+            fun isUnknown(event: EventDefinition) = event.type.isCustomEvent && event.customEvent != null && event.customEvent !in names &&
+                words.none { it.isEvent && it.qualifiedName == event.customEvent && it.fits(type.name, type.kind, family) }
+            if (type.events.none(::isUnknown)) type else type.withEvents(type.events.map { if (isUnknown(it)) it.copy(customEvent = null) else it })
         }
     }
 
@@ -120,5 +127,6 @@ internal object CustomEventCode {
 
     private fun comment(line: String) = BlockCode(listOf(line))
 
+    const val ACTOR = "Actor"
     const val ACTOR_IMPORT = "com.pandulapeter.kubriko.actor.Actor"
 }

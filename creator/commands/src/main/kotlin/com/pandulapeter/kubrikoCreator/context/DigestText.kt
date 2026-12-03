@@ -53,6 +53,14 @@ internal object DigestText {
             }
         }
         if (digest.kotlinParents.isNotEmpty()) append("\nThe project's own Kotlin classes that Actor types can have as their parent: ").append(digest.kotlinParents.joinToString()).append(".\n")
+        if (digest.kotlinEvents.isNotEmpty()) {
+            append("\nEvents of the project's own Kotlin classes, which customEvent Events of the types extending them name in full:\n")
+            if (level == Level.FULL) {
+                digest.kotlinEvents.forEach { append("- ").append(it.notation).append('\n') }
+            } else {
+                append("- ").append(digest.kotlinEvents.joinToString(", ") { it.name }).append('\n')
+            }
+        }
         if (digest.customEvents.isNotEmpty()) {
             append("\nCustom Events, which sendEvent Blocks send and customEvent Events receive:\n")
             if (level == Level.FULL) {

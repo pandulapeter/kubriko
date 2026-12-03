@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateArguments
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateParameters
+import com.pandulapeter.kubrikoCreator.context.receivableEvents
 
 /**
  * The project's custom Event called [name], which the command has validated to exist.
@@ -102,7 +103,7 @@ internal fun CommandContext.validatePropertyAgainstCustomEvents(typeName: String
     val definition = requireType(typeName)
     val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
     val members = if (definition is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
-    val customEvents = requireBlockTypes.customEvents.value.associateBy { it.name }
+    val customEvents = receivableEvents().associateBy { it.name }
     return members.firstOrNull { member ->
         requireType(member).events.any { event ->
             event.type.isCustomEvent && customEvents[event.customEvent]?.parameters?.any { it.name.equals(propertyName, ignoreCase = true) } == true
@@ -117,7 +118,7 @@ internal fun CommandContext.validatePropertyAgainstCustomEvents(typeName: String
 internal fun validateReceivingEvent(event: EventDefinition, scope: BlockScope): Rejection? {
     if (!event.type.isCustomEvent) return Rejection(PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED).takeIf { event.customEvent != null }
     val name = event.customEvent ?: return null
-    val received = scope.customEvents[name] ?: return unknownCustomEvent(name, scope.customEvents.keys)
+    val received = scope.customEventOf(event) ?: return unknownCustomEvent(name, scope.customEvents.keys + scope.kotlinEvents.map { it.qualifiedName })
     return received.parameters.firstNotNullOfOrNull { parameter ->
         when {
             scope.properties.any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_IS_PROPERTY, scope.typeName, parameter.name)

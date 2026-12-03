@@ -67,7 +67,7 @@ internal class GeneratedFamilies(
     /**
      * What the project's Blocks do to the other Actors of each type.
      */
-    val actedOn by lazy(LazyThreadSafetyMode.NONE) { ActedOnTypes(types, family, customEvents) }
+    val actedOn by lazy(LazyThreadSafetyMode.NONE) { ActedOnTypes(types, family, customEvents, words) }
     private val actorTypeNames by lazy(LazyThreadSafetyMode.NONE) { actorTypes.map { it.name } }
 
     /**

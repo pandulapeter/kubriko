@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
@@ -60,6 +61,7 @@ import java.io.File
  * @param resources The project's files, which quick open offers.
  * @param customEvents The project's custom Events, which quick open offers, and whose parameters Project settings
  *   says the audio library is used by.
+ * @param words The project's hand-written functions, some of which the types have Events for.
  * @param pageNames The screenplay's pages, which quick open offers.
  * @param scenes The project's Scenes, which Project settings offers as the first one.
  * @param targets The platforms the game is built for, which Project settings turns on and off, or null if they can't be.
@@ -86,6 +88,7 @@ internal fun WorkspaceDialogs(
     pageNames: StateFlow<List<String>>,
     scenes: SceneStore,
     customEvents: StateFlow<List<CustomEventDefinition>>? = null,
+    words: StateFlow<List<KotlinWord>>? = null,
     targets: GameTargets?,
     history: StateFlow<CommandHistory>,
     gitState: StateFlow<GitState>,
@@ -133,6 +136,7 @@ internal fun WorkspaceDialogs(
             rootDirectory = rootDirectory,
             blockTypes = blockTypes,
             customEvents = customEvents,
+            words = words,
             scenes = scenes,
             targets = targets,
             history = history,

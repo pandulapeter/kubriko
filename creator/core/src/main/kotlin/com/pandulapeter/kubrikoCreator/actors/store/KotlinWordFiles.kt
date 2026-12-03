@@ -9,7 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode
 import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import java.io.File
@@ -25,7 +27,8 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
 
     /**
      * The words, sorted by name; those of a file that can't be read now are the ones last read from it. Of several functions of
-     * one name, which a call couldn't tell apart, only the first is one.
+     * one name, which a call couldn't tell apart, only the first is one, and one that is both a Block and an Event is a Block,
+     * which would run itself again in its own Event.
      */
     @Synchronized
     fun read(): ProjectKotlin {
@@ -49,14 +52,24 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             val owner = word.owner ?: return@mapNotNull word
             val parameters = classes[owner]?.members.orEmpty().firstOrNull { it.isFunction && it.name == word.functionName }?.parameters.orEmpty()
             val callable = parents.filter { parent ->
+                if (word.isEvent) return@filter owner in parent.types && parent.leavesOpen(word, classes)
                 owner in parent.types && parent.types.takeWhile { it != owner }.none { classes[it]?.renamesParametersOf(word.functionName, parameters) == true }
             }
             callable.mapTo(HashSet()) { it.qualifiedName }.ifEmpty { null }?.let { word.copy(parents = it) }
         }
         return ProjectKotlin(
-            words = words.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName },
+            words = words.sortedBy { it.isEvent }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName },
             parents = parents,
         )
+    }
+
+    /**
+     * Whether the classes extending [this] one can override the function of [event], and have room for the one its Blocks run in.
+     */
+    private fun KotlinParent.leavesOpen(event: KotlinWord, classes: Map<String, KotlinClass>): Boolean {
+        val declaring = types.mapNotNull(classes::get)
+        if (event.functionName in overrides || declaring.any { type -> type.members.any { it.name == KotlinEventCode.handlerName(event.functionName) } }) return false
+        return declaring.firstNotNullOfOrNull { type -> type.isOpen(event.functionName, event.parameters.size) } == true
     }
 
     /**

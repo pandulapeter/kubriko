@@ -32,6 +32,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -60,6 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun EventListItem(
     event: EventDefinition,
+    scope: BlockScope,
     index: Int,
     isSelected: Boolean,
     dragState: ListDragState<Int>?,
@@ -100,12 +102,12 @@ internal fun EventListItem(
             modifier = Modifier.weight(1f).padding(vertical = 4.dp),
         ) {
             Text(
-                text = stringResource(event.type.title),
+                text = event.titleIn(scope),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            event.detail()?.let { detail ->
+            event.detailIn(scope)?.let { detail ->
                 Text(
                     text = detail,
                     style = MaterialTheme.typography.bodySmall,
