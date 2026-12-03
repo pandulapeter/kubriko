@@ -22,7 +22,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
 import com.pandulapeter.kubrikoCreator.commands.project.GetKubrikoApi
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
@@ -246,13 +245,13 @@ class CommandExecutorTest {
         val running = mutableListOf<AiStep>()
         val collecting = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { executor.aiSteps.collect { steps -> steps.lastOrNull()?.takeIf { it.isRunning }?.let(running::add) } }
         executor.call("add_block", buildJsonObject { put("actorType", "Ball"); put("eventIndex", 0); put("block", buildJsonObject { put("type", "stop") }) })
-        executor.call("read_actor_type", buildJsonObject { put("actorType", "Wall") })
+        executor.call("add_event", buildJsonObject { put("actorType", "Wall"); put("type", "everyFrame") })
         executor.call("set_appearance", buildJsonObject { put("width", "wide") })
         collecting.cancel()
         assertEquals(
             listOf(
                 AiStep(0, "add_block", CommandTarget.BlockType("Ball", 0, 1), isRunning = false, changesProject = true),
-                AiStep(1, "read_actor_type", CommandTarget.BlockType("Wall"), isRunning = false, rejection = Rejection(LookupProblem.ACTOR_TYPE_MISSING, "Wall")),
+                AiStep(1, "add_event", CommandTarget.BlockType("Wall"), isRunning = false, changesProject = true, rejection = Rejection(LookupProblem.TYPE_MISSING, "Wall")),
             ),
             executor.aiSteps.value.take(2),
         )
@@ -264,18 +263,18 @@ class CommandExecutorTest {
     fun stepsKeepWhereTheirCallCameFrom() = runTest {
         val (executor, _) = executor(ball)
         val origin = AiStepOrigin(conversationId = "conversation", toolCallId = "toolu_1")
-        executor.call("read_actor_type", buildJsonObject { put("actorType", "Ball") }, origin)
+        executor.call("read_console", buildJsonObject { }, origin)
         executor.call("set_appearance", buildJsonObject { put("width", "wide") }, origin)
         assertEquals(listOf(origin, origin), executor.aiSteps.value.map { it.origin })
     }
 
     @Test
-    fun aWriteToolSaysTheRevisionAndWhatItChangedWithTheEventAsItIsNow() = runTest {
+    fun aWriteToolSaysTheRevisionAndWhatItChanged() = runTest {
         val (executor, _) = executor(ball)
         executor.execute(width(10f))
         val result = assertIs<CommandOutcome.Success>(executor.call("add_block", buildJsonObject { put("actorType", "Ball"); put("eventIndex", 0); put("block", buildJsonObject { put("type", "stop") }) })).result
         assertEquals(
-            Json.parseToJsonElement("""{"revision":2,"changed":"add_block at Ball#0.1","event":"0 Every frame\n  0 Set velocity to (1, 1)\n  1 Stop"}"""),
+            Json.parseToJsonElement("""{"revision":2,"changed":"add_block at Ball#0.1"}"""),
             result,
         )
         executor.step(isUndo = true)
@@ -371,9 +370,7 @@ class CommandExecutorTest {
         assertEquals(readOnly, executor.validate(create))
         assertEquals(CommandOutcome.Rejected(readOnly), executor.execute(create))
         assertEquals(CommandOutcome.Rejected(readOnly), executor.step(isUndo = true))
-        assertIs<CommandOutcome.Success>(executor.call("read_actor_type", buildJsonObject { put("actorType", "Ball") }))
-        val check = buildJsonObject { put("tool", "set_appearance"); put("arguments", buildJsonObject { put("actorType", "Ball"); put("width", 20) }) }
-        assertEquals(CommandOutcome.Rejected(readOnly), executor.call("check_change", check))
+        assertIs<CommandOutcome.Success>(executor.call("read_console", buildJsonObject { }))
         assertEquals(listOf("Ball"), context.names())
         rejection = null
         assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
@@ -736,9 +733,15 @@ class CommandExecutorTest {
 
     @Test
     fun aReadWaitsForAChangeInProgress() = runTest {
-        val executor = gatedExecutor()
+        val readLevel = object : ReadCommand<NoInput> {
+            override val name = "read_level"
+            override val inputSerializer = NoInput.serializer()
+
+            override suspend fun read(context: CommandContext, input: NoInput) = CommandOutcome.Success(JsonPrimitive(context.scenes.read("level")))
+        }
+        val executor = gatedExecutor(CommandRegistry(listOf(readLevel)))
         var outcome: CommandOutcome? = null
-        launch { outcome = executor.call("read_scene", buildJsonObject { put("scene", "level") }) }
+        launch { outcome = executor.call("read_level", buildJsonObject { }) }
         runCurrent()
         assertNull(outcome)
         gate.complete(Unit)
@@ -750,8 +753,8 @@ class CommandExecutorTest {
     @Test
     fun readsDontBlockEachOtherAndActionsDontWaitForAChange() = runTest {
         val (executor, _) = executor(ball)
-        assertIs<CommandOutcome.Success>(executor.call("read_actor_type", buildJsonObject { put("actorType", "Ball") }))
-        assertIs<CommandOutcome.Success>(executor.call("read_actor_type", buildJsonObject { put("actorType", "Ball") }))
+        assertIs<CommandOutcome.Success>(executor.call("read_console", buildJsonObject { }))
+        assertIs<CommandOutcome.Success>(executor.call("read_console", buildJsonObject { }))
         val held = gatedExecutor()
         var outcome: CommandOutcome? = null
         launch { outcome = held.call("wait", buildJsonObject { put("milliseconds", 10) }) }

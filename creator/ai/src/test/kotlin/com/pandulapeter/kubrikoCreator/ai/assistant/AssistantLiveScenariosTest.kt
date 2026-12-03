@@ -77,12 +77,12 @@ class AssistantLiveScenariosTest {
         println("Plan: ${chat.transcript.value.plan.map { "${it.status} ${it.content}" }}\nAnswer: ${chat.lastAnswer()}\nOptions: $models")
         println("Tool calls: ${chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().map { it.title }}")
         assertTrue(chat.transcript.value.isPlanAwaitingApproval, "The turn didn't end on a plan to approve.")
-        assertEquals(null, session.executor.history.value.nextUndoCommandName, "Something changed before the plan was approved.")
+        assertEquals(emptySet(), session.changedFiles(), "Something changed before the plan was approved.")
         val smaller = SmallerModel.of(chat.configOptions.value)
         println("Smaller model: $smaller")
         chat.ask("The plan is approved: go ahead.", model = smaller, timeout = 15.minutes)
         println("Answer: ${chat.lastAnswer()}")
-        assertTrue(session.executor.history.value.nextUndoCommandName != null, "Nothing changed once the plan was approved.")
+        assertTrue(session.changedFiles().isNotEmpty(), "Nothing changed once the plan was approved.")
         smaller?.let { model ->
             val current = chat.configOptions.value.filterIsInstance<SessionConfigOption.Select>().first { it.id == model.option }.currentValue
             assertEquals(model.value, current)
@@ -94,8 +94,7 @@ class AssistantLiveScenariosTest {
         val chat = session.chat()
         chat.ask("Which types change the score? Answer in one sentence, and change nothing.")
         assertContains(chat.lastAnswer(), "Ball")
-        assertEquals(null, session.executor.history.value.nextUndoCommandName)
-        assertTrue(session.toolServer.calls.value.isNotEmpty(), "No tool was called.")
+        assertEquals(emptySet(), session.changedFiles())
     }
 
     @Test
@@ -135,18 +134,6 @@ class AssistantLiveScenariosTest {
         chat.ask("Ask me with ask_user which color I like, offering red and blue, then reply with my answer alone.")
         answering.cancel()
         assertContains(chat.lastAnswer().lowercase(), "teal")
-    }
-
-    @Test
-    fun theHealthChecksAreReadAndAChangeIsCheckedBeforeItIsMade() = live { session ->
-        val chat = session.chat()
-        chat.ask("Call get_health_checks and tell me what it found in one sentence. Then add a Log Block saying \"hit\" at the end of the Ball's collision with Brick, trying it with check_change before making it.")
-        val tools = session.toolServer.calls.value.map { it.toolName }
-        println("Tools called: $tools")
-        assertContains(tools, "get_health_checks")
-        assertContains(tools, "check_change")
-        val collision = session.context.ball().events.first { it.type == EventType.COLLISION && it.otherActorType == "Brick" }
-        assertEquals(BlockDefinition.Log("hit"), collision.blocks.last())
     }
 
     @Test
@@ -240,7 +227,7 @@ class AssistantLiveScenariosTest {
         println("Questions: $asked\nAnswer: ${chat.lastAnswer()}")
         assertTrue(asked.isNotEmpty() || '?' in chat.lastAnswer(), "Nothing was asked about the game.")
         assertTrue(chat.transcript.value.plan.isEmpty(), "A plan was laid out before the scope was settled.")
-        assertEquals(null, session.executor.history.value.nextUndoCommandName)
+        assertEquals(emptySet(), session.changedFiles())
     }
 
     @Test
@@ -254,7 +241,7 @@ class AssistantLiveScenariosTest {
         println("Questions: $asked\nAnswer: $answer")
         assertTrue(Regex("\\b2D\\b", RegexOption.IGNORE_CASE).containsMatchIn(answer), "The answer doesn't say Kubriko is 2D.")
         assertTrue(Regex("network|multiplayer|online", RegexOption.IGNORE_CASE).containsMatchIn(answer), "The answer doesn't mention networking.")
-        assertEquals(null, session.executor.history.value.nextUndoCommandName)
+        assertEquals(emptySet(), session.changedFiles())
     }
 
     /**

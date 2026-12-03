@@ -29,7 +29,7 @@ Manager types too.
   renaming its parameters in the body and the file with it or its type (never onto another file); it is deleted with its
   type, and left alone once it no longer declares it so. A type with one is never converted to code, and none is made by
   creating a type.
-- **Converting to code** (`get_code_conversion`, `convert_to_code`) makes a block-built Actor type the user's own
+- **Converting to code** (`convert_to_code`) makes a block-built Actor type the user's own
   Kotlin, one way: its generated class moves into the game's package, `GameSerialization.kt` (the user's, so shown as a
   diff and confirmed, offering a commit first, or left to the user when it lost the template's line) registers its
   metadata, and its definition and generated class go, so the history is cleared. Hand-written Kotlin importing the

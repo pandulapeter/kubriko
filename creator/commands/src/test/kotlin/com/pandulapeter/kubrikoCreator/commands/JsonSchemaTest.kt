@@ -9,15 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockKind
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetBlockCatalog
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.schema.Description
+import com.pandulapeter.kubrikoCreator.schema.SummarizedSchema
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -26,7 +20,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class JsonSchemaTest {
 
@@ -69,6 +62,21 @@ class JsonSchemaTest {
         data object Square : Shape
     }
 
+    @Serializable
+    @SummarizedSchema("The sound it makes.")
+    private sealed interface Sound {
+
+        @Serializable
+        @SerialName("bark")
+        data class Bark(
+            @SerialName("volume") val volume: Float,
+        ) : Sound
+
+        @Serializable
+        @SerialName("meow")
+        data object Meow : Sound
+    }
+
     @Test
     fun classesBecomeClosedObjectsWhosePropertiesWithoutDefaultsAreRequired() {
         val expected = """
@@ -93,40 +101,15 @@ class JsonSchemaTest {
 
     @Test
     fun summarizedSealedTypesListOnlyTheirSubclassNames() {
-        val block = JsonSchema.of(AddBlock.Input.serializer().descriptor)["properties"]!!.jsonObject["block"]!!.jsonObject
-        assertNull(block["oneOf"])
-        assertNull(block["additionalProperties"])
-        val type = block["properties"]!!.jsonObject.getValue("type").jsonObject
-        assertEquals(BlockKind.entries.map { it.serialName }.sorted(), type["enum"]!!.jsonArray.map { it.jsonPrimitive.content }.sorted())
-        assertEquals(listOf("type"), block["required"]!!.jsonArray.map { it.jsonPrimitive.content })
-    }
-
-    @Test
-    fun nullablePropertiesAcceptNull() {
-        val other = JsonSchema.of(SetEventOtherActorType.Input.serializer().descriptor)["properties"]!!.jsonObject["otherActorType"]!!.jsonObject
-        assertEquals(Json.parseToJsonElement("""["string","null"]"""), other["type"])
-        val key = JsonSchema.of(AddEvent.Input.serializer().descriptor)["properties"]!!.jsonObject["key"]!!.jsonObject
-        assertEquals(Json.parseToJsonElement("""["string","null"]"""), key["type"])
+        val expected = """
+            {"type":"object","properties":{"type":{"type":"string","enum":["bark","meow"],"description":"The sound it makes."}},"required":["type"]}
+        """.trimIndent()
+        assertEquals(Json.parseToJsonElement(expected), JsonSchema.of(Sound.serializer().descriptor))
     }
 
     @Test
     fun customSerializersKeepTheirOwnFormat() {
-        val color = JsonSchema.of(ActorTypeDefinition.serializer().descriptor)["properties"]!!.jsonObject["color"]!!.jsonObject
-        assertEquals(listOf("string", "null"), color["type"]!!.jsonArray.map { it.jsonPrimitive.content })
-    }
-
-    @Test
-    fun aNumberIsANumberOrAnObjectDescribedOnceInTheCatalog() {
-        val schema = JsonSchema.of(AddBlock.inputSerializer.descriptor)
-        val catalogBlock = JsonSchema.of(BlockDefinition.SetVelocity.serializer().descriptor)
-        val x = catalogBlock.getValue("properties").jsonObject.getValue("x").jsonObject
-        assertEquals(listOf("number", "object"), x.getValue("type").jsonArray.map { it.jsonPrimitive.content })
-        assertEquals("The horizontal velocity, positive to the right. A number, or one of get_block_catalog's numberValue objects.", x.getValue("description").jsonPrimitive.content)
-        val times = JsonSchema.of(BlockDefinition.Repeat.serializer().descriptor).getValue("properties").jsonObject.getValue("times").jsonObject
-        assertEquals(listOf("integer", "object"), times.getValue("type").jsonArray.map { it.jsonPrimitive.content })
-        val expanded = GetBlockCatalog.catalog.getValue("numberValue").jsonObject.getValue("oneOf").jsonArray.map { it.jsonObject }
-        assertEquals("number", expanded[0].getValue("type").jsonPrimitive.content)
-        assertEquals(listOf("random", "property", "item", "count", "result", "edge", "betweenEdges"), expanded.drop(1).map { it.getValue("properties").jsonObject.getValue("type").jsonObject.getValue("const").jsonPrimitive.content })
-        assertNull(schema["oneOf"])
+        val color = JsonSchema.of(PropertyDefinition.Color.serializer().descriptor)["properties"]!!.jsonObject["initialValue"]!!.jsonObject
+        assertEquals("string", color["type"]!!.jsonPrimitive.content)
     }
 }

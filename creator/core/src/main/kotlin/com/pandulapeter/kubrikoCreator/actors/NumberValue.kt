@@ -112,14 +112,6 @@ public sealed interface NumberValue {
 
         public fun withCall(call: CustomBlockCall): Result = Result(call.block, call.manager, call.arguments)
     }
-
-    public companion object {
-
-        /**
-         * How a schema that doesn't list the kinds of numbers names them, after the field's own description.
-         */
-        internal const val SUMMARY = "A number, or one of get_block_catalog's numberValue objects."
-    }
 }
 
 /**

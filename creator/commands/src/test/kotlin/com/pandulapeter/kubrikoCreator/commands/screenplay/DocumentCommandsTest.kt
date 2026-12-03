@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.commands.screenplay
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -22,14 +21,10 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class DocumentCommandsTest {
@@ -141,18 +136,6 @@ class DocumentCommandsTest {
         executor.execute(Invocation(EditDocument, EditDocument.Input("README.md", "# Combat, again\n")))
         executor.undo()
         assertEquals(combat, context.files().getValue("README.md"))
-    }
-
-    @Test
-    fun documentsAreListedAndReadWhole() = runTest {
-        val context = commandContext()
-        context.write("README.md", "# Game\n")
-        context.write("docs/combat.md", combat)
-        val list = assertIs<CommandOutcome.Success>(ReadDocuments.read(context, ReadDocuments.Input())).result.jsonArray
-        assertEquals(listOf("README.md", "docs/combat.md"), list.map { it.jsonPrimitive.content })
-        val read = assertIs<CommandOutcome.Success>(ReadDocuments.read(context, ReadDocuments.Input(listOf("docs/combat.md")))).result.jsonObject
-        assertEquals(combat, read.getValue("docs/combat.md").jsonPrimitive.content)
-        assertEquals(Rejection(LookupProblem.DOCUMENT_MISSING, "notes.md"), assertIs<CommandOutcome.Rejected>(ReadDocuments.read(context, ReadDocuments.Input(listOf("notes.md")))).rejection)
     }
 
     @Test

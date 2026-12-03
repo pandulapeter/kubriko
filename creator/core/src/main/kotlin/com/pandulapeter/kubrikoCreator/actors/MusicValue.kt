@@ -37,10 +37,6 @@ public sealed interface MusicValue {
         @Description(MANAGER_DESCRIPTION)
         @SerialName("manager") val manager: String? = null,
     ) : MusicValue
-
-    public companion object {
-        internal const val SUMMARY = "A file's path, or a property music value: {\"type\": \"property\", \"property\": name, \"manager\": its Manager type or left out}."
-    }
 }
 
 /**

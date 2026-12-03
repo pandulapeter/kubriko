@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.commands.screenplay.pageStyleMistakes
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
@@ -129,7 +130,8 @@ public class AssistantTurns internal constructor(
     private suspend fun mistakes(): List<String> = changes.withLock {
         context.blockTypes?.awaitWrites()
         try {
-            context.projectMistakes()
+            // The pages the user wrote are theirs, so only a turn's own are held to the writing rules, not the whole project's.
+            context.projectMistakes() + withContext(context.ioDispatcher) { context.pageStyleMistakes() }
         } catch (_: IOException) {
             emptyList()
         }

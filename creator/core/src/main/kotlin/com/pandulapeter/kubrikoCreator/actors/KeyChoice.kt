@@ -37,7 +37,7 @@ public value class KeyChoice(
     public companion object {
 
         /**
-         * How the AI tools describe a key.
+         * How the AI's guide describes a key.
          */
         public const val DESCRIPTION: String = "named like Compose's Key constants: DirectionLeft to DirectionDown, Spacebar, Enter, Escape, ShiftLeft, " +
             "A to Z, Zero to Nine, F1 to F12, and the rest."

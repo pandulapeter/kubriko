@@ -14,7 +14,6 @@ import com.pandulapeter.kubrikoCreator.ai.assistant.TranscriptItem
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import kubriko.creator.generated.resources.Res
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -41,10 +40,10 @@ class ToolCallStepsTest {
         val items = listOf(
             call("a", "add_block"),
             TranscriptItem.ToolCall(ToolCallId("own"), "Read"),
-            call("b", "read_scene"),
+            call("b", "read_console"),
             call("c", "add_block"),
         )
-        val steps = listOf(step(0, "add_block", null), step(1, "add_block", "one"), step(2, "read_scene", "one"), step(3, "add_block", "one"))
+        val steps = listOf(step(0, "add_block", null), step(1, "add_block", "one"), step(2, "read_console", "one"), step(3, "add_block", "one"))
         assertEquals(mapOf(ToolCallId("a") to steps[1], ToolCallId("b") to steps[2], ToolCallId("c") to steps[3]), aiStepsOf(items, steps, "one"))
     }
 

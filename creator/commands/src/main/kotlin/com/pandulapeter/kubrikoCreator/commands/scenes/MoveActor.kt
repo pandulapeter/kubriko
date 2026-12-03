@@ -13,19 +13,16 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 public object MoveActor : WriteCommand<MoveActor.Input> {
     override val name: String = "move_actor"
-    override val description: String = "Moves an Actor of a Scene to another position, in scene units, with 0, 0 in the center of the Scene and y growing downwards."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene, listOf(input.actorId))
@@ -45,13 +42,9 @@ public object MoveActor : WriteCommand<MoveActor.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.SCENE_NAME)
         @SerialName("scene") val scene: String,
-        @Description(Descriptions.SCENE_ACTOR_ID)
         @SerialName("actorId") val actorId: String,
-        @Description("The new horizontal position, in scene units.")
         @SerialName("x") val x: Float,
-        @Description("The new vertical position, in scene units, positive downwards.")
         @SerialName("y") val y: Float,
     )
 }

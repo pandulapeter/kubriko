@@ -19,7 +19,6 @@ import kotlinx.serialization.json.booleanOrNull
  */
 internal object ToggleValueSerializer : FixedOrPropertySerializer<ToggleValue, ToggleValue.Property>(
     valueClass = ToggleValue::class,
-    summary = ToggleValue.SUMMARY,
     fixedName = "toggle",
     fixedKind = PrimitiveKind.BOOLEAN,
     propertyClass = ToggleValue.Property::class,

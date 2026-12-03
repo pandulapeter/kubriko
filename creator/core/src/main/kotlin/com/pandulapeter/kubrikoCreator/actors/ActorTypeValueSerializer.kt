@@ -18,7 +18,6 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object ActorTypeValueSerializer : FixedOrPropertySerializer<ActorTypeValue, ActorTypeValue.Property>(
     valueClass = ActorTypeValue::class,
-    summary = ActorTypeValue.SUMMARY,
     fixedName = "actorType",
     fixedKind = PrimitiveKind.STRING,
     propertyClass = ActorTypeValue.Property::class,

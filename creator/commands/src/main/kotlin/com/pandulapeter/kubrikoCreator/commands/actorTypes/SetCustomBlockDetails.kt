@@ -18,12 +18,10 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -31,8 +29,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> {
     override val name: String = "set_custom_block_details"
-    override val description: String = "Sets how a custom Block of a block-built Actor type or Manager type reads: what it does in one short line, " +
-        "the sentence its calls read as, its palette category, its icon, and what it works out (its result). What is left out stays as it is; an empty text takes it away."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -113,19 +109,12 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The custom Block's name.")
         @SerialName("customBlock") val customBlock: String,
-        @Description("What it does, in one short line; empty for none.")
         @SerialName("description") val description: String? = null,
-        @Description("What its calls read as, with each parameter as {name}, like \"Shake the camera by {strength} for {seconds} seconds\"; empty for its name. Parameters it leaves out follow it.")
         @SerialName("sentence") val sentence: String? = null,
-        @Description("Its palette category: movement, actors, properties, flow, timers, scenes, audio, camera, code, or custom (the Custom Blocks category), or a name of the project's own.")
         @SerialName("category") val category: String? = null,
-        @Description("Its icon.")
         @SerialName("icon") val icon: CustomBlockIcon? = null,
-        @Description("What it works out for number or text values (of the type result) and result conditions, ended by a Result Block of its kind, or none.")
         @SerialName("result") val result: ResultChoice? = null,
     )
 }

@@ -9,6 +9,6 @@
 -->
 # schema
 
-The annotations the AI's tool schemas are generated from. `@Description` goes on every part of a command's input (a test
-fails without it), and `@SummarizedSchema` on a sealed type or enum a read tool describes in full, so it isn't repeated
-in every schema.
+The annotations the AI's guide to the project's files and its tool schemas are generated from. `@Description` goes on
+every part of a definition the guide describes and of a tool's input (a test fails without it), and `@SummarizedSchema` on
+a sealed type the guide describes in full, so a tool taking one doesn't repeat it.

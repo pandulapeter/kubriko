@@ -34,7 +34,7 @@ class AiStepNumberingTest {
         CommandExecutor(commandContext(rootDirectory = root), scope).also { AiStepNumbering(root, it, scope, dispatcher) }
     }
 
-    private suspend fun CommandExecutor.step() = call("get_project_digest", JsonObject(emptyMap()))
+    private suspend fun CommandExecutor.step() = call("read_console", JsonObject(emptyMap()))
 
     @Test
     fun stepsGoOnFromWhereTheProjectsLastSessionLeftOff() = runTest {

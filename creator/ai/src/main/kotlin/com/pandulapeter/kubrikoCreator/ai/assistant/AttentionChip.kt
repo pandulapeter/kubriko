@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.model.ContentBlock
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
@@ -17,8 +19,8 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import java.util.Base64
 
 /**
- * What the user is looking at, offered to the agent with their next message: as links the agent follows with Creator's
- * read tools when it needs them, rather than pasted content, except for a console problem, which is short, and pictures
+ * What the user is looking at, offered to the agent with their next message: as links naming the file the agent
+ * reads when it needs to, rather than pasted content, except for a console problem, which is short, and pictures
  * ([Screenshot]), sent as images to agents that take images.
  */
 public sealed interface AttentionChip {
@@ -54,7 +56,7 @@ public sealed interface AttentionChip {
         override fun toContent(): ContentBlock = ContentBlock.ResourceLink(
             name = "Scene $name",
             uri = "$URI_SCHEME://scenes/$name",
-            description = "The Scene open in the editor. read_scene reads it.",
+            description = "The Scene open in the editor: $name.json in composeResources/files/scenes.",
         )
     }
 
@@ -71,9 +73,9 @@ public sealed interface AttentionChip {
             name = if (name == ProjectCustomBlocks.TYPE_NAME) SHARED_CUSTOM_BLOCKS.replaceFirstChar { it.uppercase() } else (if (isManager) "Manager type " else "Actor type ") + name,
             uri = "$URI_SCHEME://types/$name",
             description = if (name == ProjectCustomBlocks.TYPE_NAME) {
-                "The shared custom Blocks open in the editor, which the digest lists; actorType \"project\" changes them."
+                "The shared custom Blocks open in the editor, each a file in ${DefinitionPaths.PROJECT_BLOCKS_DIRECTORY}."
             } else {
-                "The type selected in the editor. " + (if (isManager) "read_manager_type" else "read_actor_type") + " reads it."
+                "The type selected in the editor, in ${fileOf(name, isManager)}."
             },
         )
     }
@@ -92,8 +94,8 @@ public sealed interface AttentionChip {
         override fun toContent(): ContentBlock = ContentBlock.ResourceLink(
             name = "Event $index (${type.serialName}) of " + if (typeName == ProjectCustomBlocks.TYPE_NAME) SHARED_CUSTOM_BLOCKS else (if (isManager) "Manager type " else "Actor type ") + typeName,
             uri = "$URI_SCHEME://types/$typeName/events/$index",
-            description = "The Event selected in the editor, by its index among the type's Events. " +
-                if (typeName == ProjectCustomBlocks.TYPE_NAME) "The digest lists the shared custom Blocks." else (if (isManager) "read_manager_type" else "read_actor_type") + " reads it.",
+            description = "The Event selected in the editor, by its index " +
+                if (typeName == ProjectCustomBlocks.TYPE_NAME) "among the files in ${DefinitionPaths.PROJECT_BLOCKS_DIRECTORY}, by name." else "in ${fileOf(typeName, isManager)}.",
         )
     }
 
@@ -178,4 +180,6 @@ public sealed interface AttentionChip {
 /**
  * What the AI is told the stand-in of the shared custom Blocks ([ProjectCustomBlocks.TYPE_NAME]) is.
  */
-private const val SHARED_CUSTOM_BLOCKS = "the shared custom Blocks (actorType \"project\")"
+private const val SHARED_CUSTOM_BLOCKS = "the shared custom Blocks"
+
+private fun fileOf(typeName: String, isManager: Boolean) = "$typeName.json in " + DefinitionPaths.folderPath(if (isManager) BlockTypeKind.MANAGER else BlockTypeKind.ACTOR, "")

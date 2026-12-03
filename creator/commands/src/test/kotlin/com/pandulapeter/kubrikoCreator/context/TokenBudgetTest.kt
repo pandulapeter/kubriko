@@ -9,21 +9,13 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
-import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandRegistry
 import com.pandulapeter.kubrikoCreator.commands.commandContext
-import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import kotlin.test.Test
-import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class TokenBudgetTest {
@@ -40,15 +32,8 @@ class TokenBudgetTest {
     }
 
     @Test
-    fun readingBreakoutStaysUnderItsBudgets() = runTest {
-        val executor = breakout()
-        assertUnder(DIGEST_BUDGET, "The digest", executor.read("get_project_digest", JsonObject(emptyMap())))
-        assertUnder(ACTOR_TYPE_BUDGET, "read_actor_type of Ball", executor.read("read_actor_type", buildJsonObject { put("actorType", "Ball") }))
-        assertUnder(ACTOR_TYPE_JSON_BUDGET, "read_actor_type of Ball as JSON", executor.read("read_actor_type", buildJsonObject { put("actorType", "Ball"); put("detail", "json") }))
-        assertUnder(SCENE_BUDGET, "read_scene of level-1", executor.read("read_scene", buildJsonObject { put("scene", "level-1") }))
-        assertUnder(SCENE_SUMMARY_BUDGET, "The summary of level-1", executor.read("read_scene", buildJsonObject { put("scene", "level-1"); put("summary", true) }))
-        executor.call("create_page", buildJsonObject { put("page", "README"); put("text", "# Breakout\n\n" + "The ball breaks the bricks it hits. ".repeat(28)) })
-        assertUnder(READ_PAGES_BUDGET, "read_pages of a page of 1,000 characters", executor.read("read_pages", buildJsonObject {}))
+    fun theDigestOfBreakoutStaysUnderItsBudget() = runTest {
+        assertUnder(DIGEST_BUDGET, "The digest", DigestText.of(breakout().projectDigest()))
     }
 
     @Test
@@ -60,18 +45,13 @@ class TokenBudgetTest {
     }
 
     @OptIn(EditorMutation::class)
-    private fun TestScope.breakout(): CommandExecutor {
+    private fun TestScope.breakout(): CommandContext {
         val context = commandContext(*BreakoutFixture.types.toTypedArray())
         context.scenes.write("level-1", BreakoutFixture.level)
         context.scenes.write("game-over", emptyList())
         context.scenes.descriptions.set("level-1", "the first level")
-        return CommandExecutor(context, testScope())
+        return context
     }
-
-    private suspend fun CommandExecutor.read(name: String, arguments: JsonObject) = assertIs<CommandOutcome.Success>(call(name, arguments)).result
-
-    private fun assertUnder(budget: Int, what: String, result: JsonElement) =
-        assertUnder(budget, what, if (result is JsonPrimitive && result.isString) result.content else result.toString())
 
     private fun assertUnder(budget: Int, what: String, text: String) {
         val tokens = tokensOf(text)
@@ -84,8 +64,8 @@ class TokenBudgetTest {
     private fun tokensOf(text: String) = text.length / CHARACTERS_PER_TOKEN
 
     /**
-     * Each budget sits a little above what the read costs now, so that it can't creep up unnoticed: raise one only for a
-     * reason, and lower it after a change that makes the read cheaper.
+     * Each budget sits a little above what it costs now, so that it can't creep up unnoticed: raise one only for a
+     * reason, and lower it after a change that makes it cheaper.
      */
     private companion object {
         const val CHARACTERS_PER_TOKEN = 4
@@ -101,15 +81,5 @@ class TokenBudgetTest {
          * A conversation starts with it, so a screenplay too large for it lists its folders instead ([PageIndexText]).
          */
         const val PAGE_INDEX_BUDGET = 1_030
-        const val ACTOR_TYPE_BUDGET = 200
-        const val ACTOR_TYPE_JSON_BUDGET = 300
-
-        const val SCENE_BUDGET = 2_000
-        const val SCENE_SUMMARY_BUDGET = 100
-
-        /**
-         * What read_pages adds to the page's own text, which the page's length limit (ScreenplayStyle) keeps in bounds.
-         */
-        const val READ_PAGES_BUDGET = 270
     }
 }

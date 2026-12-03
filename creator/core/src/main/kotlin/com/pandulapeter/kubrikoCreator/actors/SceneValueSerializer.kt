@@ -18,7 +18,6 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object SceneValueSerializer : FixedOrPropertySerializer<SceneValue, SceneValue.Property>(
     valueClass = SceneValue::class,
-    summary = SceneValue.SUMMARY,
     fixedName = "scene",
     fixedKind = PrimitiveKind.STRING,
     propertyClass = SceneValue.Property::class,

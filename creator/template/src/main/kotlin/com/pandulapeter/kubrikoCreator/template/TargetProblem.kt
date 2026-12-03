@@ -25,6 +25,6 @@ public enum class TargetProblem(override val english: String) : DomainText {
     CHANGED_SINCE_SHOWN("The build files changed since this change to %1\$s was shown, so nothing was changed. Look at it again."),
     CHANGED_WHILE_APPLYING("A build file changed while %1\$s was being turned on or off, so nothing was changed. Try again."),
     DESKTOP_ALWAYS_ON("Kubriko Creator plays and edits the game on the desktop, so it is always built for it."),
-    TEMPLATE_OUTDATED("The project's template files need an upgrade first (see get_project_upgrade)."),
+    TEMPLATE_OUTDATED("The project's template files need an upgrade first."),
     XCODE_MISSING("iOS needs a Mac with Xcode, which this computer doesn't have."),
 }

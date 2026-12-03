@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
 import kotlinx.coroutines.withContext
@@ -28,8 +27,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object AddDocumentToScreenplay : WriteCommand<AddDocumentToScreenplay.Input> {
     override val name: String = "add_document_to_screenplay"
-    override val description: String = "Moves a Markdown document into the screenplay as a page, for a document that describes the game's design. " +
-        "The file is the user's, so only when they asked for it."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget =
@@ -56,9 +53,7 @@ public object AddDocumentToScreenplay : WriteCommand<AddDocumentToScreenplay.Inp
 
     @Serializable
     public data class Input(
-        @Description(DOCUMENT_PATH_DESCRIPTION)
         @SerialName("document") val document: String,
-        @Description(PAGE_NAME_DESCRIPTION)
         @SerialName("page") val page: String,
     )
 }

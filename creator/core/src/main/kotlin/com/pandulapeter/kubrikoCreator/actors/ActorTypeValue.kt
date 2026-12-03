@@ -37,10 +37,6 @@ public sealed interface ActorTypeValue {
         @Description(MANAGER_DESCRIPTION)
         @SerialName("manager") val manager: String? = null,
     ) : ActorTypeValue
-
-    public companion object {
-        internal const val SUMMARY = "An Actor type's name, or a property Actor type value: {\"type\": \"property\", \"property\": name, \"manager\": its Manager type or left out}."
-    }
 }
 
 /**

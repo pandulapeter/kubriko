@@ -28,7 +28,7 @@ details are.
 | Sprites, fonts, sounds, and music | Shared | changed only through `commands/resources` |
 | `screenplay/**` | Shared | `screenplay` |
 | Every other Markdown file | User | `screenplay` (documents) |
-| `AGENTS.md`, and the `CLAUDE.md` importing it | Shared | read as a conversation starts; `set_game_notes` writes the first, and the second only when there is none |
+| `AGENTS.md`, and the `CLAUDE.md` importing it | Shared | read as a conversation starts, and kept by the agents |
 | Hand-written Kotlin and resources | User | an open Scene is built again |
 | Converted classes, custom Blocks' Kotlin bodies, and Composables | User after creation | `commands/actorTypes`, `commands/managerTypes` |
 | Template files, and a target's own files | User after creation | `template` |
@@ -45,8 +45,8 @@ details are.
   `KUBRIKO_CREATOR_UPDATE_GOLDEN=true` rewrites; `FormatFixturesTest` limits its size), never a copy per version. After
   the release, a change an older Creator would misread raises the version with a `FormatMigration`, tested on a small
   project of its own showing only what it rewrites.
-- A project whose version is newer opens read-only: every `WriteCommand` is rejected with the same message
-  (`check_change` too), and nothing regenerates code, syncs the build files, or offers an upgrade, while browsing,
+- A project whose version is newer opens read-only: every `WriteCommand` is rejected with the same message,
+  and nothing regenerates code, syncs the build files, or offers an upgrade, while browsing,
   building, and playing still work.
 - **The watcher** skips generated code and output folders outside `src` (any name inside it). Files as Creator left them
   (`OwnWrites`) don't count as changed. What follows a change is `ProjectChanges`' table.

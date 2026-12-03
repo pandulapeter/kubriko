@@ -15,13 +15,11 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -33,8 +31,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object ReplaceBlocks : WriteCommand<ReplaceBlocks.Input> {
     override val name: String = "replace_blocks"
-    override val description: String = "Replaces count Blocks from index in an Event with blocks, in one undo step: adds several (count 0), removes a run " +
-        "(no blocks), or rewrites one."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.eventIndex, blockIndex = input.index)
@@ -73,15 +69,10 @@ public object ReplaceBlocks : WriteCommand<ReplaceBlocks.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description(Descriptions.EVENT_INDEX)
         @SerialName("eventIndex") val eventIndex: Int,
-        @Description("The index of the first Block replaced, or where the blocks go, from 0.")
         @SerialName("index") val index: Int,
-        @Description("How many Blocks from index to remove.")
         @SerialName("count") val count: Int = 0,
-        @Description("The Blocks that take their place.")
         @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
     )
 }

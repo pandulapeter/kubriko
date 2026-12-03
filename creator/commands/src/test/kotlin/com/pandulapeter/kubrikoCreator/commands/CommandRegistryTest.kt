@@ -10,7 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
-import com.pandulapeter.kubrikoCreator.commands.project.GetProjectDigest
+import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
 import com.pandulapeter.kubrikoCreator.commands.resources.SaveSprite
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorStateValue
 import com.pandulapeter.kubrikoCreator.commands.screenplay.KeepPageImages
@@ -65,10 +65,10 @@ class CommandRegistryTest {
 
     @Test
     fun toolsAreMadeFromTheirCommands() {
-        val all = CommandRegistry(registry.commands).tools
-        assertEquals(registry.commands.map { it.name to it.description }, all.map { it.name to it.description })
-        assertEquals(registry.commands.map { it is ReadCommand || (it is ActionCommand && it.leavesEverythingAsItWas) }, all.map { it.isReadOnly })
-        assertEquals(registry.commands.map { it is ReadCommand }, all.map { it.readsProject })
+        val described = registry.commands.filter { it.description != null }
+        assertEquals(described.map { it.name to it.description }, registry.tools.map { it.name to it.description })
+        assertEquals(described.map { it is ReadCommand || (it is ActionCommand && it.leavesEverythingAsItWas) }, registry.tools.map { it.isReadOnly })
+        assertEquals(registry.commands.map { it.name }.toSet(), registry.everyCommand.map { it.name }.toSet())
         registry.commands.forEach { assertEquals(it, registry[it.name]) }
     }
 
@@ -88,15 +88,15 @@ class CommandRegistryTest {
         assertEquals(CommandRegistry.editor.alwaysLoaded.map { it.name }.toSet(), alwaysLoaded.toSet())
         assertTrue("check_project" in alwaysLoaded && "press_keys" in alwaysLoaded)
         assertFalse("delete_actor_type" in alwaysLoaded)
-        assertFailsWith<IllegalArgumentException> { CommandRegistry(commands = emptyList(), alwaysLoaded = setOf(GetProjectDigest)) }
+        assertFailsWith<IllegalArgumentException> { CommandRegistry(commands = emptyList(), alwaysLoaded = setOf(CheckProject)) }
     }
 
     @Test
-    fun everyCommandHasAToolNameAndADescription() {
+    fun everyCommandHasAToolNameAndEveryToolADescription() {
         registry.commands.forEach { command ->
             assertTrue(Regex("[a-z]+(_[a-z]+)*").matches(command.name), "${command.name} isn't a valid tool name.")
-            assertTrue(command.description.endsWith("."), "The description of ${command.name} isn't a sentence.")
         }
+        registry.tools.forEach { assertTrue(it.description.endsWith("."), "The description of ${it.name} isn't a sentence.") }
     }
 
     @Test

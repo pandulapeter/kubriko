@@ -13,11 +13,9 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,8 +23,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object DiscardChangesMadeByHand : WriteCommand<DiscardChangesMadeByHand.Input> {
     override val name: String = "discard_changes_made_by_hand"
-    override val description: String = "Throws away the changes made by hand (outside Kubriko Creator) to the generated Kotlin class of a block-built Actor type or Manager type, " +
-        "so that Kubriko Creator updates it again. Kubriko Creator stops updating a generated class that was changed by hand. This can't be undone."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
     override val isDestructive: Boolean = true
 
@@ -42,7 +38,6 @@ public object DiscardChangesMadeByHand : WriteCommand<DiscardChangesMadeByHand.I
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
     )
 }

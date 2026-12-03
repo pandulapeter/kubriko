@@ -18,7 +18,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -28,8 +27,6 @@ import java.io.IOException
 @OptIn(EditorMutation::class)
 public object SetPalette : WriteCommand<SetPalette.Input> {
     override val name: String = "set_palette"
-    override val description: String = "Sets the colors the project keeps for drawing its sprites, which read_sprite and the sprite editor offer: " +
-        "the same few colors across sprites make the game look of one piece."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
@@ -53,7 +50,6 @@ public object SetPalette : WriteCommand<SetPalette.Input> {
 
     @Serializable
     public data class Input(
-        @Description("Every color, as #RRGGBB, or #AARRGGBB when it isn't opaque; an empty list for none.")
         @SerialName("colors") val colors: List<@Serializable(with = HexColorSerializer::class) Long>,
     )
 }

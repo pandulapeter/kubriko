@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
@@ -27,7 +26,6 @@ import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -38,53 +36,30 @@ import kotlinx.serialization.json.JsonPrimitive
  * The values of one Actor of a Scene that [SetActorValues] and [SetActorsValues] change; those left null stay as they are.
  */
 @Serializable
-@Description("The values to change of one Actor of the Scene. Values left out stay as they are.")
 public data class ActorValueChanges(
-    @Description(Descriptions.SCENE_ACTOR_ID)
     @SerialName("actorId") val actorId: String,
-    @Description("The new horizontal position, in scene units.")
     @SerialName("x") val x: Float? = null,
-    @Description("The new vertical position, in scene units, positive downwards.")
     @SerialName("y") val y: Float? = null,
-    @Description("The new width, in scene units.")
     @SerialName("width") val width: Float? = null,
-    @Description("The new height, in scene units.")
     @SerialName("height") val height: Float? = null,
-    @Description("The new rotation, in degrees, clockwise.")
     @SerialName("rotation") val rotation: Float? = null,
-    @Description("How much it is stretched horizontally: 1 is its size.")
     @SerialName("scaleHorizontal") val scaleHorizontal: Float? = null,
-    @Description("How much it is stretched vertically: 1 is its size.")
     @SerialName("scaleVertical") val scaleVertical: Float? = null,
-    @Description("The new color of an Actor of a block-built Actor type, as #RRGGBB, or #AARRGGBB when it isn't opaque.")
     @SerialName("color") @Serializable(with = HexColorSerializer::class) val color: Long? = null,
-    @Description("The new name of an Actor of a block-built Actor type, by which withActors Blocks find it, or empty for none.")
     @SerialName("name") val name: String? = null,
-    @Description("New values of the Properties of an Actor of a block-built Actor type.")
     @SerialName("properties") val properties: List<PropertyValue> = emptyList(),
 ) {
     @Serializable
-    @Description("The value of one Property: the field of the Property's kind.")
     public data class PropertyValue(
-        @Description("The name of the Property.")
         @SerialName("name") val name: String,
-        @Description("The value of a number Property.")
         @SerialName("number") val number: Float? = null,
-        @Description("The value of a text Property.")
         @SerialName("text") val text: String? = null,
-        @Description("The value of a toggle Property.")
         @SerialName("toggle") val toggle: Boolean? = null,
-        @Description("The value of a color Property, as #RRGGBB, or #AARRGGBB when it isn't opaque.")
         @SerialName("color") @Serializable(with = HexColorSerializer::class) val color: Long? = null,
-        @Description("The value of an Actor type reference Property.")
         @SerialName("actorType") val actorType: String? = null,
-        @Description("The value of a sound Property: a file's path, or empty for none.")
         @SerialName("sound") val sound: String? = null,
-        @Description("The value of a music Property: a file's path, or empty for none.")
         @SerialName("music") val music: String? = null,
-        @Description("The items of a number list Property.")
         @SerialName("numberList") val numberList: List<Float>? = null,
-        @Description("The items of a text list Property.")
         @SerialName("textList") val textList: List<String>? = null,
     ) {
         internal val areNumbersFinite: Boolean get() = number?.isFinite() != false && numberList?.all { it.isFinite() } != false

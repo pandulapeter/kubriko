@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.commands.project
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
@@ -20,11 +19,9 @@ import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -82,13 +79,5 @@ class DescriptionCommandsTest {
         assertEquals(emptyMap(), context.scenes.descriptions.all())
         executor.step(isUndo = true)
         assertEquals(mapOf("levels/1" to "the first level"), context.scenes.descriptions.all())
-    }
-
-    @Test
-    fun theDigestIsPlainText() = runTest {
-        val context = commandContext(ActorTypeDefinition("Ball", description = "the ball"))
-        val result = assertIs<CommandOutcome.Success>(CommandExecutor(context, testScope()).call("get_project_digest", buildJsonObject { })).result
-        assertIs<JsonPrimitive>(result)
-        assertContains(result.content, "- Ball: the ball.")
     }
 }

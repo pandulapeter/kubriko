@@ -37,7 +37,7 @@ Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_
   through the Actor types group's "Shared custom Blocks" row and the `project` stand-in; see `actors/CLAUDE.md`). Still
   refused in them: timers (each calling type would need its own) and Kotlin bodies (an extension of every calling class,
   or of an interface they all implement). The sidebar opens them as one page rather than listing each, and
-  `find_usages` / `get_relations` don't take `project` yet.
+  find usages doesn't take `project` yet.
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
 - **Placement:** today a Block that needs what only one Event knows (`other`, the edge) is a comment inside a custom Block,

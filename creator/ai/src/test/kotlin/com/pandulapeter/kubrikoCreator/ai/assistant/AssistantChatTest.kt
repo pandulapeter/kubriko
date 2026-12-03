@@ -54,7 +54,6 @@ class AssistantChatTest {
     private val launcher = FakeAgentLauncher({ FakeAgent(isSignedIn = isSignedIn) })
     private val agent = AcpAgent(AgentCommand("fake-agent"), launcher, AcpAgent.clientInfo("1.0.0"), scope, Dispatchers.IO)
     private val ended = CopyOnWriteArrayList<AgentConversation>()
-    private val forgotten = CopyOnWriteArrayList<AgentConversation>()
 
     @AfterTest
     fun tearDown() {
@@ -83,7 +82,6 @@ class AssistantChatTest {
                 endedPlans += turn.planAwaitingApproval
             },
             planAwaitingApproval = planAwaitingApproval,
-            forgetReads = { forgotten += it },
             project = object : OpenProjectAccess {
                 override suspend fun digest(): String? = null
 
@@ -232,7 +230,7 @@ class AssistantChatTest {
         val chat = readyChat()
         chat.sendAndWait("tool")
         val toolCall = chat.transcript.value.items.filterIsInstance<TranscriptItem.ToolCall>().single()
-        assertEquals("list_scenes", toolCall.creatorToolName)
+        assertEquals("read_console", toolCall.creatorToolName)
         assertEquals(ToolCallStatus.COMPLETED, toolCall.status)
         assertEquals("List the Scenes", chat.transcript.value.plan.single().content)
         assertEquals(TranscriptItem.AgentMessage("Done"), chat.transcript.value.items.last())
@@ -304,30 +302,13 @@ class AssistantChatTest {
     }
 
     @Test
-    fun aCancelledTurnForgetsWhatTheConversationRead() = blockingTest {
-        val chat = readyChat()
-        withContext(mainThread) { chat.send("wait") }
-        while ("wait" !in launcher.agents.single().prompts) delay(10)
-        withContext(mainThread) { chat.stop() }
-        chat.isBusy.first { !it }
-        assertEquals(listOf(chat.conversationId.value), forgotten.map { it.id.value })
-    }
-
-    @Test
-    fun aTurnStoppedBeforeItIsSentForgetsNothing() = blockingTest {
+    fun aTurnStoppedBeforeItIsSentEndsAsCancelled() = blockingTest {
         val chat = readyChat()
         val context = CompletableDeferred<List<ContentBlock>>()
         withContext(mainThread) { chat.send("wait") { context.await() } }
         withContext(mainThread) { chat.stop() }
         chat.isBusy.first { !it }
         assertEquals(TranscriptItem.TurnEnded(StopReason.CANCELLED), chat.transcript.value.items.last())
-        assertTrue(forgotten.isEmpty())
-    }
-
-    @Test
-    fun aFinishedTurnForgetsNothing() = blockingTest {
-        readyChat().sendAndWait("hello")
-        assertTrue(forgotten.isEmpty())
     }
 
     @Test

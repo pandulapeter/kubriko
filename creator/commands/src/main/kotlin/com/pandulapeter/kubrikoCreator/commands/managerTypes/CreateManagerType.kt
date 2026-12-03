@@ -26,10 +26,6 @@ import kotlinx.serialization.KSerializer
 @OptIn(EditorMutation::class)
 public object CreateManagerType : WriteCommand<ManagerTypeDefinition> {
     override val name: String = "create_manager_type"
-    override val description: String = "Creates a block-built Manager type: game-wide values (Properties, like the score or the lives left) and rules (Events " +
-        "with Blocks), plus texts shown on top of the game. The game has one of each Manager type. Only the name is required. Blocks of every " +
-        "Actor type and Manager type can then use its Properties (through their manager property), and texts and log Blocks can show them " +
-        "as {ManagerType.property}. Kubriko Creator generates its Kotlin class and adds it to the generated KubrikoWiring."
     override val inputSerializer: KSerializer<ManagerTypeDefinition> = ManagerTypeDefinition.serializer()
 
     override fun target(context: CommandContext, input: ManagerTypeDefinition): CommandTarget? = CommandTarget.BlockType(input.name)

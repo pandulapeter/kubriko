@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
 public sealed interface ActingBlock : BlockDefinition {
 
     /**
-     * Whether it acts on the other Actor. The AI reads what this means once for every Block (`get_block_catalog`).
+     * Whether it acts on the other Actor. The AI reads what this means once for every Block, in the guide.
      */
     public val onOther: Boolean
 }

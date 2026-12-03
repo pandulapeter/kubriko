@@ -98,6 +98,7 @@ internal class LiveSession {
 
     val toolServer = McpToolServer(executor = { executor }, callDispatcher = mainThread, version = "1.0.0")
     private var assistant = newAssistant()
+    private var preparedFiles = emptyMap<String, String>()
 
     /**
      * The fixture is no Gradle project, so its game is never built or played; saying so keeps the agent from chasing a
@@ -117,7 +118,21 @@ internal class LiveSession {
         context = commandContext(blockTypes = blockTypesController(repository = types), rootDirectory = projectDirectory, runner = unplayable)
         if (!isBlank) context.scenes.write("level-1", BreakoutFixture.level)
         executor = CommandExecutor(context, testScope())
+        preparedFiles = projectFiles()
     }
+
+    /**
+     * The paths of the project's files that were written, changed, or deleted since the session was prepared, Kubriko
+     * Creator's own working files left out.
+     */
+    fun changedFiles(): Set<String> {
+        val now = projectFiles()
+        return (preparedFiles.keys + now.keys).filterTo(HashSet()) { preparedFiles[it] != now[it] }
+    }
+
+    private fun projectFiles() = projectDirectory.walkTopDown().filter { it.isFile }
+        .associate { it.relativeTo(projectDirectory).invariantSeparatorsPath to it.readText() }
+        .filterKeys { !it.startsWith(".kubriko/local/") }
 
     private fun newAssistant() = Assistant(
         agent = AcpAgent(

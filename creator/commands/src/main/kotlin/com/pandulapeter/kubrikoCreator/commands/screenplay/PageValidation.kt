@@ -77,12 +77,13 @@ internal fun validatePageText(text: String): Rejection? = if (text.length > PAGE
 internal const val PAGE_NAME_DESCRIPTION = "The page: its path in the screenplay folder without .md, like levels/cave; README is the first page."
 
 /**
- * Why the AI may not write [text] into the page at [pagePath]: it breaks the screenplay's writing rules
- * ([ScreenplayStyle]), numbers included, which are the values of the Properties of the types it mentions.
+ * Where the pages break the screenplay's writing rules ([ScreenplayStyle]), each on a line; numbers included, which are the
+ * values of the Properties of the types they mention. Reads the disk.
  */
-internal fun CommandContext.validatePageStyle(pagePath: String, text: String, isWholePage: Boolean): Rejection? {
-    val problems = ScreenplayStyle.problemsOf(text, pagePath, tunableNumbersOf(pagePath, text), isWholePage)
-    return if (problems.isEmpty()) null else Rejection(CommandProblem.SCREENPLAY_STYLE, problems.joinToString("; "))
+internal fun CommandContext.pageStyleMistakes(): List<String> = screenplay.scanNames().flatMap { page ->
+    val path = PageNaming.pathOf(page)
+    val text = screenplay.read(page).orEmpty()
+    ScreenplayStyle.problemsOf(text, path, tunableNumbersOf(path, text)).map { "$path line ${it.line}: \"${it.excerpt}\": ${it.rule.english}" }
 }
 
 /**

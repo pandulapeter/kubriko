@@ -31,8 +31,8 @@ import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
 
 /**
  * Everything that refers to a part of the game, read from Kubriko Creator's model ([ProjectRelations]), the game's first
- * Scene, and hand-written Kotlin: what deleting that part changes, shows, and is refused for. Deletes, their confirmation,
- * and `check_change` all read it, so none can miss what another sees.
+ * Scene, and hand-written Kotlin: what deleting that part changes, shows, and is refused for. Deletes and their
+ * confirmation both read it, so neither can miss what the other sees.
  *
  * @param relations The relations between the parts of the project, which the references of several subjects share.
  * @param firstScene The Scene the game starts with, if its settings name one.

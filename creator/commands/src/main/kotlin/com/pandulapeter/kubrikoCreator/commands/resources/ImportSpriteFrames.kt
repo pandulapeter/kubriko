@@ -20,7 +20,6 @@ import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.sprites.pixels.SpriteFrames
@@ -34,8 +33,6 @@ import java.io.IOException
 @OptIn(EditorMutation::class)
 public object ImportSpriteFrames : WriteCommand<ImportSpriteFrames.Input> {
     override val name: String = "import_sprite_frames"
-    override val description: String = "Makes a new sprite of images from this computer, one frame each, in their order: a sheet of one row, cut into " +
-        "those frames (set_sprite_sheet). The images must be of one size."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
@@ -82,9 +79,7 @@ public object ImportSpriteFrames : WriteCommand<ImportSpriteFrames.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The images, by their full paths on this computer, one frame each, in order.")
         @SerialName("files") val files: List<String>,
-        @Description("The new sprite's path from composeResources, like drawable/hero-walk.png.")
         @SerialName("path") val path: String,
     )
 }

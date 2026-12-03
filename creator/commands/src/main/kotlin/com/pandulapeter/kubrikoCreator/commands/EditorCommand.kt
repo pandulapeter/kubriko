@@ -13,10 +13,10 @@ import kotlinx.serialization.KSerializer
 
 /**
  * One operation of the editor: a [ReadCommand], a [WriteCommand], or an [ActionCommand]. Every command is registered in [CommandRegistry], which the user interface, undo and
- * redo, and the AI tool list all go through, so the AI can do exactly what the user can.
+ * redo, and the AI tool list all go through.
  *
- * @param I The command's input, a serializable class whose properties carry a [Description] each. Its JSON schema is
- *   the input schema of the command's AI tool.
+ * @param I The command's input, a serializable class. A tool's properties carry a [Description] each, which its input
+ *   schema is made with.
  */
 public sealed interface EditorCommand<I> {
 
@@ -26,9 +26,10 @@ public sealed interface EditorCommand<I> {
     public val name: String
 
     /**
-     * What the command does, for both people and models.
+     * What the command does, for a command agents get as a tool: one that does what they can't by editing the project's
+     * files. Null for every other.
      */
-    public val description: String
+    public val description: String? get() = null
 
     public val inputSerializer: KSerializer<I>
 

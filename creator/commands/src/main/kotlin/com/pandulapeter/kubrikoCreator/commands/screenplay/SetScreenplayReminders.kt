@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.ScreenplaySettings
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -28,7 +27,6 @@ import java.io.File
 @OptIn(EditorMutation::class)
 public object SetScreenplayReminders : WriteCommand<SetScreenplayReminders.Input> {
     override val name: String = "set_screenplay_reminders"
-    override val description: String = "Turns on or off the reminders about pages that don't keep up with the game: in the health checks and when committing."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
@@ -52,7 +50,6 @@ public object SetScreenplayReminders : WriteCommand<SetScreenplayReminders.Input
 
     @Serializable
     public data class Input(
-        @Description("Whether the reminders are on.")
         @SerialName("isOn") val isOn: Boolean,
     )
 }

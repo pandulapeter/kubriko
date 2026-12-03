@@ -21,7 +21,6 @@ import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
-import com.pandulapeter.kubrikoCreator.context.BlockNotation
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
@@ -59,10 +58,5 @@ class DistanceConditionTest {
         )
         val after = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Dog"))) { context.blockTypes!!.types.value }
         assertEquals(emptyList<BlockDefinition>(), after.single { it.name == "Sheep" }.events.single().blocks)
-    }
-
-    @Test
-    fun itReadsAsASentence() {
-        assertEquals("If the distance to the nearest Actor of Dog is less than 100", BlockNotation.of(fleeing.first()))
     }
 }

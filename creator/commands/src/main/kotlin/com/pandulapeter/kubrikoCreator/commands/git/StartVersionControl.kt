@@ -24,7 +24,6 @@ import kotlinx.serialization.KSerializer
 @OptIn(EditorMutation::class)
 public object StartVersionControl : WriteCommand<NoInput> {
     override val name: String = "start_version_control"
-    override val description: String = "Puts the project under version control: makes it a git repository on a main branch, with everything in it in a first commit."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
 
     override fun target(context: CommandContext, input: NoInput): CommandTarget? = CommandTarget.VersionControl

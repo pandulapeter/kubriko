@@ -23,7 +23,6 @@ import com.agentclientprotocol.model.SessionConfigValueId
 import com.agentclientprotocol.model.ToolCallId
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentChoice
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantChat
-import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantTranscript
 import com.pandulapeter.kubrikoCreator.ai.assistant.ChatState
 import com.pandulapeter.kubrikoCreator.ai.assistant.RegistryAgent
 import com.pandulapeter.kubrikoCreator.ai.assistant.SavedConversation
@@ -35,7 +34,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.command_list_scenes
+import kubriko.creator.generated.resources.command_read_console
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -88,7 +87,7 @@ class AssistantPanelDecisionsTest {
 
     @Test
     fun creatorToolCallsAreTitledAsTheirCommands() {
-        assertEquals(Res.string.command_list_scenes, creatorToolTitleOf(TranscriptItem.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__list_scenes")))
+        assertEquals(Res.string.command_read_console, creatorToolTitleOf(TranscriptItem.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__read_console")))
         assertNull(creatorToolTitleOf(TranscriptItem.ToolCall(ToolCallId("2"), "mcp__kubriko-creator__no_such_tool")))
         assertNull(creatorToolTitleOf(TranscriptItem.ToolCall(ToolCallId("3"), "Read Game.kt")))
     }

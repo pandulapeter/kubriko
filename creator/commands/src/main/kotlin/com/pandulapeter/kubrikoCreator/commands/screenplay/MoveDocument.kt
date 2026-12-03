@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PathMove
 import kotlinx.coroutines.withContext
@@ -28,8 +27,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object MoveDocument : WriteCommand<MoveDocument.Input> {
     override val name: String = "move_document"
-    override val description: String = "Renames a Markdown document outside the screenplay, or moves it into another folder. " +
-        "add_document_to_screenplay moves one into the screenplay."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget =
@@ -57,9 +54,7 @@ public object MoveDocument : WriteCommand<MoveDocument.Input> {
 
     @Serializable
     public data class Input(
-        @Description(DOCUMENT_PATH_DESCRIPTION)
         @SerialName("document") val document: String,
-        @Description("Its new path from the project's root, with .md, like docs/notes.md.")
         @SerialName("newDocument") val newDocument: String,
     )
 }

@@ -29,8 +29,6 @@ import kotlinx.serialization.KSerializer
 @OptIn(EditorMutation::class)
 public object UpgradeProject : WriteCommand<NoInput> {
     override val name: String = "upgrade_project"
-    override val description: String = "Makes the changes get_project_upgrade lists to the project's template files. They belong to the user: show them the " +
-        "changes and ask first, and offer to commit before. This can't be undone, except through version control."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
     override val isDestructive: Boolean = true
 

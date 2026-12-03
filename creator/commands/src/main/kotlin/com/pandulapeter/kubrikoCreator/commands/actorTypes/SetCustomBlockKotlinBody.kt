@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.RemoveCreatedFile
@@ -28,7 +27,6 @@ import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -45,9 +43,6 @@ import java.io.IOException
 @OptIn(EditorMutation::class)
 public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.Input> {
     override val name: String = "set_custom_block_kotlin_body"
-    override val description: String = "Writes a custom Block (of a type in no family, without Blocks) in Kotlin: an extension function of its type's generated class, " +
-        "fun <Type>.<name>(parameters): result, in blocks/<Type><Name>.kt of the project's own code, made once and kept in step with its name, parameters, and result. " +
-        "Its calls run that function. Off writes it in Blocks again and leaves the file."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -115,11 +110,8 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The custom Block's name.")
         @SerialName("customBlock") val customBlock: String,
-        @Description("True to write it in Kotlin, false to write it in Blocks again.")
         @SerialName("isKotlin") val isKotlin: Boolean,
     )
 }

@@ -13,14 +13,12 @@ import com.pandulapeter.kubrikoCreator.actors.withTextRemoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -28,7 +26,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RemoveText : WriteCommand<RemoveText.Input> {
     override val name: String = "remove_text"
-    override val description: String = "Removes a text a block-built Manager type shows."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.managerType)
@@ -43,9 +40,7 @@ public object RemoveText : WriteCommand<RemoveText.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.MANAGER_TYPE_NAME)
         @SerialName("managerType") val managerType: String,
-        @Description("The index of the text in the Manager type's list of texts, starting from 0.")
         @SerialName("index") val index: Int,
     )
 }

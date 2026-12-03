@@ -24,12 +24,10 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -37,8 +35,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object AddEvent : WriteCommand<AddEvent.Input> {
     override val name: String = "add_event"
-    override val description: String = "Adds an Event to a block-built Actor type or Manager type, optionally with its Blocks. A key Event reacts to the space key unless another key is given. " +
-        "A customBlock is the type's own Block, like GameMaker's scripts: Blocks run wherever a callBlock Block calls it, so a run of Blocks used in several places is written once."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.index ?: context.blockTypes?.get(input.actorType)?.events?.lastIndex)
@@ -81,29 +77,17 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The name of the Actor type or Manager type, or project for a shared custom Block.")
         @SerialName("actorType") val actorType: String,
-        @Description("When the Event happens.")
         @SerialName("type") val type: EventType,
-        @Description("The key a key Event (keyPressed, keyReleased, keyHeld) reacts to, " + KeyChoice.DESCRIPTION + " Spacebar unless another one is given.")
         @SerialName("key") val key: KeyChoice? = null,
-        @Description("The Actor type a collision, actorAdded, or actorRemoved Event reacts to. Only those have one.")
         @SerialName("otherActorType") val otherActorType: String? = null,
-        @Description("The custom Event a customEvent Event receives, whose parameters its Blocks read like Properties. Only customEvent Events have one.")
         @SerialName("customEvent") val customEvent: String? = null,
-        @Description("The name of the Timer a timerFinished Event reacts to, like spawnEnemy: a letter, then letters and digits, starting lowercase; timer unless another one is given. Only timerFinished Events have one.")
         @SerialName("timer") val timer: String? = null,
-        @Description("A customBlock's name, like explode, which callBlock Blocks call it by; doSomething unless another one is given. A child's customBlock of its parent's name replaces it, taking the same parameters.")
         @SerialName("name") val name: String? = null,
-        @Description("What a customBlock does, in one short line.")
         @SerialName("description") val customBlockDescription: String? = null,
-        @Description("A customBlock's parameters (number, text, toggle, color, actorType, sound, music, scene, or key, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
         @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),
-        @Description("What a customBlock works out for number or text values (of the type result) and result conditions, ended by a Result Block of its kind; none if left out.")
         @SerialName("result") val result: CustomBlockResult? = null,
-        @Description("The Blocks the Event runs, in order.")
         @SerialName("blocks") val blocks: List<BlockDefinition> = emptyList(),
-        @Description("Where the Event goes in the Event list, starting from 0. Last if left out.")
         @SerialName("index") val index: Int? = null,
     )
 }

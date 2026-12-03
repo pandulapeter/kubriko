@@ -114,7 +114,7 @@ class AssistantTranscriptTest {
     @Test
     fun aPlanAnAgentStartedWithoutMarkingItOrWhoseTurnDidntEndAsMeantAwaitsNothing() {
         val proposed = AssistantTranscript().with(SessionUpdate.PlanUpdate(listOf(PlanEntry("Add Lives", PlanEntryPriority.MEDIUM, PlanEntryStatus.PENDING))))
-        assertTrue(proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__list_scenes")).isPlanAwaitingApproval)
+        assertTrue(proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__read_console")).isPlanAwaitingApproval)
         assertTrue(proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__ask_user")).isPlanAwaitingApproval)
         assertFalse(proposed.with(SessionUpdate.ToolCall(ToolCallId("1"), "mcp__kubriko-creator__edit_property")).isPlanAwaitingApproval)
         assertFalse(

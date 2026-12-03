@@ -11,15 +11,11 @@
 
 package com.pandulapeter.kubrikoCreator.commands.project
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
-import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
-import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -32,15 +28,12 @@ import com.pandulapeter.kubrikoCreator.project.GameSettingsProblem
 import com.pandulapeter.kubrikoCreator.project.GameSettingsReading
 import com.pandulapeter.kubrikoCreator.project.IdentityProblem
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.jsonObject
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
@@ -62,38 +55,6 @@ class ProjectSettingsCommandsTest {
     @AfterTest
     fun tearDown() {
         root.deleteRecursively()
-    }
-
-    @Test
-    fun settingsAreReadForTheAi() = runTest {
-        projectReadingItsIdentity()
-        val result = assertIs<CommandOutcome.Success>(GetProjectSettings.read(commandContext(rootDirectory = root), NoInput)).result
-        assertEquals(
-            """{"identity":{"name":"My Game","versionName":"1.0.0","versionNumber":1,"applicationId":"com.example.mygame","vendor":"","description":""},""" +
-                """"game":null,"targets":null,"libraries":[{"library":"engine","usedBy":"every game"},{"library":"tool-creator-api","usedBy":"every game"}]}""",
-            result.toString(),
-        )
-    }
-
-    @Test
-    fun theGamesSettingsAndLibrariesAreReadForTheAi() = runTest {
-        projectReadingItsSettings()
-        properties.writeText(properties.readText().replace("game.aspectRatio=dynamic", "game.aspectRatio=fitVertical").replace("game.frameRate=60", "game.frameRate=fast"))
-        File(root, "src/commonMain/kotlin/Game.kt").apply { parentFile.mkdirs() }.writeText("import com.pandulapeter.kubriko.physics.PhysicsManager\n")
-        File(root, ".kubriko").mkdirs()
-        File(root, ".kubriko/project.json").writeText("""{ "packageName": "game" }""")
-        File(root, "src/commonMain/kotlin/game/generated/Ball.kt").apply { parentFile.mkdirs() }.writeText("import com.pandulapeter.kubriko.collision.Collidable\n")
-        val ball = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Ball")))
-        val result = assertIs<CommandOutcome.Success>(GetProjectSettings.read(commandContext(ball, rootDirectory = root), NoInput)).result.jsonObject
-        assertEquals(
-            """{"firstScene":"main","aspectRatio":"fitVertical","viewportHeight":1080.0,"frameRate":60,"unreadable":["frameRate"]}""",
-            result.getValue("game").toString(),
-        )
-        assertEquals(
-            """[{"library":"engine","usedBy":"every game"},{"library":"plugin-collision","usedBy":["Ball: collision with Ball"]},""" +
-                """{"library":"plugin-physics","files":["src/commonMain/kotlin/Game.kt"]},{"library":"tool-creator-api","usedBy":"every game"}]""",
-            result.getValue("libraries").toString(),
-        )
     }
 
     @Test
@@ -175,9 +136,6 @@ class ProjectSettingsCommandsTest {
         val invocation = Invocation(SetProjectSettings, SetProjectSettings.Input(name = "Game"))
         assertNull(invocation.validate(context), "validating reads no files")
         assertEquals(CommandOutcome.Rejected(rejection), CommandExecutor(context, testScope()).execute(invocation))
-        val result = assertIs<CommandOutcome.Success>(GetProjectSettings.read(context, NoInput)).result.jsonObject
-        assertEquals(JsonNull, result.getValue("identity"))
-        assertEquals(JsonNull, result.getValue("game"))
     }
 
     @Test

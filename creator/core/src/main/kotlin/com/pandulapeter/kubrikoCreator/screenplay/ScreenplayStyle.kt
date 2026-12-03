@@ -47,9 +47,7 @@ public object ScreenplayStyle {
         val rule: Rule,
         val line: Int,
         val excerpt: String,
-    ) {
-        override fun toString(): String = "line $line, \"$excerpt\": ${rule.english}"
-    }
+    )
 
     /**
      * Where [text] breaks the rules.
@@ -57,10 +55,8 @@ public object ScreenplayStyle {
      * @param pagePath The path of the page from the project's root, which its mentions are read from.
      * @param tunableNumbers The values of each mentioned type's Properties as they would be written (`240`), by the path of
      *   the type's file: a line mentioning the type is to name such a number by its Property's mention.
-     * @param isWholePage Whether [text] is a whole page rather than a section of one, which only a whole page's length
-     *   is checked for.
      */
-    public fun problemsOf(text: String, pagePath: String? = null, tunableNumbers: Map<String, Set<String>> = emptyMap(), isWholePage: Boolean = true): List<Problem> {
+    public fun problemsOf(text: String, pagePath: String? = null, tunableNumbers: Map<String, Set<String>> = emptyMap()): List<Problem> {
         val problems = ArrayList<Problem>()
         val lines = text.lines()
         val planned = PageText.plannedSectionOf(text)?.lines
@@ -87,7 +83,7 @@ public object ScreenplayStyle {
                 }
             }
         }
-        if (isWholePage && text.length > LENGTH_LIMIT) problems += Problem(Rule.TOO_LONG, lines.size, "${text.length} characters")
+        if (text.length > LENGTH_LIMIT) problems += Problem(Rule.TOO_LONG, lines.size, "${text.length} characters")
         return problems
     }
 

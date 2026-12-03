@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.project
 
 import com.pandulapeter.kubrikoCreator.commands.Applied
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
@@ -21,15 +20,10 @@ import com.pandulapeter.kubrikoCreator.template.ProposedFileChange
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -51,18 +45,6 @@ class ProjectUpgradeCommandsTest {
         game.writeText("package com.example.game\n\nimport a.B\n\nval kubriko = Kubriko.newInstance(\n    SceneLoader(scenePath = \"files/scenes/main.json\"),\n)\n")
         File(root, "src/desktopMain/kotlin/com/example/game/Main.kt").apply { parentFile.mkdirs() }.writeText("// Sets KubrikoWiring.isLoggingEnabled and KubrikoWiring.firstSceneOverride.\n")
         entryPoint.writeText("package com.example.game\n\nclass GameEntryPoint : CreatorEntryPoint {\n\n    override fun createSerializationManager() = GameSerialization.createSerializationManager()\n}\n")
-    }
-
-    @Test
-    fun theUpgradeIsShownBeforeItIsMade() = runTest {
-        oldProject()
-        val context = commandContext(rootDirectory = root)
-        val upgrade = assertIs<CommandOutcome.Success>(GetProjectUpgrade.read(context, NoInput)).result as JsonObject
-        assertEquals("true", upgrade.getValue("isNeeded").jsonPrimitive.content)
-        val changes = upgrade.getValue("changes") as JsonArray
-        assertEquals(listOf("src/commonMain/kotlin/com/example/game/Game.kt", "src/commonMain/kotlin/com/example/game/GameEntryPoint.kt"), changes.map { it.jsonObject.getValue("path").jsonPrimitive.content })
-        assertContains(changes[0].jsonObject.getValue("after").jsonPrimitive.content, "    *KubrikoWiring.createManagers(firstScene = GameSettings.FIRST_SCENE).toTypedArray(),\n)")
-        assertEquals("""{"name":"game","usesBlockBuiltActorTypes":true,"actorTypes":[],"managerTypes":[],"scenes":[],"needsUpgrade":true}""", assertIs<CommandOutcome.Success>(GetProjectOverview.read(context, NoInput)).result.toString())
     }
 
     @Test

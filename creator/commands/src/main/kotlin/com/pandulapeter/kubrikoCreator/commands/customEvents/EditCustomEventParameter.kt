@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -27,8 +26,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object EditCustomEventParameter : WriteCommand<EditCustomEventParameter.Input> {
     override val name: String = "edit_custom_event_parameter"
-    override val description: String = "Renames a parameter of a custom Event, or changes its initialValue. Renaming also updates the Blocks and Kotlin of the Events receiving it " +
-        "that read it, and every Send giving it a value. Its kind can't change: remove it and add a new one instead."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
@@ -53,11 +50,8 @@ public object EditCustomEventParameter : WriteCommand<EditCustomEventParameter.I
 
     @Serializable
     public data class Input(
-        @Description("The custom Event's name.")
         @SerialName("customEvent") val customEvent: String,
-        @Description("The parameter's current name.")
         @SerialName("parameter") val parameter: String,
-        @Description("The parameter as it becomes, of the same kind: its new name and initialValue.")
         @SerialName("newParameter") val newParameter: PropertyDefinition,
     )
 }

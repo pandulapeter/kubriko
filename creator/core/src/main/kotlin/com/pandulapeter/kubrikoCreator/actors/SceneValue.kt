@@ -36,10 +36,6 @@ public sealed interface SceneValue {
         @Description(MANAGER_DESCRIPTION)
         @SerialName("manager") val manager: String? = null,
     ) : SceneValue
-
-    public companion object {
-        internal const val SUMMARY = "A Scene's name, or a property Scene value: {\"type\": \"property\", \"property\": a Scene parameter's name}."
-    }
 }
 
 /**

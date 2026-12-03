@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.git.CommitResult
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.git.GitStatus
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -27,7 +26,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object Commit : WriteCommand<Commit.Input> {
     override val name: String = "commit"
-    override val description: String = "Records every change of the project (new, changed, and deleted files alike) in a new git commit."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.VersionControl
@@ -53,7 +51,6 @@ public object Commit : WriteCommand<Commit.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The commit message: one sentence saying what changed.")
         @SerialName("message") val message: String,
     )
 }

@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+
 /**
  * A [ProjectDigest] as the text the AI reads, kept under a budget: a large project loses its types' Properties and
  * Events first, then their descriptions, and is cut short last, saying which tools have the rest.
@@ -35,7 +37,7 @@ internal object DigestText {
         types("Actor types", digest.actorTypes, level)
         types("Manager types", digest.managerTypes, level)
         if (digest.sharedCustomBlocks.isNotEmpty()) {
-            append("\nShared custom Blocks, which every Actor type calls as its own (actorType \"project\" changes them):\n")
+            append("\nShared custom Blocks, which every Actor type calls as its own (${DefinitionPaths.PROJECT_BLOCKS_DIRECTORY}):\n")
             if (level == Level.FULL) {
                 digest.sharedCustomBlocks.forEach { append("- ").append(it.notation).append('\n') }
             } else {
@@ -109,5 +111,5 @@ internal object DigestText {
 
     private const val CUT_NOTE_LENGTH = 120
 
-    const val SCENE_VALUES_HINT = "A Scene can start these Properties at values of its own (set_scene_values).\n"
+    const val SCENE_VALUES_HINT = "A Scene can start these Properties at values of its own, in its file.\n"
 }

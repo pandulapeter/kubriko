@@ -37,10 +37,6 @@ public sealed interface ColorValue {
         @Description(MANAGER_DESCRIPTION)
         @SerialName("manager") val manager: String? = null,
     ) : ColorValue
-
-    public companion object {
-        internal const val SUMMARY = "A color, as #RRGGBB, or a property color value: {\"type\": \"property\", \"property\": name, \"manager\": its Manager type or left out}."
-    }
 }
 
 /**

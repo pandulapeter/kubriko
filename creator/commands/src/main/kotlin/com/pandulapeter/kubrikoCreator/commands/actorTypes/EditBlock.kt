@@ -14,12 +14,10 @@ import com.pandulapeter.kubrikoCreator.actors.withBlockReplaced
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -27,7 +25,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object EditBlock : WriteCommand<EditBlock.Input> {
     override val name: String = "edit_block"
-    override val description: String = "Replaces a Block of an Event of a block-built Actor type or Manager type, to change its values (or to swap it for another Block)."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.eventIndex, input.blockIndex)
@@ -52,13 +49,9 @@ public object EditBlock : WriteCommand<EditBlock.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description(Descriptions.EVENT_INDEX)
         @SerialName("eventIndex") val eventIndex: Int,
-        @Description(Descriptions.BLOCK_INDEX)
         @SerialName("blockIndex") val blockIndex: Int,
-        @Description("The Block that replaces it.")
         @SerialName("block") val block: BlockDefinition,
     )
 }

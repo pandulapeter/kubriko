@@ -12,11 +12,9 @@ package com.pandulapeter.kubrikoCreator.commands.screenplay
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
-import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -27,13 +25,9 @@ import com.pandulapeter.kubrikoCreator.commands.folders.MoveFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class ScreenplayCommandsTest {
@@ -79,20 +73,6 @@ class ScreenplayCommandsTest {
         assertNull(CreatePage.validate(context, CreatePage.Input("hero", hero)))
         assertEquals(Rejection(CommandProblem.PAGE_TAKEN, "hero"), CreatePage.apply(context, CreatePage.Input("hero", hero)).failure)
         assertEquals("Mine", context.pages().getValue("screenplay/hero.md"))
-    }
-
-    @Test
-    fun pagesAreListedWithTheirSummariesAndReadWhole() = runTest {
-        val context = commandContext()
-        CreatePage.apply(context, CreatePage.Input("hero", hero))
-        CreatePage.apply(context, CreatePage.Input("README", "# The game\n\nA platformer.\n"))
-        val list = assertIs<CommandOutcome.Success>(ListPages.read(context, NoInput)).result.jsonArray
-        assertEquals(listOf("README", "hero"), list.map { it.jsonObject.getValue("page").jsonPrimitive.content })
-        assertEquals("A knight who jumps.", list[1].jsonObject.getValue("summary").jsonPrimitive.content)
-        val pages = assertIs<CommandOutcome.Success>(ReadPages.read(context, ReadPages.Input(listOf("hero")))).result.jsonObject
-        assertEquals(hero, pages.getValue("hero").jsonObject.getValue("text").jsonPrimitive.content)
-        assertEquals(null, pages.getValue("hero").jsonObject["images"])
-        assertIs<CommandOutcome.Rejected>(ReadPages.read(context, ReadPages.Input(listOf("villain"))))
     }
 
     @Test

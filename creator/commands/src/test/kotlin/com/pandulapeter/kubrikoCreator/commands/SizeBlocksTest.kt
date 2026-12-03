@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
-import com.pandulapeter.kubrikoCreator.context.BlockNotation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -78,12 +77,5 @@ class SizeBlocksTest {
         assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), context.rejection(BlockDefinition.SetScale(NumberValue.Edge(SceneEdge.TOP))))
         assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), context.rejection(BlockDefinition.ChangeScale(NumberValue.BetweenEdges())))
         assertContains(CommandProblem.NUMBER_EDGE_NOT_TAKEN.english, "a volume, a size, a scale")
-    }
-
-    @Test
-    fun theAiReadsWhatEachSizeBlockDoes() {
-        assertEquals("Set the size to 80 by 80", BlockNotation.of(BlockDefinition.SetSize()))
-        assertEquals("Set the scale to 2", BlockNotation.of(BlockDefinition.SetScale()))
-        assertEquals("Change the scale by -0.25", BlockNotation.of(BlockDefinition.ChangeScale(NumberValue.Fixed(-0.25f))))
     }
 }

@@ -29,8 +29,8 @@ health checks, searches, and the evals' fixtures.
   (`UnlinkMentions`). Kotlin is left alone and listed instead.
 - A Timer exists only while its Events and Blocks name it, so that cleanup alone deletes it, across every type sharing
   it (`timerSharersOf`, one subject whichever of them it is asked through).
-- `check_change`, the AI's result (`Applied.details`), and the confirmation every delete from the UI waits for
-  (`WorkspaceUiState.dispatch`) all read `ProjectReferences` too, so none sees less than the delete does.
+- The AI's result (`Applied.details`) and the confirmation every delete from the UI waits for
+  (`WorkspaceUiState.dispatch`) both read `ProjectReferences` too, so neither sees less than the delete does.
 - What still dangles after a change outside Creator (a file deleted in a terminal, a git checkout) shows where it is: on
   the Block's card (`isMissingChoice`), in the health checks (`MissingReferenceChecks`), and once in the console
   (`MissingReferencesReport`, only for what starts dangling within seconds of a change outside Creator, so neither the
@@ -40,18 +40,14 @@ health checks, searches, and the evals' fixtures.
 ## What the AI reads
 
 - **Context:** every conversation starts with the fixed system prompt, then the project digest and the game's notes, so
-  the cached prefix stays the same. A conversation's reads remember what they returned (`ConversationReads`, forgotten
-  with the conversation and when a turn is cancelled) and answer again with what changed (`ResultDelta`; `full: true`
-  for the whole); outside clients always get it whole. Every delta tells the agent to read again with `full: true` when
-  it no longer has the earlier result, since a subagent (Claude Agent's game explorer) reads through the same address
-  and compaction drops old results. Before each prompt the conversation hears what anyone else changed since its last
+  the cached prefix stays the same. Before each prompt the conversation hears what anyone else changed since its last
   one (`ChangesSummary`).
-- **Tools are only for what files can't do** (`CommandRegistry`'s `offered`), and the system prompt only says how to work:
-  both are paid for by every conversation.
+- **Tools are only for what files can't do** (`commands/CLAUDE.md`), and the system prompt only says how to work: both are
+  paid for by every conversation.
 - **The guide** (`FileGuide`) describes the files in `.kubriko/` from the same `@Description`s as the tools' schemas, so
   those name no tool.
-- **Guards:** `TokenBudgetTest` keeps the tool list, the tools
-  loaded from the start, the digest, and the big reads under budgets set just above what they cost.
+- **Guards:** `TokenBudgetTest` keeps the tool list, the tools loaded from the start, the digest, and the page index under
+  budgets set just above what they cost.
 
 ## Health checks
 

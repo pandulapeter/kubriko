@@ -24,7 +24,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
-import com.pandulapeter.kubrikoCreator.context.BlockNotation
 import com.pandulapeter.kubrikoCreator.context.HealthChecks
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.ProjectRelations
@@ -94,11 +93,7 @@ class CombinedConditionsTest {
     }
 
     @Test
-    fun aCombinedConditionReadsAsASentenceAndATextBehindOneThatIsNeverTrueIsPointedOut() {
-        assertEquals(
-            "If (isOver of Game is on) and ((speed is more than 0) or (the game is paused))",
-            BlockNotation.of(BlockDefinition.If(ConditionDefinition.Combined(listOf(ConditionDefinition.Toggle("isOver", manager = "Game"), ConditionDefinition.Combined(listOf(ConditionDefinition.Number("speed"), ConditionDefinition.Paused()), isAll = false))))),
-        )
+    fun aTextBehindACombinedConditionThatIsNeverTrueIsPointedOut() {
         val hud = ManagerTypeDefinition(
             name = "Hud",
             properties = listOf(PropertyDefinition.Toggle("isOver")),

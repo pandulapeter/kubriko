@@ -65,10 +65,6 @@ public sealed interface TextValue {
 
         public fun withCall(call: CustomBlockCall): Result = Result(call.block, call.manager, call.arguments)
     }
-
-    public companion object {
-        internal const val SUMMARY = "A text, a property text value {\"type\": \"property\", \"property\", \"manager\"}, a text list's item {\"type\": \"item\", \"property\", \"position\", \"manager\"}, or a result one {\"type\": \"result\", \"block\", \"manager\", \"arguments\"} as callBlock takes them."
-    }
 }
 
 /**

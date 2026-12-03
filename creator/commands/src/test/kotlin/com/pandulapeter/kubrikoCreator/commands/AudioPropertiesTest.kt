@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
-import com.pandulapeter.kubrikoCreator.context.BlockNotation
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
@@ -70,7 +69,6 @@ class AudioPropertiesTest {
         fun rejection(property: PropertyDefinition) = AddProperty.validate(context, AddProperty.Input("Enemy", property))?.reason
         assertEquals(LookupProblem.SOUND_MISSING, rejection(PropertyDefinition.Sound("boom", "files/sounds/boom.wav")))
         assertEquals(null, rejection(PropertyDefinition.Sound("boom")))
-        assertEquals("Play sound the sound in cry", BlockNotation.of(enemy.events.single().blocks.single()))
     }
 
     private fun CommandContext.sceneFile(name: String) = File(project.rootDirectory, "src/commonMain/composeResources/files/scenes/$name.json")

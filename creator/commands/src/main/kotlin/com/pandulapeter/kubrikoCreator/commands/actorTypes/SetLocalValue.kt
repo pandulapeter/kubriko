@@ -19,12 +19,10 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -32,8 +30,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object SetLocalValue : WriteCommand<SetLocalValue.Input> {
     override val name: String = "set_local_value"
-    override val description: String = "Adds, changes, or removes a local value of an Event: a number, text, or toggle only its Blocks use, like a Property, " +
-        "back at its initialValue each time the Event runs. Renames reach its Blocks and Kotlin; removing it is refused while an if Block or Kotlin uses it."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.eventIndex)
@@ -66,15 +62,10 @@ public object SetLocalValue : WriteCommand<SetLocalValue.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The index of the Event, starting from 0.")
         @SerialName("eventIndex") val eventIndex: Int,
-        @Description("The name of the local value to change or remove; left out to add one.")
         @SerialName("local") val local: String? = null,
-        @Description("The local value as it becomes (a number, text, or toggle, not named like a Property, keeping its kind); left out to remove it.")
         @SerialName("value") val value: PropertyDefinition? = null,
-        @Description("Where an added one goes, from 0; last if left out.")
         @SerialName("index") val index: Int? = null,
     )
 }

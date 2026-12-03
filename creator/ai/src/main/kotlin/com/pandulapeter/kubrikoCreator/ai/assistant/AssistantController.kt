@@ -244,7 +244,6 @@ public class AssistantController(
             start = { permissions, onHistory -> start(host.get().also { owner = it }, directory, permissions, onHistory) },
             end = { conversation -> owner?.closeConversation(conversation) },
             toolsIdOf = { conversation -> owner?.toolsIdOf(conversation) },
-            forgetReads = { conversation -> owner?.forgetReads(conversation) },
             project = openProject,
             onTurnEnded = { turn ->
                 val summary = turn.toolsId?.let(openProject::takeSummary)

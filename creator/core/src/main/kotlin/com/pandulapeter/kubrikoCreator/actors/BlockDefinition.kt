@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
-import com.pandulapeter.kubrikoCreator.schema.SummarizedSchema
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
@@ -25,7 +24,6 @@ import kotlinx.serialization.Serializable
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @Description("A Block: its type and that type's properties.")
-@SummarizedSchema("Which Block; get_block_catalog lists their properties and the Events allowing them.")
 public sealed interface BlockDefinition {
 
     @Serializable

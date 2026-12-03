@@ -12,18 +12,15 @@ package com.pandulapeter.kubrikoCreator.commands.scenes
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 public object RemoveActors : WriteCommand<RemoveActors.Input> {
     override val name: String = "remove_actors"
-    override val description: String = "Removes many Actors from a Scene at once, as one step to undo."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene)
@@ -37,9 +34,7 @@ public object RemoveActors : WriteCommand<RemoveActors.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.SCENE_NAME)
         @SerialName("scene") val scene: String,
-        @Description("The IDs of the Actors in the Scene, as read_scene returns them.")
         @SerialName("actorIds") val actorIds: List<String>,
     )
 }

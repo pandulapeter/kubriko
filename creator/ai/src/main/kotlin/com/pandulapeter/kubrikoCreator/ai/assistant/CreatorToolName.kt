@@ -14,7 +14,7 @@ import com.pandulapeter.kubrikoCreator.mcp.McpToolServer
 
 /**
  * Recognizes Kubriko Creator's own tools in the titles agents give tool calls, which each agent writes its own way:
- * Claude Code as `mcp__kubriko-creator__read_scene`, Google Antigravity as `kubriko-creator_read_scene`.
+ * Claude Code as `mcp__kubriko-creator__read_console`, Google Antigravity as `kubriko-creator_read_console`.
  */
 internal object CreatorToolName {
     private val pattern = Regex("^(?:mcp__)?" + Regex.escape(McpToolServer.SERVER_NAME) + "(?:__|_|/|\\.|:)([a-z][a-z0-9_]*)$")

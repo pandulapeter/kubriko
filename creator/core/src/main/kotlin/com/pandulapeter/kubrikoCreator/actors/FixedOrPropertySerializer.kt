@@ -9,7 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
-import com.pandulapeter.kubrikoCreator.schema.SummarizedSchema
+import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -50,7 +50,6 @@ import kotlin.reflect.KClass
 @OptIn(ExperimentalSerializationApi::class, InternalSerializationApi::class)
 internal abstract class FixedOrPropertySerializer<V : Any, P : V>(
     valueClass: KClass<V>,
-    summary: String,
     fixedName: String,
     fixedKind: PrimitiveKind,
     private val propertyClass: KClass<P>,
@@ -75,7 +74,7 @@ internal abstract class FixedOrPropertySerializer<V : Any, P : V>(
 
     override val descriptor: SerialDescriptor = checkNotNull(valueClass.qualifiedName).let { serialName ->
         buildSerialDescriptor(serialName, PolymorphicKind.SEALED) {
-            annotations = listOf(SummarizedSchema(summary))
+            annotations = listOf(Description("Written as it is (${fixedForm.trimEnd('.')}), or as an object."))
             element("type", String.serializer().descriptor)
             element(
                 "value",

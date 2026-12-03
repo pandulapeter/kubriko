@@ -70,11 +70,11 @@ class ClaudeAgentLiveTest {
                         conversation.updates.collect { update -> if (update is SessionUpdate.ToolCall) toolCalls += update.title }
                     }
                     val response = conversation.prompt(
-                        listOf(ContentBlock.Text("Call the list_scenes tool exactly once, then run `touch created.txt` with Bash, then reply with one word.")),
+                        listOf(ContentBlock.Text("Call the read_console tool exactly once, then run `touch created.txt` with Bash, then reply with one word.")),
                     )
                     println("Tool calls: $toolCalls")
                     assertEquals(StopReason.END_TURN, response.stopReason)
-                    assertEquals(listOf("list_scenes"), toolServer.calls.value.map { it.toolName })
+                    assertEquals(listOf("read_console"), toolServer.calls.value.map { it.toolName })
                     assertTrue(!File(projectDirectory, "created.txt").exists(), "Claude ran a shell command.")
                 }
             }

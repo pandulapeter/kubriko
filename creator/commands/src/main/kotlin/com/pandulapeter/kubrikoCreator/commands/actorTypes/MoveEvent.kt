@@ -15,13 +15,11 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.validateIndex
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -29,7 +27,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object MoveEvent : WriteCommand<MoveEvent.Input> {
     override val name: String = "move_event"
-    override val description: String = "Moves an Event of a block-built Actor type or Manager type to another place in its Event list. The order of Events is the order they run in when they happen on the same frame."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.targetIndex)
@@ -46,11 +43,8 @@ public object MoveEvent : WriteCommand<MoveEvent.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description(Descriptions.EVENT_INDEX)
         @SerialName("eventIndex") val eventIndex: Int,
-        @Description("The index the Event ends up at.")
         @SerialName("targetIndex") val targetIndex: Int,
     )
 }

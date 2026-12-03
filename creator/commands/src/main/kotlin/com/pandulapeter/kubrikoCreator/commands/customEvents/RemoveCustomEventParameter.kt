@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -27,8 +26,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RemoveCustomEventParameter : WriteCommand<RemoveCustomEventParameter.Input> {
     override val name: String = "remove_custom_event_parameter"
-    override val description: String = "Removes a parameter of a custom Event, and what every Send gives it. The Blocks of the Events receiving it that read it read its " +
-        "initialValue instead, and those setting it go. Refused while an if Block or Kotlin of one of those Events uses it; change those first."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
@@ -45,9 +42,7 @@ public object RemoveCustomEventParameter : WriteCommand<RemoveCustomEventParamet
 
     @Serializable
     public data class Input(
-        @Description("The custom Event's name.")
         @SerialName("customEvent") val customEvent: String,
-        @Description("The parameter's name.")
         @SerialName("parameter") val parameter: String,
     )
 }

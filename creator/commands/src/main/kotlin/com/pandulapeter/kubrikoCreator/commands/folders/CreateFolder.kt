@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -24,7 +23,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object CreateFolder : WriteCommand<CreateFolder.Input> {
     override val name: String = "create_folder"
-    override val description: String = "Creates a folder in the sidebar for Actor types, Manager types, Scenes, pages, sprites, fonts, sounds, or music, inside another one if the path has several names."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Project
@@ -45,9 +43,7 @@ public object CreateFolder : WriteCommand<CreateFolder.Input> {
 
     @Serializable
     public data class Input(
-        @Description("What the folder holds.")
         @SerialName("group") val group: FolderGroup,
-        @Description("The new folder's path: folder names separated by slashes, like enemies/flying, the last one being the new folder (for audio, from composeResources/files).")
         @SerialName("path") val path: String,
     )
 }

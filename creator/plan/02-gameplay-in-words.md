@@ -54,7 +54,7 @@ Creator writes to any function the project already has.
 - **Their cost stays visible.** A word can say it is expensive (a ray cast, a path search): a condition using it is then
   checked at a cadence instead of every frame, staggered across the Actors of the type, with the cadence shown and editable
   on the rule or Event that uses it. This is the generated form of the probe and path-search budgets Tesselar keeps by hand.
-- **The AI:** `get_block_catalog` lists the project's words beside the built-in ones, in the same shape; the system prompt
+- **The AI:** the guide lists the project's words beside the built-in ones, in the same shape; the system prompt
   says to look there before writing a Kotlin Block, and to propose a new word (Kotlin with a sentence, and its test) when the
   same Kotlin Block would be written twice.
 
@@ -123,8 +123,7 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
 
 - **The page:** an Actor type or Manager type shown as a page: a heading per state and Event, a sentence per Block, rules as
   a numbered list, the sections indented. The same model as the cards, switched in the editor's header, with selection,
-  drag and drop, undo, and find usages working in both. It copies as plain text, and is what the AI reads
-  (the notation `get_actor_type` returns becomes these sentences, so the user and the AI see the same words).
+  drag and drop, undo, and find usages working in both. It copies as plain text.
 - **Typing a line:** a new line anywhere on the page takes typed text and offers the Blocks, conditions, and words whose
   sentences match it, with the values typed in place ("wait 2" offers Wait 2 seconds; "if hp < 3" offers If hp is less than
   3). Enter takes the first, Tab goes from field to field. The card view's Palette search uses the same matcher.

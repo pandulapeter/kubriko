@@ -13,20 +13,16 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.validateIndex
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 public object MoveActorOrder : WriteCommand<MoveActorOrder.Input> {
     override val name: String = "move_actor_order"
-    override val description: String = "Moves an Actor to another place in a Scene's list of Actors, which is the order they are added to the game in. " +
-        "Of two Actors with the same drawing order, the later one is drawn on top."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene, listOf(input.actorId))
@@ -44,11 +40,8 @@ public object MoveActorOrder : WriteCommand<MoveActorOrder.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.SCENE_NAME)
         @SerialName("scene") val scene: String,
-        @Description(Descriptions.SCENE_ACTOR_ID)
         @SerialName("actorId") val actorId: String,
-        @Description("Where it goes in the Scene's list of Actors, starting from 0 (added first); the number of Actors minus 1 puts it last.")
         @SerialName("index") val index: Int,
     )
 }

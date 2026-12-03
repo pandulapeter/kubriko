@@ -15,7 +15,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSprite
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.sprites.pixels.SpriteFrames
@@ -26,7 +25,6 @@ import kotlinx.serialization.Serializable
 
 public object EditSpriteFrames : WriteCommand<EditSpriteFrames.Input> {
     override val name: String = "edit_sprite_frames"
-    override val description: String = "Adds a see-through frame to a sprite, or duplicates, deletes, or moves one of its frames."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
@@ -65,9 +63,7 @@ public object EditSpriteFrames : WriteCommand<EditSpriteFrames.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The sprite's path from composeResources, like drawable/ship.png.")
         @SerialName("sprite") val sprite: String,
-        @Description("What to do.")
         @SerialName("operation") val operation: Operation,
     )
 
@@ -93,9 +89,7 @@ public object EditSpriteFrames : WriteCommand<EditSpriteFrames.Input> {
 
         @Serializable
         @SerialName("add")
-        @Description("Adds a see-through frame.")
         public data class Add(
-            @Description("Its place, from 0; left out for last.")
             @SerialName("at") val at: Int? = null,
         ) : Operation {
             override fun applyTo(frames: List<PixelImage>, blank: PixelImage): List<PixelImage> = frames.toMutableList().apply { add(at ?: size, blank) }
@@ -107,9 +101,7 @@ public object EditSpriteFrames : WriteCommand<EditSpriteFrames.Input> {
 
         @Serializable
         @SerialName("duplicate")
-        @Description("Puts a copy of a frame right after it.")
         public data class Duplicate(
-            @Description("The frame, from 0.")
             @SerialName("frame") val frame: Int,
         ) : Operation {
             override fun applyTo(frames: List<PixelImage>, blank: PixelImage): List<PixelImage> = frames.toMutableList().apply { add(frame + 1, frames[frame]) }
@@ -121,9 +113,7 @@ public object EditSpriteFrames : WriteCommand<EditSpriteFrames.Input> {
 
         @Serializable
         @SerialName("delete")
-        @Description("Deletes a frame.")
         public data class Delete(
-            @Description("The frame, from 0.")
             @SerialName("frame") val frame: Int,
         ) : Operation {
             override fun applyTo(frames: List<PixelImage>, blank: PixelImage): List<PixelImage>? = frames.takeIf { it.size > 1 }?.filterIndexed { index, _ -> index != frame }
@@ -135,11 +125,8 @@ public object EditSpriteFrames : WriteCommand<EditSpriteFrames.Input> {
 
         @Serializable
         @SerialName("move")
-        @Description("Moves a frame to another place.")
         public data class Move(
-            @Description("The frame, from 0.")
             @SerialName("frame") val frame: Int,
-            @Description("The place it takes, from 0.")
             @SerialName("to") val to: Int,
         ) : Operation {
             override fun applyTo(frames: List<PixelImage>, blank: PixelImage): List<PixelImage> = frames.toMutableList().apply { add(to, removeAt(frame)) }

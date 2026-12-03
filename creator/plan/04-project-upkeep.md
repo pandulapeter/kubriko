@@ -58,9 +58,8 @@ for layouts Creator can't interpret.
     Scenes by module and path (`tools/sandbox` written as `tools:sandbox` wherever a module is named, the game's needing none), commands
     and AI tools take that name, and placing an Actor checks that the Scene's module can reach the type's. Today two modules with a Scene
     of the same name show both in the sidebar, but every command acts on the first file found; this removes that ambiguity.
-  - **Commands and AI.** `create_actor_type`, `create_manager_type`, `create_scene`, and `create_folder` take an optional `module`
-    (absent: the game's), `list_*` and the digest name each item's module only in a project of several, and `get_project_overview`
-    lists the modules and what each may refer to.
+  - **Commands and AI.** The commands creating a type, a Scene, or a folder take an optional `module` (absent: the game's), and the
+    digest names each item's module only in a project of several, with what each module may refer to.
   - **Scene editor.** It loads the game module's classes, so a Scene of another module opens only when the game depends on it; one that
     can't says why (`SceneEditingState.Unsupported`) rather than failing to create its Actors.
   - Checked with unit tests per part, the format fixtures, and one end-to-end scenario on a two-module copy of the Breakout fixture that
@@ -158,7 +157,7 @@ IntelliJ is read as it is, its run configurations included, without Creator chan
     template's layout it waits for The code's module above.
   - Anything else (a module laid out by hand, an Android flavor that is more than an edition) is written in IntelliJ or by hand,
     and found from there.
-- **Commands and AI.** `get_project_overview` lists the entry points by kind (only in a project of more than one per target), `play`
+- **Commands and AI.** The digest lists the entry points by kind (only in a project of more than one per target), `play`
   and `start_game` take an optional `entryPoint` and `edition` beside `target`, keeping today's rule that a call with none plays the
   same place every time, and `create_entry_point`, `set_entry_point` (its settings, as Project settings shows them), and `run_tool`
   join them, with the same diffs and confirmations as the panel.

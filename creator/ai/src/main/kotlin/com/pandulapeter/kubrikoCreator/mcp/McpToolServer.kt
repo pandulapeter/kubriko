@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandRegistry
+import com.pandulapeter.kubrikoCreator.commands.ToolDefinition
 import com.pandulapeter.kubrikoCreator.context.FileGuide
 import com.pandulapeter.kubrikoCreator.foundation.englishWith
 import io.ktor.http.HttpHeaders
@@ -76,7 +77,7 @@ public class McpToolServer(
     private val executor: () -> CommandExecutor?,
     private val callDispatcher: CoroutineDispatcher,
     private val version: String,
-    private val registry: CommandRegistry = CommandRegistry.editor,
+    private val tools: List<ToolDefinition> = CommandRegistry.editor.tools,
     private val beforeEngineStart: suspend () -> Unit = {},
 ) {
     private val _calls = MutableStateFlow(emptyList<McpToolCall>())
@@ -89,7 +90,6 @@ public class McpToolServer(
     private var generation = 0
     private var server: EmbeddedServer<*, *>? = null
     private val conversationTokens = ConcurrentHashMap<String, ByteArray>()
-    private val conversationReads = ConversationReads()
 
     /**
      * An address of the tools for one conversation of the assistant.
@@ -182,13 +182,7 @@ public class McpToolServer(
      */
     internal fun closeConversation(id: String) {
         conversationTokens.remove(id)
-        conversationReads.forget(id)
     }
-
-    /**
-     * Forgets what the conversation with [id] read, so that it is answered in full again; its tools stay on.
-     */
-    internal fun forgetReads(id: String) = conversationReads.forget(id)
 
     private fun isAuthorized(authorization: String?, queryToken: String?, expectedToken: ByteArray) =
         MessageDigest.isEqual(authorization.orEmpty().toByteArray(), "Bearer ".toByteArray() + expectedToken) ||
@@ -213,14 +207,12 @@ public class McpToolServer(
     ) {
         writeGuide()
         val server = this
-        registry.tools.forEach { tool ->
-            val isRemembered = conversationId != null && tool.readsProject
-            val properties = tool.inputSchema["properties"]?.jsonObject
+        this@McpToolServer.tools.forEach { tool ->
             addTool(
                 name = tool.name,
                 description = tool.description,
                 inputSchema = ToolSchema(
-                    properties = if (isRemembered) JsonObject(properties.orEmpty() + (FULL_PARAMETER to fullSchema)) else properties,
+                    properties = tool.inputSchema["properties"]?.jsonObject,
                     required = tool.inputSchema["required"]?.jsonArray?.map { it.jsonPrimitive.content },
                 ),
                 toolAnnotations = ToolAnnotations(readOnlyHint = tool.isReadOnly, destructiveHint = tool.isDestructive, openWorldHint = false),
@@ -228,21 +220,12 @@ public class McpToolServer(
             ) { request ->
                 val origin = conversationId?.let { AiStepOrigin(conversationId = it, toolCallId = (request.meta?.json?.get(TOOL_USE_ID_META) as? JsonPrimitive)?.contentOrNull) }
                 val clientName = server.sessions[sessionId]?.clientVersion?.name
-                val arguments = request.arguments ?: JsonObject(emptyMap())
-                if (isRemembered) {
-                    runTool(tool.name, JsonObject(arguments - FULL_PARAMETER), origin, clientName, isFull = (arguments[FULL_PARAMETER] as? JsonPrimitive)?.booleanOrNull == true)
-                } else {
-                    runTool(tool.name, arguments, origin, clientName)
-                }
+                runTool(tool.name, request.arguments ?: JsonObject(emptyMap()), origin, clientName)
             }
         }
     }
 
-    /**
-     * @param isFull Whether a conversation's read returns the whole result, even if it has read it before; null for a
-     *   call whose result isn't remembered.
-     */
-    private suspend fun runTool(toolName: String, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?, isFull: Boolean? = null): CallToolResult {
+    private suspend fun runTool(toolName: String, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?): CallToolResult {
         val outcome = try {
             withContext(callDispatcher) { executor()?.call(toolName, arguments, origin, clientName) }
         } catch (exception: CancellationException) {
@@ -253,7 +236,7 @@ public class McpToolServer(
         }
         val (result, isError) = when (outcome) {
             null -> NO_PROJECT to true
-            is CommandOutcome.Success -> when (val result = remembered(outcome, toolName, arguments, origin, isFull)) {
+            is CommandOutcome.Success -> when (val result = outcome.result) {
                 JsonNull -> DONE
                 is JsonPrimitive if result.isString -> result.content
                 else -> result.toString()
@@ -262,13 +245,6 @@ public class McpToolServer(
         }
         return result(toolName, arguments, result, isError, image = (outcome as? CommandOutcome.Success)?.image)
     }
-
-    private fun remembered(outcome: CommandOutcome.Success, toolName: String, arguments: JsonObject, origin: AiStepOrigin?, isFull: Boolean?) =
-        if (origin == null || isFull == null || outcome.image != null) {
-            outcome.result
-        } else {
-            conversationReads.answer(origin.conversationId, toolName, arguments, outcome.result, isFull)
-        }
 
     private fun result(toolName: String, arguments: JsonObject, text: String, isError: Boolean, image: ByteArray? = null): CallToolResult {
         _calls.update { (it + McpToolCall.of(toolName, arguments.toString(), text, isError)).takeLast(LOG_SIZE) }
@@ -296,14 +272,6 @@ public class McpToolServer(
          */
         private const val TOOL_USE_ID_META = "claudecode/toolUseId"
 
-        /**
-         * The parameter a conversation's read tools take on top of their own, to get the whole result again.
-         */
-        private const val FULL_PARAMETER = "full"
-        private val fullSchema = buildJsonObject {
-            put("type", "boolean")
-            put("description", "Whether to return the whole result even if this conversation has read it before, rather than what changed since. Pass it whenever you don't have the earlier result, for example after a subagent read it.")
-        }
         internal const val TOKEN_PARAMETER = "token"
         internal const val SERVER_NAME = "kubriko-creator"
 

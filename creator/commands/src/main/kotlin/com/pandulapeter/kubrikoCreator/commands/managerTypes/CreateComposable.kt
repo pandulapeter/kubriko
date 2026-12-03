@@ -15,7 +15,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.RemoveCreatedFile
@@ -25,7 +24,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -40,8 +38,6 @@ import java.io.IOException
 @OptIn(EditorMutation::class)
 public object CreateComposable : WriteCommand<CreateComposable.Input> {
     override val name: String = "create_composable"
-    override val description: String = "Makes a Kotlin file in the ui package with a new @Composable a Manager type shows on top of the game, " +
-        "fun <name>(<manager>Manager: <ManagerType>, windowInsets: WindowInsets), for its UI in Compose; its Properties are Compose state. The file is the project's own code."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.managerType)
@@ -83,9 +79,7 @@ public object CreateComposable : WriteCommand<CreateComposable.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.MANAGER_TYPE_NAME)
         @SerialName("managerType") val managerType: String,
-        @Description("The function's name, which its file is named after too. Left out, the Manager type's name with Ui after it.")
         @SerialName("name") val name: String? = null,
     )
 }

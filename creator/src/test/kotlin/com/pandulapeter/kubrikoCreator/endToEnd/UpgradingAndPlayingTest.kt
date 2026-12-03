@@ -41,8 +41,6 @@ class UpgradingAndPlayingTest {
     @Test
     fun anUpgradedBreakoutPlaysWithItsSettingsAndBreaksOnlyOverABrokenOne() = EndToEnd.scenario("upgrading-and-playing") {
         step("upgrade_project brings Breakout up to the latest template") {
-            val upgrade = tools.call("get_project_upgrade")
-            assertTrue(upgrade["isNeeded"]?.jsonPrimitive?.boolean == true, upgrade.text)
             val upgraded = tools.call("upgrade_project")
             assertFalse(upgraded.isError, upgraded.text)
             assertContains(File(project, ".kubriko/project.json").readText(), "\"templateVersion\": ${ProjectUpgrader.CURRENT_VERSION}")

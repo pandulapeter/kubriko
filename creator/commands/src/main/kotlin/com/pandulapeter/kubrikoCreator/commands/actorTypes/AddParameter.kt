@@ -14,11 +14,9 @@ import com.pandulapeter.kubrikoCreator.actors.withParameterInserted
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -26,8 +24,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object AddParameter : WriteCommand<AddParameter.Input> {
     override val name: String = "add_parameter"
-    override val description: String = "Adds a parameter to a custom Block of a block-built Actor type or Manager type: a value each call gives it, which its Blocks read like a Property. " +
-        "Calls giving it nothing give it its initialValue, so existing calls keep working."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -48,13 +44,9 @@ public object AddParameter : WriteCommand<AddParameter.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The custom Block's name.")
         @SerialName("customBlock") val customBlock: String,
-        @Description("The parameter: a number, text, toggle, color, Actor type, sound, music, Scene, or key, named like a Property (but not like one of the type's), with the initialValue calls that leave it out give it.")
         @SerialName("parameter") val parameter: PropertyDefinition,
-        @Description("Where it goes among the parameters, from 0. Last if left out.")
         @SerialName("index") val index: Int? = null,
     )
 }

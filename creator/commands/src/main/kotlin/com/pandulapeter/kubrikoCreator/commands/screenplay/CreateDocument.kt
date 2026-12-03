@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentNaming
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -27,8 +26,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object CreateDocument : WriteCommand<CreateDocument.Input> {
     override val name: String = "create_document"
-    override val description: String = "Creates a Markdown document outside the screenplay, in any folder of the project (docs/, or a module's own). " +
-        "The game's design goes into the screenplay's pages instead (create_page)."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Document(input.document)
@@ -48,9 +45,7 @@ public object CreateDocument : WriteCommand<CreateDocument.Input> {
 
     @Serializable
     public data class Input(
-        @Description(DOCUMENT_PATH_DESCRIPTION)
         @SerialName("document") val document: String,
-        @Description("The document's Markdown.")
         @SerialName("text") val text: String,
     )
 }

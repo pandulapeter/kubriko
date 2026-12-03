@@ -36,10 +36,6 @@ public sealed interface KeyValue {
         @Description(MANAGER_DESCRIPTION)
         @SerialName("manager") val manager: String? = null,
     ) : KeyValue
-
-    public companion object {
-        internal const val SUMMARY = "A key, " + KeyChoice.DESCRIPTION + " Or a property key value: {\"type\": \"property\", \"property\": a key parameter's name}."
-    }
 }
 
 /**

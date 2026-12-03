@@ -13,12 +13,10 @@ import com.pandulapeter.kubrikoCreator.actors.withBlockRemoved
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -26,7 +24,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RemoveBlock : WriteCommand<RemoveBlock.Input> {
     override val name: String = "remove_block"
-    override val description: String = "Removes a Block from an Event of a block-built Actor type or Manager type."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.eventIndex)
@@ -42,11 +39,8 @@ public object RemoveBlock : WriteCommand<RemoveBlock.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description(Descriptions.EVENT_INDEX)
         @SerialName("eventIndex") val eventIndex: Int,
-        @Description(Descriptions.BLOCK_INDEX)
         @SerialName("blockIndex") val blockIndex: Int,
     )
 }

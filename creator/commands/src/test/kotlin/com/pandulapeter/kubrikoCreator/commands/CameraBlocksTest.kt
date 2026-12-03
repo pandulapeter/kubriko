@@ -20,7 +20,6 @@ import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
-import com.pandulapeter.kubrikoCreator.context.BlockNotation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -74,13 +73,5 @@ class CameraBlocksTest {
         assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), context.rejection(CameraBlock.ShakeCamera(strength = NumberValue.Edge(SceneEdge.LEFT))))
         assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), context.rejection(CameraBlock.ZoomCamera(NumberValue.Edge(SceneEdge.RIGHT))))
         assertContains(CommandProblem.NUMBER_EDGE_NOT_TAKEN.english, "a shake's strength, a zoom")
-    }
-
-    @Test
-    fun theAiReadsWhatEachCameraBlockDoes() {
-        assertEquals("Follow this Actor with the camera", BlockNotation.of(CameraBlock.FollowWithCamera))
-        assertEquals("Move the camera to (0, 0)", BlockNotation.of(CameraBlock.MoveCamera()))
-        assertEquals("Shake the camera 8 far for 300 ms", BlockNotation.of(CameraBlock.ShakeCamera()))
-        assertEquals("Zoom the camera to 150 percent", BlockNotation.of(CameraBlock.ZoomCamera(NumberValue.Fixed(150f))))
     }
 }

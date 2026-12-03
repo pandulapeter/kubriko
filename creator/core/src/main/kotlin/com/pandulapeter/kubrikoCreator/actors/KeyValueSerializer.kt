@@ -18,13 +18,12 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object KeyValueSerializer : FixedOrPropertySerializer<KeyValue, KeyValue.Property>(
     valueClass = KeyValue::class,
-    summary = KeyValue.SUMMARY,
     fixedName = "key",
     fixedKind = PrimitiveKind.STRING,
     propertyClass = KeyValue.Property::class,
     propertySerializer = KeyValue.Property.serializer(),
     noun = "a key value",
-    fixedForm = "a key's name",
+    fixedForm = "a key, " + KeyChoice.DESCRIPTION,
 ) {
     override fun encodeFixed(json: Json, value: KeyValue) = json.encodeToJsonElement(KeyChoice.serializer(), (value as KeyValue.Fixed).key)
 

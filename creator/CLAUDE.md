@@ -88,7 +88,9 @@ Besides its tests passing, a change:
 3. **Every change outside Creator-owned files is shown as a diff and confirmed** (who owns which file is in
    `core/.../project/CLAUDE.md`).
 4. **No engine changes for editor convenience**; editor-only runtime needs go into opt-in modules.
-5. **The AI can do exactly what the user can, through the same validated commands, and nothing else.**
+5. **The AI works on the project's files, as an agent in an IDE does.** Behavior is built from Blocks, so the user can read
+   and change it, and Kotlin is for what Blocks can't do or when the user asks for code. What a turn leaves wrong is found
+   by `check_project` and handed back to it, and one Undo puts every file the turn changed back.
 6. **Nothing relevant to the project is hidden.** No simplified mode, and no switch that takes Kotlin files, Kotlin
    Blocks, or build output out of reach; making everything intuitive is the job, never hiding it.
 7. **Creator stays on Kubriko's side.** A game's UI beyond its Manager types' texts is Compose, which is Kotlin, the
@@ -98,8 +100,9 @@ Besides its tests passing, a change:
 
 ## Everywhere
 
-- **Every change to a project is a command** (`commands/`), so the UI, undo and redo, and the AI share one path, and
-  every new editor feature lands with its command, its AI tool, and their tests.
+- **Every change the UI makes to a project is a command** (`commands/`), so undo and redo have one path, and every new
+  editor feature lands with its command and tests. What it adds to the project's files is described where it is
+  defined (`@Description`), which is all the AI needs to use it; a tool is only for what files can't do.
 - Workspace state (the `CommandExecutor`, `BlockTypesController`, `SceneEditingController`) is confined to the main
   thread; background work hands its results back there.
 - **Until Creator's first release there is one project format and no support for older ones**

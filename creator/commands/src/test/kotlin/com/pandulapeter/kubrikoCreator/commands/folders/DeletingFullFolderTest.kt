@@ -23,7 +23,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
-import com.pandulapeter.kubrikoCreator.commands.project.CheckChange
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.commands.usagesOf
@@ -106,9 +105,6 @@ class DeletingFullFolderTest {
             "Ball#1 collides with Monster: the Event is removed with its Blocks.",
         )
         assertEquals(expected, context.usagesOf(RelationSubject.Folder(FolderGroup.ACTOR_TYPES, "enemies")).map { it.toString() })
-        val check = CheckChange.read(context, CheckChange.Input("delete_folder", buildJsonObject { put("group", "actorTypes"); put("path", "enemies") }))
-        val text = assertIs<CommandOutcome.Success>(check).result.jsonPrimitive.content
-        expected.forEach { assertTrue(it in text, "check_change misses $it") }
         val executor = CommandExecutor(context = context, scope = testScope())
         val result = assertIs<CommandOutcome.Success>(executor.call("delete_folder", buildJsonObject { put("group", "actorTypes"); put("path", "enemies") })).result.jsonObject
         assertEquals(expected.map { it.replace("Ball#0.2 names", "Ball#0.1 names") }, result.getValue("usages").jsonArray.map { it.jsonPrimitive.content })

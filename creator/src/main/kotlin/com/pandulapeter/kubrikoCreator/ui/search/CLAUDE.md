@@ -11,7 +11,6 @@
 
 The Search panel: find usages, and the search of the project's texts.
 
-- Usages are the same `ProjectReferences` a delete reads (`find_usages` for the AI), read off the main thread under the
+- Usages are the same `ProjectReferences` a delete reads, read off the main thread under the
   change lock and again after every change, Creator's or one on disk (`WorkspaceController.outsideChanges`), still
   showing the last list meanwhile but never another subject's.
-- The text search (`ProjectSearch`) is the one `search_project` reads too, so the user and the AI search alike.

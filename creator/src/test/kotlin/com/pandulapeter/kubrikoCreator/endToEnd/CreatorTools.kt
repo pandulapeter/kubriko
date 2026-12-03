@@ -152,7 +152,7 @@ internal class CreatorTools(
     }
 
     companion object {
-        private const val OPENING_PROBE = "get_project_overview"
+        private const val OPENING_PROBE = "read_console"
 
         /**
          * How long to wait before asking again for what isn't ready yet.

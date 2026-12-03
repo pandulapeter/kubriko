@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.commands.managerTypes
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
@@ -20,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -28,8 +26,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object SetKotlinUi : WriteCommand<SetKotlinUi.Input> {
     override val name: String = "set_kotlin_ui"
-    override val description: String = "Replaces the Kotlin UI of a block-built Manager type: Compose code inserted verbatim into its generated Composable, " +
-        "drawn on top of the game after its texts, for UI the texts can't express (menus, bars, layouts). " + SCOPE
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.managerType)
@@ -46,9 +42,7 @@ public object SetKotlinUi : WriteCommand<SetKotlinUi.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.MANAGER_TYPE_NAME)
         @SerialName("managerType") val managerType: String,
-        @Description("The Kotlin code: optional import lines, then the statements of the Composable, such as Column { BasicText(\"Lives: \${lives.count.toInt()}\") }.")
         @SerialName("code") val code: String,
     )
 

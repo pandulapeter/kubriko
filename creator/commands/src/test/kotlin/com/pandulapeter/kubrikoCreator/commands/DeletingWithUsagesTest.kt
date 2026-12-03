@@ -25,7 +25,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
-import com.pandulapeter.kubrikoCreator.commands.project.CheckChange
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
@@ -95,7 +94,7 @@ class DeletingWithUsagesTest {
     }
 
     @Test
-    fun theResultAndCheckChangeListEveryUsageWithWhatHappensToIt() = runTest {
+    fun theResultAndTheConfirmationListEveryUsageWithWhatHappensToIt() = runTest {
         val context = commandContext(ball, brick)
         context.writeScene("level", sceneText)
         context.writeKotlin("src/commonMain/kotlin/Game.kt", "val first = Brick()")
@@ -107,9 +106,7 @@ class DeletingWithUsagesTest {
             "Scene level places Brick (2): its Actors are removed.",
             "src/commonMain/kotlin/Game.kt names in Kotlin Brick: left as it is, so the build fails until it is changed.",
         )
-        val check = CheckChange.read(context, CheckChange.Input("delete_actor_type", buildJsonObject { put("actorType", "Brick") }))
-        val text = assertIs<CommandOutcome.Success>(check).result.jsonPrimitive.content
-        expected.forEach { assertContains(text, it) }
+        assertEquals(expected, context.usagesOf(RelationSubject.Type("Brick")).map { it.toString() })
         val details = assertNotNull(DeleteActorType.apply(context, DeleteActorType.Input("Brick")).details)
         val afterwards = expected.map { it.replace("Ball#0.3 names", "Ball#0.1 names") }
         assertEquals(afterwards, details.getValue("usages").jsonArray.map { it.jsonPrimitive.content })

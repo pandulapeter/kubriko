@@ -54,8 +54,6 @@ import kotlinx.coroutines.withTimeout
  * @param start Starts the conversation, or continues an earlier one, handing what came before to its second argument.
  * @param end Ends the conversation [start] started.
  * @param toolsIdOf The ID of the address at which a conversation reaches Kubriko Creator's tools.
- * @param forgetReads Forgets what a conversation read through its tools, after a cancelled turn whose results it may
- *   never have seen, so that its next reads are answered in full.
  * @param project The project open at the time: its changes, which a prompt sums up for the agent when someone else made
  *   them since its last turn ([ChangesSummary]); reverting what the conversation changed after a revision (Undo); and
  *   the plan the conversation lays out with Kubriko Creator's tool, which is shown as an ACP plan is.
@@ -73,7 +71,6 @@ public class AssistantChat(
     private val start: suspend (PermissionHandler, onHistory: suspend (SessionUpdate) -> Unit) -> AgentConversation,
     private val end: suspend (AgentConversation) -> Unit,
     private val toolsIdOf: (AgentConversation) -> String? = { null },
-    private val forgetReads: (AgentConversation) -> Unit = {},
     private val onTurnEnded: suspend (EndedTurn) -> Unit = {},
     private val project: OpenProjectAccess = OpenProjectAccess.None,
     lastMessageAt: Long? = null,
@@ -228,7 +225,6 @@ public class AssistantChat(
                 val response = project.trackingTurn(turnStart) { content.sendTo(conversation) }
                 _transcript.update { it.withTurnEnd(response.stopReason) }
                 _lastMessageAt.value = clock()
-                if (response.stopReason == StopReason.CANCELLED) forgetReads(conversation)
                 if (log != null && turnStart != null) {
                     val toolsId = _toolsId.value
                     _transcript.update { transcript -> transcript.withTurnChanges(turnStart, log.since(turnStart).filter { it.step == null && it.origin?.conversationId == toolsId }) }
@@ -236,7 +232,6 @@ public class AssistantChat(
                 saveTurn(conversation)
             } catch (exception: CancellationException) {
                 if (!currentCoroutineContext().isActive) throw exception
-                forgetReads(conversation)
                 _transcript.update { it.withFailure(FailureReason.AGENT_STOPPED) }
                 saveTurn(conversation)
             } catch (_: ConversationLostException) {

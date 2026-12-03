@@ -24,7 +24,6 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -34,7 +33,6 @@ public object SetCustomEventDetails : WriteCommand<SetCustomEventDetails.Input> 
     private const val OTHER = "other"
 
     override val name: String = "set_custom_event_details"
-    override val description: String = "Changes what a custom Event says about itself (its description) or whether it tells who sent it; what is left out stays as it is."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
@@ -73,11 +71,8 @@ public object SetCustomEventDetails : WriteCommand<SetCustomEventDetails.Input> 
 
     @Serializable
     public data class Input(
-        @Description("The custom Event's name.")
         @SerialName("customEvent") val customEvent: String,
-        @Description("What it means, in one short line; empty to say nothing.")
         @SerialName("description") val description: String? = null,
-        @Description("Whether it tells who sent it, reached as other by the Events receiving it. Only Actor types can send one that does.")
         @SerialName("hasSender") val hasSender: Boolean? = null,
     )
 }

@@ -15,22 +15,18 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 public object SetActorValues : WriteCommand<SetActorValues.Input> {
     override val name: String = "set_actor_values"
-    override val description: String = "Changes values of one Actor of a Scene: where it is, its size, rotation, and scale, and for block-built Actor types, " +
-        "its color, its name, and the values of its Properties (each Actor keeps its own). Values left out stay as they are."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene, listOf(input.actorId))
@@ -58,29 +54,17 @@ public object SetActorValues : WriteCommand<SetActorValues.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.SCENE_NAME)
         @SerialName("scene") val scene: String,
-        @Description(Descriptions.SCENE_ACTOR_ID)
         @SerialName("actorId") val actorId: String,
-        @Description("The new horizontal position, in scene units.")
         @SerialName("x") val x: Float? = null,
-        @Description("The new vertical position, in scene units, positive downwards.")
         @SerialName("y") val y: Float? = null,
-        @Description("The new width, in scene units.")
         @SerialName("width") val width: Float? = null,
-        @Description("The new height, in scene units.")
         @SerialName("height") val height: Float? = null,
-        @Description("The new rotation, in degrees, clockwise.")
         @SerialName("rotation") val rotation: Float? = null,
-        @Description("How much it is stretched horizontally: 1 is its size.")
         @SerialName("scaleHorizontal") val scaleHorizontal: Float? = null,
-        @Description("How much it is stretched vertically: 1 is its size.")
         @SerialName("scaleVertical") val scaleVertical: Float? = null,
-        @Description("The new color of an Actor of a block-built Actor type, as #RRGGBB, or #AARRGGBB when it isn't opaque.")
         @SerialName("color") @Serializable(with = HexColorSerializer::class) val color: Long? = null,
-        @Description("The new name of an Actor of a block-built Actor type, by which withActors Blocks find it, or empty for none.")
         @SerialName("name") val name: String? = null,
-        @Description("New values of the Properties of an Actor of a block-built Actor type.")
         @SerialName("properties") val properties: List<ActorValueChanges.PropertyValue> = emptyList(),
     ) {
         internal val changes get() = ActorValueChanges(actorId, x, y, width, height, rotation, scaleHorizontal, scaleVertical, color, name, properties)

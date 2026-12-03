@@ -18,7 +18,6 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object TextValueSerializer : FixedOrPropertySerializer<TextValue, TextValue.Property>(
     valueClass = TextValue::class,
-    summary = TextValue.SUMMARY,
     fixedName = "text",
     fixedKind = PrimitiveKind.STRING,
     propertyClass = TextValue.Property::class,

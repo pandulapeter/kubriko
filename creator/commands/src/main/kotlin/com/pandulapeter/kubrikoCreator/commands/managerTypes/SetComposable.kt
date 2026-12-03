@@ -14,7 +14,6 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
@@ -22,7 +21,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -30,7 +28,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object SetComposable : WriteCommand<SetComposable.Input> {
     override val name: String = "set_composable"
-    override val description: String = "Sets the project's @Composable a Manager type shows after its texts and Kotlin UI, as create_composable makes one; an empty name for none."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.managerType)
@@ -48,9 +45,7 @@ public object SetComposable : WriteCommand<SetComposable.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.MANAGER_TYPE_NAME)
         @SerialName("managerType") val managerType: String,
-        @Description("The function's fully qualified name, like com.example.game.ui.HudUi, or an empty text for none.")
         @SerialName("composable") val composable: String,
     )
 }

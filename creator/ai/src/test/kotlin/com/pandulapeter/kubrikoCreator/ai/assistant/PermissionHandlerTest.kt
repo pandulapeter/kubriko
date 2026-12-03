@@ -36,7 +36,7 @@ class PermissionHandlerTest {
     @Test
     fun aCreatorToolThatChangesNothingIsAllowedOnce() = runTest {
         val handler = PermissionHandler.allowingCreatorTools(recording)
-        listOf("kubriko-creator_read_scene", "mcp__kubriko-creator__add_block").forEach { title ->
+        listOf("kubriko-creator_read_console", "mcp__kubriko-creator__add_block").forEach { title ->
             listOf(null, ToolKind.READ, ToolKind.OTHER, ToolKind.FETCH, ToolKind.SEARCH, ToolKind.THINK).forEach { kind ->
                 assertEquals(RequestPermissionOutcome.Selected(PermissionOptionId("allow")), handler.answer(call(title, kind), options))
             }
@@ -48,7 +48,7 @@ class PermissionHandlerTest {
     fun aCreatorTitledCallThatEditsOrRunsSomethingIsLeftToTheNextHandler() = runTest {
         val changingKinds = listOf(ToolKind.EDIT, ToolKind.DELETE, ToolKind.MOVE, ToolKind.EXECUTE)
         changingKinds.forEach { kind ->
-            assertEquals(RequestPermissionOutcome.Cancelled, PermissionHandler.allowingCreatorTools(recording).answer(call("kubriko-creator_read_scene", kind), options))
+            assertEquals(RequestPermissionOutcome.Cancelled, PermissionHandler.allowingCreatorTools(recording).answer(call("kubriko-creator_read_console", kind), options))
         }
         assertEquals(changingKinds, asked.map { it.kind })
     }

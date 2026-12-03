@@ -250,7 +250,7 @@ public class FakeAgent(
                 }
                 "tool" -> {
                     emit(Event.SessionUpdateEvent(SessionUpdate.PlanUpdate(listOf(PlanEntry("List the Scenes", PlanEntryPriority.HIGH, PlanEntryStatus.IN_PROGRESS)))))
-                    emit(Event.SessionUpdateEvent(SessionUpdate.ToolCall(ToolCallId("tool-1"), "mcp__kubriko-creator__list_scenes", status = ToolCallStatus.PENDING)))
+                    emit(Event.SessionUpdateEvent(SessionUpdate.ToolCall(ToolCallId("tool-1"), "mcp__kubriko-creator__read_console", status = ToolCallStatus.PENDING)))
                     emit(Event.SessionUpdateEvent(SessionUpdate.ToolCallUpdate(ToolCallId("tool-1"), status = ToolCallStatus.COMPLETED)))
                     emit(Event.SessionUpdateEvent(message("Done")))
                 }

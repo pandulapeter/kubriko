@@ -13,7 +13,6 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
@@ -24,15 +23,12 @@ import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.scenes.ManagerSceneValues
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 public object SetSceneValues : WriteCommand<SetSceneValues.Input> {
     override val name: String = "set_scene_values"
-    override val description: String = "Sets the values a Scene gives Properties of a block-built Manager type when it starts (the lives a level " +
-        "begins with), or clears some, which then keep the Manager's. Kept as the Scene's first Actor, of the Manager type's name."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene)
@@ -90,15 +86,10 @@ public object SetSceneValues : WriteCommand<SetSceneValues.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.SCENE_NAME)
         @SerialName("scene") val scene: String,
-        @Description(Descriptions.MANAGER_TYPE_NAME)
         @SerialName("managerType") val managerType: String,
-        @Description("The values to give.")
         @SerialName("values") val values: List<ActorValueChanges.PropertyValue> = emptyList(),
-        @Description("The Properties no longer given a value.")
         @SerialName("cleared") val cleared: List<String> = emptyList(),
-        @Description("The ID of the Scene's Actor of the values when it has none yet; a new one if left out.")
         @SerialName("actorId") val actorId: String? = null,
     )
 }

@@ -9,9 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.project
 
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.Invocation
-import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -19,14 +17,12 @@ import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.NewProjectRequest
 import com.pandulapeter.kubrikoCreator.template.ProjectGenerator
+import com.pandulapeter.kubrikoCreator.template.TargetChange
 import com.pandulapeter.kubrikoCreator.template.TargetHost
 import com.pandulapeter.kubrikoCreator.template.TargetProblem
 import com.pandulapeter.kubrikoCreator.testing.testAndroidVersions
 import com.pandulapeter.kubrikoCreator.testing.testConfiguration
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -57,28 +53,6 @@ class TargetCommandsTest {
     }
 
     @Test
-    fun theTargetsAreReadForTheAi() = runTest {
-        val result = assertIs<CommandOutcome.Success>(GetProjectSettings.read(commandContext(rootDirectory = root, targets = targets), NoInput)).result
-        assertEquals(
-            """[{"target":"desktop","isOn":true,"note":"${TargetProblem.DESKTOP_ALWAYS_ON.english}"},{"target":"web","isOn":true},""" +
-                """{"target":"android","isOn":false},{"target":"ios","isOn":false}]""",
-            result.jsonObject.getValue("targets").toString(),
-        )
-    }
-
-    @Test
-    fun aChangeIsShownAsTheLinesItChangesAndTheFilesItCreates() = runTest {
-        val result = assertIs<CommandOutcome.Success>(GetTargetChange.read(commandContext(rootDirectory = root, targets = targets), android(isOn = true))).result.jsonObject
-        assertEquals(
-            listOf("androidApp/build.gradle.kts", "androidApp/src/main/AndroidManifest.xml", "local.properties", "src/androidMain/kotlin/com/example/mygame/MainActivity.kt"),
-            result.getValue("created").jsonArray.map { it.jsonPrimitive.content },
-        )
-        val settings = result.getValue("changes").jsonArray.single { it.jsonObject.getValue("path").jsonPrimitive.content == "settings.gradle.kts" }
-        assertEquals("…\n  }\n  \n+ include(\":androidApp\")\n+ ", settings.jsonObject.getValue("diff").jsonPrimitive.content)
-        assertEquals(newBuild(), File(root, "build.gradle.kts").readText())
-    }
-
-    @Test
     fun turningATargetOnIsUndoneByTurningItOff() = runTest {
         val context = commandContext(rootDirectory = root, targets = targets)
         context.assertRoundTrip(Invocation(SetTarget, SetTarget.Input(GameTarget.ANDROID, isOn = true))) {
@@ -90,11 +64,11 @@ class TargetCommandsTest {
     @Test
     fun onlyTheChangeThatWasShownIsMade() = runTest {
         val context = commandContext(rootDirectory = root, targets = targets)
-        val shown = assertIs<CommandOutcome.Success>(GetTargetChange.read(context, android(isOn = true))).result.jsonObject.getValue("changeId").jsonPrimitive.content
+        val shown = shownId()
         File(root, "settings.gradle.kts").appendText("// Changed by the AI.\n")
         assertEquals(Rejection(TargetProblem.CHANGED_SINCE_SHOWN, "android"), SetTarget.apply(context, SetTarget.Input(GameTarget.ANDROID, isOn = true, changeId = shown)).failure)
         assertEquals(newBuild(), File(root, "build.gradle.kts").readText())
-        val again = assertIs<CommandOutcome.Success>(GetTargetChange.read(context, android(isOn = true))).result.jsonObject.getValue("changeId").jsonPrimitive.content
+        val again = shownId()
         assertNull(SetTarget.apply(context, SetTarget.Input(GameTarget.ANDROID, isOn = true, changeId = again)).failure)
     }
 
@@ -132,7 +106,7 @@ class TargetCommandsTest {
         .create(NewProjectRequest(name = "My Game", packageName = "com.example.mygame", parentDirectory = File(parentDirectory, "other")))
         .resolve("build.gradle.kts").readText()
 
-    private fun android(isOn: Boolean) = GetTargetChange.Input(GameTarget.ANDROID, isOn)
+    private fun shownId() = assertIs<TargetChange.Proposed>(targets.change(GameTarget.ANDROID, isOn = true)).id
 
     private val desktopOff = SetTarget.Input(GameTarget.DESKTOP, isOn = false)
 }

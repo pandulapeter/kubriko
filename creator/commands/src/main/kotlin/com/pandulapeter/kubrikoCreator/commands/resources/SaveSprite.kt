@@ -26,7 +26,6 @@ import kotlinx.serialization.KSerializer
  */
 public object SaveSprite : WriteCommand<SaveSprite.Input> {
     override val name: String = "save_sprite"
-    override val description: String = ""
     override val inputSerializer: KSerializer<Input> = NotATool("SaveSprite")
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project

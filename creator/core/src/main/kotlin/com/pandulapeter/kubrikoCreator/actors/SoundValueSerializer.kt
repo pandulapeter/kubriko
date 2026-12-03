@@ -18,7 +18,6 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object SoundValueSerializer : FixedOrPropertySerializer<SoundValue, SoundValue.Property>(
     valueClass = SoundValue::class,
-    summary = SoundValue.SUMMARY,
     fixedName = "sound",
     fixedKind = PrimitiveKind.STRING,
     propertyClass = SoundValue.Property::class,

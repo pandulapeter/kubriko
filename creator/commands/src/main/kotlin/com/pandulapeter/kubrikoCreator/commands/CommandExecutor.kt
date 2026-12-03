@@ -157,7 +157,6 @@ public class CommandExecutor(
 
     private suspend fun applyChange(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
         validate(invocation)?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
-        if (isByAi) invocation.validateByAi(context)?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
         // A delete leaves nothing to find the pages that mentioned it by (its mentions become plain text), so they are found before it.
         val deleted = invocation.deletedSubject.takeIf { isByAi }
         val mentionedBefore = if (deleted == null) emptyList() else mentionPathsOrNone { context.pagesMentioningDeleted(deleted) }
@@ -205,21 +204,21 @@ public class CommandExecutor(
     public suspend fun usagesOf(invocation: Invocation<*>): List<Usage>? = invocation.deletedSubject?.let { subject -> changes.withLock { context.usagesOf(subject) } }
 
     /**
-     * What converting the Actor type [actorType] to code would change (`get_code_conversion`), read while no change is
+     * What converting the Actor type [actorType] to code would change, read while no change is
      * being made.
      */
     public suspend fun codeConversionOf(actorType: String): CodeConversion = changes.withLock { context.codeConversionOf(actorType) }
 
     /**
-     * Every place that refers to [subject] (`find_usages`), read while no change is being made, or null when it is no
+     * Every place that refers to [subject], read while no change is being made, or null when it is no
      * longer in the project (renamed or deleted since it was asked about).
      */
     public suspend fun findUsages(subject: RelationSubject): List<Usage>? = changes.withLock { if (context.isInProject(subject)) context.findUsages(subject) else null }
 
     /**
-     * What [query] finds in the project's texts (`search_project`), at most [limit] hits, read while no change is being made.
+     * What [query] finds in the project's texts, at most [limit] hits, read while no change is being made.
      */
-    public suspend fun searchTexts(query: String, limit: Int): SearchResults = changes.withLock { context.searchProject(query, isSearchingNames = false, limit = limit) }
+    public suspend fun searchTexts(query: String, limit: Int): SearchResults = changes.withLock { context.searchProject(query, limit) }
 
     public fun undo(): Unit = stepForUser(isUndo = true)
 

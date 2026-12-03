@@ -13,7 +13,6 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
@@ -21,7 +20,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateType
 import com.pandulapeter.kubrikoCreator.commands.scenes.missingScene
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -30,9 +28,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object SetDescription : WriteCommand<SetDescription.Input> {
     override val name: String = "set_description"
-    override val description: String = "Says in one short line what an Actor type, a Manager type, or a Scene is for in the game (\"the ball the player " +
-        "bounces off the paddle\", \"the first level\"), or takes the description away. The project digest shows it, so describe what " +
-        "you create, and what you come to understand, for the next conversation."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = input.type?.let { CommandTarget.BlockType(it) } ?: input.scene?.let { CommandTarget.Scene(it) }
@@ -61,11 +56,8 @@ public object SetDescription : WriteCommand<SetDescription.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("type") val type: String? = null,
-        @Description("The name of the Scene, instead of a type.")
         @SerialName("scene") val scene: String? = null,
-        @Description("The description: one line, empty to take it away.")
         @SerialName("description") val description: String,
     )
 

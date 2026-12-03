@@ -18,7 +18,6 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object ColorValueSerializer : FixedOrPropertySerializer<ColorValue, ColorValue.Property>(
     valueClass = ColorValue::class,
-    summary = ColorValue.SUMMARY,
     fixedName = "color",
     fixedKind = PrimitiveKind.STRING,
     propertyClass = ColorValue.Property::class,

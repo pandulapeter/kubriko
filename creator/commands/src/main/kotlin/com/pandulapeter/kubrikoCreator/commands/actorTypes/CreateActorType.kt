@@ -23,8 +23,6 @@ import kotlinx.serialization.KSerializer
 @OptIn(EditorMutation::class)
 public object CreateActorType : WriteCommand<ActorTypeDefinition> {
     override val name: String = "create_actor_type"
-    override val description: String = "Creates a block-built Actor type. Only the name is required: a new Actor type is a circle without Events. " +
-        "Kubriko Creator generates its Kotlin class, and it can be placed in Scenes once the project is rebuilt."
     override val inputSerializer: KSerializer<ActorTypeDefinition> = ActorTypeDefinition.serializer()
 
     override fun target(context: CommandContext, input: ActorTypeDefinition): CommandTarget? = CommandTarget.BlockType(input.name)

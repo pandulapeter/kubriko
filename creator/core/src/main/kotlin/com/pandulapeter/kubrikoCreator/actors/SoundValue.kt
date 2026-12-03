@@ -37,10 +37,6 @@ public sealed interface SoundValue {
         @Description(MANAGER_DESCRIPTION)
         @SerialName("manager") val manager: String? = null,
     ) : SoundValue
-
-    public companion object {
-        internal const val SUMMARY = "A file's path, or a property sound value: {\"type\": \"property\", \"property\": name, \"manager\": its Manager type or left out}."
-    }
 }
 
 /**

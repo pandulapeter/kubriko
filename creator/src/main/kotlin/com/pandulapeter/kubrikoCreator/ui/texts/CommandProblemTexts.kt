@@ -65,7 +65,6 @@ import kubriko.creator.generated.resources.error_command_document_too_long
 import kubriko.creator.generated.resources.error_command_document_unreadable
 import kubriko.creator.generated.resources.error_command_failed
 import kubriko.creator.generated.resources.error_command_first_scene_not_followed
-import kubriko.creator.generated.resources.error_command_game_notes_too_long
 import kubriko.creator.generated.resources.error_command_game_settings_unavailable
 import kubriko.creator.generated.resources.error_command_generated_code_not_written
 import kubriko.creator.generated.resources.error_command_input_invalid
@@ -86,7 +85,6 @@ import kubriko.creator.generated.resources.error_command_new_actor_value_repeate
 import kubriko.creator.generated.resources.error_command_new_actor_values_without_type
 import kubriko.creator.generated.resources.error_command_no_actor_types
 import kubriko.creator.generated.resources.error_command_no_repository
-import kubriko.creator.generated.resources.error_command_not_a_change
 import kubriko.creator.generated.resources.error_command_not_changed_by_hand
 import kubriko.creator.generated.resources.error_command_nothing_to_commit
 import kubriko.creator.generated.resources.error_command_number_edge_across
@@ -94,10 +92,8 @@ import kubriko.creator.generated.resources.error_command_number_edge_not_taken
 import kubriko.creator.generated.resources.error_command_number_invalid
 import kubriko.creator.generated.resources.error_command_only_parent_has_actors
 import kubriko.creator.generated.resources.error_command_opacity_out_of_range
-import kubriko.creator.generated.resources.error_command_page_image_not_viewable
 import kubriko.creator.generated.resources.error_command_page_image_source
 import kubriko.creator.generated.resources.error_command_page_image_unreadable
-import kubriko.creator.generated.resources.error_command_page_invalid
 import kubriko.creator.generated.resources.error_command_page_not_moved
 import kubriko.creator.generated.resources.error_command_page_taken
 import kubriko.creator.generated.resources.error_command_page_too_long
@@ -154,8 +150,6 @@ import kubriko.creator.generated.resources.error_command_scene_is_first
 import kubriko.creator.generated.resources.error_command_scene_value_named_twice
 import kubriko.creator.generated.resources.error_command_scene_values_nothing_to_change
 import kubriko.creator.generated.resources.error_command_screenplay_settings_unreadable
-import kubriko.creator.generated.resources.error_command_screenplay_style
-import kubriko.creator.generated.resources.error_command_search_query_blank
 import kubriko.creator.generated.resources.error_command_sentence_invalid
 import kubriko.creator.generated.resources.error_command_sentence_parameter_repeated
 import kubriko.creator.generated.resources.error_command_sentence_parameter_unknown
@@ -170,7 +164,6 @@ import kubriko.creator.generated.resources.error_command_text_size_invalid
 import kubriko.creator.generated.resources.error_command_timer_taken
 import kubriko.creator.generated.resources.error_command_upgrade_by_hand
 import kubriko.creator.generated.resources.error_command_upgrade_not_needed
-import kubriko.creator.generated.resources.error_command_usages_subject
 import kubriko.creator.generated.resources.error_command_volume_out_of_range
 import kubriko.creator.generated.resources.error_command_zoom_out_of_range
 import kubriko.creator.generated.resources.error_file_not_put_in_folder
@@ -190,7 +183,6 @@ import kubriko.creator.generated.resources.error_game_steps_count
 import kubriko.creator.generated.resources.error_game_steps_duration
 import kubriko.creator.generated.resources.error_game_unsupported
 import kubriko.creator.generated.resources.error_mcp_internal
-import kubriko.creator.generated.resources.error_not_a_resource_group
 import kubriko.creator.generated.resources.error_scene_folder_reserved
 import kubriko.creator.generated.resources.error_scene_name_taken
 import kubriko.creator.generated.resources.error_scene_not_moved
@@ -246,12 +238,10 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.COMMIT_MESSAGE_EMPTY -> Res.string.error_command_commit_message_empty
     CommandProblem.DESCRIPTION_INVALID -> Res.string.error_command_description_invalid
     CommandProblem.FAILED -> Res.string.error_command_failed
-    CommandProblem.GAME_NOTES_TOO_LONG -> Res.string.error_command_game_notes_too_long
     CommandProblem.GENERATED_CODE_NOT_WRITTEN -> Res.string.error_command_generated_code_not_written
     CommandProblem.INPUT_INVALID -> Res.string.error_command_input_invalid
     CommandProblem.NO_ACTOR_TYPES -> Res.string.error_command_no_actor_types
     CommandProblem.NO_REPOSITORY -> Res.string.error_command_no_repository
-    CommandProblem.NOT_A_CHANGE -> Res.string.error_command_not_a_change
     CommandProblem.NOT_CHANGED_BY_HAND -> Res.string.error_command_not_changed_by_hand
     CommandProblem.NOTHING_TO_COMMIT -> Res.string.error_command_nothing_to_commit
     CommandProblem.DOCUMENT_NOT_MOVED -> Res.string.error_command_document_not_moved
@@ -263,8 +253,6 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.MARKDOWN_MISSING -> Res.string.error_command_markdown_missing
     CommandProblem.PAGE_IMAGE_SOURCE -> Res.string.error_command_page_image_source
     CommandProblem.PAGE_IMAGE_UNREADABLE -> Res.string.error_command_page_image_unreadable
-    CommandProblem.PAGE_IMAGE_NOT_VIEWABLE -> Res.string.error_command_page_image_not_viewable
-    CommandProblem.SCREENPLAY_STYLE -> Res.string.error_command_screenplay_style
     CommandProblem.SCREENPLAY_SETTINGS_UNREADABLE -> Res.string.error_command_screenplay_settings_unreadable
     CommandProblem.QUESTION_INVALID -> Res.string.error_command_question_invalid
     CommandProblem.PLAN_INVALID -> Res.string.error_command_plan_invalid
@@ -272,7 +260,6 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.SUMMARY_INVALID -> Res.string.error_command_summary_invalid
     CommandProblem.PAGE_TAKEN -> Res.string.error_command_page_taken
     CommandProblem.PAGE_TOO_LONG -> Res.string.error_command_page_too_long
-    CommandProblem.PAGE_INVALID -> Res.string.error_command_page_invalid
     CommandProblem.PLAY_DURATION_INVALID -> Res.string.error_command_play_duration_invalid
     CommandProblem.PLAY_TARGET_MISSING -> Res.string.error_command_play_target_missing
     CommandProblem.FIRST_SCENE_NOT_FOLLOWED -> Res.string.error_command_first_scene_not_followed
@@ -282,8 +269,6 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.PROPERTY_KIND_CHANGED -> Res.string.error_command_property_kind_changed
     CommandProblem.PROPERTY_VALUE_INVALID -> Res.string.error_command_property_value_invalid
     CommandProblem.RELATIONS_SUBJECT -> Res.string.error_command_relations_subject
-    CommandProblem.SEARCH_QUERY_BLANK -> Res.string.error_command_search_query_blank
-    CommandProblem.USAGES_SUBJECT -> Res.string.error_command_usages_subject
     CommandProblem.RESOURCE_CONTENT_MISMATCH -> Res.string.error_command_resource_content_mismatch
     CommandProblem.RESOURCE_KIND_CHANGED -> Res.string.error_command_resource_kind_changed
     CommandProblem.RESOURCE_AUDIO_NOT_FOLLOWED -> Res.string.warning_resource_audio_not_followed
@@ -312,7 +297,6 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.UPGRADE_BY_HAND -> Res.string.error_command_upgrade_by_hand
     CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed
     CommandProblem.INTERNAL -> Res.string.error_mcp_internal
-    CommandProblem.NOT_A_RESOURCE_GROUP -> Res.string.error_not_a_resource_group
     CommandProblem.SCENE_FOLDER_RESERVED -> Res.string.error_scene_folder_reserved
     CommandProblem.SCENE_NAME_TAKEN -> Res.string.error_scene_name_taken
     CommandProblem.SCENE_NOT_MOVED -> Res.string.error_scene_not_moved

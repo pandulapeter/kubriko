@@ -77,8 +77,7 @@ New sections of the Project settings dialog (`ProjectSettingsDialog`), beside Id
   the web favicon), written where each platform's build reads it.
 - **Signing:** which signing profile each target uses, from the profiles on this machine (below).
 - **Identity:** raising the version number with each release export, offered in the export dialog.
-- **AI tools:** Release and Icons join `get_project_settings` and `set_project_settings`, with the same diffs and confirmations as the
-  panel (raising the tool list's budget in `TokenBudgetTest`). Signing gets no tools, since it is secret.
+- **The AI:** the guide describes where Release and Icons are kept. Signing is never in the project's files, since it is secret.
 
 ### Signing
 

@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
-import com.pandulapeter.kubrikoCreator.context.BlockNotation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,12 +45,5 @@ class KeyAndRemovedEventsTest {
         assertEquals(PlacementProblem.KEY_NOT_ALLOWED, SetEventKey.validate(context, SetEventKey.Input("Ship", 0, KeyChoice.A))?.reason)
         assertEquals(PlacementProblem.KEY_NOT_ALLOWED, AddEvent.validate(context, AddEvent.Input("Ship", EventType.REMOVED_FROM_SCENE, key = KeyChoice.A))?.reason)
         assertEquals(PlacementProblem.EVENT_REMOVED_FROM_SCENE_IN_MANAGER_TYPE, AddEvent.validate(context, AddEvent.Input("Game", EventType.REMOVED_FROM_SCENE))?.reason)
-    }
-
-    @Test
-    fun theEventsReadAsSentences() {
-        assertEquals("When Spacebar is released", BlockNotation.of(EventDefinition(EventType.KEY_RELEASED, key = KeyChoice.SPACE)))
-        assertEquals("While A is held", BlockNotation.of(EventDefinition(EventType.KEY_HELD, key = KeyChoice.A)))
-        assertEquals("When it is removed from the Scene", BlockNotation.of(EventDefinition(EventType.REMOVED_FROM_SCENE)))
     }
 }

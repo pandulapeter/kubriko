@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
-import com.pandulapeter.kubrikoCreator.schema.SummarizedSchema
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -20,7 +19,6 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 @Description("A value for one parameter; one left out gets its initialValue.")
-@SummarizedSchema("The parameter's kind, with parameter (its name) and value of that kind, as the other Blocks take them (a property value too).")
 public sealed interface BlockArgument {
 
     /**

@@ -10,10 +10,11 @@
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.model.ContentBlock
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
-import com.pandulapeter.kubrikoCreator.git.GitStatus
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -35,12 +36,12 @@ class AttentionChipTest {
     }
 
     @Test
-    fun chipsAreLinksTheAgentFollowsWithCreatorsReadToolsAndAProblemIsText() {
+    fun chipsAreLinksNamingTheFilesToReadAndAProblemIsText() {
         val scene = AttentionChip.Scene("levels/1-1").toContent() as ContentBlock.ResourceLink
         assertEquals("kubriko-creator://scenes/levels/1-1", scene.uri)
         val type = AttentionChip.BlockType("Ball", isManager = false).toContent() as ContentBlock.ResourceLink
         assertEquals("Actor type Ball", type.name)
-        assertEquals(true, type.description?.contains("read_actor_type"))
+        assertContains(type.description.orEmpty(), "Ball.json")
         assertEquals("The latest problem in the console: Ball.kt:12: Unresolved reference: speed", (AttentionChip.Problem(problem.message, problem.location).toContent() as ContentBlock.Text).text)
     }
 
@@ -88,16 +89,15 @@ class AttentionChipTest {
         val link = event.toContent() as ContentBlock.ResourceLink
         assertEquals("Event 2 (keyPressed) of Actor type Score", link.name)
         assertEquals("kubriko-creator://types/Score/events/2", link.uri)
-        assertEquals(true, link.description?.contains("read_actor_type"))
-        assertEquals(true, (event.copy(isManager = true).toContent() as ContentBlock.ResourceLink).description?.contains("read_manager_type"))
+        assertContains(link.description.orEmpty(), "Score.json")
     }
 
     @Test
-    fun theSharedCustomBlocksAreNamedAsWhatTheyAreAndHowToChangeThem() {
+    fun theSharedCustomBlocksAreNamedAsWhatTheyAreAndWhereTheyAre() {
         val type = AttentionChip.BlockType("project", isManager = false).toContent() as ContentBlock.ResourceLink
-        assertEquals("The shared custom Blocks (actorType \"project\")", type.name)
-        assertFalse(type.description.orEmpty().contains("read_actor_type"))
+        assertEquals("The shared custom Blocks", type.name)
+        assertContains(type.description.orEmpty(), DefinitionPaths.PROJECT_BLOCKS_DIRECTORY)
         val event = AttentionChip.Event("project", isManager = false, index = 0, type = EventType.CUSTOM_BLOCK).toContent() as ContentBlock.ResourceLink
-        assertTrue(event.name.endsWith("of the shared custom Blocks (actorType \"project\")"), event.name)
+        assertTrue(event.name.endsWith("of the shared custom Blocks"), event.name)
     }
 }

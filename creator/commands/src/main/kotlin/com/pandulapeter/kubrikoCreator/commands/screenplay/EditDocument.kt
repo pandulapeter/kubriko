@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.PageText
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -27,7 +26,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object EditDocument : WriteCommand<EditDocument.Input> {
     override val name: String = "edit_document"
-    override val description: String = "Replaces a Markdown document outside the screenplay, or only one of its sections."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Document(input.document)
@@ -59,11 +57,8 @@ public object EditDocument : WriteCommand<EditDocument.Input> {
      */
     @Serializable
     public data class Input(
-        @Description(DOCUMENT_PATH_DESCRIPTION)
         @SerialName("document") val document: String,
-        @Description("The Markdown: the whole document, or the section with its own heading line when section is given.")
         @SerialName("text") val text: String,
-        @Description("The heading of the one section to replace (without the # marks), or none for the whole document.")
         @SerialName("section") val section: String? = null,
     )
 }

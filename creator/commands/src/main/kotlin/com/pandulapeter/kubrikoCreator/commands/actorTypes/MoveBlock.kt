@@ -16,13 +16,11 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.validateIndex
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -30,7 +28,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object MoveBlock : WriteCommand<MoveBlock.Input> {
     override val name: String = "move_block"
-    override val description: String = "Moves a Block within its Event or, with its section, into another one."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.targetEvent, input.targetIndex)
@@ -68,15 +65,10 @@ public object MoveBlock : WriteCommand<MoveBlock.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description(Descriptions.EVENT_INDEX)
         @SerialName("eventIndex") val eventIndex: Int,
-        @Description(Descriptions.BLOCK_INDEX)
         @SerialName("blockIndex") val blockIndex: Int,
-        @Description("The index the Block ends up at; into another Event, up to its Block count, and only that for a section without an end Block.")
         @SerialName("targetIndex") val targetIndex: Int,
-        @Description("Another Event to move it into.")
         @SerialName("targetEventIndex") val targetEventIndex: Int? = null,
     ) {
         internal val targetEvent get() = targetEventIndex ?: eventIndex

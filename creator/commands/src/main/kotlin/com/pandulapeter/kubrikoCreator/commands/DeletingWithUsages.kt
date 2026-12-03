@@ -76,8 +76,7 @@ internal suspend fun CommandContext.deleteWithUsages(subject: RelationSubject, d
 }
 
 /**
- * What deleting [subject] would do to each of its usages, as [deleteWithUsages] would make it: for the confirmation and
- * `check_change`.
+ * What deleting [subject] would do to each of its usages, as [deleteWithUsages] would make it, for the confirmation.
  */
 internal suspend fun CommandContext.usagesOf(subject: RelationSubject): List<Usage> = when {
     subject is RelationSubject.Folder -> folderUsagesOf(subject, contentDeletesOf(subject))

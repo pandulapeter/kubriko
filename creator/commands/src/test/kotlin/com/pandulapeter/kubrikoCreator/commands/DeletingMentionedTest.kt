@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
-import com.pandulapeter.kubrikoCreator.commands.project.CheckChange
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
@@ -30,7 +29,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
@@ -89,13 +87,11 @@ class DeletingMentionedTest {
     }
 
     @Test
-    fun anAiDeletingAPageHearsWhichPagesMentionedItAndCheckChangeListsThem() = runTest {
+    fun anAiDeletingAPageHearsWhichPagesMentionedIt() = runTest {
         val context = commandContext()
         val executor = CommandExecutor(context, testScope())
         CreatePage.apply(context, CreatePage.Input("hero", "# The hero\n\nA knight.\n"))
         CreatePage.apply(context, CreatePage.Input("README", "# Game\n\nStarring the [hero](hero.md).\n"))
-        val check = CheckChange.read(context, CheckChange.Input("delete_page", buildJsonObject { put("page", "hero") }))
-        assertContains(assertIs<CommandOutcome.Success>(check).result.jsonPrimitive.content, "screenplay/README.md mentions Page hero: the mention becomes plain text.")
         val result = assertIs<CommandOutcome.Success>(executor.call("delete_page", buildJsonObject { put("page", "hero") })).result.jsonObject
         assertEquals(listOf("screenplay/README.md"), result.getValue("mentionedIn").jsonArray.map { it.jsonPrimitive.content })
         assertEquals(listOf("screenplay/README.md mentions Page hero: the mention becomes plain text."), result.getValue("usages").jsonArray.map { it.jsonPrimitive.content })

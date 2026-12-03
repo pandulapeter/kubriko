@@ -97,7 +97,7 @@ internal class AppGraph(
                     executor = { controller.openProjectCommands },
                     callDispatcher = Dispatchers.Main,
                     version = configuration.kubrikoVersion,
-                    registry = if (System.getProperty(CommandRegistry.EVERY_COMMAND_PROPERTY).toBoolean()) CommandRegistry.everyCommand else CommandRegistry.editor,
+                    tools = CommandRegistry.editor.run { if (System.getProperty(CommandRegistry.EVERY_COMMAND_PROPERTY).toBoolean()) everyCommand else tools },
                 ),
                 store = McpSettingsStore.default(),
                 scope = scope,

@@ -9,14 +9,13 @@
  */
 package com.pandulapeter.kubrikoCreator.screenplay
 
-import com.pandulapeter.kubrikoCreator.screenplay.ScreenplayStyle.Problem
 import com.pandulapeter.kubrikoCreator.screenplay.ScreenplayStyle.Rule
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ScreenplayStyleTest {
-    private fun rulesOf(text: String, numbers: Set<String> = emptySet(), isWholePage: Boolean = true) =
-        ScreenplayStyle.problemsOf(text, "screenplay/README.md", mapOf(".kubriko/actors/Ball.json" to numbers), isWholePage).map { it.rule to it.excerpt }
+    private fun rulesOf(text: String, numbers: Set<String> = emptySet()) =
+        ScreenplayStyle.problemsOf(text, "screenplay/README.md", mapOf(".kubriko/actors/Ball.json" to numbers)).map { it.rule to it.excerpt }
 
     @Test
     fun `a page in the shape the rules ask for keeps them`() {
@@ -87,17 +86,8 @@ class ScreenplayStyleTest {
     }
 
     @Test
-    fun `a whole page past the limit is named, but not a section of one`() {
+    fun `a page past the limit is named`() {
         val long = "# Game\n\n" + "A sentence about the game. ".repeat(300)
         assertEquals(listOf(Rule.TOO_LONG), rulesOf(long).map { it.first })
-        assertEquals(emptyList(), rulesOf(long, isWholePage = false))
-    }
-
-    @Test
-    fun `a problem says where it is and what to change`() {
-        assertEquals(
-            "line 2, \"used to\": Describe the game as it is, in the present tense, without its history.",
-            Problem(Rule.HISTORY, 2, "used to").toString(),
-        )
     }
 }

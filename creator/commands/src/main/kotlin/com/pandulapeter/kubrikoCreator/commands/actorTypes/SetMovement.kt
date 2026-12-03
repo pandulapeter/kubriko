@@ -13,12 +13,10 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -26,7 +24,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object SetMovement : WriteCommand<SetMovement.Input> {
     override val name: String = "set_movement"
-    override val description: String = "Changes how an Actor type's Actors move. Settings left out stay as they are."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -49,9 +46,7 @@ public object SetMovement : WriteCommand<SetMovement.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.ACTOR_TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description(ActorTypeDefinition.STAYS_INSIDE_SCENE_DESCRIPTION)
         @SerialName("staysInsideScene") val staysInsideScene: Boolean? = null,
     )
 }

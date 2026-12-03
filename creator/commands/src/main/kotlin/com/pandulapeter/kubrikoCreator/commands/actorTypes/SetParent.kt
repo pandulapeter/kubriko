@@ -13,12 +13,10 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -26,10 +24,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object SetParent : WriteCommand<SetParent.Input> {
     override val name: String = "set_parent"
-    override val description: String = "Makes an Actor type inherit from another one, like GameMaker's parent objects, or from none. It gets the parent's " +
-        "Properties (a Property of its own with the same name only changes the initial value) and Events (an Event of its own of the same kind " +
-        "replaces the parent's, and a runParentEvent Block runs the parent's there), and the parent stands for it in collision Events and " +
-        "other Blocks that name an Actor type."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -50,9 +44,7 @@ public object SetParent : WriteCommand<SetParent.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.ACTOR_TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The name of the Actor type it inherits from, or none for no parent.")
         @SerialName("parent") val parent: String? = null,
     )
 }

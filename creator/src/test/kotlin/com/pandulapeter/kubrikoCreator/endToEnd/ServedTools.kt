@@ -49,7 +49,7 @@ internal suspend fun TestScope.withServedTools(
     val project = ServedProject(CreatorTools(settings), CommandExecutor(commandContext(runner = runner, console = console), testScope()))
     val serverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val controller = McpController(
-        server = McpToolServer(executor = { project.openExecutor }, callDispatcher = Dispatchers.Default, version = "1.0.0", registry = CommandRegistry.everyCommand),
+        server = McpToolServer(executor = { project.openExecutor }, callDispatcher = Dispatchers.Default, version = "1.0.0", tools = CommandRegistry.editor.everyCommand),
         store = McpSettingsStore(File(settingsDirectory, "mcp.json")),
         scope = serverScope,
         ioDispatcher = Dispatchers.IO,

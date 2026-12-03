@@ -10,9 +10,6 @@
 package com.pandulapeter.kubrikoCreator.mcp
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.EventDefinition
-import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandRegistry
@@ -20,8 +17,8 @@ import com.pandulapeter.kubrikoCreator.commands.FakeProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.FileGuide
-import com.pandulapeter.kubrikoCreator.context.ResultDelta
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.sse.SSE
@@ -47,11 +44,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
 import java.io.File
 import java.io.IOException
 import java.net.InetAddress
@@ -61,7 +54,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -84,7 +76,7 @@ class McpToolServerTest {
         token: String? = this@McpToolServerTest.token,
         executor: () -> CommandExecutor?,
     ): Int {
-        val started = McpToolServer(executor, Dispatchers.Default, version = "1.0.0", registry = CommandRegistry.everyCommand)
+        val started = McpToolServer(executor, Dispatchers.Default, version = "1.0.0", tools = CommandRegistry.editor.everyCommand)
         server = started
         return withContext(Dispatchers.IO) { started.start(port = 0, token = token) }
     }
@@ -128,15 +120,16 @@ class McpToolServerTest {
     fun everyCommandIsListedAsAToolWithItsSchemaAndHints() = runTest {
         val port = start(executor = null)
         val tools = connected(port) { listTools().tools }
-        assertEquals(CommandRegistry.everyCommand.tools.map { it.name }, tools.map { it.name })
+        assertEquals(CommandRegistry.editor.everyCommand.map { it.name }, tools.map { it.name })
         val discard = tools.single { it.name == "discard_changes" }
         assertEquals(true, discard.annotations?.destructiveHint)
         assertEquals(false, discard.annotations?.readOnlyHint)
-        assertEquals(true, tools.single { it.name == "read_scene" }.annotations?.readOnlyHint)
+        assertEquals(true, tools.single { it.name == "read_console" }.annotations?.readOnlyHint)
         assertEquals(JsonPrimitive(true), tools.single { it.name == "start_game" }.meta?.get("anthropic/alwaysLoad"))
         assertNull(tools.single { it.name == "delete_actor_type" }.meta?.get("anthropic/alwaysLoad"))
-        assertEquals(listOf("paths"), discard.inputSchema.required)
-        assertTrue("paths" in discard.inputSchema.properties.orEmpty())
+        val delete = tools.single { it.name == "delete_actor_type" }
+        assertEquals(listOf("actorType"), delete.inputSchema.required)
+        assertTrue("actorType" in delete.inputSchema.properties.orEmpty())
     }
 
     @Test
@@ -164,17 +157,16 @@ class McpToolServerTest {
 
     @Test
     fun readToolsReturnJson() = runTest {
-        val port = start(CommandExecutor(commandContext(ActorTypeDefinition("Ball")), testScope()))
-        val result = connected(port) { callTool("get_project_overview", emptyMap()) }
-        val overview = Json.parseToJsonElement((result.content.single() as TextContent).text).jsonObject
-        assertEquals(Json.parseToJsonElement("""["Ball"]"""), overview["actorTypes"])
+        val port = start(CommandExecutor(commandContext(console = listOf(ConsoleEntry.Log("Hello", source = "Game", isImportant = false))), testScope()))
+        val result = connected(port) { callTool("read_console", emptyMap()) }
+        assertEquals(Json.parseToJsonElement("""[{"kind":"log","text":"Hello","source":"Game"}]"""), Json.parseToJsonElement((result.content.single() as TextContent).text))
     }
 
     @Test
     fun eachStepNamesTheClientThatMadeIt() = runTest {
         val executor = CommandExecutor(commandContext(ActorTypeDefinition("Ball")), testScope())
         val started = start(executor)
-        connected(started) { callTool("list_scenes", emptyMap()) }
+        connected(started) { callTool("read_console", emptyMap()) }
         assertEquals("test", executor.aiSteps.value.single().clientName)
     }
 
@@ -193,7 +185,7 @@ class McpToolServerTest {
     @Test
     fun rejectionsReadAsTheirEnglishWithTheirArguments() = runTest {
         val started = start(CommandExecutor(commandContext(ActorTypeDefinition("Ball")), testScope()))
-        val result = connected(started) { callTool("read_actor_type", mapOf("actorType" to "Rock")) }
+        val result = connected(started) { callTool("delete_actor_type", mapOf("actorType" to "Rock")) }
         assertEquals(true, result.isError)
         assertEquals("There's no Actor type called Rock.", (result.content.single() as TextContent).text)
     }
@@ -204,7 +196,7 @@ class McpToolServerTest {
         val port = start { if (isConnected) throw NoClassDefFoundError("com/example/Missing") else null }
         val result = connected(port) {
             isConnected = true
-            callTool("list_scenes", emptyMap())
+            callTool("read_console", emptyMap())
         }
         assertEquals(true, result.isError)
         assertEquals(
@@ -216,14 +208,14 @@ class McpToolServerTest {
 
     @Test
     fun theLogKeepsOnlyTheStartOfLongResults() {
-        val call = McpToolCall.of("read_scene", "{}", "x".repeat(10_000), isError = false)
+        val call = McpToolCall.of("read_console", "{}", "x".repeat(10_000), isError = false)
         assertEquals("x".repeat(McpToolCall.PREVIEW_LENGTH) + "…", call.result)
     }
 
     @Test
     fun withoutAnOpenProjectToolsSaySo() = runTest {
         val port = start(executor = null)
-        val result = connected(port) { callTool("list_scenes", emptyMap()) }
+        val result = connected(port) { callTool("read_console", emptyMap()) }
         assertEquals(true, result.isError)
         assertEquals("No project is open in Kubriko Creator.", (result.content.single() as TextContent).text)
     }
@@ -255,7 +247,7 @@ class McpToolServerTest {
                 client.close()
             }
         }
-        assertEquals(CommandRegistry.everyCommand.tools.size, tools.size)
+        assertEquals(CommandRegistry.editor.everyCommand.size, tools.size)
     }
 
     @Test
@@ -290,13 +282,13 @@ class McpToolServerTest {
         val first = server!!.openConversation()
         val second = server!!.openConversation()
         assertEquals("/mcp/conversations/${first.id}", first.path)
-        assertEquals(CommandRegistry.everyCommand.tools.size, connected(port, first.path, first.token) { listTools().tools.size })
+        assertEquals(CommandRegistry.editor.everyCommand.size, connected(port, first.path, first.token) { listTools().tools.size })
         assertEquals(HttpStatusCode.Unauthorized, status(port, first.path, second.token))
         assertEquals(HttpStatusCode.Unauthorized, status(port, first.path, token))
         assertEquals(HttpStatusCode.Unauthorized, status(port, "/mcp", first.token))
         server!!.closeConversation(first.id)
         assertEquals(HttpStatusCode.Unauthorized, status(port, first.path, first.token))
-        assertEquals(CommandRegistry.everyCommand.tools.size, connected(port, second.path, second.token) { listTools().tools.size })
+        assertEquals(CommandRegistry.editor.everyCommand.size, connected(port, second.path, second.token) { listTools().tools.size })
     }
 
     @Test
@@ -304,7 +296,7 @@ class McpToolServerTest {
         val port = start(token = null, executor = { null })
         val conversation = server!!.openConversation()
         assertEquals(HttpStatusCode.Unauthorized, status(port, "/mcp", ""))
-        val result = connected(port, conversation.path, conversation.token) { callTool("list_scenes", emptyMap()) }
+        val result = connected(port, conversation.path, conversation.token) { callTool("read_console", emptyMap()) }
         assertEquals("No project is open in Kubriko Creator.", (result.content.single() as TextContent).text)
     }
 
@@ -314,54 +306,14 @@ class McpToolServerTest {
         val port = start(executor)
         val conversation = server!!.openConversation()
         connected(port, conversation.path, conversation.token) {
-            callTool("list_scenes", emptyMap(), meta = mapOf("claudecode/toolUseId" to "toolu_1"))
-            callTool("list_scenes", emptyMap())
+            callTool("read_console", emptyMap(), meta = mapOf("claudecode/toolUseId" to "toolu_1"))
+            callTool("read_console", emptyMap())
         }
-        connected(port) { callTool("list_scenes", emptyMap()) }
+        connected(port) { callTool("read_console", emptyMap()) }
         assertEquals(
             listOf(AiStepOrigin(conversation.id, "toolu_1"), AiStepOrigin(conversation.id), null),
             executor.aiSteps.value.map { it.origin },
         )
-    }
-
-    @Test
-    fun aConversationRereadingSomethingGetsOnlyWhatChangedUnlessItAsksForAll() = runTest {
-        val events = (1..6).map { EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Log("A line long enough to make the whole type worth not sending again: $it"))) }
-        val context = commandContext(ActorTypeDefinition("Ball", events = events))
-        val executor = CommandExecutor(context, testScope())
-        val port = start(executor)
-        val conversation = server!!.openConversation()
-        val read = mapOf("actorType" to "Ball")
-        connected(port, conversation.path, conversation.token) {
-            assertContains(text(callTool("read_actor_type", read)), "appearance")
-            assertEquals(ResultDelta.UNCHANGED, text(callTool("read_actor_type", read)))
-            callTool("add_event", mapOf("actorType" to "Ball", "type" to "keyPressed"))
-            assertEquals(
-                """{"sinceYourLastRead":"Only what changed since you last read it in this conversation. If that result isn't in front of you (a subagent read it, or it was summarized), read again with full: true.","changed":{"events[6]":"6 When Spacebar is pressed"}}""",
-                text(callTool("read_actor_type", read)),
-            )
-            assertContains(text(callTool("read_actor_type", read + ("full" to true))), "appearance")
-            assertTrue(listTools().tools.single { it.name == "read_actor_type" }.inputSchema.properties.orEmpty().containsKey("full"))
-            assertFalse(listTools().tools.single { it.name == "add_event" }.inputSchema.properties.orEmpty().containsKey("full"))
-        }
-        connected(port) { assertContains(text(callTool("read_actor_type", read)), "appearance") }
-    }
-
-    @Test
-    fun forgettingAConversationsReadsAnswersInFullAgainAndKeepsItsTools() = runTest {
-        val events = (1..6).map { EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Log("A line long enough to make the whole type worth not sending again: $it"))) }
-        val executor = CommandExecutor(commandContext(ActorTypeDefinition("Ball", events = events)), testScope())
-        val port = start(executor)
-        val conversation = server!!.openConversation()
-        val read = mapOf("actorType" to "Ball")
-        connected(port, conversation.path, conversation.token) {
-            assertContains(text(callTool("read_actor_type", read)), "appearance")
-            assertEquals(ResultDelta.UNCHANGED, text(callTool("read_actor_type", read)))
-        }
-        server!!.forgetReads(conversation.id)
-        connected(port, conversation.path, conversation.token) {
-            assertContains(text(callTool("read_actor_type", read)), "appearance")
-        }
     }
 
     private fun text(result: CallToolResult) = (result.content.first() as TextContent).text

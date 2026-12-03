@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
@@ -30,8 +29,6 @@ import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assume.assumeFalse
@@ -66,24 +63,22 @@ class CodeConversionTest {
         return commandContext(blockTypes = controller, rootDirectory = root) to controller
     }
 
-    private suspend fun CommandContext.shown(name: String): JsonObject =
-        assertIs<CommandOutcome.Success>(GetCodeConversion.read(this, GetCodeConversion.Input(name))).result.jsonObject
+    private suspend fun CommandContext.shown(name: String) = assertIs<CodeConversion.Proposed>(codeConversionOf(name))
 
-    private suspend fun CommandContext.refusalOf(name: String) = assertIs<CommandOutcome.Rejected>(GetCodeConversion.read(this, GetCodeConversion.Input(name))).rejection
+    private suspend fun CommandContext.refusalOf(name: String) = assertIs<CodeConversion.Refused>(codeConversionOf(name)).rejection
 
     @Test
     fun theConversionShownIsTheOneMade() = runTest {
         val (context, controller) = project(spark, wall)
         val shown = context.shown("Spark")
-        assertEquals(listOf("src/commonMain/kotlin/com/example/game/Spark.kt"), shown.getValue("created").jsonArray.map { it.jsonPrimitive.content })
-        val diff = shown.getValue("changes").jsonArray.single().jsonObject.getValue("diff").jsonPrimitive.content
-        assertTrue(diff.lines().any { it.startsWith("+") && it.trim().endsWith("Spark.metadata,") }, diff)
+        assertEquals(listOf("src/commonMain/kotlin/com/example/game/Spark.kt"), shown.changes.filter { it.isNew }.map { it.path })
+        assertContains(shown.changes.single { !it.isNew && it.after != null }.after.orEmpty(), "        Spark.metadata,\n")
         assertEquals(
             listOf(".kubriko/actors/Spark.json", "src/commonMain/kotlin/com/example/game/generated/Spark.kt"),
-            shown.getValue("deleted").jsonArray.map { it.jsonPrimitive.content },
+            shown.changes.filter { it.after == null }.map { it.path },
         )
-        assertEquals(emptyList(), shown.getValue("byHand").jsonArray.toList())
-        val applied = ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.getValue("changeId").jsonPrimitive.content))
+        assertEquals(emptyList(), shown.byHand)
+        val applied = ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.id))
         assertNull(applied.failure)
         assertNull(applied.inverse)
         assertTrue(applied.isRewritingFiles)
@@ -98,7 +93,7 @@ class CodeConversionTest {
     @Test
     fun aConversionTheFilesChangedSinceIsRefusedAndChangesNothing() = runTest {
         val (context, controller) = project(spark)
-        val changeId = context.shown("Spark").getValue("changeId").jsonPrimitive.content
+        val changeId = context.shown("Spark").id
         controller.put(spark.copy(width = 12f))
         controller.awaitWrites()
         assertEquals(Rejection(CommandProblem.CONVERT_CHANGED_SINCE_SHOWN, "Spark"), ConvertToCode.apply(context, ConvertToCode.Input("Spark", changeId)).failure)
@@ -140,10 +135,10 @@ class CodeConversionTest {
         val shown = context.shown("Spark")
         assertEquals(
             listOf("Aliased.kt", "AnySpark.kt", "Qualified.kt", "SparkCounter.kt").map { "src/commonMain/kotlin/com/example/game/ui/$it" },
-            shown.getValue("importsToChange").jsonArray.map { it.jsonPrimitive.content },
+            shown.importsToChange,
         )
         val text = importer.readText()
-        assertNull(ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.getValue("changeId").jsonPrimitive.content)).failure)
+        assertNull(ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.id)).failure)
         assertEquals(text, importer.readText())
     }
 
@@ -156,7 +151,7 @@ class CodeConversionTest {
             val reported = mutableListOf<ConsoleEntry>()
             val controller = blockTypesController(spark, repository = repository)
             val context = commandContext(blockTypes = controller, rootDirectory = root, report = { reported += it })
-            val changeId = context.shown("Spark").getValue("changeId").jsonPrimitive.content
+            val changeId = context.shown("Spark").id
             val applied = ConvertToCode.apply(context, ConvertToCode.Input("Spark", changeId))
             assumeFalse("This system lets a folder that isn't writable be written in.", File(source, "GameSerialization.kt").readText() != template)
             assertNull(applied.failure)
@@ -174,7 +169,7 @@ class CodeConversionTest {
         val (context, controller) = project(spark)
         controller.put(spark.copy(width = 64f))
         val shown = context.shown("Spark")
-        assertNull(ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.getValue("changeId").jsonPrimitive.content)).failure)
+        assertNull(ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.id)).failure)
         assertContains(File(source, "Spark.kt").readText(), "64")
     }
 
@@ -182,8 +177,8 @@ class CodeConversionTest {
     fun aGameSerializationChangedTooMuchIsLeftToTheUser() = runTest {
         val (context, controller) = project(spark, serializationText = "object GameSerialization\n")
         val shown = context.shown("Spark")
-        assertEquals(listOf("src/commonMain/kotlin/com/example/game/GameSerialization.kt"), shown.getValue("byHand").jsonArray.map { it.jsonPrimitive.content })
-        assertNull(ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.getValue("changeId").jsonPrimitive.content)).failure)
+        assertEquals(listOf("src/commonMain/kotlin/com/example/game/GameSerialization.kt"), shown.byHand)
+        assertNull(ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.id)).failure)
         assertEquals("object GameSerialization\n", serialization.readText())
         assertNull(controller["Spark"])
     }

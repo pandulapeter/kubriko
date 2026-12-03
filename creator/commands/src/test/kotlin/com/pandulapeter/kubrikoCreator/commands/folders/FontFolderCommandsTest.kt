@@ -13,7 +13,6 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -21,20 +20,15 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
-import com.pandulapeter.kubrikoCreator.commands.resources.ListResources
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.resources.validateNewResource
 import com.pandulapeter.kubrikoCreator.project.FontFolderStore
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class FontFolderCommandsTest {
@@ -109,10 +103,8 @@ class FontFolderCommandsTest {
     }
 
     @Test
-    fun fontsAreListedAndTheirAccessorsMayNotClash() = runTest {
+    fun theAccessorsOfFontsMayNotClash() = runTest {
         val context = context("font/pixel-1.ttf")
-        val listed = assertIs<CommandOutcome.Success>(ListResources.read(context, ListResources.Input(FolderGroup.FONTS))).result.jsonObject
-        assertEquals("font/pixel-1.ttf", listed.getValue("resources").jsonArray.single().jsonObject.getValue("path").jsonPrimitive.content)
         assertEquals(Rejection(CommandProblem.RESOURCE_TAKEN, "font/pixel_1.otf"), context.validateNewResource("font/pixel_1.otf"))
         assertNull(context.validateNewResource("drawable/pixel_1.png"))
     }

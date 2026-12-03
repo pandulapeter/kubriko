@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
-import com.pandulapeter.kubrikoCreator.schema.SummarizedSchema
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -45,7 +44,6 @@ internal abstract class NumberValueFormat(
 ) : KSerializer<NumberValue> {
 
     override val descriptor: SerialDescriptor = buildSerialDescriptor(serialName, PolymorphicKind.SEALED) {
-        annotations = listOf(SummarizedSchema(NumberValue.SUMMARY))
         element("type", String.serializer().descriptor)
         element(
             "value",

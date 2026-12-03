@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.testing.TestPorts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonPrimitive
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -43,10 +42,10 @@ class CreatorToolsTest {
                 true
             }
             assertTrue(probes >= 3, "The wait ended after $probes probes, before the project was open.")
-            val overview = tools.call("get_project_overview")
-            assertFalse(overview.isError, overview.text)
-            assertEquals(JsonPrimitive("game"), overview["name"])
-            assertNull(overview.png)
+            val added = tools.call("create_actor_type", mapOf("name" to "Ball"))
+            assertFalse(added.isError, added.text)
+            assertNotNull(added["revision"])
+            assertNull(added.png)
         }
     }
 

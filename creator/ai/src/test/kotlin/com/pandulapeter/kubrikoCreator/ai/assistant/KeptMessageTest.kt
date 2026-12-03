@@ -22,7 +22,7 @@ class KeptMessageTest {
             listOf(
                 TranscriptItem.UserMessage("Make the ball faster"),
                 TranscriptItem.Thought("Reading Ball"),
-                TranscriptItem.ToolCall(ToolCallId("1"), "read_actor_type"),
+                TranscriptItem.ToolCall(ToolCallId("1"), "delete_actor_type"),
                 TranscriptItem.AgentMessage(" "),
                 TranscriptItem.AgentMessage("Done."),
             ),

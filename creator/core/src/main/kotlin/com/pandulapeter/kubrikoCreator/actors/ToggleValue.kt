@@ -37,10 +37,6 @@ public sealed interface ToggleValue {
         @Description(MANAGER_DESCRIPTION)
         @SerialName("manager") val manager: String? = null,
     ) : ToggleValue
-
-    public companion object {
-        internal const val SUMMARY = "true or false, or a property toggle value: {\"type\": \"property\", \"property\": name, \"manager\": its Manager type or left out}."
-    }
 }
 
 /**

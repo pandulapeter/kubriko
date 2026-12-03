@@ -18,7 +18,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -27,8 +26,6 @@ import kotlinx.serialization.Transient
 @OptIn(EditorMutation::class)
 public object MoveFolder : WriteCommand<MoveFolder.Input> {
     override val name: String = "move_folder"
-    override val description: String = "Moves a folder, with everything in it, into another folder of its group, or out of every folder. What follows is " +
-        "as for rename_folder."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Project
@@ -54,11 +51,8 @@ public object MoveFolder : WriteCommand<MoveFolder.Input> {
      */
     @Serializable
     public data class Input(
-        @Description("What the folder holds.")
         @SerialName("group") val group: FolderGroup,
-        @Description("The folder's path, as for rename_folder.")
         @SerialName("path") val path: String,
-        @Description("The folder to move it into, or empty for none (for audio, files itself).")
         @SerialName("folder") val folder: String,
         @Transient val movesOnly: Boolean = false,
     ) {

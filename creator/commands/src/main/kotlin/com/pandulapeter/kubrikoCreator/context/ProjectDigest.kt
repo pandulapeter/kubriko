@@ -32,7 +32,7 @@ public data class ProjectDigest(
     val customEvents: List<CustomEvent> = emptyList(),
 ) {
     /**
-     * A custom Event, with its [notation] as [BlockNotation] writes it.
+     * A custom Event, with its [notation] as [EventNotation] writes it.
      */
     public data class CustomEvent(
         val name: String,
@@ -40,7 +40,7 @@ public data class ProjectDigest(
     )
 
     /**
-     * A shared custom Block ([ProjectCustomBlocks]), with its [notation] as [BlockNotation] writes its Event.
+     * A shared custom Block ([ProjectCustomBlocks]), with its [notation] as [EventNotation] writes its Event.
      */
     public data class SharedCustomBlock(
         val name: String,
@@ -108,8 +108,8 @@ public data class ProjectDigest(
                     Scene(name, sceneDescriptions[name], counts.filterKeys { typeId -> typeId != SceneSettingsCodeGenerator.SETTINGS_NAME && typeId !in managerTypeNames })
                 },
                 relations = linesOf(relations.all),
-                sharedCustomBlocks = projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), BlockNotation.of(it)) },
-                customEvents = customEvents.map { CustomEvent(it.name, BlockNotation.of(it)) },
+                sharedCustomBlocks = projectBlocks.map { SharedCustomBlock(it.name.orEmpty(), EventNotation.of(it)) },
+                customEvents = customEvents.map { CustomEvent(it.name, EventNotation.of(it)) },
             )
         }
 
@@ -119,7 +119,7 @@ public data class ProjectDigest(
             description = type.description,
             parent = parent,
             properties = type.properties.map(TypeNotation::of),
-            events = type.events.map(BlockNotation::of),
+            events = type.events.map(EventNotation::of),
         )
 
         private fun linesOf(relations: List<Relation>) = relations

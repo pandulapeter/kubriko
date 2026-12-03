@@ -12,31 +12,22 @@ package com.pandulapeter.kubrikoCreator.commands.resources
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
-import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheetProblem
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assume.assumeFalse
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertNull
 
 class SetSpriteSheetTest {
     private val sheet = SpriteSheet(frameWidth = 16, frameHeight = 16, frameCount = 4, framesPerRow = 4, framesPerSecond = 8f)
@@ -109,15 +100,5 @@ class SetSpriteSheetTest {
             directory.setWritable(true)
         }
         assertEquals(emptyMap(), context.spriteFolders.state.value.sheets)
-    }
-
-    @Test
-    fun theSpritesListSaysHowEachIsCut() = runTest {
-        val context = context()
-        SetSpriteSheet.apply(context, SetSpriteSheet.Input("drawable/bat.png", sheet))
-        val listed = assertIs<CommandOutcome.Success>(ListResources.read(context, ListResources.Input(FolderGroup.SPRITES))).result
-        val bat = listed.jsonObject.getValue("resources").jsonArray.single().jsonObject
-        assertEquals(4, bat.getValue("sheet").jsonObject.getValue("frameCount").jsonPrimitive.int)
-        assertNull(SetSpriteSheet.validate(context, SetSpriteSheet.Input("drawable/bat.png")))
     }
 }

@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -24,7 +23,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object MoveFontToFolder : WriteCommand<MoveFontToFolder.Input> {
     override val name: String = "move_font_to_folder"
-    override val description: String = "Moves a font into a folder of the Fonts group, or out of every folder. Only the sidebar changes: the file stays in font."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
@@ -36,9 +34,7 @@ public object MoveFontToFolder : WriteCommand<MoveFontToFolder.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The font's path from composeResources, like font/pixel.ttf.")
         @SerialName("font") val font: String,
-        @Description("The folder's path (folder names separated by slashes, like enemies/flying), or an empty text for none.")
         @SerialName("folder") val folder: String,
     )
 }

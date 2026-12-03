@@ -12,11 +12,9 @@ package com.pandulapeter.kubrikoCreator.commands.scenes
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,8 +23,6 @@ import kotlinx.serialization.json.put
 
 public object RestoreActor : WriteCommand<RestoreActor.Input> {
     override val name: String = "restore_actor"
-    override val description: String = "Puts an Actor into a Scene with its whole saved state, as read_scene returns it: how a removed Actor is brought back, " +
-        "and how Actors of hand-written Actor types are copied."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene)
@@ -45,15 +41,10 @@ public object RestoreActor : WriteCommand<RestoreActor.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.SCENE_NAME)
         @SerialName("scene") val scene: String,
-        @Description("Where the Actor goes in the Scene's Actor list, starting from 0, which decides the order Actors are added in.")
         @SerialName("actorIndex") val actorIndex: Int,
-        @Description("The type ID of the Actor: the name of its Actor type.")
         @SerialName("typeId") val typeId: String,
-        @Description("The saved state of the Actor, as a JSON object in a string.")
         @SerialName("state") val state: String,
-        @Description("The ID the Actor gets, or none for a new one: how a removed Actor comes back as itself.")
         @SerialName("actorId") val actorId: String? = null,
     ) {
         internal val restored get() = RestoreActors.Restored(actorIndex, typeId, state, actorId)

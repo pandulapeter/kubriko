@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PageText
 import kotlinx.coroutines.withContext
@@ -28,14 +27,11 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object EditPage : WriteCommand<EditPage.Input> {
     override val name: String = "edit_page"
-    override val description: String = "Replaces a page of the screenplay, or only one of its sections."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Page(input.page)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validatePage(input.page) ?: validatePageText(input.text)
-
-    override fun validateByAi(context: CommandContext, input: Input): Rejection? = context.validatePageStyle(PageNaming.pathOf(input.page), input.text, isWholePage = input.section == null)
 
     /**
      * Brings back what the page held, however long it was.
@@ -62,11 +58,8 @@ public object EditPage : WriteCommand<EditPage.Input> {
      */
     @Serializable
     public data class Input(
-        @Description(PAGE_NAME_DESCRIPTION)
         @SerialName("page") val page: String,
-        @Description("The Markdown: the whole page, or the section with its own heading line when section is given.")
         @SerialName("text") val text: String,
-        @Description("The heading of the one section to replace (without the # marks), or none for the whole page.")
         @SerialName("section") val section: String? = null,
     )
 }

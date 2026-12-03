@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.game.PlayTargetLookup
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,8 +24,6 @@ import kotlinx.serialization.json.put
 
 public object Play : ActionCommand<Play.Input> {
     override val name: String = "play"
-    override val description: String = "Builds the project and plays the game in a window of its own (or on a target) for a few seconds, then stops it. " +
-        "Returns whether it started, with what the console showed meanwhile: compiler problems, the game's logs, and errors."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Game
@@ -50,9 +47,7 @@ public object Play : ActionCommand<Play.Input> {
 
     @Serializable
     public data class Input(
-        @Description("How many seconds to play the game for, from when it is up, between 1 and 60.")
         @SerialName("seconds") val seconds: Int = 5,
-        @Description("Where to play it, from list_play_targets, or none for the desktop.")
         @SerialName("target") val target: String? = null,
     )
 }

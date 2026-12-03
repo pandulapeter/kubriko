@@ -23,7 +23,6 @@ import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
-import com.pandulapeter.kubrikoCreator.context.BlockNotation
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
@@ -97,12 +96,5 @@ class TextAndToggleValueUsagesTest {
         assertEquals(BlockDefinition.SetText("cry", TextValue.Fixed("Go")), after.single { it.name == "Enemy" }.events.single().blocks.first())
         val withoutHard = context.assertRoundTrip(Invocation(RemoveProperty, RemoveProperty.Input("Enemy", "isAngry"))) { context.blockTypes!!.types.value }
         assertEquals(listOf(BlockDefinition.SetText("cry", TextValue.Fixed("Go"))), withoutHard.single { it.name == "Enemy" }.events.single().blocks)
-    }
-
-    @Test
-    fun theValuesReadAsSentences() {
-        assertEquals("Set cry to motto of Game", BlockNotation.of(enemy.events.single().blocks[0]))
-        assertEquals("If isAngry is on or off as isHard of Game is", BlockNotation.of(enemy.events.single().blocks[1]))
-        assertEquals("Turn isAngry on or off as isHard of Game is", BlockNotation.of(enemy.events.single().blocks[2]))
     }
 }

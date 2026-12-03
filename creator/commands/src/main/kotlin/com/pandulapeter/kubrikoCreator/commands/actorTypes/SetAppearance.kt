@@ -16,12 +16,10 @@ import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.sprites.sheetOfSprite
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -31,8 +29,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object SetAppearance : WriteCommand<SetAppearance.Input> {
     override val name: String = "set_appearance"
-    override val description: String = "Changes how the Actors of a block-built Actor type look. Properties left out stay as they are. " +
-        "Choosing a sprite also sets the size to the image's (a frame's, for one cut into frames), unless a width or height is given."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -109,21 +105,13 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.ACTOR_TYPE_NAME)
         @SerialName("actorType") val actorType: String,
-        @Description("The shape its Actors are drawn as, and of their collision mask.")
         @SerialName("shape") val shape: ActorShape? = null,
-        @Description("The image its Actors are drawn as instead of the shape, by its path from composeResources (drawable/ball.png), or an empty text to draw the shape again.")
         @SerialName("sprite") val sprite: String? = null,
-        @Description("The color its Actors are drawn with, as #RRGGBB, or #AARRGGBB when it isn't opaque.")
         @SerialName("color") @Serializable(with = HexColorSerializer::class) val color: Long? = null,
-        @Description("Whether its sprite is drawn tinted with its color (multiplied by it, so white leaves it as it is).")
         @SerialName("tintsSprite") val tintsSprite: Boolean? = null,
-        @Description("The width of a newly placed Actor, in scene units.")
         @SerialName("width") val width: Float? = null,
-        @Description("The height of a newly placed Actor, in scene units.")
         @SerialName("height") val height: Float? = null,
-        @Description("What to take from the parent again, unless it is given here.")
         @SerialName("inherited") val inherited: List<AppearancePart> = emptyList(),
     )
 }

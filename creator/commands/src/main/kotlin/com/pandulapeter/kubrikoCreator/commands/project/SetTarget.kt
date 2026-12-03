@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.schema.Description
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.TargetChange
 import com.pandulapeter.kubrikoCreator.template.TargetProblem
@@ -33,8 +32,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object SetTarget : WriteCommand<SetTarget.Input> {
     override val name: String = "set_target"
-    override val description: String = "Turns one of the game's targets on or off: makes the change get_target_change showed, if the files are still as " +
-        "it found them. It is in the user's build files: show it and ask first."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
     override val isDestructive: Boolean = true
 
@@ -65,11 +62,8 @@ public object SetTarget : WriteCommand<SetTarget.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The target: web, android, or ios (the desktop is always on).")
         @SerialName("target") val target: GameTarget,
-        @Description("True to build the game for it, false to stop.")
         @SerialName("isOn") val isOn: Boolean,
-        @Description("The changeId get_target_change gave, so that only the change the user saw is made.")
         @SerialName("changeId") val changeId: String? = null,
     )
 }

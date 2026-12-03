@@ -24,12 +24,8 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByH
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetBlockCatalog
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.GetCodeConversion
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.ListActorTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReadActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
@@ -77,33 +73,18 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.EditText
-import com.pandulapeter.kubrikoCreator.commands.managerTypes.ListManagerTypes
-import com.pandulapeter.kubrikoCreator.commands.managerTypes.ReadManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.project.AskUser
 import com.pandulapeter.kubrikoCreator.commands.project.Build
-import com.pandulapeter.kubrikoCreator.commands.project.CheckChange
 import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
-import com.pandulapeter.kubrikoCreator.commands.project.FindUsages
-import com.pandulapeter.kubrikoCreator.commands.project.GetHealthChecks
 import com.pandulapeter.kubrikoCreator.commands.project.GetKubrikoApi
-import com.pandulapeter.kubrikoCreator.commands.project.GetProjectDigest
-import com.pandulapeter.kubrikoCreator.commands.project.GetProjectOverview
-import com.pandulapeter.kubrikoCreator.commands.project.GetProjectSettings
-import com.pandulapeter.kubrikoCreator.commands.project.GetProjectUpgrade
-import com.pandulapeter.kubrikoCreator.commands.project.GetRelations
-import com.pandulapeter.kubrikoCreator.commands.project.GetTargetChange
-import com.pandulapeter.kubrikoCreator.commands.project.GetVersionControlStatus
 import com.pandulapeter.kubrikoCreator.commands.project.Play
 import com.pandulapeter.kubrikoCreator.commands.project.ReadConsole
-import com.pandulapeter.kubrikoCreator.commands.project.ReadGameNotes
 import com.pandulapeter.kubrikoCreator.commands.project.RememberForNextTime
-import com.pandulapeter.kubrikoCreator.commands.project.SearchProject
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
-import com.pandulapeter.kubrikoCreator.commands.project.SetGameNotes
 import com.pandulapeter.kubrikoCreator.commands.project.SetPlan
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetTarget
@@ -115,7 +96,6 @@ import com.pandulapeter.kubrikoCreator.commands.resources.DrawPixels
 import com.pandulapeter.kubrikoCreator.commands.resources.EditSprite
 import com.pandulapeter.kubrikoCreator.commands.resources.EditSpriteFrames
 import com.pandulapeter.kubrikoCreator.commands.resources.ImportSpriteFrames
-import com.pandulapeter.kubrikoCreator.commands.resources.ListResources
 import com.pandulapeter.kubrikoCreator.commands.resources.ReadSprite
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.resources.SaveSprite
@@ -123,12 +103,10 @@ import com.pandulapeter.kubrikoCreator.commands.resources.SetPalette
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
-import com.pandulapeter.kubrikoCreator.commands.scenes.ListScenes
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActors
-import com.pandulapeter.kubrikoCreator.commands.scenes.ReadScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActors
 import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
@@ -148,13 +126,9 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
-import com.pandulapeter.kubrikoCreator.commands.screenplay.ListPages
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
-import com.pandulapeter.kubrikoCreator.commands.screenplay.ReadDocuments
-import com.pandulapeter.kubrikoCreator.commands.screenplay.ReadPages
 import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminders
-import com.pandulapeter.kubrikoCreator.commands.screenplay.ViewPageImage
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.command_add_block
 import kubriko.creator.generated.resources.command_add_custom_event_parameter
@@ -167,7 +141,6 @@ import kubriko.creator.generated.resources.command_add_resource
 import kubriko.creator.generated.resources.command_add_text
 import kubriko.creator.generated.resources.command_ask_user
 import kubriko.creator.generated.resources.command_build
-import kubriko.creator.generated.resources.command_check_change
 import kubriko.creator.generated.resources.command_check_project
 import kubriko.creator.generated.resources.command_commit
 import kubriko.creator.generated.resources.command_convert_to_code
@@ -203,25 +176,9 @@ import kubriko.creator.generated.resources.command_edit_property
 import kubriko.creator.generated.resources.command_edit_sprite
 import kubriko.creator.generated.resources.command_edit_sprite_frames
 import kubriko.creator.generated.resources.command_edit_text
-import kubriko.creator.generated.resources.command_find_usages
-import kubriko.creator.generated.resources.command_get_block_catalog
-import kubriko.creator.generated.resources.command_get_code_conversion
-import kubriko.creator.generated.resources.command_get_health_checks
 import kubriko.creator.generated.resources.command_get_kubriko_api
-import kubriko.creator.generated.resources.command_get_project_digest
-import kubriko.creator.generated.resources.command_get_project_overview
-import kubriko.creator.generated.resources.command_get_project_settings
-import kubriko.creator.generated.resources.command_get_project_upgrade
-import kubriko.creator.generated.resources.command_get_relations
-import kubriko.creator.generated.resources.command_get_target_change
-import kubriko.creator.generated.resources.command_get_version_control_status
 import kubriko.creator.generated.resources.command_import_sprite_frames
-import kubriko.creator.generated.resources.command_list_actor_types
-import kubriko.creator.generated.resources.command_list_manager_types
-import kubriko.creator.generated.resources.command_list_pages
 import kubriko.creator.generated.resources.command_list_play_targets
-import kubriko.creator.generated.resources.command_list_resources
-import kubriko.creator.generated.resources.command_list_scenes
 import kubriko.creator.generated.resources.command_move_actor
 import kubriko.creator.generated.resources.command_move_actor_order
 import kubriko.creator.generated.resources.command_move_block
@@ -236,13 +193,7 @@ import kubriko.creator.generated.resources.command_place_actor
 import kubriko.creator.generated.resources.command_place_actors
 import kubriko.creator.generated.resources.command_play
 import kubriko.creator.generated.resources.command_press_keys
-import kubriko.creator.generated.resources.command_read_actor_type
 import kubriko.creator.generated.resources.command_read_console
-import kubriko.creator.generated.resources.command_read_documents
-import kubriko.creator.generated.resources.command_read_game_notes
-import kubriko.creator.generated.resources.command_read_manager_type
-import kubriko.creator.generated.resources.command_read_pages
-import kubriko.creator.generated.resources.command_read_scene
 import kubriko.creator.generated.resources.command_read_sprite
 import kubriko.creator.generated.resources.command_remember_for_next_time
 import kubriko.creator.generated.resources.command_remove_actor
@@ -265,7 +216,6 @@ import kubriko.creator.generated.resources.command_replace_blocks
 import kubriko.creator.generated.resources.command_restore_actor
 import kubriko.creator.generated.resources.command_restore_actors
 import kubriko.creator.generated.resources.command_save_sprite
-import kubriko.creator.generated.resources.command_search_project
 import kubriko.creator.generated.resources.command_set_actor_state
 import kubriko.creator.generated.resources.command_set_actor_values
 import kubriko.creator.generated.resources.command_set_actors_state
@@ -280,7 +230,6 @@ import kubriko.creator.generated.resources.command_set_event_custom_event
 import kubriko.creator.generated.resources.command_set_event_key
 import kubriko.creator.generated.resources.command_set_event_other_actor_type
 import kubriko.creator.generated.resources.command_set_event_timer
-import kubriko.creator.generated.resources.command_set_game_notes
 import kubriko.creator.generated.resources.command_set_kotlin_ui
 import kubriko.creator.generated.resources.command_set_local_value
 import kubriko.creator.generated.resources.command_set_movement
@@ -299,7 +248,6 @@ import kubriko.creator.generated.resources.command_start_version_control
 import kubriko.creator.generated.resources.command_stop_game
 import kubriko.creator.generated.resources.command_take_screenshot
 import kubriko.creator.generated.resources.command_upgrade_project
-import kubriko.creator.generated.resources.command_view_page_image
 import kubriko.creator.generated.resources.command_wait
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -336,11 +284,8 @@ private val commandTitles = mapOf(
     DiscardChangesMadeByHand.name to Res.string.command_discard_changes_made_by_hand,
     EditBlock.name to Res.string.command_edit_block,
     EditProperty.name to Res.string.command_edit_property,
-    GetBlockCatalog.name to Res.string.command_get_block_catalog,
-    ListActorTypes.name to Res.string.command_list_actor_types,
     MoveBlock.name to Res.string.command_move_block,
     MoveEvent.name to Res.string.command_move_event,
-    ReadActorType.name to Res.string.command_read_actor_type,
     RemoveBlock.name to Res.string.command_remove_block,
     ReplaceBlocks.name to Res.string.command_replace_blocks,
     RemoveEvent.name to Res.string.command_remove_event,
@@ -400,42 +345,22 @@ private val commandTitles = mapOf(
     CreateManagerType.name to Res.string.command_create_manager_type,
     DeleteManagerType.name to Res.string.command_delete_manager_type,
     EditText.name to Res.string.command_edit_text,
-    ListManagerTypes.name to Res.string.command_list_manager_types,
-    ReadManagerType.name to Res.string.command_read_manager_type,
     RemoveText.name to Res.string.command_remove_text,
     RenameManagerType.name to Res.string.command_rename_manager_type,
     SetKotlinUi.name to Res.string.command_set_kotlin_ui,
     SetComposable.name to Res.string.command_set_composable,
     CreateComposable.name to Res.string.command_create_composable,
     Build.name to Res.string.command_build,
-    CheckChange.name to Res.string.command_check_change,
     CheckProject.name to Res.string.command_check_project,
-    GetHealthChecks.name to Res.string.command_get_health_checks,
     GetKubrikoApi.name to Res.string.command_get_kubriko_api,
-    GetProjectDigest.name to Res.string.command_get_project_digest,
-    GetProjectOverview.name to Res.string.command_get_project_overview,
-    GetProjectSettings.name to Res.string.command_get_project_settings,
-    GetProjectUpgrade.name to Res.string.command_get_project_upgrade,
-    GetTargetChange.name to Res.string.command_get_target_change,
-    GetCodeConversion.name to Res.string.command_get_code_conversion,
-    GetRelations.name to Res.string.command_get_relations,
-    FindUsages.name to Res.string.command_find_usages,
-    SearchProject.name to Res.string.command_search_project,
-    GetVersionControlStatus.name to Res.string.command_get_version_control_status,
     Play.name to Res.string.command_play,
     ReadConsole.name to Res.string.command_read_console,
-    ReadGameNotes.name to Res.string.command_read_game_notes,
     SetDescription.name to Res.string.command_set_description,
-    SetGameNotes.name to Res.string.command_set_game_notes,
-    ListPages.name to Res.string.command_list_pages,
-    ReadPages.name to Res.string.command_read_pages,
-    ViewPageImage.name to Res.string.command_view_page_image,
     CreatePage.name to Res.string.command_create_page,
     EditPage.name to Res.string.command_edit_page,
     MovePage.name to Res.string.command_move_page,
     AddPageImage.name to Res.string.command_add_page_image,
     DeletePage.name to Res.string.command_delete_page,
-    ReadDocuments.name to Res.string.command_read_documents,
     CreateDocument.name to Res.string.command_create_document,
     EditDocument.name to Res.string.command_edit_document,
     MoveDocument.name to Res.string.command_move_document,
@@ -450,13 +375,10 @@ private val commandTitles = mapOf(
     UpgradeProject.name to Res.string.command_upgrade_project,
     CreateScene.name to Res.string.command_create_scene,
     DeleteScene.name to Res.string.command_delete_scene,
-    ListScenes.name to Res.string.command_list_scenes,
-    ListResources.name to Res.string.command_list_resources,
     MoveActor.name to Res.string.command_move_actor,
     MoveActorOrder.name to Res.string.command_move_actor_order,
     PlaceActor.name to Res.string.command_place_actor,
     PlaceActors.name to Res.string.command_place_actors,
-    ReadScene.name to Res.string.command_read_scene,
     RemoveActor.name to Res.string.command_remove_actor,
     RemoveActors.name to Res.string.command_remove_actors,
     RenameScene.name to Res.string.command_rename_scene,

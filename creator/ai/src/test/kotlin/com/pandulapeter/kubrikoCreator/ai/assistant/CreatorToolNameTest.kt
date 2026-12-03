@@ -16,16 +16,16 @@ import kotlin.test.assertNull
 class CreatorToolNameTest {
     @Test
     fun creatorsToolsAreRecognizedAsEachAgentNamesThem() {
-        assertEquals("read_actor_type", CreatorToolName.of("mcp__kubriko-creator__read_actor_type"))
-        assertEquals("read_actor_type", CreatorToolName.of("kubriko-creator_read_actor_type"))
-        assertEquals("list_scenes", CreatorToolName.of("kubriko-creator/list_scenes"))
+        assertEquals("delete_actor_type", CreatorToolName.of("mcp__kubriko-creator__delete_actor_type"))
+        assertEquals("delete_actor_type", CreatorToolName.of("kubriko-creator_delete_actor_type"))
+        assertEquals("read_console", CreatorToolName.of("kubriko-creator/read_console"))
     }
 
     @Test
     fun otherToolsAndNamesCreatorDoesntHaveAreNot() {
         assertNull(CreatorToolName.of("Edit Game.kt"))
         assertNull(CreatorToolName.of("kubriko-creator_delete_everything"))
-        assertNull(CreatorToolName.of("other-server_read_actor_type"))
+        assertNull(CreatorToolName.of("other-server_delete_actor_type"))
         assertNull(CreatorToolName.of(null))
     }
 }

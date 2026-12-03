@@ -18,7 +18,6 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.git.GitStatus
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -26,7 +25,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
     override val name: String = "discard_changes"
-    override val description: String = "Restores files to how the last commit has them, deleting the ones it doesn't have. This can't be undone."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
     override val isDestructive: Boolean = true
 
@@ -49,7 +47,6 @@ public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The changed files to restore, relative to the project folder, as the version control status lists them.")
         @SerialName("paths") val paths: List<String>,
     )
 }

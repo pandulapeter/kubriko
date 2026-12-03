@@ -12,7 +12,7 @@ package com.pandulapeter.kubrikoCreator.context
 /**
  * Where a search found its query, what it found there, and what of [text] matched.
  *
- * @param text The name, or the line it is in, shortened around the query when long.
+ * @param text The line it is in, shortened around the query when long.
  * @param ranges The characters of [text] that match, to highlight.
  * @param line The line the text is on (from 1), for code and Markdown.
  */
@@ -24,12 +24,11 @@ public data class SearchHit(
     val line: Int? = null,
 ) {
     /**
-     * What a hit was found in, with the words the AI reads.
+     * What a hit was found in.
      */
     public enum class Kind(
         public val english: String,
     ) {
-        NAME("name"),
         DESCRIPTION("description"),
         BLOCK_TEXT("Block text"),
         KOTLIN("Kotlin"),

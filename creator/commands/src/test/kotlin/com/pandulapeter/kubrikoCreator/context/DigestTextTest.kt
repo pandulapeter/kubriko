@@ -57,7 +57,7 @@ class DigestTextTest {
 
             Manager types:
             - Game: keeps the score. Properties score: number = 0.
-            A Scene can start these Properties at values of its own (set_scene_values).
+            A Scene can start these Properties at values of its own, in its file.
 
             Scenes:
             - level: the only level. Places Ball, Brick (40).
@@ -113,9 +113,9 @@ class DigestTextTest {
     }
 
     @Test
-    fun theSharedCustomBlocksAreListedWithHowToChangeThem() {
+    fun theSharedCustomBlocksAreListedWithWhereTheyAre() {
         val spin = EventDefinition(EventType.CUSTOM_BLOCK, name = "spin", parameters = listOf(PropertyDefinition.Number("turns", 2f)))
         val text = DigestText.of(ProjectDigest.of("game", listOf(ActorTypeDefinition("Enemy")), emptyMap(), emptyMap(), projectBlocks = listOf(spin)))
-        assertContains(text, "Shared custom Blocks, which every Actor type calls as its own (actorType \"project\" changes them):\n- Custom Block spin taking turns")
+        assertContains(text, "Shared custom Blocks, which every Actor type calls as its own (.kubriko/blocks):\n- Custom Block spin taking turns")
     }
 }

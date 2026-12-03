@@ -12,19 +12,15 @@ package com.pandulapeter.kubrikoCreator.commands.scenes
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 public object SetActorState : WriteCommand<SetActorState.Input> {
     override val name: String = "set_actor_state"
-    override val description: String = "Replaces the whole saved state of an Actor of a Scene, as read_scene returns it: for values set_actor_values doesn't cover, " +
-        "such as those of hand-written Actor types."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene, listOf(input.actorId))
@@ -38,11 +34,8 @@ public object SetActorState : WriteCommand<SetActorState.Input> {
 
     @Serializable
     public data class Input(
-        @Description(Descriptions.SCENE_NAME)
         @SerialName("scene") val scene: String,
-        @Description(Descriptions.SCENE_ACTOR_ID)
         @SerialName("actorId") val actorId: String,
-        @Description("The new saved state of the Actor, as a JSON object in a string.")
         @SerialName("state") val state: String,
     ) {
         internal val actorState get() = SetActorsState.ActorState(actorId, state)

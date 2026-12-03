@@ -24,7 +24,6 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
-import com.pandulapeter.kubrikoCreator.context.BlockNotation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -104,12 +103,5 @@ class ReactingToActorsTest {
         assertEquals(listOf(EventType.ACTOR_ADDED), gameAfter.events.map { it.type })
         val counterAfter = after.first { it.name == "Counter" }
         assertEquals(listOf(BlockDefinition.Log("Still playing"), BlockDefinition.If(ConditionDefinition.ActorCount("Ball")), BlockDefinition.End), counterAfter.events.single().blocks)
-    }
-
-    @Test
-    fun theAiReadsThemInWords() {
-        assertEquals("When an Actor of Brick is removed", BlockNotation.of(game.events.first()))
-        assertEquals("When an Actor of (none) is added", BlockNotation.of(EventDefinition(EventType.ACTOR_ADDED)))
-        assertEquals("the number of Actors of Brick is 0", BlockNotation.of(ConditionDefinition.ActorCount("Brick")))
     }
 }

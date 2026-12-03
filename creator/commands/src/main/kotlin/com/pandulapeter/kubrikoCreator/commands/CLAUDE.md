@@ -9,11 +9,12 @@
 -->
 # commands
 
-Every change to a project is a command: the UI dispatches commands rather than calling controllers, and the AI tool list
-is generated from `CommandRegistry.editor`.
+Every change Creator's UI makes to a project is a command, dispatched rather than made by calling controllers. Agents
+edit the project's files instead, so a command is an AI tool only when files can't do what it does: exactly the commands
+with a `description` are tools, generated from `CommandRegistry.editor`.
 
 - **Enforced by `CommandRegistryTest`:** every `EditorCommand` is registered, tool names are snake_case, every part of
-  every schema is described, and nothing outside `commands/` opts in to `@EditorMutation`, the marker on every
+  every tool's schema is described, and nothing outside `commands/` opts in to `@EditorMutation`, the marker on every
   controller and store function that changes the project.
 - **Kinds:** a `ReadCommand` is never recorded. A `WriteCommand`'s `validate` returns a `Rejection` in the user's words:
   one entry per rule broken rather than a restatement of every rule (names are told apart through `NameFlaw`), and
@@ -40,24 +41,21 @@ is generated from `CommandRegistry.editor`.
 - **Undo and redo restore:** their steps are `isRestoring` and validated by `WriteCommand.validateRestoring`, since what
   they bring back may name types, Scenes, or sounds deleted since; restoring checks only the structure (the type, Event,
   or Block exists, the name is free).
-- **The AI's own rules:** `WriteCommand.validateByAi` holds the AI, and only the AI (and `check_change`), to rules the
-  user isn't: the pages it writes keep the screenplay's writing rules (`ScreenplayStyle`), which the user sees only as
-  quiet hints, since the design is theirs. A write's result names the pages mentioning what it changed (`mentionedIn`),
-  looked up before the change too, since a delete leaves nothing to find them by.
-- **AI input:** an input that doesn't decode is rejected with `InputProblem`'s one sentence, and `check_change` runs a
-  write tool's decoding and validation without applying it.
+- **The AI's own rules:** the pages an agent's turn changed are held to the screenplay's writing rules
+  (`pageStyleMistakes`, handed back with the turn's other mistakes), which the user sees only as quiet hints, since the
+  design is theirs. A write tool's result names the pages mentioning what it changed (`mentionedIn`), looked up before
+  the change too, since a delete leaves nothing to find them by.
+- **AI input:** an input that doesn't decode is rejected with `InputProblem`'s one sentence.
 - **Addressing:** types and Scenes by name, Events, Blocks, and texts by index, Scene Actors by ID. The Event, Block,
   and Property commands take either kind of type (`actorType` names an Actor type or a Manager type).
 - **Batches** (`place_actors`, `remove_actors`, `restore_actors`, `set_actors_values`, `set_actors_state`) are one undo
-  step each, and name no Actor twice and at least one. Paged reads (`read_scene`, and the listings through `folderPage`)
-  keep large games readable.
+  step each, and name no Actor twice and at least one.
 - What the AI reads is never a UI string: changes are named by their tool names, and the UI maps names and model enums
   to its strings (`ui/CommandTitles.kt`, `ui/actorTypes/KindTitles.kt`).
 - **Round trips cost most:** every call re-reads the whole conversation, so the tools a session uses most are loaded
   from the start (`CommandRegistry.alwaysLoaded`, sent as `anthropic/alwaysLoad`, since a schema the model looks up
-  stays in the conversation anyway), what repeats across schemas is said once (`@SummarizedSchema` on a sealed type or
-  an enum a read tool describes), and a tool used in long runs takes many at once (`press_keys` steps with a screenshot,
-  `replace_blocks`).
+  stays in the conversation anyway), and a tool used in long runs takes many at once (`press_keys` steps with a
+  screenshot).
 - **Questions:** `ask_user` waits in `UserQuestions` without holding up changes, until the user answers or its turn is
   stopped, which takes the question away. An agent may stop waiting without telling the server (Claude Code's timeout
   sends no cancellation), so a question whose call or turn ended (`isLate`) is answered as the user's next message,

@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
-import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -28,7 +27,6 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object CreateScene : WriteCommand<CreateScene.Input> {
     override val name: String = "create_scene"
-    override val description: String = "Creates a Scene file, empty unless its content is given. A game only loads the Scenes its code names."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene)
@@ -55,11 +53,8 @@ public object CreateScene : WriteCommand<CreateScene.Input> {
 
     @Serializable
     public data class Input(
-        @Description("The name of the new Scene: letters, numbers, dashes, and underscores, with folders before it separated by slashes (levels/1-1). It becomes the file's path, with .json added.")
         @SerialName("scene") val scene: String,
-        @Description("The content of the Scene file, as read_scene returns it in its raw form. An empty Scene if left out.")
         @SerialName("content") val content: String = "[]",
-        @Description("What the Scene is for in the game, in one short line (\"the first level\"), or none.")
         @SerialName("description") val description: String? = null,
     )
 }

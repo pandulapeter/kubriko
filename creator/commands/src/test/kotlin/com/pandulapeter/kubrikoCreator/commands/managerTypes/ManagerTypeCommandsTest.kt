@@ -27,7 +27,6 @@ import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.TextFont
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -41,19 +40,13 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.resources.gameResourcePaths
-import com.pandulapeter.kubrikoCreator.context.ReadDetail
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class ManagerTypeCommandsTest {
@@ -156,21 +149,6 @@ class ManagerTypeCommandsTest {
     }
 
     @Test
-    fun managerTypesAreListedAndRead() = runTest {
-        val context = commandContext(brick, game)
-        val list = assertIs<CommandOutcome.Success>(ListManagerTypes.read(context, ListManagerTypes.Input())).result as JsonObject
-        val game = (list.getValue("managerTypes") as JsonArray).single().jsonObject
-        assertEquals("Game", game.getValue("name").jsonPrimitive.content)
-        assertEquals("""[{"name":"score","kind":"number"},{"name":"isOver","kind":"toggle"}]""", game.getValue("properties").toString())
-        val read = assertIs<CommandOutcome.Success>(ReadManagerType.read(context, ReadManagerType.Input("Game"))).result as JsonObject
-        assertEquals("""["score: number = 0","isOver: toggle = off"]""", read.getValue("properties").toString())
-        assertEquals("0 \"Score: {score}\" (topLeft, 24, #202020)", (read.getValue("texts") as JsonArray).single().jsonPrimitive.content)
-        assertNull(read["isChangedByHand"])
-        val json = assertIs<CommandOutcome.Success>(ReadManagerType.read(context, ReadManagerType.Input("Game", detail = ReadDetail.JSON))).result as JsonObject
-        assertEquals("Score: {score}", (json.getValue("texts") as JsonArray).single().jsonObject.getValue("text").jsonPrimitive.content)
-    }
-
-    @Test
     fun aTextIsDrawnOnlyInAFontFileOfTheProjectWhichItLosesWithTheFile() = runTest {
         val context = commandContext(brick, game, spriteFiles = SpriteFiles(), audioFiles = AudioFiles(), fontFiles = FontFiles(mapOf("font/pixel.ttf" to File("pixel.ttf"))))
         val pixel = ScreenTextDefinition("Lives", fontFile = "font/pixel.ttf")
@@ -178,8 +156,7 @@ class ManagerTypeCommandsTest {
         assertEquals(Rejection(LookupProblem.FONT_MISSING_SIMILAR, "font/pixels.ttf", "font/pixel.ttf"), Invocation(AddText, AddText.Input("Game", pixel.copy(fontFile = "font/pixels.ttf"))).validate(context))
         assertEquals(Rejection(LookupProblem.FONT_MISSING, "drawable/ball.png"), Invocation(AddText, AddText.Input("Game", pixel.copy(fontFile = "drawable/ball.png"))).validate(context))
         AddText.apply(context, AddText.Input("Game", pixel))
-        val read = assertIs<CommandOutcome.Success>(ReadManagerType.read(context, ReadManagerType.Input("Game"))).result as JsonObject
-        assertEquals("1 \"Lives\" (topLeft, 24, #202020, in font/pixel.ttf)", (read.getValue("texts") as JsonArray).last().jsonPrimitive.content)
+        assertEquals("font/pixel.ttf", context.game()!!.texts.last().fontFile)
         File(context.project.rootDirectory, "src/commonMain/composeResources/font/pixel.ttf").apply { parentFile.mkdirs() }.writeBytes(byteArrayOf(0, 1, 0, 0))
         val deleted = context.assertRoundTrip(Invocation(DeleteResource, DeleteResource.Input("font/pixel.ttf"))) { context.game()!!.texts }
         assertEquals(listOf(null, null), deleted.map { it.fontFile })
