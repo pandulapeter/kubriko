@@ -81,6 +81,16 @@ class ConvertedTypesTest {
     }
 
     @Test
+    fun aConvertedTypesClassImportsTheBaseClassOfATypeWithChildren() {
+        val store = store().withSparkAndWall().apply {
+            save(ActorTypeDefinition(name = "ThickWall", parent = "Wall"))
+            regenerateAll()
+        }
+        store.convertToCode(spark)
+        assertContains(File(source, "Spark.kt").readText(), "import com.example.game.generated.WallBase\n")
+    }
+
+    @Test
     fun theGeneratedCodeStillGivesAConvertedTypeItsSpriteAndCollisionsButNoClass() {
         val store = store().withSparkAndWall()
         store.convertToCode(spark)

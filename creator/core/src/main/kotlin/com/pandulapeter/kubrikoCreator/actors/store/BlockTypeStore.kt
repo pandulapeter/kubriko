@@ -235,7 +235,9 @@ public class BlockTypeStore private constructor(
     override fun convertedClass(name: String): String {
         val generated = generatedFile(name)
         if (!generated.isFile) throw IOException("$name has no generated class to convert.")
-        val generatedNames = generatedDirectory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" }.mapTo(HashSet()) { it.nameWithoutExtension }
+        // The file of a type with children also holds the base class others reach its Actors through.
+        val generatedNames = generatedDirectory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" }
+            .flatMapTo(HashSet()) { listOf(it.nameWithoutExtension, it.nameWithoutExtension + BlockTypeNaming.BASE_SUFFIX) }
         return ConvertedCode.of(generated.readText(), name, settings.packageName, generatedNames)
     }
 
