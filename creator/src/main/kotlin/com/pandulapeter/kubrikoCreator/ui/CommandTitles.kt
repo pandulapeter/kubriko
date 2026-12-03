@@ -85,6 +85,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.project.AskUser
 import com.pandulapeter.kubrikoCreator.commands.project.Build
 import com.pandulapeter.kubrikoCreator.commands.project.CheckChange
+import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
 import com.pandulapeter.kubrikoCreator.commands.project.FindUsages
 import com.pandulapeter.kubrikoCreator.commands.project.GetHealthChecks
 import com.pandulapeter.kubrikoCreator.commands.project.GetKubrikoApi
@@ -166,6 +167,7 @@ import kubriko.creator.generated.resources.command_add_text
 import kubriko.creator.generated.resources.command_ask_user
 import kubriko.creator.generated.resources.command_build
 import kubriko.creator.generated.resources.command_check_change
+import kubriko.creator.generated.resources.command_check_project
 import kubriko.creator.generated.resources.command_commit
 import kubriko.creator.generated.resources.command_convert_to_code
 import kubriko.creator.generated.resources.command_create_actor_type
@@ -404,6 +406,7 @@ private val commandTitles = mapOf(
     CreateComposable.name to Res.string.command_create_composable,
     Build.name to Res.string.command_build,
     CheckChange.name to Res.string.command_check_change,
+    CheckProject.name to Res.string.command_check_project,
     GetHealthChecks.name to Res.string.command_get_health_checks,
     GetKubrikoApi.name to Res.string.command_get_kubriko_api,
     GetProjectDigest.name to Res.string.command_get_project_digest,

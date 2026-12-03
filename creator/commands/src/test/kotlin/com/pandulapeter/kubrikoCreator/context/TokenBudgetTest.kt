@@ -102,7 +102,7 @@ class TokenBudgetTest {
          * set_event_custom_event changes which one an Event receives. List Properties are kinds of their own in every tool
          * taking a Property or a Property's value. set_only_parent makes an Actor type one that only others inherit from.
          */
-        const val TOOL_LIST_BUDGET = 33_600
+        const val TOOL_LIST_BUDGET = 33_650
 
         /**
          * Color, Actor type reference, sound, music, and list Properties are in add_property's schema, and add_event names the

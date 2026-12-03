@@ -84,6 +84,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.project.AskUser
 import com.pandulapeter.kubrikoCreator.commands.project.Build
 import com.pandulapeter.kubrikoCreator.commands.project.CheckChange
+import com.pandulapeter.kubrikoCreator.commands.project.CheckProject
 import com.pandulapeter.kubrikoCreator.commands.project.FindUsages
 import com.pandulapeter.kubrikoCreator.commands.project.GetHealthChecks
 import com.pandulapeter.kubrikoCreator.commands.project.GetKubrikoApi
@@ -210,6 +211,7 @@ public class CommandRegistry(
                 SearchProject,
                 GetHealthChecks,
                 CheckChange,
+                CheckProject,
                 ReadGameNotes,
                 ListPages,
                 ReadPages,

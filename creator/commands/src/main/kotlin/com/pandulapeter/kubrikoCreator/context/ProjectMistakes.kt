@@ -1,0 +1,83 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.context
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeFileProblem
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.sharedCustomBlockNames
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateBlocks
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFamilyCustomBlocks
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFont
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateNewParent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSize
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSprite
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateText
+import com.pandulapeter.kubrikoCreator.foundation.englishWith
+import com.pandulapeter.kubrikoCreator.scenes.SceneFileProblem
+
+/**
+ * What is wrong in the project's files that the editor would have refused, which only a file edited outside its commands
+ * can hold: each on a line naming the file and the place in it as its JSON has it.
+ */
+internal fun CommandContext.projectMistakes(): List<String> = unreadableFiles() + typesWithProject().flatMap(::mistakesIn) + unreadableScenes()
+
+private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.value.orEmpty().map { file ->
+    val reason = when (val problem = file.problem) {
+        is BlockTypeFileProblem.Unparsable -> "can't be read: ${problem.message}"
+        is BlockTypeFileProblem.NameMismatch -> "holds \"${problem.name}\", which has to be the file's name."
+        is BlockTypeFileProblem.InvalidName -> "\"${problem.name}\" can't be a name here."
+        is BlockTypeFileProblem.ReservedName -> "\"${problem.name}\" is a name Kubriko or the generated code uses."
+        is BlockTypeFileProblem.InvalidPropertyName -> "\"${problem.name}\" can't be a Property's name, or is there twice."
+        is BlockTypeFileProblem.DuplicateName -> "has the same name as ${problem.otherPaths.joinToString()}, so none of them is loaded."
+    }
+    "${file.path}: $reason"
+}
+
+private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name ->
+    val path = scenes.fileOf(name).relativeTo(project.rootDirectory).invariantSeparatorsPath
+    when (val problem = scenes.problemOf(name)) {
+        is SceneFileProblem.Unparsable -> "$path: can't be read: ${problem.reason}"
+        is SceneFileProblem.StateNotAnObject -> "$path: the state of the Actor ${problem.actorId} isn't a JSON object written as a string."
+        null -> null
+    }
+}
+
+private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<String> = buildList {
+    val isShared = type.name == ProjectCustomBlocks.TYPE_NAME
+    val scope = scopeOf(type)
+    val path = if (isShared) DefinitionPaths.PROJECT_BLOCKS_DIRECTORY else DefinitionPaths.definitionPath(type)
+    fun check(place: String, rejection: Rejection?) {
+        if (rejection != null) add("$path$place: ${rejection.reason.englishWith(rejection.arguments)}")
+    }
+    if (type is ActorTypeDefinition && !isShared) {
+        check("", validateSize(type.width, type.height))
+        type.parent?.let { check(" parent", validateNewParent(type.name, it, type.properties)) }
+        type.sprite?.ifEmpty { null }?.let { check(" sprite", validateSprite(it)) }
+        check("", validateFamilyCustomBlocks(scope.actorTypeNames.mapNotNull { blockTypes?.actorType(it) }, type.name))
+    }
+    type.properties.forEachIndexed { index, property -> check(" properties[$index]", validateProperty(property, type.properties.take(index), type.kind)) }
+    val sharedNames = if (type is ActorTypeDefinition && !isShared) sharedCustomBlockNames() else emptyList()
+    type.events.forEachIndexed { eventIndex, event ->
+        val place = if (isShared) "/${event.name}.json" else " events[$eventIndex]"
+        val otherNames = type.events.filterIndexed { index, other -> index != eventIndex && other.type.isCustomBlock }.mapNotNull { it.name } + sharedNames
+        check(place, validateEvent(event.copy(blocks = emptyList()), scope, otherNames))
+        event.blocks.indices.forEach { index -> check("$place${if (isShared) " " else "."}blocks[$index]", validateBlocks(event, listOf(index), scope)) }
+    }
+    (type as? ManagerTypeDefinition)?.texts?.forEachIndexed { index, text -> check(" texts[$index]", validateText(text, scope) ?: text.fontFile?.let(::validateFont)) }
+}
