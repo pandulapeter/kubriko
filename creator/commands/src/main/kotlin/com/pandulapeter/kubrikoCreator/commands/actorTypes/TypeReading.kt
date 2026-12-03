@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -48,17 +49,17 @@ internal fun <T : BlockTypeDefinition> CommandContext.typeReadResult(
         } ?: whole
         if (isChangedByHand) JsonObject(selected + ("isChangedByHand" to JsonPrimitive(true))) else selected
     } else {
-        notationOf(definition, detail, eventIndex, isChangedByHand)
+        notationOf(definition, appearanceOf(definition.name), detail, eventIndex, isChangedByHand)
     }
     return CommandOutcome.Success(result)
 }
 
-private fun notationOf(definition: BlockTypeDefinition, detail: ReadDetail, eventIndex: Int?, isChangedByHand: Boolean) = buildJsonObject {
+private fun notationOf(definition: BlockTypeDefinition, appearance: ActorAppearance, detail: ReadDetail, eventIndex: Int?, isChangedByHand: Boolean) = buildJsonObject {
     put("name", definition.name)
     if (eventIndex == null) {
         if (definition is ActorTypeDefinition) {
             definition.parent?.let { put("parent", it) }
-            put("appearance", TypeNotation.appearanceOf(definition))
+            put("appearance", TypeNotation.appearanceOf(definition, appearance))
         }
         if (definition.properties.isNotEmpty()) putJsonArray("properties") { definition.properties.forEach { add(TypeNotation.of(it)) } }
     }

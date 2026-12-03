@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
+import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
@@ -93,5 +95,20 @@ class ParentCommandsTest {
         assertEquals(refused, RestoreActors.validate(context, RestoreActors.Input("level", listOf(RestoreActors.Restored(0, "Enemy", "{}")))))
         assertEquals(refused, AddBlock.validate(context, AddBlock.Input("Spawner", 0, BlockDefinition.AddActor(ActorTypeValue.Fixed("Enemy")))))
         assertEquals(null, PlaceActor.validate(context, PlaceActor.Input("level", "Bat", 0f, 0f)))
+    }
+
+    @Test
+    fun aChildLooksLikeItsParentUntilItSetsItsOwn() = runTest {
+        val ghost = ActorTypeDefinition("Ghost", sprite = "drawable/ghost.png", color = 0xFF112233, width = 20f, height = 30f)
+        val context = commandContext(ghost, ActorTypeDefinition("Boo", parent = "Ghost"))
+        fun look() = context.appearanceOf("Boo")
+        val inherited = look()
+        assertEquals(ActorAppearance(sprite = "drawable/ghost.png", color = 0xFF112233, width = 20f, height = 30f), inherited)
+        assertEquals(inherited.copy(width = 50f), context.assertRoundTrip(Invocation(SetAppearance, SetAppearance.Input("Boo", width = 50f))) { look() })
+        assertEquals(inherited.copy(width = 50f, tintsSprite = true), context.assertRoundTrip(Invocation(SetAppearance, SetAppearance.Input("Boo", tintsSprite = true))) { look() })
+        assertEquals(inherited.copy(sprite = null, width = 50f, tintsSprite = true), context.assertRoundTrip(Invocation(SetAppearance, SetAppearance.Input("Boo", sprite = ""))) { look() })
+        Invocation(SetAppearance, SetAppearance.Input("Boo", sprite = "", color = 0xFF445566, shape = ActorShape.RECTANGLE, width = 50f)).apply(context)
+        val back = Invocation(SetAppearance, SetAppearance.Input("Boo", inherited = listOf(AppearancePart.SPRITE, AppearancePart.COLOR)))
+        assertEquals(inherited.copy(shape = ActorShape.RECTANGLE), context.assertRoundTrip(back) { look() })
     }
 }

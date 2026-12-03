@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
@@ -24,6 +25,7 @@ internal data class Inheritance(
     val events: List<EventDefinition> = emptyList(),
     val parentChoices: List<String> = emptyList(),
     val children: List<String> = emptyList(),
+    val appearance: ActorAppearance = ActorAppearance(),
 ) {
     companion object {
 
@@ -52,6 +54,7 @@ internal data class Inheritance(
                 events = with(ActorTypeFamily) { inheritedEvents.filter { inherited -> definition.events.none { it.replaces(inherited) } } },
                 parentChoices = actorTypes.map { it.name }.filter { it != definition.name && it !in descendants },
                 children = actorTypes.filter { it.parent == definition.name }.map { it.name }.sorted(),
+                appearance = family.parentOf(definition.name)?.let { family.appearanceOf(it, byName::get) } ?: ActorAppearance(),
             )
         }
     }

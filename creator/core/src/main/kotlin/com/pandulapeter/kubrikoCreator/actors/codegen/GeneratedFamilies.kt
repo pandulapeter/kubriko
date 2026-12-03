@@ -74,14 +74,15 @@ internal class GeneratedFamilies(
 
     private fun build(root: String): GeneratedFamily {
         val members = family.familyOf(root).mapNotNull(byName::get)
-        val isAnimated = members.any { spriteSheets.sheetOf(it) != null }
+        val appearances = members.map { family.appearanceOf(it.name) }
+        val isAnimated = appearances.any { spriteSheets.sheetOf(it) != null }
         val scopes = BlockScope.ofFamily(members, nameableTypes, family, customEvents).mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated) }
         val rootScope = scopes.getValue(root)
         val features = ActorTypeFeatures(
             events = members.flatMap { family.eventsOf(it.name) },
             scope = rootScope,
             bodies = members.mapTo(mutableSetOf()) { MaskBody.of(it, actedOn.actsOn(it.name), family) },
-            hasSprite = members.any { it.sprite?.let(SpriteFiles::accessorOf) != null },
+            hasSprite = appearances.any { it.sprite?.let(SpriteFiles::accessorOf) != null },
             isAnimated = isAnimated,
             isCollidableAnyway = members.any { it.name in collidableActorTypeNames },
             containment = SceneContainment.of(members),

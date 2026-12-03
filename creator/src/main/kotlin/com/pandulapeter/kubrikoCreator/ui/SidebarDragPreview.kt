@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
@@ -84,13 +85,13 @@ internal sealed interface DraggedLook {
 internal fun draggedLookOf(dragged: SidebarDragState.Dragged, actorTypes: List<ActorTypeDefinition>, sprites: SpriteChoices): DraggedLook? = when {
     dragged.isFolder -> null
     dragged.group == FolderGroup.SPRITES -> sprites.fileOf(dragged.name)?.let { DraggedLook.Sprite(it, sprites.sheetOf(dragged.name)) }
-    dragged.group == FolderGroup.ACTOR_TYPES -> actorTypes.firstOrNull { it.name == dragged.name }?.let { type ->
-        val sprite = type.sprite
+    dragged.group == FolderGroup.ACTOR_TYPES -> ActorTypeFamily(actorTypes).takeIf { it.definitionOf(dragged.name) != null }?.appearanceOf(dragged.name)?.let { appearance ->
+        val sprite = appearance.sprite
         val file = sprite?.let(sprites::fileOf)
         if (sprite != null && file != null) {
-            DraggedLook.Sprite(file, sprites.sheetOf(sprite), Color(type.color).takeIf { type.tintsSprite })
+            DraggedLook.Sprite(file, sprites.sheetOf(sprite), Color(appearance.color).takeIf { appearance.tintsSprite })
         } else {
-            DraggedLook.Shape(type.shape, Color(type.color))
+            DraggedLook.Shape(appearance.shape, Color(appearance.color))
         }
     }
     else -> null

@@ -3,10 +3,6 @@
   "parent": "EveryParent",
   "isOnlyParent": false,
   "shape": "rectangle",
-  "color": "#6060AA",
-  "tintsSprite": false,
-  "width": 80.0,
-  "height": 80.0,
   "staysInsideScene": true,
   "properties": [
     {"type": "number", "name": "score", "initialValue": 2.5},

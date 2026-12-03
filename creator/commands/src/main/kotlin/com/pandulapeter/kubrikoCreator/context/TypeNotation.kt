@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -22,15 +23,15 @@ import com.pandulapeter.kubrikoCreator.foundation.ColorHex
  */
 internal object TypeNotation {
 
-    fun appearanceOf(type: ActorTypeDefinition) = buildString {
-        append(type.shape.name.lowercase())
+    fun appearanceOf(type: ActorTypeDefinition, appearance: ActorAppearance) = buildString {
+        append(appearance.shape.name.lowercase())
         append(", ")
-        append(BlockNotation.number(type.width))
+        append(BlockNotation.number(appearance.width))
         append('×')
-        append(BlockNotation.number(type.height))
+        append(BlockNotation.number(appearance.height))
         append(", ")
-        append(ColorHex.format(type.color))
-        type.sprite?.let { append(", sprite ").append(it) }
+        append(ColorHex.format(appearance.color))
+        appearance.sprite?.let { append(", sprite ").append(it) }
         if (type.isOnlyParent) append(", only a parent")
         if (type.staysInsideScene) append(", stays inside the Scene")
     }

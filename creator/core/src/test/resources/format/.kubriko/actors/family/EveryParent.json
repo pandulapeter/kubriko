@@ -1,11 +1,6 @@
 {
   "name": "EveryParent",
   "isOnlyParent": true,
-  "shape": "circle",
-  "color": "#6060AA",
-  "tintsSprite": false,
-  "width": 80.0,
-  "height": 80.0,
   "staysInsideScene": false,
   "properties": [
     {"type": "number", "name": "score", "initialValue": 2.5},

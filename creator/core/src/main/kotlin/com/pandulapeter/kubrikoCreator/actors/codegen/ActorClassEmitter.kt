@@ -168,7 +168,7 @@ internal class ActorClassEmitter(
             imports += AnimateCode.importsOf(features.animatedTargets)
             appendFunctions(features.animatedTargets, visibility)
         }
-        if (role == Role.STANDALONE) appendLook(definition, imports, sheet, isFamilyMember = false, usesSetFrame = features.usesSetFrame)
+        if (role == Role.STANDALONE) appendLook(family.appearanceOf(definition.name), imports, sheet, isFamilyMember = false, usesSetFrame = features.usesSetFrame)
         if (features.usesNumberText) appendNumberTextFunction(visibility)
         if (features.usesSize) {
             imports += BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT
@@ -176,7 +176,7 @@ internal class ActorClassEmitter(
         }
         if (features.usesScale) appendScaleFunctions(overrides.trim().ifEmpty { visibility })
         if (features.countedTypes.isNotEmpty()) appendStopFunction(definition.name, features.countedTypes, scope)
-        if (role == Role.STANDALONE) appendSavedState(definition, properties, packageName, imports)
+        if (role == Role.STANDALONE) appendSavedState(definition, family.appearanceOf(definition.name), properties, packageName, imports)
         appendLine("}")
     }
 

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorNames
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
@@ -69,6 +70,7 @@ public object ActorTypeCodeGenerator {
     ): String {
         val family = families.family
         val name = definition.name
+        val appearance = family.appearanceOf(name)
         if (family.parentOf(name) != null || family.hasChildren(name)) {
             return ActorFamilyCodeGenerator.generate(definition, packageName, families)
         }
@@ -79,7 +81,7 @@ public object ActorTypeCodeGenerator {
             actorTypeNames = knownActorTypeNames,
             managerTypes = managerTypes,
             baseClassNames = family.namesWithChildren,
-            isAnimated = spriteSheets.sheetOf(definition) != null,
+            isAnimated = spriteSheets.sheetOf(appearance) != null,
             customBlocks = customBlocksCalledBy(definition, family),
             customEvents = families.customEvents.associateBy { it.name },
             family = family,
@@ -88,8 +90,8 @@ public object ActorTypeCodeGenerator {
         val features = ActorTypeFeatures(
             events = definition.events,
             scope = scope,
-            bodies = setOf(MaskBody.of(definition, families.actedOn.actsOn(name))),
-            hasSprite = definition.sprite?.let(SpriteFiles::accessorOf) != null,
+            bodies = setOf(MaskBody.of(definition, families.actedOn.actsOn(name), family)),
+            hasSprite = appearance.sprite?.let(SpriteFiles::accessorOf) != null,
             isAnimated = scope.isAnimated,
             isCollidableAnyway = name in collidableActorTypeNames,
             containment = SceneContainment.of(listOf(definition)),
@@ -99,7 +101,7 @@ public object ActorTypeCodeGenerator {
         val imports = mutableSetOf<String>()
         val code = buildString {
             with(ActorClassEmitter(features, role, scope, family, imports)) {
-                appendClass(definition, definition.properties, packageName, spriteSheets.sheetOf(definition))
+                appendClass(definition, definition.properties, packageName, spriteSheets.sheetOf(appearance))
             }
         }
         return GeneratedFile.withHeader(" from ${DefinitionPaths.definitionPath(definition)}", buildString {
@@ -113,7 +115,7 @@ public object ActorTypeCodeGenerator {
 
     /**
      * The look of an Actor type's final class, which Kubriko draws together with the batched Actors around it: its shape
-     * in its color, or its sprite, tinted with its color if it [ActorTypeDefinition.tintsSprite], either at the Actor's
+     * in its color, or its sprite, tinted with its color if it [ActorAppearance.tintsSprite], either at the Actor's
      * opacity, and showing the frame the animation is at if its [sheet] cuts it into frames. The look is brought up to date with the Actor whenever
      * Kubriko reads it, so a color changed by a Block or in the Scene editor shows on the next frame.
      *
@@ -122,19 +124,19 @@ public object ActorTypeCodeGenerator {
      * @param usesSetFrame Whether a Block of a type of its own shows a frame, so that the class needs the function.
      */
     internal fun StringBuilder.appendLook(
-        definition: ActorTypeDefinition,
+        appearance: ActorAppearance,
         imports: MutableSet<String>,
         sheet: SpriteSheet?,
         isFamilyMember: Boolean,
         usesSetFrame: Boolean,
     ) {
-        val isSprite = definition.sprite?.let(SpriteFiles::accessorOf) != null
-        val tint = "\n            field.tint = " + if (definition.tintsSprite) colorWithOpacity("color") else "if ($OPACITY_FIELD < 1f) Color.White.copy(alpha = $OPACITY_FIELD) else Color.White"
+        val isSprite = appearance.sprite?.let(SpriteFiles::accessorOf) != null
+        val tint = "\n            field.tint = " + if (appearance.tintsSprite) colorWithOpacity("color") else "if ($OPACITY_FIELD < 1f) Color.White.copy(alpha = $OPACITY_FIELD) else Color.White"
         appendLine()
         when {
             !isSprite -> {
-                imports += LOOKS_PACKAGE + lookClassOf(definition.shape)
-                appendLine(shapeLook(definition.shape))
+                imports += LOOKS_PACKAGE + lookClassOf(appearance.shape)
+                appendLine(shapeLook(appearance.shape))
             }
             sheet == null -> {
                 imports += SPRITE_LOOK_IMPORTS
@@ -196,12 +198,13 @@ public object ActorTypeCodeGenerator {
      */
     internal fun StringBuilder.appendSavedState(
         definition: ActorTypeDefinition,
+        appearance: ActorAppearance,
         properties: List<PropertyDefinition>,
         packageName: String,
         imports: MutableSet<String>,
     ) {
         val savedProperties = ActorNames.savedWith(properties)
-        val spriteAccessor = definition.sprite?.let(SpriteFiles::accessorOf)
+        val spriteAccessor = appearance.sprite?.let(SpriteFiles::accessorOf)
         imports += SAVED_STATE_IMPORTS
         if (spriteAccessor != null) imports += listOf("$packageName.resources.Res", "$packageName.resources.allDrawableResources")
         with(NamedActorCode) { appendName() }
@@ -215,7 +218,7 @@ public object ActorTypeCodeGenerator {
         appendLine("    @kotlinx.serialization.Serializable")
         appendLine("    data class State(")
         appendLine("        @SerialName(\"body\") val body: SerializableBoxBody = BoxBody(),")
-        appendLine("        @SerialName(\"color\") val color: SerializableColor = Color(${colorLiteral(definition.color)}),")
+        appendLine("        @SerialName(\"color\") val color: SerializableColor = Color(${colorLiteral(appearance.color)}),")
         savedProperties.forEach { property ->
             appendLine("        @SerialName(${stringLiteral(property.name)}) val ${property.name}: ${PropertyKind.of(property).savedType} = ${initialValueLiteral(property)},")
         }
@@ -233,7 +236,7 @@ public object ActorTypeCodeGenerator {
             appendLine()
         }
         appendLine("        val metadata = EditableMetadata.create<${definition.name}, State>(typeId = \"${definition.name}\") { position ->")
-        appendLine("            State(body = BoxBody(initialPosition = position, initialSize = SceneSize(${unitLiteral(definition.width)}, ${unitLiteral(definition.height)})))")
+        appendLine("            State(body = BoxBody(initialPosition = position, initialSize = SceneSize(${unitLiteral(appearance.width)}, ${unitLiteral(appearance.height)})))")
         appendLine("        }")
         appendLine("    }")
     }

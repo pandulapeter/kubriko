@@ -56,12 +56,12 @@ class OpeningAndPlayingTest {
             val rowTops = rowTopsAt(first, gold.centerX.toInt())
             assertTrue(rowTops.size >= 3, "Only ${rowTops.size} rows of Gold Bricks were drawn in their column.")
             val scale = (rowTops.last() - rowTops[rowTops.lastIndex - 1]) / ROW_SPACING
-            assertTrue(abs(gold.width - BreakoutFixture.brick.width * scale) <= 2, "The Gold Bricks are ${gold.width} pixels wide (at $scale pixels a unit).")
+            assertTrue(abs(gold.width - checkNotNull(BreakoutFixture.brick.width) * scale) <= 2, "The Gold Bricks are ${gold.width} pixels wide (at $scale pixels a unit).")
             // The level puts its Gold Bricks in the fifth column, whose middle is 30 units left of the screen's.
             assertTrue(abs(gold.centerX - (first.width / 2 - 30 * scale)) <= 2, "The Gold Bricks are at $gold, not in their column (at $scale pixels a unit).")
             assertTrue(first.countOf(BRICK) > first.countOf(GOLD) * 5, "The other Bricks weren't drawn around them.")
             val ball = assertNotNull(first.boundsOf(BALL), "The Ball wasn't drawn.")
-            val ballSize = BreakoutFixture.ball.width * scale
+            val ballSize = checkNotNull(BreakoutFixture.ball.width) * scale
             assertTrue(abs(ball.width - ballSize) <= 2 && abs(ball.height - ballSize) <= 2, "The Ball is drawn ${ball.width}×${ball.height} pixels large (at $scale pixels a unit).")
             scale
         }

@@ -157,7 +157,7 @@ internal class ReferenceCleanup(
                 },
             )
         }
-        val withEvents = type.withEvents(events).let { if (removal.clearsSprite && it is ActorTypeDefinition) it.copy(sprite = null) else it }.let { changed ->
+        val withEvents = type.withEvents(events).let { if (removal.clearsSprite && it is ActorTypeDefinition) it.withoutSprite() else it }.let { changed ->
             if (!removal.clearsStartingValues) {
                 changed
             } else {

@@ -9,14 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.sprites
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 
 /**
  * How [definition]'s sprite is cut into frames, from sheets by their sprites' names, if it is drawn as one that is.
  */
-public fun Map<String, SpriteSheet>.sheetOf(definition: ActorTypeDefinition): SpriteSheet? = definition.sprite?.let(::sheetOfSprite)
+public fun Map<String, SpriteSheet>.sheetOf(appearance: ActorAppearance): SpriteSheet? = appearance.sprite?.let(::sheetOfSprite)
 
 /**
  * How the image at [path] (from `composeResources`) is cut into frames, from sheets by their sprites' names, if it is one

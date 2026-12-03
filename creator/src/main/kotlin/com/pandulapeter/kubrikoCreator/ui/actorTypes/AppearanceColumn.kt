@@ -21,8 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AppearancePart
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
@@ -31,7 +33,12 @@ import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.NumberField
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_use_inherited_color
+import kubriko.creator.generated.resources.action_use_inherited_shape
+import kubriko.creator.generated.resources.action_use_inherited_size
+import kubriko.creator.generated.resources.action_use_inherited_sprite
 import kubriko.creator.generated.resources.actor_type_appearance
+import kubriko.creator.generated.resources.actor_type_appearance_inherited
 import kubriko.creator.generated.resources.actor_type_collision_shape
 import kubriko.creator.generated.resources.actor_type_height
 import kubriko.creator.generated.resources.actor_type_shape_circle
@@ -43,14 +50,17 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * How an Actor type looks: its sprite (with how it is cut into frames, and whether it is tinted with the color), or
- * its shape and color, and the size it is placed with. With a sprite, the shape is only its collision mask's.
+ * its shape and color, and the size it is placed with. With a sprite, the shape is only its collision mask's. Each part is
+ * its parent's until it has its own, which it can go back from.
  *
+ * @param inherited How it looks where it sets nothing.
  * @param sprites The images it can be drawn as.
  * @param onSheetChange Cuts the sprite at the given path into frames, or shows it whole for null.
  */
 @Composable
 internal fun AppearanceColumn(
     definition: ActorTypeDefinition,
+    inherited: ActorAppearance,
     sprites: SpriteChoices,
     onChange: (SetAppearance.Input) -> Unit,
     onSheetChange: (path: String, SpriteSheet?) -> Unit,
@@ -58,6 +68,8 @@ internal fun AppearanceColumn(
 ) = Column(
     modifier = modifier,
 ) {
+    val appearance = inherited.with(definition)
+    fun inherit(part: AppearancePart, isOwn: Boolean): (() -> Unit)? = if (isOwn) ({ onChange(SetAppearance.Input(definition.name, inherited = listOf(part))) }) else null
     PanelHeader(
         icon = Res.drawable.ic_palette,
         accent = Accent.CAST,
@@ -67,65 +79,120 @@ internal fun AppearanceColumn(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SpriteChoice(
-            sprite = definition.sprite,
-            sprites = sprites.paths,
-            onSpriteChange = { onChange(SetAppearance.Input(definition.name, sprite = it)) },
-        )
-        definition.sprite?.let { sprite ->
+        definition.parent?.let { parent ->
+            Text(
+                text = stringResource(Res.string.actor_type_appearance_inherited, parent),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        InheritedPartRow(
+            parent = definition.parent,
+            useInherited = Res.string.action_use_inherited_sprite,
+            onInherited = inherit(AppearancePart.SPRITE, definition.sprite != null || definition.tintsSprite != null),
+        ) {
+            SpriteChoice(
+                sprite = appearance.sprite,
+                sprites = sprites.paths,
+                onSpriteChange = { onChange(SetAppearance.Input(definition.name, sprite = it)) },
+            )
+        }
+        appearance.sprite?.let { sprite ->
             SpriteFramesRow(
                 path = sprite,
                 sprites = sprites,
-                tint = if (definition.tintsSprite) Color(definition.color) else null,
+                tint = if (appearance.tintsSprite) Color(appearance.color) else null,
                 onSheetChange = { sheet, imageSize ->
                     onSheetChange(sprite, sheet)
-                    imageSize?.let { sizeForSheet(definition.width, definition.height, it, sprites.sheetOf(sprite), sheet) }?.let { (width, height) ->
+                    imageSize?.let { sizeForSheet(appearance.width, appearance.height, it, sprites.sheetOf(sprite), sheet) }?.let { (width, height) ->
                         onChange(SetAppearance.Input(definition.name, width = width, height = height))
                     }
                 },
             )
             LabeledSwitch(
                 label = stringResource(Res.string.actor_type_tints_sprite),
-                checked = definition.tintsSprite,
+                checked = appearance.tintsSprite,
                 onCheckedChange = { onChange(SetAppearance.Input(definition.name, tintsSprite = it)) },
             )
         }
-        if (definition.sprite == null || definition.tintsSprite) {
-            ColorField(
-                color = definition.color,
-                onColorChange = { onChange(SetAppearance.Input(definition.name, color = it)) },
-            )
+        if (appearance.sprite == null || appearance.tintsSprite) {
+            InheritedPartRow(
+                parent = definition.parent,
+                useInherited = Res.string.action_use_inherited_color,
+                onInherited = inherit(AppearancePart.COLOR, definition.color != null),
+            ) {
+                ColorField(
+                    color = appearance.color,
+                    onColorChange = { onChange(SetAppearance.Input(definition.name, color = it)) },
+                )
+            }
         }
-        if (definition.sprite != null) {
+        if (appearance.sprite != null) {
             Text(
                 text = stringResource(Res.string.actor_type_collision_shape),
                 style = MaterialTheme.typography.labelMedium,
             )
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        InheritedPartRow(
+            parent = definition.parent,
+            useInherited = Res.string.action_use_inherited_shape,
+            onInherited = inherit(AppearancePart.SHAPE, definition.shape != null),
         ) {
-            ActorShape.entries.forEach { shape ->
-                FilterChip(
-                    selected = definition.shape == shape,
-                    onClick = { onChange(SetAppearance.Input(definition.name, shape = shape)) },
-                    label = { Text(stringResource(shape.title)) },
-                )
-            }
+            ShapeChoice(
+                shape = appearance.shape,
+                onShapeChange = { onChange(SetAppearance.Input(definition.name, shape = it)) },
+            )
         }
-        NumberField(
-            modifier = Modifier.fillMaxWidth(),
-            label = Res.string.actor_type_width,
-            value = definition.width,
-            onValueChange = { if (it > 0f) onChange(SetAppearance.Input(definition.name, width = it)) },
-        )
-        NumberField(
-            modifier = Modifier.fillMaxWidth(),
-            label = Res.string.actor_type_height,
-            value = definition.height,
-            onValueChange = { if (it > 0f) onChange(SetAppearance.Input(definition.name, height = it)) },
+        InheritedPartRow(
+            parent = definition.parent,
+            useInherited = Res.string.action_use_inherited_size,
+            onInherited = inherit(AppearancePart.SIZE, definition.width != null || definition.height != null),
+        ) {
+            SizeFields(
+                appearance = appearance,
+                onWidthChange = { onChange(SetAppearance.Input(definition.name, width = it)) },
+                onHeightChange = { onChange(SetAppearance.Input(definition.name, height = it)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShapeChoice(
+    shape: ActorShape,
+    onShapeChange: (ActorShape) -> Unit,
+) = Row(
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+) {
+    ActorShape.entries.forEach { option ->
+        FilterChip(
+            selected = option == shape,
+            onClick = { onShapeChange(option) },
+            label = { Text(stringResource(option.title)) },
         )
     }
+}
+
+@Composable
+private fun SizeFields(
+    appearance: ActorAppearance,
+    onWidthChange: (Float) -> Unit,
+    onHeightChange: (Float) -> Unit,
+) = Column(
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+) {
+    NumberField(
+        modifier = Modifier.fillMaxWidth(),
+        label = Res.string.actor_type_width,
+        value = appearance.width,
+        onValueChange = { if (it > 0f) onWidthChange(it) },
+    )
+    NumberField(
+        modifier = Modifier.fillMaxWidth(),
+        label = Res.string.actor_type_height,
+        value = appearance.height,
+        onValueChange = { if (it > 0f) onHeightChange(it) },
+    )
 }
 
 private val ActorShape.title

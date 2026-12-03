@@ -16,10 +16,14 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
+import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AppearancePart
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -54,6 +58,7 @@ class AppearanceColumnTest {
         showing {
             AppearanceColumn(
                 definition = definition,
+                inherited = ActorAppearance(),
                 sprites = sprites(mapOf("hero" to sheet)),
                 onChange = { changes += it },
                 onSheetChange = { _, _ -> },
@@ -75,6 +80,7 @@ class AppearanceColumnTest {
         showing {
             AppearanceColumn(
                 definition = hero.copy(width = 32f, height = 8f),
+                inherited = ActorAppearance(),
                 sprites = sprites(),
                 onChange = { changes += it },
                 onSheetChange = { path, sheet ->
@@ -99,6 +105,7 @@ class AppearanceColumnTest {
         showing {
             AppearanceColumn(
                 definition = hero,
+                inherited = ActorAppearance(),
                 sprites = sprites(mapOf("hero" to sheet.copy(frameCount = 5))),
                 onChange = {},
                 onSheetChange = { _, sheet -> saved += sheet },
@@ -110,5 +117,24 @@ class AppearanceColumnTest {
         assertEquals(emptyList(), saved)
         onNodeWithText("Show the whole image").performClick()
         assertEquals(listOf<SpriteSheet?>(null), saved)
+    }
+
+    @Test
+    fun whatAChildDoesntSetIsItsParentsWhichItCanGoBackTo() = uiTest(width = 320, height = 420) {
+        val changes = mutableListOf<SetAppearance.Input>()
+        showing {
+            AppearanceColumn(
+                definition = ActorTypeDefinition("Bat", parent = "Enemy", shape = ActorShape.CIRCLE),
+                inherited = ActorAppearance(shape = ActorShape.RECTANGLE, width = 12f, height = 34f),
+                sprites = sprites(),
+                onChange = { changes += it },
+                onSheetChange = { _, _ -> },
+            )
+        }
+        onNodeWithText("12").assertExists()
+        onNodeWithContentDescription("Use the size of Enemy").assertDoesNotExist()
+        saveSnapshot("appearance-inherited")
+        onNodeWithContentDescription("Use the shape of Enemy").performClick()
+        assertEquals(listOf(SetAppearance.Input("Bat", inherited = listOf(AppearancePart.SHAPE))), changes)
     }
 }

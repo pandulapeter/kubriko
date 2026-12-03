@@ -112,7 +112,7 @@ class JsonSchemaTest {
     @Test
     fun customSerializersKeepTheirOwnFormat() {
         val color = JsonSchema.of(ActorTypeDefinition.serializer().descriptor)["properties"]!!.jsonObject["color"]!!.jsonObject
-        assertEquals("string", color["type"]!!.jsonPrimitive.content)
+        assertEquals(listOf("string", "null"), color["type"]!!.jsonArray.map { it.jsonPrimitive.content })
     }
 
     @Test

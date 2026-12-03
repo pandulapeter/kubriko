@@ -30,6 +30,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -329,6 +330,7 @@ private fun PropertiesColumn(
     fonts: List<String>,
     propertyKeys: List<Long>,
     inheritedProperties: List<InheritedProperty>,
+    inheritedAppearance: ActorAppearance,
     actions: BlockTypeEditorActions,
     flashedProperty: Pair<Any, String>?,
     modifier: Modifier = Modifier,
@@ -341,6 +343,7 @@ private fun PropertiesColumn(
             Column {
                 AppearanceColumn(
                     definition = definition,
+                    inherited = inheritedAppearance,
                     sprites = sprites,
                     onChange = actions::setAppearance,
                     onSheetChange = actions::setSpriteSheet,
@@ -435,6 +438,7 @@ private fun DetailsColumn(
     fonts = fonts,
     propertyKeys = propertyKeys,
     inheritedProperties = inheritance.properties,
+    inheritedAppearance = inheritance.appearance,
     actions = actions,
     flashedProperty = highlight?.property?.let { property -> highlight.key to property },
 )

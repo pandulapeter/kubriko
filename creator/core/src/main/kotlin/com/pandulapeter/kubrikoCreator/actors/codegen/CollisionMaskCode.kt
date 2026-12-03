@@ -42,12 +42,13 @@ internal data class MaskBody(
          * The body of [definition], whose Blocks are its own and, in a [family], its ancestors' too, since a Run the
          * parent's Event Block runs those, and which the Blocks of others do [acts] to.
          */
-        fun of(definition: ActorTypeDefinition, acts: Set<ActedOnTypes.Act>, family: ActorTypeFamily? = null): MaskBody {
-            val events = family?.let { (listOf(definition.name) + it.ancestorsOf(definition.name)).flatMap(it::eventsOf) } ?: definition.events
+        fun of(definition: ActorTypeDefinition, acts: Set<ActedOnTypes.Act>, family: ActorTypeFamily): MaskBody {
+            val appearance = family.appearanceOf(definition.name)
+            val events = (listOf(definition.name) + family.ancestorsOf(definition.name)).flatMap(family::eventsOf)
             val blocks = events.flatMap { it.blocks }
             return MaskBody(
-                shape = definition.shape,
-                isSquare = definition.width == definition.height,
+                shape = appearance.shape,
+                isSquare = appearance.width == appearance.height,
                 isResizedBySizeBlock = ActedOnTypes.Act.SIZE in acts || blocks.any { it is BlockDefinition.SetSize && !it.onOther },
                 isResizedByKotlin = blocks.any { it is BlockDefinition.Kotlin },
             )

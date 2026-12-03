@@ -77,6 +77,13 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
     }
 
     /**
+     * How the Actors of [name] look: each part as the nearest type of its family line that sets it says, going by
+     * [definitionOf], for a family kept while only what its types look like changes.
+     */
+    public fun appearanceOf(name: String, definitionOf: (String) -> ActorTypeDefinition? = byName::get): ActorAppearance =
+        (ancestorsOf(name).reversed() + name).mapNotNull(definitionOf).fold(ActorAppearance(), ActorAppearance::with)
+
+    /**
      * The type of [name]'s family line that declares its Property [property]: the topmost one naming it with its kind.
      */
     public fun declarerOf(name: String, property: String): String? {

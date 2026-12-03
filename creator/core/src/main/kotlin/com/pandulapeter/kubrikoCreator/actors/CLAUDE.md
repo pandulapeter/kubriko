@@ -81,6 +81,7 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - Values and conditions reading a result share one shape with the call Block (`CallsCustomBlock`), so `customBlockCalls`
   and `withCustomBlockCalls` reach every call however deep. A value reading a result that isn't there reads its default,
   and a text's condition can't read one, since it isn't Compose state.
+- Read how an Actor type looks through `ActorTypeFamily.appearanceOf`: what its definition leaves null is its parent's.
 - A family's custom Blocks can't be written in Kotlin (`KotlinBodies`), since an extension can't be overridden.
 - **Shared ones** (`ProjectCustomBlocks`) are generated into every Actor type calling one, so they see only what every
   Actor type has. Commands reach them through a stand-in type named `project` (`standIn`), which `BlockTypes.get` and

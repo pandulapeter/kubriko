@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.appearanceOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateActorType
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -65,7 +66,8 @@ internal suspend fun CommandContext.placeActors(scene: String, placements: List<
         val definition = blockTypes?.actorType(placement.actorType)
         val id = placement.actorId ?: SceneDocument.newId(ids).also(ids::add)
         val state = if (definition != null) {
-            SceneDocument.blockBuiltState(placement.x, placement.y, definition.width, definition.height)
+            val appearance = appearanceOf(definition.name)
+            SceneDocument.blockBuiltState(placement.x, placement.y, appearance.width, appearance.height)
         } else {
             withContext(ioDispatcher) { handWrittenActorTypes.newState(placement.actorType, placement.x, placement.y) }
                 ?.takeIf { SceneDocument.stateObject(it) != null }

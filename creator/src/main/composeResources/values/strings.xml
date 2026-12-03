@@ -592,6 +592,11 @@
     <string name="actor_type_parent_none">None</string>
     <string name="actor_type_inherited_events">From the parent</string>
     <string name="actor_type_inherited_property">%1$s (from %2$s)</string>
+    <string name="actor_type_appearance_inherited">What isn't set here looks as in %1$s.</string>
+    <string name="action_use_inherited_sprite">Use the sprite of %1$s</string>
+    <string name="action_use_inherited_color">Use the color of %1$s</string>
+    <string name="action_use_inherited_shape">Use the shape of %1$s</string>
+    <string name="action_use_inherited_size">Use the size of %1$s</string>
     <string name="action_use_inherited_value">Start as in %1$s</string>
     <string name="action_override_event">Replace with an Event of its own</string>
     <string name="actor_type_sprite_none">None: draw the shape</string>

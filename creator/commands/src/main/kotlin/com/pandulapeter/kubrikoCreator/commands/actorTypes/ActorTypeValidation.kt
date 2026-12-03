@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AnimatedValue
@@ -379,7 +380,7 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
     val sharedNames = if (actorType != null) sharedCustomBlockNames() else emptyList()
     // Only the command writing a custom Block in Kotlin makes the file its calls need.
     definition.events.firstOrNull { it.kotlinBody }?.let { return Rejection(CommandProblem.KOTLIN_BODY_NOT_MADE, it.name.orEmpty()) }
-    return actorType?.let { validateSize(it.width, it.height) }
+    return actorType?.let { validateSize(it.width ?: ActorAppearance().width, it.height ?: ActorAppearance().height) }
         ?: actorType?.parent?.let { parent -> validateNewParent(definition.name, parent, actorType.properties) }
         ?: actorType?.sprite?.ifEmpty { null }?.let { validateSprite(it) }
         ?: definition.properties.indices.firstNotNullOfOrNull { index ->

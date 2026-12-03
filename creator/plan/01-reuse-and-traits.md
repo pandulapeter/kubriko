@@ -27,7 +27,6 @@ emitter writes; their commands go into `:creator:commands`.
 
 What parent Actor types (`ActorTypeFamily`, `set_parent`) still lack:
 
-- **Appearance:** a child inherits its parent's shape, color, size, and sprite until it sets its own (today it always has its own).
 - **Deleting a parent** is rejected while it has children; offer instead to copy what they inherit into them.
 
 ## Custom Blocks

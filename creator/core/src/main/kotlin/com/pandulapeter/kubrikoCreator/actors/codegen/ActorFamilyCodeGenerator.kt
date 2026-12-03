@@ -64,7 +64,7 @@ internal object ActorFamilyCodeGenerator {
                 appendBase(definition, family, features, hookOf, imports) { generatedFamily.scopeOf(name, it) }
                 appendLine()
             }
-            appendConcrete(definition, family, features, MaskBody.of(definition, families.actedOn.actsOn(name), family), families.spriteSheets.sheetOf(definition), hookOf, packageName, imports) { generatedFamily.scopeOf(name, it) }
+            appendConcrete(definition, family, features, MaskBody.of(definition, families.actedOn.actsOn(name), family), families.spriteSheets.sheetOf(family.appearanceOf(name)), hookOf, packageName, imports) { generatedFamily.scopeOf(name, it) }
         }
         return GeneratedFile.withHeader(" from ${DefinitionPaths.definitionPath(definition)}", buildString {
             appendLine("package $packageName.$GENERATED_PACKAGE")
@@ -145,8 +145,8 @@ internal object ActorFamilyCodeGenerator {
             appendPropertyFields(newProperties, source = "state.")
             appendOverrides(definition, hookOf, imports, scopeOf)
         }
-        appendLook(definition, imports, sheet, isFamilyMember = true, usesSetFrame = features.usesSetFrame)
-        appendSavedState(definition, family.propertiesOf(name), packageName, imports)
+        appendLook(family.appearanceOf(name), imports, sheet, isFamilyMember = true, usesSetFrame = features.usesSetFrame)
+        appendSavedState(definition, family.appearanceOf(name), family.propertiesOf(name), packageName, imports)
         appendLine("}")
     }
 

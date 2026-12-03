@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime
 
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.sheetOf
@@ -48,17 +49,21 @@ public data class ActorTypeLook(
             actorTypes: List<ActorTypeDefinition>,
             spriteFiles: Map<String, File>,
             spriteSheets: Map<String, SpriteSheet> = emptyMap(),
-        ): Map<String, ActorTypeLook> = actorTypes.associate { type ->
-            type.name to ActorTypeLook(
-                shape = type.shape,
-                color = type.color,
-                width = type.width,
-                height = type.height,
-                spriteFile = type.sprite?.let(spriteFiles::get),
-                isSprite = type.sprite?.let(SpriteFiles::accessorOf) != null,
-                sheet = spriteSheets.sheetOf(type),
-                tintsSprite = type.tintsSprite,
-            )
+        ): Map<String, ActorTypeLook> {
+            val family = ActorTypeFamily(actorTypes)
+            return actorTypes.associate { type ->
+                val appearance = family.appearanceOf(type.name)
+                type.name to ActorTypeLook(
+                    shape = appearance.shape,
+                    color = appearance.color,
+                    width = appearance.width,
+                    height = appearance.height,
+                    spriteFile = appearance.sprite?.let(spriteFiles::get),
+                    isSprite = appearance.sprite?.let(SpriteFiles::accessorOf) != null,
+                    sheet = spriteSheets.sheetOf(appearance),
+                    tintsSprite = appearance.tintsSprite,
+                )
+            }
         }
 
         /**

@@ -355,7 +355,7 @@ class ReadCommandsTest {
         val executor = executor(context)
         fun check(tool: String, arguments: JsonObject) = buildJsonObject { put("tool", tool); put("arguments", arguments) }
         assertEquals(JsonPrimitive("It would be accepted."), executor.read("check_change", check("set_appearance", buildJsonObject { put("actorType", "Ball"); put("width", 20) })))
-        assertEquals(80f, (context.blockTypes!!.get("Ball") as ActorTypeDefinition).width)
+        assertEquals(ball, context.blockTypes!!["Ball"])
         val unknownType = assertIs<CommandOutcome.Rejected>(executor.call("check_change", check("set_appearance", buildJsonObject { put("actorType", "Bat"); put("width", 20) })))
         assertEquals(assertIs<CommandOutcome.Rejected>(executor.call("set_appearance", buildJsonObject { put("actorType", "Bat"); put("width", 20) })).rejection, unknownType.rejection)
         assertIs<CommandOutcome.Rejected>(executor.call("check_change", check("set_appearance", buildJsonObject { put("actorType", "Ball"); put("speed", 1) })))

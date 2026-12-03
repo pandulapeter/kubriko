@@ -147,6 +147,7 @@ internal fun SceneInspector(
                         body = ActorBodyValues.of(actor.body),
                         state = entry.state,
                         definition = family.definitionOf(entry.typeId)?.withProperties(family.propertiesOf(entry.typeId)),
+                        appearance = family.appearanceOf(entry.typeId),
                         choices = ReferenceChoices(actorTypes.map { it.name }, audioFiles),
                         onChange = { change -> onCommand(Invocation(SetActorValues, SetActorValues.Input(sceneName, selectedId).change())) },
                         onStateValueChange = { key, value, isTyped -> onCommand(setActorStateValue(sceneName, selectedId, key, value, isTyped)) },

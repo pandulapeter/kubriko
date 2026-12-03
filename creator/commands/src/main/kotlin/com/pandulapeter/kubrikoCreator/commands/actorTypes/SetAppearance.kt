@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -37,14 +38,14 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: run {
-        val definition = context.requireActorType(input.actorType)
-        input.sprite?.ifEmpty { null }?.let { context.validateSprite(it) } ?: validateSize(input.width ?: definition.width, input.height ?: definition.height)
+        val appearance = context.appearanceOf(input.actorType)
+        input.sprite?.ifEmpty { null }?.let { context.validateSprite(it) } ?: validateSize(input.width ?: appearance.width, input.height ?: appearance.height)
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireActorType(input.actorType)
         val sprite = input.sprite?.ifEmpty { null }
-        val spriteSize = if (sprite != null && sprite != definition.sprite && input.width == null && input.height == null) {
+        val spriteSize = if (sprite != null && sprite != context.appearanceOf(input.actorType).sprite && input.width == null && input.height == null && AppearancePart.SIZE !in input.inherited) {
             val imageSize = context.spriteFiles()?.files?.get(sprite)?.let { file -> withContext(context.ioDispatcher) { SpriteFiles.sizeOf(file) } }
             // A sheet that no longer fits its image (one replaced outside Kubriko Creator) says nothing about its size.
             context.spriteFolders.state.value.sheets.sheetOfSprite(sprite)
@@ -56,34 +57,47 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
         }
         val width = input.width ?: spriteSize?.first?.toFloat()
         val height = input.height ?: spriteSize?.second?.toFloat()
+        // The parent's size is the one its sprite was given.
+        val inherited = if (AppearancePart.SPRITE in input.inherited) input.inherited + AppearancePart.SIZE else input.inherited
+        fun <T> partOf(part: AppearancePart, own: T?) = own.takeIf { part !in inherited }
+        val drawn = if (input.sprite?.isEmpty() == true) definition.withoutSprite() else definition.copy(sprite = input.sprite ?: partOf(AppearancePart.SPRITE, definition.sprite))
         context.requireBlockTypes.put(
-            definition.copy(
-                shape = input.shape ?: definition.shape,
-                sprite = if (input.sprite == null) definition.sprite else sprite,
-                color = input.color ?: definition.color,
-                tintsSprite = input.tintsSprite ?: definition.tintsSprite,
-                width = width ?: definition.width,
-                height = height ?: definition.height,
+            drawn.copy(
+                shape = input.shape ?: partOf(AppearancePart.SHAPE, definition.shape),
+                color = input.color ?: partOf(AppearancePart.COLOR, definition.color),
+                tintsSprite = input.tintsSprite ?: partOf(AppearancePart.SPRITE, definition.tintsSprite),
+                width = width ?: partOf(AppearancePart.SIZE, definition.width),
+                height = height ?: partOf(AppearancePart.SIZE, definition.height),
             ),
         )
-        return Applied(
-            inverse = Invocation(
-                command = SetAppearance,
-                input = Input(
-                    actorType = input.actorType,
-                    shape = input.shape?.let { definition.shape },
-                    sprite = input.sprite?.let { definition.sprite.orEmpty() },
-                    color = input.color?.let { definition.color },
-                    tintsSprite = input.tintsSprite?.let { definition.tintsSprite },
-                    // Explicit, so undoing a sprite change never sizes the Actor type to the image.
-                    width = if (width != null || input.sprite != null) definition.width else null,
-                    height = if (height != null || input.sprite != null) definition.height else null,
-                ),
-            ),
+        return Applied(inverse = Invocation(SetAppearance, inverseOf(input, definition)))
+    }
+
+    /**
+     * Gives back every part [input] changes as [definition] has it, the size with the sprite, which it may follow.
+     */
+    private fun inverseOf(input: Input, definition: ActorTypeDefinition): Input {
+        val changesSprite = input.sprite != null || input.tintsSprite != null || AppearancePart.SPRITE in input.inherited
+        val changed = buildList {
+            if (input.shape != null || AppearancePart.SHAPE in input.inherited) add(AppearancePart.SHAPE)
+            if (input.color != null || AppearancePart.COLOR in input.inherited) add(AppearancePart.COLOR)
+            if (changesSprite) add(AppearancePart.SPRITE)
+            if (changesSprite || input.width != null || input.height != null || AppearancePart.SIZE in input.inherited) add(AppearancePart.SIZE)
+        }
+        fun <T> partOf(part: AppearancePart, own: T?) = own.takeIf { part in changed }
+        return Input(
+            actorType = input.actorType,
+            shape = partOf(AppearancePart.SHAPE, definition.shape),
+            sprite = partOf(AppearancePart.SPRITE, definition.sprite),
+            color = partOf(AppearancePart.COLOR, definition.color),
+            tintsSprite = partOf(AppearancePart.SPRITE, definition.tintsSprite),
+            width = partOf(AppearancePart.SIZE, definition.width),
+            height = partOf(AppearancePart.SIZE, definition.height),
+            inherited = changed,
         )
     }
 
-    override fun mergeKey(input: Input): Any? = listOf(input.actorType, input.shape != null, input.sprite != null, input.color != null, input.tintsSprite != null, input.width != null, input.height != null)
+    override fun mergeKey(input: Input): Any? = listOf(input.actorType, input.shape != null, input.sprite != null, input.color != null, input.tintsSprite != null, input.width != null, input.height != null, input.inherited)
 
     @Serializable
     public data class Input(
@@ -101,5 +115,7 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
         @SerialName("width") val width: Float? = null,
         @Description("The height of a newly placed Actor, in scene units.")
         @SerialName("height") val height: Float? = null,
+        @Description("What to take from the parent again, unless it is given here.")
+        @SerialName("inherited") val inherited: List<AppearancePart> = emptyList(),
     )
 }

@@ -200,6 +200,7 @@ class BlockTypeStoreTest {
     fun definitionsAreStoredAsReadableJsonThatSurvivesUnknownFields() {
         optIn()
         val store = BlockTypeStore.open(root)!!
+        val ball = ball.copy(color = 0xFF6060AA, description = "The ball the player bounces off the paddle, again and again, until it is lost.")
         store.saveAndRegenerate(ball)
         val file = File(root, ".kubriko/actors/Ball.json")
         val text = file.readText()

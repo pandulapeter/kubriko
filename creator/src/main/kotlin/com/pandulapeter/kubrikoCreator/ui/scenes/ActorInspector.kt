@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorBodyValues
@@ -46,6 +47,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param state The Actor's saved state.
  * @param definition Its Actor type, if it is block-built.
+ * @param appearance How Actors of its type look.
  * @param onChange Called with the values to change, as `set_actor_values` takes them (without the Scene and the index).
  */
 @Composable
@@ -53,6 +55,7 @@ internal fun ActorInspector(
     body: ActorBodyValues,
     state: String,
     definition: ActorTypeDefinition?,
+    appearance: ActorAppearance,
     onChange: (SetActorValues.Input.() -> SetActorValues.Input) -> Unit,
     onStateValueChange: (key: String, value: JsonElement, isTyped: Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -103,9 +106,9 @@ internal fun ActorInspector(
         )
     }
     if (definition != null) {
-        if (definition.sprite == null) {
+        if (appearance.sprite == null || appearance.tintsSprite) {
             ColorField(
-                color = ActorStateEdits.colorOf(state) ?: definition.color,
+                color = ActorStateEdits.colorOf(state) ?: appearance.color,
                 onColorChange = { onChange { copy(color = it) } },
             )
         }

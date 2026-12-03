@@ -33,7 +33,7 @@ internal data class TypeEditorContext(
 /**
  * Makes [TypeEditorContext]s, building their parts again only when what they are made of changes: the types' outlines
  * ([TypeOutline]), the Scenes, and the audio files for the scope, and for the inheritance also the Events of the type's
- * ancestors and the triggers of its own. Typing into a Block changes none of these, so the editor keeps the same scope and
+ * ancestors, what they look like, and the triggers of its own. Typing into a Block changes none of these, so the editor keeps the same scope and
  * inheritance, and a project of hundreds of types isn't built into a family again per keystroke. One is kept per type
  * editor shown, so the types it holds go with the editor. Nothing in the editor validates calls or Sends, so its scope holds
  * no [com.pandulapeter.kubrikoCreator.actors.CustomBlockCalls] or [com.pandulapeter.kubrikoCreator.actors.CustomEventGraph],
@@ -80,6 +80,7 @@ internal class TypeEditorContextCache {
             definition.name,
             definition.events.map { it.trigger },
             family.ancestorsOf(definition.name).map { actorTypesByName[it]?.events },
+            family.parentOf(definition.name)?.let { family.appearanceOf(it, actorTypesByName::get) },
         )
         val inheritance = inheritance?.takeIf { inheritanceKey == this.inheritanceKey } ?: Inheritance.of(definition, types, family).also {
             this.inheritanceKey = inheritanceKey

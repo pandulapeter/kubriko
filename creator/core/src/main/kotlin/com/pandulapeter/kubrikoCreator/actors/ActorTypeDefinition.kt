@@ -18,6 +18,9 @@ import kotlinx.serialization.Transient
  * A block-built Actor type, as stored in `.kubriko/actors/<name>.json`. Kubriko Creator generates a Kotlin class from it.
  *
  * @param name The Actor type's name, which is also its Kotlin class name and its Scene type ID.
+ * What its Actors look like is null where it takes its parent's, or the [ActorAppearance] every type starts with:
+ * [ActorTypeFamily.appearanceOf] works out the whole of it.
+ *
  * @param color The Actor's color as `0xAARRGGBB`, stored as `"#RRGGBB"` ([HexColorSerializer]).
  */
 @Serializable
@@ -31,18 +34,18 @@ public data class ActorTypeDefinition(
     @SerialName("parent") val parent: String? = null,
     @Description("Whether it is only there for other Actor types to inherit from, with no Actors of its own.")
     @SerialName("isOnlyParent") val isOnlyParent: Boolean = false,
-    @Description("The shape its Actors are drawn as, and of their collision mask.")
-    @SerialName("shape") val shape: ActorShape = ActorShape.CIRCLE,
-    @Description("The image its Actors are drawn as instead of the shape, by its path from composeResources (drawable/ball.png), or none to draw the shape. The shape is still the collision mask's.")
+    @Description("The shape its Actors are drawn as, and of their collision mask. Like the sprite, color, tint, and size, the parent's when left out.")
+    @SerialName("shape") val shape: ActorShape? = null,
+    @Description("The image its Actors are drawn as instead of the shape, by its path from composeResources (drawable/ball.png), or an empty text to draw the shape. The shape is still the collision mask's.")
     @SerialName("sprite") val sprite: String? = null,
     @Description("The color its Actors are drawn with, as #RRGGBB, or #AARRGGBB when it isn't opaque.")
-    @SerialName("color") @Serializable(with = HexColorSerializer::class) val color: Long = 0xFF6060AA,
+    @SerialName("color") @Serializable(with = HexColorSerializer::class) val color: Long? = null,
     @Description("Whether its sprite is drawn tinted with its color (multiplied by it, so white leaves it as it is). Its shape is always drawn in its color.")
-    @SerialName("tintsSprite") val tintsSprite: Boolean = false,
+    @SerialName("tintsSprite") val tintsSprite: Boolean? = null,
     @Description("The width of a newly placed Actor, in scene units.")
-    @SerialName("width") val width: Float = 80f,
+    @SerialName("width") val width: Float? = null,
     @Description("The height of a newly placed Actor, in scene units.")
-    @SerialName("height") val height: Float = 80f,
+    @SerialName("height") val height: Float? = null,
     @Description(STAYS_INSIDE_SCENE_DESCRIPTION)
     @SerialName("staysInsideScene") val staysInsideScene: Boolean = false,
     @Description("The values each of its Actors keeps, like a score, which Blocks can change.")
@@ -58,6 +61,11 @@ public data class ActorTypeDefinition(
     override fun withDescription(description: String?): ActorTypeDefinition = copy(description = description)
 
     override fun withFolder(folder: String): ActorTypeDefinition = copy(folder = folder)
+
+    /**
+     * This type drawn as its shape, whatever its parent is drawn as.
+     */
+    public fun withoutSprite(): ActorTypeDefinition = copy(sprite = if (parent == null) null else "")
 
     override fun withProperties(properties: List<PropertyDefinition>): ActorTypeDefinition = copy(properties = properties)
 

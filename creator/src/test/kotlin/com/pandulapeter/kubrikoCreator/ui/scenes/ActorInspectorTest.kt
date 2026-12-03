@@ -14,6 +14,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubriko.actor.body.BoxBody
+import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorBodyValues
@@ -33,6 +34,7 @@ class ActorInspectorTest {
                 body = ActorBodyValues.of(BoxBody()),
                 state = state,
                 definition = definition,
+                appearance = ActorAppearance(),
                 onChange = { changes += SetActorValues.Input("main", "a1").it() },
                 onStateValueChange = { _, _, _ -> },
             )
