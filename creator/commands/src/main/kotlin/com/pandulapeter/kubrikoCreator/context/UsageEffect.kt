@@ -84,4 +84,9 @@ public enum class UsageEffect(
      * What makes the delete refused: a child Actor type, or the game starting with the Scene.
      */
     PREVENTS_DELETING("prevents deleting it"),
+
+    /**
+     * An Actor type keeps what it inherits ([com.pandulapeter.kubrikoCreator.actors.withoutParent]).
+     */
+    INHERITED_COPIED("what it inherits is copied into it"),
 }

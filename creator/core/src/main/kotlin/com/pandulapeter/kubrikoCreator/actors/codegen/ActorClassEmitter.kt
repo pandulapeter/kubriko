@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
-import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope

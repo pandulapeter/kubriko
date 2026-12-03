@@ -67,6 +67,12 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   one, so renaming an Actor changes no Block. It isn't the engine's `Identifiable`, whose `name` would take that name
   from Properties and which gives unnamed Actors a random one.
 
+## Families
+
+- Read how an Actor type looks through `ActorTypeFamily.appearanceOf`: what its definition leaves null is its parent's.
+- A parent is deleted by copying what it gives its children into them (`withoutParent`), its Blocks in place of those running
+  its Event. A child whose Event would then do something else keeps the parent from being deleted.
+
 ## Custom Blocks and custom Events
 
 - **A custom Block is an Event** (`EventType.CUSTOM_BLOCK`) rather than a model of its own, so every walker of a type's
@@ -81,7 +87,6 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - Values and conditions reading a result share one shape with the call Block (`CallsCustomBlock`), so `customBlockCalls`
   and `withCustomBlockCalls` reach every call however deep. A value reading a result that isn't there reads its default,
   and a text's condition can't read one, since it isn't Compose state.
-- Read how an Actor type looks through `ActorTypeFamily.appearanceOf`: what its definition leaves null is its parent's.
 - A family's custom Blocks can't be written in Kotlin (`KotlinBodies`), since an extension can't be overridden.
 - **Shared ones** (`ProjectCustomBlocks`) are generated into every Actor type calling one, so they see only what every
   Actor type has. Commands reach them through a stand-in type named `project` (`standIn`), which `BlockTypes.get` and

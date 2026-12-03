@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.otherActorTypesOf
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
+import com.pandulapeter.kubrikoCreator.actors.withoutParent
 import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
 
 /**
@@ -129,7 +130,7 @@ internal class ProjectReferences(
         val place = UsagePlace.InModel(relation.place)
         fun usage(effect: UsageEffect, blocksInside: Int = 0) = Usage(place, relation.kind, relation.subject, effect, relation.count, blocksInside)
         return when (relation.kind) {
-            RelationKind.INHERITS_FROM -> usage(UsageEffect.PREVENTS_DELETING)
+            RelationKind.INHERITS_FROM -> usage(if (family.withoutParent((relation.place.owner as RelationSubject.Type).name) == null) UsageEffect.PREVENTS_DELETING else UsageEffect.INHERITED_COPIED)
             RelationKind.STARTS_AS -> usage(UsageEffect.STARTING_VALUE_CLEARED)
             RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO, RelationKind.RECEIVES -> usage(UsageEffect.EVENT_REMOVED)
             RelationKind.COUNTS, RelationKind.MEASURES -> conditionUsage(relation.place, relation.subject, ::usage)

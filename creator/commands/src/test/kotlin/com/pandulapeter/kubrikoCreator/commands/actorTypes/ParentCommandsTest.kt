@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -27,10 +28,19 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RestoreActors
+import com.pandulapeter.kubrikoCreator.commands.usagesOf
+import com.pandulapeter.kubrikoCreator.context.RelationKind
+import com.pandulapeter.kubrikoCreator.context.RelationPlace
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.context.Usage
+import com.pandulapeter.kubrikoCreator.context.UsageEffect
+import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -50,9 +60,8 @@ class ParentCommandsTest {
     }
 
     @Test
-    fun aParentWithChildrenIsNotDeletedAndRenamingItTakesItsChildrenAlong() = runTest {
+    fun renamingAParentTakesItsChildrenAlong() = runTest {
         val context = commandContext(enemy, bat)
-        assertEquals(Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, "Enemy", "Bat"), DeleteActorType.validate(context, DeleteActorType.Input("Enemy")))
         context.assertRoundTrip(Invocation(RenameActorType, RenameActorType.Input("Enemy", "Monster"))) { context.blockTypes!!.actorType("Bat")!!.parent }
         assertEquals("Monster", context.blockTypes!!.actorType("Bat")!!.parent)
     }
@@ -110,5 +119,24 @@ class ParentCommandsTest {
         Invocation(SetAppearance, SetAppearance.Input("Boo", sprite = "", color = 0xFF445566, shape = ActorShape.RECTANGLE, width = 50f)).apply(context)
         val back = Invocation(SetAppearance, SetAppearance.Input("Boo", inherited = listOf(AppearancePart.SPRITE, AppearancePart.COLOR)))
         assertEquals(inherited.copy(shape = ActorShape.RECTANGLE), context.assertRoundTrip(back) { look() })
+    }
+
+    @Test
+    fun deletingAParentCopiesWhatItsChildrenInheritIntoThem() = runTest {
+        val context = commandContext(enemy.copy(width = 12f), bat)
+        val expected = Usage(UsagePlace.InModel(RelationPlace.Type("Bat")), RelationKind.INHERITS_FROM, RelationSubject.Type("Enemy"), UsageEffect.INHERITED_COPIED)
+        assertEquals(listOf(expected), context.usagesOf(RelationSubject.Type("Enemy")))
+        val delete = Invocation(DeleteActorType, DeleteActorType.Input("Enemy"))
+        val after = context.assertRoundTrip(delete) { context.blockTypes!!.types.value }
+        assertEquals(listOf<BlockTypeDefinition>(ActorTypeDefinition("Bat", width = 12f, properties = enemy.properties)), after)
+        assertEquals(listOf(expected.toString()), commandContext(enemy, bat).let { delete.apply(it) }.details!!.getValue("usages").jsonArray.map { it.jsonPrimitive.content })
+    }
+
+    @Test
+    fun aParentWhoseEventCantBeCopiedIsNotDeleted() = runTest {
+        fun with(type: ActorTypeDefinition, vararg blocks: BlockDefinition) = type.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks.toList())))
+        val context = commandContext(with(enemy, BlockDefinition.Stop()), with(bat, BlockDefinition.WithActors("Slime"), BlockDefinition.RunParentEvent), slime)
+        assertEquals(Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, "Enemy", "Bat"), DeleteActorType.validate(context, DeleteActorType.Input("Enemy")))
+        assertEquals(UsageEffect.PREVENTS_DELETING, context.usagesOf(RelationSubject.Type("Enemy")).single().effect)
     }
 }

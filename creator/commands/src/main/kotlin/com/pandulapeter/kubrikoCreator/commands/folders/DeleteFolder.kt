@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.folders
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -20,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.USAGES
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.usagesDetails
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.withKotlinFilesHeld
@@ -53,20 +51,7 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
                 Rejection(CommandProblem.FOLDER_NOT_EMPTY, input.path)
             else -> null
         }
-        else -> context.validateFolder(input.group, input.path) ?: if (input.path.isEmpty()) Rejection(CommandProblem.FOLDER_TOP) else childOutside(context, input)
-    }
-
-    /**
-     * Why an Actor type in the folder can't go: a child of it outside the folder, which would be left without its parent.
-     */
-    private fun childOutside(context: CommandContext, input: Input): Rejection? {
-        if (input.group != FolderGroup.ACTOR_TYPES) return null
-        val types = context.requireBlockTypes.actorTypes.value
-        val family = ActorTypeFamily(types)
-        val inside = types.filter { FolderPaths.isWithin(it.folder, input.path) }.mapTo(HashSet()) { it.name }
-        return inside.sorted().firstNotNullOfOrNull { parent ->
-            family.childrenOf(parent).firstOrNull { it !in inside }?.let { child -> Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, parent, child) }
-        }
+        else -> context.validateFolder(input.group, input.path) ?: if (input.path.isEmpty()) Rejection(CommandProblem.FOLDER_TOP) else null
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

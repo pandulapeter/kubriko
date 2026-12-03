@@ -106,6 +106,7 @@ import kubriko.creator.generated.resources.error_command_parameter_kind_not_allo
 import kubriko.creator.generated.resources.error_command_parameter_still_checked
 import kubriko.creator.generated.resources.error_command_parameter_taken
 import kubriko.creator.generated.resources.error_command_parent_cycle
+import kubriko.creator.generated.resources.error_command_parent_event_not_copied
 import kubriko.creator.generated.resources.error_command_parent_property_kind
 import kubriko.creator.generated.resources.error_command_plan_invalid
 import kubriko.creator.generated.resources.error_command_plan_outside_panel
@@ -210,7 +211,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.NUMBER_EDGE_ACROSS, CommandProblem.NUMBER_EDGE_NOT_TAKEN, CommandProblem.OPACITY_OUT_OF_RANGE, CommandProblem.VOLUME_OUT_OF_RANGE, CommandProblem.ZOOM_OUT_OF_RANGE, CommandProblem.SHAKE_NEGATIVE, CommandProblem.SIZE_NEGATIVE,
     CommandProblem.ANIMATED_COLOR_NOT_OPAQUE, CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.COLORS_COUNT, CommandProblem.COLORS_NOT_OPAQUE, CommandProblem.NUMBER_INVALID,
     -> blockValueResource()
-    CommandProblem.ACTOR_TYPE_HAS_CHILDREN, CommandProblem.ACTOR_TYPE_ONLY_PARENT, CommandProblem.ONLY_PARENT_HAS_ACTORS,
+    CommandProblem.ACTOR_TYPE_HAS_CHILDREN, CommandProblem.PARENT_EVENT_NOT_COPIED, CommandProblem.ACTOR_TYPE_ONLY_PARENT, CommandProblem.ONLY_PARENT_HAS_ACTORS,
     CommandProblem.PARENT_CYCLE, CommandProblem.PARENT_PROPERTY_KIND, CommandProblem.PROPERTY_KIND_IN_DESCENDANT, CommandProblem.PROPERTY_INHERITED,
     -> familyResource()
     CommandProblem.CONVERT_MANAGER_TYPE, CommandProblem.CONVERT_IN_A_FAMILY, CommandProblem.CONVERT_KOTLIN_BODY, CommandProblem.CONVERT_NAMED_ELSEWHERE, CommandProblem.CONVERT_NOT_GENERATED,
@@ -342,6 +343,7 @@ private fun CommandProblem.blockValueResource(): StringResource = when (this) {
  * Why a family of Actor types refused a change, which [toResource] hands here.
  */
 private fun CommandProblem.familyResource(): StringResource = when (this) {
+    CommandProblem.PARENT_EVENT_NOT_COPIED -> Res.string.error_command_parent_event_not_copied
     CommandProblem.ACTOR_TYPE_HAS_CHILDREN -> Res.string.error_command_actor_type_has_children
     CommandProblem.ACTOR_TYPE_ONLY_PARENT -> Res.string.error_command_actor_type_only_parent
     CommandProblem.ONLY_PARENT_HAS_ACTORS -> Res.string.error_command_only_parent_has_actors

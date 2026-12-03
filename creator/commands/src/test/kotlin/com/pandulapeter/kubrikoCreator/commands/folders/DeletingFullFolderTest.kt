@@ -43,6 +43,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DeletingFullFolderTest {
@@ -114,9 +115,17 @@ class DeletingFullFolderTest {
     }
 
     @Test
-    fun aFolderWhoseActorTypeHasAChildOutsideItIsRefused() = runTest {
-        val context = commandContext(monster, bat.copy(folder = ""), ball)
-        assertEquals(Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, "Monster", "Bat"), DeleteFolder.validate(context, DeleteFolder.Input(FolderGroup.ACTOR_TYPES, "enemies")))
+    fun aChildOutsideTheFolderKeepsWhatItInheritsFromAnActorTypeInIt() = runTest {
+        val context = commandContext(monster.copy(width = 12f), bat.copy(folder = ""), ball)
+        assertEquals(UsageEffect.INHERITED_COPIED, context.usagesOf(RelationSubject.Folder(FolderGroup.ACTOR_TYPES, "enemies")).first { it.kind == RelationKind.INHERITS_FROM }.effect)
+        val after = context.assertRoundTrip(deleting(FolderGroup.ACTOR_TYPES, "enemies")) { context.blockTypes!!.actorType("Bat")!! }
+        assertEquals(null to 12f, after.parent to after.width)
+        assertNull(context.blockTypes!!["Monster"])
+    }
+
+    @Test
+    fun theTopOfAGroupIsNoFolderToDelete() = runTest {
+        val context = commandContext(ball)
         assertEquals(Rejection(CommandProblem.FOLDER_TOP), DeleteFolder.validate(context, DeleteFolder.Input(FolderGroup.SCENES, "")))
     }
 

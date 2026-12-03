@@ -20,7 +20,6 @@ import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.fits
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.missingMusic
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.missingSound
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateActorTypeName

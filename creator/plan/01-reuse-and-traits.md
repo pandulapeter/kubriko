@@ -16,18 +16,12 @@ words (`02-gameplay-in-words.md`, `03-story.md`) is built from it; Kubriko's Tra
 Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** the rest of the parent types. Turning Blocks into a custom Block, sharing
-between projects, and keeping Actors between Scenes come after `03-story.md`, since no gameplay waits for them. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
+**Order:** what is left here (turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes)
+comes after `03-story.md`, since no gameplay waits for it. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
 build on how code is generated (`:creator:core`'s `actors.codegen`): a Block is one descriptor (`BlockKind`), its code a structured
 `BlockCode` that names its imports and features, one emitter writes every Actor class, standalone or in a family
 (`ActorClassEmitter`), and each kind of Event is a function of its own (`EventFunctions`). A custom Block is then one more member the
 emitter writes; their commands go into `:creator:commands`.
-
-## Parent Actor types
-
-What parent Actor types (`ActorTypeFamily`, `set_parent`) still lack:
-
-- **Deleting a parent** is rejected while it has children; offer instead to copy what they inherit into them.
 
 ## Custom Blocks
 

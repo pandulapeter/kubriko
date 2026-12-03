@@ -10,16 +10,25 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.withoutParent
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
 import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
+import com.pandulapeter.kubrikoCreator.commands.withUsagesFirst
+import com.pandulapeter.kubrikoCreator.context.RelationKind
+import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.context.Usage
+import com.pandulapeter.kubrikoCreator.context.UsageEffect
+import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
@@ -30,20 +39,34 @@ import kotlinx.serialization.Transient
 @OptIn(EditorMutation::class)
 public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
     override val name: String = "delete_actor_type"
-    override val description: String = "Deletes a block-built Actor type. " + Descriptions.DELETE_CLEANUP
+    override val description: String = "Deletes a block-built Actor type, copying what its children inherit into them. " + Descriptions.DELETE_CLEANUP
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.Type(input.actorType)
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType)
-        ?: ActorTypeFamily(context.requireBlockTypes.actorTypes.value).childrenOf(input.actorType).firstOrNull()?.let { child ->
-            Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, input.actorType, child)
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: run {
+        val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
+        val children = family.childrenOf(input.actorType)
+        if (input.keepsUsages) {
+            children.firstOrNull()?.let { Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, input.actorType, it) }
+        } else {
+            children.firstOrNull { family.withoutParent(it) == null }?.let { Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, input.actorType, it) }
         }
+    }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        if (!input.keepsUsages) return context.deleteWithUsages(subject(input), Invocation(DeleteActorType, input.copy(keepsUsages = true)))
+        if (!input.keepsUsages) {
+            val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
+            val children = family.childrenOf(input.actorType).mapNotNull(family::withoutParent)
+            return if (children.isEmpty()) {
+                context.deleteWithUsages(subject(input), Invocation(DeleteActorType, input.copy(keepsUsages = true)))
+            } else {
+                CompositeCommand.apply(context, CompositeCommand.Input(listOf(Invocation(ReplaceTypes, ReplaceTypes.Input(children)), Invocation(DeleteActorType, input))))
+                    .withUsagesFirst(children.map { Usage(UsagePlace.InModel(RelationPlace.Type(it.name)), RelationKind.INHERITS_FROM, subject(input), UsageEffect.INHERITED_COPIED) })
+            }
+        }
         val definition = context.requireActorType(input.actorType)
         context.requireBlockTypes.delete(input.actorType)
         return context.withKotlinBodiesDeleted(definition, Applied(inverse = Invocation(CreateActorType, definition)))

@@ -941,6 +941,7 @@
     <string name="error_command_parent_property_kind">The Property %1$s is of another kind in %2$s. Rename or remove one of them first.</string>
     <string name="error_command_property_kind_in_descendant">%2$s, which inherits from this Actor type, already has a Property called %1$s of another kind.</string>
     <string name="error_command_property_inherited">%1$s comes from %2$s: rename it there, and it changes in every Actor type that inherits it.</string>
+    <string name="error_command_parent_event_not_copied">%2$s runs an Event of %1$s where its Blocks can't be copied: in a With Actors section, or one that may end early or uses local values repeatedly. Change that first, or give %2$s another parent.</string>
     <string name="error_command_actor_type_only_parent">%1$s is only a parent, with no Actors of its own. Use an Actor type that inherits from it.</string>
     <string name="error_command_only_parent_has_actors">%1$s can't be only a parent while Actors of it are placed or added in %2$s. Use another Actor type there first.</string>
     <string name="error_command_actor_type_has_children">%2$s inherits from %1$s. Give it another parent first.</string>
@@ -1443,6 +1444,7 @@
     <string name="usage_effect_new_actor_value_dropped">The new Actor gets no value for it</string>
     <string name="usage_effect_kotlin_to_change">Left as it is: the build fails until you change it</string>
     <string name="usage_effect_mention_to_text">The mention becomes plain text</string>
+    <string name="usage_effect_inherited_copied">What it inherits is copied into it</string>
     <string name="usage_effect_prevents_deleting">Keeps it from being deleted</string>
     <string name="usage_effect_sprite_cleared">Its Actors are drawn as its shape</string>
     <string name="usage_effect_font_cleared">The text is drawn in its family of letters</string>

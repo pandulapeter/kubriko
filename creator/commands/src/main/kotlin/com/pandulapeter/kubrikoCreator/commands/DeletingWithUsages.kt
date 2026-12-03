@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import com.pandulapeter.kubrikoCreator.context.projectReferences
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -120,4 +121,13 @@ internal const val USAGES = "usages"
 
 internal fun usagesDetails(usages: List<Usage>) = buildJsonObject {
     putJsonArray(USAGES) { usages.forEach { add(it.toString()) } }
+}
+
+/**
+ * [this] with [usages] before those it reports already.
+ */
+internal fun Applied.withUsagesFirst(usages: List<Usage>): Applied {
+    if (failure != null) return this
+    val reported = details?.get(USAGES)?.jsonArray.orEmpty()
+    return copy(details = JsonObject(details.orEmpty() + (USAGES to JsonArray(usagesDetails(usages).getValue(USAGES).jsonArray + reported))))
 }

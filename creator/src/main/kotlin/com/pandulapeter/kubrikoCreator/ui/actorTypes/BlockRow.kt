@@ -31,7 +31,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActingBlock
-import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
@@ -71,8 +70,6 @@ import kubriko.creator.generated.resources.block_parameter_repeating
 import kubriko.creator.generated.resources.block_parameter_seconds
 import kubriko.creator.generated.resources.block_parameter_speed
 import kubriko.creator.generated.resources.block_parameter_times
-import kubriko.creator.generated.resources.block_parameter_x
-import kubriko.creator.generated.resources.block_parameter_y
 import kubriko.creator.generated.resources.block_parameter_zoom
 import kubriko.creator.generated.resources.block_velocity_unit
 import kubriko.creator.generated.resources.ic_close
