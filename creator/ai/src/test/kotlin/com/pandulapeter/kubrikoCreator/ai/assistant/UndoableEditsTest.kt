@@ -75,6 +75,12 @@ class UndoableEditsTest {
     }
 
     @Test
+    fun nothingIsWhileTheProjectIsReadOnly() {
+        edits = UndoableEdits(project, isReadOnly = { true })
+        assertFalse(covers(inProject(".kubriko/actors/Ball.json")))
+    }
+
+    @Test
     fun filesOutsideTheProjectArent() {
         assertFalse(covers(File(folder.root, "notes.txt").path))
         assertFalse(covers(inProject("../notes.txt")))

@@ -30,6 +30,7 @@ import java.util.concurrent.ConcurrentHashMap
  * @param toolServer A server of its own, not the one outside clients connect to.
  * @param profile What the agent gets beyond the fallbacks chosen from its `initialize` answer.
  * @param systemPrompt What a conversation is told at its start, given what it is told about the project.
+ * @param isReadOnly Whether the open project may not be changed (a newer Kubriko Creator saved it).
  * @param npx Runs `mcp-remote` for an agent that takes no HTTP MCP servers.
  */
 public class Assistant(
@@ -39,6 +40,7 @@ public class Assistant(
     private val profile: AgentProfile = AgentProfile.fallback,
     private val systemPrompt: (projectContext: String?) -> String? = { null },
     private val npx: File? = null,
+    private val isReadOnly: () -> Boolean = { false },
 ) : AutoCloseable {
     private val serverStart = Mutex()
     private var port: Int? = null
@@ -138,7 +140,7 @@ public class Assistant(
         permissions: PermissionHandler,
         start: suspend (mcpServers: (AgentCapabilities) -> List<McpServer>, permissions: PermissionHandler) -> AgentConversation,
     ): AgentConversation {
-        val edits = withContext(ioDispatcher) { UndoableEdits(projectDirectory) }
+        val edits = withContext(ioDispatcher) { UndoableEdits(projectDirectory, isReadOnly) }
         val port = toolServerPort()
         val tools = toolServer.openConversation()
         val conversation = try {

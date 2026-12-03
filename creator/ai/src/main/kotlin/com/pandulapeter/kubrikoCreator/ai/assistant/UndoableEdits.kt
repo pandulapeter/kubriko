@@ -19,8 +19,9 @@ import java.io.IOException
  * Tells which of an agent's own changes need no question: edits and deletes of files a turn's Undo puts back, in the
  * project at [rootDirectory]. What decides how the project is built or how tools behave is asked about even so (build
  * scripts, and every hidden file but Kubriko Creator's), and so is a move, since it may name only where a file was.
+ * While the project [isReadOnly], every change is asked about.
  */
-internal class UndoableEdits(rootDirectory: File) {
+internal class UndoableEdits(rootDirectory: File, private val isReadOnly: () -> Boolean = { false }) {
     private val root = rootDirectory.canonicalFile
 
     /**
@@ -28,7 +29,7 @@ internal class UndoableEdits(rootDirectory: File) {
      */
     fun covers(toolCall: SessionUpdate.ToolCallUpdate): Boolean {
         if (toolCall.kind != ToolKind.EDIT && toolCall.kind != ToolKind.DELETE) return false
-        return toolCall.paths.isNotEmpty() && toolCall.paths.all(::isUndoable)
+        return !isReadOnly() && toolCall.paths.isNotEmpty() && toolCall.paths.all(::isUndoable)
     }
 
     private fun isUndoable(path: String): Boolean {

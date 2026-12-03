@@ -45,6 +45,8 @@ earlier ask for a beginner's MVP as what decides the order.
 Parent types landed on 2026-12-03 (only a parent, inherited looks, and deleting a parent: `InheritanceCopies`,
 `InheritanceAfterDeleting`). A medium review ran over them, and all eight findings are fixed. The integration project's real
 build passed with them before those fixes, which change the code generated for it by one line of the registry.
+The assistant working on the project's files landed the same day (its plan file is gone), and a medium review ran over it: all
+ten findings are fixed (2026-12-03), so nothing waits before `02-gameplay-in-words.md` → The project's own words.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 

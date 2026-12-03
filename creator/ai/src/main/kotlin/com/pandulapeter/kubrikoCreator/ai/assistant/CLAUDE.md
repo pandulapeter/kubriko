@@ -60,7 +60,8 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
 - When a turn ends as the agent meant it to, the mistakes it left in the project's files go back to the agent once, as
   part of the turn, so one Undo covers the fixes too.
 - Undo after a turn (`TurnReview`) puts the files it changed back, however the agent changed them (`AssistantTurns`),
-  except those changed since or by someone else meanwhile.
+  except those changed since or by someone else meanwhile. Conversations may work at once, so each turn notes the files
+  its agent says it edits.
 - **Plans** come from Creator's own `set_plan`, since Claude Code run through the SDK has no todo tool. One the last
   turn laid out and started none of is approved from its checklist, as the user's next message; the system prompt asks
   the agent to end its turn on a plan rather than ask with `ask_user`.

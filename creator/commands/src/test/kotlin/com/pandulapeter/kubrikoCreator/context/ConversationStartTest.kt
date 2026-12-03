@@ -9,7 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
@@ -18,6 +20,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ConversationStartTest {
+
+    @Test
+    fun aProjectThatMayNotBeChangedSaysSoFirst() = runTest {
+        val start = ConversationStart.of(commandContext(rejectChanges = { Rejection(ProjectProblem.NEWER_FORMAT, "2.0.0") }))
+        assertTrue(start.startsWith("This project was saved by Kubriko Creator 2.0.0 or newer"))
+        assertContains(start, "Change none of its files.")
+    }
 
     @Test
     fun theGamesNotesAreReadLastAndCutShortWhenLong() = runTest {

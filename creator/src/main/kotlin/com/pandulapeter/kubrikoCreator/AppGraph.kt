@@ -150,6 +150,7 @@ internal class AppGraph(
                         profile = profile,
                         systemPrompt = AssistantSystemPrompt::withProject,
                         npx = npx,
+                        isReadOnly = { executor()?.context?.rejectChanges?.invoke() != null },
                     )
                 },
                 openProject = OpenProjectAccess.of(executor),

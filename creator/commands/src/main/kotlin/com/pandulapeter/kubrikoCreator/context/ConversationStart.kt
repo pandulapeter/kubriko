@@ -10,11 +10,12 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.foundation.englishWith
 import com.pandulapeter.kubrikoCreator.project.GameNotes
 import kotlinx.coroutines.withContext
 
 /**
- * What an assistant conversation is told about the project at its start: the digest, then the screenplay's page index
+ * What an assistant conversation is told about the project at its start: why it may not be changed, if so, the digest, then the screenplay's page index
  * ([PageIndexText]), then the game's notes, cut short past [NOTES_LIMIT] characters.
  */
 public object ConversationStart {
@@ -23,6 +24,7 @@ public object ConversationStart {
     public suspend fun of(context: CommandContext): String {
         val notes = withContext(context.ioDispatcher) { GameNotes.read(context.project.rootDirectory) }?.trim()?.takeIf { it.isNotEmpty() }
         val pages = withContext(context.ioDispatcher) { context.screenplayTexts().pages }
-        return DigestText.of(context.projectDigest()) + PageIndexText.of(pages)?.let { "\n\n$it" }.orEmpty() + notes?.let { "\n\nThe game's notes (${GameNotes.FILE_NAME}):\n" + it.take(NOTES_LIMIT) + if (it.length > NOTES_LIMIT) "\n…(the file has the rest)" else "" }.orEmpty()
+        val readOnly = context.rejectChanges()?.let { "${it.reason.englishWith(it.arguments)} Change none of its files.\n\n" }.orEmpty()
+        return readOnly + DigestText.of(context.projectDigest()) + PageIndexText.of(pages)?.let { "\n\n$it" }.orEmpty() + notes?.let { "\n\nThe game's notes (${GameNotes.FILE_NAME}):\n" + it.take(NOTES_LIMIT) + if (it.length > NOTES_LIMIT) "\n…(the file has the rest)" else "" }.orEmpty()
     }
 }
