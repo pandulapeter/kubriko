@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.context.notation
+import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
@@ -23,6 +24,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 /**
  * Undoing an assistant's turn through the files it changed, in a project on disk.
@@ -65,6 +67,41 @@ class TurnUndoTest {
         assertEquals(10f, executor.widthOf("Ball"))
         assertFalse(File(root, "Notes.kt").exists())
         assertEquals(1, executor.history.value.undoable.size)
+    }
+
+    @Test
+    fun onlyMistakesTheTurnMadeAreItsOwn() = runTest {
+        val executor = executor()
+        File(root, ".kubriko/actors/Old.json").writeText("{")
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
+        ball.writeText(ball.readText().replace("\"Ball\"", "\"Bull\""))
+        assertEquals(listOf(".kubriko/actors/Ball.json: holds \"Bull\", which has to be the file's name."), executor.turns.newMistakes("conversation", revision))
+    }
+
+    @Test
+    fun aPageWasAsUndoingTheTurnBringsItBack() = runTest {
+        val executor = executor()
+        fun page(name: String) = File(root, PageNaming.pathOf(name)).apply { parentFile.mkdirs() }
+        listOf("edited", "kept", "touched", "moved", "old/rewritten").forEach { page(it).writeText("before $it") }
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        page("edited").writeText("after")
+        page("touched").writeText("after")
+        page("created").writeText("new")
+        page("moved").renameTo(page("elsewhere"))
+        page("old/rewritten").delete()
+        page("new/rewritten").writeText("after")
+        executor.turns.end("conversation", revision)
+        page("touched").writeText("the user's")
+        suspend fun before(name: String) = executor.turns.pageBefore("conversation", revision, name)
+        assertEquals("before edited", before("edited"))
+        assertEquals("", before("created"))
+        assertEquals("before old/rewritten", before("new/rewritten"))
+        listOf("kept", "touched", "elsewhere").forEach { assertNull(before(it), it) }
+        executor.turns.undo("conversation", revision)
+        assertNull(before("edited"))
     }
 
     @Test

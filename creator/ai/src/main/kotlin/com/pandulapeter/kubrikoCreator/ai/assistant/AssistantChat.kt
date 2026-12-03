@@ -15,6 +15,7 @@ import com.agentclientprotocol.model.PermissionOption
 import com.agentclientprotocol.model.PlanEntry
 import com.agentclientprotocol.model.PlanEntryPriority
 import com.agentclientprotocol.model.PlanEntryStatus
+import com.agentclientprotocol.model.PromptResponse
 import com.agentclientprotocol.model.RequestPermissionOutcome
 import com.agentclientprotocol.model.SessionConfigId
 import com.agentclientprotocol.model.SessionConfigOption
@@ -224,7 +225,7 @@ public class AssistantChat(
                 turnStart?.let { seenRevision = it }
                 val changes = log?.let { ChangesSummary.of(it.since(since), since, _toolsId.value) }
                 val content = listOfNotNull(changes?.let(ContentBlock::Text)) + lastContext + ContentBlock.Text(text)
-                val response = project.trackingTurn(turnStart) { conversation.prompt(content) { update -> _transcript.update { it.withUpdate(update) } } }
+                val response = project.trackingTurn(turnStart) { content.sendTo(conversation) }
                 _transcript.update { it.withTurnEnd(response.stopReason) }
                 _lastMessageAt.value = clock()
                 if (response.stopReason == StopReason.CANCELLED) forgetReads(conversation)
@@ -255,15 +256,22 @@ public class AssistantChat(
         turn.start()
     }
 
+    private suspend fun List<ContentBlock>.sendTo(conversation: AgentConversation) = conversation.prompt(this) { update -> _transcript.update { it.withUpdate(update) } }
+
     /**
-     * Runs [turn], which begins at [revision], so that it can be undone however it ends.
+     * Runs [turn], which begins at [revision], so that it can be undone however it ends. Mistakes it left in the project's
+     * files are handed back to the agent once, as part of the turn.
      */
-    private suspend fun <T> OpenProjectAccess.trackingTurn(revision: Int?, turn: suspend () -> T): T {
+    private suspend fun OpenProjectAccess.trackingTurn(revision: Int?, turn: suspend () -> PromptResponse): PromptResponse {
         val toolsId = _toolsId.value
         if (revision == null || toolsId == null) return turn()
         beginTurn(toolsId, revision)
         try {
-            return turn()
+            val response = turn()
+            val mistakes = if (response.stopReason == StopReason.END_TURN) newMistakes(toolsId, revision) else emptyList()
+            val conversation = conversation
+            if (mistakes.isEmpty() || conversation == null) return response
+            return listOf(ContentBlock.Text(MISTAKES_LEAD + mistakes.joinToString("\n"))).sendTo(conversation)
         } finally {
             withContext(NonCancellable) { endTurn(toolsId, revision) }
         }
@@ -440,6 +448,11 @@ public class AssistantChat(
  * Whether this is the agent's `authRequired` error, which an agent answers a prompt with until the user signs in.
  */
 private fun Throwable.isAuthRequired() = generateSequence(this) { it.cause }.any { it is JsonRpcException && it.code == JsonRpcErrorCode.AUTH_REQUIRED.code }
+
+/**
+ * What the agent is told before the mistakes its turn left.
+ */
+private const val MISTAKES_LEAD = "Kubriko Creator found mistakes in the files you changed. Fix them, and tell the user only what matters to them:\n"
 
 private const val MODEL_SWITCH_TIMEOUT_IN_MILLISECONDS = 30_000L
 

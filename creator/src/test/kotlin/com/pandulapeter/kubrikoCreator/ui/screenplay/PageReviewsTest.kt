@@ -12,14 +12,11 @@ package com.pandulapeter.kubrikoCreator.ui.screenplay
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantChat
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantTranscript
 import com.pandulapeter.kubrikoCreator.ai.assistant.TranscriptItem
-import com.pandulapeter.kubrikoCreator.commands.CommandHistory
-import com.pandulapeter.kubrikoCreator.commands.HistoryEntry
-import com.pandulapeter.kubrikoCreator.commands.Invocation
-import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,13 +43,12 @@ class PageReviewsTest {
     }
 
     @Test
-    fun aPageIsReviewedByTheOfferedTurnThatChangedItAndOnlyWhileReviewsAreShown() {
-        val edit = Invocation(EditPage, EditPage.Input("hero", "# The hero\n\nA knight who rolls.\n"))
-        val history = CommandHistory(undoable = listOf(HistoryEntry(revert = Invocation(EditPage, EditPage.Input("hero", "# The hero\n")), reapply = edit, conversationId = "tools-1", revision = 8)))
+    fun aPageIsReviewedByTheOfferedTurnThatChangedItAndOnlyWhileReviewsAreShown() = runTest {
         val offered = listOf(OfferedTurn(chat, "tools-2", 7), OfferedTurn(chat, "tools-1", 7))
-        assertEquals("# The hero\n", pageReviewOf("hero", offered, history, isShown = true)?.before)
-        assertNull(pageReviewOf("villain", offered, history, isShown = true))
-        assertNull(pageReviewOf("hero", offered, history, isShown = false))
-        assertNull(pageReviewOf("hero", listOf(OfferedTurn(chat, "tools-1", 8)), history, isShown = true))
+        val reviews = PageReviews(offered, { id, revision, page -> "# The hero\n".takeIf { id == "tools-1" && revision == 7 && page == "hero" } }, isShown = true)
+        assertEquals("# The hero\n", reviews.reviewOf("hero")?.before)
+        assertNull(reviews.reviewOf("villain"))
+        assertNull(reviews.copy(isShown = false).reviewOf("hero"))
+        assertNull(reviews.copy(offered = listOf(OfferedTurn(chat, "tools-1", 8))).reviewOf("hero"))
     }
 }

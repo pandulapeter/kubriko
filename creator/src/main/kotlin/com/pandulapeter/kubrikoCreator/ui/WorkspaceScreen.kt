@@ -103,7 +103,7 @@ internal fun WorkspaceScreen(
         LocalMentionedIn provides rememberMentionedIn(controller.commands.context, controller.selection),
         LocalHealthHints provides rememberHealthHints(controller.health.findings, controller.blockTypes?.types),
         LocalWritersRoom provides rememberWritersRoom(uiState::showAssistant, assistant::startWritersRoom),
-        LocalPageReviews provides rememberPageReviews(assistant.chats, controller.commands.history),
+        LocalPageReviews provides rememberPageReviews(assistant.chats, controller.commands.turns),
         LocalUsageFinder provides uiState::findUsages,
         LocalComposableOpener provides rememberComposableOpener(controller.resources.collectAsState().value, controller.project.rootDirectory, controller.blockTypes?.codeLocation),
     ) {

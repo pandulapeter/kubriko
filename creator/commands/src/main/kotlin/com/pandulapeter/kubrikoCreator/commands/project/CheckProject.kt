@@ -14,7 +14,6 @@ import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.ReadCommand
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -23,11 +22,5 @@ public object CheckProject : ReadCommand<NoInput> {
     override val description: String = "Reads the files in .kubriko/ and the Scenes again and lists every mistake in them, by file and place. Use it after editing them."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
 
-    override suspend fun read(context: CommandContext, input: NoInput): CommandOutcome {
-        // The agent checks right after editing, before the watcher has seen its edits.
-        context.rescanFiles()
-        context.reloadTypes()
-        val mistakes = withContext(context.ioDispatcher) { context.projectMistakes() }
-        return CommandOutcome.Success(JsonPrimitive(mistakes.joinToString("\n").ifEmpty { "No mistakes." }))
-    }
+    override suspend fun read(context: CommandContext, input: NoInput): CommandOutcome = CommandOutcome.Success(JsonPrimitive(context.projectMistakes().joinToString("\n").ifEmpty { "No mistakes." }))
 }

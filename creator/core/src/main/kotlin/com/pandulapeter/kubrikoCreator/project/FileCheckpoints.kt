@@ -90,8 +90,7 @@ public class FileCheckpoints(
     @Synchronized
     public fun restore(earlier: FileCheckpoint, later: FileCheckpoint, excluded: Set<String> = emptySet()): List<String> {
         val (restored, left) = earlier.changesUntil(later).partition { path ->
-            val file = File(rootDirectory, path)
-            path !in excluded && later.hashes[path] == if (file.isFile) hashOf(file.readBytes()) else null
+            path !in excluded && isAsAt(later, path)
         }
         restored.forEach { path ->
             val file = File(rootDirectory, path)
@@ -100,6 +99,21 @@ public class FileCheckpoints(
         }
         return left
     }
+
+    /**
+     * Whether the file at [path] holds what it did at [checkpoint], or is missing as it was then.
+     */
+    @Synchronized
+    public fun isAsAt(checkpoint: FileCheckpoint, path: String): Boolean {
+        val file = File(rootDirectory, path)
+        return checkpoint.hashes[path] == if (file.isFile) hashOf(file.readBytes()) else null
+    }
+
+    /**
+     * What the file at [path] held at [checkpoint], or null if there was none.
+     */
+    @Synchronized
+    public fun contentAt(checkpoint: FileCheckpoint, path: String): ByteArray? = checkpoint.hashes[path]?.let { contentFile(it).readBytes() }
 
     private fun keep(content: ByteArray): String {
         val hash = hashOf(content)

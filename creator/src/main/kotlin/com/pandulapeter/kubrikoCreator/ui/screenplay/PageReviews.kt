@@ -10,15 +10,17 @@
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantChat
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantTranscript
 import com.pandulapeter.kubrikoCreator.ai.assistant.TranscriptItem
-import com.pandulapeter.kubrikoCreator.commands.CommandHistory
-import com.pandulapeter.kubrikoCreator.commands.screenplay.pageBeforeTurn
+import com.pandulapeter.kubrikoCreator.commands.AssistantTurns
 import com.pandulapeter.kubrikoCreator.ui.LocalAiActivitySettings
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,24 +42,28 @@ internal class PageReview(
 )
 
 /**
- * The turns offered for review and what they changed ([rememberPageReviews]), which [rememberReviewOf] reads a page's
- * review from.
+ * The turns offered for review ([rememberPageReviews]), which [rememberReviewOf] reads a page's review from.
  *
+ * @param pageBefore What a page held before a turn, as [com.pandulapeter.kubrikoCreator.commands.AssistantTurns.pageBefore] has it.
  * @param isShown Whether reviews are shown at all: Keep and Undo after a turn and AI features are both on.
  */
 internal data class PageReviews(
     val offered: List<OfferedTurn> = emptyList(),
-    val history: CommandHistory = CommandHistory(),
+    val pageBefore: suspend (conversationId: String, sinceRevision: Int, page: String) -> String? = { _, _, _ -> null },
     val isShown: Boolean = false,
 )
 
 internal val LocalPageReviews = compositionLocalOf { PageReviews() }
 
 /**
- * The review of the page named [page], read again only when the turns offered or the history change.
+ * The review of the page named [page], read again only when the turns offered or its [text] change.
  */
 @Composable
-internal fun PageReviews.rememberReviewOf(page: String): PageReview? = remember(this, page) { pageReviewOf(page, offered, history, isShown) }
+internal fun PageReviews.rememberReviewOf(page: String, text: String): PageReview? {
+    var review by remember(page) { mutableStateOf<PageReview?>(null) }
+    LaunchedEffect(this, page, text) { review = reviewOf(page) }
+    return review
+}
 
 /**
  * A turn of [chat] whose changes since [sinceRevision] are offered to keep or undo, made through the tool address
@@ -82,11 +88,11 @@ internal fun offeredTurnOf(chat: AssistantChat, review: TranscriptItem.TurnRevie
     if (review?.state == TranscriptItem.TurnReview.State.OFFERED && conversationId != null && !isBusy) OfferedTurn(chat, conversationId, review.sinceRevision) else null
 
 /**
- * The turns of [chats] offered for review and the undo [history] they are read from, for [LocalPageReviews].
+ * The turns of [chats] offered for review, and the [turns] their pages are read from, for [LocalPageReviews].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Composable
-internal fun rememberPageReviews(chats: StateFlow<List<AssistantChat>>, history: StateFlow<CommandHistory>): PageReviews {
+internal fun rememberPageReviews(chats: StateFlow<List<AssistantChat>>, turns: AssistantTurns): PageReviews {
     val isShown = LocalAiActivitySettings.current.isTurnReviewShown && LocalIsAiEnabled.current
     val offered by remember(chats) {
         chats.flatMapLatest { open ->
@@ -103,19 +109,17 @@ internal fun rememberPageReviews(chats: StateFlow<List<AssistantChat>>, history:
             }
         }.distinctUntilChanged()
     }.collectAsState(emptyList())
-    val currentHistory by history.collectAsState()
-    return PageReviews(offered, currentHistory, isShown)
+    return remember(offered, turns, isShown) { PageReviews(offered, turns::pageBefore, isShown) }
 }
 
 /**
- * The review of the page named [page] by the first of the [offered] turns whose undoing would change it, read from the
- * undo [history], or none while reviews aren't [isShown].
+ * The review of the page named [page] by the first of the offered turns whose undoing would change it, or none while
+ * reviews aren't shown.
  */
-internal fun pageReviewOf(page: String, offered: List<OfferedTurn>, history: CommandHistory, isShown: Boolean): PageReview? = if (!isShown) {
-    null
-} else {
-    offered.firstNotNullOfOrNull { turn ->
-        history.pageBeforeTurn(turn.conversationId, turn.sinceRevision, page)?.let { before ->
+internal suspend fun PageReviews.reviewOf(page: String): PageReview? {
+    if (!isShown) return null
+    return offered.firstNotNullOfOrNull { turn ->
+        pageBefore(turn.conversationId, turn.sinceRevision, page)?.let { before ->
             PageReview(before, onKeep = { turn.chat.keepChanges(turn.sinceRevision) }, onUndo = { turn.chat.undoChanges(turn.sinceRevision) })
         }
     }

@@ -34,6 +34,9 @@ public interface OpenProjectAccess {
     /** Notes that a conversation's turn begins, at the project's [revision], so that it can be undone. */
     public suspend fun beginTurn(toolsId: String, revision: Int)
 
+    /** The mistakes in the project's files that weren't there when the turn that began at [revision] did, each on a line. */
+    public suspend fun newMistakes(toolsId: String, revision: Int): List<String>
+
     /** Notes that the turn that began at [revision] ended, adding what it changed in files to the [changeLog]. */
     public suspend fun endTurn(toolsId: String, revision: Int)
 
@@ -58,6 +61,8 @@ public interface OpenProjectAccess {
 
             override suspend fun beginTurn(toolsId: String, revision: Int) = Unit
 
+            override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = emptyList()
+
             override suspend fun endTurn(toolsId: String, revision: Int) = Unit
 
             override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int = 0
@@ -78,6 +83,8 @@ public interface OpenProjectAccess {
             override suspend fun beginTurn(toolsId: String, revision: Int) {
                 executor()?.turns?.begin(toolsId, revision)
             }
+
+            override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = executor()?.turns?.newMistakes(toolsId, revision).orEmpty()
 
             override suspend fun endTurn(toolsId: String, revision: Int) {
                 executor()?.turns?.end(toolsId, revision)

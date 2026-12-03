@@ -57,6 +57,8 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   keeps the first announcement.
 - Downloads are checked against the published SHA-256 where there is one, and refuse archive entries outside their
   folder.
+- When a turn ends as the agent meant it to, the mistakes it left in the project's files go back to the agent once, as
+  part of the turn, so one Undo covers the fixes too.
 - Undo after a turn (`TurnReview`) puts the files it changed back, however the agent changed them (`AssistantTurns`),
   except those changed since or by someone else meanwhile.
 - **Plans** come from Creator's own `set_plan`, since Claude Code run through the SDK has no todo tool. One the last

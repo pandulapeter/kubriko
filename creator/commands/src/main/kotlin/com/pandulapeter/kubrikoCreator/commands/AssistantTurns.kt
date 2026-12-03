@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -36,13 +37,22 @@ public class AssistantTurns internal constructor(
 ) {
     private val turns = HashMap<Pair<String, Int>, Turn>()
 
-    private class Turn(val before: FileCheckpoint, var after: FileCheckpoint? = null)
+    private class Turn(val before: FileCheckpoint, val mistakes: Set<String>, var after: FileCheckpoint? = null)
 
     /**
      * Keeps the files as they are before a turn. If they can't be kept (a full disk), the turn goes on and can't be undone.
      */
     public suspend fun begin(conversationId: String, revision: Int) {
-        checkpoint()?.let { turns[conversationId to revision] = Turn(it) }
+        val before = checkpoint() ?: return
+        turns[conversationId to revision] = Turn(before, mistakes = mistakes().toSet())
+    }
+
+    /**
+     * The mistakes in the project's files that weren't there when the turn began, each on a line.
+     */
+    public suspend fun newMistakes(conversationId: String, revision: Int): List<String> {
+        val turn = turns[conversationId to revision] ?: return emptyList()
+        return mistakes() - turn.mistakes
     }
 
     /**
@@ -75,13 +85,49 @@ public class AssistantTurns internal constructor(
         val after = turn?.after ?: return 1
         val left = changes.withLock {
             context.blockTypes?.awaitWrites()
-            val others = changeLog.since(revision).filter { it.origin?.conversationId != conversationId }.mapNotNull { it.target }
-            withContext(context.ioDispatcher) { context.checkpoints.restore(turn.before, after, excluded = context.filesChangedBy(others, turn.before)) }
+            withContext(context.ioDispatcher) { context.checkpoints.restore(turn.before, after, excluded = turn.filesOthersChanged(conversationId, revision)) }
                 .also { context.reloadTypes() }
         }
         forgetSteps(conversationId, revision)
         turns -= conversationId to revision
         return left.size
+    }
+
+    /**
+     * What the page [page] held before the turn, as undoing the turn brings it back: an empty text for a page the turn
+     * created, and null for one that undoing it leaves as it is. A page the turn moved is followed back to where it was.
+     */
+    public suspend fun pageBefore(conversationId: String, revision: Int, page: String): String? {
+        val turn = turns[conversationId to revision]
+        val after = turn?.after ?: return null
+        val path = PageNaming.pathOf(page)
+        return withContext(context.ioDispatcher) {
+            val changed = turn.before.changesUntil(after)
+            if (path !in changed || path in turn.filesOthersChanged(conversationId, revision)) return@withContext null
+            try {
+                if (!context.checkpoints.isAsAt(after, path)) return@withContext null
+                val old = context.checkpoints.contentAt(turn.before, path)
+                if (old != null) return@withContext old.decodeToString()
+                val text = context.checkpoints.contentAt(after, path)?.decodeToString() ?: return@withContext null
+                val removed = changed.filter { PageNaming.nameOf(it) != null && context.checkpoints.contentAt(after, it) == null }
+                    .associateWith { context.checkpoints.contentAt(turn.before, it)?.decodeToString().orEmpty() }
+                if (text in removed.values) null else removed.entries.singleOrNull { File(it.key).name == File(path).name }?.value.orEmpty()
+            } catch (_: IOException) {
+                null
+            }
+        }
+    }
+
+    private fun Turn.filesOthersChanged(conversationId: String, revision: Int) =
+        context.filesChangedBy(changeLog.since(revision).filter { it.origin?.conversationId != conversationId }.mapNotNull { it.target }, before)
+
+    private suspend fun mistakes(): List<String> = changes.withLock {
+        context.blockTypes?.awaitWrites()
+        try {
+            context.projectMistakes()
+        } catch (_: IOException) {
+            emptyList()
+        }
     }
 
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {

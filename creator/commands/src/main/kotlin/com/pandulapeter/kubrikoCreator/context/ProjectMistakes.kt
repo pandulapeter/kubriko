@@ -31,12 +31,18 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSprite
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateText
 import com.pandulapeter.kubrikoCreator.foundation.englishWith
 import com.pandulapeter.kubrikoCreator.scenes.SceneFileProblem
+import kotlinx.coroutines.withContext
 
 /**
  * What is wrong in the project's files that the editor would have refused, which only a file edited outside its commands
- * can hold: each on a line naming the file and the place in it as its JSON has it.
+ * can hold: each on a line naming the file and the place in it as its JSON has it. The files are read again first, since
+ * an agent checks right after editing, before the watcher has seen its edits.
  */
-internal fun CommandContext.projectMistakes(): List<String> = unreadableFiles() + typesWithProject().flatMap(::mistakesIn) + unreadableScenes()
+internal suspend fun CommandContext.projectMistakes(): List<String> {
+    rescanFiles()
+    reloadTypes()
+    return withContext(ioDispatcher) { unreadableFiles() + typesWithProject().flatMap(::mistakesIn) + unreadableScenes() }
+}
 
 private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.value.orEmpty().map { file ->
     val reason = when (val problem = file.problem) {

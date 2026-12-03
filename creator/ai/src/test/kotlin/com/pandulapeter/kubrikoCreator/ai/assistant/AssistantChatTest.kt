@@ -91,7 +91,11 @@ class AssistantChatTest {
 
                 override suspend fun beginTurn(toolsId: String, revision: Int) = Unit
 
-                override suspend fun endTurn(toolsId: String, revision: Int) = Unit
+                override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = mistakes
+
+                override suspend fun endTurn(toolsId: String, revision: Int) {
+                    endedTurnPrompts += launcher.agents.single().prompts.size
+                }
 
                 override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int {
                     undoneTurns += toolsId to sinceRevision
@@ -110,6 +114,12 @@ class AssistantChatTest {
         )
     }
 
+    private var mistakes = emptyList<String>()
+
+    /**
+     * How many prompts the agent had been sent when each turn ended.
+     */
+    private val endedTurnPrompts = CopyOnWriteArrayList<Int>()
     private val plans = ConversationPlans()
     private val forgottenPlans = CopyOnWriteArrayList<String>()
     private val endedPlans = CopyOnWriteArrayList<List<String>>()
@@ -456,6 +466,28 @@ class AssistantChatTest {
         withContext(mainThread) { chat.undoChanges(changes.sinceRevision) }
         chat.transcript.first { transcript -> transcript.items.any { it is TranscriptItem.TurnReview && it.state == TranscriptItem.TurnReview.State.UNDONE } }
         assertEquals(listOf("tools" to 1), undoneTurns)
+    }
+
+    @Test
+    fun mistakesATurnLeftAreHandedBackOnceWithinIt() = blockingTest {
+        mistakes = listOf("Ball.json: no", "Bat.json: no")
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("hello")
+        val prompts = launcher.agents.single().prompts
+        assertEquals(2, prompts.size)
+        assertTrue(prompts.last().endsWith("Ball.json: no\nBat.json: no"))
+        assertEquals(listOf(2), endedTurnPrompts)
+    }
+
+    @Test
+    fun aStoppedTurnIsLeftAsItIs() = blockingTest {
+        mistakes = listOf("Ball.json: no")
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        withContext(mainThread) { chat.send("wait") }
+        while ("wait" !in launcher.agents.single().prompts) delay(10)
+        withContext(mainThread) { chat.stop() }
+        chat.isBusy.first { !it }
+        assertEquals(listOf("wait"), launcher.agents.single().prompts)
     }
 
     @Test

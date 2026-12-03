@@ -175,7 +175,7 @@ internal fun WorkspaceCenter(
                 sprites = remember(resources) { SpriteFiles.of(resources).paths },
                 onAddImage = onAddPageImage,
                 showsWritingHints = selection is WorkspaceSelection.Page,
-                review = (selection as? WorkspaceSelection.Page)?.let { LocalPageReviews.current.rememberReviewOf(it.name) },
+                review = (selection as? WorkspaceSelection.Page)?.let { LocalPageReviews.current.rememberReviewOf(it.name, markdownText) },
             )
         }
     } else if (selection is WorkspaceSelection.Sprite && sceneEditing == SceneEditingState.Closed) {
