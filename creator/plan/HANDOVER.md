@@ -44,7 +44,7 @@ In `01-reuse-and-traits.md`, custom Blocks, custom Events, other Actors' Propert
 creating with values, moving and drawing the other Actor, and list Properties are done up to what that file still lists under
 each; next in its order is the rest of the parent types, of which nothing is started.
 
-List Properties landed on 2026-12-03 (`ListBlock`, `ListCode`). Their review hasn't run: start with it.
+List Properties landed on 2026-12-03 (`ListBlock`, `ListCode`). A medium review ran over them, and all five findings are fixed.
 The integration project's real build passed with them.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; `EvalSetLiveTest` can
 record them when a live run is spent on the next items.
