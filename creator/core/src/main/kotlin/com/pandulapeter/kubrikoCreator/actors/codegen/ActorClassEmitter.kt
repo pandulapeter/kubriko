@@ -342,13 +342,17 @@ internal class ActorClassEmitter(
         appendSteps(features.animatedTargets)
         features.timers.forEach { timer ->
             appendTimerCountdown(timer) {
-                callOf(features.timerEvents.filter { it.trigger.timer == timer })?.let { appendLine("                $it") }
+                callOf(features.timerEvents.filter { it.trigger.timer == timer })?.let {
+                    appendLine("                $it")
+                    appendLine("        $REMOVED_GUARD")
+                }
             }
         }
         callOf(features.everyFrameEvents)?.let { appendLine("        $it") }
         if (features.keys.holdsKeys) imports += KEY_IMPORT
         // An earlier Event of this frame may have removed the Actor.
         appendHeldKeyCalls(features.keys.held, ::callOf, indent = "        ", condition = "!$REMOVED_FIELD")
+        if (features.firesEdgeEvent || features.firesLeftSceneEvent) appendLine(REMOVED_GUARD)
         appendLine(MOVEMENT_LINE)
         if (features.checksSceneBounds) {
             if (features.containment != SceneContainment.NONE) imports += listOf(SCENE_UNIT_IMPORT, SCENE_OFFSET_IMPORT)
@@ -414,8 +418,8 @@ internal class ActorClassEmitter(
         imports += COLLIDABLE_IMPORT
         appendLine()
         appendLine("    override fun onCollisionDetected(collidables: List<Collidable>) {")
-        appendLine(REMOVED_GUARD)
         appendLine("        for (index in collidables.indices) {")
+        appendLine("    $REMOVED_GUARD")
         appendLine("            when (val other = collidables[index]) {")
         features.collisionEvents.groupBy { it.trigger.otherActorType!! }.toSortedMap(collisionTargetOrder(family)).forEach { (other, events) ->
             callOf(events)?.let { appendLine("                is ${scope.classOf(other)} -> if (!other.$REMOVED_FIELD) $it") }

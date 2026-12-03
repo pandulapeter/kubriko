@@ -715,6 +715,7 @@ class ActorTypeCodeGeneratorTest {
                 |            if (timer2RemainingInMilliseconds <= 0) {
                 |                timer2RemainingInMilliseconds = if (timer2PeriodInMilliseconds > 0) (timer2RemainingInMilliseconds + timer2PeriodInMilliseconds).coerceAtLeast(1) else 0
                 |                ${TimerNaming.hookName("timer2")}(deltaTimeInMilliseconds)
+                |                if (isRemoved) return
                 |            }
                 |        }
             """.trimMargin(),

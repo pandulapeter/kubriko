@@ -81,6 +81,19 @@ class KeyAndRemovedEventsCodeTest {
     }
 
     @Test
+    fun anActorAnEventRemovedRunsNoneOfItsNextEvents() {
+        val code = actor(
+            EventDefinition(EventType.COLLISION, otherActorType = "Ship", blocks = log),
+            EventDefinition(EventType.TIMER_FINISHED, timer = "leave", blocks = log),
+            EventDefinition(EventType.EVERY_FRAME, blocks = log),
+            EventDefinition(EventType.EDGE_TOUCHED, blocks = log),
+        )
+        assertContains(code, "        for (index in collidables.indices) {\n            if (isRemoved) return\n")
+        assertContains(code, "                onLeaveFinished(deltaTimeInMilliseconds)\n                if (isRemoved) return\n")
+        assertContains(code, "        onEveryFrame(deltaTimeInMilliseconds)\n        if (isRemoved) return\n")
+    }
+
+    @Test
     fun aHeldKeyWithoutBlocksImportsNothing() {
         val code = actor(EventDefinition(EventType.KEY_HELD, key = KeyChoice.A), EventDefinition(EventType.EVERY_FRAME, blocks = log))
         assertFalse("import androidx.compose.ui.input.key.Key\n" in code)
