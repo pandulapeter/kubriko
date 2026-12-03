@@ -83,6 +83,12 @@ class ActingBlockCodeTest {
     }
 
     @Test
+    fun anActorReceivingItsOwnEventKeepsMoving() {
+        val towards = BlockCodeGenerator.blockCode(BlockDefinition.MoveTowardsOther(), EventType.CUSTOM_EVENT, BlockScope.of(ball, types).copy(otherActor = OtherActor())).lines.single()
+        assertContains(towards, "if (other is com.pandulapeter.kubriko.actor.traits.Positionable && other !== this) velocity = ")
+    }
+
+    @Test
     fun aManagerTypeOnlyActsOnTheOtherActor() {
         assertEquals("GeneratedOtherActor.of(other)?.let { _other -> _other._setScale(2f) }", line(BlockDefinition.SetScale(NumberValue.Fixed(2f), onOther = true), type = game))
         assertEquals("// This Block only works in an Actor type.", line(BlockDefinition.SetScale(), type = game))
@@ -123,6 +129,9 @@ class ActingBlockCodeTest {
         val sender = wall.copy(events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent("Hit")))))
         val receiver = game.copy(events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit", blocks = listOf(BlockDefinition.SetOpacity(onOther = true)))))
         assertContains(generate(sender, receiver, customEvents = customEvents), "GeneratedOtherActor")
-        assertFalse("GeneratedOtherActor" in generate(wall, receiver, customEvents = customEvents))
+        assertFalse("GeneratedOtherActor" in generate(ball, sender, receiver, customEvents = customEvents))
+        val kotlinSender = ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("generatedScenes.sendHit(this)")))))
+        assertContains(generate(kotlinSender, sender, receiver, customEvents = customEvents), "GeneratedOtherActor")
+        assertContains(generate(wall, receiver, customEvents = customEvents), "GeneratedOtherActor", message = "Only hand-written Kotlin can send it.")
     }
 }

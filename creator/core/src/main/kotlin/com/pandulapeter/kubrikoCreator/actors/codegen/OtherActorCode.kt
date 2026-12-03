@@ -96,9 +96,12 @@ internal object OtherActorCode {
         needs = setOf(BlockNeed.MOVEMENT, BlockNeed.BOUNCE_OFF),
     )
 
+    /**
+     * An Actor also receives the custom Events it sends to everyone, and has nowhere to go towards itself.
+     */
     fun moveTowardsOther(block: BlockDefinition.MoveTowardsOther, scope: BlockScope) = BlockCode(
         lines = listOf(
-            (if (scope.otherActor?.actorType == null) "if ($OTHER is ${ActorTypeValueCode.POSITIONABLE}) " else "") +
+            (if (scope.otherActor?.actorType == null) "if ($OTHER is ${ActorTypeValueCode.POSITIONABLE} && $OTHER !== this) " else "") +
                 "velocity = ($OTHER.body.position - body.position).normalized() * ${NumberValueCode.float(block.speed, scope)}",
         ),
         needs = setOf(BlockNeed.MOVEMENT),
