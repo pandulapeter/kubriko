@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.codegen.InputTrait
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinManagerCode
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
@@ -106,7 +107,9 @@ internal data class KotlinClass(
         val types = typesOf(line, classes, traits) ?: return null
         if ("Batched" in traits) traits += "Visible"
         val members = membersOf(types)
-        val overrides = members.filter { it.isFunction && it.name in generatedOverrides && "override" in it.modifiers && "abstract" !in it.modifiers }
+        val inputs = InputTrait.entries.filter { it.trait in traits }
+        val overridable = generatedOverrides + inputs.flatMap { it.functionNames }
+        val overrides = members.filter { it.isFunction && it.name in overridable && "override" in it.modifiers && "abstract" !in it.modifiers }
         val (abstract, concrete) = (members - overrides.toSet()).partition { "abstract" in it.modifiers }
         if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
         val body = concrete.firstOrNull { !it.isFunction && it.name == "body" && "override" in it.modifiers }
@@ -127,13 +130,14 @@ internal data class KotlinClass(
             qualifiedName = qualifiedName,
             path = path,
             properties = properties,
-            memberNames = concrete.flatMapTo(HashSet()) { it.takenNames },
+            memberNames = concrete.flatMapTo(HashSet()) { it.takenNames } + inputs.flatMap { it.functionNames },
             overrides = overrides.mapTo(HashSet()) { it.name },
             types = types.mapTo(LinkedHashSet()) { it.qualifiedName },
             bodyParameter = needs.singleOrNull()?.name,
             hasBody = body != null,
             isDrawn = isDrawn,
             hasCollisionMask = "collisionMask" in ownNames,
+            inputTraits = inputs.mapTo(HashSet()) { it.trait },
             appearance = read.mapTo(HashSet()) { it.name },
         )
     }
@@ -225,7 +229,8 @@ internal data class KotlinClass(
          * The Traits every generated Actor is or can be, without a Manager.
          */
         private val traitsWithPackages = listOf("Positionable", "Visible", "Batched", "Dynamic", "LayerAware", "Disposable", "Group", "Unique").associateWith { "com.pandulapeter.kubriko.actor.traits" } +
-            ("Actor" to "com.pandulapeter.kubriko.actor") + ("Collidable" to "com.pandulapeter.kubriko.collision")
+            ("Actor" to "com.pandulapeter.kubriko.actor") + ("Collidable" to "com.pandulapeter.kubriko.collision") +
+            InputTrait.entries.associate { it.trait to it.packageName }
 
         /**
          * The member each of these Traits is about, which a parent may have itself.

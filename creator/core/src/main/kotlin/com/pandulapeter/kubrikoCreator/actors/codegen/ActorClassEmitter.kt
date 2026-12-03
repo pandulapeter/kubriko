@@ -48,6 +48,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STATE_M
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STEP_ANIMATION_FUNCTION
 import com.pandulapeter.kubrikoCreator.actors.codegen.CollisionMaskCode.appendCollisionMaskUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.EventFunctions.appendFunction
+import com.pandulapeter.kubrikoCreator.actors.codegen.InputTrait.Companion.appendInputOverrides
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendHeldKeyCalls
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendPairedKeyDispatches
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode.appendOverride
@@ -151,7 +152,7 @@ internal class ActorClassEmitter(
         appendOnAdded(definition.name)
         appendOnRemoved(definition.name)
         appendUpdate()
-        appendKeyDispatches()
+        appendInputOverrides(features.kotlinParent, written = appendKeyDispatches())
         appendCollisionDispatch()
         features.kotlinEvents.forEach { appendOverride(it, scope.kind, imports) }
         functions.forEach { function ->
@@ -407,14 +408,14 @@ internal class ActorClassEmitter(
      * Kubriko keeps telling Actors about keys while the game is paused, so a press returns early then; neither a press
      * nor a release reaches an Actor a Block removed.
      */
-    private fun StringBuilder.appendKeyDispatches() {
-        if (!features.keys.isKeyboardInputAware) return
+    private fun StringBuilder.appendKeyDispatches(): Set<String> {
+        if (!features.keys.isKeyboardInputAware) return emptySet()
         imports += listOf(KEY_IMPORT, TRAIT_IMPORTS.getValue("KeyboardInputAware"))
-        appendPairedKeyDispatches(
+        return appendPairedKeyDispatches(
             keys = features.keys,
             callOf = ::callOf,
-            pressGuards = listOf(REMOVED_GUARD, "        if (!$STATE_MANAGER_FIELD.isRunning.value) return"),
-            releaseGuards = listOf(REMOVED_GUARD),
+            pressGuards = listOf(REMOVED_GUARD) + InputTrait.callOf(features.kotlinParent, "onKeyPressed", "key") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return",
+            releaseGuards = listOf(REMOVED_GUARD) + InputTrait.callOf(features.kotlinParent, "onKeyReleased", "key"),
         )
     }
 

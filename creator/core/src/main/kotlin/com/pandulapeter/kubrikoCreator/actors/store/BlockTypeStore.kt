@@ -306,7 +306,7 @@ public class BlockTypeStore private constructor(
         // Converted types get no class, but what the others' code gives the game (sprites, sounds, plugins, counts) still
         // counts them, since their classes, now the user's, still use it.
         val supportTypes = KotlinParent.withSpritesDrawn(definitions, generation.kotlin.parents) + generation.converted
-        val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted), KotlinWord.withEventsOf(generation.kotlin.words, customEvents))
+        val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted), KotlinWord.withEventsOf(generation.kotlin.words, customEvents), generation.kotlin.parents)
         val families = GeneratedFamilies(
             actorTypes = actorTypes + generation.converted,
             managerTypes = managerTypes,

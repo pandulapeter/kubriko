@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
@@ -31,7 +32,10 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  *
  * @param collidableActorTypeNames The Actor types that take part in a collision Event, on either side of it: only these
  *   get a collision mask.
- * @param usesKeyboard Whether any type has an Event reacting to a key or checks whether a key is held.
+ * @param usesKeyboard Whether any type has an Event reacting to a key, checks whether a key is held, or has a hand-written parent
+ *   hearing keys.
+ * @param usesPointer Whether any type has a hand-written parent hearing the pointer.
+ * @param usesGamepad Whether any type has a hand-written parent hearing gamepads.
  * @param usesAudio Whether any type plays a sound or music, or stops the music, or any Scene has music.
  * @param sounds The sound files the Blocks play, by their path from `composeResources`.
  * @param usesSoundVolume Whether a Block plays a sound at less than full volume ([AudioCodeGenerator.generate]).
@@ -42,6 +46,8 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
 internal data class PluginManagers(
     val collidableActorTypeNames: Set<String> = emptySet(),
     val usesKeyboard: Boolean = false,
+    val usesPointer: Boolean = false,
+    val usesGamepad: Boolean = false,
     val usesAudio: Boolean = false,
     val sounds: Set<String> = emptySet(),
     val usesSoundVolume: Boolean = false,
@@ -57,7 +63,9 @@ internal data class PluginManagers(
     val managerNames
         get() = listOfNotNull(
             "CollisionManager".takeIf { usesCollisions },
-            "KeyboardInputManager".takeIf { usesKeyboard },
+            InputTrait.KEYBOARD.managerName.takeIf { usesKeyboard },
+            InputTrait.POINTER.managerName.takeIf { usesPointer },
+            InputTrait.GAMEPAD.managerName.takeIf { usesGamepad },
             "MusicManager".takeIf { usesAudio },
             "SoundManager".takeIf { usesAudio },
         )
@@ -67,12 +75,14 @@ internal data class PluginManagers(
          * @param sceneMusic The music of every Scene that has some, by its path from `composeResources`.
          * @param family The families of the Actor types among [definitions], passed in when the caller has them already.
          * @param customEvents The project's custom Events, whose parameters the Blocks receiving them may play.
+         * @param kotlinParents The project's hand-written classes the types may extend.
          */
         fun of(
             definitions: List<BlockTypeDefinition>,
             sceneMusic: Set<String> = emptySet(),
             family: ActorTypeFamily = ActorTypeFamily(definitions.filterIsInstance<ActorTypeDefinition>()),
             customEvents: List<CustomEventDefinition> = emptyList(),
+            kotlinParents: List<KotlinParent> = emptyList(),
         ): PluginManagers {
             val actorTypes = definitions.filterIsInstance<ActorTypeDefinition>()
             val actorTypeNames = actorTypes.mapTo(mutableSetOf()) { it.name }
@@ -88,9 +98,12 @@ internal data class PluginManagers(
                 definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames) }
                     .flatMap { event -> event.blocks.filter { GeneratedCode.isGenerated(it, event.type, definition.kind) } }
             }
+            val inputTraits = if (kotlinParents.none { it.inputTraits.isNotEmpty() }) emptySet() else actorTypes.flatMapTo(HashSet()) { KotlinParent.of(it, family, kotlinParents)?.inputTraits.orEmpty() }
             return PluginManagers(
                 collidableActorTypeNames = collidableActorTypeNames,
-                usesKeyboard = KubrikoArtifact.KEYBOARD_INPUT in pluginsInUse,
+                usesKeyboard = KubrikoArtifact.KEYBOARD_INPUT in pluginsInUse || InputTrait.KEYBOARD.trait in inputTraits,
+                usesPointer = InputTrait.POINTER.trait in inputTraits,
+                usesGamepad = InputTrait.GAMEPAD.trait in inputTraits,
                 usesAudio = sceneMusic.isNotEmpty() || KubrikoArtifact.AUDIO_PLAYBACK in pluginsInUse,
                 // A Property's and a parameter's starting file is preloaded too; one set later loads as it first plays.
                 sounds = blocks.flatMapTo(sortedSetOf()) { block -> block.values.sounds.mapNotNull { it.fixedPath } } +

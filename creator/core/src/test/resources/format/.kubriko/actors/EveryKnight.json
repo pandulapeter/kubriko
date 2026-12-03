@@ -1,0 +1,8 @@
+{
+  "name": "EveryKnight",
+  "parent": "com.example.integration.words.Rider",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "events": [{"type": "keyReleased", "key": "Enter", "blocks": []}]
+}

@@ -74,7 +74,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     NUMBER_EDGE_ACROSS("An x takes only the left and right edges, and a y only the top and bottom ones; a random number is drawn between two edges of the same axis."),
     NUMBER_INVALID("Every number has to be finite."),
     PARENT_CYCLE("%1\$s already inherits from %2\$s, so it can't be its parent."),
-    KOTLIN_PARENT_MISSING("%1\$s isn't a class Actor types can inherit from. It has to be a public, open or abstract, top-level Actor of the game's own Kotlin whose constructor needs nothing, leaving the body, the look, collisions, and input to the Actor type."),
+    KOTLIN_PARENT_MISSING("%1\$s isn't a class Actor types can inherit from. It has to be a public, open or abstract, top-level Actor of the game's own Kotlin whose constructor needs nothing but a body, and that declares nothing the generated code does."),
     KOTLIN_MANAGER_PARENT_MISSING("%1\$s isn't a class Manager types can inherit from. It has to be a public, abstract, top-level Manager of the game's own Kotlin whose constructor needs nothing and whose abstract properties can be Properties, extending only abstract ones, leaving input to the Manager type, and declaring nothing the generated code does, such as a function called onHitReceived."),
     KOTLIN_PARENT_CLASH("%1\$s leaves no room for something called %2\$s in this type or one inheriting from it. Rename one of them first, or give the Property the kind the class has it as."),
     KOTLIN_PARENT_NEEDS("%1\$s, its parent, needs this type to have a Property called %2\$s."),

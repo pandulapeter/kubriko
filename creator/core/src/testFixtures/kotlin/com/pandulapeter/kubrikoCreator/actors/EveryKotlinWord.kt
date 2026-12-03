@@ -32,9 +32,11 @@ object EveryKotlinWord {
 
         import androidx.compose.foundation.layout.WindowInsets
         import androidx.compose.runtime.Composable
+        import androidx.compose.ui.geometry.Offset
         import androidx.compose.ui.graphics.Color
         import androidx.compose.ui.graphics.drawscope.DrawScope
         import androidx.compose.ui.input.key.Key
+        import androidx.compose.ui.input.pointer.PointerId
         import com.example.integration.generated.EveryBlock
         import com.example.integration.generated.EveryGrandchild
         import com.example.integration.generated.EveryParentBase
@@ -49,8 +51,15 @@ object EveryKotlinWord {
         import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
         import com.pandulapeter.kubriko.creator.BlockSentence
         import com.pandulapeter.kubriko.creator.EventSentence
+        import com.pandulapeter.kubriko.gamepadInput.GamepadButton
+        import com.pandulapeter.kubriko.gamepadInput.GamepadInputAware
+        import com.pandulapeter.kubriko.gamepadInput.GamepadState
+        import com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware
         import com.pandulapeter.kubriko.manager.Manager
+        import com.pandulapeter.kubriko.pointerInput.PointerInputAware
         import com.pandulapeter.kubriko.types.SceneUnit
+        import kotlinx.collections.immutable.ImmutableSet
+        import kotlinx.collections.immutable.PersistentMap
 
         @BlockSentence("Walk {distance} at {speed}", category = "Motion", icon = "moveTowards", description = "Walks on.")
         fun Positionable.walk(distance: SceneUnit, speed: Float = 2f, steps: Int = 1, onDone: () -> Unit = {}) {
@@ -149,6 +158,40 @@ object EveryKotlinWord {
 
             @Composable
             override fun Composable(windowInsets: WindowInsets) = println(windowInsets)
+        }
+
+        abstract class Rider : KeyboardInputAware, PointerInputAware, GamepadInputAware {
+            override fun handleActiveKeys(activeKeys: ImmutableSet<Key>) = println(activeKeys)
+
+            override fun onKeyPressed(key: Key) = println(key)
+
+            override fun onKeyReleased(key: Key) = println(key)
+
+            override fun handleActivePointers(pointers: PersistentMap<PointerId, Offset>) = println(pointers)
+
+            override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) = println(screenOffset)
+
+            override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) = println(screenOffset)
+
+            override fun onPointerOffsetChanged(pointerId: PointerId?, screenOffset: Offset) = println(screenOffset)
+
+            override fun onPointerDrag(screenOffset: Offset) = println(screenOffset)
+
+            override fun onPointerZoom(position: Offset, factor: Float) = println(factor)
+
+            override fun onPointerEnteringTheViewport() = println("in")
+
+            override fun onPointerLeavingTheViewport() = println("out")
+
+            override fun handleGamepadState(gamepad: GamepadState) = println(gamepad)
+
+            override fun onGamepadButtonPressed(gamepad: GamepadState, button: GamepadButton) = println(button)
+
+            override fun onGamepadButtonReleased(gamepad: GamepadState, button: GamepadButton) = println(button)
+
+            override fun onGamepadConnected(gamepad: GamepadState) = println(gamepad)
+
+            override fun onGamepadDisconnected(gamepad: GamepadState) = println(gamepad)
         }
 
         abstract class Creature(private val pace: Int = 1) : Positionable {
@@ -257,6 +300,16 @@ object EveryKotlinWord {
             parent = "EveryIdol",
             events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetColor(listOf(ColorValue.Fixed(0xFF112233)))))),
         ),
+    )
+
+    /**
+     * Types whose parent hears input: one hearing a key itself, and one with a child.
+     */
+    val hearingInput: List<ActorTypeDefinition> = listOf(
+        ActorTypeDefinition("EveryJockey", parent = "$PACKAGE.Rider", events = listOf(EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.ENTER, blocks = listOf(BlockDefinition.RemoveSelf)))),
+        ActorTypeDefinition("EveryKnight", parent = "$PACKAGE.Rider", events = listOf(EventDefinition(EventType.KEY_RELEASED, key = KeyChoice.ENTER, blocks = listOf(BlockDefinition.RemoveSelf)))),
+        ActorTypeDefinition("EverySquire", parent = "EveryKnight"),
+        ActorTypeDefinition("EveryCoach", parent = "$PACKAGE.Rider"),
     )
 
     /**

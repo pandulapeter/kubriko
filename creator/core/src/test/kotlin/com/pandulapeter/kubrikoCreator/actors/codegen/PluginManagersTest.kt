@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
@@ -72,5 +73,13 @@ class PluginManagersTest {
             ActorTypeDefinition(name = "Paddle"),
         )
         assertEquals(setOf("ball_1", "brick"), PluginManagers.of(types).sprites)
+    }
+
+    @Test
+    fun theGameHasTheManagersOfTheInputItsHandWrittenParentsHear() {
+        val rider = KotlinParent("game.Rider", "Rider.kt", inputTraits = setOf("PointerInputAware", "GamepadInputAware"))
+        val horse = ActorTypeDefinition("Horse", parent = "game.Rider")
+        assertEquals(listOf("PointerInputManager", "GamepadInputManager"), PluginManagers.of(listOf(horse), kotlinParents = listOf(rider)).managerNames)
+        assertEquals(emptyList(), PluginManagers.of(listOf(horse.copy(parent = null)), kotlinParents = listOf(rider)).managerNames)
     }
 }

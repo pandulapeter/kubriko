@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.EveryKotlinWord
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.InputTrait
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -20,6 +21,13 @@ class KotlinClassTest {
     @Test
     fun aParentHasWhatItsWholeLineDeclares() = assertEquals(
         listOf(
+            KotlinParent(
+                qualifiedName = "com.example.integration.words.Rider",
+                path = EveryKotlinWord.PATH,
+                memberNames = InputTrait.entries.flatMapTo(HashSet()) { it.functionNames },
+                overrides = InputTrait.entries.flatMapTo(HashSet()) { it.functionNames },
+                inputTraits = setOf("KeyboardInputAware", "PointerInputAware", "GamepadInputAware"),
+            ),
             KotlinParent("com.example.integration.words.Creature", EveryKotlinWord.PATH, memberNames = setOf("ageInFrames", "grow", "rest", "onStruck")),
             KotlinParent(
                 qualifiedName = EveryKotlinWord.PARENT,

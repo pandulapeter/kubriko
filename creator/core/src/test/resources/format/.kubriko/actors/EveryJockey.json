@@ -1,0 +1,8 @@
+{
+  "name": "EveryJockey",
+  "parent": "com.example.integration.words.Rider",
+  "isOnlyParent": false,
+  "staysInsideScene": false,
+  "properties": [],
+  "events": [{"type": "keyPressed", "key": "Enter", "blocks": []}]
+}

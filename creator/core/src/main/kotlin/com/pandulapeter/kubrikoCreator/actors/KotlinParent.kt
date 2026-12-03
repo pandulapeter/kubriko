@@ -23,6 +23,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param hasBody Whether it keeps that body itself.
  * @param isDrawn Whether it says itself what its Actors look like, rather than leaving that to their type.
  * @param hasCollisionMask Whether it has its own collision mask, which moves with its Actor.
+ * @param inputTraits The Traits it hears input with, whose plugins the game then uses.
  * @param appearance What it reads of how their type says its Actors look: their color and opacity.
  */
 public data class KotlinParent(
@@ -37,6 +38,7 @@ public data class KotlinParent(
     val hasBody: Boolean = false,
     val isDrawn: Boolean = false,
     val hasCollisionMask: Boolean = false,
+    val inputTraits: Set<String> = emptySet(),
     val appearance: Set<String> = emptySet(),
 ) {
     /**

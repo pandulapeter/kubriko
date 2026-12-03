@@ -74,17 +74,19 @@ internal object KeyEventCode {
      * while the game is paused, so what a press started always ends, but never for a press the Actor didn't hear (one in
      * the Scene editor, whose game never runs, or before it was added). Each key with a released Event keeps whether its
      * press was heard in a field of its own, so pairing allocates nothing.
+     *
+     * @return The functions it overrode.
      */
     fun StringBuilder.appendPairedKeyDispatches(
         keys: KeyEvents,
         callOf: (List<EventDefinition>) -> String?,
         pressGuards: List<String>,
         releaseGuards: List<String>,
-    ) {
+    ): Set<String> {
         val pressedCalls = callsByKey(keys.pressed, callOf).toMap()
         val releasedCalls = callsByKey(keys.released, callOf).toMap()
         val pressedKeys = keys.order(pressedCalls.keys + releasedCalls.keys)
-        if (pressedKeys.isEmpty()) return
+        if (pressedKeys.isEmpty()) return emptySet()
         releasedCalls.keys.forEach { key ->
             appendLine()
             appendLine("    /**")
@@ -108,7 +110,7 @@ internal object KeyEventCode {
         }
         appendLine("        }")
         appendLine("    }")
-        if (releasedCalls.isEmpty()) return
+        if (releasedCalls.isEmpty()) return setOf("onKeyPressed")
         appendLine()
         appendLine("    override fun onKeyReleased(key: Key) {")
         releaseGuards.forEach(::appendLine)
@@ -121,6 +123,7 @@ internal object KeyEventCode {
         }
         appendLine("        }")
         appendLine("    }")
+        return setOf("onKeyPressed", "onKeyReleased")
     }
 
     /**

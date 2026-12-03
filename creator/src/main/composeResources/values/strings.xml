@@ -938,7 +938,7 @@
     <string name="command_set_only_parent">Change whether it is only a parent</string>
     <string name="command_set_parent">Change parent</string>
     <string name="error_command_parent_cycle">%1$s already inherits from %2$s, so it can't be its parent.</string>
-    <string name="error_command_kotlin_parent_missing">%1$s isn't a class Actor types can inherit from. It has to be a public, open or abstract, top-level Actor of the game's own Kotlin whose constructor needs nothing, leaving the body, the look, collisions, and input to the Actor type.</string>
+    <string name="error_command_kotlin_parent_missing">%1$s isn't a class Actor types can inherit from. It has to be a public, open or abstract, top-level Actor of the game's own Kotlin whose constructor needs nothing but a body, and that declares nothing the generated code does.</string>
     <string name="error_command_kotlin_manager_parent_missing">%1$s isn't a class Manager types can inherit from. It has to be a public, abstract, top-level Manager of the game's own Kotlin whose constructor needs nothing and whose abstract properties can be Properties, extending only abstract ones, leaving input to the Manager type, and declaring nothing the generated code does, such as a function called onHitReceived.</string>
     <string name="error_command_kotlin_parent_clash">%1$s leaves no room for something called %2$s in this type or one inheriting from it. Rename one of them first, or give the Property the kind the class has it as.</string>
     <string name="error_command_kotlin_parent_needs">%1$s, its parent, needs this type to have a Property called %2$s.</string>
