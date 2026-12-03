@@ -97,7 +97,7 @@ internal data class KotlinClass(
         if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
         if (concrete.any { it.isGenerated }) return null
         val properties = abstract.map { member -> types.first { member in it.members }.propertyOf(member) ?: return null }
-        return KotlinParent(qualifiedName, path, properties, concrete.flatMapTo(HashSet()) { it.takenNames }, overrides.mapTo(HashSet()) { it.name })
+        return KotlinParent(qualifiedName, path, properties, concrete.flatMapTo(HashSet()) { it.takenNames }, overrides.mapTo(HashSet()) { it.name }, types.mapTo(HashSet()) { it.qualifiedName })
     }
 
     /**

@@ -142,6 +142,7 @@ public data class ProjectDigest(
             })
             word.result?.let { append(", giving a ").append(it.kind.serialName) }
             word.receiver?.let { append(", for ").append(it) }
+            if (word.owner != null) append(word.parents.sorted().joinToString(prefix = ", for Actor types with the parent ", separator = " or "))
             append(": ").append(word.sentence)
             word.description?.let { append(" (").append(it).append(')') }
         }

@@ -100,7 +100,7 @@ internal object CustomBlockCallCode {
      * The call of a hand-written function, naming its arguments and leaving those with no value to the function's defaults, or
      * a hand-written property's name.
      */
-    private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, actors: Map<String, ActorValue?>, scope: BlockScope) = if (word.isProperty) aliasOf(word.qualifiedName, scope) else word.parameters.mapNotNull { parameter ->
+    private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, actors: Map<String, ActorValue?>, scope: BlockScope) = if (word.isProperty) calleeOf(word, scope) else word.parameters.mapNotNull { parameter ->
         val definition = parameter.definition
         if (isLeftOut(parameter, arguments)) return@mapNotNull null
         actors[definition.name]?.let { return@mapNotNull "${definition.name} = ${nameOf(it)}" }
@@ -116,7 +116,12 @@ internal object CustomBlockCallCode {
             else -> value
         }
         "${definition.name} = $converted"
-    }.joinToString(prefix = "${aliasOf(word.qualifiedName, scope)}(", postfix = ")")
+    }.joinToString(prefix = "${calleeOf(word, scope)}(", postfix = ")")
+
+    /**
+     * What names [word] in a generated file: a member of the class it extends through `this`, which no parameter hides.
+     */
+    private fun calleeOf(word: KotlinWord, scope: BlockScope) = if (word.owner == null) aliasOf(word.qualifiedName, scope) else "this.${word.functionName}"
 
     /**
      * What a generated file calls the hand-written function or enum [qualifiedName]: a name no member of its class has, which Kotlin would call instead, since none ends in an underscore.
@@ -127,7 +132,7 @@ internal object CustomBlockCallCode {
         return (if (isShared) qualifiedName.replace('.', '_') else name) + "_"
     }
 
-    private fun namesImportedBy(word: KotlinWord) = listOf(word.qualifiedName) + word.parameters.filter { it.choices.isNotEmpty() }.map { it.kotlinType }
+    private fun namesImportedBy(word: KotlinWord) = listOfNotNull(word.qualifiedName.takeIf { word.owner == null }) + word.parameters.filter { it.choices.isNotEmpty() }.map { it.kotlinType }
 
     /**
      * What a call gives each of [parameters], in their order: what [arguments] say for it or, where they say nothing (or

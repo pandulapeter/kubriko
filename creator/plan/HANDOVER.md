@@ -53,8 +53,8 @@ functions and properties (`KotlinWord`), as Blocks, values, and conditions, with
 an Actor (`ActorValue`: this one or the other one, and later the one a state carries). Medium reviews ran over all of it, every
 finding is fixed, and the integration project builds with it. An Actor type can also have a hand-written class as its parent
 (`KotlinParent`, `KotlinClass`), whose abstract properties are the type's Properties. A medium review ran over it, and all ten
-findings are fixed. Next are `@BlockSentence` on that class's
-members, then `@EventSentence` on its open functions.
+findings are fixed. `@BlockSentence` works on that class's members.
+Next is `@EventSentence` on its open functions, which the generated class overrides.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 

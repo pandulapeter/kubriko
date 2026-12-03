@@ -36,4 +36,11 @@ class KotlinParentTest {
         val family = ActorTypeFamily(listOf(dog, ActorTypeDefinition("Puppy", parent = "Dog")))
         assertEquals("game.Walker", family.withoutParent("Puppy", customEvents = emptyList())?.parent)
     }
+
+    @Test
+    fun aMemberIsCalledByTheWholeFamilyOfItsClass() {
+        val family = ActorTypeFamily(listOf(ActorTypeDefinition("Dog", parent = "game.Walker"), ActorTypeDefinition("Puppy", parent = "Dog"), ActorTypeDefinition("Cat")))
+        val word = KotlinWord("game.Creature.rest", receiver = null, path = "Walker.kt", parameters = emptyList(), sentence = "Rest", owner = "game.Creature", parents = setOf("game.Walker"))
+        assertEquals(listOf("Dog", "Puppy"), listOf("Dog", "Puppy", "Cat").filter { word.fits(it, BlockTypeKind.ACTOR, family) })
+    }
 }

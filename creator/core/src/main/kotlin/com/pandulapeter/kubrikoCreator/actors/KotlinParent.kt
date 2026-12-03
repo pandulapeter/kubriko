@@ -16,6 +16,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param path The file it is in, from the project's root.
  * @param properties Its abstract properties, which the Actor type has to have as Properties.
  * @param memberNames What else it declares, which the Actor type's Properties and custom Blocks can't be called.
+ * @param types It and the other hand-written classes and interfaces it is, whose members the types extending it have.
  * @param overrides Those of the functions Kubriko calls that it has, which the generated ones call first.
  */
 public data class KotlinParent(
@@ -24,6 +25,7 @@ public data class KotlinParent(
     val properties: List<PropertyDefinition> = emptyList(),
     val memberNames: Set<String> = emptySet(),
     val overrides: Set<String> = emptySet(),
+    val types: Set<String> = setOf(qualifiedName),
 ) {
     /**
      * The name of one of [types], a whole family with the one whose parent this is first, that this class leaves no room

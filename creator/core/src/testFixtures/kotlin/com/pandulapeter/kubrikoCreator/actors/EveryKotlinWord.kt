@@ -92,6 +92,9 @@ object EveryKotlinWord {
 
             fun ageInFrames() = age
 
+            @BlockSentence("Rest for {duration}")
+            protected open fun rest(duration: Float, isDeep: Boolean = false) = println("${'$'}duration ${'$'}isDeep")
+
             protected fun grow() {
                 age += pace
             }
@@ -100,6 +103,9 @@ object EveryKotlinWord {
         abstract class Walker : Creature(pace = 2), Dynamic {
             abstract var score: Float
             abstract val stamina: Float
+
+            @BlockSentence("it is worn out")
+            val isWornOut: Boolean get() = stamina < 1f
 
             override fun onAdded(kubriko: Kubriko) = println("${'$'}kubriko ${'$'}stamina")
 
@@ -138,6 +144,9 @@ object EveryKotlinWord {
         BlockDefinition.CallBlock("$PACKAGE.moveOn", arguments = listOf(BlockArgument.Text("gait", TextValue.Fixed("RUN")), BlockArgument.Text("next", TextValue.Fixed("WALK")))),
         BlockDefinition.SetNumber("score", NumberValue.Result("$PACKAGE.WIND")),
         BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isHighUp")),
+        BlockDefinition.End,
+        BlockDefinition.CallBlock("$PACKAGE.Creature.rest", arguments = listOf(BlockArgument.Number("duration", NumberValue.Property("score")))),
+        BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.Walker.isWornOut")),
         BlockDefinition.End,
     ) + actorBlocks
 }

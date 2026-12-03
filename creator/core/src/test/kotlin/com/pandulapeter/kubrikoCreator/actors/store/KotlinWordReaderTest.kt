@@ -21,7 +21,7 @@ class KotlinWordReaderTest {
     @Test
     fun whatAFunctionSaysIsRead() {
         val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinSurroundings(KotlinEnum.allIn(EveryKotlinWord.text), "com.example.integration.generated")).associateBy { it.functionName }
-        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired"), words.keys.toList())
+        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired", "rest", "isWornOut"), words.keys.toList())
         val walk = words.getValue("walk")
         assertEquals("com.example.integration.words.walk", walk.qualifiedName)
         assertEquals("Positionable", walk.receiver)
@@ -88,7 +88,7 @@ class KotlinWordReaderTest {
     fun aPropertyIsReadWhenItsDeclaredTypeIsAResult() {
         val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH).filter { it.isProperty }
         assertEquals(
-            listOf(Triple("WIND", null, CustomBlockResult.NUMBER), Triple("isHighUp", "Positionable", CustomBlockResult.TOGGLE)),
+            listOf(Triple("WIND", null, CustomBlockResult.NUMBER), Triple("isHighUp", "Positionable", CustomBlockResult.TOGGLE), Triple("isWornOut", null, CustomBlockResult.TOGGLE)),
             words.map { Triple(it.functionName, it.receiver, it.result) },
         )
         listOf("var a: Float = 1f", "val a: String\n    get() = \"\"", "internal val a: Boolean by lazy { true }", "lateinit var a: String").forEach {
@@ -130,9 +130,17 @@ class KotlinWordReaderTest {
             "fun act(key: Key) {}",
             "fun Actor.act() {}",
         ).forEach { assertEquals(emptyList(), sentencesOf("@BlockSentence(\"Act\")\n$it"), it) }
-        assertEquals(emptyList(), sentencesOf("class Walker {\n    @BlockSentence(\"Act\")\n    fun act() {}\n}"))
+        listOf("object Walker {\n    $1\n}", "class Walker {\n    class Leg {\n        $1\n    }\n}", "class Other\n\nfun walk() {\n    $1\n}").forEach {
+            assertEquals(emptyList(), sentencesOf(it.replace("$1", "@BlockSentence(\"Act\") fun act() {}")), it)
+        }
         assertEquals(emptyList(), sentencesOf("// @BlockSentence(\"Act\")\nfun act() {}"))
         assertEquals(emptyList(), sentencesOf("@BlockSentence(\"Act\""))
+    }
+
+    @Test
+    fun aMemberKnowsItsClass() {
+        val members = read("abstract class Walker(\n    val pace: Float = 1f,\n) : Actor {\n    @BlockSentence(\"Act\")\n    protected open fun act() {}\n\n    @BlockSentence(\"Wave\")\n    fun Actor.wave() {}\n}\n\nfun interface Talker {\n    @BlockSentence(\"Talk\")\n    fun talk()\n}")
+        assertEquals(listOf<Pair<String, String?>>("game.Walker.act" to "game.Walker", "game.Talker.talk" to "game.Talker"), members.map { it.qualifiedName to it.owner })
     }
 
     private fun read(code: String) = KotlinWordReader.read("package game\n\n$code", "Words.kt")

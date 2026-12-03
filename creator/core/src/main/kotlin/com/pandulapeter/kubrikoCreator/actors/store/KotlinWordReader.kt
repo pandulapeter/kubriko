@@ -17,7 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 
 /**
- * Finds the top-level functions and properties with a `@BlockSentence` in the text of a Kotlin file, without compiling it, so that a project
+ * Finds the functions and properties with a `@BlockSentence`, top-level ones and members of classes, in the text of a Kotlin file, without compiling it, so that a project
  * that doesn't build keeps its words. A function Blocks can't call (a private, suspending, or generic one, or one that
  * needs a value Blocks don't have) is left out, and so is a property without a declared type they can read.
  */
@@ -29,6 +29,11 @@ internal object KotlinWordReader {
      */
     const val ANNOTATION_PATTERN = "@[\\w.:]++(?:\\((?:[^()]|\\((?:[^()]|\\([^()]*+\\))*+\\))*+\\))?+"
     private val getter = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)get\\s*\\(")
+
+    /**
+     * A top-level declaration, with the name of the class or interface it is, if any.
+     */
+    private val enclosing = Regex("(?mU)^(?:[^\\s}].*?)??\\b(?:(?:fun\\s+)?(?:class|interface)\\s+(\\w+)|(?:object|fun|va[lr])\\s)")
     private val annotation = Regex("@BlockSentence\\s*\\(")
     private val lineBreaks = Regex("\\s*\\n\\s*")
     private val annotationParameters = listOf("sentence", "category", "icon", "description")
@@ -39,7 +44,7 @@ internal object KotlinWordReader {
     private val argumentName = Regex("\\s*(\\w+)\\s*=")
     private val uncallable = Regex("\\b(?:private|suspend|Composable)\\b")
     private val plainTypes = setOf("Float", "Int", "String", "Boolean", "SceneUnit", "Color", "Key")
-    private val modifiers = setOf("public", "internal", "private", "suspend", "inline", "tailrec", "operator", "infix", "external", "expect", "actual", "const", "lateinit")
+    private val modifiers = setOf("public", "internal", "private", "suspend", "inline", "tailrec", "operator", "infix", "external", "expect", "actual", "const", "lateinit", "protected", "open", "override", "final", "abstract")
 
     /**
      * The packages of the library types a function may take or extend, so that a class of the game's own sharing one's name
@@ -65,7 +70,13 @@ internal object KotlinWordReader {
         val code = KotlinBodies.codeOf(text)
         val uncommented = KotlinBodies.withoutComments(text)
         val packageName = KotlinPackages.declaredPackage(text.lineSequence())
-        return annotation.findAll(code).filter { isTopLevel(code, it.range.first) }.mapNotNull { wordAt(uncommented, code, it.range, packageName, path, surroundings) }.toList()
+        return annotation.findAll(code).mapNotNull { match ->
+            val depth = depthAt(code, match.range.first)
+            val owner = if (depth == 1) enclosing.findAll(code.substring(0, match.range.first)).lastOrNull()?.groupValues?.get(1)?.ifEmpty { null } else null
+            if (depth > 1 || (depth == 1 && owner == null)) return@mapNotNull null
+            val word = wordAt(uncommented, code, match.range, packageName, path, surroundings)
+            if (owner == null) word else word?.takeIf { it.receiver == null }?.copy(qualifiedName = "$packageName.$owner.${word.functionName}", owner = "$packageName.$owner")
+        }.toList()
     }
 
     /**
@@ -73,7 +84,7 @@ internal object KotlinWordReader {
      */
     fun mayHaveWords(text: String): Boolean = ANNOTATION in text
 
-    private fun isTopLevel(code: String, end: Int) = (0 until end).count { code[it] == '{' } == (0 until end).count { code[it] == '}' }
+    private fun depthAt(code: String, end: Int) = (0 until end).count { code[it] == '{' } - (0 until end).count { code[it] == '}' }
 
     private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String, surroundings: KotlinSurroundings): KotlinWord? {
         val argumentsEnd = closingOf(code, annotation.last) ?: return null

@@ -16,6 +16,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param qualifiedName The function's package and name, which calls name it by, so no custom Block shares it.
  * @param receiver The class it extends (`Positionable`), or null for a function of its own.
  * @param path The file it is in, from the project's root.
+ * @param owner The class or interface it is a member of, or null for a top-level one.
+ * @param parents The hand-written parents that have it as a member, whose types' Blocks can call it.
  * @param isProperty Whether it is a property, which only values and conditions read.
  */
 public data class KotlinWord(
@@ -29,6 +31,8 @@ public data class KotlinWord(
     val description: String? = null,
     val result: CustomBlockResult? = null,
     val isProperty: Boolean = false,
+    val owner: String? = null,
+    val parents: Set<String> = emptySet(),
 ) {
     /**
      * @param kotlinType The type the function takes, which the value a Block gives is converted to.
@@ -63,11 +67,13 @@ public data class KotlinWord(
      * Whether the Blocks of the type [typeName] of [kind] can call it: one extending a generated class only where the Blocks
      * are generated into that class or one extending it, which for a type with children is its base class.
      */
-    public fun fits(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily): Boolean = takesActorsOf(family) && when (receiver) {
+    public fun fits(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily): Boolean = takesActorsOf(family) && isMemberIn(typeName, family) && when (receiver) {
         null, in receivers.getValue(kind) -> true
         else -> receiver == (if (family.hasChildren(typeName)) typeName + BlockTypeNaming.BASE_SUFFIX else typeName) ||
             (kind == BlockTypeKind.ACTOR && family.ancestorsOf(typeName).any { receiver == it + BlockTypeNaming.BASE_SUFFIX })
     }
+
+    private fun isMemberIn(typeName: String, family: ActorTypeFamily) = owner == null || family.definitionOf(family.rootOf(typeName))?.parent?.let { it in parents } == true
 
     /**
      * Whether every Actor it needs is of a class [family] has, rather than one of another generated class.

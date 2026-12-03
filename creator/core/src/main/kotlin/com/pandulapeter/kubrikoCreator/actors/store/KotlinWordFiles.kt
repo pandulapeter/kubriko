@@ -44,9 +44,14 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         val known = files.sorted().mapNotNull(knownFiles::get)
         val surroundings = KotlinSurroundings(known.flatMap { it.enums }, generatedPackage, known.flatMapTo(HashSet()) { it.classNames })
         val classes = known.flatMap { it.classes }.filterNot { it.qualifiedName.startsWith("$generatedPackage.") }.associateBy { it.qualifiedName }
+        val parents = classes.values.mapNotNull { it.parentIn(classes) }.sortedBy { it.qualifiedName }
+        val words = known.flatMap { it.wordsWith(surroundings) }.mapNotNull { word ->
+            val owner = word.owner ?: return@mapNotNull word
+            parents.filter { owner in it.types }.mapTo(HashSet()) { it.qualifiedName }.ifEmpty { null }?.let { word.copy(parents = it) }
+        }
         return ProjectKotlin(
-            words = known.flatMap { it.wordsWith(surroundings) }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName },
-            parents = classes.values.mapNotNull { it.parentIn(classes) }.sortedBy { it.qualifiedName },
+            words = words.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName },
+            parents = parents,
         )
     }
 

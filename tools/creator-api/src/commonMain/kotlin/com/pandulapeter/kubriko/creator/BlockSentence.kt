@@ -13,7 +13,8 @@ package com.pandulapeter.kubriko.creator
  * Makes a hand-written function a Block in Kubriko Creator, or a property a value, reading as [sentence], where a parameter's name in braces is its
  * field: `@BlockSentence("Walk to {x}, {y} at {speed}")`.
  *
- * The function has to be a top-level one in the source folder Kubriko Creator generates code into. An extension of an engine
+ * The function has to be in the source folder Kubriko Creator generates code into, and either a top-level one or a member of
+ * a class that Actor types have as their parent, or of an interface that class implements, which is offered to those types. An extension of an engine
  * type every Actor is (`Positionable`, `Visible`) or of `Manager` is offered to the types it fits, one of a generated class
  * to that type, and any other function to every type. Its parameters can be numbers (`Float`, `Int`, or `SceneUnit`), a
  * `String`, a `Boolean`, a `Color`, a `Key`, a top-level enum of the same source folder, or an Actor (`Actor`, `Positionable`,
@@ -21,7 +22,7 @@ package com.pandulapeter.kubriko.creator
  * default, which Blocks then always use. A field starts as its parameter's default when that is a plain number, text, Boolean, or enum entry. One returning a
  * `Float`, a `String`, or a `Boolean` is also a value or a condition.
  *
- * A top-level property, with its type declared, that is a `Float`, a `String`, or a `Boolean` is a value or a condition too.
+ * A property, with its type declared, that is a `Float`, a `String`, or a `Boolean` is a value or a condition too.
  *
  * Kubriko Creator reads it from the source, so it isn't in the compiled game.
  *
