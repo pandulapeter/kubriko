@@ -16,10 +16,12 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 ## Blocks and Events
 
 - **A new Block** is its `BlockDefinition` subclass, its `BlockKind` entry (every fact that is the same for each Block
-  of the kind, such as `onlyIn` and the `PlacementProblem`s), and its emission in `BlockCodeGenerator`. Every `when`
-  over Blocks names each one, so the compiler then names every remaining place, and
-  `theIntegrationProjectUsesEveryBlockAndCondition` fails until `EveryBlockTypes` uses it (`GeneratedCodeGoldenTest`
-  pins its code).
+  of the kind, such as `onlyIn` and the `PlacementProblem`s), and its emission in `BlockCodeGenerator`. The compiler
+  then names every remaining place, and `theIntegrationProjectUsesEveryBlockAndCondition` fails until `EveryBlockTypes`
+  uses it (`GeneratedCodeGoldenTest` pins its code).
+- A `when` names every Block only where each needs an answer of its own. What concerns a few asks an interface they
+  implement (`PropertyBlock`, `TimerBlock`, `ActingBlock`) or ends in `else`, so a new Block never joins a list of those
+  nothing happens for.
 - Flow stays in each Event's flat Block list (if, else, repeat, withActors, and end mark sections), so every Block keeps
   its plain index.
 - Conditions combine as a condition of their own (`ConditionDefinition.Combined`): every helper recurses into it, and

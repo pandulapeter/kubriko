@@ -16,6 +16,8 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
   change or after 2, 10, then every 30 seconds, and is named in the console once; nothing is regenerated meanwhile. A
   type saved again keeps its first save's place, and a delete followed by a save of the same name becomes a replacing
   save (`isReplacing`, the same files as both) in the delete's place.
+- Definition files are written through `DefinitionJson`, which keeps each Block on a line of its own, for short git diffs
+  and for the AI to read.
 - A definition file that can't be read, holds a type named other than the file or a name another file holds too
   (ignoring case), or has a Property whose name can't be one (`PropertyNaming`) is left out and reported by path;
   nothing is regenerated or synced until it is fixed, its name stays taken, and `BlockTypeStore` never writes over or
