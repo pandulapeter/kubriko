@@ -18,7 +18,6 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.BOUNCE_OFF_FUNCTION
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
 
 /**
  * The code of the Blocks that reach the other Actor ([OtherActor]), which is `other` everywhere: a parameter of the Event's
@@ -109,54 +108,56 @@ internal object OtherActorCode {
         return BlockCode(
             lines = listOfNotNull(
                 "@Suppress(\"NAME_SHADOWING\")".takeIf { scope.otherActor != null },
-                "$REGISTRY.$function<${scope.classOf(block.actorType)}>(actorManager.allActors.value, ${stringLiteral(block.actorType)}, $from) { $OTHER ->",
+                "$REGISTRY.$function<${scope.classOf(block.actorType)}>(actorManager.allActors.value, $from, { it.$REMOVED_FIELD }) { $OTHER ->",
             ),
             needs = setOf(BlockNeed.ACTOR_MANAGER),
         )
     }
 
     /**
-     * The registry's functions running those sections, and marking any Actor of [actorTypeNames] as removed. They are public,
-     * as is what they call, since an inline function of the public registry calls nothing less.
+     * The registry's functions running those sections, and marking any Actor of [actorTypeNames] as removed. The sections
+     * tell the Actors of a type by its class rather than its name, which the registry no longer has once the type is
+     * converted to code, its own sections included.
      */
     fun StringBuilder.appendSections(actorTypeNames: List<String>, baseClassNames: Set<String>) {
         appendLine()
         appendLine("    /**")
-        appendLine("     * Runs [action] for each of [actors] other than [from] of the Actor type called [name], or one inheriting from it, whose")
-        appendLine("     * class is [T], that no Block has removed by then.")
+        appendLine("     * Runs [action] for each of [actors] other than [from] that is a [T] no Block has removed by then.")
         appendLine("     */")
-        appendLine("    inline fun <reified T : Actor> $EVERY_FUNCTION(actors: List<Actor>, name: String, from: Actor?, action: (other: T) -> Unit) {")
-        appendLine("        val type = typeIndexOf(name)")
+        appendLine("    inline fun <reified T : Actor> $EVERY_FUNCTION(actors: List<Actor>, from: Any?, isRemoved: (T) -> Boolean, action: (other: T) -> Unit) {")
         appendLine("        for (index in actors.indices) {")
         appendLine("            val actor = actors[index]")
-        appendLine("            if (actor !== from && actor is T && isActiveOf(actor, type)) action(actor)")
+        appendLine("            if (actor !== from && actor is T && !isRemoved(actor)) action(actor)")
         appendLine("        }")
         appendLine("    }")
         appendLine()
         appendLine("    /**")
         appendLine("     * Runs [action] for the one of the Actors [$EVERY_FUNCTION] runs for that is nearest to [from], if there is any.")
         appendLine("     */")
-        appendLine("    inline fun <reified T : Actor> $NEAREST_FUNCTION(actors: List<Actor>, name: String, from: ${ActorTypeValueCode.POSITIONABLE}, action: (other: T) -> Unit) {")
-        appendLine("        val nearest = ${ActorTypeValueCode.NEAREST_FUNCTION}(actors, name, from)")
-        appendLine("        if (nearest is T) action(nearest)")
+        appendLine("    inline fun <reified T : Actor> $NEAREST_FUNCTION(actors: List<Actor>, from: ${ActorTypeValueCode.POSITIONABLE}, isRemoved: (T) -> Boolean, action: (other: T) -> Unit) {")
+        appendLine("        var nearest: T? = null")
+        appendLine("        var nearestDistanceSquared = Float.MAX_VALUE")
+        appendLine("        $EVERY_FUNCTION<T>(actors, from, isRemoved) { actor ->")
+        appendLine("            if (actor is ${ActorTypeValueCode.POSITIONABLE}) {")
+        appendLine("                val offset = actor.body.position - from.body.position")
+        appendLine("                val distanceSquared = offset.x.raw * offset.x.raw + offset.y.raw * offset.y.raw")
+        appendLine("                if (distanceSquared < nearestDistanceSquared) {")
+        appendLine("                    nearest = actor")
+        appendLine("                    nearestDistanceSquared = distanceSquared")
+        appendLine("                }")
+        appendLine("            }")
+        appendLine("        }")
+        appendLine("        nearest?.let(action)")
         appendLine("    }")
         appendLine()
         appendLine("    /**")
         appendLine("     * Runs [action] for one of the Actors [$EVERY_FUNCTION] runs for, picked at random, if there is any.")
         appendLine("     */")
-        appendLine("    inline fun <reified T : Actor> $RANDOM_FUNCTION(actors: List<Actor>, name: String, from: Actor?, action: (other: T) -> Unit) {")
-        appendLine("        val actor = randomActiveOf(actors, name, from)")
-        appendLine("        if (actor is T) action(actor)")
-        appendLine("    }")
-        appendLine()
-        appendLine("    fun randomActiveOf(actors: List<Actor>, name: String, from: Actor?): Actor? {")
-        appendLine("        val type = typeIndexOf(name)")
+        appendLine("    inline fun <reified T : Actor> $RANDOM_FUNCTION(actors: List<Actor>, from: Actor?, isRemoved: (T) -> Boolean, action: (other: T) -> Unit) {")
+        appendLine("        var picked: T? = null")
         appendLine("        var count = 0")
-        appendLine("        for (index in actors.indices) if (actors[index] !== from && isActiveOf(actors[index], type)) count++")
-        appendLine("        if (count == 0) return null")
-        appendLine("        var skipped = ${NumberValueCode.RANDOM}.nextInt(count)")
-        appendLine("        for (index in actors.indices) if (actors[index] !== from && isActiveOf(actors[index], type) && skipped-- == 0) return actors[index]")
-        appendLine("        return null")
+        appendLine("        $EVERY_FUNCTION<T>(actors, from, isRemoved) { actor -> if (${NumberValueCode.RANDOM}.nextInt(++count) == 0) picked = actor }")
+        appendLine("        picked?.let(action)")
         appendLine("    }")
         appendLine()
         appendLine("    /**")

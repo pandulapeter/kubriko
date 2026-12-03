@@ -67,11 +67,11 @@ class OtherActorCodeTest {
     @Test
     fun withActorsRunsItsSectionForTheActorsOfItsType() {
         assertEquals(
-            listOf("GeneratedActorTypes.withEvery<EnemyBase>(actorManager.allActors.value, \"Enemy\", this) { other ->", "    other.hp += -1f", "}", "// Choose a Property for this Block."),
+            listOf("GeneratedActorTypes.withEvery<EnemyBase>(actorManager.allActors.value, this, { it.isRemoved }) { other ->", "    other.hp += -1f", "}", "// Choose a Property for this Block."),
             lines(scope(), WithActors("Enemy"), hit, BlockDefinition.End, hit),
         )
-        assertEquals("GeneratedActorTypes.withNearest<Boss>(actorManager.allActors.value, \"Boss\", this) { other ->", lines(scope(), WithActors("Boss", WhichActors.NEAREST)).first())
-        assertEquals("GeneratedActorTypes.withRandom<Boss>(actorManager.allActors.value, \"Boss\", null) { other ->", lines(scope(game), WithActors("Boss", WhichActors.RANDOM)).first())
+        assertEquals("GeneratedActorTypes.withNearest<Boss>(actorManager.allActors.value, this, { it.isRemoved }) { other ->", lines(scope(), WithActors("Boss", WhichActors.NEAREST)).first())
+        assertEquals("GeneratedActorTypes.withRandom<Boss>(actorManager.allActors.value, null, { it.isRemoved }) { other ->", lines(scope(game), WithActors("Boss", WhichActors.RANDOM)).first())
     }
 
     @Test

@@ -84,12 +84,12 @@ internal object ActorTypeValueCode {
         appendLine("        return if (nearestDistanceSquared == Float.MAX_VALUE) Float.MAX_VALUE else kotlin.math.sqrt(nearestDistanceSquared)")
         appendLine("    }")
         appendLine()
-        appendLine("    fun typeIndexOf(name: String): Int = when (name) {")
+        appendLine("    private fun typeIndexOf(name: String): Int = when (name) {")
         names.forEachIndexed { index, name -> appendLine("        ${stringLiteral(name)} -> $index") }
         appendLine("        else -> -1")
         appendLine("    }")
         appendLine()
-        appendLine("    fun isActiveOf(actor: Actor, type: Int): Boolean = when (type) {")
+        appendLine("    private fun isActiveOf(actor: Actor, type: Int): Boolean = when (type) {")
         names.forEachIndexed { index, name ->
             val actorClass = if (name in baseClassNames) name + BlockTypeNaming.BASE_SUFFIX else name
             appendLine("        $index -> actor is $actorClass && !actor.$REMOVED_FIELD")
