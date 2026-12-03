@@ -1,0 +1,6 @@
+[
+  {"tool":"get_project_digest","arguments":{}},
+  {"tool":"add_property","arguments":{"actorType":"Brick","property":{"type":"number","name":"hp","initialValue":2}}},
+  {"tool":"add_event","arguments":{"actorType":"Game","type":"keyPressed","key":"B","blocks":[{"type":"withActors","actorType":"Brick","which":"every"},{"type":"changeNumber","property":"hp","by":-1,"manager":"Brick"},{"type":"if","condition":{"type":"number","property":"hp","comparison":"lessOrEqual","value":0,"manager":"Brick"}},{"type":"removeOther"},{"type":"end"},{"type":"end"}]}},
+  {"tool":"start_game","arguments":{}}
+]

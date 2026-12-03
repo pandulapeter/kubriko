@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenPosition
 import com.pandulapeter.kubrikoCreator.actors.TextFont
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
+import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.fixedKey
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -163,6 +164,16 @@ public object EvalSet {
                 received("Game").any { it is BlockDefinition.ChangeNumber && it.property in counted && it.manager in setOf(null, "Game") },
                 "Game doesn't count the broken Bricks ($counted) when it receives $sent: ${received("Game")}",
             )
+        },
+        Request(
+            "bomb",
+            "When the player presses B, Game should take 1 off the hp of every Brick in the Scene and remove those with none left. Bricks start with 2 hp. Do it all in Game, without giving Brick any Events.",
+        ) { context ->
+            assertEquals(2f, context.actorType("Brick").properties.filterIsInstance<PropertyDefinition.Number>().single { it.name.equals("hp", ignoreCase = true) }.initialValue)
+            val blocks = context.managerType("Game").events.filter { it.type == EventType.KEY_PRESSED && it.key == KeyChoice("B") }.flatMap { it.blocks }
+            assertTrue(blocks.any { it is BlockDefinition.WithActors && it.actorType == "Brick" && it.which == WhichActors.EVERY }, "Nothing runs for every Brick: $blocks")
+            assertTrue(blocks.any { it is BlockDefinition.ChangeNumber && it.manager == "Brick" }, "No Brick loses hp: $blocks")
+            assertTrue(BlockDefinition.RemoveOther in blocks, "No Brick is removed: $blocks")
         },
         Request(
             id = "shooter",
