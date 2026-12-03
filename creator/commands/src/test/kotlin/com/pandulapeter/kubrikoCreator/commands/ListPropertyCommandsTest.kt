@@ -27,10 +27,14 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneValues
 import com.pandulapeter.kubrikoCreator.context.BlockNotation
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -98,6 +102,27 @@ class ListPropertyCommandsTest {
         set(ActorValueChanges.PropertyValue("scores", numberList = listOf(1f, 2.5f))).apply(context)
         set(ActorValueChanges.PropertyValue("bag", textList = emptyList())).apply(context)
         assertEquals("""{"scores":[1.0,2.5],"bag":[]}""", SceneDocument.parse(context.scenes.read("level")!!).single().state)
+    }
+
+    @OptIn(EditorMutation::class, ExperimentalCoroutinesApi::class)
+    @Test
+    fun onlyTypingIntoOneItemIsOneUndoStep() = runTest {
+        val context = commandContext(hero.copy(properties = listOf(PropertyDefinition.TextList("bag", listOf("a")))), game)
+        val hero = SceneActorEntry("Hero", """{"bag":["a"]}""", "hero")
+        context.scenes.write("level", listOf(hero))
+        fun value(items: List<String>) = listOf(ActorValueChanges.PropertyValue("bag", textList = items))
+        val changes = listOf<(List<String>) -> Invocation<*>>(
+            { Invocation(EditProperty, EditProperty.Input("Hero", "bag", PropertyDefinition.TextList("bag", it))) },
+            { Invocation(SetActorValues, SetActorValues.Input("level", "hero", properties = value(it))) },
+            { Invocation(SetSceneValues, SetSceneValues.Input("level", "Game", value(it))) },
+        )
+        val steps = listOf(listOf("key", "map"), listOf("key", "map", ""), listOf("key", "map", "r"), listOf("key", "map", "rope"), listOf("keys", "map", "rope"), listOf("map", "rope"), listOf("mop", "rope"))
+        changes.forEach { change ->
+            val executor = CommandExecutor(context, testScope())
+            steps.forEach { executor.dispatch(change(it)) }
+            advanceUntilIdle()
+            assertEquals(steps.size - 1, executor.history.value.undoable.size, "Only r and rope are one step.")
+        }
     }
 
     @Test

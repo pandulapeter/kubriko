@@ -164,7 +164,8 @@ public class CommandExecutor(
         val target = applied.target ?: applied.broughtBack?.let { CommandTarget.Scene(it.scene, it.actors.map { actor -> actor.id }) } ?: invocation.target(context)
         val revision = changeLog.record(invocation.commandName, target, origin, isByAi)
         applied.inverse?.let { inverse ->
-            record(HistoryEntry(revert = inverse.copy(isRestoring = true), reapply = invocation.copy(isRestoring = true), conversationId = origin?.conversationId, revision = revision, isByAi = isByAi).withContentHashes())
+            val entry = HistoryEntry(inverse.copy(isRestoring = true), invocation.copy(isRestoring = true), origin?.conversationId, revision, isByAi, mergePart = applied.mergePart)
+            record(entry.withContentHashes())
         }
         if (!isByAi || applied.result != JsonNull) return AppliedChange(CommandOutcome.Success(applied.result), target)
         val mentionedIn = mentionedBefore + mentionPathsOrNone { context.pagesMentioning(context.mentionPathsOf(invocation.targets(context))) }
@@ -437,7 +438,7 @@ public class CommandExecutor(
         val undoable = _history.value.undoable
         val previous = undoable.lastOrNull()
         _history.value = CommandHistory(
-            undoable = if (previous != null && _history.value.redoable.isEmpty() && previous.conversationId == entry.conversationId && previous.isByAi == entry.isByAi && previous.reapply.mergesWith(entry.reapply)) {
+            undoable = if (previous != null && _history.value.redoable.isEmpty() && previous.conversationId == entry.conversationId && previous.isByAi == entry.isByAi && previous.mergePart == entry.mergePart && previous.reapply.mergesWith(entry.reapply)) {
                 undoable.dropLast(1) + entry.copy(revert = previous.revert, contentHashes = previous.contentHashes + entry.contentHashes)
             } else {
                 (undoable + entry).takeLast(HISTORY_SIZE)

@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
+import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
@@ -102,7 +103,7 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
                 throw exception
             }
         }
-        return Applied(inverse = Invocation(EditProperty, Input(input.actorType, input.newProperty.name, previous)))
+        return Applied(inverse = Invocation(EditProperty, Input(input.actorType, input.newProperty.name, previous)), mergePart = mergePartOf(previous, input.newProperty))
     }
 
     /**

@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
+import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.scenes.ManagerSceneValues
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -58,6 +59,7 @@ public object SetSceneValues : WriteCommand<SetSceneValues.Input> {
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
+        val properties = context.requireManagerType(input.managerType).properties
         val previousText = checkNotNull(context.scenes.read(input.scene))
         val actors = context.readScene(input.scene)
         val index = ManagerSceneValues.indexIn(actors, input.managerType)
@@ -66,7 +68,7 @@ public object SetSceneValues : WriteCommand<SetSceneValues.Input> {
             state = previous?.state,
             values = input.values.associate { it.name to checkNotNull(it.toJson()) },
             cleared = input.cleared,
-            order = context.requireManagerType(input.managerType).properties.map { it.name },
+            order = properties.map { it.name },
         )
         context.writeScene(
             input.scene,
@@ -78,7 +80,10 @@ public object SetSceneValues : WriteCommand<SetSceneValues.Input> {
             },
         )
         // The Scene as it was, byte for byte, which brings back a value even of a Property removed since.
-        return Applied(inverse = Invocation(ReplaceScenes, ReplaceScenes.Input(mapOf(input.scene to previousText))))
+        return Applied(
+            inverse = Invocation(ReplaceScenes, ReplaceScenes.Input(mapOf(input.scene to previousText))),
+            mergePart = mergePartOf(input.values, previous?.state?.let(ManagerSceneValues::valuesOf).orEmpty(), properties),
+        )
     }
 
     override fun mergeKey(input: Input): Any? = listOf(input.scene, input.managerType, input.values.map { it.name }, input.cleared)

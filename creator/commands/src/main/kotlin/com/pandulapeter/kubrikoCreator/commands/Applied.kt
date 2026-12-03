@@ -28,6 +28,8 @@ import kotlinx.serialization.json.JsonObject
  * @param broughtBack The Actors the change put back into a Scene, for following them in the editor.
  * @param target What the change turned out to be about, when its input can't say (the ID a placed Actor got), in place of
  *   the command's own [EditorCommand.target]; the Actors [broughtBack] are what it is about otherwise.
+ * @param mergePart Which part of what [WriteCommand.mergeKey] names was changed, when the input can't say (the item typed
+ *   into of a list): only changes of the same part merge.
  */
 public data class Applied(
     val inverse: Invocation<*>?,
@@ -37,6 +39,7 @@ public data class Applied(
     val details: JsonObject? = null,
     val broughtBack: ActorsBroughtBack? = null,
     val target: CommandTarget? = null,
+    val mergePart: Any? = null,
 ) {
     public companion object {
 

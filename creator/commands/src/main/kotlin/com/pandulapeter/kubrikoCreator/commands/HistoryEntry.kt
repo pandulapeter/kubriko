@@ -18,6 +18,7 @@ package com.pandulapeter.kubrikoCreator.commands
  * @param contentHashes A hash of each type and Scene [revert] and [reapply] touch, as it was right after the change was made
  *   or stepped ([CommandContext.contentHashesOf]), so that a step whose type or Scene changed outside Kubriko Creator since
  *   is dropped instead of applied.
+ * @param mergePart The change's [Applied.mergePart].
  */
 public data class HistoryEntry(
     val revert: Invocation<*>,
@@ -26,6 +27,7 @@ public data class HistoryEntry(
     val revision: Int = 0,
     val isByAi: Boolean = false,
     val contentHashes: Map<CommandTarget, Int> = emptyMap(),
+    val mergePart: Any? = null,
 ) {
     /**
      * The change the user made, which names the step in both directions.

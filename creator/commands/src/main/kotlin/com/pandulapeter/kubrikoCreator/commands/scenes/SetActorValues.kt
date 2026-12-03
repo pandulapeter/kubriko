@@ -9,7 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
@@ -17,6 +19,9 @@ import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.mergePartOf
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -34,7 +39,16 @@ public object SetActorValues : WriteCommand<SetActorValues.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val previous = context.changeActorValues(input.scene, listOf(input.changes)).single()
-        return Applied(inverse = Invocation(SetActorState, SetActorState.Input(input.scene, input.actorId, previous.state)))
+        return Applied(
+            inverse = Invocation(SetActorState, SetActorState.Input(input.scene, input.actorId, previous.state)),
+            mergePart = mergePartOf(input.properties, SceneDocument.stateObject(previous.state).orEmpty(), propertiesOf(context, input)),
+        )
+    }
+
+    private fun propertiesOf(context: CommandContext, input: Input): List<PropertyDefinition> {
+        if (input.properties.isEmpty()) return emptyList()
+        val actorType = context.readScene(input.scene).first { it.id == input.actorId }.typeId
+        return ActorTypeFamily(context.requireBlockTypes.actorTypes.value).propertiesOf(actorType)
     }
 
     override fun mergeKey(input: Input): Any? = listOf(
