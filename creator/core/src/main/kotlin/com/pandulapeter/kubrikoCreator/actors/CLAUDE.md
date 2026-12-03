@@ -289,3 +289,6 @@
   existed still compiles. It isn't the engine's `Identifiable`, whose `name` would take that name from Properties and which
   gives every unnamed Actor a random one. Blocks name it as text, since several Actors may share one, so renaming an Actor
   changes no Block; `HealthChecks` reports a name nobody has.
+- addActor gives the new Actor's Properties values as arguments (`AddActorCode`), only for a type it names, since a type read
+  from a Property isn't known before the game runs. They are set before the Actor is added, and read in the scope of the Actor
+  adding it. An argument is a use of the other type's Property: renaming it follows, and deleting it drops the argument alone.

@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.KotlinBodiesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.LocalValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ManagerFieldMigration
 import com.pandulapeter.kubrikoCreator.actors.store.MoreEventsMigration
+import com.pandulapeter.kubrikoCreator.actors.store.NewActorValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.NumberValuesMigration
 import com.pandulapeter.kubrikoCreator.actors.store.OtherActorsMigration
 import com.pandulapeter.kubrikoCreator.actors.store.ProjectBlocksMigration
@@ -149,6 +150,7 @@ public class ProjectFormat(
             CustomEventsMigration,
             OtherActorsMigration,
             ReservedPropertyMigration.ACTOR_NAMES,
+            NewActorValuesMigration,
         )
 
         /**

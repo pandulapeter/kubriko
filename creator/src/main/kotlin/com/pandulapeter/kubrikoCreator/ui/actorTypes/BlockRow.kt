@@ -190,7 +190,7 @@ private fun InlineParameters(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        ActorTypeValueField(block.actorType, scope) { onBlockChange(block.copy(actorType = it)) }
+        ActorTypeValueField(block.actorType, scope) { onBlockChange(block.adding(it, scope)) }
         OffsetParameters(block.x, block.y, scope, isVelocity = false) { x, y -> onBlockChange(block.copy(x = x, y = y)) }
         if (scope.kind == BlockTypeKind.ACTOR) {
             LabeledSwitch(
@@ -199,6 +199,7 @@ private fun InlineParameters(
                 onCheckedChange = { onBlockChange(block.copy(isRelative = it)) },
             )
         }
+        NewActorValues(block, scope, onBlockChange)
     }
     is BlockDefinition.MoveInDirection -> MoveInDirectionParameters(block, scope, onBlockChange)
     is BlockDefinition.MoveWithKeys -> MoveWithKeysParameters(block, scope, onBlockChange)

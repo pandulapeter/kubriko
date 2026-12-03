@@ -253,6 +253,7 @@ private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): 
     block is BlockDefinition.PlaySound -> block.sound.fixedPath?.let { scope.audioFiles?.missingSound(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.PlayMusic -> block.music.fixedPath?.let { scope.audioFiles?.missingMusic(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.CallBlock -> validateCall(block, scope) ?: validateValueReferences(block, scope)
+    block is BlockDefinition.AddActor -> validateNewActorValues(block, scope) ?: validateValueReferences(block, scope)
     else -> validateValueReferences(block, scope)
 }
 

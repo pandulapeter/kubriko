@@ -727,6 +727,35 @@ public object EveryBlockTypes {
         "EveryManager" to EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("EveryGrandchild", WhichActors.NAMED)) + otherPropertyBlocks),
     )
 
+    /**
+     * The Events of format version 38, by the type they are in: adding an Actor with a value for every kind of Property, its
+     * inherited ones too, read from Properties and worked out, and for ones it doesn't have or that are of another kind.
+     */
+    val newActorValueEvents: Map<String, EventDefinition> = listOf("EveryBlock", "EveryManager").associateWith {
+        EventDefinition(
+            EventType.EVERY_FRAME,
+            blocks = listOf(
+                BlockDefinition.AddActor(
+                    actorType = ActorTypeValue.Fixed("EveryChild"),
+                    arguments = listOf(
+                        BlockArgument.Number("extra", NumberValue.Property("score")),
+                        BlockArgument.Number("score", NumberValue.Random(1f, 3f)),
+                        BlockArgument.Text("title", TextValue.Fixed("New \"\$one\"")),
+                        BlockArgument.Toggle("isShielded", ToggleValue.Property("isShielded")),
+                        BlockArgument.Color("tint", ColorValue.Fixed(0xFF00FF00)),
+                        BlockArgument.ActorType("enemyType", ActorTypeValue.Fixed("EveryBlock")),
+                        BlockArgument.Sound("hitSound", SoundValue.Property("hitSound")),
+                        BlockArgument.Music("theme", MusicValue.Fixed("")),
+                        BlockArgument.Number("missing"),
+                        BlockArgument.Text("extra"),
+                    ),
+                ),
+                BlockDefinition.AddActor(ActorTypeValue.Fixed("EveryBlock"), arguments = listOf(BlockArgument.Number("score", NumberValue.Fixed(1f)))),
+                BlockDefinition.AddActor(ActorTypeValue.Property("enemyType"), arguments = listOf(BlockArgument.Number("score"))),
+            ),
+        )
+    }
+
     val everyBlockInEveryEvent = ActorTypeDefinition(
         name = "EveryBlock",
         shape = ActorShape.RECTANGLE,
@@ -734,7 +763,7 @@ public object EveryBlockTypes {
         tintsSprite = true,
         staysInsideScene = true,
         properties = properties + PropertyDefinition.Number("every"),
-        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock"),
+        events = everyEvent(everyBlock) + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock"),
     )
 
     /**
@@ -793,7 +822,7 @@ public object EveryBlockTypes {
     val everyManager = ManagerTypeDefinition(
         name = "EveryManager",
         properties = properties,
-        events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager"),
+        events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager") + newActorValueEvents.getValue("EveryManager"),
         texts = ScreenPosition.entries.map { ScreenTextDefinition("{score} {EveryManager.title} \"\$\" {missing}", it, size = 12.5f, color = 0x80FF0000) },
     )
 

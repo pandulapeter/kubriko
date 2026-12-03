@@ -147,7 +147,7 @@ internal object BlockNotation {
             !block.isRelative -> "from the center"
             block.x.readsEdges || block.y.readsEdges -> "from this Actor (an edge is the Scene's own)"
             else -> "from this Actor"
-        }
+        } + (if (block.arguments.isEmpty()) "" else block.arguments.joinToString(prefix = " with ") { "${it.parameter} ${of(it)}" })
         is BlockDefinition.MoveTowardsNearest -> "Move towards the nearest ${actorType(block.actorType)} at speed ${value(block.speed)}"
         is BlockDefinition.StartTimer -> "Start Timer ${block.timer} for ${value(block.seconds)} s" + if (block.isRepeating) ", repeating" else ""
         is BlockDefinition.StopTimer -> "Stop Timer ${block.timer}"

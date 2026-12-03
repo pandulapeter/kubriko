@@ -145,7 +145,7 @@ public object BlockCodeGenerator {
         BlockDefinition.RemoveOther -> OtherActorCode.removeOther(scope)
         is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty,
         -> PropertyBlockCode.of(block, scope)
-        is BlockDefinition.AddActor -> addActorCode(block, scope)
+        is BlockDefinition.AddActor -> AddActorCode.of(block, scope)
         is BlockDefinition.MoveTowardsNearest -> moveTowardsNearestCode(block, scope)
         is BlockDefinition.StartTimer -> startTimerCode(block, scope)
         is BlockDefinition.StopTimer -> BlockCode(listOf(if (TimerNaming.isValid(block.timer)) "${TimerNaming.remainingField(block.timer)} = 0" else "// Give this Block's Timer a name made of letters and digits."))
@@ -219,23 +219,6 @@ public object BlockCodeGenerator {
     }
 
     private fun movementCode(line: String) = BlockCode(listOf(line), needs = setOf(BlockNeed.MOVEMENT), imports = setOf(SCENE_OFFSET_IMPORT))
-
-    private fun addActorCode(block: BlockDefinition.AddActor, scope: BlockScope): BlockCode {
-        val isActor = scope.kind == BlockTypeKind.ACTOR
-        val position = if (isActor) placementCode(block.x, block.y, block.isRelative, scope) else offsetCode(block.x, block.y, scope)
-        val line = when (val type = block.actorType) {
-            is ActorTypeValue.Fixed -> type.name.takeIf { it in scope.actorTypeNames }?.let { "actorManager.add($it.metadata.instantiate($position).restore())" }
-            // The lambda's parameter starts with an underscore, which no Property's name does, so the position still reads the Properties.
-            is ActorTypeValue.Property -> ActorTypeValueCode.nameExpression(type, scope)?.let { name ->
-                "${ActorTypeValueCode.metadataCall(name)}?.let { _metadata -> actorManager.add(_metadata.instantiate($position).restore()) }"
-            }
-        } ?: return BlockCode(listOf("// Choose an Actor type for this Block."))
-        return BlockCode(
-            lines = listOf(line),
-            needs = setOf(BlockNeed.ACTOR_MANAGER),
-            imports = if (isActor) setOf(SCENE_OFFSET_IMPORT) else setOf(SCENE_OFFSET_IMPORT, SCENE_UNIT_EXTENSION_IMPORT),
-        )
-    }
 
     /**
      * A position in the Scene, or, if [isRelative], from this Actor's. An edge is where it is in the Scene either way, so
@@ -467,7 +450,7 @@ public object BlockCodeGenerator {
         is PropertyDefinition.Key -> KeyValueCode.literalOf(property.initialValue) ?: "Key.Unknown"
     }
 
-    private fun offsetCode(x: NumberValue, y: NumberValue, scope: BlockScope) = "SceneOffset(${NumberValueCode.sceneUnit(x, scope)}, ${NumberValueCode.sceneUnit(y, scope)})"
+    internal fun offsetCode(x: NumberValue, y: NumberValue, scope: BlockScope) = "SceneOffset(${NumberValueCode.sceneUnit(x, scope)}, ${NumberValueCode.sceneUnit(y, scope)})"
 
     internal fun unitLiteral(value: Float) = "${floatLiteral(value)}.sceneUnit"
 

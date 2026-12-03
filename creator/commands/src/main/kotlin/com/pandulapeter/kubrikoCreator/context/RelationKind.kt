@@ -64,6 +64,11 @@ public enum class RelationKind(
      * A Block giving an Actor type or Scene to a custom Block's or custom Event's parameter.
      */
     HANDS_ON("hands on"),
+
+    /**
+     * A Block adding an Actor and giving one of its Properties a value.
+     */
+    GIVES_NEW_ACTOR("gives a new Actor a value for"),
     CHANGES("changes"),
     NAMES_IN_KOTLIN("names in Kotlin"),
 

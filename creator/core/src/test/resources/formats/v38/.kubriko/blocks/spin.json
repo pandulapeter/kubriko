@@ -1,0 +1,23 @@
+{
+    "type": "customBlock",
+    "name": "spin",
+    "description": "Spins it",
+    "parameters": [
+        {
+            "type": "number",
+            "name": "turns",
+            "initialValue": 2.0
+        }
+    ],
+    "blocks": [
+        {
+            "type": "log",
+            "message": "{turns}"
+        },
+        {
+            "type": "callBlock",
+            "block": "wobble",
+            "arguments": []
+        }
+    ]
+}

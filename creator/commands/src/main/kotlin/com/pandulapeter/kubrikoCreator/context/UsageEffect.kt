@@ -57,6 +57,11 @@ public enum class UsageEffect(
     VALUE_TO_FIXED("the Property's value becomes its starting value, fixed"),
 
     /**
+     * A Block adding an Actor and giving its deleted Property a value.
+     */
+    NEW_ACTOR_VALUE_DROPPED("the new Actor gets no value for it"),
+
+    /**
      * Kotlin Kubriko Creator never rewrites, so the build fails until it is changed by hand.
      */
     KOTLIN_TO_CHANGE("left as it is, so the build fails until it is changed"),

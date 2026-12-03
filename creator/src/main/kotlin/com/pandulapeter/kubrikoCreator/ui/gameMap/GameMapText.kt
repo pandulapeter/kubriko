@@ -21,6 +21,7 @@ import kubriko.creator.generated.resources.game_map_collides_with
 import kubriko.creator.generated.resources.game_map_counts
 import kubriko.creator.generated.resources.game_map_declares
 import kubriko.creator.generated.resources.game_map_drawn_as
+import kubriko.creator.generated.resources.game_map_gives_new_actor
 import kubriko.creator.generated.resources.game_map_gives_values_to
 import kubriko.creator.generated.resources.game_map_goes_to
 import kubriko.creator.generated.resources.game_map_hands_on
@@ -73,6 +74,7 @@ internal val RelationKind.label
         RelationKind.READS -> Res.string.game_map_reads
         RelationKind.READS_VALUE -> Res.string.game_map_reads_value
         RelationKind.HANDS_ON -> Res.string.game_map_hands_on
+        RelationKind.GIVES_NEW_ACTOR -> Res.string.game_map_gives_new_actor
         RelationKind.CHANGES -> Res.string.game_map_changes
         RelationKind.NAMES_IN_KOTLIN -> Res.string.game_map_names_in_kotlin
         RelationKind.STARTS_WITH -> Res.string.game_map_starts_with

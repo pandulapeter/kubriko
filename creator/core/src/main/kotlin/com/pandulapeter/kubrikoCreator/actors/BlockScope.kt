@@ -136,6 +136,12 @@ public data class BlockScope(
     }
 
     /**
+     * The Properties [block] can give the Actor it adds values for: those of the type it names, its inherited ones too.
+     */
+    public fun propertiesOfNew(block: BlockDefinition.AddActor): List<PropertyDefinition> =
+        block.actorType.fixedName?.takeIf { it in actorTypeNames }?.let { family?.propertiesOf(it) }.orEmpty()
+
+    /**
      * Whether Actors of [actorType] may include the one whose Blocks these are, whose class its children's extend.
      */
     internal fun mayBeThis(actorType: String) = actorType == typeName || actorType in ancestorNames || family?.ancestorsOf(actorType)?.contains(typeName) == true

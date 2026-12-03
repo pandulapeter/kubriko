@@ -110,7 +110,10 @@ internal object CustomBlockCallCode {
         return scope.customBlockCalledBy(call)?.takeIf { GeneratedCode.isCustomBlockGenerated(it.name, it.parameters, kind) }
     }
 
-    private fun argumentExpression(argument: BlockArgument, scope: BlockScope) = when (argument) {
+    /**
+     * What [argument] gives, as a Kotlin expression.
+     */
+    fun argumentExpression(argument: BlockArgument, scope: BlockScope) = when (argument) {
         is BlockArgument.Number -> NumberValueCode.float(argument.value, scope)
         is BlockArgument.Text -> TextAndToggleValueCode.text(argument.value, scope)
         is BlockArgument.Toggle -> TextAndToggleValueCode.toggle(argument.value, scope)

@@ -38,6 +38,7 @@ import kubriko.creator.generated.resources.usage_effect_image_copied
 import kubriko.creator.generated.resources.usage_effect_kotlin_to_change
 import kubriko.creator.generated.resources.usage_effect_mention_to_text
 import kubriko.creator.generated.resources.usage_effect_music_cleared
+import kubriko.creator.generated.resources.usage_effect_new_actor_value_dropped
 import kubriko.creator.generated.resources.usage_effect_placeholder_to_text
 import kubriko.creator.generated.resources.usage_effect_prevents_deleting
 import kubriko.creator.generated.resources.usage_effect_saved_reference_cleared
@@ -126,6 +127,7 @@ internal fun UsageEffect.text() = stringResource(
         UsageEffect.SAVED_REFERENCE_CLEARED -> Res.string.usage_effect_saved_reference_cleared
         UsageEffect.ACTORS_REMOVED -> Res.string.usage_effect_actors_removed
         UsageEffect.PLACEHOLDER_TO_TEXT -> Res.string.usage_effect_placeholder_to_text
+        UsageEffect.NEW_ACTOR_VALUE_DROPPED -> Res.string.usage_effect_new_actor_value_dropped
         UsageEffect.VALUE_TO_FIXED -> Res.string.usage_effect_value_to_fixed
         UsageEffect.KOTLIN_TO_CHANGE -> Res.string.usage_effect_kotlin_to_change
         UsageEffect.MENTION_TO_TEXT -> Res.string.usage_effect_mention_to_text

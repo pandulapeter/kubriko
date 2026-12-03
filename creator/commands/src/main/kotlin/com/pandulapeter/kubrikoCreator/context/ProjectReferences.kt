@@ -144,6 +144,7 @@ internal class ProjectReferences(
                 else -> error("${block::class.simpleName} doesn't read a Property.")
             }
             RelationKind.READS_VALUE, RelationKind.READS_RESULT, RelationKind.HANDS_ON -> usage(UsageEffect.VALUE_TO_FIXED)
+            RelationKind.GIVES_NEW_ACTOR -> usage(UsageEffect.NEW_ACTOR_VALUE_DROPPED)
             RelationKind.CHECKS_RESULT -> conditionUsage(relation.place, relation.subject, ::usage)
         }
     }

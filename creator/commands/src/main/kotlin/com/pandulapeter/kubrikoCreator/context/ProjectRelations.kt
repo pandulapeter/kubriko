@@ -115,7 +115,7 @@ internal class ProjectRelations(
             event.blocks.forEachIndexed { blockIndex, block ->
                 val relations = buildList { addRelationsOf(type.name, RelationPlace.Type(type.name, eventIndex, blockIndex), block) }
                 // A custom Block's parameters and an Event's local values are read like the type's Properties, but no Property has their names.
-                addAll(if (parameters.isEmpty()) relations else relations.filterNot { (it.subject as? RelationSubject.Property)?.let { subject -> subject.owner == type.name && subject.name in parameters } == true })
+                addAll(if (parameters.isEmpty()) relations else relations.filterNot { it.kind != RelationKind.GIVES_NEW_ACTOR && (it.subject as? RelationSubject.Property)?.let { subject -> subject.owner == type.name && subject.name in parameters } == true })
             }
         }
         if (type is ManagerTypeDefinition) {
@@ -129,7 +129,10 @@ internal class ProjectRelations(
 
     private fun MutableList<Relation>.addRelationsOf(typeName: String, place: RelationPlace, block: BlockDefinition) {
         when (block) {
-            is BlockDefinition.AddActor -> block.actorType.fixedName?.let { add(Relation(place, RelationKind.ADDS, RelationSubject.Type(it))) }
+            is BlockDefinition.AddActor -> block.actorType.fixedName?.let { actorType ->
+                add(Relation(place, RelationKind.ADDS, RelationSubject.Type(actorType)))
+                block.arguments.forEach { add(Relation(place, RelationKind.GIVES_NEW_ACTOR, propertyOf(typeName, actorType, it.parameter))) }
+            }
             is BlockDefinition.MoveTowardsNearest -> block.actorType.fixedName?.let { add(Relation(place, RelationKind.MOVES_TOWARDS, RelationSubject.Type(it))) }
             is BlockDefinition.WithActors -> block.actorType.ifEmpty { null }?.let { add(Relation(place, RelationKind.RUNS_FOR, RelationSubject.Type(it))) }
             is BlockDefinition.If -> addCheckedBy(typeName, place, block.condition)
@@ -163,7 +166,7 @@ internal class ProjectRelations(
             if (reference.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS_VALUE, reference.manager, reference.name)
         }
         addResultReads(typeName, place, block.customBlockCalls)
-        (block.customBlockCalls.flatMap { it.arguments } + (block as? BlockDefinition.SendEvent)?.arguments.orEmpty()).forEach { argument ->
+        (block.customBlockCalls.flatMap { it.arguments } + (block as? BlockDefinition.SendEvent)?.arguments.orEmpty() + (block as? BlockDefinition.AddActor)?.arguments.orEmpty()).forEach { argument ->
             (argument as? BlockArgument.ActorType)?.value?.fixedName?.ifEmpty { null }?.let { add(Relation(place, RelationKind.HANDS_ON, RelationSubject.Type(it))) }
             (argument as? BlockArgument.Scene)?.value?.fixedName?.ifEmpty { null }?.let { add(Relation(place, RelationKind.HANDS_ON, RelationSubject.Scene(it))) }
         }

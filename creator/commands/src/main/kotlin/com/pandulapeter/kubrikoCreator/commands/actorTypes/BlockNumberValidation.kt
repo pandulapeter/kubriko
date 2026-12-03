@@ -90,7 +90,7 @@ internal val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.SetVelocity -> areEdgesAlong(x, y)
         is BlockDefinition.AddToVelocity -> areEdgesAlong(x, y)
         is BlockDefinition.JumpTo -> areEdgesAlong(x, y)
-        is BlockDefinition.AddActor -> areEdgesAlong(x, y)
+        is BlockDefinition.AddActor -> areEdgesAlong(x, y) && numberValues.none { it.isBetweenAcross }
         is BlockDefinition.MoveCamera -> areEdgesAlong(x, y)
         is BlockDefinition.Animate -> (value as? AnimatedValue.Position)?.let { areEdgesAlong(it.x, it.y) } ?: true
         is BlockDefinition.MoveInDirection, is BlockDefinition.MoveWithKeys, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetAnimation,
@@ -102,8 +102,13 @@ internal val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.ChangeOpacity, BlockDefinition.FollowWithCamera, is BlockDefinition.ShakeCamera, is BlockDefinition.ZoomCamera,
         is BlockDefinition.SetSize, is BlockDefinition.SetScale, is BlockDefinition.ChangeScale, is BlockDefinition.CallBlock, is BlockDefinition.SendEvent,
         is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle,
-        -> numberValues.none { it is NumberValue.BetweenEdges && it.from.axis != it.to.axis }
+        -> numberValues.none { it.isBetweenAcross }
     }
+
+/**
+ * Whether [this] is between two edges that don't face each other.
+ */
+private val NumberValue.isBetweenAcross get() = this is NumberValue.BetweenEdges && from.axis != to.axis
 
 /**
  * The numbers of [this] Block that are a direction, a speed, an opacity, a volume, a size, a scale, a time, a shake's

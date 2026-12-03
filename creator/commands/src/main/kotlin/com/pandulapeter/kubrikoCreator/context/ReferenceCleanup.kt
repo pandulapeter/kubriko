@@ -115,7 +115,7 @@ internal class ReferenceCleanup(
                             val condition = relations.conditionWithout(block.condition, place.name, deleted.properties, deleted.types, deleted.customBlocks)
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
-                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.MENTION_TO_TEXT,
+                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.MENTION_TO_TEXT,
                         UsageEffect.SPRITE_CLEARED, UsageEffect.FONT_CLEARED, UsageEffect.MUSIC_CLEARED, UsageEffect.IMAGE_COPIED, UsageEffect.DELETED_WITH_FOLDER,
                         -> Unit
                     }
@@ -152,7 +152,7 @@ internal class ReferenceCleanup(
                         block is BlockDefinition.If && (eventIndex to blockIndex) in removal.conditions ->
                             block.copy(condition = removal.conditions.getValue(eventIndex to blockIndex).withValues(fixing)).withFixedNumbersWithinLimits()
                         block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message, ::isDeleted))
-                        else -> block.withValues(if (block.takesOnlyOpaqueColors) fixingOpaque else fixing).let { if (it == block) it else it.withFixedNumbersWithinLimits() }
+                        else -> withoutDeletedNewActorValues(type.name, block, deleted).withValues(if (block.takesOnlyOpaqueColors) fixingOpaque else fixing).let { if (it == block) it else it.withFixedNumbersWithinLimits() }
                     }
                 },
             )
@@ -179,6 +179,14 @@ internal class ReferenceCleanup(
         } else {
             withEvents
         }
+    }
+
+    /**
+     * [block] of the type [typeName], giving the Actor it adds, if it adds one, no value for a Property that is deleted.
+     */
+    private fun withoutDeletedNewActorValues(typeName: String, block: BlockDefinition, deleted: Deleted): BlockDefinition {
+        val actorType = (block as? BlockDefinition.AddActor)?.actorType?.fixedName ?: return block
+        return block.copy(arguments = block.arguments.filter { relations.propertyOf(typeName, actorType, it.parameter) !in deleted.properties })
     }
 
     /**

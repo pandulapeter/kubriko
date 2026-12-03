@@ -179,6 +179,8 @@ public sealed interface BlockDefinition {
         @SerialName("y") val y: NumberValue = NumberValue.Fixed(0f),
         @Description("True to place it relative to this Actor, false to place it relative to the center of the Scene. An edge value is the Scene's own either way.")
         @SerialName("isRelative") val isRelative: Boolean = true,
+        @Description("What Properties of the new Actor start as instead, each named as a parameter; only for a type named here.")
+        @SerialName("arguments") val arguments: List<BlockArgument> = emptyList(),
     ) : BlockDefinition
 
     @Serializable
@@ -322,7 +324,6 @@ public sealed interface BlockDefinition {
         @Description("The colors, as #RRGGBB (opaque; the opacity Blocks set the opacity) or property color values: one, or up to $MAXIMUM_COLORS to pick one of at random.")
         @SerialName("colors") val colors: List<ColorValue> = listOf(ColorValue.Fixed(DEFAULT_COLOR)),
     ) : BlockDefinition {
-
         public companion object {
             /** The most colors one Block picks from. */
             public const val MAXIMUM_COLORS: Int = 8

@@ -325,6 +325,7 @@
     <string name="block_add_actor">Add an Actor</string>
     <string name="block_move_towards_nearest">Move towards the nearest</string>
     <string name="block_parameter_relative">From this Actor</string>
+    <string name="block_new_actor_give_value">Give it a value</string>
     <string name="block_parameter_speed">Speed</string>
     <string name="block_start_timer">Start a Timer</string>
     <string name="block_stop_timer">Stop a Timer</string>
@@ -540,6 +541,7 @@
     <string name="action_add_to_screenplay">Add to the screenplay</string>
     <string name="action_add_event">Add Event</string>
     <string name="action_remove">Remove</string>
+    <string name="action_remove_new_actor_value">Don't give it %1$s</string>
     <string name="actor_type_appearance">Appearance</string>
     <string name="actor_type_movement">Movement</string>
     <string name="actor_type_stays_inside_scene">Stays inside the Scene</string>
@@ -1352,6 +1354,7 @@
     <string name="game_map_reads">Reads %1$s</string>
     <string name="game_map_reads_value">Reads the value of %1$s</string>
     <string name="game_map_hands_on">Hands on %1$s</string>
+    <string name="game_map_gives_new_actor">Gives a new Actor %1$s</string>
     <string name="game_map_changes">Changes %1$s</string>
     <string name="game_map_names_in_kotlin">Names %1$s in Kotlin</string>
     <string name="game_map_starts_with">Starts with %1$s</string>
@@ -1395,6 +1398,7 @@
     <string name="usage_effect_placeholder_to_text">The placeholder becomes plain text</string>
     <string name="usage_effect_text_removed">The text is removed</string>
     <string name="usage_effect_value_to_fixed">The Property's value becomes its starting value, fixed</string>
+    <string name="usage_effect_new_actor_value_dropped">The new Actor gets no value for it</string>
     <string name="usage_effect_kotlin_to_change">Left as it is: the build fails until you change it</string>
     <string name="usage_effect_mention_to_text">The mention becomes plain text</string>
     <string name="usage_effect_prevents_deleting">Keeps it from being deleted</string>
@@ -1684,6 +1688,7 @@
     <string name="error_command_custom_block_recursion">Calling %1$s here would run this custom Block again from inside itself, which never ends. Use a Repeat Block to run Blocks several times.</string>
     <string name="error_command_argument_of_other_kind">The parameter %1$s of %2$s takes a %3$s, so give it one.</string>
     <string name="error_command_argument_repeated">Give the parameter %1$s one value only.</string>
+    <string name="error_command_new_actor_values_without_type">Name the Actor type to give the new Actor's Properties values, since which Properties it has depends on its type.</string>
     <string name="error_command_parameter_still_checked">An if Block or Kotlin of the custom Block in %2$s still uses the parameter %1$s. Change it first.</string>
     <string name="error_command_parameter_taken">This custom Block already has a parameter with that name, or one differing only in capital letters.</string>
     <string name="error_command_parameter_is_property">%1$s already has a Property called %2$s (or one of its family has), which the parameter would hide. Name the parameter differently.</string>

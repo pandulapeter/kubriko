@@ -1,0 +1,27 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands.actorTypes
+
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.fixedName
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.LookupProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+
+/**
+ * Why [block] can't give the Actor it adds the values it does: its type isn't named, so nothing tells what Properties it has,
+ * or a value is for a Property it doesn't have, of another kind, or given twice.
+ */
+internal fun validateNewActorValues(block: BlockDefinition.AddActor, scope: BlockScope): Rejection? {
+    if (block.arguments.isEmpty()) return null
+    val actorType = block.actorType.fixedName ?: return Rejection(CommandProblem.NEW_ACTOR_VALUES_WITHOUT_TYPE)
+    return validateArguments(block.arguments, scope.propertiesOfNew(block), actorType, LookupProblem.ACTOR_PROPERTY_MISSING, LookupProblem.ACTOR_PROPERTY_MISSING_SIMILAR)
+}

@@ -103,6 +103,8 @@ internal fun BlockDefinition.withPropertyRenamed(oldName: String, newName: Strin
     this is BlockDefinition.If -> copy(condition = condition.withPropertyRenamed(oldName, newName, manager))
     propertyReference?.let { it.manager == manager && it.name == oldName } == true -> withPropertyReference(manager, newName).withValues(propertyRenaming(oldName, newName, manager))
     this is BlockDefinition.Log -> copy(message = PropertyPlaceholders.withPropertyRenamed(message, manager, oldName, newName))
+    this is BlockDefinition.AddActor && manager != null && actorType.fixedName == manager ->
+        copy(arguments = arguments.map { if (it.parameter == oldName) it.withParameter(newName) else it }).withValues(propertyRenaming(oldName, newName, manager))
     else -> withValues(propertyRenaming(oldName, newName, manager))
 }
 

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AnimatedValue
 import com.pandulapeter.kubrikoCreator.actors.AnimationEasing
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
@@ -39,6 +40,10 @@ class BlockNotationTest {
         assertEquals("Change score of Game by 10", BlockNotation.of(BlockDefinition.ChangeNumber("score", NumberValue.Fixed(10f), manager = "Game")))
         assertEquals("Set velocity to (200, -0.5)", BlockNotation.of(BlockDefinition.SetVelocity(NumberValue.Fixed(200f), NumberValue.Fixed(-0.5f))))
         assertEquals("Add an Actor of (none) at (0, 0) from this Actor", BlockNotation.of(BlockDefinition.AddActor()))
+        assertEquals(
+            "Add an Actor of Bullet at (0, 0) from this Actor with power 2",
+            BlockNotation.of(BlockDefinition.AddActor(ActorTypeValue.Fixed("Bullet"), arguments = listOf(BlockArgument.Number("power", NumberValue.Fixed(2f))))),
+        )
         assertEquals("Start Timer spawn for 2 s, repeating", BlockNotation.of(BlockDefinition.StartTimer("spawn", NumberValue.Fixed(2f), isRepeating = true)))
         assertEquals("If lives of Game is at most 0", BlockNotation.of(BlockDefinition.If(ConditionDefinition.Number("lives", Comparison.LESS_OR_EQUAL, NumberValue.Fixed(0f), "Game"))))
         assertEquals("Write to the console \"Say \\\"hi\\\"\\n\"", BlockNotation.of(BlockDefinition.Log("Say \"hi\"\n")))

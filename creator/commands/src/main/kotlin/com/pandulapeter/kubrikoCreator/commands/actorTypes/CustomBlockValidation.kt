@@ -89,20 +89,7 @@ internal fun validateCall(block: CallsCustomBlock, scope: BlockScope): Rejection
         block.block,
     )
     block.readsResult?.takeIf { it != signature.result }?.let { return Rejection(CommandProblem.RESULT_NOT_GIVEN, signature.name, it.kind.serialName) }
-    block.arguments.forEachIndexed { index, argument ->
-        val parameter = signature.parameters.firstOrNull { it.name == argument.parameter } ?: return SimilarNames.rejection(
-            LookupProblem.PARAMETER_UNKNOWN,
-            LookupProblem.PARAMETER_UNKNOWN_SIMILAR,
-            argument.parameter,
-            signature.parameters.map { it.name },
-            signature.name,
-            argument.parameter,
-        )
-        if (PropertyKind.of(parameter) != argument.kind) {
-            return Rejection(CommandProblem.ARGUMENT_OF_OTHER_KIND, parameter.name, signature.name, PropertyKind.of(parameter).serialName)
-        }
-        if (block.arguments.take(index).any { it.parameter == argument.parameter }) return Rejection(CommandProblem.ARGUMENT_REPEATED, argument.parameter)
-    }
+    validateArguments(block.arguments, signature.parameters, signature.name, LookupProblem.PARAMETER_UNKNOWN, LookupProblem.PARAMETER_UNKNOWN_SIMILAR)?.let { return it }
     val called = scope.customBlockCalls?.calledBy(scope.typeName, block) ?: return null
     return if (scope.wouldRecurse(called)) Rejection(CommandProblem.CUSTOM_BLOCK_RECURSION, signature.name) else null
 }

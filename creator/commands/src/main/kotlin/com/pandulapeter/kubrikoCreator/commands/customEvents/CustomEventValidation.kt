@@ -33,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.serialName
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateArguments
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateParameters
 
 /**
@@ -173,18 +174,5 @@ internal fun validateSendsOffTheFrame(block: BlockDefinition, eventType: EventTy
     return sent.minOrNull()?.let { Rejection(CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, it) }
 }
 
-private fun validateArguments(block: BlockDefinition.SendEvent, event: CustomEventDefinition): Rejection? {
-    block.arguments.forEachIndexed { index, argument ->
-        val parameter = event.parameters.firstOrNull { it.name == argument.parameter } ?: return SimilarNames.rejection(
-            LookupProblem.CUSTOM_EVENT_PARAMETER_UNKNOWN,
-            LookupProblem.CUSTOM_EVENT_PARAMETER_UNKNOWN_SIMILAR,
-            argument.parameter,
-            event.parameters.map { it.name },
-            event.name,
-            argument.parameter,
-        )
-        if (PropertyKind.of(parameter) != argument.kind) return Rejection(CommandProblem.ARGUMENT_OF_OTHER_KIND, parameter.name, event.name, PropertyKind.of(parameter).serialName)
-        if (block.arguments.take(index).any { it.parameter == argument.parameter }) return Rejection(CommandProblem.ARGUMENT_REPEATED, argument.parameter)
-    }
-    return null
-}
+private fun validateArguments(block: BlockDefinition.SendEvent, event: CustomEventDefinition) =
+    validateArguments(block.arguments, event.parameters, event.name, LookupProblem.CUSTOM_EVENT_PARAMETER_UNKNOWN, LookupProblem.CUSTOM_EVENT_PARAMETER_UNKNOWN_SIMILAR)

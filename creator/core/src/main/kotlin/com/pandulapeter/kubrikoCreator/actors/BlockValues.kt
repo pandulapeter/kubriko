@@ -69,7 +69,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.SetText -> copy(value = transform.textOf(value))
     is BlockDefinition.SetToggle -> copy(value = transform.toggle(value))
     is BlockDefinition.SetColorProperty -> copy(value = transform.color(value))
-    is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType), x = transform.numberOf(x), y = transform.numberOf(y))
+    is BlockDefinition.AddActor -> copy(actorType = transform.actorType(actorType), x = transform.numberOf(x), y = transform.numberOf(y), arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.MoveTowardsNearest -> copy(actorType = transform.actorType(actorType), speed = transform.numberOf(speed))
     is BlockDefinition.StartTimer -> copy(seconds = transform.numberOf(seconds))
     is BlockDefinition.SetFrame -> copy(frame = transform.numberOf(frame))
