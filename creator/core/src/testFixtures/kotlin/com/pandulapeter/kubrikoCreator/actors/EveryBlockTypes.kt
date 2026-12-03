@@ -30,17 +30,17 @@ public object EveryBlockTypes {
     const val COMPOSABLE = "com.example.integration.ui.HudUi"
 
     /**
-     * The color Property every type has, which format version 14 added.
+     * The color Property every type has.
      */
     val colorProperty: PropertyDefinition = PropertyDefinition.Color("tint", 0x803366CC)
 
     /**
-     * The Actor type reference Property every type has, which format version 15 added.
+     * The Actor type reference Property every type has.
      */
     val actorTypeProperty: PropertyDefinition = PropertyDefinition.ActorType("enemyType", "EveryParent")
 
     /**
-     * The sound and music Properties every type has, which format version 21 added.
+     * The sound and music Properties every type has.
      */
     val audioProperties: List<PropertyDefinition> = listOf(PropertyDefinition.Sound("hitSound", "files/sounds/hit.wav"), PropertyDefinition.Music("theme"))
 
@@ -125,7 +125,7 @@ public object EveryBlockTypes {
     ) + numberValueBlocks + edgeValueBlocks + directionBlocks + appearanceBlocks + animateBlocks + steeringBlocks + actorCountBlocks + colorPropertyBlocks + actorTypeValueBlocks + combinedConditionBlocks + textAndToggleValueBlocks + distanceBlocks + volumeBlocks + audioValueBlocks + cameraBlocks + sizeBlocks
 
     /**
-     * Blocks taking random numbers and Properties' values, which format version 5 added.
+     * Blocks taking random numbers and Properties' values.
      */
     val numberValueBlocks: List<BlockDefinition>
         get() = listOf(
@@ -147,7 +147,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Blocks taking where the Scene's edges are, which format version 6 added.
+     * Blocks taking where the Scene's edges are.
      */
     val edgeValueBlocks: List<BlockDefinition>
         get() = listOf(
@@ -160,7 +160,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * If Blocks combining conditions, nested and empty, which format version 16 added.
+     * If Blocks combining conditions, nested and empty.
      */
     val combinedConditionBlocks: List<BlockDefinition>
         get() = listOf(
@@ -182,7 +182,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * A text shown while either of two conditions holds, which format version 16 added.
+     * A text shown while either of two conditions holds.
      */
     val combinedConditionText = ScreenTextDefinition(
         "Either",
@@ -191,8 +191,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * Blocks adding and moving towards the Actor type an Actor type reference Property names, which format version 15
-     * added.
+     * Blocks adding and moving towards the Actor type an Actor type reference Property names.
      */
     val actorTypeValueBlocks: List<BlockDefinition>
         get() = listOf(
@@ -204,7 +203,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Blocks and conditions taking text and toggle Properties' values, which format version 18 added: their own and a
+     * Blocks and conditions taking text and toggle Properties' values: their own and a
      * Manager type's, and one that doesn't exist.
      */
     val textAndToggleValueBlocks: List<BlockDefinition>
@@ -219,7 +218,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * The size and scale Blocks, which format version 23 added: with fixed values, random ones, and a Property's.
+     * The size and scale Blocks: with fixed values, random ones, and a Property's.
      */
     val sizeBlocks: List<BlockDefinition>
         get() = listOf(
@@ -232,7 +231,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * The camera Blocks, which format version 22 added: with fixed values, random ones, and a Property's.
+     * The camera Blocks: with fixed values, random ones, and a Property's.
      */
     val cameraBlocks: List<BlockDefinition>
         get() = listOf(
@@ -245,7 +244,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Audio Blocks playing what a sound or music Property holds, which format version 21 added: their own, a Manager
+     * Audio Blocks playing what a sound or music Property holds: their own, a Manager
      * type's, and one that doesn't exist.
      */
     val audioValueBlocks: List<BlockDefinition>
@@ -256,7 +255,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Audio Blocks playing at a volume, which format version 20 added: fixed, random, and a Property's.
+     * Audio Blocks playing at a volume: fixed, random, and a Property's.
      */
     val volumeBlocks: List<BlockDefinition>
         get() = listOf(
@@ -266,7 +265,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Distance conditions, which format version 19 added: to a type by its name, to the one a Property names, and to none
+     * Distance conditions: to a type by its name, to the one a Property names, and to none
      * chosen yet.
      */
     val distanceBlocks: List<BlockDefinition>
@@ -280,12 +279,12 @@ public object EveryBlockTypes {
         )
 
     /**
-     * A text shown while a toggle Property is as another one, which format version 18 added.
+     * A text shown while a toggle Property is as another one.
      */
     val textAndToggleValueText = ScreenTextDefinition("Alike", shownWhen = ConditionDefinition.Toggle("isShielded", ToggleValue.Property("isShielded", manager = "EveryManager")))
 
     /**
-     * Blocks setting and reading color Properties, which format version 14 added.
+     * Blocks setting and reading color Properties.
      */
     val colorPropertyBlocks: List<BlockDefinition>
         get() = listOf(
@@ -298,7 +297,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Blocks setting the color and the opacity, which format version 9 added.
+     * Blocks setting the color and the opacity.
      */
     val appearanceBlocks: List<BlockDefinition>
         get() = listOf(
@@ -311,7 +310,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Move with keys Blocks, with every kind of keys, which format version 11 added.
+     * Move with keys Blocks, with every kind of keys.
      */
     val steeringBlocks: List<BlockDefinition>
         get() = listOf(
@@ -322,7 +321,7 @@ public object EveryBlockTypes {
 
     /**
      * If Blocks counting the Actors of a type: one without children, a family's topmost type, one in the middle of it,
-     * and types that don't exist, which format version 12 added.
+     * and types that don't exist.
      */
     val actorCountBlocks: List<BlockDefinition>
         get() = listOf(
@@ -339,7 +338,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Animate Blocks, of every value and easing, which format version 10 added.
+     * Animate Blocks, of every value and easing.
      */
     val animateBlocks: List<BlockDefinition>
         get() = listOf(
@@ -357,7 +356,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Blocks moving in a direction, which format version 8 added.
+     * Blocks moving in a direction.
      */
     val directionBlocks: List<BlockDefinition>
         get() = listOf(
@@ -372,13 +371,13 @@ public object EveryBlockTypes {
     val everyManagerBlock = everyBlock.filterNot { it is BlockDefinition.Kotlin && "velocity" in it.code }
 
     /**
-     * The Blocks of the Events format version 17 added, besides the key held Event of Spacebar, which has every Block.
+     * The Blocks of the key released, key held, and removed from the Scene Events, besides the key held Event of Spacebar, which has every Block.
      */
     val moreEventBlocks: List<BlockDefinition>
         get() = listOf(BlockDefinition.Log("Again"), BlockDefinition.AddActor(ActorTypeValue.Fixed("EveryBlock"))) + callBlocks + resultBlocks
 
     /**
-     * The custom Blocks of format version 27 that every type has (an Actor type's child replacing its parent's): one
+     * The custom Blocks that every type has (an Actor type's child replacing its parent's): one
      * taking a parameter of every kind, which its Blocks read, set, check, and show, and one taking nothing, with no
      * Blocks. Format version 28's reading: a sentence naming two of the parameters, a category of the project's own, and
      * an icon on the first, and one of the palette's categories on the second.
@@ -411,7 +410,7 @@ public object EveryBlockTypes {
     ) + resultCustomBlocks
 
     /**
-     * The parameters format version 31 added kinds for (an Actor type, a sound, and music) and those of format version 32
+     * Parameters of the kinds that refer to something (an Actor type, a sound, and music) and those
      * (a Scene and a key), each starting as one.
      */
     val referenceParameters: List<PropertyDefinition> = listOf(
@@ -448,7 +447,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * The custom Blocks of format version 29 that work out a result, of each kind: a number ended inside an if Block and
+     * The custom Blocks that work out a result, of each kind: a number ended inside an if Block and
      * after it, a text, and a toggle, which also holds a Result Block of another kind.
      */
     val resultCustomBlocks: List<EventDefinition>
@@ -475,7 +474,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * The local values of format version 30, one of each kind, which a removed from the Scene Event has.
+     * The local values, one of each kind, which a removed from the Scene Event has.
      */
     val localValues: List<PropertyDefinition> = listOf(
         PropertyDefinition.Number("count", initialValue = 2f),
@@ -499,7 +498,7 @@ public object EveryBlockTypes {
         )
 
     /**
-     * Values and conditions of format version 29 reading those results: one nested in another's argument, a Manager
+     * Values and conditions reading those results: one nested in another's argument, a Manager
      * type's, one of a custom Block without that result, one of a custom Block that doesn't exist, and a Result Block
      * outside a custom Block.
      */
@@ -570,7 +569,7 @@ public object EveryBlockTypes {
     }
 
     /**
-     * The project custom Blocks of format version 34: one taking a parameter, which its Blocks read, calling the other,
+     * The project custom Blocks: one taking a parameter, which its Blocks read, calling the other,
      * whose Kotlin uses what only the Actor types calling it have.
      */
     val projectBlocks: List<EventDefinition> = listOf(
@@ -589,7 +588,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * The Events of format version 34 calling [projectBlocks]: one in a type with no family, and one in a family's last
+     * The Events calling [projectBlocks]: one in a type with no family, and one in a family's last
      * generation, whose parents don't call it.
      */
     val projectBlockCallEvents: Map<String, EventDefinition> = mapOf(
@@ -598,7 +597,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * The custom Events of format version 35: one with a sender and a parameter of every kind, one without, and one
+     * The custom Events: one with a sender and a parameter of every kind, one without, and one
      * nothing receives.
      */
     val customEvents: List<CustomEventDefinition> = listOf(
@@ -623,7 +622,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * The Events of format version 35 sending and receiving [customEvents], by the type they are in: sends to everyone (one
+     * The Events sending and receiving [customEvents], by the type they are in: sends to everyone (one
      * from an added Event, so queued), to the Actors of a type, to the other Actor, and to the Actor itself, ones that
      * name nothing or nothing that exists, and receiving Events in a type with no family, in a family's topmost type and
      * its last generation, and in a Manager type, one of them receiving what doesn't exist.
@@ -676,7 +675,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * Blocks of format version 36 reaching the other Actor's Properties, whichever Actor it is.
+     * Blocks reaching the other Actor's Properties, whichever Actor it is.
      */
     private val otherPropertyBlocks = listOf(
         BlockDefinition.ChangeNumber("score", by = NumberValue.Property("extra", manager = "EveryChild"), manager = "EveryParent"),
@@ -694,7 +693,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * The Events of format version 36, by the type they are in: With Actors sections for every, the nearest, and a random
+     * Events, by the type they are in: With Actors sections for every, the nearest, and a random
      * Actor, inside each other, of a type that is missing or not chosen, and in a Manager type, and what the Actor that
      * sent a custom Event has.
      */
@@ -715,7 +714,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * The Events of format version 37, by the type they are in: With Actors sections for the Actors of a name, written, read
+     * Events, by the type they are in: With Actors sections for the Actors of a name, written, read
      * from a Property, or worked out.
      */
     val namedActorEvents: Map<String, EventDefinition> = mapOf(
@@ -728,7 +727,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * The Events of format version 38, by the type they are in: adding an Actor with a value for every kind of Property, its
+     * Events, by the type they are in: adding an Actor with a value for every kind of Property, its
      * inherited ones too, read from Properties and worked out, and for ones it doesn't have or that are of another kind.
      */
     val newActorValueEvents: Map<String, EventDefinition> = listOf("EveryBlock", "EveryManager").associateWith {
@@ -776,7 +775,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * The Events of format version 39, by the type they are in: moving and drawing the other Actor, of a type with a family,
+     * Events, by the type they are in: moving and drawing the other Actor, of a type with a family,
      * of one without, and of any that sent a custom Event, and where there is none.
      */
     val actingOnOtherEvents: Map<String, EventDefinition> = mapOf(
@@ -864,7 +863,7 @@ public object EveryBlockTypes {
     )
 
     /**
-     * The custom Block of format version 33 written in Kotlin, with a parameter of a kind its file imports and a result,
+     * The custom Block written in Kotlin, with a parameter of a kind its file imports and a result,
      * and an Event reading that result.
      */
     val kotlinBodyEvents: List<EventDefinition> = listOf(

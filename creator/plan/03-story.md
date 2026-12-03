@@ -14,7 +14,7 @@ generated into ordinary Kotlin like everything else. It builds on `02-gameplay-i
 the page) and on custom Events (`01-reuse-and-traits.md`), and is proven on the Village fixture before Tesselar gets its
 first storyline (`07-tesselar-gameplay.md`). A game without a story never sees any of it.
 
-Each part lands with its commands, AI tools, generator tests, golden code, a format raise, and a line in the digest.
+Each part lands with its commands, AI tools, generator tests, golden code, and a line in the digest.
 
 ## The cast
 

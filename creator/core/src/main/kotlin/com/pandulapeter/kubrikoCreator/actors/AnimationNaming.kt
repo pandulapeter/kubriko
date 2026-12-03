@@ -11,7 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors
 
 /**
  * The names of the members a generated Actor class keeps the Animate Blocks' animations in, one set per
- * [AnimationTarget], reserved as Property names since format version 10.
+ * [AnimationTarget], reserved as Property names.
  */
 public object AnimationNaming {
 

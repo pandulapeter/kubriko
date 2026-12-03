@@ -22,7 +22,7 @@ import kotlinx.serialization.Serializable
  *   Creator offers to bring up to date when it needs something newer (`template/ProjectUpgrader`). Projects from before
  *   it was recorded have version 1.
  * @param formatVersion The format version of the project's Kubriko Creator files (`project/ProjectFormat`), which
- *   decides whether this Kubriko Creator may change them. Projects from before it was recorded have version 0.
+ *   decides whether this Kubriko Creator may change them. Projects from before it was recorded have the first version.
  * @param minimumCreatorVersion The version of the Kubriko Creator that raised [formatVersion] last, which reads the project.
  */
 @Serializable

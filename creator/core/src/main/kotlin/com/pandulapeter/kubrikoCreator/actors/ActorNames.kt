@@ -16,7 +16,7 @@ package com.pandulapeter.kubrikoCreator.actors
 public object ActorNames {
 
     /**
-     * What an Actor's name is saved as, and is called in the generated Actor classes; reserved since format version 37.
+     * What an Actor's name is saved as, and is called in the generated Actor classes, so it is a reserved Property name.
      */
     public const val PROPERTY: String = "actorName"
 

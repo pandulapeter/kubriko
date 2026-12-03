@@ -10,7 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * What format version 40 added to [EveryBlockTypes]: list Properties, and every way Blocks, conditions, values, and texts use
+ * The list Properties of [EveryBlockTypes], and every way Blocks, conditions, values, and texts use
  * them.
  */
 object EveryListUse {

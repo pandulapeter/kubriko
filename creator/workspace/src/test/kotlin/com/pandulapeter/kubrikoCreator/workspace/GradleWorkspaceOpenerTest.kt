@@ -11,13 +11,15 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
+import com.pandulapeter.kubrikoCreator.project.FormatMigration
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectFormat
 import com.pandulapeter.kubrikoCreator.project.ProjectFormatStatus
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.runTest
-import org.junit.Assume.assumeFalse
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -36,16 +38,14 @@ class GradleWorkspaceOpenerTest {
     fun aProjectWhoseFormatCantBeUpgradedIsRefused() = runTest {
         val directory = testDirectory()
         File(directory, "settings.gradle.kts").writeText("rootProject.name = \"game\"\n")
-        val kubriko = File(directory, ".kubriko").apply { mkdirs() }
-        File(kubriko, "project.json").writeText("""{ "packageName": "com.example.game" }""")
-        kubriko.setWritable(false)
-        try {
-            assumeFalse("the folder still takes new files", runCatching { File(kubriko, "probe").createNewFile() }.getOrDefault(false))
-            val exception = assertFailsWith<ProjectInspectionException> { opener.open(directory, backgroundScope) }
-            assertEquals(ProjectProblem.FORMAT_NOT_UPGRADED_ON_OPEN, exception.reason)
-        } finally {
-            kubriko.setWritable(true)
-        }
+        File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
+        val failingOpener = GradleWorkspaceOpener(
+            configuration = CreatorConfiguration.load(),
+            loadCreatorLibraries = { emptyMap() },
+            formatOf = { ProjectFormat(it, creatorVersion = "1.0.0", migrations = listOf(FormatMigration { throw IOException("Disk full.") })) },
+        )
+        val exception = assertFailsWith<ProjectInspectionException> { failingOpener.open(directory, backgroundScope) }
+        assertEquals(ProjectProblem.FORMAT_NOT_UPGRADED_ON_OPEN, exception.reason)
     }
 
     @Test
@@ -60,11 +60,11 @@ class GradleWorkspaceOpenerTest {
     }
 
     @Test
-    fun aProjectFileThatAnOlderFormatsMigrationCantReadIsNamedToo() = runTest {
+    fun aProjectFileWithoutItsPackageNameIsNamedToo() = runTest {
         val directory = testDirectory()
         File(directory, "settings.gradle.kts").writeText("rootProject.name = \"game\"\n")
         val settingsFile = File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }
-        settingsFile.writeText("""{ "formatVersion": 0 }""")
+        settingsFile.writeText("{}")
         val exception = assertFailsWith<ProjectInspectionException> { opener.open(directory, backgroundScope) }
         assertEquals(ProjectProblem.PROJECT_FILE_VALUE_MISSING, exception.reason)
         assertEquals(listOf(settingsFile.path, "packageName"), exception.arguments)

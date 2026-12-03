@@ -48,11 +48,11 @@ class ProjectFormatTest {
     }
 
     @Test
-    fun anUnversionedProjectIsVersionZeroAndGetsEveryMigrationInOrder() {
+    fun anUnversionedProjectHasTheFirstVersionAndGetsEveryMigrationInOrder() {
         settingsFile.writeText("""{ "packageName": "com.example.game", "templateVersion": 7 }""")
         assertEquals(ProjectFormatStatus.Writable, format(migration("first"), migration("second")).prepare())
         assertEquals(listOf("first", "second"), applied)
-        assertEquals(2, settings().getValue("formatVersion").jsonPrimitive.int)
+        assertEquals(ProjectFormat.FIRST_VERSION + 2, settings().getValue("formatVersion").jsonPrimitive.int)
         assertEquals("1.2.0", settings().getValue("minimumCreatorVersion").jsonPrimitive.content)
         assertEquals("com.example.game", settings().getValue("packageName").jsonPrimitive.content)
         assertEquals(7, settings().getValue("templateVersion").jsonPrimitive.int)
@@ -60,14 +60,14 @@ class ProjectFormatTest {
 
     @Test
     fun onlyTheMigrationsAfterTheRecordedVersionAreApplied() {
-        settingsFile.writeText("""{ "packageName": "com.example.game", "formatVersion": 1 }""")
+        settingsFile.writeText("""{ "packageName": "com.example.game", "formatVersion": ${ProjectFormat.FIRST_VERSION + 1} }""")
         format(migration("first"), migration("second")).prepare()
         assertEquals(listOf("second"), applied)
     }
 
     @Test
     fun aProjectAtTheCurrentVersionIsLeftAlone() {
-        val text = """{ "packageName": "com.example.game", "formatVersion": 1 }"""
+        val text = """{ "packageName": "com.example.game", "formatVersion": ${ProjectFormat.FIRST_VERSION + 1} }"""
         settingsFile.writeText(text)
         assertEquals(ProjectFormatStatus.Writable, format(migration("first")).prepare())
         assertEquals(emptyList(), applied)
@@ -76,12 +76,12 @@ class ProjectFormatTest {
 
     @Test
     fun aNewerProjectIsReadOnlyAndNamesTheCreatorThatReadsIt() {
-        val text = """{ "packageName": "com.example.game", "formatVersion": 3, "minimumCreatorVersion": "2.0.0" }"""
+        val text = """{ "packageName": "com.example.game", "formatVersion": ${ProjectFormat.FIRST_VERSION + 3}, "minimumCreatorVersion": "2.0.0" }"""
         settingsFile.writeText(text)
-        assertEquals(ProjectFormatStatus.ReadOnly(3, "2.0.0"), format(migration("first")).prepare())
+        assertEquals(ProjectFormatStatus.ReadOnly(ProjectFormat.FIRST_VERSION + 3, "2.0.0"), format(migration("first")).prepare())
         assertEquals(text, settingsFile.readText())
-        settingsFile.writeText("""{ "packageName": "com.example.game", "formatVersion": 1 }""")
-        assertEquals(ProjectFormatStatus.ReadOnly(1, null), format().prepare())
+        settingsFile.writeText("""{ "packageName": "com.example.game", "formatVersion": ${ProjectFormat.FIRST_VERSION + 1} }""")
+        assertEquals(ProjectFormatStatus.ReadOnly(ProjectFormat.FIRST_VERSION + 1, null), format().prepare())
     }
 
     @Test
@@ -89,7 +89,7 @@ class ProjectFormatTest {
         settingsFile.writeText("""{ "packageName": "com.example.game" }""")
         val failing = FormatMigration { throw IOException("Disk full.") }
         assertFailsWith<IOException> { format(migration("first"), failing).prepare() }
-        assertEquals(1, settings().getValue("formatVersion").jsonPrimitive.int)
+        assertEquals(ProjectFormat.FIRST_VERSION + 1, settings().getValue("formatVersion").jsonPrimitive.int)
         format(migration("first"), migration("second")).prepare()
         assertEquals(listOf("first", "second"), applied)
     }
@@ -100,20 +100,5 @@ class ProjectFormatTest {
         val exception = assertFailsWith<UnreadableProjectFileException> { format(migration("first")).prepare() }
         assertEquals(ProjectProblem.PROJECT_FILE_NOT_JSON, exception.reason)
         assertEquals(emptyList(), applied)
-    }
-
-    @Test
-    fun theKotlinBlockImportsVersionChangesNoFileAndAnOlderCreatorReadsItOnly() {
-        val typeFile = File(rootDirectory, ".kubriko/actors/Ball.json").apply { parentFile.mkdirs() }
-        val typeText = """{ "name": "Ball", "events": [ { "type": "everyFrame", "blocks": [ { "type": "kotlin", "code": "import kotlin.math.sin\\nprintln(sin(0f))" } ] } ] }"""
-        typeFile.writeText(typeText)
-        settingsFile.writeText("""{ "packageName": "com.example.game", "formatVersion": ${ProjectFormat.CURRENT_VERSION - 1} }""")
-        assertEquals(ProjectFormatStatus.Writable, ProjectFormat(rootDirectory, creatorVersion = "1.2.0").prepare())
-        assertEquals(ProjectFormat.CURRENT_VERSION, settings().getValue("formatVersion").jsonPrimitive.int)
-        assertEquals(typeText, typeFile.readText())
-        assertEquals(
-            ProjectFormatStatus.ReadOnly(ProjectFormat.CURRENT_VERSION, "1.2.0"),
-            ProjectFormat(rootDirectory, creatorVersion = "1.1.0", migrations = ProjectFormat.MIGRATIONS.dropLast(1)).prepare(),
-        )
     }
 }

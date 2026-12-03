@@ -30,7 +30,7 @@
   number comes from the one `KubrikoWiring.random`, so a test can seed the whole game. A Block reads its numbers while none
   of its own locals is in scope (passing them to a member function, as Move in a direction does, or reading the one number
   first, as Move towards the nearest does), so a Property named like a local is still the Property; the function's name is
-  reserved (format version 8, and Move with keys' by format version 11). A direction, a speed, an opacity, a scale, or a time takes no edge, which is a position.
+  reserved, as Move with keys' is. A direction, a speed, an opacity, a scale, or a time takes no edge, which is a position.
 - Every color a Block takes is a `ColorValue` (a color, or a color Property's value), as every number is a `NumberValue`:
   a fixed one stays a bare `"#RRGGBB"`, `ColorValueCode` makes each one `Color` operand (an inline class, so nothing
   allocates), and a deleted Property's becomes its starting color. Kubriko saves a `Color` through `SerializableColor`,
@@ -78,16 +78,15 @@
   one; the remove Blocks set `isRemoved` at once, which `update`, collisions, and moveTowardsNearest skip until Kubriko removes
   the Actor, so a Brick can't score twice; Dynamic types are `isAlwaysActive`, since a Scene can be larger than the screen; edge
   Events use the bounding box, so pivots, rotation, and scale don't move the edges; collision branches put descendants first.
-- Staying inside the Scene is the Actor type's setting (`staysInsideScene`), not what the edge Event does (format version 7 turned
-  it on for every type with an edge Event and every member of a family with one, which the base class pushed back, so games
-  kept behaving the same). The edge Event runs when an edge starts being reached past (never for where the Actor was added),
+- Staying inside the Scene is the Actor type's setting (`staysInsideScene`), not what the edge Event does .
+  The edge Event runs when an edge starts being reached past (never for where the Actor was added),
   so one that moves on doesn't run it every frame; one that stays inside is pushed back each time, so for it the Event runs on
   every frame it reaches past, as before. The leaving Event runs once the Actor is wholly outside after having been inside,
   so an enemy added off screen flies in first, and never for one that stays inside, even when a frame moves it wholly
   outside before the push. In a family whose members differ in staying inside, the base class asks each Actor through an
   `open val` (`SceneContainment.SOME`). What the classes keep about the bounds (`SceneBoundsCode`) are reserved Property names.
 - An Animate Block's value (scale, opacity, color, or position) is a few plain fields per value the type animates, started
-  through a function (`AnimateCode`, names in `AnimationNaming`, reserved by format version 10), and stepped in `update` before
+  through a function (`AnimateCode`, reserved names in `AnimationNaming`), and stepped in `update` before
   the Events, so one an Event starts shows its start on that frame. Each value has one animation at a time, which the next
   Block of it starts over. The position moves by what its easing added since the frame before, so it adds up with the
   velocity instead of fighting it. A Kubriko class an Actor type may be named after that `BlockTypeNaming` doesn't reserve
@@ -108,15 +107,15 @@
   itself away once a Block marks it removed (the `isRemoved` setter) or Kubriko removes it, whichever is first, through a
   guard (`ActorCountGuard`), since the two run on different threads. So in an actorRemoved Event the last Brick counts
   0, and in an actorAdded Event the Actor is counted. The atomics are named in full (importing them would make their
-  names reserved type names), which is why `kotlin` is a reserved Property name of Manager types; format version 12
-  reserves it with the Managers' counters, `sceneChangesWhenAdded`, and `actorCountGuard`.
+  names reserved type names), which is why `kotlin` is a reserved Property name of Manager types, as
+  the Managers' counters, `sceneChangesWhenAdded`, and `actorCountGuard` are.
 - A Manager type's texts are drawn by `ManagerUiCode`. A text shown only while a condition holds (`shownWhen`) takes only
   conditions on Properties, whose numbers are fixed or Properties too (`ScreenTextDefinition.isShownWhenAllowed`), since
   the `Composable` follows Compose state and nothing else: a random number would change at every recomposition, and an
   edge or a count isn't state. Deleting what such a condition checks removes the text, as it removes an if Block with its
   section, unless the condition is an or still meaning something without it, which drops only that part
-  (`ConditionDefinition.without`). The font classes are named in full rather than imported, like `Scale`, since reserving
-  their names would need a migration renaming types. A text drawn in a font file keeps its family too, which draws it while the game has
+  (`ConditionDefinition.without`). The font classes are named in full rather than imported, like `Scale`, so that
+  their names stay free for types. A text drawn in a font file keeps its family too, which draws it while the game has
   no such file (looked up through `Res.allFontResources`, as sprites are, so a deleted file breaks no build); since loading
   a font resource is `@Composable`, the Composable makes that style itself, in a `remember` keyed by the loaded font, with
   locals starting with an underscore, which no Property's name can. A Manager type's hand-written Composable (`composable`, `ManagerComposables`)
@@ -130,9 +129,9 @@
   for that.
 - What isn't generated needs no plugin: `GeneratedCode` decides which Events and Blocks get code, and both generators,
   `PluginUse`, and `PluginManagers` ask it, so a Block left as a comment (or in an Event left out) adds no plugin.
-- Property names the format raises reserved only for what generated Actor classes declare (`look`, the animation's and
+- Property names reserved only for what generated Actor classes declare (`look`, the animation's and
   the Animate Block's members, `opacity`, and the movement functions) are free in Manager types
-  (`PropertyNaming.validate` takes the kind), so their migrations rename only Actor types' Properties.
+  (`PropertyNaming.validate` takes the kind).
 - Timers are two `Long` fields each, counted down in `update`, rather than Kubriko's `Timer`, whose duration is fixed, so starting
   one never allocates; no Property may end like those fields. Manager Properties are Compose state (`mutableFloatStateOf` for
   numbers, so nothing boxes).
@@ -192,7 +191,7 @@
   whenever Kubriko reads it, so a color set by a Kotlin Block or the Scene editor shows without a hook in every setter, and a
   family's base class needn't know its children's looks. Every appearance feature (tinting a sprite, and those to come:
   drawing order, layer, the visible toggle) is a property of the look; every Actor's `opacity` (a `Float`
-  the opacity Blocks set, reserved by format version 9 and never saved, so each Actor starts opaque) is applied on top of
+  the opacity Blocks set, a reserved name and never saved, so each Actor starts opaque) is applied on top of
   its color by the look, to a sprite that isn't tinted too. It isn't the color's alpha, which Compose keeps in 1/255
   steps, so a fade by small steps would be lost, and a translucent color on an untinted sprite would start to show in
   existing games; Set the color keeps the color's alpha. The Scene settings are `Batched` too (a `RectangleLook` in the
@@ -204,9 +203,8 @@
   stretches it later. The oval
   is named in full, since an Actor type may be called `EllipseCollisionMask`, and a Kubriko before 0.9.0, which has none,
   keeps every round Actor a circle as wide as its body unless a Set the size Block needs an oval anyway (the scale Blocks
-  keep it round, so they don't). `look` is a reserved Property name (format
-  version 3 renamed existing ones), and so are the animation's members (format version 4, through the same
-  `ReservedPropertyMigration`). `PreviewActor` builds the same look classes, so the Scene editor's preview and the game
+  keep it round, so they don't). `look` is a reserved Property name, and so are
+  the animation's members. `PreviewActor` builds the same look classes, so the Scene editor's preview and the game
   match.
 - Every Actor type's sprite is a region of one atlas that `GeneratedSprites` declares (`SpriteManager.loadAtlas`, which splits
   it into pages when it doesn't fit), loaded in the Scene editor too (through Creator's `SpriteManager`), so sprites draw

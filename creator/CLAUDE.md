@@ -53,7 +53,7 @@ model and code generators (`core/src/main/kotlin/com/pandulapeter/kubrikoCreator
     client would, and judges what it left: files, console, Creator's window (from the screen), and the game's (through
     `take_screenshot`), by pixels at known places rather than by eye. Every image is saved under
     `creator/build/end-to-end/<scenario>`, and whoever runs a scenario looks at them before calling a change done. The fixture
-    stays at template version 7 with no format version, so every upgrade and migration runs on it; never upgrade its files.
+    stays at template version 7, so every template upgrade runs on it; never upgrade its files.
     Synthetic input to the window is only for what no tool can do. For an unreleased `library.version`, publish to Maven
     Local first, as `:creator:run` does (`-Pcreator.localKubriko=true`). `Tests` runs them nightly (and on a manual dispatch) in
     its `creator-end-to-end` job, keeping the images as an artifact.
@@ -188,7 +188,7 @@ Besides its tests passing, a change:
 | A target's own files (`androidApp/`, `iosApp/`, `src/androidMain`, `src/iosMain`) | User after creation | Created by turning the target on when missing, never rewritten, and kept when it is turned off. |
 | The `PRODUCT_BUNDLE_IDENTIFIER` line of `iosApp/Configuration/Config.xcconfig` | Creator | Follows `game.applicationId`; the Xcode build fails, naming both, while they differ. |
 | `.kubriko/palette.json` (the project's palette for drawing sprites) | Creator | Read again with the resource tree within a second; written only through `set_palette`, and absent while it holds no color. |
-| `.kubriko/screenplay.json` | Creator | How the screenplay is kept (`ScreenplaySettings`, its reminders), in a file of its own rather than `project.json`, so an older Creator just keeps reminding and no format raise is needed; kept through `JsonFileStore`, and absent while it would hold only the defaults, so undoing the first change leaves no file. |
+| `.kubriko/screenplay.json` | Creator | How the screenplay is kept (`ScreenplaySettings`, its reminders), in a file of its own rather than `project.json`; kept through `JsonFileStore`, and absent while it would hold only the defaults, so undoing the first change leaves no file. |
 | `.kubriko/local/` | Creator | Git-ignored, by a `.gitignore` of its own (`LocalProjectStore`), since a project Creator didn't make doesn't ignore it. |
 
 ## Threads, writes, and failures
@@ -311,19 +311,14 @@ input's serial descriptor (`JsonSchema`, `@Description` on every property).
 
 ## Project files
 
-- **Format versions** (`project/ProjectFormat`): `.kubriko/project.json` records one `formatVersion` for all of a project's Creator
-  files, with the `minimumCreatorVersion` that raised it. It is raised by any change to what Creator persists in `.kubriko/` type
-  files: a new or renamed field, a new Block, Event, Condition, or Property kind, a new enum value, a changed default, or a new
-  meaning for an existing field (any change an older Creator would read and then handle wrongly). A raise that needs no rewrite is
-  an empty `FormatMigration { }` whose KDoc names what it added, so an older Creator opens the project read-only with the version
-  it needs instead of dropping fields; type files are still read ignoring unknown keys. `PersistedShapeTest` pins the persisted
-  shape per format version (`persisted-shape-<version>.txt`; never edit a released version's file). `FormatFixturesTest` pins the files as written, with one fixture project per version (`core/src/test/resources/formats/v<version>`): a raise copies the newest folder to a new one and edits the copy to show what it adds, a released version's folder is never edited, and an older fixture is read through `ProjectFormat.prepare()`. A name added to
-  `PropertyNaming`'s reserved names makes existing files with such a Property unreadable, so it needs a raise whose migration
-  renames the Property with `withPropertyReplaced` (`BlockTypeEdits`), which Blocks, placeholders, and Kotlin follow.
-  Each raise is a `FormatMigration` in `ProjectFormat.MIGRATIONS`, applied at opening and when `project.json` changes, recording the
-  version after each, so one that fails is carried on next time. A project whose version is newer opens read-only: every
-  `WriteCommand` is rejected with the same message (`check_change` too), and nothing regenerates code, syncs the build files, or
-  offers an upgrade, while browsing, building, and playing still work.
+- **Format versions** (`project/ProjectFormat`): **until Creator's first release there is one format and no support for older ones.**
+  A change to what Creator persists (a new field, Block, Event, Condition, or Property kind) raises no version, gets no migration,
+  and edits the one fixture project in place (`core/src/test/resources/format`, whose types `KUBRIKO_CREATOR_UPDATE_GOLDEN=true`
+  rewrites; `FormatFixturesTest` pins it and limits its size). Never copy it per version. After the first release, a change an
+  older Creator would misread raises the version with a `FormatMigration` in `ProjectFormat.MIGRATIONS`, tested on a small project
+  of its own that shows only what it rewrites. A project whose version is newer opens read-only: every `WriteCommand` is rejected
+  with the same message (`check_change` too), and nothing regenerates code, syncs the build files, or offers an upgrade, while
+  browsing, building, and playing still work.
 - **Converting to code** (`get_code_conversion`, `convert_to_code`) makes a block-built Actor type the user's own Kotlin, one way:
   its generated class moves into the game's package, `GameSerialization.kt` (the user's, so shown as a diff and confirmed,
   offering a commit first, or left to the user when it lost the template's line) registers its metadata, and its definition

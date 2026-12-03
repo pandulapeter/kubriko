@@ -47,7 +47,7 @@ for layouts Creator can't interpret.
   the sidebar showed them empty):
   - **Model.** `.kubriko/project.json` maps each module that holds types to its package and source folder (the current pair becomes
     the game's module's entry), and each type file records its module (`"module": "tools"`, absent for the game's), so a project
-    without the field reads as before. Both need a format raise with an empty migration. Moving a type between modules is not offered:
+    without the field reads as before. Moving a type between modules is not offered:
     it would be a modularization change, which Creator leaves to the user.
   - **Code.** Each module gets its own generated package with its own registry, Scene loader, audio, and `KubrikoWiring` part, written
     by the same generators run once per module, and the build file sync runs per module (each depends on the libraries its own sources

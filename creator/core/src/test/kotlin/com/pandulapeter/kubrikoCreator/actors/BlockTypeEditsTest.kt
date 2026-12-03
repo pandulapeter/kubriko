@@ -239,24 +239,6 @@ class BlockTypeEditsTest {
     }
 
     @Test
-    fun kotlinCodeNamingTheOldManagerFieldsNamesTheNewOnes() {
-        val game = ManagerTypeDefinition("Game", properties = listOf(PropertyDefinition.Number("score")), kotlinUi = "BasicText(\"\${level.number} \$score\")\nval game = this")
-        val level = ManagerTypeDefinition("Level", properties = listOf(PropertyDefinition.Number("number")))
-        val brick = ActorTypeDefinition(
-            name = "Brick",
-            properties = listOf(PropertyDefinition.Number("level")),
-            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("game.score += level\nlevelManager.number = 1f // game")))),
-        )
-        val types = listOf(brick, game, level)
-        assertEquals("BasicText(\"\${levelManager.number} \$score\")\nval game = this", (game.withManagerFieldsSuffixed(types) as ManagerTypeDefinition).kotlinUi)
-        assertEquals(
-            BlockDefinition.Kotlin("gameManager.score += level\nlevelManager.number = 1f // game"),
-            brick.withManagerFieldsSuffixed(types).events.single().blocks.single(),
-        )
-        assertEquals(level, level.withManagerFieldsSuffixed(types))
-    }
-
-    @Test
     fun renamingAPropertyLeavesKotlinImportsAlone() {
         val code = "import kotlin.math.sin\nkotlin = sin(kotlin)"
         val ball = ActorTypeDefinition(

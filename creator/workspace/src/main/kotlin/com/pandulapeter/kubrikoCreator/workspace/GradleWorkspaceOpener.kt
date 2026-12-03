@@ -46,11 +46,13 @@ import java.io.IOException
  *
  * @param configuration The Kubriko version and repositories Creator bundles.
  * @param loadCreatorLibraries The libraries Creator runs with, which the app bundles into its resources.
+ * @param formatOf The format of the project in a folder, which is brought up to date before it opens.
  */
 public class GradleWorkspaceOpener(
     private val configuration: CreatorConfiguration,
     private val loadCreatorLibraries: () -> Map<String, String> = CreatorLibraries::load,
     private val isKubrikoAvailable: (String) -> Boolean = KubrikoAvailability.of(configuration),
+    private val formatOf: (File) -> ProjectFormat = { ProjectFormat(it, configuration.kubrikoVersion) },
 ) : WorkspaceOpener {
 
     override suspend fun open(directory: File, scope: CoroutineScope): WorkspaceController {
@@ -58,7 +60,7 @@ public class GradleWorkspaceOpener(
         val project = withContext(Dispatchers.IO) { CreatorProject(rootDirectory = directory, name = ProjectInspector.nameOf(directory)) }
         val ownWrites = OwnWrites()
         val creatorLibraries = withContext(Dispatchers.IO) { loadCreatorLibraries() }
-        val projectFormat = ProjectFormat(directory, configuration.kubrikoVersion)
+        val projectFormat = formatOf(directory)
         val formatStatus = try {
             withContext(Dispatchers.IO) { projectFormat.prepare() }
         } catch (exception: UnreadableProjectFileException) {

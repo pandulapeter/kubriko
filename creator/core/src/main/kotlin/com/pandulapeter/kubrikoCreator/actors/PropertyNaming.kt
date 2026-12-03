@@ -15,7 +15,7 @@ package com.pandulapeter.kubrikoCreator.actors
 public object PropertyNaming {
 
     /**
-     * The names of what the generated Actor classes keep about the Scene's bounds, reserved since format version 7.
+     * The names of what the generated Actor classes keep about the Scene's bounds.
      */
     internal val SCENE_BOUNDS_NAMES = listOf(
         "staysInsideScene", "wasInsideScene", "wasTouchingLeftEdge", "wasTouchingRightEdge", "wasTouchingTopEdge", "wasTouchingBottomEdge",
@@ -33,8 +33,7 @@ public object PropertyNaming {
     ) + SCENE_BOUNDS_NAMES
 
     /**
-     * The names only the generated Actor classes use, which the format raises that added them reserved: a Manager type's
-     * Property may have them.
+     * The names only the generated Actor classes use: a Manager type's Property may have them.
      */
     private val actorMemberNames = setOf(
         "look", "animation", "animationSpeed", "isAnimationLooping", "velocityInDirection", "opacity", "velocityFromKeys",
@@ -43,8 +42,7 @@ public object PropertyNaming {
 
     /**
      * The names only the generated Manager classes use (the counters of the actorAdded and actorRemoved Events, and the
-     * package their class is named in full from), which the format raise that added them reserved: an Actor type's
-     * Property may have them.
+     * package their class is named in full from): an Actor type's Property may have them.
      */
     private val managerMemberNames = setOf("actorsAdded", "actorsRemoved", "kotlin")
 

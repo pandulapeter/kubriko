@@ -20,6 +20,8 @@ console.
   (`jpackage` strips `bin/`), so the first-run setup (below) downloads a full JDK 21 for that.
 - A Creator release follows each Kubriko release, since opted-in projects use Creator's own Kubriko version (`../CLAUDE.md` → Library
   side).
+- **The format freezes with the first release** (`../CLAUDE.md` → Project files): from then on a change that an older Creator would
+  misread raises the format version with a migration.
 - **Updates:** Creator checks for a new release and offers it, never installing silently; whether it checks is a Creator setting.
 
 ## First-run setup
