@@ -124,6 +124,14 @@ class DeletingFullFolderTest {
     }
 
     @Test
+    fun aFolderWithAParentWhoseEventCantBeCopiedIsRefused() = runTest {
+        fun ActorTypeDefinition.with(vararg blocks: BlockDefinition) = copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks.toList())))
+        val context = commandContext(monster.with(BlockDefinition.Stop()), bat.copy(folder = "").with(BlockDefinition.WithActors("Ball"), BlockDefinition.RunParentEvent), ball)
+        val refused = Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, "Monster", "Bat")
+        assertEquals(refused, DeleteFolder.validate(context, DeleteFolder.Input(FolderGroup.ACTOR_TYPES, "enemies")))
+    }
+
+    @Test
     fun theTopOfAGroupIsNoFolderToDelete() = runTest {
         val context = commandContext(ball)
         assertEquals(Rejection(CommandProblem.FOLDER_TOP), DeleteFolder.validate(context, DeleteFolder.Input(FolderGroup.SCENES, "")))

@@ -21,7 +21,7 @@ class InheritanceCopiesTest {
     private fun everyFrame(vararg blocks: BlockDefinition, locals: List<PropertyDefinition> = emptyList()) = EventDefinition(EventType.EVERY_FRAME, blocks = blocks.toList(), locals = locals)
 
     private fun copied(parent: ActorTypeDefinition, child: ActorTypeDefinition, vararg others: ActorTypeDefinition) =
-        ActorTypeFamily(listOf(parent, child) + others).withoutParent(child.name)
+        ActorTypeFamily(listOf(parent, child) + others).withoutParent(child.name, emptyList())
 
     private fun copiedEvent(inherited: EventDefinition, own: EventDefinition) =
         copied(ActorTypeDefinition("Enemy", events = listOf(inherited)), ActorTypeDefinition("Bat", parent = "Enemy", events = listOf(own)))?.events?.single()
@@ -33,7 +33,7 @@ class InheritanceCopiesTest {
         val enemy = ActorTypeDefinition("Enemy", parent = "Living", width = 5f, properties = listOf(PropertyDefinition.Number("hp"), PropertyDefinition.Number("armor")), events = listOf(added))
         val bat = ActorTypeDefinition("Bat", parent = "Enemy", properties = listOf(PropertyDefinition.Number("wings"), PropertyDefinition.Number("hp", 3f)), events = listOf(everyFrame(run)))
         val before = ActorTypeFamily(listOf(living, enemy, bat))
-        val alone = assertNotNull(before.withoutParent("Bat"))
+        val alone = assertNotNull(before.withoutParent("Bat", emptyList()))
         val after = ActorTypeFamily(listOf(living, alone))
         assertEquals("Living", alone.parent)
         assertEquals(before.propertiesOf("Bat"), after.propertiesOf("Bat"))
@@ -71,5 +71,20 @@ class InheritanceCopiesTest {
         assertNull(copiedEvent(local, everyFrame(run, run)))
         assertNotNull(copiedEvent(log, everyFrame(BlockDefinition.Repeat(), run)))
         assertNull(copiedEvent(everyFrame(BlockDefinition.Kotlin("if (isAngry) return")), everyFrame(run)))
+    }
+
+    @Test
+    fun severalParentEventsOfOneKindAreNotRunAsOne() {
+        val enemy = ActorTypeDefinition("Enemy", events = listOf(everyFrame(BlockDefinition.Log("first")), everyFrame(BlockDefinition.Log("second"))))
+        assertNull(copied(enemy, ActorTypeDefinition("Bat", parent = "Enemy", events = listOf(everyFrame(run)))))
+        assertEquals(enemy.events, copied(enemy, ActorTypeDefinition("Bat", parent = "Enemy"))?.events)
+    }
+
+    @Test
+    fun aParameterTheParentChangesIsNotReadChangedByTheChild() {
+        val hurt = EventDefinition(EventType.CUSTOM_BLOCK, name = "hurt", parameters = listOf(PropertyDefinition.Number("amount")))
+        val halves = hurt.copy(blocks = listOf(BlockDefinition.ChangeNumber("amount")))
+        assertNull(copiedEvent(halves, hurt.copy(blocks = listOf(run, BlockDefinition.Log("{amount}")))))
+        assertEquals(hurt.copy(blocks = listOf(BlockDefinition.Log("{amount}")) + halves.blocks), copiedEvent(halves, hurt.copy(blocks = listOf(BlockDefinition.Log("{amount}"), run))))
     }
 }

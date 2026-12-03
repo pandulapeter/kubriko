@@ -16,12 +16,15 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.inheritanceAfterDeleting
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownTexts
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
+import com.pandulapeter.kubrikoCreator.commands.usagesOfDeleting
+import com.pandulapeter.kubrikoCreator.context.ProjectReferences
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -98,15 +101,24 @@ internal suspend fun CommandContext.folderUsagesOf(
 ): List<Usage> {
     val subjects = deletes.mapNotNull { it.deletedSubject }
     if (subjects.isEmpty()) return emptyList()
-    val deleted = subjects.toSet()
-    val references = projectReferences(subjects)
-    val outside = subjects.indices
-        .flatMap { index -> references[index].usagesOf(subjects[index]) }
-        .filterNot { usage -> usage.ownerOrNull() in deleted }
-        .distinct()
     val contents = (subjects.map(::placeOf) + pageImagesDeletedWith(subjects).map(UsagePlace::Markdown))
         .map { place -> Usage(place, RelationKind.IS_IN, folder, UsageEffect.DELETED_WITH_FOLDER) }
-    return contents + if (isAfterDeleting) references.first().usagesAfterDeleting(outside) else outside
+    if (!isAfterDeleting) return contents + usagesOfDeleting(subjects)
+    val inheritance = inheritanceAfterDeleting(subjects)
+    val references = projectReferences(subjects, inheritance.typesAfter)
+    return contents + inheritance.usages + references.first().usagesAfterDeleting(references.usagesOutside(subjects))
+}
+
+/**
+ * The usages of [subjects], whose references [this] are, outside all of them. What inherits from them is for
+ * [com.pandulapeter.kubrikoCreator.context.InheritanceAfterDeleting] to say.
+ */
+internal fun List<ProjectReferences>.usagesOutside(subjects: List<RelationSubject>): List<Usage> {
+    val deleted = subjects.toSet()
+    return subjects.indices
+        .flatMap { index -> this[index].usagesOf(subjects[index]) }
+        .filterNot { usage -> usage.kind == RelationKind.INHERITS_FROM || usage.ownerOrNull() in deleted }
+        .distinct()
 }
 
 /**

@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.USAGES
+import com.pandulapeter.kubrikoCreator.commands.inheritanceAfterDeleting
 import com.pandulapeter.kubrikoCreator.commands.usagesDetails
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.withKotlinFilesHeld
@@ -51,7 +52,12 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
                 Rejection(CommandProblem.FOLDER_NOT_EMPTY, input.path)
             else -> null
         }
-        else -> context.validateFolder(input.group, input.path) ?: if (input.path.isEmpty()) Rejection(CommandProblem.FOLDER_TOP) else null
+        else -> context.validateFolder(input.group, input.path) ?: when {
+            input.path.isEmpty() -> Rejection(CommandProblem.FOLDER_TOP)
+            input.group != FolderGroup.ACTOR_TYPES -> null
+            else -> context.inheritanceAfterDeleting(context.contentDeletesOf(RelationSubject.Folder(input.group, input.path)).mapNotNull { it.deletedSubject }).refused
+                ?.let { (parent, child) -> Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, parent, child) }
+        }
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

@@ -17,13 +17,12 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
-import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
+import com.pandulapeter.kubrikoCreator.actors.changesOwnValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.eventCode
-import com.pandulapeter.kubrikoCreator.actors.propertyReference
 
 /**
  * The functions the generated classes run their Events in: one per kind of Event (and key, other Actor type, or Timer),
@@ -157,17 +156,7 @@ internal object EventFunctions {
         event.type.isCustomBlock -> event.parameters
         event.type.isCustomEvent -> scope.customEventOf(event)?.parameters.orEmpty()
         else -> emptyList()
-    }.let { parameters ->
-        parameters.map { it.name }.filter { parameter ->
-            event.blocks.any { block ->
-                when (block) {
-                    is BlockDefinition.If -> false
-                    is BlockDefinition.Kotlin -> KotlinIdentifiers.find(block.code).any { it.name == parameter && KotlinIdentifiers.isReachedThrough(it, receiver = null) }
-                    else -> block.propertyReference?.let { it.manager == null && it.name == parameter } == true
-                }
-            }
-        }
-    }
+    }.map { it.name }.filter(event::changesOwnValue)
 
     const val ADDED = "onAddedToScene"
     const val GAME_STARTED = "onGameStarted"

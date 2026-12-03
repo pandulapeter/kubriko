@@ -14,15 +14,19 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferencePro
 import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.folders.contentDeletesOf
 import com.pandulapeter.kubrikoCreator.commands.folders.folderUsagesOf
+import com.pandulapeter.kubrikoCreator.commands.folders.usagesOutside
 import com.pandulapeter.kubrikoCreator.commands.resources.scenesWithAudioReplaced
 import com.pandulapeter.kubrikoCreator.commands.screenplay.KeepPageImages
 import com.pandulapeter.kubrikoCreator.commands.screenplay.UnlinkMentions
+import com.pandulapeter.kubrikoCreator.context.InheritanceAfterDeleting
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
+import com.pandulapeter.kubrikoCreator.context.customEvents
 import com.pandulapeter.kubrikoCreator.context.projectReferences
+import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -78,8 +82,19 @@ internal suspend fun CommandContext.deleteWithUsages(subject: RelationSubject, d
 internal suspend fun CommandContext.usagesOf(subject: RelationSubject): List<Usage> = when {
     subject is RelationSubject.Folder -> folderUsagesOf(subject, contentDeletesOf(subject))
     isStillInherited(subject) -> emptyList()
-    else -> projectReferences(subject).usagesOf(subject)
+    else -> usagesOfDeleting(listOf(subject))
 }
+
+/**
+ * What deleting [subjects] together does to each usage of them outside themselves, where it is now.
+ */
+internal suspend fun CommandContext.usagesOfDeleting(subjects: List<RelationSubject>): List<Usage> {
+    val inheritance = inheritanceAfterDeleting(subjects)
+    return inheritance.usages + projectReferences(subjects, inheritance.typesNow).usagesOutside(subjects).map(inheritance::whereItIsNow).distinct()
+}
+
+internal fun CommandContext.inheritanceAfterDeleting(subjects: List<RelationSubject>) =
+    InheritanceAfterDeleting(typesWithProject(), subjects.filterIsInstance<RelationSubject.Type>().mapTo(HashSet()) { it.name }, customEvents())
 
 /**
  * Whether [subject] is a Property its type only declares again, to start it as something else: once deleted, it is the

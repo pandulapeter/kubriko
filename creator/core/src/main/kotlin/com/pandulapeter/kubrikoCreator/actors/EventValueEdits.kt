@@ -38,6 +38,17 @@ internal fun EventDefinition.withOwnValueRemoved(removed: PropertyDefinition): E
 }
 
 /**
+ * Whether a Block of this Event changes its own value [name] (a parameter or a local value), or Kotlin, which may, names it.
+ */
+internal fun EventDefinition.changesOwnValue(name: String): Boolean = blocks.any { block ->
+    when (block) {
+        is BlockDefinition.If -> false
+        is BlockDefinition.Kotlin -> KotlinIdentifiers.find(block.code).any { it.name == name && KotlinIdentifiers.isReachedThrough(it, receiver = null) }
+        else -> block.propertyReference?.let { it.manager == null && it.name == name } == true
+    }
+}
+
+/**
  * Whether a Block of [event] checks its own value [name] (a parameter or a local value) in a condition, or Kotlin names
  * it, which removing the value can't change for them.
  */

@@ -139,4 +139,17 @@ class ParentCommandsTest {
         assertEquals(Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, "Enemy", "Bat"), DeleteActorType.validate(context, DeleteActorType.Input("Enemy")))
         assertEquals(UsageEffect.PREVENTS_DELETING, context.usagesOf(RelationSubject.Type("Enemy")).single().effect)
     }
+
+    @Test
+    fun deletingAParentSaysWhatHappensToTheBlocksThatStayAndThoseCopied() = runTest {
+        val adds = EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.AddActor(ActorTypeValue.Fixed("Enemy"))))
+        val reads = EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ChangeNumber(enemy.properties.first().name)))
+        val context = commandContext(enemy.copy(events = listOf(adds)), bat.copy(events = listOf(reads)))
+        assertEquals(
+            listOf("Bat inherits from Enemy: what it inherits is copied into it.", "Enemy#0.0 adds Enemy: the Block is removed."),
+            context.usagesOf(RelationSubject.Type("Enemy")).map { it.toString() },
+        )
+        Invocation(DeleteActorType, DeleteActorType.Input("Enemy")).apply(context)
+        assertEquals(listOf(adds.copy(blocks = emptyList()), reads), context.blockTypes!!.actorType("Bat")!!.events)
+    }
 }

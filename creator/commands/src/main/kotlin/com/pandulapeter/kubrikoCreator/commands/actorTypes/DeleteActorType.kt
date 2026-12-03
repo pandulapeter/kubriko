@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
+import com.pandulapeter.kubrikoCreator.commands.inheritanceAfterDeleting
 import com.pandulapeter.kubrikoCreator.commands.withUsagesFirst
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
@@ -29,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
+import com.pandulapeter.kubrikoCreator.context.customEvents
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
@@ -47,19 +49,17 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: run {
-        val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
-        val children = family.childrenOf(input.actorType)
         if (input.keepsUsages) {
-            children.firstOrNull()?.let { Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, input.actorType, it) }
+            ActorTypeFamily(context.requireBlockTypes.actorTypes.value).childrenOf(input.actorType).firstOrNull()?.let { Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, input.actorType, it) }
         } else {
-            children.firstOrNull { family.withoutParent(it) == null }?.let { Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, input.actorType, it) }
+            context.inheritanceAfterDeleting(listOf(subject(input))).refused?.let { (parent, child) -> Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, parent, child) }
         }
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         if (!input.keepsUsages) {
             val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
-            val children = family.childrenOf(input.actorType).mapNotNull(family::withoutParent)
+            val children = family.childrenOf(input.actorType).mapNotNull { family.withoutParent(it, context.customEvents()) }
             return if (children.isEmpty()) {
                 context.deleteWithUsages(subject(input), Invocation(DeleteActorType, input.copy(keepsUsages = true)))
             } else {

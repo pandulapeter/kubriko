@@ -127,9 +127,10 @@ internal suspend fun CommandContext.projectReferences(subject: RelationSubject):
 /**
  * [projectReferences] of each of [subjects], in their order, reading the project once for all of them: they differ only
  * in the file a page links to to mention each.
+ *
+ * @param types The project's types, or what a change is about to make of them.
  */
-internal suspend fun CommandContext.projectReferences(subjects: List<RelationSubject>): List<ProjectReferences> {
-    val types = typesWithProject()
+internal suspend fun CommandContext.projectReferences(subjects: List<RelationSubject>, types: List<BlockTypeDefinition> = typesWithProject()): List<ProjectReferences> {
     // A Scene's Actors refer to nothing but types and, through what they save and the Scene's settings, audio files.
     val sceneCounts = if (subjects.any { it is RelationSubject.Type || it.isAudio }) sceneCounts(types, withMusic = subjects.any { it.isMusic }) else SceneCounts.NONE
     return withContext(ioDispatcher) {

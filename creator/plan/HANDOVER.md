@@ -40,12 +40,11 @@ nothing in them is started: `02-gameplay-in-words.md`, `03-story.md`, `05-kotlin
 `07-tesselar-gameplay.md`; the Traits and templates moved to `13-traits-and-templates.md`. This replaces the same day's
 earlier ask for a beginner's MVP as what decides the order.
 
-In `01-reuse-and-traits.md`, custom Blocks, custom Events, other Actors' Properties, acting on many Actors, the named Actor,
-creating with values, moving and drawing the other Actor, and list Properties are done up to what that file still lists under
-each; next in its order is the rest of the parent types, of which nothing is started.
+`01-reuse-and-traits.md` is done up to what its Order leaves for after `03-story.md`, so `02-gameplay-in-words.md` is next.
 
-List Properties landed on 2026-12-03 (`ListBlock`, `ListCode`). A medium review ran over them, and all five findings are fixed.
-The integration project's real build passed with them.
+Parent types landed on 2026-12-03 (only a parent, inherited looks, and deleting a parent: `InheritanceCopies`,
+`InheritanceAfterDeleting`). A medium review ran over them, and all eight findings are fixed. The integration project's real
+build passed with them before those fixes, which change the code generated for it by one line of the registry.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; `EvalSetLiveTest` can
 record them when a live run is spent on the next items.
 

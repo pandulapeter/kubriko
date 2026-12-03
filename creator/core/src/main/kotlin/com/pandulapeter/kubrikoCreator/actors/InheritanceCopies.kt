@@ -14,17 +14,24 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily.Companion.replaces
 /**
  * The Actor type [name] with what it inherits from its parent itself copied into it, its parent's parent taking the
  * parent's place, so that it does the same without it; null if one of its Events runs its parent's in a way copied Blocks
- * wouldn't: where their other Actor is another one, where the parent's local values would keep what they were, or where the
- * parent's Event may end early, which would end this one's too.
+ * wouldn't: where their other Actor is another one, where the parent's local values would keep what they were, where a
+ * parameter the parent's Event changes is still read after it, or where the parent's Event may end early, which would end
+ * this one's too (as several of one kind do once one of them removes the Actor).
+ *
+ * @param customEvents The project's custom Events, whose parameters the Events receiving them can change.
  */
-public fun ActorTypeFamily.withoutParent(name: String): ActorTypeDefinition? {
+public fun ActorTypeFamily.withoutParent(name: String, customEvents: List<CustomEventDefinition>): ActorTypeDefinition? {
     val child = definitionOf(name) ?: return null
     val parent = parentOf(name)?.let(::definitionOf) ?: return child
     val grandparent = parentOf(parent.name)
-    val takenNames = familyOf(rootOf(name)).flatMapTo(HashSet()) { member -> definitionOf(member)?.properties.orEmpty().map { it.name } }
+    val takenNames = familyOf(rootOf(name)).flatMap { member -> definitionOf(member)?.properties.orEmpty().map { it.name } }
     val events = child.events.map { event ->
-        val inherited = parent.events.firstOrNull { event.replaces(it) }
-        if (inherited == null) event else event.withParentEventCopied(inherited, takenNames) ?: return null
+        val inherited = parent.events.filter { event.replaces(it) }
+        when {
+            inherited.isEmpty() || BlockDefinition.RunParentEvent !in event.blocks -> event
+            inherited.size > 1 -> return null
+            else -> event.withParentEventCopied(inherited.single(), event.parametersIn(customEvents).map { it.name }, takenNames) ?: return null
+        }
     }
     val ownProperties = child.properties.associateBy { it.name }
     val inheritedNames = parent.properties.mapTo(HashSet()) { it.name }
@@ -44,18 +51,23 @@ public fun ActorTypeFamily.withoutParent(name: String): ActorTypeDefinition? {
 
 /**
  * [this] Event with the Blocks of [inherited], the parent's it replaces, in place of the Blocks running it, or null if they
- * would do something else there. Its local values come along, named unlike [takenNames] and this Event's own values.
+ * would do something else there. Its local values come along, named unlike [takenNames] and this Event's own values,
+ * [parameters] among them.
  */
-private fun EventDefinition.withParentEventCopied(inherited: EventDefinition, takenNames: Set<String>): EventDefinition? {
+private fun EventDefinition.withParentEventCopied(inherited: EventDefinition, parameters: List<String>, takenNames: List<String>): EventDefinition? {
     val calls = blocks.indices.filter { blocks[it] == BlockDefinition.RunParentEvent }
-    if (calls.isEmpty()) return this
     val sections = calls.flatMap { call -> blocks.indices.filter { it < call && blocks[it].opensSection && call in BlockNesting.sectionOf(blocks, it) } }.map { blocks[it] }
     val runsAgain = calls.size > 1 || sections.any { it is BlockDefinition.Repeat }
     if (sections.any { it is BlockDefinition.WithActors } || (runsAgain && inherited.locals.isNotEmpty()) || inherited.mayEndEarly) return null
-    val names = (takenNames + (locals + parameters).map { it.name }).toHashSet()
+    if ((runsAgain || calls.single() < blocks.lastIndex) && parameters.any(inherited::changesOwnValue)) return null
+    val names = (takenNames + locals.map { it.name } + parameters).mapTo(HashSet()) { it.lowercase() }
     val copied = inherited.locals.fold(inherited) { event, local ->
-        val free = if (local.name in names) generateSequence(2) { it + 1 }.map { local.name + it }.first { it !in names && event.locals.none { other -> other.name == it } } else local.name
-        names += free
+        val free = if (local.name.lowercase() in names) {
+            generateSequence(2) { it + 1 }.map { local.name + it }.first { it.lowercase() !in names && event.locals.none { other -> other.name.equals(it, ignoreCase = true) } }
+        } else {
+            local.name
+        }
+        names += free.lowercase()
         if (free == local.name) event else event.copy(locals = event.locals.map { if (it.name == local.name) it.withName(free) else it }).withOwnValueRenamed(local.name, free)
     }
     val (nesting, openSections) = BlockNesting.of(copied.blocks)
@@ -64,6 +76,12 @@ private fun EventDefinition.withParentEventCopied(inherited: EventDefinition, ta
         locals = locals + copied.locals,
         blocks = blocks.flatMap { if (it == BlockDefinition.RunParentEvent) inPlace else listOf(it) },
     )
+}
+
+private fun EventDefinition.parametersIn(customEvents: List<CustomEventDefinition>) = when {
+    type.isCustomBlock -> parameters
+    type.isCustomEvent -> customEvents.firstOrNull { it.name == customEvent }?.parameters.orEmpty()
+    else -> emptyList()
 }
 
 /**

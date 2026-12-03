@@ -22,7 +22,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     ACTOR_ID_REPEATED("The Actor %1\$s is named more than once."),
     ACTOR_ID_TAKEN("Another Actor in the Scene has the ID %1\$s."),
     ACTOR_TYPE_HAS_CHILDREN("%2\$s inherits from %1\$s. Give it another parent first."),
-    PARENT_EVENT_NOT_COPIED("%2\$s runs an Event of %1\$s where its Blocks can't be copied: in a With Actors section, or one that may end early or uses local values repeatedly. Change that first, or give %2\$s another parent."),
+    PARENT_EVENT_NOT_COPIED("%2\$s runs an Event of %1\$s whose Blocks would do something else as its own. Remove the Block running it first, or give %2\$s another parent."),
     ACTOR_TYPE_ONLY_PARENT("%1\$s is only a parent, with no Actors of its own. Use an Actor type that inherits from it."),
     ONLY_PARENT_HAS_ACTORS("%1\$s can't be only a parent while Actors of it are placed or added in %2\$s. Use another Actor type there first."),
     ACTORS_EMPTY("Name at least one Actor."),
