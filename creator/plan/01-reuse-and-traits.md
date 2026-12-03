@@ -16,7 +16,7 @@ words (`02-gameplay-in-words.md`, `03-story.md`) is built from it; Kubriko's Tra
 Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** the named Actor, creating with values, moving and drawing the other Actor, lists, and the rest of the parent types. Turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes come after
+**Order:** creating with values, moving and drawing the other Actor, lists, and the rest of the parent types. Turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes come after
 `03-story.md`, since no gameplay waits for them. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
 build on how code is generated (`:creator:core`'s `actors.codegen`): a Block is one descriptor (`BlockKind`), its code a structured
 `BlockCode` that names its imports and features, one emitter writes every Actor class, standalone or in a family
@@ -88,8 +88,4 @@ still asks of them:
 - **List Properties:** lists of numbers or texts (an inventory, a path), with Blocks to add, remove, read, and count; maps later.
 - **Keeping Actors between Scenes:** a "persistent" Trait (GameMaker's persistent objects): the Actor survives goToScene
   (`GeneratedScenes` keeps it like Managers' Actors).
-- **The named Actor:** a user-facing name per placed Actor (`Identifiable`), set in the Scene editor's inspector, that Blocks
-  can refer to ("the Actor named Gate", a fourth choice of the With Actors Block, whose others are every, the nearest, and a
-  random one); the Actor's ID stays internal and stable when the name changes. The cast
-  (`03-story.md`) builds on it.
 - **Creating with values:** addActor that sets the new Actor's Properties.

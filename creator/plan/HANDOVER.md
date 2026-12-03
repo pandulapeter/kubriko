@@ -40,17 +40,14 @@ nothing in them is started: `02-gameplay-in-words.md`, `03-story.md`, `05-kotlin
 `07-tesselar-gameplay.md`; the Traits and templates moved to `13-traits-and-templates.md`. This replaces the same day's
 earlier ask for a beginner's MVP as what decides the order.
 
-In `01-reuse-and-traits.md`, custom Blocks, custom Events, other Actors' Properties, and acting on many Actors are done up to
-what that file still lists under each; next in its order is the named Actor, which would be a fourth choice of the With Actors
-Block (`WhichActors`). The engine's `Identifiable` gives an Actor a name, and a Scene's entries already have internal IDs.
+In `01-reuse-and-traits.md`, custom Blocks, custom Events, other Actors' Properties, acting on many Actors, and the named Actor
+are done up to what that file still lists under each; next in its order is creating with values. A call of a custom Block and a Send
+already give values by name (`BlockArgument`), which addActor can take for the new Actor's Properties.
 
-With Actors and the other Actor's Properties landed on 2026-12-03 (`core/.../actors/CLAUDE.md`, format 36): a section running for
-every, the nearest, or a random Actor of a type, and Blocks reading and changing the Properties of the other Actor wherever there
-is one. The integration project uses them and its real build passed, and a live agent solved their eval request (`bomb`).
-
-A medium review ran over all of it; its eight findings are fixed. Among them: the sections of a type keep running once it is
-converted to code, a read Property no longer counts as an Actor added to the game, renames reach `other.<property>` in Kotlin
-Blocks, and what a custom Event's parameters start as follows renames and deletes (`StartingReferences`).
+The named Actor landed on 2026-12-03 (format 37): Scenes name their Actors, and a With Actors section runs for those of a name
+(`ActorNames`, `core/.../actors/CLAUDE.md`). A medium review ran over it and its eight findings are fixed, and the integration
+project's real build passed afterwards. No eval request asks for a name yet; `EvalSetLiveTest` can record one when a live run is
+spent on the next items.
 
 ## Working with the live app
 
