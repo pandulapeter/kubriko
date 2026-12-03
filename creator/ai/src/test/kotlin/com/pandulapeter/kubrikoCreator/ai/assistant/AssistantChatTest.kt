@@ -87,16 +87,25 @@ class AssistantChatTest {
 
                 override fun changeLog(): ChangeLog? = changeLog
 
-                override suspend fun beginTurn(toolsId: String, revision: Int) = Unit
+                override suspend fun beginTurn(toolsId: String, revision: Int) {
+                    turnBeginning?.await()
+                }
 
                 override fun noteEdits(toolsId: String, revision: Int, paths: List<String>) {
                     notedEdits += paths
                 }
 
-                override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = mistakes
+                override suspend fun newMistakes(toolsId: String, revision: Int): List<String> {
+                    mistakesChecked?.let {
+                        isChecking.complete(Unit)
+                        it.await()
+                    }
+                    return mistakes
+                }
 
                 override suspend fun endTurn(toolsId: String, revision: Int) {
-                    endedTurnPrompts += launcher.agents.single().prompts.size
+                    endedTurnPrompts += launcher.agents.first().prompts.size
+                    turnEdits.forEach { changeLog?.record("edit_files", it, AiStepOrigin(toolsId), isByAi = true) }
                 }
 
                 override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int {
@@ -117,6 +126,10 @@ class AssistantChatTest {
     }
 
     private var mistakes = emptyList<String>()
+    private var turnEdits = emptyList<CommandTarget>()
+    private var turnBeginning: CompletableDeferred<Unit>? = null
+    private var mistakesChecked: CompletableDeferred<Unit>? = null
+    private val isChecking = CompletableDeferred<Unit>()
     private val notedEdits = CopyOnWriteArrayList<String>()
 
     /**
@@ -452,6 +465,46 @@ class AssistantChatTest {
         withContext(mainThread) { chat.undoChanges(changes.sinceRevision) }
         chat.transcript.first { transcript -> transcript.items.any { it is TranscriptItem.TurnReview && it.state == TranscriptItem.TurnReview.State.UNDONE } }
         assertEquals(listOf("tools" to 1), undoneTurns)
+    }
+
+    @Test
+    fun whatAFailedTurnChangedCanBeUndoneToo() = blockingTest {
+        turnEdits = listOf(CommandTarget.File("Notes.kt"))
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("crash")
+        val items = chat.transcript.value.items
+        assertEquals(turnEdits, items.filterIsInstance<TranscriptItem.TurnChanges>().single().changes.map { it.target })
+        assertEquals(1, items.count { it is TranscriptItem.TurnReview })
+        assertEquals(TranscriptItem.Failure(FailureReason.AGENT_STOPPED), items.last())
+    }
+
+    @Test
+    fun stoppingWhileTheFilesAreKeptSendsNothing() = blockingTest {
+        val changeLog = ChangeLog()
+        val beginning = CompletableDeferred<Unit>().also { turnBeginning = it }
+        val chat = newChat(changeLog).also { chat -> chat.state.first { it == ChatState.Ready } }
+        changeLog.record("add_block", CommandTarget.BlockType("Ball", 1, 0))
+        withContext(mainThread) { chat.send("first") }
+        withContext(mainThread) { chat.stop() }
+        beginning.complete(Unit)
+        chat.isBusy.first { !it }
+        assertEquals(listOf(TranscriptItem.UserMessage("first"), TranscriptItem.TurnEnded(StopReason.CANCELLED)), chat.transcript.value.items)
+        chat.sendAndWait("second")
+        assertEquals(listOf("second"), launcher.agents.single().prompts)
+        assertContains(launcher.agents.single().leadingTexts.single(), "add_block at Ball#1.0")
+    }
+
+    @Test
+    fun stoppingWhileTheFilesAreCheckedHandsNoMistakesBack() = blockingTest {
+        mistakes = listOf("Ball.json: no")
+        val checked = CompletableDeferred<Unit>().also { mistakesChecked = it }
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        withContext(mainThread) { chat.send("hello") }
+        isChecking.await()
+        withContext(mainThread) { chat.stop() }
+        checked.complete(Unit)
+        chat.isBusy.first { !it }
+        assertEquals(listOf("hello"), launcher.agents.single().prompts)
     }
 
     @Test

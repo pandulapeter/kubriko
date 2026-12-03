@@ -24,6 +24,7 @@ import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.StopReason
 import com.agentclientprotocol.protocol.JsonRpcException
 import com.agentclientprotocol.rpc.JsonRpcErrorCode
+import com.pandulapeter.kubrikoCreator.commands.ChangeLog
 import com.pandulapeter.kubrikoCreator.commands.PlanStepStatus
 import com.pandulapeter.kubrikoCreator.context.ChangesSummary
 import kotlinx.coroutines.CancellationException
@@ -153,6 +154,7 @@ public class AssistantChat(
     private var seenRevision = 0
     private var pendingAnswer: CompletableDeferred<RequestPermissionOutcome>? = null
     private var isClosed = false
+    private var isStopRequested = false
     private var lastContext = emptyList<ContentBlock>()
     private var lastModel: SmallerModel? = null
     private var turnGatheringContext: Job? = null
@@ -211,6 +213,7 @@ public class AssistantChat(
     private fun prompt(text: String, model: SmallerModel? = null, context: suspend () -> List<ContentBlock>) {
         val conversation = conversation ?: return
         _isBusy.value = true
+        isStopRequested = false
         lastModel = model
         val log = project.changeLog()
         val since = seenRevision
@@ -220,16 +223,20 @@ public class AssistantChat(
                 if (model != null && !switchTo(conversation, model)) return@launch
                 lastContext = context()
                 turnGatheringContext = null
-                turnStart?.let { seenRevision = it }
                 val changes = log?.let { ChangesSummary.of(it.since(since), since, _toolsId.value) }
                 val content = listOfNotNull(changes?.let(ContentBlock::Text)) + lastContext + ContentBlock.Text(text)
-                val response = project.trackingTurn(turnStart) { content.sendTo(conversation, turnStart) }
+                val response = try {
+                    project.trackingTurn(turnStart) {
+                        turnStart?.let { seenRevision = it }
+                        content.sendTo(conversation, turnStart)
+                    }
+                } catch (exception: Exception) {
+                    showTurnChanges(log, turnStart)
+                    throw exception
+                }
                 _transcript.update { it.withTurnEnd(response.stopReason) }
                 _lastMessageAt.value = clock()
-                if (log != null && turnStart != null) {
-                    val toolsId = _toolsId.value
-                    _transcript.update { transcript -> transcript.withTurnChanges(turnStart, log.since(turnStart).filter { it.step == null && it.origin?.conversationId == toolsId }) }
-                }
+                showTurnChanges(log, turnStart)
                 saveTurn(conversation)
             } catch (exception: CancellationException) {
                 if (!currentCoroutineContext().isActive) throw exception
@@ -252,6 +259,12 @@ public class AssistantChat(
         turn.start()
     }
 
+    private fun showTurnChanges(log: ChangeLog?, turnStart: Int?) {
+        if (log == null || turnStart == null) return
+        val toolsId = _toolsId.value
+        _transcript.update { transcript -> transcript.withTurnChanges(turnStart, log.since(turnStart).filter { it.step == null && it.origin?.conversationId == toolsId }) }
+    }
+
     private suspend fun List<ContentBlock>.sendTo(conversation: AgentConversation, turnStart: Int?) = conversation.prompt(this) { update ->
         _transcript.update { it.withUpdate(update) }
         val edited = toolCalls.follow(update)?.editedPaths.orEmpty()
@@ -261,17 +274,19 @@ public class AssistantChat(
 
     /**
      * Runs [turn], which begins at [revision], so that it can be undone however it ends. Mistakes it left in the project's
-     * files are handed back to the agent once, as part of the turn.
+     * files are handed back to the agent once, as part of the turn. A Stop while no prompt runs (the files are kept or checked)
+     * keeps the next one from being sent.
      */
     private suspend fun OpenProjectAccess.trackingTurn(revision: Int?, turn: suspend () -> PromptResponse): PromptResponse {
         val toolsId = _toolsId.value
         if (revision == null || toolsId == null) return turn()
         beginTurn(toolsId, revision)
         try {
+            if (isStopRequested) return PromptResponse(StopReason.CANCELLED)
             val response = turn()
             val mistakes = if (response.stopReason == StopReason.END_TURN) newMistakes(toolsId, revision) else emptyList()
             val conversation = conversation
-            if (mistakes.isEmpty() || conversation == null) return response
+            if (mistakes.isEmpty() || conversation == null || isStopRequested) return response
             return listOf(ContentBlock.Text(MISTAKES_LEAD + mistakes.joinToString("\n"))).sendTo(conversation, revision)
         } finally {
             withContext(NonCancellable) { endTurn(toolsId, revision) }
@@ -341,6 +356,7 @@ public class AssistantChat(
         pendingAnswer?.complete(RequestPermissionOutcome.Cancelled)
         val conversation = conversation ?: return
         if (!_isBusy.value) return
+        isStopRequested = true
         val turn = turnGatheringContext
         if (turn == null) {
             scope.launch { conversation.cancel() }
