@@ -13,9 +13,11 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class FileCheckpointsTest {
     private val root = createTempDirectory().toFile()
@@ -24,6 +26,15 @@ class FileCheckpointsTest {
     private fun file(path: String) = File(root, path)
 
     private fun write(path: String, text: String) = file(path).apply { parentFile.mkdirs() }.writeText(text)
+
+    /**
+     * In two steps, since one that only changes letter case may do nothing.
+     */
+    private fun rename(path: String, newPath: String) {
+        assertTrue(file(path).renameTo(file("between")))
+        assertTrue(file("between").renameTo(file(newPath)))
+        assertTrue(file(newPath).name in file(newPath).parentFile.list().orEmpty())
+    }
 
     @AfterTest
     fun tearDown() {
@@ -59,6 +70,56 @@ class FileCheckpointsTest {
         write("later.txt", "changed again")
         assertEquals(listOf("later.txt", "users.txt"), checkpoints.restore(before, after, excluded = setOf("users.txt")))
         assertEquals(listOf("before", "changed again", "changed"), listOf("turn", "later", "users").map { file("$it.txt").readText() })
+    }
+
+    @Test
+    fun aFileOrFolderRenamedOnlyByLetterCaseGetsItsNameBack() {
+        write("pages/boss.md", "before")
+        write("enemies/bat.md", "bat")
+        val before = checkpoints.take()
+        rename("pages/boss.md", "pages/Boss.md")
+        file("pages/Boss.md").writeText("after")
+        rename("enemies", "Enemies")
+        val after = checkpoints.take()
+        assertEquals(emptyList(), checkpoints.restore(before, after))
+        assertEquals(emptyList(), before.changesUntil(checkpoints.take()))
+    }
+
+    @Test
+    fun aFileRenamedOnlyByLetterCaseAndChangedSinceKeepsWhatItHolds() {
+        write("boss.md", "before")
+        val before = checkpoints.take()
+        rename("boss.md", "Boss.md")
+        val after = checkpoints.take()
+        file("Boss.md").writeText("the user's")
+        assertContains(checkpoints.restore(before, after), "Boss.md")
+        assertEquals("the user's", file("Boss.md").readText())
+    }
+
+    @Test
+    fun aFileThatCantBePutBackIsLeftAndTheRestIsStillRestored() {
+        write("a/blocked.txt", "before")
+        write("kept.txt", "before")
+        val before = checkpoints.take()
+        file("a").deleteRecursively()
+        write("kept.txt", "after")
+        write("new.txt", "new")
+        val after = checkpoints.take()
+        write("a", "a file where the folder was")
+        assertEquals(setOf("a/blocked.txt", "new.txt"), checkpoints.restore(before, after).toSet())
+        assertEquals("before", file("kept.txt").readText())
+        assertEquals("new", file("new.txt").readText(), "It may be all that is left of the file that couldn't be put back.")
+    }
+
+    @Test
+    fun withoutWhatWasKeptNothingIsLost() {
+        write("old.txt", "text")
+        val before = checkpoints.take()
+        assertTrue(file("old.txt").renameTo(file("new.txt")))
+        val after = checkpoints.take()
+        file(".kubriko/local/checkpoints").deleteRecursively()
+        assertEquals(setOf("old.txt", "new.txt"), checkpoints.restore(before, after).toSet())
+        assertEquals("text", file("new.txt").readText())
     }
 
     @Test

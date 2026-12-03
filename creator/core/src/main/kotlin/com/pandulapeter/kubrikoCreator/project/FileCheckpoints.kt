@@ -87,32 +87,79 @@ public class FileCheckpoints(
 
     /**
      * Puts the files that changed between [earlier] and [later] back as they were at [earlier], except those changed again
-     * since [later] and those at [excluded].
+     * since [later] and those at [excluded]. While one can't be put back, the files created since [earlier] stay, since one
+     * of them may be all that is left of it (a moved file).
      *
-     * @return The paths of the files left alone for either reason.
-     * @throws IOException If a file couldn't be written or deleted.
+     * @return The paths of the files left alone for any of these reasons.
      */
     @Synchronized
     public fun restore(earlier: FileCheckpoint, later: FileCheckpoint, excluded: Set<String> = emptySet()): List<String> {
-        val (restored, left) = earlier.changesUntil(later).partition { path ->
-            path !in excluded && isAsAt(later, path)
+        val (restored, left) = earlier.changesUntil(later).partition { path -> path !in excluded && isLeftAsAt(later, path) }
+        val (written, created) = restored.partition { it in earlier }
+        val failed = written.filterNot { path -> succeeds { write(path, contentFile(earlier.hashes.getValue(path)).readBytes(), replaceable = created) } }
+        return left + failed + if (failed.isEmpty()) created.filterNot { path -> succeeds { delete(path) } } else created
+    }
+
+    private fun isLeftAsAt(checkpoint: FileCheckpoint, path: String) = try {
+        isAsAt(checkpoint, path)
+    } catch (_: IOException) {
+        false
+    }
+
+    private fun succeeds(change: () -> Unit) = try {
+        change()
+        true
+    } catch (_: IOException) {
+        false
+    }
+
+    /**
+     * Writes [content] to [path]. Where the disk ignores letter case, a folder or one of the [replaceable] files there that
+     * differs from it only by case gets its name back first.
+     */
+    private fun write(path: String, content: ByteArray, replaceable: List<String>) {
+        if (!isThere(path) && File(rootDirectory, path).exists() && replaceable.none { it.equals(path, ignoreCase = true) }) throw IOException("$path is another file now.")
+        var folder = rootDirectory
+        path.split('/').forEach { name ->
+            val file = File(folder, name)
+            val names = folder.list().orEmpty()
+            if (name !in names && file.exists()) names.firstOrNull { it.equals(name, ignoreCase = true) }?.let { rename(File(folder, it), file) }
+            folder = file
         }
-        restored.forEach { path ->
-            val file = File(rootDirectory, path)
-            val hash = earlier.hashes[path]
-            if (hash != null) file.writeBytesAtomically(contentFile(hash).readBytes()) else if (!file.delete() && file.exists()) throw IOException("$path couldn't be deleted.")
+        File(rootDirectory, path).writeBytesAtomically(content)
+    }
+
+    /**
+     * Renames [file] to [renamed], whose name differs only by letter case, which a single rename may leave as it is.
+     */
+    private fun rename(file: File, renamed: File) {
+        val between = File(file.parentFile, file.name + ATOMIC_WRITE_SUFFIX)
+        if (!file.renameTo(between)) throw IOException("${file.name} couldn't be renamed.")
+        if (!between.renameTo(renamed)) {
+            between.renameTo(file)
+            throw IOException("${file.name} couldn't be renamed.")
         }
-        return left
+    }
+
+    private fun delete(path: String) {
+        val file = File(rootDirectory, path)
+        if (isThere(path) && !file.delete() && file.exists()) throw IOException("$path couldn't be deleted.")
+    }
+
+    /**
+     * Whether there is a file at [path] spelled exactly so, which [File.exists] doesn't tell where the disk ignores letter case.
+     */
+    private fun isThere(path: String): Boolean {
+        var folder = rootDirectory
+        return File(rootDirectory, path).isFile && path.split('/').all { name -> (name in folder.list().orEmpty()).also { folder = File(folder, name) } }
     }
 
     /**
      * Whether the file at [path] holds what it did at [checkpoint], or is missing as it was then.
      */
     @Synchronized
-    public fun isAsAt(checkpoint: FileCheckpoint, path: String): Boolean {
-        val file = File(rootDirectory, path)
-        return checkpoint.hashes[path] == if (file.isFile) hashOf(file.readBytes()) else null
-    }
+    public fun isAsAt(checkpoint: FileCheckpoint, path: String): Boolean =
+        checkpoint.hashes[path] == if (isThere(path)) hashOf(File(rootDirectory, path).readBytes()) else null
 
     /**
      * What the file at [path] held at [checkpoint], or null if there was none.
