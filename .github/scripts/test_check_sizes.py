@@ -16,6 +16,7 @@ from check_sizes import (
     FILE_LINES,
     FUNCTION_LINES,
     changed,
+    checked_edit,
     checked_tree,
     constructors,
     functions,
@@ -41,7 +42,11 @@ private fun String.shortened() = take(
 
 
 def sizes_of(files):
-    return measure(list(files), files.__getitem__)
+    return measure(list(files), files.__getitem__, is_module=lambda directory: directory in ("engine", "creator"))
+
+
+def failures_of(before, after):
+    return judged(before, after)[0]
 
 
 class FunctionsTest(unittest.TestCase):
@@ -179,7 +184,7 @@ class SizesTest(unittest.TestCase):
         sizes = sizes_of({
             "m/src/commonTest/kotlin/A.kt": "x\n" * 900,
             "m/src/desktopTest/kotlin/B.kt": "x\n" * 900,
-            "CLAUDE.md": "w " * 9000,
+            "README.md": "w " * 9000,
             "build.gradle.kts": "x\n" * 900,
         })
         self.assertEqual({}, sizes)
@@ -197,33 +202,47 @@ class SizesTest(unittest.TestCase):
             return "class Renderer {\n    fun update() {\n" + "        a()\n" * body_lines + "    }\n}\n"
 
         path = "m/src/commonMain/kotlin/Renderer.kt"
-        failures = judged(
+        failures = failures_of(
             sizes_of({path: renderer(FUNCTION_LINES - 2)}),
             sizes_of({path: renderer(FUNCTION_LINES - 1)}),
         )
         self.assertEqual(1, len(failures))
         self.assertIn("::Renderer.update", failures[0])
 
+    def test_a_claude_md_is_measured_in_words_by_where_it_is(self):
+        paths = {
+            "CLAUDE.md": 2500,
+            "creator/CLAUDE.md": 1500,
+            ".github/CLAUDE.md": 1500,
+            "engine/src/webMain/CLAUDE.md": 1500,
+            "creator/src/main/kotlin/ui/CLAUDE.md": 1000,
+        }
+        self.assertEqual({path: (1, budget, "words") for path, budget in paths.items()}, sizes_of(dict.fromkeys(paths, "w ")))
+
+    def test_a_claude_mds_license_header_is_not_counted(self):
+        sizes = sizes_of({"CLAUDE.md": "<!--\n * Mozilla Public License\n-->\n# Kubriko\n"})
+        self.assertEqual(2, sizes["CLAUDE.md"][0])
+
 
 class JudgedTest(unittest.TestCase):
 
     def test_crossing_a_limit_fails(self):
         before = {"A.kt": (FILE_LINES, FILE_LINES, "lines")}
-        failures = judged(before, {"A.kt": (FILE_LINES + 1, FILE_LINES, "lines")})
+        failures = failures_of(before, {"A.kt": (FILE_LINES + 1, FILE_LINES, "lines")})
         self.assertEqual(1, len(failures))
 
     def test_a_new_file_past_a_limit_fails(self):
-        failures = judged({}, {"A.kt::f": (FUNCTION_LINES + 1, FUNCTION_LINES, "lines")})
+        failures = failures_of({}, {"A.kt::f": (FUNCTION_LINES + 1, FUNCTION_LINES, "lines")})
         self.assertEqual(1, len(failures))
 
     def test_what_was_already_past_a_limit_may_not_grow(self):
-        failures = judged({"A.kt": (600, 500, "lines")}, {"A.kt": (601, 500, "lines")})
+        failures = failures_of({"A.kt": (600, 500, "lines")}, {"A.kt": (601, 500, "lines")})
         self.assertEqual(1, len(failures))
         self.assertIn("grew from 600 to 601", failures[0])
 
     def test_what_was_already_past_a_limit_may_stay_as_long_or_shrink(self):
         for size in (600, 550):
-            self.assertEqual([], judged({"A.kt": (600, 500, "lines")}, {"A.kt": (size, 500, "lines")}))
+            self.assertEqual([], failures_of({"A.kt": (600, 500, "lines")}, {"A.kt": (size, 500, "lines")}))
 
     def test_a_split_that_shrinks_the_old_file_passes(self):
         before = {"A.kt": (900, 500, "lines"), "A.kt::f": (300, 120, "lines")}
@@ -233,38 +252,46 @@ class JudgedTest(unittest.TestCase):
             "B.kt": (420, 500, "lines"),
             "B.kt::g": (110, 120, "lines"),
         }
-        self.assertEqual([], judged(before, after))
+        self.assertEqual([], failures_of(before, after))
 
     def test_a_function_moved_to_another_file_keeps_its_past(self):
-        failures = judged({"A.kt::f": (200, 120, "lines")}, {"B.kt::f": (200, 120, "lines")})
+        failures = failures_of({"A.kt::f": (200, 120, "lines")}, {"B.kt::f": (200, 120, "lines")})
         self.assertEqual([], failures)
 
     def test_a_function_moved_to_another_file_may_not_grow_there(self):
-        failures = judged({"A.kt::f": (200, 120, "lines")}, {"B.kt::f": (201, 120, "lines")})
+        failures = failures_of({"A.kt::f": (200, 120, "lines")}, {"B.kt::f": (201, 120, "lines")})
         self.assertEqual(1, len(failures))
 
     def test_a_long_member_of_another_class_is_not_its_past(self):
-        failures = judged({"A.kt::A.update": (200, 120, "lines")}, {"B.kt::B.update": (200, 120, "lines")})
+        failures = failures_of({"A.kt::A.update": (200, 120, "lines")}, {"B.kt::B.update": (200, 120, "lines")})
         self.assertEqual(1, len(failures))
 
     def test_a_constructor_crossing_the_limit_fails(self):
         before = {"A.kt::class A": (12, 12, "parameters")}
-        failures = judged(before, {"A.kt::class A": (13, 12, "parameters")})
+        failures = failures_of(before, {"A.kt::class A": (13, 12, "parameters")})
         self.assertEqual(1, len(failures))
 
     def test_a_new_class_past_the_limit_fails(self):
-        failures = judged({}, {"A.kt::class A": (13, 12, "parameters")})
+        failures = failures_of({}, {"A.kt::class A": (13, 12, "parameters")})
         self.assertEqual(1, len(failures))
 
     def test_a_constructor_already_past_the_limit_may_not_gain_parameters_but_may_keep_or_lose_them(self):
         before = {"A.kt::class A": (15, 12, "parameters")}
-        self.assertEqual(1, len(judged(before, {"A.kt::class A": (16, 12, "parameters")})))
+        self.assertEqual(1, len(failures_of(before, {"A.kt::class A": (16, 12, "parameters")})))
         for count in (15, 14):
-            self.assertEqual([], judged(before, {"A.kt::class A": (count, 12, "parameters")}))
+            self.assertEqual([], failures_of(before, {"A.kt::class A": (count, 12, "parameters")}))
 
     def test_a_class_moved_to_another_file_keeps_its_past(self):
-        failures = judged({"A.kt::class A": (15, 12, "parameters")}, {"B.kt::class A": (15, 12, "parameters")})
+        failures = failures_of({"A.kt::class A": (15, 12, "parameters")}, {"B.kt::class A": (15, 12, "parameters")})
         self.assertEqual([], failures)
+
+    def test_a_claude_md_past_its_budget_only_gets_a_note(self):
+        failures, notes = judged({}, {"CLAUDE.md": (3000, 2500, "words")})
+        self.assertEqual([], failures)
+        self.assertEqual(1, len(notes))
+
+    def test_a_claude_md_within_its_budget_gets_no_note(self):
+        self.assertEqual(([], []), judged({}, {"CLAUDE.md": (2500, 2500, "words")}))
 
 
 class ChangedTest(unittest.TestCase):
@@ -345,3 +372,23 @@ class ChangedTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_the_edit_hook_notes_a_claude_md_past_its_budget_only_when_the_edit_adds_lines(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run(["git", "-C", directory, "init", "-q"], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", directory, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "base"],
+                check=True,
+                capture_output=True,
+            )
+            path = os.path.join(directory, "CLAUDE.md")
+            with open(path, "w") as file:
+                file.write("word " * 2501)
+            working_directory = os.getcwd()
+            try:
+                added = checked_edit({"tool_input": {"file_path": path, "old_string": "a", "new_string": "a\nb"}})
+                reworded = checked_edit({"tool_input": {"file_path": path, "old_string": "a", "new_string": "b"}})
+            finally:
+                os.chdir(working_directory)
+            self.assertEqual(([], 1), (added[0], len(added[1])))
+            self.assertEqual(([], []), reworded)

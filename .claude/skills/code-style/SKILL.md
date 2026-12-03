@@ -178,13 +178,19 @@ Compose would still get this wrong or undo it".
 ## Keep CLAUDE.md files in sync
 
 - **After a significant change, update the relevant `CLAUDE.md`.** Each module has its own `CLAUDE.md`
-  (plus the root one); when a change alters something they describe — module architecture, a state
+  (plus the root one), and so does each package of Kubriko Creator (`PackageLayeringTest` fails for one without); when a change alters something they describe — module architecture, a state
   holder's responsibilities, a UI surface, the dependency graph, or data types — update the matching section
   in the same change so the docs never drift from the code. Describe rules, invariants, and the why the code
   can't show, not what the code does.
 - **Only when it matters.** Routine edits that don't change any documented behavior need no doc update.
   Match the existing prose style and keep it terse; don't add a `CLAUDE.md` section for something that
   wasn't documented before unless it genuinely warrants one.
+
+- **Each rule lives in one file, at the lowest level that covers everything it applies to**, since a session loads the
+  `CLAUDE.md` of the folder it works in and of every folder above it.
+- **Budgets:** 2,500 words at the root, 1,500 in a module, `.github`, or a source set, and 1,000 in a package, the license
+  header not counted. `check_sizes.py` notes one past its budget after an edit that adds lines, and never fails it: cut
+  narration, never a rule.
 
 ## Always
 

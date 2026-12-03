@@ -90,6 +90,18 @@ class PackageLayeringTest {
         assertTrue(unplaced.isEmpty(), "Packages without a layer:\n${unplaced.joinToString("\n")}")
     }
 
+    /**
+     * A package's `CLAUDE.md` holds the rules about its code, which only a session working there loads.
+     */
+    @Test
+    fun everyPackageHasAClaudeMd() {
+        val missing = creatorSourceRoots()
+            .flatMap { root -> root.walkTopDown().filter { it.extension == "kt" }.map { it.parentFile }.distinct() }
+            .filterNot { File(it, "CLAUDE.md").isFile }
+            .map { it.relativeTo(creatorDirectory()).invariantSeparatorsPath }
+        assertTrue(missing.isEmpty(), "Packages without a CLAUDE.md, which says what the package is for and its rules:\n${missing.joinToString("\n")}")
+    }
+
     @Test
     fun everyLayerHasSources() {
         val usedEntries = sources.mapNotNullTo(HashSet(), ::entryOf)

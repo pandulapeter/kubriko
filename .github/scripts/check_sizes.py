@@ -7,26 +7,29 @@
 # https://mozilla.org/MPL/2.0/.
 
 """
-Keeps a change from pushing a file, a function, or a constructor past the sizes the code-style skill sets, or from
-growing one already past them.
+Keeps a change from pushing a file, a function, a constructor, or a CLAUDE.md past the sizes the code-style skill sets,
+or from growing one already past them.
 
 Main Kotlin sources (tests are left out) should be at most FILE_LINES lines long, a function (top-level or a member of
 a class, object, or interface) — a Composable above all — at most FUNCTION_LINES, and the primary constructor of a
 class, nested or not, should take at most CONSTRUCTOR_PARAMETERS parameters (a data class's are its fields and are not
-counted). Data tables can be exempted by name in EXEMPT.
+counted). A CLAUDE.md should be at most ROOT_WORDS words at the root, MODULE_WORDS in a module, `.github`, or a source
+set, and PACKAGE_WORDS anywhere else, its license header aside. Data tables can be exempted by name in EXEMPT.
 
 A Kotlin file, function or constructor fails when the change takes it past its limit, or when it was already past it
 and the change makes it longer (a constructor: gives it more parameters) than it was; staying as long or shrinking
 passes, so a split that moves code out of it does. Nothing is stored: the base revision is the only reference, so no
 list of exceptions is kept and nothing is to be updated when a file moves or shrinks. A file git sees as renamed is
-judged against its old path, and a function or class against its old self wherever in the change it was.
+judged against its old path, and a function or class against its old self wherever in the change it was. A CLAUDE.md
+never fails: a word count cannot tell a needed rule from narration.
 
 With no arguments it judges the staged change against HEAD (.githooks/pre-commit); `--base <rev>` judges the working
 tree against that revision (tests.yml, on a pull request or a push to main). `--hook` is the Claude Code edit hook
 (.claude/settings.json): it reads the hook's JSON from stdin and judges the file the edit wrote against HEAD, so that a
-file is split while it is being written. `--shell-hook` is the Claude Code hook after a shell command, which may have
-written any file without the edit hook seeing it: it judges the working tree against HEAD, files git does not track
-yet included.
+file is split while it is being written; an edit that adds lines to a CLAUDE.md past its budget gets a note instead.
+`--shell-hook` is the Claude Code hook after a shell command, which may have written any file without the edit hook
+seeing it: it judges the working tree against HEAD, files git does not track yet included, and reports failures only,
+since a note would repeat after every command.
 """
 
 import fnmatch
@@ -39,6 +42,9 @@ import sys
 FILE_LINES = 500
 FUNCTION_LINES = 120
 CONSTRUCTOR_PARAMETERS = 12
+ROOT_WORDS = 2500
+MODULE_WORDS = 1500
+PACKAGE_WORDS = 1000
 
 EXEMPT = ()
 
@@ -254,12 +260,31 @@ def constructors(text):
     return result
 
 
-def measure(paths, read):
+def words(text):
+    """The words of a CLAUDE.md after its license header, which every file carries and no budget should pay for."""
+    if text.startswith("<!--"):
+        end = text.find("-->")
+        text = text[end + 3:] if end >= 0 else text
+    return len(text.split())
+
+
+def word_budget(path, is_module):
+    directory = os.path.dirname(path)
+    if not directory:
+        return ROOT_WORDS
+    if is_module(directory) or directory == ".github" or re.search(r"(^|/)src/\w+$", directory):
+        return MODULE_WORDS
+    return PACKAGE_WORDS
+
+
+def measure(paths, read, is_module):
     """Every size the check limits, as {key: (size, limit, unit)}; a function's key is "<path>::<name>", a primary
     constructor's "<path>::class <name>"."""
     sizes = {}
     for path in paths:
-        if is_main_kotlin(path):
+        if os.path.basename(path) == "CLAUDE.md":
+            sizes[path] = (words(read(path)), word_budget(path, is_module), "words")
+        elif is_main_kotlin(path):
             text = read(path)
             sizes[path] = (text.count("\n") + (0 if text.endswith("\n") else 1), FILE_LINES, "lines")
             for name, _, length in functions(text):
@@ -274,8 +299,9 @@ def measure(paths, read):
 
 
 def judged(before, after):
-    """The failures of a change, from what measure() gives for the files it touched before and after it."""
+    """(failures, notes) of a change, from what measure() gives for the files it touched before and after it."""
     failures = []
+    notes = []
     for key, (size, limit, unit) in sorted(after.items()):
         if size <= limit:
             continue
@@ -284,14 +310,16 @@ def judged(before, after):
             # A function or class moved to another file in the same change is still the one it was.
             name = key.split("::", 1)[1]
             previous = next((value for other, value in before.items() if other.endswith(f"::{name}")), None)
-        if previous is None or previous[0] <= limit:
+        if unit == "words":
+            notes.append(f"{key} is {size} words, past the {limit} the code-style skill sets; cut narration, not rules.")
+        elif previous is None or previous[0] <= limit:
             advice = "give the class fewer responsibilities" if unit == "parameters" else "split it by cohesion"
             failures.append(f"{key} is {size} {unit}, past the limit of {limit}; {advice} (see the code-style skill).")
         elif size > previous[0]:
             advice = "take a responsibility out of the class" if unit == "parameters" else "move code out of it"
             failures.append(f"{key} grew from {previous[0]} to {size} {unit}, already past the limit of {limit}; "
                             f"{advice}, never into it (see the code-style skill).")
-    return failures
+    return failures, notes
 
 
 def git(*arguments):
@@ -326,27 +354,37 @@ def read_file(path):
         return file.read()
 
 
+def is_gradle_module(directory):
+    return os.path.isfile(os.path.join(directory, "build.gradle.kts"))
+
+
 def judged_change(paths, base, read_after):
     """judged() for {new path: old path or None}, the old content read at the base revision."""
-    before = measure(list(paths), lambda path: shown(base, paths[path]) if paths[path] else "")
-    return judged(before, measure(list(paths), read_after))
+    before = measure(list(paths), lambda path: shown(base, paths[path]) if paths[path] else "", is_gradle_module)
+    return judged(before, measure(list(paths), read_after, is_gradle_module))
 
 
 def checked_edit(hook_input):
-    """For the Claude Code hook: the failures of the one file an edit wrote, against HEAD in its own checkout."""
+    """For the Claude Code hook: (failures, notes) of the one file an edit wrote, against HEAD in its own checkout."""
     tool_input = hook_input.get("tool_input") or {}
     path = tool_input.get("file_path") or ""
     if not path or not os.path.isfile(path):
-        return []
+        return [], []
     top = subprocess.run(
         ["git", "-C", os.path.dirname(path), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
     ).stdout.strip()
     if not top:
-        return []
+        return [], []
     os.chdir(top)
     relative = os.path.relpath(os.path.realpath(path), os.path.realpath(top))
     # A file the edit left as HEAD has it is not in the diff, and one HEAD lacks reads as empty there.
-    return judged_change({relative: changed("HEAD", False).get(relative, relative)}, "HEAD", read_file)
+    failures, notes = judged_change({relative: changed("HEAD", False).get(relative, relative)}, "HEAD", read_file)
+    # Every edit of a CLAUDE.md already past its budget would repeat the note; only one that adds lines earns it.
+    if "old_string" in tool_input or "edits" in tool_input:
+        edits = tool_input.get("edits") or [tool_input]
+        if sum(edit.get("new_string", "").count("\n") - edit.get("old_string", "").count("\n") for edit in edits) <= 0:
+            notes = []
+    return failures, notes
 
 
 def checked_tree():
@@ -360,21 +398,32 @@ def checked_tree():
     for path in git("ls-files", "--others", "--exclude-standard", "-z").split("\0"):
         if path:
             paths.setdefault(path, None)
-    return judged_change(paths, "HEAD", read_file)
+    failures, _ = judged_change(paths, "HEAD", read_file)
+    return failures
 
 
 def main(arguments):
-    if "--shell-hook" in arguments or "--hook" in arguments:
-        failures = checked_tree() if "--shell-hook" in arguments else checked_edit(json.load(sys.stdin))
+    if "--shell-hook" in arguments:
+        failures = checked_tree()
         if failures:
             print("\n".join(failures), file=sys.stderr)
             return 2
         return 0
+    if "--hook" in arguments:
+        failures, notes = checked_edit(json.load(sys.stdin))
+        if failures:
+            print("\n".join(failures + notes), file=sys.stderr)
+            return 2
+        if notes:
+            print(json.dumps({"hookSpecificOutput": {
+                "hookEventName": "PostToolUse", "additionalContext": "\n".join(notes),
+            }}))
+        return 0
     if "--base" in arguments:
         base = arguments[arguments.index("--base") + 1]
-        failures = judged_change(changed(base, False), base, read_file)
+        failures, _ = judged_change(changed(base, False), base, read_file)
     else:
-        failures = judged_change(changed("HEAD", True), "HEAD", lambda path: shown("", path))
+        failures, _ = judged_change(changed("HEAD", True), "HEAD", lambda path: shown("", path))
     for problem in failures:
         print(f"::error::{problem}" if "--base" in arguments else problem, file=sys.stderr)
     return 1 if failures else 0
