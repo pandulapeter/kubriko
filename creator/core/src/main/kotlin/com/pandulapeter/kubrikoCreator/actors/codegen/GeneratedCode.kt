@@ -38,24 +38,26 @@ internal object GeneratedCode {
         EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> event.trigger.otherActorType in actorTypeNames
         EventType.TIMER_FINISHED -> event.trigger.timer?.let(TimerNaming::isValid) == true
         EventType.ADDED_TO_SCENE, EventType.EVERY_FRAME, EventType.EDGE_TOUCHED, EventType.LEFT_SCENE, EventType.REMOVED_FROM_SCENE, EventType.GAME_STARTED -> true
-        EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event)
+        EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event, kind)
         EventType.CUSTOM_EVENT -> event.trigger.customEvent != null
     }
 
     /**
-     * Whether the function of the custom Block [event] is generated: it has a name a function can have, and parameters
-     * of the kinds a custom Block takes, named as Properties can be and each once.
+     * Whether the function of the custom Block [event] of a type of [kind] is generated: it has a name a function can
+     * have, and parameters of the kinds a custom Block takes, each named once and as one in such a type can be.
      */
-    fun isCustomBlockGenerated(event: EventDefinition) = event.trigger.customBlock?.let { isCustomBlockGenerated(it, event.parameters) } == true
+    fun isCustomBlockGenerated(event: EventDefinition, kind: BlockTypeKind) =
+        event.trigger.customBlock?.let { isCustomBlockGenerated(it, event.parameters, kind) } == true
 
     /**
      * Whether the function of a custom Block called [name] taking [parameters] is generated, as [isCustomBlockGenerated]
      * decides for its Event.
      */
-    fun isCustomBlockGenerated(name: String, parameters: List<PropertyDefinition>) = CustomBlockNaming.isValid(name) && areParametersGenerated(parameters)
+    fun isCustomBlockGenerated(name: String, parameters: List<PropertyDefinition>, kind: BlockTypeKind) =
+        CustomBlockNaming.isValid(name) && areParametersGenerated(parameters, kind)
 
-    private fun areParametersGenerated(parameters: List<PropertyDefinition>) =
-        parameters.all { PropertyKind.of(it) in BlockArgument.PARAMETER_KINDS && PropertyNaming.validate(it.name, emptyList(), BlockTypeKind.ACTOR) == null } &&
+    private fun areParametersGenerated(parameters: List<PropertyDefinition>, kind: BlockTypeKind) =
+        parameters.all { PropertyKind.of(it) in BlockArgument.PARAMETER_KINDS && PropertyNaming.validateLocal(it.name, emptyList(), kind) == null } &&
             parameters.map { it.name.lowercase() }.distinct().size == parameters.size
 
     /**
@@ -63,7 +65,7 @@ internal object GeneratedCode {
      * parameters of the kinds a custom Block takes, named as Properties can be and each once. A receiving Event of one
      * that isn't is left out before the code is generated ([CustomEventCode.withReceivable]).
      */
-    fun isCustomEventGenerated(event: CustomEventDefinition) = CustomEventNaming.isValid(event.name) && areParametersGenerated(event.parameters)
+    fun isCustomEventGenerated(event: CustomEventDefinition) = CustomEventNaming.isValid(event.name) && areParametersGenerated(event.parameters, BlockTypeKind.ACTOR)
 
     /**
      * Whether [block] in an Event of [eventType] of a type of [kind] may be generated as code rather than as a comment; one

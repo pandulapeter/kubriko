@@ -36,7 +36,7 @@ internal fun validateLocalValues(event: EventDefinition, scope: BlockScope): Rej
         local is PropertyDefinition.Number && !local.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
         (event.parameters + event.locals.take(index)).any { it.name.equals(local.name, ignoreCase = true) } -> Rejection(CommandProblem.LOCAL_TAKEN, local.name)
         scope.properties.any { it.name.equals(local.name, ignoreCase = true) } -> Rejection(CommandProblem.LOCAL_IS_PROPERTY, scope.typeName, local.name)
-        else -> PropertyNaming.validate(local.name, emptyList(), scope.kind)?.let(::Rejection)
+        else -> PropertyNaming.validateLocal(local.name, emptyList(), scope.kind)?.let(::Rejection)
     }
 }
 

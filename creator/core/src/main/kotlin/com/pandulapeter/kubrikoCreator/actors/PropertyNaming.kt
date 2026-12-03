@@ -56,6 +56,16 @@ public object PropertyNaming {
         .first { validate(it, existingNames, kind) == null }
 
     /**
+     * Why [name] can't be the name of a parameter or a local value in a type of [kind] among [existingNames], or null if it
+     * can: what can't be a Property's, but for the Actor's name, which no generated function reads, so one may hide it.
+     */
+    public fun validateLocal(name: String, existingNames: Collection<String>, kind: BlockTypeKind): NameProblem? = when {
+        name != ActorNames.PROPERTY -> validate(name, existingNames, kind)
+        existingNames.any { it.equals(name, ignoreCase = true) } -> NameProblem.PROPERTY_TAKEN
+        else -> null
+    }
+
+    /**
      * Why [name] can't be the name of a Property of a type of [kind] among [existingNames], or null if it can. Names that differ only in
      * case are taken too, like those of Actor types.
      */

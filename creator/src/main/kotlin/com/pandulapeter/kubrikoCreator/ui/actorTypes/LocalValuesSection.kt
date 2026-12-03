@@ -79,7 +79,7 @@ internal fun LocalValuesSection(
         val otherNames = takenNames + event.locals.map { it.name }.filter { it != local.name }
         NamedValueRow(
             parameter = local,
-            isValidName = { PropertyNaming.validate(it, otherNames, scope.kind) == null },
+            isValidName = { PropertyNaming.validateLocal(it, otherNames, scope.kind) == null },
             onChange = { actions.editLocalValue(eventIndex, local.name, it) },
             onRename = { actions.renameLocalValue(eventIndex, local, it) },
             onRemove = { actions.removeLocalValue(eventIndex, local.name) },

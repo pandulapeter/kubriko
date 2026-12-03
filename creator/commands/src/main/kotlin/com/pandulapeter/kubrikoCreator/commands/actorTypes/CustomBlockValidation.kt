@@ -51,7 +51,7 @@ internal fun validateParameters(parameters: List<PropertyDefinition>, scope: Blo
         parameter is PropertyDefinition.Number && !parameter.initialValue.isFinite() -> Rejection(CommandProblem.NUMBER_INVALID)
         parameters.take(index).any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_TAKEN)
         scope.properties.any { it.name.equals(parameter.name, ignoreCase = true) } -> Rejection(CommandProblem.PARAMETER_IS_PROPERTY, scope.typeName, parameter.name)
-        else -> PropertyNaming.validate(parameter.name, emptyList(), scope.kind)?.let(::Rejection) ?: validateStartingValue(parameter, scope)
+        else -> PropertyNaming.validateLocal(parameter.name, emptyList(), scope.kind)?.let(::Rejection) ?: validateStartingValue(parameter, scope)
     }
 }
 

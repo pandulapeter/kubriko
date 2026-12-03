@@ -156,7 +156,7 @@ private fun Parameters(
         val otherParameterNames = customEvent.parameters.map { it.name }.filter { it != parameter.name }
         NamedValueRow(
             parameter = parameter,
-            isValidName = { PropertyNaming.validate(it, otherParameterNames, BlockTypeKind.ACTOR) == null },
+            isValidName = { PropertyNaming.validateLocal(it, otherParameterNames, BlockTypeKind.ACTOR) == null },
             onChange = { onCommand(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, it))) {} },
             onRename = { onCommandIfValid(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, parameter.withName(it)))) },
             onRemove = { onCommand(Invocation(RemoveCustomEventParameter, RemoveCustomEventParameter.Input(name, parameter.name))) {} },

@@ -15,11 +15,13 @@ import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
 import kotlin.test.Test
@@ -57,6 +59,15 @@ class GeneratedCodeTest {
         assertFalse(actor(EventDefinition(EventType.KEY_PRESSED, key = KeyChoice("NoSuchKey"))))
         assertFalse(manager(EventDefinition(EventType.TIMER_FINISHED, timer = "not a name")))
         assertTrue(manager(EventDefinition(EventType.EVERY_FRAME)))
+    }
+
+    @Test
+    fun aParameterMayHideTheNameOfAnActorAndWhateverItsKindOfTypeDoesntUse() {
+        fun isGenerated(parameter: String, kind: BlockTypeKind) = GeneratedCode.isCustomBlockGenerated("greet", listOf(PropertyDefinition.Text(parameter)), kind)
+        BlockTypeKind.entries.forEach { kind -> assertTrue(isGenerated("actorName", kind)) }
+        assertTrue(GeneratedCode.isCustomEventGenerated(CustomEventDefinition("Greet", parameters = listOf(PropertyDefinition.Text("actorName")))))
+        assertTrue(isGenerated("look", BlockTypeKind.MANAGER))
+        assertFalse(isGenerated("look", BlockTypeKind.ACTOR))
     }
 
     @Test

@@ -122,7 +122,7 @@ internal fun CustomBlockSection(
         val otherParameterNames = event.parameters.map { it.name }.filter { it != parameter.name }
         NamedValueRow(
             parameter = parameter,
-            isValidName = { PropertyNaming.validate(it, otherParameterNames + propertyNames, scope.kind) == null },
+            isValidName = { PropertyNaming.validateLocal(it, otherParameterNames + propertyNames, scope.kind) == null },
             onChange = { actions.editParameter(name, parameter.name, it) },
             onRename = { actions.renameParameter(name, parameter, it) },
             onRemove = { actions.removeParameter(name, parameter.name) },

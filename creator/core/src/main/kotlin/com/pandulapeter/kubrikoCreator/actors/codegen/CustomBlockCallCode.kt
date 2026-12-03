@@ -13,8 +13,10 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
@@ -103,8 +105,10 @@ internal object CustomBlockCallCode {
     /**
      * The custom Block [call] calls, if it gives what the call reads and its function is generated.
      */
-    private fun generatedCustomBlockOf(call: CallsCustomBlock, scope: BlockScope) =
-        scope.customBlockCalledBy(call)?.takeIf { GeneratedCode.isCustomBlockGenerated(it.name, it.parameters) }
+    private fun generatedCustomBlockOf(call: CallsCustomBlock, scope: BlockScope): CustomBlockSignature? {
+        val kind = if (scope.managerTypes.any { it.name == call.manager }) BlockTypeKind.MANAGER else scope.kind
+        return scope.customBlockCalledBy(call)?.takeIf { GeneratedCode.isCustomBlockGenerated(it.name, it.parameters, kind) }
+    }
 
     private fun argumentExpression(argument: BlockArgument, scope: BlockScope) = when (argument) {
         is BlockArgument.Number -> NumberValueCode.float(argument.value, scope)
