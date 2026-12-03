@@ -42,9 +42,19 @@ earlier ask for a beginner's MVP as what decides the order.
 
 In `01-reuse-and-traits.md`, custom Blocks, custom Events, other Actors' Properties, acting on many Actors, the named Actor, and
 creating with values are done up to what that file still lists under each; next in its order is moving and drawing the other Actor.
-What to settle first there: `velocity`, `opacity`, and the rest are generated only into a class whose own Blocks need them, so the
-classes acted on have to get them too, and a class changed by hand or converted to code has none. `GeneratedNamedActor`
-(`codegen/NamedActorCode.kt`) solved the same for names: a generated interface, reached through a safe cast.
+Nothing of it is written; what reading the code for it settled:
+
+- **The Blocks:** setVelocity, addToVelocity, moveInDirection, stop, jumpTo, setColor, setOpacity, changeOpacity, setSize, setScale,
+  and changeScale each take whether they act on the other Actor, shown as a choice only where there is one
+  (`BlockScope.otherActor`), so each still reads as one sentence; a Manager type can then have them in its With Actors sections.
+  A Block moving towards the other Actor is new. `stop` is a `data object` today, and `BlockDefinition.kt` is at its 500 lines, so
+  make room there first. The assistant's system prompt is near its budget (`ClaudeAgentTest`): have `get_block_catalog` say it once
+  per Block as a flag, as it does `needsOther`, rather than in each schema.
+- **The classes:** `velocity`, `_setSize`, and the rest are generated only into a class whose own Blocks need them
+  (`ActorTypeFeatures.needs`), so the types acted on (and the ones inheriting from them) have to get them too, worked out once for
+  the project as `GeneratedFamilies.countedTypes` is, and only for the types reached, so that walls don't start updating.
+- **Classes changed by hand or converted to code** have none of them, and have to keep compiling: a generated interface reached
+  through a safe cast, as `GeneratedNamedActor` (`codegen/NamedActorCode.kt`) is for names.
 
 Creating with values landed on 2026-12-03 (format 38): addActor gives the new Actor's Properties values (`AddActorCode`,
 `core/.../actors/CLAUDE.md`). A medium review ran over it; four of its five findings are fixed, and the fifth, that Blocks read as
