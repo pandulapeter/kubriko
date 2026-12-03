@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.ActorNames
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
@@ -94,7 +95,8 @@ internal object HealthChecks {
                 }
             }
             addAll(KotlinBlockScopeChecks.of(types, family))
-            addAll(unusedActorNames(types, family, actorNames))
+            // Kotlin may name any Actor while the game runs.
+            if (kotlin.none { ActorNames.PROPERTY in it }) addAll(unusedActorNames(types, actorTypeNames, family, actorNames))
             addAll(CustomEventChecks.of(types, customEvents, kotlin))
             addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio))
         }
@@ -111,13 +113,14 @@ internal object HealthChecks {
     }
 
     /**
-     * The With Actors Blocks of [types] running for a name none of the Actors of its type have ([actorNames], by type ID).
+     * The With Actors Blocks of [types] running for a name that none of the Actors of their type ([actorTypeNames] has it)
+     * have in the Scenes ([actorNames], by type ID).
      */
-    private fun unusedActorNames(types: List<BlockTypeDefinition>, family: ActorTypeFamily, actorNames: Map<String, Set<String>>) = buildList {
+    private fun unusedActorNames(types: List<BlockTypeDefinition>, actorTypeNames: Set<String>, family: ActorTypeFamily, actorNames: Map<String, Set<String>>) = buildList {
         types.forEach { type ->
             type.events.forEachIndexed { eventIndex, event ->
                 event.blocks.forEachIndexed { blockIndex, block ->
-                    val name = (block as? BlockDefinition.WithActors)?.takeIf { it.which == WhichActors.NAMED }?.let { (it.name as? TextValue.Fixed)?.text }
+                    val name = (block as? BlockDefinition.WithActors)?.takeIf { it.which == WhichActors.NAMED && it.actorType in actorTypeNames }?.let { (it.name as? TextValue.Fixed)?.text }
                     if (!name.isNullOrEmpty() && family.familyOf(block.actorType).none { actorNames[it]?.contains(name) == true }) {
                         add(HealthFinding(HealthFinding.Kind.ACTOR_NAME_UNUSED, RelationSubject.Type(type.name), RelationPlace.Type(type.name, eventIndex, blockIndex).toString(), name))
                     }

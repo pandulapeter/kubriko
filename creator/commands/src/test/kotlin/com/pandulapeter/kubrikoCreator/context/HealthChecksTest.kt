@@ -358,11 +358,13 @@ class HealthChecksTest {
     @Test
     fun aNameNoActorOfTheTypeHasIsReportedWhereABlockLooksForIt() {
         fun with(type: String, name: String) = listOf(BlockDefinition.WithActors(type, WhichActors.NAMED, TextValue.Fixed(name)), BlockDefinition.End)
-        val blocks = with("EnemyBase", "Dracula") + with("Brick", "Dracula") + with("EnemyBase", "") + BlockDefinition.WithActors("Brick", WhichActors.EVERY, TextValue.Fixed("Nobody"))
+        val blocks = with("EnemyBase", "Dracula") + with("Brick", "Dracula") + with("EnemyBase", "") + with("", "Dracula") + BlockDefinition.WithActors("Brick", WhichActors.EVERY, TextValue.Fixed("Nobody"))
         val types = listOf(enemyBase, bat, brick, ActorTypeDefinition("Hunter", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks))))
         val findings = HealthChecks.of(types, ProjectRelations(types, scenes), scenes.keys, actorNames = mapOf("Bat" to setOf("Dracula")))
         val expected = HealthFinding(HealthFinding.Kind.ACTOR_NAME_UNUSED, RelationSubject.Type("Hunter"), "Hunter#0.2", "Dracula")
         assertEquals(listOf(expected), findings.filter { it.kind == HealthFinding.Kind.ACTOR_NAME_UNUSED })
+        val naming = types + ActorTypeDefinition("Namer", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Kotlin("actorName = \"Dracula\"")))))
+        assertEquals(emptyList(), HealthChecks.of(naming, ProjectRelations(naming, scenes), scenes.keys).filter { it.kind == HealthFinding.Kind.ACTOR_NAME_UNUSED })
     }
 
     @Test
