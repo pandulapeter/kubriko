@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -93,6 +94,7 @@ internal fun SceneInspector(
     val entries = view.entries
     val sceneValues = remember(entries, managerTypes) { ManagerSceneValues.valuesByManagerType(entries, managerTypes.mapTo(HashSet()) { it.name }) }
     val valueTakingManagerTypes = remember(managerTypes) { managerTypes.filter { it.properties.isNotEmpty() } }
+    val family = remember(actorTypes) { ActorTypeFamily(actorTypes) }
     val selectedManager = entry?.let { selected -> managerTypes.firstOrNull { it.name == selected.typeId } }
     when {
         selectedIds.size > 1 -> PanelHeader(icon = Res.drawable.ic_actor_type, title = pluralStringResource(Res.plurals.scene_actors_selected, selectedIds.size, selectedIds.size), accent = Accent.CAST) {
@@ -144,7 +146,7 @@ internal fun SceneInspector(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         body = ActorBodyValues.of(actor.body),
                         state = entry.state,
-                        definition = actorTypes.firstOrNull { it.name == entry.typeId },
+                        definition = family.definitionOf(entry.typeId)?.withProperties(family.propertiesOf(entry.typeId)),
                         choices = ReferenceChoices(actorTypes.map { it.name }, audioFiles),
                         onChange = { change -> onCommand(Invocation(SetActorValues, SetActorValues.Input(sceneName, selectedId).change())) },
                         onStateValueChange = { key, value, isTyped -> onCommand(setActorStateValue(sceneName, selectedId, key, value, isTyped)) },

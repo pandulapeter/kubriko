@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
@@ -133,7 +134,7 @@ internal fun CommandContext.validateActorValues(actor: SceneActorEntry, changes:
         numbers.any { !it.isFinite() } || changes.properties.any { !it.areNumbersFinite } -> Rejection(CommandProblem.NUMBER_INVALID)
         listOfNotNull(changes.width, changes.height).any { it <= 0f } -> Rejection(CommandProblem.SIZE_INVALID)
         (changes.color != null || changes.name != null || changes.properties.isNotEmpty()) && definition == null -> Rejection(CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, actor.typeId)
-        else -> validatePropertyValues(changes.properties, definition?.properties.orEmpty(), actor.typeId)
+        else -> validatePropertyValues(changes.properties, ActorTypeFamily(blockTypes?.actorTypes?.value.orEmpty()).propertiesOf(actor.typeId), actor.typeId)
     }
 }
 

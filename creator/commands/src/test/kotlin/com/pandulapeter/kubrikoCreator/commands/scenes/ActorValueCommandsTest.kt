@@ -84,6 +84,16 @@ class ActorValueCommandsTest {
         assertNull(context.rejection(SetActorValues, SetActorValues.Input("main", "i1", x = 3f)))
     }
 
+    @OptIn(EditorMutation::class)
+    @Test
+    fun anInheritedPropertyIsSetOnAPlacedActor() = runTest {
+        val context = commandContext(brick, ActorTypeDefinition("GoldenBrick", parent = "Brick"))
+        context.scenes.write("main", SceneDocument.format(listOf(placed.copy(typeId = "GoldenBrick"))))
+        val input = SetActorValues.Input("main", "i0", properties = listOf(ActorValueChanges.PropertyValue("hits", number = 3f)))
+        assertNull(context.rejection(SetActorValues, input))
+        assertEquals(JsonPrimitive(3f), ActorStateEdits.propertyOf(context.assertRoundTrip(Invocation(SetActorValues, input)) { context.state(0) }, "hits"))
+    }
+
     @Test
     fun actorValuesAreValidated() = runTest {
         val context = context()

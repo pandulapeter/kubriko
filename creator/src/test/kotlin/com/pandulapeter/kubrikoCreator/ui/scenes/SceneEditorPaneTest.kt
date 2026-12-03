@@ -39,6 +39,7 @@ import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.serialization.SerializationManager
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
@@ -384,6 +385,20 @@ class SceneEditorPaneTest {
     }
 
     @Test
+    fun aSelectedActorShowsThePropertiesItsTypeInherits() = uiTest(width = 900, height = 900) {
+        val broughtBack = MutableSharedFlow<ActorsBroughtBack>(extraBufferCapacity = 4)
+        showPane(
+            broughtBack,
+            previews = mapOf("Ball" to blue),
+            actorTypes = listOf(ActorTypeDefinition("Toy", properties = listOf(PropertyDefinition.Text("maker"))), ActorTypeDefinition("Ball", parent = "Toy")),
+        )
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(INSPECTOR_HINT)).fetchSemanticsNodes().isNotEmpty() }
+        broughtBack.tryEmit(ballBack)
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(REMOVE)).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("maker", substring = true).assertExists()
+    }
+
+    @Test
     fun anActorBroughtBackWhileTheSceneIsStillPreparedIsSelectedOnceItShows() = uiTest(width = 900, height = 600) {
         val broughtBack = MutableSharedFlow<ActorsBroughtBack>(extraBufferCapacity = 4)
         val entryPoint = SlowEntryPoint()
@@ -403,10 +418,11 @@ class SceneEditorPaneTest {
         previews: Map<String, ActorTypeLook> = emptyMap(),
         highlight: () -> SceneHighlight? = { null },
         managerTypes: List<ManagerTypeDefinition> = emptyList(),
+        actorTypes: List<ActorTypeDefinition> = emptyList(),
         grid: SceneGrid = SceneGrid(size = 16f, isSnappingByDefault = false),
         sceneName: () -> String = { "level" },
     ) = showing {
-        CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid) { ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, sceneName()) }
+        CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid) { ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName()) }
     }
 
     @Composable
@@ -418,6 +434,7 @@ class SceneEditorPaneTest {
         previews: Map<String, ActorTypeLook>,
         highlight: SceneHighlight?,
         managerTypes: List<ManagerTypeDefinition>,
+        actorTypes: List<ActorTypeDefinition>,
         sceneName: String,
     ) {
         SceneEditorPane(
@@ -431,7 +448,7 @@ class SceneEditorPaneTest {
             onCommand = onCommand,
             actorTypeDragState = SidebarDragState(),
             panelLayout = PanelLayout(emptyMap(), onSizeChange = { _, _ -> }, onSizeReset = {}),
-            actorTypes = emptyList(),
+            actorTypes = actorTypes,
             managerTypes = managerTypes,
             audioFiles = null,
             description = null,
