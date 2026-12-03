@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -46,6 +47,14 @@ class AudioPropertyCodeTest {
         val managers = PluginManagers.of(listOf(enemy))
         assertTrue(managers.usesAudio)
         assertEquals(setOf("files/sounds/hit.wav"), managers.sounds.toSet())
+    }
+
+    @Test
+    fun playingACustomEventsSoundUsesTheAudioPlugin() {
+        val shout = CustomEventDefinition("Shout", parameters = listOf(PropertyDefinition.Sound("cry", "files/sounds/hit.wav")))
+        val enemy = ActorTypeDefinition(name = "Enemy", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Shout", blocks = listOf(BlockDefinition.PlaySound(SoundValue.Property("cry"))))))
+        assertEquals(listOf(PluginUse(KubrikoArtifact.AUDIO_PLAYBACK, PluginReason.PLAYS_SOUND_PROPERTY, "Enemy", "cry")), PluginUse.of(listOf(enemy), customEvents = listOf(shout)))
+        assertTrue(PluginManagers.of(listOf(enemy), customEvents = listOf(shout)).usesAudio)
     }
 
     @Test

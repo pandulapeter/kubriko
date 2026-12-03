@@ -43,8 +43,9 @@ public object GetProjectSettings : ReadCommand<NoInput> {
 
     override suspend fun read(context: CommandContext, input: NoInput): CommandOutcome {
         val definitions = context.blockTypes?.types?.value.orEmpty()
+        val customEvents = context.blockTypes?.customEvents?.value.orEmpty()
         val (snapshot, targets) = withContext(context.ioDispatcher) {
-            ProjectSettingsSnapshot.read(context.project.rootDirectory, definitions, context.scenes) to context.buildFiles.targets?.read()
+            ProjectSettingsSnapshot.read(context.project.rootDirectory, definitions, context.scenes, customEvents) to context.buildFiles.targets?.read()
         }
         return CommandOutcome.Success(
             buildJsonObject {

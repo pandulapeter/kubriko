@@ -66,6 +66,7 @@ class ProjectSettingsTest {
             ProjectSettings(
                 rootDirectory = root,
                 blockTypes = types,
+                customEvents = null,
                 scenes = SceneStore(root) { emptyList() },
                 targets = null,
                 history = MutableStateFlow(CommandHistory()),
@@ -93,6 +94,7 @@ class ProjectSettingsTest {
             ProjectSettings(
                 rootDirectory = root,
                 blockTypes = null,
+                customEvents = null,
                 scenes = SceneStore(root) { emptyList() },
                 targets = null,
                 history = history,
@@ -127,6 +129,7 @@ class ProjectSettingsTest {
             ProjectSettings(
                 rootDirectory = project,
                 blockTypes = null,
+                customEvents = null,
                 scenes = SceneStore(project) { emptyList() },
                 targets = targets,
                 history = MutableStateFlow(CommandHistory()),

@@ -58,7 +58,8 @@ import java.io.File
  * @param blockTypes The project's Block-built types, which Project settings says its libraries are used by, and quick
  *   open offers with their Properties.
  * @param resources The project's files, which quick open offers.
- * @param customEvents The project's custom Events, which quick open offers.
+ * @param customEvents The project's custom Events, which quick open offers, and whose parameters Project settings
+ *   says the audio library is used by.
  * @param pageNames The screenplay's pages, which quick open offers.
  * @param scenes The project's Scenes, which Project settings offers as the first one.
  * @param targets The platforms the game is built for, which Project settings turns on and off, or null if they can't be.
@@ -131,6 +132,7 @@ internal fun WorkspaceDialogs(
         ProjectSettings(
             rootDirectory = rootDirectory,
             blockTypes = blockTypes,
+            customEvents = customEvents,
             scenes = scenes,
             targets = targets,
             history = history,

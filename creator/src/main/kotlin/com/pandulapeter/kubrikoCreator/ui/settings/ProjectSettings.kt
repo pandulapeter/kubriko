@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
@@ -43,6 +44,7 @@ import java.io.IOException
  * are read when it opens and when the types change.
  *
  * @param blockTypes The project's Block-built types, which say why it uses its libraries.
+ * @param customEvents The project's custom Events, whose parameters those types may play.
  * @param scenes The project's Scenes, which the game can start with.
  * @param targets The platforms the game is built for, or null if they can't be changed here.
  * @param initialPage The page it opens on, or null for the first one.
@@ -51,6 +53,7 @@ import java.io.IOException
 internal fun ProjectSettings(
     rootDirectory: File,
     blockTypes: StateFlow<List<BlockTypeDefinition>>?,
+    customEvents: StateFlow<List<CustomEventDefinition>>?,
     scenes: SceneStore,
     targets: GameTargets?,
     history: StateFlow<CommandHistory>,
@@ -68,9 +71,10 @@ internal fun ProjectSettings(
         }
     }
     val definitions = blockTypes?.collectAsState()?.value.orEmpty()
+    val currentCustomEvents = customEvents?.collectAsState()?.value.orEmpty()
     // Reading the libraries walks every source, so it follows the types rather than each keystroke in a field.
-    val libraries by produceState(emptyList(), rootDirectory, definitions) {
-        value = withContext(Dispatchers.IO) { LibraryInUse.read(rootDirectory, definitions, scenes) }
+    val libraries by produceState(emptyList(), rootDirectory, definitions, currentCustomEvents) {
+        value = withContext(Dispatchers.IO) { LibraryInUse.read(rootDirectory, definitions, scenes, currentCustomEvents) }
     }
     val targetStates by produceState<List<TargetState>?>(null, targets, currentHistory) {
         value = targets?.let { readTargets(it) }

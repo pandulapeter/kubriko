@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.ScreenplaySettings
 import java.io.File
@@ -32,11 +33,12 @@ public data class ProjectSettingsSnapshot(
     public companion object {
 
         /**
-         * The settings of the project in [rootDirectory], whose Block-built types are [definitions]. Reads its files, so
+         * The settings of the project in [rootDirectory], whose Block-built types are [definitions] and whose custom Events are
+         * [customEvents]. Reads its files, so
          * it is called off the main thread.
          */
-        public fun read(rootDirectory: File, definitions: List<BlockTypeDefinition>, scenes: SceneStore): ProjectSettingsSnapshot =
-            readSettings(rootDirectory, scenes).copy(libraries = LibraryInUse.read(rootDirectory, definitions, scenes))
+        public fun read(rootDirectory: File, definitions: List<BlockTypeDefinition>, scenes: SceneStore, customEvents: List<CustomEventDefinition> = emptyList()): ProjectSettingsSnapshot =
+            readSettings(rootDirectory, scenes).copy(libraries = LibraryInUse.read(rootDirectory, definitions, scenes, customEvents))
 
         /**
          * The settings of the project in [rootDirectory] without its [libraries], which take reading every source.
