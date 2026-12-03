@@ -54,23 +54,26 @@ internal object CustomBlockCallCode {
     }
 
     /**
-     * The call of a hand-written function, naming its arguments, since it may have parameters Blocks leave to its defaults.
+     * The call of a hand-written function, naming its arguments and leaving those with no value to the function's defaults.
      */
-    private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, scope: BlockScope) = word.parameters.zip(argumentsOf(word.parameters.map { it.definition }, arguments, scope)) { parameter, value ->
+    private fun wordCallOf(word: KotlinWord, arguments: List<BlockArgument>, scope: BlockScope) = word.parameters.mapNotNull { parameter ->
+        val definition = parameter.definition
+        if (parameter.hasDefault && arguments.none { it.parameter == definition.name && it.kind == PropertyKind.of(definition) }) return@mapNotNull null
+        val value = argumentsOf(listOf(definition), arguments, scope).single()
         val converted = when (parameter.kotlinType) {
             "Int" -> "($value).toInt()"
             "SceneUnit" -> "($value).sceneUnit"
             else -> value
         }
-        "${parameter.definition.name} = $converted"
+        "${definition.name} = $converted"
     }.joinToString(prefix = "${aliasOf(word, scope)}(", postfix = ")")
 
     /**
-     * What a generated file calls [word]: a name no member of its class has, which Kotlin would call instead.
+     * What a generated file calls [word]: a name no member of its class has, which Kotlin would call instead, since none ends in an underscore.
      */
     private fun aliasOf(word: KotlinWord, scope: BlockScope): String {
         val isShared = scope.customBlocks.any { it.word != null && it.word != word && it.word.functionName == word.functionName }
-        return "_" + if (isShared) word.qualifiedName.replace('.', '_') else word.functionName
+        return (if (isShared) word.qualifiedName.replace('.', '_') else word.functionName) + "_"
     }
 
     /**

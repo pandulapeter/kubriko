@@ -52,10 +52,7 @@ internal class ProjectRelations(
     val customEvents: List<CustomEventDefinition> = emptyList(),
     words: List<KotlinWord> = emptyList(),
 ) {
-    /**
-     * The names of the project's hand-written functions its Blocks can call.
-     */
-    val wordNames: Set<String> = words.mapTo(HashSet()) { it.qualifiedName }
+    private val words = words.associateBy { it.qualifiedName }
     private val customEventParameters = customEvents.associate { event -> event.name to event.parameters }
 
     /**
@@ -99,6 +96,14 @@ internal class ProjectRelations(
      */
     fun ownerOfProperty(typeName: String, name: String) = (listOf(typeName) + family.ancestorsOf(typeName))
         .firstOrNull { declaredProperties[it]?.contains(name) == true } ?: typeName
+
+    /**
+     * Whether the Blocks at [place] can call the hand-written function [name]: it exists, and fits their type.
+     */
+    fun canCallWord(place: RelationPlace, name: String): Boolean {
+        val type = types.firstOrNull { RelationSubject.Type(it.name) == place.owner } ?: return false
+        return words[name]?.fits(type.name, type.kind, family) == true
+    }
 
     private fun MutableList<Relation>.addStartingReferences(place: RelationPlace, properties: List<PropertyDefinition>) = properties.forEach { property ->
         (property as? PropertyDefinition.ActorType)?.initialValue?.ifEmpty { null }?.let { add(Relation(place, RelationKind.STARTS_AS, RelationSubject.Type(it))) }

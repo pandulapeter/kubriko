@@ -24,14 +24,14 @@ import com.pandulapeter.kubrikoCreator.project.KotlinPackages
 internal object KotlinWordReader {
     private const val ANNOTATION = "@BlockSentence"
     private val annotation = Regex("@BlockSentence\\s*\\(")
+    private val lineBreaks = Regex("\\s*\\n\\s*")
     private val annotationParameters = listOf("sentence", "category", "icon", "description")
     private val declaration = Regex("\\s*((?:@[\\w.]+(?:\\([^)]*\\))?\\s+|[a-z]+\\s+)*?)fun\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*\\(")
     private val parameter = Regex("\\s*(\\w+)\\s*:\\s*([^=]+?)\\s*(=[\\s\\S]*)?")
     private val returnType = Regex("\\s*:\\s*([\\w.]+)\\s*[={]")
     private val argumentName = Regex("\\s*(\\w+)\\s*=")
-    private val literal = Regex("\"((?:\\\\.|[^\"\\\\])*)\"")
-    private val escape = Regex("\\\\(.)")
     private val uncallable = Regex("\\b(?:private|suspend|Composable)\\b")
+    private val modifiers = setOf("public", "internal", "private", "suspend", "inline", "tailrec", "operator", "infix", "external", "expect", "actual")
 
     /**
      * The packages of the library types a function may take or extend, so that a class of the game's own sharing one's name
@@ -54,24 +54,27 @@ internal object KotlinWordReader {
     fun read(text: String, path: String): List<KotlinWord> {
         if (ANNOTATION !in text) return emptyList()
         val code = KotlinBodies.codeOf(text)
+        val uncommented = KotlinBodies.withoutComments(text)
         val packageName = KotlinPackages.declaredPackage(text.lineSequence())
-        return annotation.findAll(code).filter { isTopLevel(code, it.range.first) }.mapNotNull { wordAt(text, code, it.range.last, packageName, path) }.toList()
+        return annotation.findAll(code).filter { isTopLevel(code, it.range.first) }.mapNotNull { wordAt(uncommented, code, it.range, packageName, path) }.toList()
     }
 
     private fun isTopLevel(code: String, end: Int) = (0 until end).count { code[it] == '{' } == (0 until end).count { code[it] == '}' }
 
-    private fun wordAt(text: String, code: String, argumentsStart: Int, packageName: String, path: String): KotlinWord? {
-        val argumentsEnd = closingOf(code, argumentsStart) ?: return null
-        val arguments = argumentsIn(text, code, argumentsStart + 1, argumentsEnd)
+    private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String): KotlinWord? {
+        val argumentsEnd = closingOf(code, annotation.last) ?: return null
+        val arguments = argumentsIn(text, code, annotation.last + 1, argumentsEnd)
+        if (uncallable.containsMatchIn(code.substring(declarationStart(code, annotation.first), annotation.first))) return null
         val function = declaration.matchAt(code, argumentsEnd + 1)?.takeIf { !uncallable.containsMatchIn(it.groupValues[1]) } ?: return null
         val end = closingOf(code, function.range.last) ?: return null
         val parameters = splitAtCommas(code, function.range.last + 1, end).filter { code.substring(it).isNotBlank() }.mapNotNull { range ->
             val match = parameter.matchEntire(code.substring(range)) ?: return null
             val default = match.groups[3]?.let { text.substring(range.first + it.range.first + 1, range.last + 1).trim() }
             val kotlinType = libraryNameOf(match.groupValues[2], code)
-            val definition = kotlinType?.let { definitionOf(match.groupValues[1], it, default) }
-            if (definition == null) if (default == null) return null else return@mapNotNull null
-            KotlinWord.Parameter(definition, kotlinType)
+            val plain = kotlinType?.let { definitionOf(match.groupValues[1], it, default) }
+            val definition = plain ?: kotlinType?.let { definitionOf(match.groupValues[1], it, default = null) }
+            if (kotlinType == null || definition == null) if (default == null) return null else return@mapNotNull null
+            KotlinWord.Parameter(definition, kotlinType, hasDefault = default != null, isDefaultKnown = default != null && plain != null)
         }
         val name = function.groupValues[3]
         return KotlinWord(
@@ -96,9 +99,10 @@ internal object KotlinWordReader {
      * What the annotation's arguments between [start] and [end] say, by parameter, leaving out the blank ones.
      */
     private fun argumentsIn(text: String, code: String, start: Int, end: Int): Map<String, String> = splitAtCommas(code, start, end).mapIndexedNotNull { index, range ->
-        val name = argumentName.matchAt(code.substring(range), 0)?.groupValues?.get(1) ?: annotationParameters.getOrNull(index)
-        val value = literal.findAll(text.substring(range)).joinToString("") { it.groupValues[1] }.replace(escape) { it.groupValues[1] }
-        name?.takeIf { value.isNotBlank() }?.to(value)
+        val named = argumentName.matchAt(code.substring(range), 0)
+        val name = named?.groupValues?.get(1) ?: annotationParameters.getOrNull(index)
+        val value = KotlinLiterals.textOf(text.substring(range.first + (named?.value?.length ?: 0), range.last + 1))
+        if (name == null || value.isNullOrBlank()) null else name to value.trim().replace(lineBreaks, " ")
     }.toMap()
 
     /**
@@ -107,16 +111,50 @@ internal object KotlinWordReader {
     private fun libraryNameOf(type: String, code: String): String? {
         val name = type.substringAfterLast('.')
         val libraryPackage = packages[name] ?: return name
-        return name.takeIf { type == "$libraryPackage.$name" || (type == name && Regex("import\\s+${Regex.escape(libraryPackage)}\\.(?:$name|\\*)(?!\\s+as\\b)").containsMatchIn(code)) }
+        return name.takeIf { type == "$libraryPackage.$name" || (type == name && Regex("import\\s+${Regex.escape(libraryPackage)}\\.(?:$name\\b|\\*)(?!\\s+as\\b)").containsMatchIn(code)) }
     }
 
+    /**
+     * The parameter [name] as Blocks give it a value, starting as [default], or null when they can't or it isn't a plain one.
+     */
     private fun definitionOf(name: String, kotlinType: String, default: String?): PropertyDefinition? = when (kotlinType) {
-        "Float", "Int", "SceneUnit" -> PropertyDefinition.Number(name, default?.removeSuffix(".sceneUnit")?.removeSuffix("f")?.toFloatOrNull() ?: 0f)
-        "String" -> PropertyDefinition.Text(name, default?.let(literal::matchEntire)?.groupValues?.get(1).orEmpty())
-        "Boolean" -> PropertyDefinition.Toggle(name, default == "true")
-        "Color" -> PropertyDefinition.Color(name)
-        "Key" -> PropertyDefinition.Key(name)
+        "Float", "Int", "SceneUnit" -> (if (default == null) 0f else KotlinLiterals.numberOf(default))?.let { PropertyDefinition.Number(name, it) }
+        "String" -> (if (default == null) "" else KotlinLiterals.textOf(default))?.let { PropertyDefinition.Text(name, it) }
+        "Boolean" -> (if (default == null) false else default.toBooleanStrictOrNull())?.let { PropertyDefinition.Toggle(name, it) }
+        "Color" -> PropertyDefinition.Color(name).takeIf { default == null }
+        "Key" -> PropertyDefinition.Key(name).takeIf { default == null }
         else -> null
+    }
+
+    /**
+     * Where the declaration annotated at [annotation] starts, with the annotations and modifiers before that one.
+     */
+    private fun declarationStart(code: String, annotation: Int): Int {
+        var start = annotation
+        while (true) {
+            var end = start
+            while (end > 0 && code[end - 1].isWhitespace()) end--
+            val nameEnd = if (end > 0 && code[end - 1] == ')') openingOf(code, end - 1) else end
+            var nameStart = nameEnd
+            while (nameStart > 0 && (code[nameStart - 1].isLetterOrDigit() || code[nameStart - 1] in "_.")) nameStart--
+            start = when {
+                nameStart == nameEnd -> return start
+                nameStart > 0 && code[nameStart - 1] == '@' -> nameStart - 1
+                nameEnd == end && code.substring(nameStart, nameEnd) in modifiers -> nameStart
+                else -> return start
+            }
+        }
+    }
+
+    /**
+     * The index of the parenthesis the one at [end] closes, or 0.
+     */
+    private fun openingOf(code: String, end: Int): Int {
+        var depth = 0
+        return (end downTo 0).firstOrNull { index ->
+            if (code[index] == ')') depth++ else if (code[index] == '(') depth--
+            depth == 0
+        } ?: 0
     }
 
     /**

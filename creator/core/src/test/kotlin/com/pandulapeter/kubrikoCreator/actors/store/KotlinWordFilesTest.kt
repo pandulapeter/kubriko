@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import org.junit.Assume.assumeTrue
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -50,15 +51,34 @@ class KotlinWordFilesTest {
     }
 
     @Test
+    fun aFileThatCannotBeReadKeepsItsWordsAndFailsNothing() {
+        declare("act")
+        store.load()
+        declare("perform")
+        assumeTrue(file.setReadable(false) && !file.canRead())
+        assertEquals(listOf("game.act"), store.load().words.map { it.qualifiedName })
+        file.setReadable(true)
+        assertEquals(listOf("game.perform"), store.load().words.map { it.qualifiedName })
+    }
+
+    @Test
+    fun aCategoryTakesTheSpellingTheCustomBlocksUse() {
+        store.save(ActorTypeDefinition("Walker", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "hit", category = "Combat"))))
+        file.parentFile.mkdirs()
+        file.writeText("package game\n\n@BlockSentence(\"Act\", category = \"combat\")\nfun act() {}\n")
+        assertEquals("Combat", store.load().words.single().category)
+    }
+
+    @Test
     fun theCodeFollowsAWordThatGoesMissingAndComesBack() {
         store.save(ActorTypeDefinition("Walker", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock("game.act"))))))
         declare("act")
-        assertContains(generated(), "import game.act as _act\n")
-        assertContains(generated(), "        _act()\n")
+        assertContains(generated(), "import game.act as act_\n")
+        assertContains(generated(), "        act_()\n")
         file.delete()
         assertContains(generated(), "// There is no custom Block called game.act to call.")
         declare("act")
-        assertContains(generated(), "        _act()\n")
+        assertContains(generated(), "        act_()\n")
     }
 
     private fun generated(): String {

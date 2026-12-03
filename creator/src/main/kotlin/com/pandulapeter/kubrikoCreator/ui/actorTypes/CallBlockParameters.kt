@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.AnnotatedString
@@ -46,6 +47,7 @@ import kubriko.creator.generated.resources.block_parameter_value
 import kubriko.creator.generated.resources.block_property_of_manager
 import kubriko.creator.generated.resources.custom_block_choose
 import kubriko.creator.generated.resources.custom_block_of_manager
+import kubriko.creator.generated.resources.custom_block_own_default
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -185,17 +187,22 @@ internal fun CustomBlockCallFields(
         isMissing = chosen == null && call.block.isNotEmpty(),
     )
     val signature = chosen?.signature ?: return
+    fun isOwnDefault(parameter: PropertyDefinition) = signature.word?.hasOwnDefaultFor(parameter.name) == true && call.arguments.none { it.parameter == parameter.name }
     val onArgumentChange = { parameter: PropertyDefinition, argument: BlockArgument -> onCallChange(call.withArgument(parameter, argument)) }
     signature.sentence?.let { sentence ->
         CustomBlockSentence.partsOf(sentence, signature.parameters).forEach { part ->
             when (part) {
                 is CustomBlockSentence.Part.Words -> Text(text = part.text.trim(), style = MaterialTheme.typography.bodyMedium)
-                is CustomBlockSentence.Part.Parameter -> argumentOf(call, part.parameter)?.let { ArgumentValueField(it, scope) { changed -> onArgumentChange(part.parameter, changed) } }
+                is CustomBlockSentence.Part.Parameter -> if (isOwnDefault(part.parameter)) {
+                    OwnDefaultButton(part.parameter, onArgumentChange)
+                } else {
+                    argumentOf(call, part.parameter)?.let { ArgumentValueField(it, scope) { changed -> onArgumentChange(part.parameter, changed) } }
+                }
             }
         }
     }
     CustomBlockSentence.parametersAfter(signature.sentence, signature.parameters).forEach { parameter ->
-        argumentOf(call, parameter)?.let { ArgumentField(parameter, it, scope) { changed -> onArgumentChange(parameter, changed) } }
+        if (isOwnDefault(parameter)) OwnDefaultButton(parameter, onArgumentChange) else argumentOf(call, parameter)?.let { ArgumentField(parameter, it, scope) { changed -> onArgumentChange(parameter, changed) } }
     }
 }
 
@@ -204,6 +211,15 @@ internal fun CustomBlockCallFields(
  */
 private fun argumentOf(call: CustomBlockCall, parameter: PropertyDefinition) =
     call.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
+
+/**
+ * Stands for the value of [parameter] while a hand-written function's own default is used, and gives it one when clicked.
+ */
+@Composable
+private fun OwnDefaultButton(parameter: PropertyDefinition, onArgumentChange: (PropertyDefinition, BlockArgument) -> Unit) =
+    TextButton(onClick = { BlockArgument.defaultOf(parameter)?.let { onArgumentChange(parameter, it) } }) {
+        Text(stringResource(Res.string.custom_block_own_default, parameter.name))
+    }
 
 /**
  * The value a call or a Send gives [parameter], named after it.

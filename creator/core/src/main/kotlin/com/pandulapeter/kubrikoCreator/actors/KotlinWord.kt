@@ -30,16 +30,35 @@ public data class KotlinWord(
 ) {
     /**
      * @param kotlinType The type the function takes, which the value a Block gives is converted to.
+     * @param hasDefault Whether the function declares a default, which a call giving no value leaves to it.
+     * @param isDefaultKnown Whether [definition] starts as that default, rather than one only the function knows.
      */
     public data class Parameter(
         val definition: PropertyDefinition,
         val kotlinType: String,
+        val hasDefault: Boolean = false,
+        val isDefaultKnown: Boolean = false,
     )
 
     /**
      * What the function is called in code.
      */
     public val functionName: String get() = qualifiedName.substringAfterLast('.')
+
+    /**
+     * Whether a call giving [parameter] no value leaves it to a default only the function knows.
+     */
+    public fun hasOwnDefaultFor(parameter: String): Boolean = parameters.any { it.definition.name == parameter && it.hasDefault && !it.isDefaultKnown }
+
+    /**
+     * Whether the Blocks of the type [typeName] of [kind] can call it: one extending a generated class only where the Blocks
+     * are generated into that class or one extending it, which for a type with children is its base class.
+     */
+    public fun fits(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily): Boolean = when (receiver) {
+        null, in receivers.getValue(kind) -> true
+        else -> receiver == (if (family.hasChildren(typeName)) typeName + BlockTypeNaming.BASE_SUFFIX else typeName) ||
+            (kind == BlockTypeKind.ACTOR && family.ancestorsOf(typeName).any { receiver == it + BlockTypeNaming.BASE_SUFFIX })
+    }
 
     /**
      * The function as calls see it.
@@ -78,15 +97,17 @@ public data class KotlinWord(
         )
 
         /**
-         * Those of [words] the Blocks of the type [typeName] of [kind] can call: one extending a generated class only where
-         * the Blocks are generated into that class or one extending it, which for a type with children is its base class.
+         * Those of [words] the Blocks of the type [typeName] of [kind] can call ([fits]).
          */
-        public fun signaturesCalledBy(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily, words: List<KotlinWord>): List<CustomBlockSignature> {
-            if (words.isEmpty()) return emptyList()
-            val classes = receivers.getValue(kind) +
-                (if (family.hasChildren(typeName)) typeName + BlockTypeNaming.BASE_SUFFIX else typeName) +
-                (if (kind == BlockTypeKind.ACTOR) family.ancestorsOf(typeName).map { it + BlockTypeNaming.BASE_SUFFIX } else emptyList())
-            return words.filter { it.receiver == null || it.receiver in classes }.map { it.signature }
+        public fun signaturesCalledBy(typeName: String, kind: BlockTypeKind, family: ActorTypeFamily, words: List<KotlinWord>): List<CustomBlockSignature> =
+            words.filter { it.fits(typeName, kind, family) }.map { it.signature }
+
+        /**
+         * [words] with their categories in the spelling the custom Blocks of [types], or a word before them, already use.
+         */
+        public fun withCategoriesOf(types: List<BlockTypeDefinition>, words: List<KotlinWord>): List<KotlinWord> {
+            val categories = CustomBlockCategories.ownCategoriesOf(types).toMutableSet()
+            return words.map { word -> word.copy(category = CustomBlockCategories.canonicalOf(word.category, categories)?.also(categories::add)) }
         }
     }
 }

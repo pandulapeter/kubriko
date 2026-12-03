@@ -1730,6 +1730,7 @@
     <string name="error_placement_block_result_outside_custom_block">A Result Block ends a custom Block with what it works out, so it works only in a custom Block whose result is of its kind.</string>
     <string name="block_category_custom">Custom Blocks</string>
     <string name="custom_block_choose">Choose a custom Block</string>
+    <string name="custom_block_own_default">%1$s: its own default</string>
     <string name="custom_block_of_manager">(of %1$s)</string>
     <string name="block_palette_custom_blocks_none">No custom Blocks yet. Add one from the Events list's +, as A custom Block, and it shows here to be called from any Event.</string>
     <string name="custom_block_name">Name</string>

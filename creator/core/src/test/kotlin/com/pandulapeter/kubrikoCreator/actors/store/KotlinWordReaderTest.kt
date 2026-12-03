@@ -47,6 +47,44 @@ class KotlinWordReaderTest {
     }
 
     @Test
+    fun onlyAPlainDefaultIsKnown() {
+        val word = read(
+            """@BlockSentence("Act")
+            fun act(a: Float = 1_000.5f, b: String = "Hi\n" + "\u00e9", c: Float = SPEED, d: String = "Hi ${'$'}name", e: Boolean = true, // Why not
+                f: Int = 3 /* tries */) {}""",
+        ).single()
+        assertEquals(
+            listOf(PropertyDefinition.Number("a", 1000.5f), PropertyDefinition.Text("b", "Hi\n\u00e9"), PropertyDefinition.Number("c"), PropertyDefinition.Text("d"), PropertyDefinition.Toggle("e", true), PropertyDefinition.Number("f", 3f)),
+            word.parameters.map { it.definition },
+        )
+        assertEquals(listOf("c", "d"), "abcdef".map { it.toString() }.filter(word::hasOwnDefaultFor))
+    }
+
+    @Test
+    fun escapesInTheAnnotationAreRead() {
+        val word = read("@BlockSentence(\"Caf\\u00e9\", description = \"Walks on.\\nStops.\")\nfun act() {}").single()
+        assertEquals("Caf\u00e9" to "Walks on. Stops.", word.sentence to word.description)
+    }
+
+    @Test
+    fun aLongStringElsewhereInTheFileIsNoProblem() =
+        assertEquals(listOf("Act"), sentencesOf("val level = \"${"#".repeat(200_000)}\"\n\n@BlockSentence(\"Act\")\nfun act() {}"))
+
+    @Test
+    fun aClassOfTheGamesOwnIsNotTakenForALibrarysOfSimilarName() {
+        assertEquals(emptyList(), sentencesOf("import androidx.compose.ui.graphics.ColorFilter\n\n@BlockSentence(\"Paint\")\nfun paint(color: Color) {}"))
+        assertEquals(listOf("Paint"), sentencesOf("import androidx.compose.ui.graphics.Color\n\n@BlockSentence(\"Paint\")\nfun paint(color: Color) {}"))
+    }
+
+    @Test
+    fun whatStandsBeforeTheAnnotationCountsToo() {
+        listOf("@Composable", "private", "@Composable\n@OptIn(\n    Some::class,\n)", "@androidx.compose.runtime.Composable internal").forEach {
+            assertEquals(emptyList(), sentencesOf("fun other() = Unit\n\n$it\n@BlockSentence(\"Act\")\nfun act() {}"), it)
+        }
+        assertEquals(listOf("Act"), sentencesOf("private fun other(private: Int) = Unit\n\n@Suppress(\"unused\")\n@BlockSentence(\"Act\")\nfun act() {}"))
+    }
+
+    @Test
     fun aFunctionBlocksCannotCallIsLeftOut() {
         listOf(
             "private fun act() {}",

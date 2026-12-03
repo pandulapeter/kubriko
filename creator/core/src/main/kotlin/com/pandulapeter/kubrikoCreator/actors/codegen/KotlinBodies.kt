@@ -110,5 +110,11 @@ public object KotlinBodies {
      */
     internal fun codeOf(text: String): String = text.replace(commentOrString) { match -> match.value.replace(Regex("[^\\n]"), " ") }
 
-    private val commentOrString = Regex("//[^\\n]*|/\\*[\\s\\S]*?\\*/|\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\])+'")
+    /**
+     * [text] with only its comments blanked out, at the same place as [codeOf] has the code.
+     */
+    internal fun withoutComments(text: String): String = text.replace(commentOrString) { match -> if (match.value.startsWith('/')) match.value.replace(Regex("[^\\n]"), " ") else match.value }
+
+    // Possessive, since a group repeated otherwise takes a stack frame for each character of a long string.
+    private val commentOrString = Regex("//[^\\n]*|/\\*[\\s\\S]*?\\*/|\"\"\"[\\s\\S]*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*+\"|'(?:\\\\.[^'\\n]*|[^'\\\\\\n])'")
 }

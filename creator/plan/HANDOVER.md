@@ -26,8 +26,8 @@ review (`README.md`) ran and what it fixed; one that stopped before the review s
   (`AudioCodeGenerator.takesSoundVolume`), and `BoxCollisionMask.size` resizing a box in place with a physics body's mass
   following any mask's `shapeRevision` (b437b5956, c254ebb80), and `EllipseCollisionMask` (10a7eb60e, b9752253b), which round
   Actors that may not stay round collide as, which the size and scale Blocks need and Animate's scale uses
-  where the Kubriko has it (`SizeCode.hasResizableBoxMasks`). Kubriko has to be on Maven Central before a Creator
-  release relies on any of them.
+  where the Kubriko has it (`SizeCode.hasResizableBoxMasks`). 0.9.1 also adds `@BlockSentence` to `tool-creator-api`. Kubriko has to be on
+  Maven Central before a Creator release relies on any of them.
 - `README.md` → Roadmap is in dependency order as of 2026-11-09: every file depends only on the ones before it, so work goes
   file by file from `01`. What waits on something outside this repository is under its file's Waiting on others.
 
@@ -46,7 +46,12 @@ Parent types landed on 2026-12-03 (only a parent, inherited looks, and deleting 
 `InheritanceAfterDeleting`). A medium review ran over them, and all eight findings are fixed. The integration project's real
 build passed with them before those fixes, which change the code generated for it by one line of the registry.
 The assistant working on the project's files landed the same day (its plan file is gone), and a medium review ran over it: all
-ten findings are fixed (2026-12-03), so nothing waits before `02-gameplay-in-words.md` → The project's own words.
+ten findings are fixed (2026-12-03).
+
+The first part of `02-gameplay-in-words.md` → The project's own words landed on 2026-12-03 too: `@BlockSentence` on top-level
+functions (`KotlinWord`), as Blocks, values, and conditions. A medium review ran over it, all ten findings are fixed, and the
+integration project builds with them. Next is the rest of that section, in its order. Members of a class need a Kotlin parent,
+so those two go together.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 

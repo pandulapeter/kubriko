@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import java.io.File
+import java.io.IOException
 
 /**
  * The words of a project ([KotlinWordReader]) in [sourceDirectory], the folder its generated code can call functions of,
@@ -22,7 +23,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
     private val wordsByFile = HashMap<File, Pair<FileStamp, List<KotlinWord>>>()
 
     /**
-     * The words, sorted by name. Of several functions of one name, which a call couldn't tell apart, only the first is one.
+     * The words, sorted by name; those of a file that can't be read now are the ones last read from it. Of several functions of one name, which a call couldn't tell apart, only the first is one.
      */
     @Synchronized
     fun read(): List<KotlinWord> {
@@ -30,8 +31,13 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         wordsByFile.keys.retainAll(files)
         return files.sorted().flatMap { file ->
             val stamp = FileStamp.of(file)
-            wordsByFile[file]?.takeIf { it.first == stamp }?.second
-                ?: KotlinWordReader.read(file.readText(), file.relativeTo(rootDirectory).invariantSeparatorsPath).also { wordsByFile[file] = stamp to it }
+            val known = wordsByFile[file]
+            if (known?.first == stamp) return@flatMap known.second
+            try {
+                KotlinWordReader.read(file.readText(), file.relativeTo(rootDirectory).invariantSeparatorsPath).also { wordsByFile[file] = stamp to it }
+            } catch (_: IOException) {
+                known?.second.orEmpty()
+            }
         }.distinctBy { it.qualifiedName }.sortedBy { it.qualifiedName }
     }
 }

@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -50,6 +51,18 @@ class CustomBlockEditingTest {
     private val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "reset")))
     private val enemy = ActorTypeDefinition("Enemy", properties = listOf(PropertyDefinition.Number("health")), events = listOf(explode))
     private val scope = BlockScope.of(enemy, listOf(enemy, game))
+
+    @Test
+    fun aFunctionsOwnDefaultIsUsedUntilTheCallGivesAValue() = uiTest(width = 640) {
+        val walk = KotlinWord("game.walk", null, "Words.kt", listOf(KotlinWord.Parameter(PropertyDefinition.Number("speed"), "Float", hasDefault = true)), "Walk at {speed}")
+        var block by mutableStateOf(BlockDefinition.CallBlock("game.walk"))
+        showing { CallBlockParameters(block, BlockScope.of(enemy, listOf(enemy, game), words = listOf(walk))) { block = it as BlockDefinition.CallBlock } }
+        onNodeWithText("walk").assertExists()
+        onNodeWithText("speed: its own default").performClick()
+        waitForIdle()
+        assertEquals(listOf<BlockArgument>(BlockArgument.Number("speed")), block.arguments)
+        onNodeWithText("speed: its own default").assertDoesNotExist()
+    }
 
     @Test
     fun aCallShowsWhatItCallsAndAValueForEachParameter() = uiTest(width = 640) {

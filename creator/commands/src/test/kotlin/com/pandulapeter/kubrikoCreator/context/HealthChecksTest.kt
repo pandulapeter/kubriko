@@ -285,7 +285,10 @@ class HealthChecksTest {
         fun missing(words: List<KotlinWord>) = HealthChecks.of(listOf(actor), ProjectRelations(listOf(actor), emptyMap(), words = words), emptySet())
             .filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING }.map { it.usage }
         assertEquals(listOf("Kotlin function game.act"), missing(emptyList()))
-        assertEquals(emptyList(), missing(listOf(KotlinWord("game.act", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "Act"))))
+        val act = KotlinWord("game.act", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "Act")
+        assertEquals(emptyList(), missing(listOf(act)))
+        assertEquals(emptyList(), missing(listOf(act.copy(receiver = "Actor"))))
+        assertEquals(listOf("Kotlin function game.act"), missing(listOf(act.copy(receiver = "Enemy"))))
     }
 
     @Test

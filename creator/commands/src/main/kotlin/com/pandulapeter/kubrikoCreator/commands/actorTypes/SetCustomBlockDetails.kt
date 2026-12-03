@@ -56,7 +56,8 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
         val others = context.requireBlockTypes.types.value.map { type ->
             if (type.name in target.declarers) type.withEvents(type.events.filterNot { it.type.isCustomBlock && it.name == target.name }) else type
         }
-        val category = input.category?.let { CustomBlockCategories.canonicalOf(it, CustomBlockCategories.ownCategoriesOf(others)) }
+        val categories = CustomBlockCategories.ownCategoriesOf(others) + context.requireBlockTypes.words.value.mapNotNull { it.category }
+        val category = input.category?.let { CustomBlockCategories.canonicalOf(it, categories) }
         return context.changeCustomBlock(target) { type ->
             if (type.name !in target.declarers) return@changeCustomBlock type
             type.withCustomBlockDetails(input.customBlock) { event ->

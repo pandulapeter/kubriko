@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActedOnCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
@@ -131,7 +132,7 @@ public class BlockTypeStore private constructor(
         val customEvents = customEventFiles.read(unreadable)
         unreadableFiles = unreadable.mapTo(HashSet()) { File(rootDirectory, it.path) }
         isIndexed = true
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, wordFiles.read())
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, projectBlocks), wordFiles.read()))
     }
 
     override fun saveProjectBlock(block: EventDefinition) {
