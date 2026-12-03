@@ -96,7 +96,8 @@ class DeletingEveryThingTest {
                 assertNull(invocation.apply(context).failure)
                 val left = context.blockTypes!!.types.value
                 val family = ActorTypeFamily(left.filterIsInstance<ActorTypeDefinition>())
-                fun isRemoved(user: BlockTypeDefinition, manager: String?, name: String) = name == property.name && when (manager) {
+                val isStillInherited = type is ActorTypeDefinition && family.declarerOf(type.name, property.name) != null
+                fun isRemoved(user: BlockTypeDefinition, manager: String?, name: String) = !isStillInherited && name == property.name && when (manager) {
                     null -> user.name == type.name || (type is ActorTypeDefinition && type.name in family.ancestorsOf(user.name) && family.declarerOf(user.name, name) == null)
                     else -> manager == type.name
                 }

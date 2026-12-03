@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferenceProperties
 import com.pandulapeter.kubrikoCreator.commands.customEvents.ReplaceCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.folders.contentDeletesOf
@@ -43,7 +44,7 @@ import java.io.File
  */
 internal suspend fun CommandContext.deleteWithUsages(subject: RelationSubject, delete: Invocation<*>?): Applied {
     val references = projectReferences(subject)
-    val usages = references.usagesOf(subject)
+    val usages = if (isStillInherited(subject)) emptyList() else references.usagesOf(subject)
     val mentioning = usages.filter { it.effect == UsageEffect.MENTION_TO_TEXT }.mapNotNull { (it.place as? UsagePlace.Markdown)?.path }.distinct()
     val showing = usages.filter { it.effect == UsageEffect.IMAGE_COPIED }.mapNotNull { (it.place as? UsagePlace.Markdown)?.path }.distinct()
     val shownImage = references.mentionedPath?.takeIf { showing.isNotEmpty() }?.let { path ->
@@ -73,10 +74,19 @@ internal suspend fun CommandContext.deleteWithUsages(subject: RelationSubject, d
  * What deleting [subject] would do to each of its usages, as [deleteWithUsages] would make it: for the confirmation and
  * `check_change`.
  */
-internal suspend fun CommandContext.usagesOf(subject: RelationSubject): List<Usage> = if (subject is RelationSubject.Folder) {
-    folderUsagesOf(subject, contentDeletesOf(subject))
-} else {
-    projectReferences(subject).usagesOf(subject)
+internal suspend fun CommandContext.usagesOf(subject: RelationSubject): List<Usage> = when {
+    subject is RelationSubject.Folder -> folderUsagesOf(subject, contentDeletesOf(subject))
+    isStillInherited(subject) -> emptyList()
+    else -> projectReferences(subject).usagesOf(subject)
+}
+
+/**
+ * Whether [subject] is a Property its type only declares again, to start it as something else: once deleted, it is the
+ * inherited one, which everything that refers to it then means.
+ */
+private fun CommandContext.isStillInherited(subject: RelationSubject): Boolean {
+    val family = ActorTypeFamily(blockTypes?.actorTypes?.value.orEmpty())
+    return subject is RelationSubject.Property && family.parentOf(subject.owner)?.let(family::propertiesOf).orEmpty().any { it.name == subject.name }
 }
 
 private suspend fun CommandContext.scenesWithout(subject: RelationSubject, usages: List<Usage>): Map<String, String> {

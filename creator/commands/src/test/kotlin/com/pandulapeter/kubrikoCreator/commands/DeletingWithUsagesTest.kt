@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -261,6 +262,16 @@ class DeletingWithUsagesTest {
         assertEquals(other, after.single { it.name == "Other" })
         assertEquals(sceneText, context.sceneFile("level").readText())
         assertEquals(UsageEffect.KOTLIN_TO_CHANGE, context.usagesOf(RelationSubject.Property("Enemy", "hp")).last().effect)
+    }
+
+    @Test
+    fun removingAPropertyThatIsStillInheritedChangesNothingThatUsesIt() = runTest {
+        val enemy = ActorTypeDefinition(name = "Enemy", properties = listOf(PropertyDefinition.Number("hp")))
+        val uses = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ChangeNumber("hp"), BlockDefinition.AddActor(ActorTypeValue.Fixed("Boss"), arguments = listOf(BlockArgument.Number("hp"))))))
+        val context = commandContext(enemy, ActorTypeDefinition(name = "Boss", parent = "Enemy", properties = listOf(PropertyDefinition.Number("hp", 9f)), events = uses))
+        assertEquals(emptyList(), context.usagesOf(RelationSubject.Property("Boss", "hp")))
+        val after = context.assertRoundTrip(Invocation(RemoveProperty, RemoveProperty.Input("Boss", "hp"))) { context.snapshot() }.first
+        assertEquals(ActorTypeDefinition(name = "Boss", parent = "Enemy", events = uses), after.single { it.name == "Boss" })
     }
 
     @Test
