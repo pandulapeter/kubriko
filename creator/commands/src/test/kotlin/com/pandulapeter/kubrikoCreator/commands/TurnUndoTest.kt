@@ -10,6 +10,10 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.context.notation
@@ -78,6 +82,20 @@ class TurnUndoTest {
         assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
         ball.writeText(ball.readText().replace("\"Ball\"", "\"Bull\""))
         assertEquals(listOf(".kubriko/actors/Ball.json: holds \"Bull\", which has to be the file's name."), executor.turns.newMistakes("conversation", revision))
+    }
+
+    @Test
+    fun aMistakeThatOnlyMovedIsNotTheTurns() = runTest {
+        val executor = executor()
+        val event = EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.GoToScene(SceneValue.Fixed("nowhere"))))
+        fun write(vararg events: EventDefinition) = BlockTypeStore.open(root)!!.save(ActorTypeDefinition(name = "Ball", events = events.toList()), isReplacing = true)
+        write(event)
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        write(EventDefinition(EventType.EDGE_TOUCHED), event)
+        assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
+        write(event, event.copy(type = EventType.EDGE_TOUCHED))
+        assertEquals(1, executor.turns.newMistakes("conversation", revision).size)
     }
 
     @Test

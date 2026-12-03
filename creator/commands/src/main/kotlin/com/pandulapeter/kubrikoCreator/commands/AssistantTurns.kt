@@ -48,11 +48,14 @@ public class AssistantTurns internal constructor(
     }
 
     /**
-     * The mistakes in the project's files that weren't there when the turn began, each on a line.
+     * The mistakes in the project's files that weren't there when the turn began, each on a line. One whose place changed (an
+     * Event was added above it, or its type was renamed) was there before.
      */
     public suspend fun newMistakes(conversationId: String, revision: Int): List<String> {
         val turn = turns[conversationId to revision] ?: return emptyList()
-        return mistakes() - turn.mistakes
+        val now = mistakes()
+        val moved = (turn.mistakes - now.toSet()).mapTo(ArrayList(), ::reasonOf)
+        return (now - turn.mistakes).filterNot { moved.remove(reasonOf(it)) }
     }
 
     /**
@@ -120,6 +123,8 @@ public class AssistantTurns internal constructor(
 
     private fun Turn.filesOthersChanged(conversationId: String, revision: Int) =
         context.filesChangedBy(changeLog.since(revision).filter { it.origin?.conversationId != conversationId }.mapNotNull { it.target }, before)
+
+    private fun reasonOf(mistake: String) = mistake.substringAfter(": ")
 
     private suspend fun mistakes(): List<String> = changes.withLock {
         context.blockTypes?.awaitWrites()
