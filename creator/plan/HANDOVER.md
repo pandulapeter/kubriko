@@ -44,8 +44,24 @@ In `01-reuse-and-traits.md`, custom Blocks, custom Events, other Actors' Propert
 creating with values, and moving and drawing the other Actor are done up to what that file still lists under each; next in its
 order is list Properties, then the rest of the parent types.
 
+Nothing of list Properties is written; what reading the code for them settled:
+
+- **Generated as plain Kotlin:** a list Property is a `var` of `List<Float>` or `List<String>`, copied when a Block changes it, so saving,
+  families, Scene values, and the default of an other Actor without it need no wrapper, and reading it allocates nothing. The field leaves
+  out `@set:Exposed` unless `tools/scene-editor` takes lists (`PropertyEditorMapper`).
+- **Kinds:** `PropertyKind` gains a number list and a text list. They are Properties only: `BlockArgument.defaultOf` already returns null
+  for a kind no parameter can be, and `LocalValues.KINDS` leaves them out.
+- **Blocks:** one changing a number list and one changing a text list, each with a choice of adding, removing a value, removing the first
+  or last, and clearing, in a file of their own as `CameraBlock` is (`BlockDefinition.kt` is at 490 of its 500 lines).
+- **Reading:** number and text values gain an item at a position (from 0, as frames are), and numbers a count; an item out of range reads as
+  its kind's default. A position is itself a number value, so `BlockValues.numberOf` and `textOf` transform it as they do a result's
+  arguments, and `withPropertyRenamed`, `withManagerRenamed`, `ReferenceCleanup`, and the two serializers follow it. A condition checks
+  whether a list holds a value.
+- **Scenes:** `PropertyValueField`, `JsonElement.fits`, and `ActorValueChanges.PropertyValue` take only primitive values today, so lists
+  need an array there, and one field of items that both it and `InitialValueField` show.
+
 Moving and drawing the other Actor landed on 2026-12-03 (format 39, `ActingBlock`, `ActedOnTypes`, `core/.../actors/CLAUDE.md`). A
-medium review ran over it, and all five findings are fixed. The integration project's real build passed with it before those fixes.
+medium review ran over it, and all five findings are fixed. The integration project's real build passed with them.
 No eval request asks for an Actor's name, a value for a new Actor, or a Block acting on the other Actor yet; `EvalSetLiveTest` can
 record them when a live run is spent on the next items.
 
