@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.withActorTypeRenamed
@@ -79,6 +80,7 @@ public class BlockTypesController(
     override val projectBlocks: StateFlow<List<EventDefinition>> = definitions.projectBlocks
     override val customEvents: StateFlow<List<CustomEventDefinition>> = definitions.customEvents
     override val words: StateFlow<List<KotlinWord>> = definitions.words
+    override val wordHistory: StateFlow<KotlinWordHistory> = definitions.wordHistory
     override val kotlinParents: StateFlow<List<KotlinParent>> = definitions.kotlinParents
     private val _selectedName = MutableStateFlow<String?>(null)
     public val selectedName: StateFlow<String?> = _selectedName.asStateFlow()

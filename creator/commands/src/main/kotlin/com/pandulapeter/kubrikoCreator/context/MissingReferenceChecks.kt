@@ -52,7 +52,7 @@ internal object MissingReferenceChecks {
                 is RelationSubject.CustomEvent -> !relations.canReceive(relation.place, subject.name)
                 is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.Folder -> false
             }
-        }.map { finding(it.place, it.subject.toString()) }
+        }.map { finding(it.place, relations.missingNameOf(it.subject)) }
         val missingSceneMusic = audioFiles?.let { files ->
             sceneMusic.filterValues { it !in files.music }.map { (scene, music) -> finding(RelationPlace.Scene(scene), music) } +
                 sceneSavedAudio.flatMap { (scene, saved) ->

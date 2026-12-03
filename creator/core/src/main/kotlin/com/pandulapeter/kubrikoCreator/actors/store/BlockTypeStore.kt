@@ -136,7 +136,7 @@ public class BlockTypeStore private constructor(
         isIndexed = true
         val kotlin = wordFiles.read()
         val words = KotlinWord.withCategoriesOf(ProjectCustomBlocks.withStandIn(types, projectBlocks), kotlin.words)
-        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, words, kotlin.parents, kotlin.managers)
+        return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, converted.types.map { it.name }, projectBlocks, customEvents, words, kotlin.parents, kotlin.managers, kotlin.history)
     }
 
     override fun saveProjectBlock(block: EventDefinition) {

@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
 internal suspend fun CommandContext.projectMistakes(): List<ProjectMistake> {
     rescanFiles()
     reloadTypes()
-    return withContext(ioDispatcher) { unreadableFiles() + typesWithProject().flatMap(::mistakesIn) + unreadableScenes() }
+    return withContext(ioDispatcher) { unreadableFiles() + typesWithWordsFollowed().flatMap(::mistakesIn) + sentencesTaken() + unreadableScenes() }
 }
 
 private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.value.orEmpty().map { file ->
@@ -56,6 +56,8 @@ private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.valu
     }
     ProjectMistake(file.path, place = "", reason)
 }
+
+private fun CommandContext.sentencesTaken() = KotlinSentenceChecks.of(typesWithProject(), blockTypes?.words?.value.orEmpty()).map { ProjectMistake(it.detail.orEmpty(), place = "", it.toString()) }
 
 private fun CommandContext.unreadableScenes() = scenes.names().mapNotNull { name ->
     val path = scenes.fileOf(name).relativeTo(project.rootDirectory).invariantSeparatorsPath

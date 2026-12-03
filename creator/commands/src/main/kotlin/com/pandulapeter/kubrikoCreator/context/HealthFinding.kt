@@ -91,6 +91,12 @@ public data class HealthFinding(
         MANAGER_NOT_IN_SCENE_EDITOR,
 
         /**
+         * A hand-written function, declared in the file at [detail], whose sentence another one, [usage], has too
+         * ([KotlinSentenceChecks]).
+         */
+        KOTLIN_SENTENCE_TAKEN,
+
+        /**
          * A Kotlin Block that uses `return` or a local its Event no longer has, now that each kind of Event runs in a
          * function of its own ([KotlinBlockScopeChecks]).
          */
@@ -173,6 +179,7 @@ public data class HealthFinding(
         Kind.DISTANCE_TO_ABSENT_TYPE -> "$subject: the nearest Actor of $detail is always endlessly far, since no Scene places $detail and no Block adds it."
         Kind.ACTOR_NAME_UNUSED -> "$detail: runs for no Actor, since no Scene has one of its type named \"$usage\"; name one with set_actor_values."
         Kind.MANAGER_NOT_IN_SCENE_EDITOR -> "$subject: $detail looks it up in the Scene editor too, which doesn't have it, since its parent is written in Kotlin; look it up only where GeneratedScenes.isInSceneEditor is false."
+        Kind.KOTLIN_SENTENCE_TAKEN -> "$subject: $usage has the same sentence, so Blocks can't tell them apart; change one of them in $detail."
         Kind.TEXT_NEVER_SHOWN -> "$subject: text $detail never shows, since the condition it is shown while has no Property chosen."
         Kind.REFERENCE_MISSING -> "$detail: names $usage, which no longer exists."
         Kind.UNUSED_PAGE_IMAGE -> "$subject: no page or document shows it."

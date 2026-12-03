@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 
@@ -22,7 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
  * custom Blocks' and custom Events' among them), the names of the Actor types converted to code, which stay taken, the
  * project's own custom Blocks ([ProjectCustomBlocks]), and its custom Events, both sorted by name, with the
  * hand-written functions its Blocks can call, the classes its Actor types can extend, and the Managers the generated code has
- * to create for it ([ProjectKotlin.managers]).
+ * to create for it ([ProjectKotlin.managers]), and what those functions were before.
  */
 public data class LoadedBlockTypes(
     val types: List<BlockTypeDefinition>,
@@ -33,6 +34,7 @@ public data class LoadedBlockTypes(
     val words: List<KotlinWord> = emptyList(),
     val kotlinParents: List<KotlinParent> = emptyList(),
     val kotlinManagers: List<String> = emptyList(),
+    val wordHistory: KotlinWordHistory = KotlinWordHistory(),
 )
 
 /**

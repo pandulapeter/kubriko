@@ -11,8 +11,10 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode
 import com.pandulapeter.kubrikoCreator.project.FileStamp
+import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import java.io.File
 import java.io.IOException
@@ -24,6 +26,8 @@ import java.io.IOException
  */
 internal class KotlinWordFiles(private val rootDirectory: File, private val sourceDirectory: File, private val generatedPackage: String) {
     private val knownFiles = HashMap<File, KnownFile>()
+    private val historyStore = LocalProjectStore(rootDirectory, "words.json", KotlinWordHistory.serializer())
+    private var history: KotlinWordHistory? = null
 
     /**
      * The words, sorted by name; those of a file that can't be read now are the ones last read from it. Of several functions of
@@ -58,12 +62,22 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
             }
             callable.mapTo(HashSet()) { it.qualifiedName }.ifEmpty { null }?.let { word.copy(parents = it) }
         }
+        val distinctWords = words.sortedBy { it.isEvent }.distinctBy { it.qualifiedName }.withOneEventEach(parents).sortedBy { it.qualifiedName }
         return ProjectKotlin(
-            words = words.sortedBy { it.isEvent }.distinctBy { it.qualifiedName }.withOneEventEach(parents).sortedBy { it.qualifiedName },
+            words = distinctWords,
+            history = historyWith(distinctWords),
             parents = parents,
             managers = words.filter { it.isInManager }.mapNotNull { it.owner }.distinct().filterNot { manager -> creations.any { it.creates(manager) } && creations.none { it.hidesCreationOf(manager) } }.sorted(),
             createdPluginManagers = creations.flatMapTo(HashSet()) { it.pluginManagers },
         )
+    }
+
+    private fun historyWith(words: List<KotlinWord>): KotlinWordHistory {
+        val before = history ?: historyStore.read() ?: KotlinWordHistory()
+        val now = before.after(words)
+        if (now != before) historyStore.write(now)
+        history = now
+        return now
     }
 
     /**

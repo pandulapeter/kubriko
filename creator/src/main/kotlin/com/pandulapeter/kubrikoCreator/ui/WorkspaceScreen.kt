@@ -105,7 +105,7 @@ internal fun WorkspaceScreen(
         LocalWritersRoom provides rememberWritersRoom(uiState::showAssistant, assistant::startWritersRoom),
         LocalPageReviews provides rememberPageReviews(assistant.chats, controller.commands.turns),
         LocalUsageFinder provides uiState::findUsages,
-        LocalComposableOpener provides rememberComposableOpener(controller.resources.collectAsState().value, controller.project.rootDirectory, controller.blockTypes?.codeLocation),
+        *kotlinLocals(controller.resources.collectAsState().value, controller.blockTypes, controller.project.rootDirectory, controller::reportUnexpectedProblem),
     ) {
         WorkspaceContent(
             controller = controller,

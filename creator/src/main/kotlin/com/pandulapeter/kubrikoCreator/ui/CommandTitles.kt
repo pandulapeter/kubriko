@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByH
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
@@ -176,6 +177,7 @@ import kubriko.creator.generated.resources.command_edit_property
 import kubriko.creator.generated.resources.command_edit_sprite
 import kubriko.creator.generated.resources.command_edit_sprite_frames
 import kubriko.creator.generated.resources.command_edit_text
+import kubriko.creator.generated.resources.command_follow_kotlin_words
 import kubriko.creator.generated.resources.command_get_kubriko_api
 import kubriko.creator.generated.resources.command_import_sprite_frames
 import kubriko.creator.generated.resources.command_list_play_targets
@@ -282,6 +284,7 @@ private val commandTitles = mapOf(
     DeleteActorType.name to Res.string.command_delete_actor_type,
     ConvertToCode.name to Res.string.command_convert_to_code,
     DiscardChangesMadeByHand.name to Res.string.command_discard_changes_made_by_hand,
+    FollowKotlinWords.name to Res.string.command_follow_kotlin_words,
     EditBlock.name to Res.string.command_edit_block,
     EditProperty.name to Res.string.command_edit_property,
     MoveBlock.name to Res.string.command_move_block,

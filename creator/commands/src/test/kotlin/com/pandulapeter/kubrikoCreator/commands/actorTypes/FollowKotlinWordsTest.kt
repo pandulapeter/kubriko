@@ -1,0 +1,85 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands.actorTypes
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.NoInput
+import com.pandulapeter.kubrikoCreator.commands.blockTypesController
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.testScope
+import com.pandulapeter.kubrikoCreator.context.HealthFinding
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.context.healthFindings
+import com.pandulapeter.kubrikoCreator.context.missingReferences
+import com.pandulapeter.kubrikoCreator.context.projectMistakes
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class FollowKotlinWordsTest {
+    private val sing = KotlinWord("game.sing", null, "Words.kt", emptyList(), "Sing")
+    private val ball = typeCalling("Ball", "game.sing")
+    private val repository = FakeBlockTypeRepository(listOf(ball, ActorTypeDefinition("Wall"))).apply { words = listOf(sing) }
+
+    private fun typeCalling(name: String, word: String) = ActorTypeDefinition(name, events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock(word)))))
+
+    private suspend fun TestScope.contextAfter(words: List<KotlinWord>): CommandContext {
+        val blockTypes = blockTypesController(repository = repository)
+        blockTypes.reload()
+        repository.words = words
+        blockTypes.reload()
+        return commandContext(blockTypes = blockTypes)
+    }
+
+    @Test
+    fun theBlocksCallARenamedFunctionByItsNewNameAndOnlyTheirTypesAreChanged() = runTest {
+        val context = contextAfter(listOf(sing.copy(qualifiedName = "game.hum")))
+        assertTrue(FollowKotlinWords.isNeeded(context))
+        assertEquals(emptyList(), context.missingReferences(), "It is about to be followed.")
+        assertEquals(emptyList(), context.projectMistakes())
+        val commands = CommandExecutor(context, testScope())
+        commands.dispatch(Invocation(FollowKotlinWords, NoInput))
+        assertEquals(listOf(typeCalling("Ball", "game.hum"), ActorTypeDefinition("Wall")), context.requireBlockTypes.types.value)
+        assertFalse(FollowKotlinWords.isNeeded(context))
+        assertEquals(listOf<CommandTarget?>(CommandTarget.BlockType("Ball")), commands.changeLog.since(0).map { it.target })
+        assertEquals(emptyList(), commands.history.value.undoable)
+    }
+
+    @Test
+    fun aFunctionThatIsGoneIsReportedByItsLastSentence() = runTest {
+        val context = contextAfter(emptyList())
+        assertFalse(FollowKotlinWords.isNeeded(context))
+        assertEquals("\"Sing\" (Kotlin function game.sing)", context.missingReferences().single().usage)
+    }
+
+    @Test
+    fun twoFunctionsOfOneSentenceAreReportedWhereTheSecondIsDeclared() = runTest {
+        val other = sing.copy(qualifiedName = "game.yodel", path = "Yodel.kt", sentence = "sing")
+        val context = contextAfter(listOf(sing, other))
+        val taken = HealthFinding(HealthFinding.Kind.KOTLIN_SENTENCE_TAKEN, RelationSubject.CustomBlock(KotlinWord.OWNER, "game.yodel"), "Yodel.kt", usage = "game.sing")
+        assertContains(context.healthFindings(), taken)
+        assertEquals("Yodel.kt", context.projectMistakes().single().path)
+        val apart = contextAfter(listOf(sing.copy(receiver = "Ball"), other.copy(receiver = "Wall")))
+        assertEquals(emptyList(), apart.projectMistakes(), "No type's Blocks can call both.")
+    }
+}

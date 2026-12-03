@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +34,13 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
      */
     val words: StateFlow<List<KotlinWord>> = _words.asStateFlow()
 
+    private val _wordHistory = MutableStateFlow(KotlinWordHistory())
+
+    /**
+     * What [words] were before.
+     */
+    val wordHistory: StateFlow<KotlinWordHistory> = _wordHistory.asStateFlow()
+
     private val _kotlinParents = MutableStateFlow(emptyList<KotlinParent>())
 
     /**
@@ -52,6 +60,7 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
         _projectBlocks.value = loaded.projectBlocks
         _customEvents.value = loaded.customEvents
         _words.value = loaded.words
+        _wordHistory.value = loaded.wordHistory
         _kotlinParents.value = loaded.kotlinParents
         kotlinManagers = loaded.kotlinManagers
     }
@@ -62,10 +71,11 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
      */
     fun reload(loaded: LoadedBlockTypes): Boolean {
         val projectBlocks = inOrderOfThoseShown(loaded.projectBlocks)
-        if (projectBlocks == _projectBlocks.value && loaded.customEvents == _customEvents.value && loaded.words == _words.value && loaded.kotlinParents == _kotlinParents.value && loaded.kotlinManagers == kotlinManagers) return false
+        if (projectBlocks == _projectBlocks.value && loaded.customEvents == _customEvents.value && loaded.words == _words.value && loaded.wordHistory == _wordHistory.value && loaded.kotlinParents == _kotlinParents.value && loaded.kotlinManagers == kotlinManagers) return false
         _projectBlocks.value = projectBlocks
         _customEvents.value = loaded.customEvents
         _words.value = loaded.words
+        _wordHistory.value = loaded.wordHistory
         _kotlinParents.value = loaded.kotlinParents
         kotlinManagers = loaded.kotlinManagers
         return true
@@ -74,7 +84,7 @@ internal class ProjectDefinitions(private val queue: (PendingWrite) -> Unit) {
     /**
      * Whether [loaded] holds other definitions than these, as [reload] would take them.
      */
-    fun differFrom(loaded: LoadedBlockTypes) = inOrderOfThoseShown(loaded.projectBlocks) != _projectBlocks.value || loaded.customEvents != _customEvents.value || loaded.words != _words.value || loaded.kotlinParents != _kotlinParents.value || loaded.kotlinManagers != kotlinManagers
+    fun differFrom(loaded: LoadedBlockTypes) = inOrderOfThoseShown(loaded.projectBlocks) != _projectBlocks.value || loaded.customEvents != _customEvents.value || loaded.words != _words.value || loaded.wordHistory != _wordHistory.value || loaded.kotlinParents != _kotlinParents.value || loaded.kotlinManagers != kotlinManagers
 
     fun putProjectBlock(block: EventDefinition) {
         val name = checkNotNull(block.name)

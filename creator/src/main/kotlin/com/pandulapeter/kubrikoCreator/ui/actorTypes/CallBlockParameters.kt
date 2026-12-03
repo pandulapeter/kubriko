@@ -46,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.actors.actorsGivenTo
 import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.signaturesOf
+import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordHistory
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_value
@@ -188,7 +189,7 @@ internal fun CustomBlockCallFields(
     SearchableChoiceButton(
         label = when {
             chosen != null -> nameOf(chosen)
-            call.block.isNotEmpty() -> missingChoiceLabel(call.block)
+            call.block.isNotEmpty() -> missingChoiceLabel(LocalKotlinWordHistory.current.sentenceOf(call.block) ?: call.block)
             else -> stringResource(Res.string.custom_block_choose)
         },
         options = callables,

@@ -10,13 +10,17 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
@@ -31,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockSignature
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
@@ -40,9 +45,13 @@ import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordHistory
+import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordOpener
+import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -66,6 +75,34 @@ class CustomBlockEditingTest {
         waitForIdle()
         assertEquals(listOf<BlockArgument>(BlockArgument.Number("speed")), block.arguments)
         onNodeWithText("speed: its own default").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCallOfAFunctionThatIsGoneShowsItsLastSentence() = uiTest(width = 640) {
+        val history = KotlinWordHistory().after(listOf(KotlinWord("game.walk", null, "Words.kt", emptyList(), "Walk home"))).after(emptyList())
+        showing { CompositionLocalProvider(LocalKotlinWordHistory provides history) { CallBlockParameters(BlockDefinition.CallBlock("game.walk"), scope) {} } }
+        onNodeWithText("Walk home no longer exists").assertExists()
+        saveSnapshot("missingWord")
+    }
+
+    @Test
+    fun aFunctionInThePaletteOffersItsUsagesAndItsKotlin() = uiTest(width = 320) {
+        val walk = KotlinWord("game.walk", null, "Words.kt", emptyList(), "Walk home")
+        val asked = mutableListOf<Any>()
+        showing {
+            CompositionLocalProvider(LocalUsageFinder provides { asked += it }, LocalKotlinWordOpener provides { asked += it }) {
+                BlockPalette(EventType.EVERY_FRAME, null, BlockTypeKind.ACTOR, callableCustomBlocks(BlockScope.of(enemy, listOf(enemy), words = listOf(walk))), BlockDragState(onDrop = { _, _ -> }), onBlockSelected = { asked += it })
+            }
+        }
+        onNodeWithContentDescription("Custom Blocks").performClick()
+        listOf("Find usages", "Open in the system editor").forEach { action ->
+            onNodeWithText("Walk home").performMouseInput { rightClick() }
+            waitForIdle()
+            saveSnapshot("wordActions")
+            onNodeWithText(action).performClick()
+            waitForIdle()
+        }
+        assertEquals(listOf(RelationSubject.CustomBlock(KotlinWord.OWNER, "game.walk"), walk), asked)
     }
 
     @Test

@@ -323,7 +323,7 @@ public class WorkspaceController(
         scope = scope,
         onRejected = { appendToConsole(ConsoleEntry.Status(it.reason, isError = true, arguments = it.arguments)) },
         onSceneChanges = changes::onSceneChanges,
-    )
+    ).also { KotlinWordFollower(it, scope) }
 
     /** Creates what the sidebar names in place. */
     public val creation: WorkspaceCreation = WorkspaceCreation(commands, selection)

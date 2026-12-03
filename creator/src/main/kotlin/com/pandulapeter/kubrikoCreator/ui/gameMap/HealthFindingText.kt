@@ -24,6 +24,7 @@ import kubriko.creator.generated.resources.health_distance_to_absent_type
 import kubriko.creator.generated.resources.health_first_scene_missing
 import kubriko.creator.generated.resources.health_kotlin_block_removed_local
 import kubriko.creator.generated.resources.health_kotlin_block_return
+import kubriko.creator.generated.resources.health_kotlin_sentence_taken
 import kubriko.creator.generated.resources.health_manager_not_in_scene_editor
 import kubriko.creator.generated.resources.health_mention_missing
 import kubriko.creator.generated.resources.health_page_image_missing
@@ -78,6 +79,7 @@ internal fun HealthFinding.text(): String {
         HealthFinding.Kind.DISTANCE_TO_ABSENT_TYPE -> stringResource(Res.string.health_distance_to_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.ACTOR_NAME_UNUSED -> stringResource(Res.string.health_actor_name_unused, subjectText, usage.orEmpty())
         HealthFinding.Kind.MANAGER_NOT_IN_SCENE_EDITOR -> stringResource(Res.string.health_manager_not_in_scene_editor, subjectText, detail.orEmpty())
+        HealthFinding.Kind.KOTLIN_SENTENCE_TAKEN -> stringResource(Res.string.health_kotlin_sentence_taken, usage.orEmpty(), detail.orEmpty(), (subject as? RelationSubject.CustomBlock)?.name.orEmpty())
         HealthFinding.Kind.TEXT_NEVER_SHOWN -> stringResource(Res.string.health_text_never_shown, subjectText, detail.orEmpty())
         HealthFinding.Kind.UNUSED_PAGE_IMAGE -> stringResource(Res.string.health_unused_page_image, subjectText)
         HealthFinding.Kind.PAGE_IMAGE_MISSING -> stringResource(Res.string.health_page_image_missing, subjectText, usage.orEmpty())

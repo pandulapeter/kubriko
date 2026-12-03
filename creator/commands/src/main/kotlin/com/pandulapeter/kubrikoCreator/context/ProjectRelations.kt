@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyBlock
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -46,6 +47,7 @@ import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
  * @param scenes The number of Actors of each type ID that each Scene places, by the Scene's name.
  * @param customEvents The project's custom Events, whose parameters the Events receiving them read like Properties.
  * @param words The project's hand-written functions its Blocks can call.
+ * @param wordHistory What those functions were before.
  */
 internal class ProjectRelations(
     private val types: List<BlockTypeDefinition>,
@@ -53,6 +55,7 @@ internal class ProjectRelations(
     val customEvents: List<CustomEventDefinition> = emptyList(),
     val words: List<KotlinWord> = emptyList(),
     kotlinParents: List<KotlinParent> = emptyList(),
+    private val wordHistory: KotlinWordHistory = KotlinWordHistory(),
 ) {
     private val kotlinParentNames = kotlinParents.mapTo(HashSet()) { it.kind to it.qualifiedName }
     private val wordsByName = words.associateBy { it.qualifiedName }
@@ -115,6 +118,18 @@ internal class ProjectRelations(
         if (name in customEventNames) return true
         val type = types.firstOrNull { RelationSubject.Type(it.name) == place.owner } ?: return false
         return wordsByName[name]?.let { it.isEvent && it.fits(type, family) } == true
+    }
+
+    /**
+     * What [subject], which no longer exists, is called where it is missing: a hand-written function also by its last sentence.
+     */
+    fun missingNameOf(subject: RelationSubject): String {
+        val sentence = when (subject) {
+            is RelationSubject.CustomBlock -> subject.name.takeIf { subject.owner == KotlinWord.OWNER }
+            is RelationSubject.CustomEvent -> subject.name
+            else -> null
+        }?.let(wordHistory::sentenceOf)
+        return if (sentence == null) subject.toString() else "\"$sentence\" ($subject)"
     }
 
     private fun MutableList<Relation>.addStartingReferences(place: RelationPlace, properties: List<PropertyDefinition>) = properties.forEach { property ->

@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 
 /**
  * What a project's hand-written Kotlin gives its types.
@@ -18,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
  * @param words The functions and properties their Blocks can call.
  * @param parents The classes its Actor types can extend.
  * @param managers The Managers some of [words] are members of that the game doesn't create itself.
+ * @param history What [words] were before.
  * @param createdPluginManagers The names of the plugins' Managers the game creates itself.
  */
 internal data class ProjectKotlin(
@@ -25,4 +27,5 @@ internal data class ProjectKotlin(
     val parents: List<KotlinParent>,
     val managers: List<String> = emptyList(),
     val createdPluginManagers: Set<String> = emptySet(),
+    val history: KotlinWordHistory = KotlinWordHistory(),
 )

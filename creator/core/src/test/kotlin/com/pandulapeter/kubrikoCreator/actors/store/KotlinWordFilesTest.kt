@@ -51,6 +51,14 @@ class KotlinWordFilesTest {
     }
 
     @Test
+    fun aRenameWhileTheProjectWasClosedIsKnownOnceItIsOpened() {
+        declare("act")
+        store.load()
+        declare("perform")
+        assertEquals(mapOf("game.act" to "game.perform"), assertNotNull(BlockTypeStore.open(root)).load().wordHistory.renames)
+    }
+
+    @Test
     fun aParametersChoicesFollowTheEnumsOwnFile() {
         fun choices() = store.load().words.map { it.choicesOf("gait") }
         file.parentFile.mkdirs()

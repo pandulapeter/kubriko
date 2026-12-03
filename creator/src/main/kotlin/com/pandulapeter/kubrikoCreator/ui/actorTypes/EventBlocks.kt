@@ -45,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
+import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordHistory
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
@@ -249,7 +250,7 @@ private fun CustomEventChoice(
     val titles = customEvents.associateWith { it } + kotlinEvents.associate { it.qualifiedName to it.title }
     SearchableChoiceButton(
         label = when {
-            isMissingChoice(customEvent, titles.keys.toList()) -> missingChoiceLabel(customEvent)
+            isMissingChoice(customEvent, titles.keys.toList()) -> missingChoiceLabel(LocalKotlinWordHistory.current.sentenceOf(customEvent) ?: customEvent)
             else -> titles[customEvent] ?: stringResource(Res.string.custom_event_choose)
         },
         options = titles.keys.toList(),

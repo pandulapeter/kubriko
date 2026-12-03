@@ -1,0 +1,149 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors
+
+import kotlinx.serialization.Serializable
+
+/**
+ * What the project's hand-written functions ([KotlinWord]) were, so that Blocks follow one renamed outside Kubriko Creator, and
+ * those calling one that is gone still say what it was.
+ *
+ * @param words Every word there was, as last seen, those that are gone first.
+ * @param renames The names of words that became another one, by the old name.
+ * @param parameterRenames The same for the parameters of a word, by its name.
+ */
+@Serializable
+public data class KotlinWordHistory(
+    val words: List<Known> = emptyList(),
+    val renames: Map<String, String> = emptyMap(),
+    val parameterRenames: Map<String, Map<String, String>> = emptyMap(),
+) {
+    /**
+     * @param shape What tells it from other words whatever it and its parameters are called: its sentence, types, and result.
+     */
+    @Serializable
+    public data class Known(
+        val name: String,
+        val sentence: String,
+        val parameters: List<String>,
+        val shape: String,
+        val isGone: Boolean = false,
+    )
+
+    /**
+     * The sentence of the word [name] when it was last there, or null when it never was.
+     */
+    public fun sentenceOf(name: String): String? = words.firstOrNull { it.name == name }?.sentence
+
+    /**
+     * [this] once the words are [current]. One that is gone became the only new one like it; with several alike on either side,
+     * none did.
+     */
+    public fun after(current: List<KotlinWord>): KotlinWordHistory {
+        val now = current.map(::knownOf)
+        val namesNow = now.mapTo(HashSet()) { it.name }
+        val before = words.associateBy { it.name }
+        val gone = words.filter { it.name !in namesNow }.map { it.copy(isGone = true) }
+        val renames = renames - namesNow
+        val unclaimed = gone.filter { it.name !in renames }.groupBy { it.shape }
+        val added = now.filter { before[it.name]?.isGone != false }.groupBy { it.shape }
+        val renamed = added.mapNotNull { (shape, words) ->
+            val old = unclaimed[shape]?.singleOrNull() ?: return@mapNotNull null
+            words.singleOrNull()?.let { old to it }
+        }
+        val kept = now.mapNotNull { word -> before[word.name]?.let { it to word } }
+        val parameters = parameterRenames.toMutableMap()
+        (renamed + kept).forEach { (old, new) ->
+            val changed = parametersRenamed(old, new)
+            val known = parameterRenames[old.name].orEmpty() - new.parameters.toSet() + changed
+            if (known.isNotEmpty()) parameters[new.name] = known
+        }
+        return KotlinWordHistory(gone.takeLast(MAX_GONE) + now, renames + renamed.associate { (old, new) -> old.name to new.name }, parameters)
+    }
+
+    /**
+     * What [name] is called among the words called [current] now, or [name] itself when nothing says.
+     */
+    private fun currentNameOf(name: String, current: Set<String>): String {
+        val seen = HashSet<String>()
+        var latest = name
+        while (latest !in current && seen.add(latest)) latest = renames[latest] ?: return name
+        return latest.takeIf { it in current } ?: name
+    }
+
+    /**
+     * [type] with the words that were renamed, and their parameters, called what they are among [current], where [taken] are the
+     * names of the Properties its Blocks reach, which an Event's value of the same name is never taken for.
+     */
+    public fun followedIn(type: BlockTypeDefinition, current: List<KotlinWord>, taken: Set<String>): BlockTypeDefinition {
+        if (renames.isEmpty() && parameterRenames.isEmpty()) return type
+        val byName = current.associateBy { it.qualifiedName }
+        val withCalls = type.withBlocks { block ->
+            block.withCustomBlockCalls { call, _ ->
+                if (!KotlinWord.isNamedBy(call.block)) return@withCustomBlockCalls call
+                val word = byName[currentNameOf(call.block, byName.keys)] ?: return@withCustomBlockCalls call
+                val names = word.parameters.map { it.definition.name }
+                val given = call.arguments.mapTo(HashSet()) { it.parameter }
+                call.copy(
+                    block = word.qualifiedName,
+                    arguments = call.arguments.map { argument ->
+                        currentParameterOf(word, argument.parameter, names)?.takeIf { it !in given }?.let(argument::withParameter) ?: argument
+                    },
+                )
+            }
+        }
+        return withCalls.withEvents(
+            withCalls.events.map { event ->
+                val name = event.customEvent?.takeIf { event.type.isCustomEvent && KotlinWord.isNamedBy(it) } ?: return@map event
+                val word = byName[currentNameOf(name, byName.keys)] ?: return@map event
+                val names = word.parameters.map { it.definition.name }
+                val own = event.locals.mapTo(HashSet()) { it.name }
+                parameterRenames[word.qualifiedName].orEmpty().keys.filter { it !in taken && it !in own }.fold(event.copy(customEvent = word.qualifiedName)) { changed, old ->
+                    currentParameterOf(word, old, names)?.let { changed.withOwnValueRenamed(old, it) } ?: changed
+                }
+            },
+        )
+    }
+
+    /**
+     * What the parameter [name] of [word] is called now, or null when it still is or nothing says.
+     */
+    private fun currentParameterOf(word: KotlinWord, name: String, current: List<String>): String? {
+        val renamed = parameterRenames[word.qualifiedName] ?: return null
+        val seen = HashSet<String>()
+        var latest = name
+        while (latest !in current && seen.add(latest)) latest = renamed[latest] ?: return null
+        return latest.takeIf { it in current && it != name }
+    }
+
+    public companion object {
+        private const val MAX_GONE = 500
+
+        private fun knownOf(word: KotlinWord): Known {
+            val parameters = word.parameters.map { it.definition.name }
+            val sentence = parameters.foldIndexed(word.sentence) { index, text, name -> text.replace("{$name}", "{$index}") }
+            return Known(
+                name = word.qualifiedName,
+                sentence = word.sentence,
+                parameters = parameters,
+                shape = listOf(sentence, word.parameters.joinToString { it.kotlinType }, word.result?.name.orEmpty(), word.isEvent).joinToString("|"),
+            )
+        }
+
+        /**
+         * The parameters of [old] that [new] calls otherwise, by their old names: those at the same place, unless one only moved.
+         */
+        private fun parametersRenamed(old: Known, new: Known): Map<String, String> {
+            if (old.parameters.size != new.parameters.size || old.shape.substringAfter('|') != new.shape.substringAfter('|')) return emptyMap()
+            return old.parameters.zip(new.parameters).filter { (before, after) -> before != after }.toMap()
+                .takeIf { changed -> changed.keys.none { it in new.parameters } && changed.values.none { it in old.parameters } }.orEmpty()
+        }
+    }
+}

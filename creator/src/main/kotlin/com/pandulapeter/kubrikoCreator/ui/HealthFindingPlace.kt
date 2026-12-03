@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 
@@ -29,7 +30,7 @@ internal sealed interface HealthFindingPlace {
 }
 
 /**
- * Where this finding is shown and fixed, or null for one about an image among the pages, which nothing edits.
+ * Where this finding is shown and fixed, or null for one about an image among the pages or a hand-written function, which nothing edits.
  */
 internal val HealthFinding.place: HealthFindingPlace?
     get() = if (kind == HealthFinding.Kind.FIRST_SCENE_MISSING) {
@@ -39,7 +40,7 @@ internal val HealthFinding.place: HealthFindingPlace?
             is RelationSubject.Type -> HealthFindingPlace.Type(subject.name)
             is RelationSubject.Property -> HealthFindingPlace.Type(subject.owner)
             is RelationSubject.Timer -> HealthFindingPlace.Type(subject.owner)
-            is RelationSubject.CustomBlock -> HealthFindingPlace.Type(subject.owner)
+            is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) null else HealthFindingPlace.Type(subject.owner)
             is RelationSubject.CustomEvent -> HealthFindingPlace.CustomEvent(subject.name)
             is RelationSubject.Scene -> HealthFindingPlace.Scene(subject.name)
             is RelationSubject.Page -> HealthFindingPlace.Page(subject.name)

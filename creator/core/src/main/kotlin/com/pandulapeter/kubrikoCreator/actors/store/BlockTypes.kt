@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -78,6 +79,11 @@ public interface BlockTypes {
      * The project's hand-written functions its Blocks can call, sorted by name.
      */
     public val words: StateFlow<List<KotlinWord>>
+
+    /**
+     * What [words] were before, and what became of them.
+     */
+    public val wordHistory: StateFlow<KotlinWordHistory>
 
     /**
      * The project's hand-written classes its Actor types can extend, sorted by name.

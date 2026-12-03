@@ -17,18 +17,18 @@ import kotlinx.coroutines.withContext
  * What about the open project is worth a look ([HealthChecks]), among every Scene, those that can't be read too.
  */
 public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
-    val types = typesWithProject()
+    val types = typesWithWordsFollowed()
     val sceneCounts = sceneCounts(types, withMusic = true)
     val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(project.rootDirectory)?.firstScene to screenplayFindings() }
-    return HealthChecks.of(types, ProjectRelations(types, sceneCounts.types, customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty()), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames) +
-        withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWrittenKotlin() + generatedKotlinChangedByHand() } } + screenplay
+    return HealthChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, customEvents(), sceneCounts.actorNames) +
+        withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWrittenKotlin() + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(types, blockTypes?.words?.value.orEmpty()) + screenplay
 }
 
 /**
  * What in the open project names something that no longer exists ([MissingReferenceChecks]).
  */
 public suspend fun CommandContext.missingReferences(): List<HealthFinding> {
-    val types = typesWithProject()
+    val types = typesWithWordsFollowed()
     val sceneCounts = sceneCounts(types, withMusic = true)
-    return withContext(ioDispatcher) { MissingReferenceChecks.of(types, ProjectRelations(types, sceneCounts.types, customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty()), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio) }
+    return withContext(ioDispatcher) { MissingReferenceChecks.of(types, relationsOf(types, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, sceneCounts.savedAudio) }
 }

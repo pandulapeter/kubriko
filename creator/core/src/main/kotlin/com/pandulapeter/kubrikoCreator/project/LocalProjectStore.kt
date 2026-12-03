@@ -7,7 +7,7 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.workspace
+package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.foundation.JsonFileStore
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
@@ -19,7 +19,7 @@ import java.io.IOException
  * One value Kubriko Creator keeps of a project for this computer alone, in a file of `.kubriko/local/` ([FOLDER]). The folder
  * ignores itself in git, since a project Creator didn't make doesn't ignore it. Every call blocks.
  */
-internal class LocalProjectStore<T>(
+public class LocalProjectStore<T>(
     rootDirectory: File,
     fileName: String,
     serializer: KSerializer<T>,
@@ -27,7 +27,7 @@ internal class LocalProjectStore<T>(
     private val folder = File(rootDirectory, FOLDER)
     private val store = JsonFileStore(File(folder, fileName), serializer)
 
-    fun read(): T? = when (val read = store.read()) {
+    public fun read(): T? = when (val read = store.read()) {
         is JsonFileStore.Read.Found -> read.value
         else -> null
     }
@@ -35,7 +35,7 @@ internal class LocalProjectStore<T>(
     /**
      * Writes [value], returning false when the file was left as it was.
      */
-    fun write(value: T): Boolean {
+    public fun write(value: T): Boolean {
         keepFolderOutOfGit()
         return store.write(value)
     }
@@ -51,7 +51,7 @@ internal class LocalProjectStore<T>(
         }
     }
 
-    companion object {
-        const val FOLDER = ".kubriko/local"
+    public companion object {
+        public const val FOLDER: String = ".kubriko/local"
     }
 }

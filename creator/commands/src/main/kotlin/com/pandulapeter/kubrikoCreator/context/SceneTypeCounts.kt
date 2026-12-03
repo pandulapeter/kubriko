@@ -12,10 +12,13 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.actors.store.withWordsFollowed
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferenceProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.audioReferenceProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.referencePropertiesByKind
@@ -106,7 +109,18 @@ internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>
 /**
  * The relations between the parts of the open project.
  */
-internal suspend fun CommandContext.projectRelations() = ProjectRelations(types = typesWithProject(), scenes = sceneTypeCounts(), customEvents = customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty())
+internal suspend fun CommandContext.projectRelations() = relationsOf(typesWithProject(), sceneTypeCounts())
+
+/**
+ * What refers to what among [types] and the [scenes] placing them.
+ */
+internal fun CommandContext.relationsOf(types: List<BlockTypeDefinition>, scenes: Map<String, Map<String, Int>>) =
+    ProjectRelations(types, scenes, customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty(), blockTypes?.wordHistory?.value ?: KotlinWordHistory())
+
+/**
+ * [typesWithProject] as they are once their Blocks follow the hand-written functions renamed a moment ago ([FollowKotlinWords]).
+ */
+internal fun CommandContext.typesWithWordsFollowed(): List<BlockTypeDefinition> = typesWithProject().let { blockTypes?.withWordsFollowed(it) ?: it }
 
 /**
  * The project's custom Events.
@@ -146,7 +160,7 @@ internal suspend fun CommandContext.projectReferences(subjects: List<RelationSub
         // Documents are the user's, which Creator changes only when asked to, so only pages are cleaned up; and
         // pages are read only for what they can link to.
         val markdown = if (mentionedPaths.all { it == null }) emptyMap() else screenplayTexts().markdown.filterKeys { PageNaming.nameOf(it) != null }
-        val relations = ProjectRelations(types, sceneCounts.types, customEvents(), blockTypes?.words?.value.orEmpty(), blockTypes?.kotlinParents?.value.orEmpty())
+        val relations = relationsOf(types, sceneCounts.types)
         mentionedPaths.map { mentionedPath ->
             ProjectReferences(
                 types = types,

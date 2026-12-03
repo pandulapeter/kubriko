@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import com.pandulapeter.kubrikoCreator.actors.store.LoadedBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.store.RegeneratedCode
@@ -59,7 +60,12 @@ public class FakeBlockTypeRepository(
 
     var unreadableFiles = emptyList<UnreadableBlockTypeFile>()
 
+    var wordHistory = KotlinWordHistory()
     var words = emptyList<KotlinWord>()
+        set(value) {
+            field = value
+            wordHistory = wordHistory.after(value)
+        }
     var kotlinParents = emptyList<KotlinParent>()
     var kotlinManagers = emptyList<String>()
 
@@ -68,7 +74,7 @@ public class FakeBlockTypeRepository(
 
     override fun load(): LoadedBlockTypes {
         loadCount++
-        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name }, storedCustomEvents.values.sortedBy { it.name }, words, kotlinParents, kotlinManagers)
+        val loaded = loadFailure?.let { throw it } ?: LoadedBlockTypes(stored.values.sortedBy { it.name }, unreadableFiles, converted.keys.sorted(), storedProjectBlocks.values.sortedBy { it.name }, storedCustomEvents.values.sortedBy { it.name }, words, kotlinParents, kotlinManagers, wordHistory)
         onLoad()
         return loaded
     }
