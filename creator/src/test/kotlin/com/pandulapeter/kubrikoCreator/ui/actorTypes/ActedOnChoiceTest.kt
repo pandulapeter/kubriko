@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
@@ -62,10 +63,27 @@ class ActedOnChoiceTest {
     }
 
     @Test
+    fun aManagerTypesBlockOnlySaysItActsOnTheOtherActor() = uiTest(width = 500, height = 80) {
+        showing {
+            BlockRow(
+                block = BlockDefinition.Stop(onOther = true),
+                nesting = BlockNesting(0, BlockNesting.Role.PLAIN),
+                scope = managerScope.copy(otherActor = OtherActor("Ball")),
+                index = 0,
+                dragState = BlockDragState(onDrop = { _, _ -> }),
+                onBlockChange = {},
+                onRemove = {},
+            )
+        }
+        onNodeWithText("The other Actor").assertHasNoClickAction()
+        saveSnapshot("acted-on-manager")
+    }
+
+    @Test
     fun theChoiceIsOfferedOnlyWhereThereIsOne() {
         val own = BlockDefinition.Stop()
         val onOther = BlockDefinition.Stop(onOther = true)
-        assertEquals(emptyList(), actedOnOffered(own, scope))
+        assertEquals(listOf(false), actedOnOffered(own, scope))
         assertEquals(listOf(false, true), actedOnOffered(own, scopeWithOther))
         assertEquals(listOf(false, true), actedOnOffered(onOther, scope), "A misplaced choice can be taken back.")
         assertEquals(listOf(true), actedOnOffered(onOther, managerScope.copy(otherActor = OtherActor("Ball"))))

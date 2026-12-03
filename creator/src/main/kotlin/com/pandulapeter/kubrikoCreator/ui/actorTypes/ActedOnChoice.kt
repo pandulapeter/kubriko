@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.ActingBlock
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
@@ -22,7 +24,7 @@ import kubriko.creator.generated.resources.block_on_this
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Which Actor [block] moves or draws, where there is more than one it could be.
+ * Which Actor [block] moves or draws: a choice where there is more than one it could be, and only said where it has to be the other.
  */
 @Composable
 internal fun ActedOnChoice(
@@ -31,7 +33,16 @@ internal fun ActedOnChoice(
     onBlockChange: (BlockDefinition) -> Unit,
 ) {
     val options = actedOnOffered(block, scope)
-    if (options.isEmpty()) return
+    if (options.size < 2) {
+        if (block.onOther) {
+            Text(
+                text = stringResource(Res.string.block_on_other),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
     MenuButton(
         label = stringResource(if (block.onOther) Res.string.block_on_other else Res.string.block_on_this),
         options = options,
@@ -41,9 +52,8 @@ internal fun ActedOnChoice(
 }
 
 /**
- * Whether [block] can act on the other Actor (true) or the one whose Block it is (false) in [scope], which only an Actor type has;
- * none where it already acts on the only one there is. What it does now stays offered, so a misplaced choice still shows.
+ * Whether [block] can act on the other Actor (true) or the one whose Block it is (false) in [scope], which only an Actor type has.
+ * What it does now stays offered, so a misplaced choice still shows.
  */
 internal fun actedOnOffered(block: ActingBlock, scope: BlockScope): List<Boolean> =
     listOf(false, true).filter { onOther -> onOther == block.onOther || if (onOther) scope.otherActor != null else scope.kind == BlockTypeKind.ACTOR }
-        .takeIf { it.size > 1 || block.onOther }.orEmpty()

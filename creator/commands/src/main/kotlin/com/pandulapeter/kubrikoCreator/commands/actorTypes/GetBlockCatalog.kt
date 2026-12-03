@@ -33,7 +33,7 @@ import kotlinx.serialization.json.putJsonArray
 public object GetBlockCatalog : ReadCommand<NoInput> {
     override val name: String = "get_block_catalog"
     override val description: String = "Lists every Event an Actor type or Manager type can react to and every Block an Event can run: what each one does, " +
-        "which Events allow which Blocks (a Block without allowedIn works in all; a Manager type has none with needsActor, and one that needsOther works only where there is another Actor: in collision Events, customEvent Events with a sender, and withActors sections, where onOther acts on that one, also from a Manager type), the properties of each Block, " +
+        "which Events allow which Blocks (a Block without allowedIn works in all; a Manager type has a needsActor one only with onOther, which makes it act on the other Actor; onOther and needsOther work only where there is another Actor: in collision Events, customEvent Events with a sender, and withActors sections), the properties of each Block, " +
         "what any number of a Block can be besides a number (numberValue), and the conditions an if Block or a text checks (condition)."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
     override val readsProject: Boolean = false
