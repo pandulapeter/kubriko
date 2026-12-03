@@ -1,10 +1,1 @@
-{
-    "name": "LevelUp",
-    "parameters": [
-        {
-            "type": "number",
-            "name": "newLevel",
-            "initialValue": 0.0
-        }
-    ]
-}
+{"name": "LevelUp", "parameters": [{"type": "number", "name": "newLevel", "initialValue": 0.0}]}

@@ -14,7 +14,6 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CONVERTED_DIRECTOR
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 
@@ -27,7 +26,6 @@ internal class ConvertedTypes(
     private val rootDirectory: File,
     private val codeLocation: GeneratedCodeLocation,
     private val ownWrites: OwnWrites,
-    private val json: Json,
 ) {
     private val directory get() = File(rootDirectory, CONVERTED_DIRECTORY)
 
@@ -46,7 +44,7 @@ internal class ConvertedTypes(
         types = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             try {
-                json.decodeFromString(ActorTypeDefinition.serializer(), file.readText()).takeIf { it.name == file.nameWithoutExtension }
+                DefinitionJson.decode(ActorTypeDefinition.serializer(), file.readText()).takeIf { it.name == file.nameWithoutExtension }
                     ?: null.also { unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.NameMismatch(file.nameWithoutExtension)) }
             } catch (exception: Exception) {
                 unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim().orEmpty()))
@@ -78,7 +76,7 @@ internal class ConvertedTypes(
         ownWrites.record(classFile)
         try {
             directory.mkdirs()
-            record.writeTextAtomically(json.encodeToString(ActorTypeDefinition.serializer(), definition.withFolder("")) + "\n")
+            record.writeTextAtomically(DefinitionJson.encode(ActorTypeDefinition.serializer(), definition.withFolder("")))
             ownWrites.record(record)
         } catch (exception: IOException) {
             classFile.delete()

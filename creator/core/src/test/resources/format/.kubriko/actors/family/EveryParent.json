@@ -1,1789 +1,378 @@
 {
-    "name": "EveryParent",
-    "isOnlyParent": true,
-    "shape": "circle",
-    "color": "#6060AA",
-    "tintsSprite": false,
-    "width": 80.0,
-    "height": 80.0,
-    "staysInsideScene": false,
-    "properties": [
-        {
-            "type": "number",
-            "name": "score",
-            "initialValue": 2.5
-        },
-        {
-            "type": "text",
-            "name": "title",
-            "initialValue": "Say \"$hi\" \\ to\neveryone"
-        },
-        {
-            "type": "toggle",
-            "name": "isShielded",
-            "initialValue": true
-        },
-        {
-            "type": "color",
-            "name": "tint",
-            "initialValue": "#803366CC"
-        },
-        {
-            "type": "actorType",
-            "name": "enemyType",
-            "initialValue": "EveryParent"
-        },
-        {
-            "type": "sound",
-            "name": "hitSound",
-            "initialValue": "files/sounds/hit.wav"
-        },
-        {
-            "type": "music",
-            "name": "theme",
-            "initialValue": ""
-        },
-        {
-            "type": "numberList",
-            "name": "scores",
-            "initialValue": [
-                1.0,
-                -2.5
-            ]
-        },
-        {
-            "type": "textList",
-            "name": "inventory",
-            "initialValue": [
-                "key",
-                "Say \"$hi\""
-            ]
-        },
-        {
-            "type": "numberList",
-            "name": "route",
-            "initialValue": []
-        },
-        {
-            "type": "textList",
-            "name": "notes",
-            "initialValue": []
-        }
-    ],
-    "events": [
-        {
-            "type": "gameStarted",
-            "blocks": []
-        },
-        {
-            "type": "addedToScene",
-            "blocks": []
-        },
-        {
-            "type": "everyFrame",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "DirectionLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "DirectionRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "DirectionUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "DirectionDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Spacebar",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Enter",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "W",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "A",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "S",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "D",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ShiftLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ShiftRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "CtrlLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "CtrlRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "AltLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "AltRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Escape",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Tab",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Backspace",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SoftLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SoftRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SystemHome",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Back",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Help",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NavigatePrevious",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NavigateNext",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NavigateIn",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NavigateOut",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SystemNavigationUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SystemNavigationDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SystemNavigationLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SystemNavigationRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Call",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "EndCall",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "DirectionCenter",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "DirectionUpLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "DirectionDownLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "DirectionUpRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "DirectionDownRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "VolumeUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "VolumeDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Power",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Camera",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Clear",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Zero",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "One",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Two",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Three",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Four",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Five",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Six",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Seven",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Eight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Nine",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Plus",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Minus",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Multiply",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Equals",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Pound",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "B",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "C",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "E",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "G",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "H",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "I",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "J",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "K",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "L",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "M",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "N",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "O",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "P",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Q",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "R",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "T",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "U",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "V",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "X",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Y",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Z",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Comma",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Period",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Symbol",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Browser",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Envelope",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Delete",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "CapsLock",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ScrollLock",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MetaLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MetaRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Function",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "PrintScreen",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Break",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MoveHome",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MoveEnd",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Insert",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Cut",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Copy",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Paste",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Grave",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "LeftBracket",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "RightBracket",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Slash",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Backslash",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Semicolon",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Apostrophe",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "At",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Number",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "HeadsetHook",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Focus",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Menu",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Notification",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Search",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "PageUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "PageDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "PictureSymbols",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SwitchCharset",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonA",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonB",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonC",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonX",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonY",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonZ",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonL1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonR1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonL2",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonR2",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonThumbLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonThumbRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonStart",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonSelect",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ButtonMode",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button2",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button3",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button4",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button5",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button6",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button7",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button8",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button9",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button10",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button11",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button12",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button13",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button14",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button15",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Button16",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Forward",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F2",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F3",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F4",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F5",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F6",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F7",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F8",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F9",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F10",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F11",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "F12",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumLock",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad0",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad2",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad3",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad4",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad5",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad6",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad7",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad8",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPad9",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadDivide",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadMultiply",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadSubtract",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadAdd",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadDot",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadComma",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadEnter",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadEquals",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadLeftParenthesis",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadRightParenthesis",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadDirectionUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadDirectionDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadDirectionLeft",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadDirectionRight",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadMoveHome",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadMoveEnd",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadPageUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadPageDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadInsert",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "NumPadDelete",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaPlay",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaPause",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaPlayPause",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaStop",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaRecord",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaNext",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaPrevious",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaRewind",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaFastForward",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaClose",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaAudioTrack",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaEject",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaTopMenu",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaSkipForward",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaSkipBackward",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaStepForward",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MediaStepBackward",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MicrophoneMute",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "VolumeMute",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Info",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ChannelUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ChannelDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ZoomIn",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ZoomOut",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Tv",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Window",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Guide",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Dvr",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Bookmark",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Captions",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Settings",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvPower",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInput",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SetTopBoxPower",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SetTopBoxInput",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "AvReceiverPower",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "AvReceiverInput",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ProgramRed",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ProgramGreen",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ProgramYellow",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ProgramBlue",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "AppSwitch",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "LanguageSwitch",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "MannerMode",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Toggle2D3D",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Contacts",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Calendar",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Music",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Calculator",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ZenkakuHankaru",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Eisu",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Muhenkan",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Henkan",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "KatakanaHiragana",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Yen",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Ro",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Kana",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Assist",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "BrightnessDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "BrightnessUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Sleep",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "WakeUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "SoftSleep",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Pairing",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "LastChannel",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvDataService",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "VoiceAssist",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvRadioService",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvTeletext",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvNumberEntry",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvTerrestrialAnalog",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvTerrestrialDigital",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvSatellite",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvSatelliteBs",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvSatelliteCs",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvSatelliteService",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvNetwork",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvAntennaCable",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInputHdmi1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInputHdmi2",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInputHdmi3",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInputHdmi4",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInputComposite1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInputComposite2",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInputComponent1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInputComponent2",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvInputVga1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvAudioDescription",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvAudioDescriptionMixingVolumeUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvAudioDescriptionMixingVolumeDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvZoomMode",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvContentsMenu",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvMediaContextMenu",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "TvTimerProgramming",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "StemPrimary",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Stem1",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Stem2",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Stem3",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "AllApps",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "Refresh",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ThumbsUp",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ThumbsDown",
-            "blocks": []
-        },
-        {
-            "type": "keyPressed",
-            "key": "ProfileSwitch",
-            "blocks": []
-        },
-        {
-            "type": "keyReleased",
-            "key": "Spacebar",
-            "blocks": []
-        },
-        {
-            "type": "keyReleased",
-            "key": "A",
-            "blocks": []
-        },
-        {
-            "type": "keyHeld",
-            "key": "Spacebar",
-            "blocks": []
-        },
-        {
-            "type": "keyHeld",
-            "key": "A",
-            "blocks": []
-        },
-        {
-            "type": "edgeTouched",
-            "blocks": []
-        },
-        {
-            "type": "leftScene",
-            "blocks": []
-        },
-        {
-            "type": "removedFromScene",
-            "locals": [
-                {
-                    "type": "number",
-                    "name": "count",
-                    "initialValue": 2.0
-                },
-                {
-                    "type": "text",
-                    "name": "message",
-                    "initialValue": "Bye \"$you\""
-                },
-                {
-                    "type": "toggle",
-                    "name": "isDone",
-                    "initialValue": false
-                }
-            ],
-            "blocks": []
-        },
-        {
-            "type": "collision",
-            "otherActorType": "EveryBlock",
-            "blocks": []
-        },
-        {
-            "type": "collision",
-            "otherActorType": "Ball",
-            "blocks": []
-        },
-        {
-            "type": "timerFinished",
-            "timer": "timer1",
-            "blocks": []
-        },
-        {
-            "type": "timerFinished",
-            "timer": "spawnEnemy",
-            "blocks": []
-        },
-        {
-            "type": "timerFinished",
-            "timer": "timer1",
-            "blocks": []
-        },
-        {
-            "type": "actorAdded",
-            "otherActorType": "EveryBlock",
-            "blocks": []
-        },
-        {
-            "type": "actorAdded",
-            "otherActorType": "EveryParent",
-            "blocks": []
-        },
-        {
-            "type": "actorAdded",
-            "otherActorType": "EveryChild",
-            "blocks": []
-        },
-        {
-            "type": "actorAdded",
-            "otherActorType": "Missing",
-            "blocks": []
-        },
-        {
-            "type": "actorAdded",
-            "otherActorType": "EveryGrandchild",
-            "blocks": []
-        },
-        {
-            "type": "actorRemoved",
-            "otherActorType": "EveryChild",
-            "blocks": []
-        },
-        {
-            "type": "actorRemoved",
-            "otherActorType": "EveryBlock",
-            "blocks": []
-        },
-        {
-            "type": "actorRemoved",
-            "otherActorType": "EveryChild",
-            "blocks": []
-        },
-        {
-            "type": "customBlock",
-            "name": "explode",
-            "description": "Blows it up",
-            "parameters": [
-                {
-                    "type": "number",
-                    "name": "strength",
-                    "initialValue": 3.0
-                },
-                {
-                    "type": "text",
-                    "name": "label",
-                    "initialValue": "Boom \"$\""
-                },
-                {
-                    "type": "toggle",
-                    "name": "isLoud",
-                    "initialValue": true
-                },
-                {
-                    "type": "color",
-                    "name": "flash",
-                    "initialValue": "#FF8000"
-                },
-                {
-                    "type": "actorType",
-                    "name": "spawned",
-                    "initialValue": "EveryBlock"
-                },
-                {
-                    "type": "sound",
-                    "name": "boomSound",
-                    "initialValue": "files/sounds/hit.wav"
-                },
-                {
-                    "type": "music",
-                    "name": "song",
-                    "initialValue": ""
-                },
-                {
-                    "type": "scene",
-                    "name": "nextScene",
-                    "initialValue": "main"
-                },
-                {
-                    "type": "key",
-                    "name": "trigger",
-                    "initialValue": "Enter"
-                }
-            ],
-            "sentence": "Blow it up by {strength}, saying {label}",
-            "category": "Combat",
-            "icon": "shake",
-            "blocks": []
-        },
-        {
-            "type": "customBlock",
-            "name": "doNothing",
-            "category": "flow",
-            "blocks": []
-        },
-        {
-            "type": "customBlock",
-            "name": "measure",
-            "parameters": [
-                {
-                    "type": "number",
-                    "name": "by",
-                    "initialValue": 2.0
-                }
-            ],
-            "result": "number",
-            "blocks": []
-        },
-        {
-            "type": "customBlock",
-            "name": "label",
-            "result": "text",
-            "blocks": []
-        },
-        {
-            "type": "customBlock",
-            "name": "ready",
-            "result": "toggle",
-            "blocks": []
-        },
-        {
-            "type": "customEvent",
-            "customEvent": "LevelUp",
-            "blocks": [
-                {
-                    "type": "log",
-                    "message": "{newLevel}"
-                }
-            ]
-        },
-        {
-            "type": "customEvent",
-            "customEvent": "Hit",
-            "blocks": [
-                {
-                    "type": "withActors",
-                    "actorType": "EveryChild",
-                    "which": "every"
-                }
-            ]
-        }
-    ]
+  "name": "EveryParent",
+  "isOnlyParent": true,
+  "shape": "circle",
+  "color": "#6060AA",
+  "tintsSprite": false,
+  "width": 80.0,
+  "height": 80.0,
+  "staysInsideScene": false,
+  "properties": [
+    {"type": "number", "name": "score", "initialValue": 2.5},
+    {"type": "text", "name": "title", "initialValue": "Say \"$hi\" \\ to\neveryone"},
+    {"type": "toggle", "name": "isShielded", "initialValue": true},
+    {"type": "color", "name": "tint", "initialValue": "#803366CC"},
+    {"type": "actorType", "name": "enemyType", "initialValue": "EveryParent"},
+    {"type": "sound", "name": "hitSound", "initialValue": "files/sounds/hit.wav"},
+    {"type": "music", "name": "theme", "initialValue": ""},
+    {"type": "numberList", "name": "scores", "initialValue": [1.0, -2.5]},
+    {"type": "textList", "name": "inventory", "initialValue": ["key", "Say \"$hi\""]},
+    {"type": "numberList", "name": "route", "initialValue": []},
+    {"type": "textList", "name": "notes", "initialValue": []}
+  ],
+  "events": [
+    {"type": "gameStarted", "blocks": []},
+    {"type": "addedToScene", "blocks": []},
+    {"type": "everyFrame", "blocks": []},
+    {"type": "keyPressed", "key": "DirectionLeft", "blocks": []},
+    {"type": "keyPressed", "key": "DirectionRight", "blocks": []},
+    {"type": "keyPressed", "key": "DirectionUp", "blocks": []},
+    {"type": "keyPressed", "key": "DirectionDown", "blocks": []},
+    {"type": "keyPressed", "key": "Spacebar", "blocks": []},
+    {"type": "keyPressed", "key": "Enter", "blocks": []},
+    {"type": "keyPressed", "key": "W", "blocks": []},
+    {"type": "keyPressed", "key": "A", "blocks": []},
+    {"type": "keyPressed", "key": "S", "blocks": []},
+    {"type": "keyPressed", "key": "D", "blocks": []},
+    {"type": "keyPressed", "key": "ShiftLeft", "blocks": []},
+    {"type": "keyPressed", "key": "ShiftRight", "blocks": []},
+    {"type": "keyPressed", "key": "CtrlLeft", "blocks": []},
+    {"type": "keyPressed", "key": "CtrlRight", "blocks": []},
+    {"type": "keyPressed", "key": "AltLeft", "blocks": []},
+    {"type": "keyPressed", "key": "AltRight", "blocks": []},
+    {"type": "keyPressed", "key": "Escape", "blocks": []},
+    {"type": "keyPressed", "key": "Tab", "blocks": []},
+    {"type": "keyPressed", "key": "Backspace", "blocks": []},
+    {"type": "keyPressed", "key": "SoftLeft", "blocks": []},
+    {"type": "keyPressed", "key": "SoftRight", "blocks": []},
+    {"type": "keyPressed", "key": "SystemHome", "blocks": []},
+    {"type": "keyPressed", "key": "Back", "blocks": []},
+    {"type": "keyPressed", "key": "Help", "blocks": []},
+    {"type": "keyPressed", "key": "NavigatePrevious", "blocks": []},
+    {"type": "keyPressed", "key": "NavigateNext", "blocks": []},
+    {"type": "keyPressed", "key": "NavigateIn", "blocks": []},
+    {"type": "keyPressed", "key": "NavigateOut", "blocks": []},
+    {"type": "keyPressed", "key": "SystemNavigationUp", "blocks": []},
+    {"type": "keyPressed", "key": "SystemNavigationDown", "blocks": []},
+    {"type": "keyPressed", "key": "SystemNavigationLeft", "blocks": []},
+    {"type": "keyPressed", "key": "SystemNavigationRight", "blocks": []},
+    {"type": "keyPressed", "key": "Call", "blocks": []},
+    {"type": "keyPressed", "key": "EndCall", "blocks": []},
+    {"type": "keyPressed", "key": "DirectionCenter", "blocks": []},
+    {"type": "keyPressed", "key": "DirectionUpLeft", "blocks": []},
+    {"type": "keyPressed", "key": "DirectionDownLeft", "blocks": []},
+    {"type": "keyPressed", "key": "DirectionUpRight", "blocks": []},
+    {"type": "keyPressed", "key": "DirectionDownRight", "blocks": []},
+    {"type": "keyPressed", "key": "VolumeUp", "blocks": []},
+    {"type": "keyPressed", "key": "VolumeDown", "blocks": []},
+    {"type": "keyPressed", "key": "Power", "blocks": []},
+    {"type": "keyPressed", "key": "Camera", "blocks": []},
+    {"type": "keyPressed", "key": "Clear", "blocks": []},
+    {"type": "keyPressed", "key": "Zero", "blocks": []},
+    {"type": "keyPressed", "key": "One", "blocks": []},
+    {"type": "keyPressed", "key": "Two", "blocks": []},
+    {"type": "keyPressed", "key": "Three", "blocks": []},
+    {"type": "keyPressed", "key": "Four", "blocks": []},
+    {"type": "keyPressed", "key": "Five", "blocks": []},
+    {"type": "keyPressed", "key": "Six", "blocks": []},
+    {"type": "keyPressed", "key": "Seven", "blocks": []},
+    {"type": "keyPressed", "key": "Eight", "blocks": []},
+    {"type": "keyPressed", "key": "Nine", "blocks": []},
+    {"type": "keyPressed", "key": "Plus", "blocks": []},
+    {"type": "keyPressed", "key": "Minus", "blocks": []},
+    {"type": "keyPressed", "key": "Multiply", "blocks": []},
+    {"type": "keyPressed", "key": "Equals", "blocks": []},
+    {"type": "keyPressed", "key": "Pound", "blocks": []},
+    {"type": "keyPressed", "key": "B", "blocks": []},
+    {"type": "keyPressed", "key": "C", "blocks": []},
+    {"type": "keyPressed", "key": "E", "blocks": []},
+    {"type": "keyPressed", "key": "F", "blocks": []},
+    {"type": "keyPressed", "key": "G", "blocks": []},
+    {"type": "keyPressed", "key": "H", "blocks": []},
+    {"type": "keyPressed", "key": "I", "blocks": []},
+    {"type": "keyPressed", "key": "J", "blocks": []},
+    {"type": "keyPressed", "key": "K", "blocks": []},
+    {"type": "keyPressed", "key": "L", "blocks": []},
+    {"type": "keyPressed", "key": "M", "blocks": []},
+    {"type": "keyPressed", "key": "N", "blocks": []},
+    {"type": "keyPressed", "key": "O", "blocks": []},
+    {"type": "keyPressed", "key": "P", "blocks": []},
+    {"type": "keyPressed", "key": "Q", "blocks": []},
+    {"type": "keyPressed", "key": "R", "blocks": []},
+    {"type": "keyPressed", "key": "T", "blocks": []},
+    {"type": "keyPressed", "key": "U", "blocks": []},
+    {"type": "keyPressed", "key": "V", "blocks": []},
+    {"type": "keyPressed", "key": "X", "blocks": []},
+    {"type": "keyPressed", "key": "Y", "blocks": []},
+    {"type": "keyPressed", "key": "Z", "blocks": []},
+    {"type": "keyPressed", "key": "Comma", "blocks": []},
+    {"type": "keyPressed", "key": "Period", "blocks": []},
+    {"type": "keyPressed", "key": "Symbol", "blocks": []},
+    {"type": "keyPressed", "key": "Browser", "blocks": []},
+    {"type": "keyPressed", "key": "Envelope", "blocks": []},
+    {"type": "keyPressed", "key": "Delete", "blocks": []},
+    {"type": "keyPressed", "key": "CapsLock", "blocks": []},
+    {"type": "keyPressed", "key": "ScrollLock", "blocks": []},
+    {"type": "keyPressed", "key": "MetaLeft", "blocks": []},
+    {"type": "keyPressed", "key": "MetaRight", "blocks": []},
+    {"type": "keyPressed", "key": "Function", "blocks": []},
+    {"type": "keyPressed", "key": "PrintScreen", "blocks": []},
+    {"type": "keyPressed", "key": "Break", "blocks": []},
+    {"type": "keyPressed", "key": "MoveHome", "blocks": []},
+    {"type": "keyPressed", "key": "MoveEnd", "blocks": []},
+    {"type": "keyPressed", "key": "Insert", "blocks": []},
+    {"type": "keyPressed", "key": "Cut", "blocks": []},
+    {"type": "keyPressed", "key": "Copy", "blocks": []},
+    {"type": "keyPressed", "key": "Paste", "blocks": []},
+    {"type": "keyPressed", "key": "Grave", "blocks": []},
+    {"type": "keyPressed", "key": "LeftBracket", "blocks": []},
+    {"type": "keyPressed", "key": "RightBracket", "blocks": []},
+    {"type": "keyPressed", "key": "Slash", "blocks": []},
+    {"type": "keyPressed", "key": "Backslash", "blocks": []},
+    {"type": "keyPressed", "key": "Semicolon", "blocks": []},
+    {"type": "keyPressed", "key": "Apostrophe", "blocks": []},
+    {"type": "keyPressed", "key": "At", "blocks": []},
+    {"type": "keyPressed", "key": "Number", "blocks": []},
+    {"type": "keyPressed", "key": "HeadsetHook", "blocks": []},
+    {"type": "keyPressed", "key": "Focus", "blocks": []},
+    {"type": "keyPressed", "key": "Menu", "blocks": []},
+    {"type": "keyPressed", "key": "Notification", "blocks": []},
+    {"type": "keyPressed", "key": "Search", "blocks": []},
+    {"type": "keyPressed", "key": "PageUp", "blocks": []},
+    {"type": "keyPressed", "key": "PageDown", "blocks": []},
+    {"type": "keyPressed", "key": "PictureSymbols", "blocks": []},
+    {"type": "keyPressed", "key": "SwitchCharset", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonA", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonB", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonC", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonX", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonY", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonZ", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonL1", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonR1", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonL2", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonR2", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonThumbLeft", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonThumbRight", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonStart", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonSelect", "blocks": []},
+    {"type": "keyPressed", "key": "ButtonMode", "blocks": []},
+    {"type": "keyPressed", "key": "Button1", "blocks": []},
+    {"type": "keyPressed", "key": "Button2", "blocks": []},
+    {"type": "keyPressed", "key": "Button3", "blocks": []},
+    {"type": "keyPressed", "key": "Button4", "blocks": []},
+    {"type": "keyPressed", "key": "Button5", "blocks": []},
+    {"type": "keyPressed", "key": "Button6", "blocks": []},
+    {"type": "keyPressed", "key": "Button7", "blocks": []},
+    {"type": "keyPressed", "key": "Button8", "blocks": []},
+    {"type": "keyPressed", "key": "Button9", "blocks": []},
+    {"type": "keyPressed", "key": "Button10", "blocks": []},
+    {"type": "keyPressed", "key": "Button11", "blocks": []},
+    {"type": "keyPressed", "key": "Button12", "blocks": []},
+    {"type": "keyPressed", "key": "Button13", "blocks": []},
+    {"type": "keyPressed", "key": "Button14", "blocks": []},
+    {"type": "keyPressed", "key": "Button15", "blocks": []},
+    {"type": "keyPressed", "key": "Button16", "blocks": []},
+    {"type": "keyPressed", "key": "Forward", "blocks": []},
+    {"type": "keyPressed", "key": "F1", "blocks": []},
+    {"type": "keyPressed", "key": "F2", "blocks": []},
+    {"type": "keyPressed", "key": "F3", "blocks": []},
+    {"type": "keyPressed", "key": "F4", "blocks": []},
+    {"type": "keyPressed", "key": "F5", "blocks": []},
+    {"type": "keyPressed", "key": "F6", "blocks": []},
+    {"type": "keyPressed", "key": "F7", "blocks": []},
+    {"type": "keyPressed", "key": "F8", "blocks": []},
+    {"type": "keyPressed", "key": "F9", "blocks": []},
+    {"type": "keyPressed", "key": "F10", "blocks": []},
+    {"type": "keyPressed", "key": "F11", "blocks": []},
+    {"type": "keyPressed", "key": "F12", "blocks": []},
+    {"type": "keyPressed", "key": "NumLock", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad0", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad1", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad2", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad3", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad4", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad5", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad6", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad7", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad8", "blocks": []},
+    {"type": "keyPressed", "key": "NumPad9", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadDivide", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadMultiply", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadSubtract", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadAdd", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadDot", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadComma", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadEnter", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadEquals", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadLeftParenthesis", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadRightParenthesis", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadDirectionUp", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadDirectionDown", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadDirectionLeft", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadDirectionRight", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadMoveHome", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadMoveEnd", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadPageUp", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadPageDown", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadInsert", "blocks": []},
+    {"type": "keyPressed", "key": "NumPadDelete", "blocks": []},
+    {"type": "keyPressed", "key": "MediaPlay", "blocks": []},
+    {"type": "keyPressed", "key": "MediaPause", "blocks": []},
+    {"type": "keyPressed", "key": "MediaPlayPause", "blocks": []},
+    {"type": "keyPressed", "key": "MediaStop", "blocks": []},
+    {"type": "keyPressed", "key": "MediaRecord", "blocks": []},
+    {"type": "keyPressed", "key": "MediaNext", "blocks": []},
+    {"type": "keyPressed", "key": "MediaPrevious", "blocks": []},
+    {"type": "keyPressed", "key": "MediaRewind", "blocks": []},
+    {"type": "keyPressed", "key": "MediaFastForward", "blocks": []},
+    {"type": "keyPressed", "key": "MediaClose", "blocks": []},
+    {"type": "keyPressed", "key": "MediaAudioTrack", "blocks": []},
+    {"type": "keyPressed", "key": "MediaEject", "blocks": []},
+    {"type": "keyPressed", "key": "MediaTopMenu", "blocks": []},
+    {"type": "keyPressed", "key": "MediaSkipForward", "blocks": []},
+    {"type": "keyPressed", "key": "MediaSkipBackward", "blocks": []},
+    {"type": "keyPressed", "key": "MediaStepForward", "blocks": []},
+    {"type": "keyPressed", "key": "MediaStepBackward", "blocks": []},
+    {"type": "keyPressed", "key": "MicrophoneMute", "blocks": []},
+    {"type": "keyPressed", "key": "VolumeMute", "blocks": []},
+    {"type": "keyPressed", "key": "Info", "blocks": []},
+    {"type": "keyPressed", "key": "ChannelUp", "blocks": []},
+    {"type": "keyPressed", "key": "ChannelDown", "blocks": []},
+    {"type": "keyPressed", "key": "ZoomIn", "blocks": []},
+    {"type": "keyPressed", "key": "ZoomOut", "blocks": []},
+    {"type": "keyPressed", "key": "Tv", "blocks": []},
+    {"type": "keyPressed", "key": "Window", "blocks": []},
+    {"type": "keyPressed", "key": "Guide", "blocks": []},
+    {"type": "keyPressed", "key": "Dvr", "blocks": []},
+    {"type": "keyPressed", "key": "Bookmark", "blocks": []},
+    {"type": "keyPressed", "key": "Captions", "blocks": []},
+    {"type": "keyPressed", "key": "Settings", "blocks": []},
+    {"type": "keyPressed", "key": "TvPower", "blocks": []},
+    {"type": "keyPressed", "key": "TvInput", "blocks": []},
+    {"type": "keyPressed", "key": "SetTopBoxPower", "blocks": []},
+    {"type": "keyPressed", "key": "SetTopBoxInput", "blocks": []},
+    {"type": "keyPressed", "key": "AvReceiverPower", "blocks": []},
+    {"type": "keyPressed", "key": "AvReceiverInput", "blocks": []},
+    {"type": "keyPressed", "key": "ProgramRed", "blocks": []},
+    {"type": "keyPressed", "key": "ProgramGreen", "blocks": []},
+    {"type": "keyPressed", "key": "ProgramYellow", "blocks": []},
+    {"type": "keyPressed", "key": "ProgramBlue", "blocks": []},
+    {"type": "keyPressed", "key": "AppSwitch", "blocks": []},
+    {"type": "keyPressed", "key": "LanguageSwitch", "blocks": []},
+    {"type": "keyPressed", "key": "MannerMode", "blocks": []},
+    {"type": "keyPressed", "key": "Toggle2D3D", "blocks": []},
+    {"type": "keyPressed", "key": "Contacts", "blocks": []},
+    {"type": "keyPressed", "key": "Calendar", "blocks": []},
+    {"type": "keyPressed", "key": "Music", "blocks": []},
+    {"type": "keyPressed", "key": "Calculator", "blocks": []},
+    {"type": "keyPressed", "key": "ZenkakuHankaru", "blocks": []},
+    {"type": "keyPressed", "key": "Eisu", "blocks": []},
+    {"type": "keyPressed", "key": "Muhenkan", "blocks": []},
+    {"type": "keyPressed", "key": "Henkan", "blocks": []},
+    {"type": "keyPressed", "key": "KatakanaHiragana", "blocks": []},
+    {"type": "keyPressed", "key": "Yen", "blocks": []},
+    {"type": "keyPressed", "key": "Ro", "blocks": []},
+    {"type": "keyPressed", "key": "Kana", "blocks": []},
+    {"type": "keyPressed", "key": "Assist", "blocks": []},
+    {"type": "keyPressed", "key": "BrightnessDown", "blocks": []},
+    {"type": "keyPressed", "key": "BrightnessUp", "blocks": []},
+    {"type": "keyPressed", "key": "Sleep", "blocks": []},
+    {"type": "keyPressed", "key": "WakeUp", "blocks": []},
+    {"type": "keyPressed", "key": "SoftSleep", "blocks": []},
+    {"type": "keyPressed", "key": "Pairing", "blocks": []},
+    {"type": "keyPressed", "key": "LastChannel", "blocks": []},
+    {"type": "keyPressed", "key": "TvDataService", "blocks": []},
+    {"type": "keyPressed", "key": "VoiceAssist", "blocks": []},
+    {"type": "keyPressed", "key": "TvRadioService", "blocks": []},
+    {"type": "keyPressed", "key": "TvTeletext", "blocks": []},
+    {"type": "keyPressed", "key": "TvNumberEntry", "blocks": []},
+    {"type": "keyPressed", "key": "TvTerrestrialAnalog", "blocks": []},
+    {"type": "keyPressed", "key": "TvTerrestrialDigital", "blocks": []},
+    {"type": "keyPressed", "key": "TvSatellite", "blocks": []},
+    {"type": "keyPressed", "key": "TvSatelliteBs", "blocks": []},
+    {"type": "keyPressed", "key": "TvSatelliteCs", "blocks": []},
+    {"type": "keyPressed", "key": "TvSatelliteService", "blocks": []},
+    {"type": "keyPressed", "key": "TvNetwork", "blocks": []},
+    {"type": "keyPressed", "key": "TvAntennaCable", "blocks": []},
+    {"type": "keyPressed", "key": "TvInputHdmi1", "blocks": []},
+    {"type": "keyPressed", "key": "TvInputHdmi2", "blocks": []},
+    {"type": "keyPressed", "key": "TvInputHdmi3", "blocks": []},
+    {"type": "keyPressed", "key": "TvInputHdmi4", "blocks": []},
+    {"type": "keyPressed", "key": "TvInputComposite1", "blocks": []},
+    {"type": "keyPressed", "key": "TvInputComposite2", "blocks": []},
+    {"type": "keyPressed", "key": "TvInputComponent1", "blocks": []},
+    {"type": "keyPressed", "key": "TvInputComponent2", "blocks": []},
+    {"type": "keyPressed", "key": "TvInputVga1", "blocks": []},
+    {"type": "keyPressed", "key": "TvAudioDescription", "blocks": []},
+    {"type": "keyPressed", "key": "TvAudioDescriptionMixingVolumeUp", "blocks": []},
+    {"type": "keyPressed", "key": "TvAudioDescriptionMixingVolumeDown", "blocks": []},
+    {"type": "keyPressed", "key": "TvZoomMode", "blocks": []},
+    {"type": "keyPressed", "key": "TvContentsMenu", "blocks": []},
+    {"type": "keyPressed", "key": "TvMediaContextMenu", "blocks": []},
+    {"type": "keyPressed", "key": "TvTimerProgramming", "blocks": []},
+    {"type": "keyPressed", "key": "StemPrimary", "blocks": []},
+    {"type": "keyPressed", "key": "Stem1", "blocks": []},
+    {"type": "keyPressed", "key": "Stem2", "blocks": []},
+    {"type": "keyPressed", "key": "Stem3", "blocks": []},
+    {"type": "keyPressed", "key": "AllApps", "blocks": []},
+    {"type": "keyPressed", "key": "Refresh", "blocks": []},
+    {"type": "keyPressed", "key": "ThumbsUp", "blocks": []},
+    {"type": "keyPressed", "key": "ThumbsDown", "blocks": []},
+    {"type": "keyPressed", "key": "ProfileSwitch", "blocks": []},
+    {"type": "keyReleased", "key": "Spacebar", "blocks": []},
+    {"type": "keyReleased", "key": "A", "blocks": []},
+    {"type": "keyHeld", "key": "Spacebar", "blocks": []},
+    {"type": "keyHeld", "key": "A", "blocks": []},
+    {"type": "edgeTouched", "blocks": []},
+    {"type": "leftScene", "blocks": []},
+    {
+      "type": "removedFromScene",
+      "locals": [
+        {"type": "number", "name": "count", "initialValue": 2.0},
+        {"type": "text", "name": "message", "initialValue": "Bye \"$you\""},
+        {"type": "toggle", "name": "isDone", "initialValue": false}
+      ],
+      "blocks": []
+    },
+    {"type": "collision", "otherActorType": "EveryBlock", "blocks": []},
+    {"type": "collision", "otherActorType": "Ball", "blocks": []},
+    {"type": "timerFinished", "timer": "timer1", "blocks": []},
+    {"type": "timerFinished", "timer": "spawnEnemy", "blocks": []},
+    {"type": "timerFinished", "timer": "timer1", "blocks": []},
+    {"type": "actorAdded", "otherActorType": "EveryBlock", "blocks": []},
+    {"type": "actorAdded", "otherActorType": "EveryParent", "blocks": []},
+    {"type": "actorAdded", "otherActorType": "EveryChild", "blocks": []},
+    {"type": "actorAdded", "otherActorType": "Missing", "blocks": []},
+    {"type": "actorAdded", "otherActorType": "EveryGrandchild", "blocks": []},
+    {"type": "actorRemoved", "otherActorType": "EveryChild", "blocks": []},
+    {"type": "actorRemoved", "otherActorType": "EveryBlock", "blocks": []},
+    {"type": "actorRemoved", "otherActorType": "EveryChild", "blocks": []},
+    {
+      "type": "customBlock",
+      "name": "explode",
+      "description": "Blows it up",
+      "parameters": [
+        {"type": "number", "name": "strength", "initialValue": 3.0},
+        {"type": "text", "name": "label", "initialValue": "Boom \"$\""},
+        {"type": "toggle", "name": "isLoud", "initialValue": true},
+        {"type": "color", "name": "flash", "initialValue": "#FF8000"},
+        {"type": "actorType", "name": "spawned", "initialValue": "EveryBlock"},
+        {"type": "sound", "name": "boomSound", "initialValue": "files/sounds/hit.wav"},
+        {"type": "music", "name": "song", "initialValue": ""},
+        {"type": "scene", "name": "nextScene", "initialValue": "main"},
+        {"type": "key", "name": "trigger", "initialValue": "Enter"}
+      ],
+      "sentence": "Blow it up by {strength}, saying {label}",
+      "category": "Combat",
+      "icon": "shake",
+      "blocks": []
+    },
+    {"type": "customBlock", "name": "doNothing", "category": "flow", "blocks": []},
+    {"type": "customBlock", "name": "measure", "parameters": [{"type": "number", "name": "by", "initialValue": 2.0}], "result": "number", "blocks": []},
+    {"type": "customBlock", "name": "label", "result": "text", "blocks": []},
+    {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
+    {"type": "customEvent", "customEvent": "LevelUp", "blocks": [{"type": "log", "message": "{newLevel}"}]},
+    {"type": "customEvent", "customEvent": "Hit", "blocks": [{"type": "withActors", "actorType": "EveryChild", "which": "every"}]}
+  ]
 }

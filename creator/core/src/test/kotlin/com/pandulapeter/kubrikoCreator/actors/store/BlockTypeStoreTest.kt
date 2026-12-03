@@ -203,7 +203,7 @@ class BlockTypeStoreTest {
         store.saveAndRegenerate(ball)
         val file = File(root, ".kubriko/actors/Ball.json")
         val text = file.readText()
-        assertContains(text, "\n    \"name\": \"Ball\",")
+        assertContains(text, "\n  \"name\": \"Ball\",")
         assertContains(text, "\"type\": \"bounceOffEdge\"")
         assertContains(text, "\"color\": \"#6060AA\"")
         assertFalse("null" in text, text)

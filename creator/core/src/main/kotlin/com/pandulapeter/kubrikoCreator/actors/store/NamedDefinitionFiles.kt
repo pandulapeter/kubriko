@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 
@@ -31,7 +30,6 @@ import java.io.IOException
 internal class NamedDefinitionFiles<T : Any>(
     private val rootDirectory: File,
     private val ownWrites: OwnWrites,
-    private val json: Json,
     private val directoryPath: String,
     private val serializer: KSerializer<T>,
     private val nameOf: (T) -> String?,
@@ -54,7 +52,7 @@ internal class NamedDefinitionFiles<T : Any>(
         val readable = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             val definition = try {
-                json.decodeFromString(serializer, file.readText())
+                DefinitionJson.decode(serializer, file.readText())
             } catch (exception: Exception) {
                 unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim().orEmpty()))
                 return@mapNotNull null
@@ -83,7 +81,7 @@ internal class NamedDefinitionFiles<T : Any>(
 
     fun write(file: File, definition: T) {
         file.parentFile.mkdirs()
-        file.writeTextAtomically(json.encodeToString(serializer, definition) + "\n")
+        file.writeTextAtomically(DefinitionJson.encode(serializer, definition))
         ownWrites.record(file)
     }
 
@@ -98,10 +96,9 @@ internal class NamedDefinitionFiles<T : Any>(
         /**
          * The files of the project's own custom Blocks, each the Event of one.
          */
-        fun projectBlocks(rootDirectory: File, ownWrites: OwnWrites, json: Json) = NamedDefinitionFiles(
+        fun projectBlocks(rootDirectory: File, ownWrites: OwnWrites) = NamedDefinitionFiles(
             rootDirectory = rootDirectory,
             ownWrites = ownWrites,
-            json = json,
             directoryPath = DefinitionPaths.PROJECT_BLOCKS_DIRECTORY,
             serializer = EventDefinition.serializer(),
             nameOf = { block -> block.name?.takeIf { block.type.isCustomBlock } },
@@ -112,10 +109,9 @@ internal class NamedDefinitionFiles<T : Any>(
         /**
          * The files of the project's custom Events.
          */
-        fun customEvents(rootDirectory: File, ownWrites: OwnWrites, json: Json) = NamedDefinitionFiles(
+        fun customEvents(rootDirectory: File, ownWrites: OwnWrites) = NamedDefinitionFiles(
             rootDirectory = rootDirectory,
             ownWrites = ownWrites,
-            json = json,
             directoryPath = DefinitionPaths.CUSTOM_EVENTS_DIRECTORY,
             serializer = CustomEventDefinition.serializer(),
             nameOf = CustomEventDefinition::name,

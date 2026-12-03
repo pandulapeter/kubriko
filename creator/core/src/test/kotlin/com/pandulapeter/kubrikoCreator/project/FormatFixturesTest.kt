@@ -143,6 +143,6 @@ class FormatFixturesTest {
         .associate { it.relativeTo(directory).invariantSeparatorsPath to it.readText() }
 
     private companion object {
-        const val SIZE_LIMIT = 1_000_000L
+        const val SIZE_LIMIT = 500_000L
     }
 }

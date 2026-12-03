@@ -1,51 +1,19 @@
 {
-    "name": "EveryGrandchild",
-    "parent": "EveryChild",
-    "isOnlyParent": false,
-    "shape": "circle",
-    "sprite": "drawable/every-block.png",
-    "color": "#6060AA",
-    "tintsSprite": false,
-    "width": 80.0,
-    "height": 80.0,
-    "staysInsideScene": false,
-    "properties": [
-        {
-            "type": "toggle",
-            "name": "isLast",
-            "initialValue": false
-        }
-    ],
-    "events": [
-        {
-            "type": "everyFrame",
-            "blocks": [
-                {
-                    "type": "setToggle",
-                    "property": "isLast",
-                    "value": true
-                }
-            ]
-        },
-        {
-            "type": "removedFromScene",
-            "blocks": [
-                {
-                    "type": "callBlock",
-                    "block": "wobble",
-                    "arguments": []
-                }
-            ]
-        },
-        {
-            "type": "customEvent",
-            "customEvent": "Hit",
-            "blocks": []
-        },
-        {
-            "type": "customEvent",
-            "customEvent": "LevelUp",
-            "blocks": []
-        }
-    ]
+  "name": "EveryGrandchild",
+  "parent": "EveryChild",
+  "isOnlyParent": false,
+  "shape": "circle",
+  "sprite": "drawable/every-block.png",
+  "color": "#6060AA",
+  "tintsSprite": false,
+  "width": 80.0,
+  "height": 80.0,
+  "staysInsideScene": false,
+  "properties": [{"type": "toggle", "name": "isLast", "initialValue": false}],
+  "events": [
+    {"type": "everyFrame", "blocks": [{"type": "setToggle", "property": "isLast", "value": true}]},
+    {"type": "removedFromScene", "blocks": [{"type": "callBlock", "block": "wobble", "arguments": []}]},
+    {"type": "customEvent", "customEvent": "Hit", "blocks": []},
+    {"type": "customEvent", "customEvent": "LevelUp", "blocks": []}
+  ]
 }

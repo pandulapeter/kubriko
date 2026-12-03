@@ -45,7 +45,6 @@ import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.VersionCatalog
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheetFiles
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 
@@ -67,9 +66,9 @@ public class BlockTypeStore private constructor(
      */
     public val generatedPath: String get() = codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE)
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
-    private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites, json)
-    private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites, json)
-    private val customEventFiles = NamedDefinitionFiles.customEvents(rootDirectory, ownWrites, json)
+    private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
+    private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites)
+    private val customEventFiles = NamedDefinitionFiles.customEvents(rootDirectory, ownWrites)
 
     /**
      * The Scenes folder the generated code loads Scenes from (in `composeResources`, next to the source folder), relative
@@ -164,8 +163,8 @@ public class BlockTypeStore private constructor(
     }
 
     private fun decode(kind: BlockTypeKind, text: String): BlockTypeDefinition = when (kind) {
-        BlockTypeKind.ACTOR -> json.decodeFromString(ActorTypeDefinition.serializer(), text)
-        BlockTypeKind.MANAGER -> json.decodeFromString(ManagerTypeDefinition.serializer(), text)
+        BlockTypeKind.ACTOR -> DefinitionJson.decode(ActorTypeDefinition.serializer(), text)
+        BlockTypeKind.MANAGER -> DefinitionJson.decode(ManagerTypeDefinition.serializer(), text)
     }
 
     override fun folders(kind: BlockTypeKind): Set<String> = definitionsDirectory(kind).walkTopDown()
@@ -190,14 +189,14 @@ public class BlockTypeStore private constructor(
     @Synchronized
     override fun save(definition: BlockTypeDefinition, isReplacing: Boolean) {
         val text = when (definition) {
-            is ActorTypeDefinition -> json.encodeToString(ActorTypeDefinition.serializer(), definition)
-            is ManagerTypeDefinition -> json.encodeToString(ManagerTypeDefinition.serializer(), definition)
+            is ActorTypeDefinition -> DefinitionJson.encode(ActorTypeDefinition.serializer(), definition)
+            is ManagerTypeDefinition -> DefinitionJson.encode(ManagerTypeDefinition.serializer(), definition)
         }
         val file = File(rootDirectory, definitionPath(definition))
         if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
         deleteDefinitionFiles(definition.kind, definition.name, except = file)
         file.parentFile.mkdirs()
-        file.writeTextAtomically(text + "\n")
+        file.writeTextAtomically(text)
         ownWrites.record(file)
         if (isIndexed) filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file
         if (isReplacing) {
@@ -468,13 +467,6 @@ public class BlockTypeStore private constructor(
     public companion object {
         public const val SETTINGS_FILE: String = "$CREATOR_DIRECTORY/project.json"
 
-        private val json = Json {
-            prettyPrint = true
-            encodeDefaults = true
-            explicitNulls = false
-            ignoreUnknownKeys = true
-        }
-
         /**
          * The store of the project in [rootDirectory], or null if the project hasn't opted in to block-built Actor types.
          *
@@ -482,7 +474,7 @@ public class BlockTypeStore private constructor(
          *   can't be read or doesn't hold valid settings, saying what is wrong in it.
          */
         public fun open(rootDirectory: File, ownWrites: OwnWrites = OwnWrites()): BlockTypeStore? = File(rootDirectory, SETTINGS_FILE).takeIf { it.isFile }?.let { settingsFile ->
-            BlockTypeStore(rootDirectory, ProjectSettingsReader.read(settingsFile, json), ownWrites)
+            BlockTypeStore(rootDirectory, ProjectSettingsReader.read(settingsFile, DefinitionJson.json), ownWrites)
         }
     }
 }
