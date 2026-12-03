@@ -74,6 +74,11 @@ public data class HealthFinding(
         DISTANCE_TO_ABSENT_TYPE,
 
         /**
+         * A With Actors Block at [detail] running for the Actors named [usage], a name no Scene gives any of its type.
+         */
+        ACTOR_NAME_UNUSED,
+
+        /**
          * A Manager type's text, the one at [detail] counting from 1, shown only while a condition whose Property isn't
          * chosen yet, so it never shows.
          */
@@ -160,6 +165,7 @@ public data class HealthFinding(
         Kind.REACTION_TO_ABSENT_TYPE -> "$subject: the actorAdded and actorRemoved Events about $detail never fire, since no Scene places $detail and no Block adds it."
         Kind.COUNT_OF_ABSENT_TYPE -> "$subject: counting the Actors of $detail always gives 0, since no Scene places $detail and no Block adds it."
         Kind.DISTANCE_TO_ABSENT_TYPE -> "$subject: the nearest Actor of $detail is always endlessly far, since no Scene places $detail and no Block adds it."
+        Kind.ACTOR_NAME_UNUSED -> "$detail: runs for no Actor, since no Scene has one of its type named \"$usage\"; name one with set_actor_values."
         Kind.TEXT_NEVER_SHOWN -> "$subject: text $detail never shows, since the condition it is shown while has no Property chosen."
         Kind.REFERENCE_MISSING -> "$detail: names $usage, which no longer exists."
         Kind.UNUSED_PAGE_IMAGE -> "$subject: no page or document shows it."

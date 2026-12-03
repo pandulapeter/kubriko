@@ -173,8 +173,10 @@ class FormatFixturesTest {
      * up to the current format doesn't make up.
      */
     private fun BlockTypeDefinition.asOf(version: Int): BlockTypeDefinition {
-        if (version >= 36) return this
-        val withoutOtherActors = withEvents(events - EveryBlockTypes.otherActorEvents.values.toSet())
+        if (version >= 37) return this
+        val withoutNamedActors = withEvents(events - EveryBlockTypes.namedActorEvents.values.toSet())
+        if (version == 36) return withoutNamedActors
+        val withoutOtherActors = withoutNamedActors.withEvents(withoutNamedActors.events - EveryBlockTypes.otherActorEvents.values.toSet())
         if (version == 35) return withoutOtherActors
         val withoutCustomEvents = withoutOtherActors.withEvents(withoutOtherActors.events - EveryBlockTypes.customEventEvents.values.flatten().toSet())
         if (version == 34) return withoutCustomEvents

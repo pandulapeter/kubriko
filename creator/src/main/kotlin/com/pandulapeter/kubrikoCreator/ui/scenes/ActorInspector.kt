@@ -23,12 +23,15 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorBodyValues
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ReferenceChoices
+import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
 import com.pandulapeter.kubrikoCreator.ui.components.ColorField
 import com.pandulapeter.kubrikoCreator.ui.components.NumberField
 import kotlinx.serialization.json.JsonElement
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.actor_type_height
 import kubriko.creator.generated.resources.actor_type_width
+import kubriko.creator.generated.resources.scene_inspector_name
+import kubriko.creator.generated.resources.scene_inspector_name_hint
 import kubriko.creator.generated.resources.scene_inspector_rotation
 import kubriko.creator.generated.resources.scene_inspector_scale_horizontal
 import kubriko.creator.generated.resources.scene_inspector_scale_vertical
@@ -38,8 +41,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The values of one Actor of a Scene: where it is, its size, rotation, and scale, and for a block-built Actor type, its
- * color and Property values (with the Actor type's for those it doesn't keep itself), or for one written by hand, the
- * other values its state keeps ([HandWrittenStateFields]).
+ * name, its color, and its Property values (with the Actor type's for those it doesn't keep itself), or for one written by
+ * hand, the other values its state keeps ([HandWrittenStateFields]).
  *
  * @param state The Actor's saved state.
  * @param definition Its Actor type, if it is block-built.
@@ -58,6 +61,15 @@ internal fun ActorInspector(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
+    if (definition != null) {
+        BufferedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            value = ActorStateEdits.nameOf(state).orEmpty(),
+            onValueChange = { onChange { copy(name = it) } },
+            label = stringResource(Res.string.scene_inspector_name),
+            placeholder = stringResource(Res.string.scene_inspector_name_hint),
+        )
+    }
     NumberPair(
         firstLabel = stringResource(Res.string.scene_inspector_x),
         first = body.x,

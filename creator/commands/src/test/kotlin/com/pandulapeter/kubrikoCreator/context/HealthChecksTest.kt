@@ -27,6 +27,8 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
+import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.scenes.writeScene
 import kotlinx.coroutines.test.runTest
@@ -351,6 +353,16 @@ class HealthChecksTest {
         val types = listOf(ActorTypeDefinition("Ball", events = listOf(hit)), enemy, boss)
         val findings = HealthChecks.of(types, ProjectRelations(types, mapOf("main" to mapOf("Ball" to 1, "Enemy" to 1))), listOf("main"))
         assertEquals(listOf(HealthFinding.Kind.UNUSED_ACTOR_TYPE, HealthFinding.Kind.COLLISION_WITH_ABSENT_TYPE), findings.map { it.kind })
+    }
+
+    @Test
+    fun aNameNoActorOfTheTypeHasIsReportedWhereABlockLooksForIt() {
+        fun with(type: String, name: String) = listOf(BlockDefinition.WithActors(type, WhichActors.NAMED, TextValue.Fixed(name)), BlockDefinition.End)
+        val blocks = with("EnemyBase", "Dracula") + with("Brick", "Dracula") + with("EnemyBase", "") + BlockDefinition.WithActors("Brick", WhichActors.EVERY, TextValue.Fixed("Nobody"))
+        val types = listOf(enemyBase, bat, brick, ActorTypeDefinition("Hunter", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = blocks))))
+        val findings = HealthChecks.of(types, ProjectRelations(types, scenes), scenes.keys, actorNames = mapOf("Bat" to setOf("Dracula")))
+        val expected = HealthFinding(HealthFinding.Kind.ACTOR_NAME_UNUSED, RelationSubject.Type("Hunter"), "Hunter#0.2", "Dracula")
+        assertEquals(listOf(expected), findings.filter { it.kind == HealthFinding.Kind.ACTOR_NAME_UNUSED })
     }
 
     @Test

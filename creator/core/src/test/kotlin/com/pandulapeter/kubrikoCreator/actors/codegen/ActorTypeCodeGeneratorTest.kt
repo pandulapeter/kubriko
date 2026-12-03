@@ -426,7 +426,7 @@ class ActorTypeCodeGeneratorTest {
         val game = ManagerTypeDefinition("Game", properties = listOf(PropertyDefinition.Number("restore"), PropertyDefinition.Toggle("isOver")))
         val registry = ActorTypeCodeGenerator.generateRegistry(listOf("Ball"), packageName, listOf(game, ManagerTypeDefinition("Empty")))
         assertContains(registry, "        Ball.metadata,\n        Game.metadata,\n        SceneSettings.metadata,\n")
-        assertFalse("Empty" in registry)
+        assertFalse("class Empty" in registry)
         assertContains(registry, "    class Game private constructor(private val state: State) : Actor, Unique, Editable<Game> {\n")
         assertContains(registry, "            if (kubriko.get<GeneratedScenes>().isInSceneEditor) return\n")
         assertContains(registry, "            val manager = kubriko.get<com.example.game.generated.Game>()\n")

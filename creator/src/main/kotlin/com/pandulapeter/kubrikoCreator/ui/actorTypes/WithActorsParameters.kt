@@ -12,16 +12,21 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.with_actors_every
+import kubriko.creator.generated.resources.with_actors_name
+import kubriko.creator.generated.resources.with_actors_named
 import kubriko.creator.generated.resources.with_actors_nearest
 import kubriko.creator.generated.resources.with_actors_random
 import org.jetbrains.compose.resources.StringResource
@@ -45,9 +50,13 @@ internal fun WithActorsParameters(
         label = stringResource(block.which.title),
         options = whichActorsOffered(scope, block.which),
         optionText = { stringResource(it.title) },
-        onSelected = { onBlockChange(block.copy(which = it)) },
+        onSelected = { onBlockChange(block.copy(which = it, name = if (it == WhichActors.NAMED) block.name ?: TextValue.Fixed("") else null)) },
     )
     ActorTypeChoice(block.actorType, scope.actorTypeNames) { onBlockChange(block.copy(actorType = it)) }
+    if (block.which == WhichActors.NAMED) {
+        Text(text = stringResource(Res.string.with_actors_name), style = MaterialTheme.typography.bodyMedium)
+        TextValueField(block.name ?: TextValue.Fixed(""), scope, fieldWidth = 140.dp) { onBlockChange(block.copy(name = it)) }
+    }
 }
 
 /**
@@ -61,4 +70,5 @@ private val WhichActors.title: StringResource
         WhichActors.EVERY -> Res.string.with_actors_every
         WhichActors.NEAREST -> Res.string.with_actors_nearest
         WhichActors.RANDOM -> Res.string.with_actors_random
+        WhichActors.NAMED -> Res.string.with_actors_named
     }

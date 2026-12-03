@@ -395,6 +395,8 @@
     <string name="with_actors_every">every Actor of</string>
     <string name="with_actors_nearest">the nearest Actor of</string>
     <string name="with_actors_random">a random Actor of</string>
+    <string name="with_actors_named">the named Actors of</string>
+    <string name="with_actors_name">called</string>
     <string name="block_other_missing">This does nothing: there's no other Actor here. Put it in a With Actors section.</string>
     <string name="block_end">End</string>
     <string name="block_parameter_frame">Frame</string>
@@ -656,6 +658,8 @@
     <string name="action_send_actor_to_back">Add first, behind Actors of the same drawing order</string>
     <string name="action_bring_actor_to_front">Add last, in front of Actors of the same drawing order</string>
     <string name="scene_inspector_hint">Drag an Actor type from the sidebar into the Scene to place it there, and click an Actor to change it. Drag it to move it, its handles to resize or rotate it (Shift keeps its proportions or turns in steps), or press Delete to remove it. Shift-click or drag with Shift to select several, move them with the arrow keys, and duplicate them with Ctrl or Cmd + D.</string>
+    <string name="scene_inspector_name">Name</string>
+    <string name="scene_inspector_name_hint">For Blocks to find it by</string>
     <string name="scene_inspector_x">X</string>
     <string name="scene_inspector_y">Y</string>
     <string name="scene_inspector_rotation">Rotation (degrees)</string>
@@ -667,6 +671,7 @@
     <string name="action_clear_scene_value">Keep the Manager's value</string>
     <string name="scene_settings_title">Scene settings</string>
     <string name="action_restore_scene_settings">Restore the defaults</string>
+    <string name="scene_actor_named">%1$s: %2$s</string>
     <string name="scene_actor_search">Filter by type or ID</string>
     <string name="scene_actor_count">Actors: %1$d</string>
     <string name="scene_actor_count_filtered">Actors: %1$d of %2$d</string>
@@ -1294,6 +1299,7 @@
     <string name="health_reaction_to_absent_type">%1$s: %2$s is never in a Scene, so the Events about its Actors coming and going never run.</string>
     <string name="health_count_of_absent_type">%1$s: %2$s is never in a Scene, so counting its Actors always gives 0.</string>
     <string name="health_distance_to_absent_type">%1$s: %2$s is never in a Scene, so its nearest Actor is always endlessly far.</string>
+    <string name="health_actor_name_unused">%1$s: a With Actors Block runs for no Actor, since no Scene has one of its type called %2$s.</string>
     <string name="health_text_never_shown">%1$s: text %2$s never shows, since the condition it is shown while has no Property chosen.</string>
     <string name="health_reference_missing">%1$s: names %2$s, which no longer exists.</string>
     <string name="health_kotlin_block_return">%1$s: return in this Kotlin Block now ends only its Event, not the rest of the frame.</string>

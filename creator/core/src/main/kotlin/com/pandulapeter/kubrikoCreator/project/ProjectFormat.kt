@@ -148,6 +148,7 @@ public class ProjectFormat(
             ProjectBlocksMigration,
             CustomEventsMigration,
             OtherActorsMigration,
+            ReservedPropertyMigration.ACTOR_NAMES,
         )
 
         /**

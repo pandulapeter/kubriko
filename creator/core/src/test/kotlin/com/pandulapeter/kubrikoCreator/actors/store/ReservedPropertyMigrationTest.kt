@@ -76,6 +76,17 @@ class ReservedPropertyMigrationTest {
     }
 
     @Test
+    fun formatVersionThirtySevenReservesTheNameOfAnActor() {
+        assertEquals(NameProblem.PROPERTY_RESERVED, PropertyNaming.validate("actorName", emptyList(), BlockTypeKind.ACTOR))
+        assertEquals(null, PropertyNaming.validate("actorName", emptyList(), BlockTypeKind.MANAGER))
+        assertNotNull(BlockTypeStore.open(root)).save(ActorTypeDefinition(name = "Hero", properties = listOf(PropertyDefinition.Text("actorName", "Ann"))))
+        sceneFile.apply { parentFile.mkdirs() }.writeText(SceneDocument.format(listOf(SceneActorEntry(typeId = "Hero", state = """{"actorName":"Bob"}""", id = "h"))))
+        val hero = migratedTypes().getValue("Hero") as ActorTypeDefinition
+        assertEquals(listOf<PropertyDefinition>(PropertyDefinition.Text("actorName2", "Ann")), hero.properties)
+        assertEquals("""{"actorName2":"Bob"}""", SceneDocument.parse(sceneFile.readText()).single().state)
+    }
+
+    @Test
     fun formatVersionElevenReservesTheFunctionMovingWithKeys() {
         assertEquals(NameProblem.PROPERTY_RESERVED, PropertyNaming.validate("velocityFromKeys", emptyList(), BlockTypeKind.ACTOR))
         assertNotNull(BlockTypeStore.open(root)).save(

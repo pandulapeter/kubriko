@@ -38,7 +38,7 @@ public object PropertyNaming {
      */
     private val actorMemberNames = setOf(
         "look", "animation", "animationSpeed", "isAnimationLooping", "velocityInDirection", "opacity", "velocityFromKeys",
-        "sceneChangesWhenAdded", "actorCountGuard",
+        "sceneChangesWhenAdded", "actorCountGuard", ActorNames.PROPERTY,
     ) + AnimationNaming.reservedNames
 
     /**

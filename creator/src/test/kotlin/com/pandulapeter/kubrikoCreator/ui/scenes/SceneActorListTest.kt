@@ -27,4 +27,10 @@ class SceneActorListTest {
         assertEquals(listOf(ball), matchingSceneActors(listOf(brick, goldBrick, ball), "BRK"))
         assertEquals(emptyList(), matchingSceneActors(listOf(brick, goldBrick, ball), "paddle"))
     }
+
+    @Test
+    fun theFilterMatchesNames() {
+        val gate = SceneActorEntry("Brick", """{"actorName":"Gate"}""", "b2")
+        assertEquals(listOf(gate), matchingSceneActors(listOf(brick, gate, ball), "gate"))
+    }
 }

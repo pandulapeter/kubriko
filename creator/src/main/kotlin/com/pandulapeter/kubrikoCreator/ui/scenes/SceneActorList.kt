@@ -35,12 +35,14 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
+import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.scene_actor_count
 import kubriko.creator.generated.resources.scene_actor_count_filtered
+import kubriko.creator.generated.resources.scene_actor_named
 import kubriko.creator.generated.resources.scene_actor_not_created
 import kubriko.creator.generated.resources.scene_actor_search
 import kubriko.creator.generated.resources.scene_settings_title
@@ -48,7 +50,7 @@ import kubriko.creator.generated.resources.scene_values_actor
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The Actors of the open Scene in the order they are added, by type and ID, filtered by what is typed, for Scenes too
+ * The Actors of the open Scene in the order they are added, by type, name, and ID, filtered by what is typed, for Scenes too
  * dense to click into. The selected one is scrolled to whenever it is selected elsewhere, and those that couldn't be
  * created ([uncreatedIds]) say so. The rows of the Actors [flash] names light up with it. The values the Scene gives a
  * Manager type (an entry of one of [managerTypeNames]) are named as such.
@@ -105,7 +107,7 @@ internal fun SceneActorList(
                 title = when (entry.typeId) {
                     SceneSettingsCodeGenerator.SETTINGS_NAME -> settingsTitle
                     in managerTypeNames -> stringResource(Res.string.scene_values_actor, entry.typeId)
-                    else -> entry.typeId
+                    else -> ActorStateEdits.nameOf(entry.state)?.let { stringResource(Res.string.scene_actor_named, entry.typeId, it) } ?: entry.typeId
                 },
                 id = entry.id,
                 isCreated = entry.id !in uncreatedIds,
@@ -148,9 +150,9 @@ private fun SceneActorRow(
 }
 
 /**
- * The Actors among [entries] whose type or ID contains [query], in their order.
+ * The Actors among [entries] whose type, name, or ID contains [query], in their order.
  */
 internal fun matchingSceneActors(entries: List<SceneActorEntry>, query: String): List<SceneActorEntry> {
     val trimmed = query.trim()
-    return if (trimmed.isEmpty()) entries else entries.filter { it.typeId.contains(trimmed, ignoreCase = true) || it.id.contains(trimmed, ignoreCase = true) }
+    return if (trimmed.isEmpty()) entries else entries.filter { it.typeId.contains(trimmed, ignoreCase = true) || it.id.contains(trimmed, ignoreCase = true) || ActorStateEdits.nameOf(it.state)?.contains(trimmed, ignoreCase = true) == true }
 }

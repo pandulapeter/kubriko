@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.scenes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorNames
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -27,6 +28,7 @@ public object ActorStateEdits {
      *
      * @param rotationInDegrees Saved in radians, as Kubriko's `AngleRadians`.
      * @param color As `0xAARRGGBB`, saved as Compose's packed value.
+     * @param name The Actor's name ([ActorNames]), empty for none.
      * @param properties Values by Property name.
      */
     public data class Changes(
@@ -38,6 +40,7 @@ public object ActorStateEdits {
         val scaleHorizontal: Float? = null,
         val scaleVertical: Float? = null,
         val color: Long? = null,
+        val name: String? = null,
         val properties: Map<String, JsonPrimitive> = emptyMap(),
     )
 
@@ -73,6 +76,7 @@ public object ActorStateEdits {
         changes.rotationInDegrees?.let { body[ROTATION] = JsonPrimitive((it * PI / 180).toFloat()) }
         if (body.isNotEmpty() || BODY in stateObject) changed[BODY] = JsonObject(body)
         changes.color?.let { changed[COLOR] = JsonPrimitive(SceneSettingsState.packedColorOf(it)) }
+        changes.name?.let { changed[ActorNames.PROPERTY] = JsonPrimitive(it) }
         changed.putAll(changes.properties)
         return JsonObject(changed).toString()
     }
@@ -81,6 +85,11 @@ public object ActorStateEdits {
      * The color saved in [state] as `0xAARRGGBB`, or null if it has none.
      */
     public fun colorOf(state: String): Long? = (SceneDocument.stateObject(state)?.get(COLOR) as? JsonPrimitive)?.content?.toLongOrNull()?.let(SceneSettingsState::argbOf)
+
+    /**
+     * The name of the Actor saved as [state] ([ActorNames]), or null if it has none.
+     */
+    public fun nameOf(state: String): String? = if (ActorNames.PROPERTY in state) propertyOf(state, ActorNames.PROPERTY)?.content?.ifEmpty { null } else null
 
     /**
      * The value saved in [state] for the Property [name], or null if it has none.

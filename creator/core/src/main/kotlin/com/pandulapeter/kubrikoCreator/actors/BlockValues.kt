@@ -82,6 +82,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.ChangeScale -> copy(by = transform.numberOf(by))
     is BlockDefinition.Animate -> copy(value = value.withValues(transform), seconds = transform.numberOf(seconds))
     is BlockDefinition.Repeat -> copy(times = transform.numberOf(times))
+    is BlockDefinition.WithActors -> copy(name = name?.let(transform::textOf))
     is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound), volume = transform.numberOf(volume))
     is BlockDefinition.PlayMusic -> copy(music = transform.music(music), volume = transform.numberOf(volume))
     is BlockDefinition.GoToScene -> copy(scene = transform.scene(scene))
@@ -96,7 +97,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))
     BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
     BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
-    BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, is BlockDefinition.WithActors, BlockDefinition.Else,
+    BlockDefinition.StopMusic, BlockDefinition.FollowWithCamera, BlockDefinition.Else,
     BlockDefinition.End, is BlockDefinition.Log, is BlockDefinition.Kotlin,
     -> this
 }

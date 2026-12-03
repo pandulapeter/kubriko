@@ -52,11 +52,11 @@ class ActorFamilyCodeGeneratorTest {
     @Test
     fun theTopmostTypeOfAFamilyGetsABaseClassWithItsEventsAsHooks() {
         val code = generate(enemy)
-        assertContains(code, "abstract class EnemyBase(\n    final override val body: BoxBody,\n    color: Color,\n    hp: Float,\n    final override val collisionMask: CollisionMask,\n) : Batched, Dynamic, CollisionDetector {")
+        assertContains(code, "abstract class EnemyBase(\n    final override val body: BoxBody,\n    color: Color,\n    actorName: String,\n    hp: Float,\n    final override val collisionMask: CollisionMask,\n) : Batched, Dynamic, CollisionDetector {")
         assertContains(code, "    override fun update(deltaTimeInMilliseconds: Int) {\n        if (isRemoved) return\n        onEveryFrame(deltaTimeInMilliseconds)\n")
         assertContains(code, "                is Wall -> if (!other.isRemoved) onCollisionWithWall(other)\n")
         assertContains(code, "    protected open fun onEveryFrame(deltaTimeInMilliseconds: Int) {\n        hp += -1f\n    }\n")
-        assertContains(code, "class Enemy private constructor(state: State) : EnemyBase(\n    body = state.body,\n    color = state.color,\n    hp = state.hp,\n")
+        assertContains(code, "class Enemy private constructor(state: State) : EnemyBase(\n    body = state.body,\n    color = state.color,\n    actorName = state.actorName,\n    hp = state.hp,\n")
         assertContains(code, "), Editable<Enemy> {")
     }
 
@@ -86,7 +86,7 @@ class ActorFamilyCodeGeneratorTest {
     fun aTypeWithAParentAndChildrenGetsABaseClassOfItsOwn() {
         val vampire = ActorTypeDefinition(name = "Vampire", parent = "Bat", properties = listOf(PropertyDefinition.Text("title")))
         val code = ActorTypeCodeGenerator.generateActorType(bat, "com.example.game", (actorTypes + vampire).map { it.name }, actorTypes = actorTypes + vampire)
-        assertContains(code, "abstract class BatBase(\n    body: BoxBody,\n    color: Color,\n    hp: Float,\n    isAsleep: Boolean,\n    collisionMask: CollisionMask,\n) : EnemyBase(\n")
+        assertContains(code, "abstract class BatBase(\n    body: BoxBody,\n    color: Color,\n    actorName: String,\n    hp: Float,\n    isAsleep: Boolean,\n    collisionMask: CollisionMask,\n) : EnemyBase(\n")
         assertContains(code, "    var isAsleep: Boolean = isAsleep\n")
         assertContains(code, "class Bat private constructor(state: State) : BatBase(")
         val vampireCode = ActorTypeCodeGenerator.generateActorType(vampire, "com.example.game", (actorTypes + vampire).map { it.name }, actorTypes = actorTypes + vampire)

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorNames
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
@@ -58,7 +59,7 @@ internal object ActorFamilyCodeGenerator {
             .imports.toMutableSet()
         val code = buildString {
             if (name == root) {
-                with(ActorClassEmitter(features, role, rootScope, family, imports)) { appendClass(definition, family.propertiesOf(name), packageName, sheet = null) }
+                with(ActorClassEmitter(features, role, rootScope, family, imports)) { appendClass(definition, family.savedPropertiesOf(name), packageName, sheet = null) }
                 appendLine()
             } else if (family.hasChildren(name)) {
                 appendBase(definition, family, features, hookOf, imports) { generatedFamily.scopeOf(name, it) }
@@ -86,7 +87,7 @@ internal object ActorFamilyCodeGenerator {
         imports: MutableSet<String>,
         scopeOf: (parentEventCall: String?) -> BlockScope,
     ) {
-        val inherited = family.propertiesOf(checkNotNull(family.parentOf(definition.name)))
+        val inherited = family.savedPropertiesOf(checkNotNull(family.parentOf(definition.name)))
         val newProperties = newPropertiesOf(definition.name, family)
         imports += listOf("com.pandulapeter.kubriko.actor.body.BoxBody", "androidx.compose.ui.graphics.Color")
         if (features.isCollidable) imports += CollisionMaskCode.typeImportsOf(features.maskKinds)
@@ -97,7 +98,7 @@ internal object ActorFamilyCodeGenerator {
         appendLine("abstract class ${baseNameOf(definition.name)}(")
         appendLine("    body: BoxBody,")
         appendLine("    color: Color,")
-        family.propertiesOf(definition.name).forEach { appendLine("    ${it.name}: ${PropertyKind.of(it).kotlinType},") }
+        family.savedPropertiesOf(definition.name).forEach { appendLine("    ${it.name}: ${PropertyKind.of(it).kotlinType},") }
         if (features.isCollidable) appendLine("    collisionMask: ${CollisionMaskCode.typeOf(features.maskKinds)},")
         appendLine(") : ${baseNameOf(family.parentOf(definition.name)!!)}(")
         appendLine("    body = body,")
@@ -132,7 +133,7 @@ internal object ActorFamilyCodeGenerator {
         if (features.isCollidable) imports += CollisionMaskCode.classImportsOf(maskKinds)
         if (newProperties.isNotEmpty()) imports += EXPOSED_IMPORT
         val superName = baseNameOf(if (hasChildren) name else checkNotNull(family.parentOf(name)))
-        val superProperties = family.propertiesOf(if (hasChildren) name else family.parentOf(name)!!)
+        val superProperties = family.savedPropertiesOf(if (hasChildren) name else family.parentOf(name)!!)
         appendLine("class $name private constructor(state: State) : $superName(")
         appendLine("    body = state.body,")
         appendLine("    color = state.color,")
@@ -145,7 +146,7 @@ internal object ActorFamilyCodeGenerator {
             appendOverrides(definition, hookOf, imports, scopeOf)
         }
         appendLook(definition, imports, sheet, isFamilyMember = true, usesSetFrame = features.usesSetFrame)
-        appendSavedState(definition, family.propertiesOf(name), packageName, imports)
+        appendSavedState(definition, family.savedPropertiesOf(name), packageName, imports)
         appendLine("}")
     }
 
@@ -163,9 +164,11 @@ internal object ActorFamilyCodeGenerator {
     /**
      * The Properties [name] adds to its parent's.
      */
+    private fun ActorTypeFamily.savedPropertiesOf(name: String) = ActorNames.savedWith(propertiesOf(name))
+
     private fun newPropertiesOf(name: String, family: ActorTypeFamily): List<PropertyDefinition> {
-        val inherited = family.parentOf(name)?.let(family::propertiesOf).orEmpty().map { it.name }.toSet()
-        return family.propertiesOf(name).filter { it.name !in inherited }
+        val inherited = family.parentOf(name)?.let { family.savedPropertiesOf(it) }.orEmpty().map { it.name }.toSet()
+        return family.savedPropertiesOf(name).filter { it.name !in inherited }
     }
 
     fun baseNameOf(name: String) = name + BlockTypeNaming.BASE_SUFFIX

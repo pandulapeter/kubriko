@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_property_of_manager
 import kubriko.creator.generated.resources.custom_block_of_type
+import kubriko.creator.generated.resources.health_actor_name_unused
 import kubriko.creator.generated.resources.health_collision_with_absent_type
 import kubriko.creator.generated.resources.health_count_of_absent_type
 import kubriko.creator.generated.resources.health_custom_event_loop
@@ -74,6 +75,7 @@ internal fun HealthFinding.text(): String {
         HealthFinding.Kind.REACTION_TO_ABSENT_TYPE -> stringResource(Res.string.health_reaction_to_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.COUNT_OF_ABSENT_TYPE -> stringResource(Res.string.health_count_of_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.DISTANCE_TO_ABSENT_TYPE -> stringResource(Res.string.health_distance_to_absent_type, subjectText, detail.orEmpty())
+        HealthFinding.Kind.ACTOR_NAME_UNUSED -> stringResource(Res.string.health_actor_name_unused, subjectText, usage.orEmpty())
         HealthFinding.Kind.TEXT_NEVER_SHOWN -> stringResource(Res.string.health_text_never_shown, subjectText, detail.orEmpty())
         HealthFinding.Kind.UNUSED_PAGE_IMAGE -> stringResource(Res.string.health_unused_page_image, subjectText)
         HealthFinding.Kind.PAGE_IMAGE_MISSING -> stringResource(Res.string.health_page_image_missing, subjectText, usage.orEmpty())

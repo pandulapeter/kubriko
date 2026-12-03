@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorNames
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
@@ -100,7 +101,7 @@ public object ActorTypeCodeGenerator {
         val imports = mutableSetOf<String>()
         val code = buildString {
             with(ActorClassEmitter(features, role, scope, family, imports)) {
-                appendClass(definition, definition.properties, packageName, spriteSheets.sheetOf(definition))
+                appendClass(definition, ActorNames.savedWith(definition.properties), packageName, spriteSheets.sheetOf(definition))
             }
         }
         return GeneratedFile.withHeader(" from ${DefinitionPaths.definitionPath(definition)}", buildString {

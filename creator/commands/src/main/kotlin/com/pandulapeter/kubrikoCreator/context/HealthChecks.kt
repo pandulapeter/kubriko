@@ -20,6 +20,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
@@ -40,6 +42,7 @@ internal object HealthChecks {
         firstScene: String? = null,
         sceneSavedAudio: Map<String, SavedAudio> = emptyMap(),
         customEvents: List<CustomEventDefinition> = emptyList(),
+        actorNames: Map<String, Set<String>> = emptyMap(),
     ): List<HealthFinding> {
         // The stand-in of the project custom Blocks is no type of the game, though what its Blocks name is checked.
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { it.name != ProjectCustomBlocks.TYPE_NAME }
@@ -91,6 +94,7 @@ internal object HealthChecks {
                 }
             }
             addAll(KotlinBlockScopeChecks.of(types, family))
+            addAll(unusedActorNames(types, family, actorNames))
             addAll(CustomEventChecks.of(types, customEvents, kotlin))
             addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio))
         }
@@ -104,6 +108,22 @@ internal object HealthChecks {
     private fun isNeverTrue(condition: ConditionDefinition): Boolean = when (condition) {
         is ConditionDefinition.Combined -> if (condition.isAll) condition.conditions.any(::isNeverTrue) else condition.conditions.all(::isNeverTrue)
         else -> condition.propertyReference?.name?.isEmpty() == true || condition.valuePropertyReferences.any { it.name.isEmpty() }
+    }
+
+    /**
+     * The With Actors Blocks of [types] running for a name none of the Actors of its type have ([actorNames], by type ID).
+     */
+    private fun unusedActorNames(types: List<BlockTypeDefinition>, family: ActorTypeFamily, actorNames: Map<String, Set<String>>) = buildList {
+        types.forEach { type ->
+            type.events.forEachIndexed { eventIndex, event ->
+                event.blocks.forEachIndexed { blockIndex, block ->
+                    val name = (block as? BlockDefinition.WithActors)?.takeIf { it.which == WhichActors.NAMED }?.let { (it.name as? TextValue.Fixed)?.text }
+                    if (!name.isNullOrEmpty() && family.familyOf(block.actorType).none { actorNames[it]?.contains(name) == true }) {
+                        add(HealthFinding(HealthFinding.Kind.ACTOR_NAME_UNUSED, RelationSubject.Type(type.name), RelationPlace.Type(type.name, eventIndex, blockIndex).toString(), name))
+                    }
+                }
+            }
+        }
     }
 
     /**

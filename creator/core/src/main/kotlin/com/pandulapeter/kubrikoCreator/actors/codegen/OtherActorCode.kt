@@ -9,12 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorNames
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.BOUNCE_OFF_FUNCTION
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
@@ -28,6 +30,7 @@ internal object OtherActorCode {
     private const val EVERY_FUNCTION = "withEvery"
     private const val NEAREST_FUNCTION = "withNearest"
     private const val RANDOM_FUNCTION = "withRandom"
+    private const val NAMED_FUNCTION = "withNamed"
     private const val MARK_REMOVED_FUNCTION = "markRemoved"
     private const val REGISTRY = ActorTypeCodeGenerator.REGISTRY_NAME
 
@@ -103,12 +106,14 @@ internal object OtherActorCode {
             WhichActors.EVERY -> EVERY_FUNCTION
             WhichActors.NEAREST -> NEAREST_FUNCTION
             WhichActors.RANDOM -> RANDOM_FUNCTION
+            WhichActors.NAMED -> NAMED_FUNCTION
         }
         val from = if (scope.kind == BlockTypeKind.ACTOR) "this" else "null"
+        val named = if (block.which == WhichActors.NAMED) ", ${TextAndToggleValueCode.text(block.name ?: TextValue.Fixed(""), scope)}, { it.${ActorNames.PROPERTY} }" else ""
         return BlockCode(
             lines = listOfNotNull(
                 "@Suppress(\"NAME_SHADOWING\")".takeIf { scope.otherActor != null },
-                "$REGISTRY.$function<${scope.classOf(block.actorType)}>(actorManager.allActors.value, $from, { it.$REMOVED_FIELD }) { $OTHER ->",
+                "$REGISTRY.$function<${scope.classOf(block.actorType)}>(actorManager.allActors.value, $from, { it.$REMOVED_FIELD }$named) { $OTHER ->",
             ),
             needs = setOf(BlockNeed.ACTOR_MANAGER),
         )
@@ -158,6 +163,13 @@ internal object OtherActorCode {
         appendLine("        var count = 0")
         appendLine("        $EVERY_FUNCTION<T>(actors, from, isRemoved) { actor -> if (${NumberValueCode.RANDOM}.nextInt(++count) == 0) picked = actor }")
         appendLine("        picked?.let(action)")
+        appendLine("    }")
+        appendLine()
+        appendLine("    /**")
+        appendLine("     * Runs [action] for those of the Actors [$EVERY_FUNCTION] runs for whose name is [name]; an empty one is nobody's.")
+        appendLine("     */")
+        appendLine("    inline fun <reified T : Actor> $NAMED_FUNCTION(actors: List<Actor>, from: Actor?, isRemoved: (T) -> Boolean, name: String, nameOf: (T) -> String, action: (other: T) -> Unit) {")
+        appendLine("        if (name.isNotEmpty()) $EVERY_FUNCTION<T>(actors, from, isRemoved) { actor -> if (nameOf(actor) == name) action(actor) }")
         appendLine("    }")
         appendLine()
         appendLine("    /**")

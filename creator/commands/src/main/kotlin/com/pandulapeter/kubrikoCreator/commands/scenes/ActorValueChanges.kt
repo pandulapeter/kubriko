@@ -56,6 +56,8 @@ public data class ActorValueChanges(
     @SerialName("scaleVertical") val scaleVertical: Float? = null,
     @Description("The new color of an Actor of a block-built Actor type, as #RRGGBB, or #AARRGGBB when it isn't opaque.")
     @SerialName("color") @Serializable(with = HexColorSerializer::class) val color: Long? = null,
+    @Description("The new name of an Actor of a block-built Actor type, by which withActors Blocks find it, or empty for none.")
+    @SerialName("name") val name: String? = null,
     @Description("New values of the Properties of an Actor of a block-built Actor type.")
     @SerialName("properties") val properties: List<PropertyValue> = emptyList(),
 ) {
@@ -118,7 +120,7 @@ internal fun CommandContext.validateActorValues(actor: SceneActorEntry, changes:
         SceneDocument.stateObject(actor.state) == null -> Rejection(CommandProblem.SCENE_CONTENT_INVALID)
         numbers.any { !it.isFinite() } || changes.properties.any { it.number?.isFinite() == false } -> Rejection(CommandProblem.NUMBER_INVALID)
         listOfNotNull(changes.width, changes.height).any { it <= 0f } -> Rejection(CommandProblem.SIZE_INVALID)
-        (changes.color != null || changes.properties.isNotEmpty()) && definition == null -> Rejection(CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, actor.typeId)
+        (changes.color != null || changes.name != null || changes.properties.isNotEmpty()) && definition == null -> Rejection(CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, actor.typeId)
         else -> validatePropertyValues(changes.properties, definition?.properties.orEmpty(), actor.typeId)
     }
 }
@@ -168,6 +170,7 @@ internal fun ActorValueChanges.applyTo(state: String) = checkNotNull(
             scaleHorizontal = scaleHorizontal,
             scaleVertical = scaleVertical,
             color = color,
+            name = name,
             properties = properties.associate { it.name to checkNotNull(it.toJson()) },
         ),
     ),

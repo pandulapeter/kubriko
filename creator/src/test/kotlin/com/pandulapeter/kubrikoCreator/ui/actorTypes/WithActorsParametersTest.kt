@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
@@ -74,6 +75,13 @@ class WithActorsParametersTest {
     }
 
     @Test
+    fun aSectionForNamedActorsTakesTheirName() = showingBomb(listOf(BlockDefinition.WithActors("Enemy", WhichActors.NAMED, TextValue.Fixed("Gate")), BlockDefinition.End)) {
+        onNodeWithText("the named Actors of").assertIsDisplayed()
+        onNodeWithText("Gate").assertIsDisplayed()
+        saveSnapshot("with-named-actors")
+    }
+
+    @Test
     fun aBlockAboutTheOtherActorSaysWhenThereIsNone() = showingBomb(listOf(BlockDefinition.RemoveOther)) {
         onNodeWithText("This does nothing: there's no other Actor here.", substring = true).assertIsDisplayed()
         saveSnapshot("other-actor-missing")
@@ -91,7 +99,7 @@ class WithActorsParametersTest {
     fun onlyAnActorIsOfferedItsNearest() {
         assertEquals(WhichActors.entries, whichActorsOffered(BlockScope("Bomb"), WhichActors.EVERY))
         val game = BlockScope("Game", BlockTypeKind.MANAGER)
-        assertEquals(listOf(WhichActors.EVERY, WhichActors.RANDOM), whichActorsOffered(game, WhichActors.EVERY))
+        assertEquals(listOf(WhichActors.EVERY, WhichActors.RANDOM, WhichActors.NAMED), whichActorsOffered(game, WhichActors.EVERY))
         assertEquals(WhichActors.entries, whichActorsOffered(game, WhichActors.NEAREST))
     }
 }

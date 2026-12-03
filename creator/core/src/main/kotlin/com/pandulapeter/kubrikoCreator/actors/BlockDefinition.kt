@@ -418,6 +418,8 @@ public sealed interface BlockDefinition {
         @SerialName("actorType") val actorType: String = "",
         @Description("Which of its Actors.")
         @SerialName("which") val which: WhichActors = WhichActors.EVERY,
+        @Description("For named: the Actors' name, or a property text value.")
+        @SerialName("name") val name: TextValue? = null,
     ) : BlockDefinition
 
     @Serializable

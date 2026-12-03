@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
 import kotlin.test.Test
@@ -72,6 +73,14 @@ class OtherActorCodeTest {
         )
         assertEquals("GeneratedActorTypes.withNearest<Boss>(actorManager.allActors.value, this, { it.isRemoved }) { other ->", lines(scope(), WithActors("Boss", WhichActors.NEAREST)).first())
         assertEquals("GeneratedActorTypes.withRandom<Boss>(actorManager.allActors.value, null, { it.isRemoved }) { other ->", lines(scope(game), WithActors("Boss", WhichActors.RANDOM)).first())
+    }
+
+    @Test
+    fun aSectionRunsForTheActorsOfAName() {
+        fun firstLine(name: TextValue?) = lines(scope(), WithActors("Boss", WhichActors.NAMED, name)).first()
+        assertEquals("GeneratedActorTypes.withNamed<Boss>(actorManager.allActors.value, this, { it.isRemoved }, \"Gate\", { it.actorName }) { other ->", firstLine(TextValue.Fixed("Gate")))
+        assertEquals(firstLine(TextValue.Fixed("")), firstLine(null), "A name that isn't given yet is nobody's.")
+        assertEquals(firstLine(null), firstLine(TextValue.Property("missing")))
     }
 
     @Test

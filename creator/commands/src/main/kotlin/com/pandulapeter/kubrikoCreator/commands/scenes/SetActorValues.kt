@@ -25,7 +25,7 @@ import kotlinx.serialization.Serializable
 public object SetActorValues : WriteCommand<SetActorValues.Input> {
     override val name: String = "set_actor_values"
     override val description: String = "Changes values of one Actor of a Scene: where it is, its size, rotation, and scale, and for block-built Actor types, " +
-        "its color and the values of its Properties (each Actor keeps its own). Values left out stay as they are."
+        "its color, its name, and the values of its Properties (each Actor keeps its own). Values left out stay as they are."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Scene(input.scene, listOf(input.actorId))
@@ -39,7 +39,7 @@ public object SetActorValues : WriteCommand<SetActorValues.Input> {
 
     override fun mergeKey(input: Input): Any? = listOf(
         input.scene, input.actorId, input.x != null, input.y != null, input.width != null, input.height != null, input.rotation != null,
-        input.scaleHorizontal != null, input.scaleVertical != null, input.color != null, input.properties.map { it.name },
+        input.scaleHorizontal != null, input.scaleVertical != null, input.color != null, input.name != null, input.properties.map { it.name },
     )
 
     @Serializable
@@ -64,9 +64,11 @@ public object SetActorValues : WriteCommand<SetActorValues.Input> {
         @SerialName("scaleVertical") val scaleVertical: Float? = null,
         @Description("The new color of an Actor of a block-built Actor type, as #RRGGBB, or #AARRGGBB when it isn't opaque.")
         @SerialName("color") @Serializable(with = HexColorSerializer::class) val color: Long? = null,
+        @Description("The new name of an Actor of a block-built Actor type, by which withActors Blocks find it, or empty for none.")
+        @SerialName("name") val name: String? = null,
         @Description("New values of the Properties of an Actor of a block-built Actor type.")
         @SerialName("properties") val properties: List<ActorValueChanges.PropertyValue> = emptyList(),
     ) {
-        internal val changes get() = ActorValueChanges(actorId, x, y, width, height, rotation, scaleHorizontal, scaleVertical, color, properties)
+        internal val changes get() = ActorValueChanges(actorId, x, y, width, height, rotation, scaleHorizontal, scaleVertical, color, name, properties)
     }
 }

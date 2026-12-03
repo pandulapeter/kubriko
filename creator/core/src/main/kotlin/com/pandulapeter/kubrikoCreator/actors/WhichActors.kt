@@ -32,4 +32,8 @@ public enum class WhichActors {
     @Description("One picked at random.")
     @SerialName("random")
     RANDOM,
+
+    @Description("Those with the name given, which Scenes give their Actors.")
+    @SerialName("named")
+    NAMED,
 }

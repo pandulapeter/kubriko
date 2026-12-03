@@ -59,11 +59,13 @@ class ActorValueCommandsTest {
             rotation = 90f,
             scaleVertical = 2f,
             color = 0xFF112233,
+            name = "Gate",
             properties = listOf(ActorValueChanges.PropertyValue("hits", number = 3f), ActorValueChanges.PropertyValue("isGolden", toggle = true)),
         )
         val state = context.assertRoundTrip(Invocation(SetActorValues, input)) { context.state(0) }
         assertEquals(5f to 20f, SceneDocument.positionOf(state))
         assertEquals(0xFF112233, ActorStateEdits.colorOf(state))
+        assertEquals("Gate", ActorStateEdits.nameOf(state))
         assertEquals(JsonPrimitive(3f), ActorStateEdits.propertyOf(state, "hits"))
         assertEquals(JsonPrimitive(true), ActorStateEdits.propertyOf(state, "isGolden"))
         assertEquals(
@@ -90,6 +92,7 @@ class ActorValueCommandsTest {
         assertEquals(Rejection(CommandProblem.NUMBER_INVALID), rejection(SetActorValues.Input("main", "i0", rotation = Float.NaN)))
         assertEquals(Rejection(CommandProblem.SIZE_INVALID), rejection(SetActorValues.Input("main", "i0", height = 0f)))
         assertEquals(Rejection(CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, "Wall"), rejection(SetActorValues.Input("main", "i1", color = 0xFF000000)))
+        assertEquals(Rejection(CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, "Wall"), rejection(SetActorValues.Input("main", "i1", name = "Gate")))
         assertEquals(
             Rejection(LookupProblem.ACTOR_PROPERTY_MISSING, "Brick", "lives"),
             rejection(SetActorValues.Input("main", "i0", properties = listOf(ActorValueChanges.PropertyValue("lives", number = 1f)))),

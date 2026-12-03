@@ -186,6 +186,7 @@ internal object BlockNotation {
             WhichActors.EVERY -> "every Actor"
             WhichActors.NEAREST -> "the nearest Actor"
             WhichActors.RANDOM -> "a random Actor"
+            WhichActors.NAMED -> "the Actors named ${text(block.name ?: TextValue.Fixed(""))}"
         } + " of ${name(block.actorType)} (other)"
         BlockDefinition.End -> "End"
         is BlockDefinition.CallBlock -> "Run custom Block ${call(block)}"

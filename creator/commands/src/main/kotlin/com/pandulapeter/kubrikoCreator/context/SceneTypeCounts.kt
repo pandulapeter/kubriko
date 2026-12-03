@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferencePro
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.audioReferenceProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.referencePropertiesByKind
 import com.pandulapeter.kubrikoCreator.commands.scenes.firstSceneSettings
+import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -40,15 +41,17 @@ internal suspend fun CommandContext.sceneTypeCounts(): Map<String, Map<String, I
  * @param savedAudio The sounds and music each Scene saves for sound and music Properties, each of its kind, by the
  *   Scene's name, leaving out those that save none.
  * @param music The music each Scene plays, by the Scene's name, leaving out those that play none (and empty unless asked for).
+ * @param actorNames The names the Scenes give the Actors of each type ID, leaving out those without one.
  */
 internal class SceneCounts(
     val types: Map<String, Map<String, Int>>,
     val savedReferences: Map<String, Map<String, Int>>,
     val savedAudio: Map<String, SavedAudio>,
     val music: Map<String, String>,
+    val actorNames: Map<String, Set<String>>,
 ) {
     companion object {
-        val NONE = SceneCounts(emptyMap(), emptyMap(), emptyMap(), emptyMap())
+        val NONE = SceneCounts(emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap())
     }
 }
 
@@ -70,9 +73,11 @@ internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>
     val referenceCounts = LinkedHashMap<String, Map<String, Int>>()
     val savedAudio = LinkedHashMap<String, SavedAudio>()
     val music = LinkedHashMap<String, String>()
+    val actorNames = HashMap<String, MutableSet<String>>()
     scenes.names().forEach { name ->
         val actors = scenes.actors(name) ?: return@forEach
         typeCounts[name] = actors.groupingBy { it.typeId }.eachCount().toSortedMap()
+        actors.forEach { actor -> ActorStateEdits.nameOf(actor.state)?.let { actorNames.getOrPut(actor.typeId, ::HashSet) += it } }
         if (withMusic) SceneSettingsState.indexIn(actors).takeIf { it >= 0 }?.let { SceneSettingsState.read(actors[it].state).music }?.ifEmpty { null }?.let { music[name] = it }
         if (references.isEmpty()) return@forEach
         val named = ArrayList<String>()
@@ -94,7 +99,7 @@ internal suspend fun CommandContext.sceneCounts(types: List<BlockTypeDefinition>
         if (named.isNotEmpty()) referenceCounts[name] = named.groupingBy { it }.eachCount()
         if (sounds.isNotEmpty() || savedMusic.isNotEmpty()) savedAudio[name] = SavedAudio(sounds, savedMusic)
     }
-    SceneCounts(typeCounts, referenceCounts, savedAudio, music)
+    SceneCounts(typeCounts, referenceCounts, savedAudio, music, actorNames)
 }
 
 /**
