@@ -87,6 +87,11 @@ internal val BlockDefinition.areNumbersValid
         -> true
     }
 
+/**
+ * Whether [this] is drawn anew each time it is read, as a list's item at a random position is too.
+ */
+internal val NumberValue.isRandom: Boolean get() = this is NumberValue.Random || (this is NumberValue.Item && position.isRandom)
+
 internal val BlockDefinition.areEdgesAlongTheirAxes
     get() = when (this) {
         is BlockDefinition.SetVelocity -> areEdgesAlong(x, y)

@@ -237,7 +237,7 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
     block is BlockDefinition.SetColor && block.colors.any { it.fixedArgb?.let(ColorHex::isOpaque) == false } -> Rejection(CommandProblem.COLORS_NOT_OPAQUE)
     block is BlockDefinition.Animate && block.value is AnimatedValue.Opacity && !block.value.numberValues.all(NumberLimits.PERCENT::contains) ->
         Rejection(CommandProblem.OPACITY_OUT_OF_RANGE)
-    block is BlockDefinition.MoveWithKeys && block.speed is NumberValue.Random -> Rejection(CommandProblem.SPEED_RANDOM_EVERY_FRAME)
+    block is BlockDefinition.MoveWithKeys && block.speed.isRandom -> Rejection(CommandProblem.SPEED_RANDOM_EVERY_FRAME)
     block is BlockDefinition.Animate && block.value is AnimatedValue.Scale && !block.value.numberValues.all(NumberLimits.NON_NEGATIVE::contains) ->
         Rejection(CommandProblem.SCALE_NEGATIVE)
     ((block as? BlockDefinition.Animate)?.value as? AnimatedValue.Color)?.let { listOf(it.from, it.to).all { color -> color.fixedArgb?.let(ColorHex::isOpaque) != false } } == false ->
