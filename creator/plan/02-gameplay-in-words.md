@@ -28,12 +28,6 @@ queries, squad tokens, and its cuboid drawing. They stay Kotlin, hand-written an
 each is called, so Blocks compose them. This widens custom Blocks' Kotlin body (`01-reuse-and-traits.md`) from one function
 Creator writes to any function the project already has.
 
-- **A hand-written Manager's members.** `@BlockSentence` (`tool-creator-api`) makes a top-level function or property, or a member of a
-  class Actor types have as their parent, a Block, a value, or a condition today. Still to come: on a hand-written Manager's member, for
-  every type (reached through the generated Manager field).
-  A hand-written Manager may not be registered in the game, or in the Scene editor, whose Managers the entry point creates.
-  Generated Actors look Managers up in `onAdded`, where a missing one throws, so decide first who registers it and what a call
-  does without it.
 - **A Kotlin parent that does more.** An Actor type can have a hand-written Actor class as its parent today (`KotlinParent`), as long as
   that class leaves the body, the look, collisions, and input to the type. Still to come: leaving to it whatever it already does (appearance
   settings offered only where the parent leaves them open), constructors taking the type's body, and a hand-written Manager as a Manager

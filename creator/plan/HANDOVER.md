@@ -55,8 +55,9 @@ finding is fixed, and the integration project builds with it. An Actor type can 
 (`KotlinParent`, `KotlinClass`), whose abstract properties are the type's Properties. A medium review ran over it, and all ten
 findings are fixed. `@BlockSentence` works on that class's members. A medium review ran over that too, and all seven findings are fixed.
 `@EventSentence` makes that class's open functions Events (`KotlinEventCode`). A medium review ran over it, and all eight findings are fixed.
-Next is a hand-written Manager's members, which starts with a decision `02-gameplay-in-words.md` describes: who registers the
-Manager, and what a call does without it. Nothing of it is written yet.
+`@BlockSentence` also works on the members of a hand-written Manager, for every type (`KotlinManagerCode`): the generated wiring
+creates the Manager unless the project's own Kotlin does (`KotlinCreations`). A medium review ran over that, and all six findings are fixed.
+The integration project builds with both. Next in The project's own words is a Kotlin parent that does more.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
