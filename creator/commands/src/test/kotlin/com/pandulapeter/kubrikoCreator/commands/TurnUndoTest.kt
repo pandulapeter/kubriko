@@ -1,0 +1,83 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.context.notation
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+
+/**
+ * Undoing an assistant's turn through the files it changed, in a project on disk.
+ */
+class TurnUndoTest {
+    private val root = createTempDirectory().toFile()
+    private val ball get() = File(root, ".kubriko/actors/Ball.json")
+    private val assistant = AiStepOrigin(conversationId = "conversation")
+
+    @AfterTest
+    fun tearDown() {
+        root.deleteRecursively()
+    }
+
+    private suspend fun TestScope.executor(): CommandExecutor {
+        File(root, ".kubriko").mkdirs()
+        File(root, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
+        val store = BlockTypeStore.open(root)!!
+        listOf("Ball", "Bat").forEach { store.save(ActorTypeDefinition(name = it), isReplacing = false) }
+        val types = blockTypesController(repository = store)
+        return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root), testScope()).also { it.context.blockTypes!!.awaitWrites() }
+    }
+
+    private suspend fun CommandExecutor.setWidth(type: String, width: Int, origin: AiStepOrigin?) = call(SetAppearance.name, buildJsonObject { put("actorType", type); put("width", width) }, origin)
+
+    private fun CommandExecutor.widthOf(type: String) = context.blockTypes!!.actorType(type)?.width
+
+    @Test
+    fun theFilesAreAsBeforeTheTurnHoweverTheAgentChangedThem() = runTest {
+        val executor = executor()
+        executor.setWidth("Ball", 10, origin = null)
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        ball.writeText(ball.readText().replace("20.0", "30.0"))
+        File(root, "Notes.kt").writeText("new")
+        executor.turns.end("conversation", revision)
+        assertEquals(listOf("set_appearance at Ball", "edit_files at Notes.kt"), executor.changeLog.since(revision).map { "${it.commandName} at ${it.target?.notation()}" })
+        assertEquals(0, executor.turns.undo("conversation", revision))
+        assertEquals(10f, executor.widthOf("Ball"))
+        assertFalse(File(root, "Notes.kt").exists())
+        assertEquals(1, executor.history.value.undoable.size)
+    }
+
+    @Test
+    fun whatTheUserChangedMeanwhileStays() = runTest {
+        val executor = executor()
+        executor.setWidth("Bat", 10, origin = null)
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.setWidth("Bat", 50, origin = null)
+        executor.turns.end("conversation", revision)
+        assertEquals(1, executor.turns.undo("conversation", revision))
+        assertEquals(50f, executor.widthOf("Bat"))
+        assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
+    }
+}

@@ -64,8 +64,8 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   keeps the first announcement.
 - Downloads are checked against the published SHA-256 where there is one, and refuse archive entries outside their
   folder.
-- Keep and Undo after a turn (`TurnReview`) revert the conversation's own changes while they are the newest
-  (`CommandExecutor.undoTurn`).
+- Undo after a turn (`TurnReview`) puts the files it changed back, however the agent changed them (`AssistantTurns`),
+  except those changed since or by someone else meanwhile.
 - **Plans** come from Creator's own `set_plan`, since Claude Code run through the SDK has no todo tool. One the last
   turn laid out and started none of is approved from its checklist, as the user's next message; the system prompt asks
   the agent to end its turn on a plan rather than ask with `ask_user`.

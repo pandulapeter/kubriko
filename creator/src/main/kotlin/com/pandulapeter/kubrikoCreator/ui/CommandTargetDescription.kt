@@ -40,6 +40,7 @@ internal fun CommandTarget.description(): String = when (this) {
     is CommandTarget.Scene -> stringResource(Res.string.ai_target_scene, name)
     is CommandTarget.Page -> stringResource(Res.string.ai_target_page, name)
     is CommandTarget.Document -> stringResource(Res.string.ai_target_document, path)
+    is CommandTarget.File -> path
     is CommandTarget.CustomEvent -> stringResource(Res.string.ai_target_custom_event, name)
     CommandTarget.VersionControl -> stringResource(Res.string.ai_target_version_control)
     CommandTarget.Game -> stringResource(Res.string.ai_target_game)

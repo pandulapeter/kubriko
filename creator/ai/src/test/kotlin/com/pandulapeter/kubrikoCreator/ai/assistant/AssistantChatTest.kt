@@ -89,6 +89,10 @@ class AssistantChatTest {
 
                 override fun changeLog(): ChangeLog? = changeLog
 
+                override suspend fun beginTurn(toolsId: String, revision: Int) = Unit
+
+                override suspend fun endTurn(toolsId: String, revision: Int) = Unit
+
                 override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int {
                     undoneTurns += toolsId to sinceRevision
                     return 0

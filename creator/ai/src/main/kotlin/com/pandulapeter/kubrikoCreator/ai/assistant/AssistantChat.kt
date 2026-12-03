@@ -227,7 +227,7 @@ public class AssistantChat(
                 turnStart?.let { seenRevision = it }
                 val changes = log?.let { ChangesSummary.of(it.since(since), since, _toolsId.value) }
                 val content = listOfNotNull(changes?.let(ContentBlock::Text)) + lastContext + ContentBlock.Text(text)
-                val response = conversation.prompt(content) { update -> _transcript.update { it.withUpdate(update) } }
+                val response = project.trackingTurn(turnStart) { conversation.prompt(content) { update -> _transcript.update { it.withUpdate(update) } } }
                 _transcript.update { it.withTurnEnd(response.stopReason) }
                 _lastMessageAt.value = clock()
                 if (response.stopReason == StopReason.CANCELLED) forgetReads(conversation)
@@ -256,6 +256,20 @@ public class AssistantChat(
         turn.invokeOnCompletion { _isBusy.value = false }
         turnGatheringContext = turn
         turn.start()
+    }
+
+    /**
+     * Runs [turn], which begins at [revision], so that it can be undone however it ends.
+     */
+    private suspend fun <T> OpenProjectAccess.trackingTurn(revision: Int?, turn: suspend () -> T): T {
+        val toolsId = _toolsId.value
+        if (revision == null || toolsId == null) return turn()
+        beginTurn(toolsId, revision)
+        try {
+            return turn()
+        } finally {
+            withContext(NonCancellable) { endTurn(toolsId, revision) }
+        }
     }
 
     /**

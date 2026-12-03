@@ -270,25 +270,6 @@ class CommandExecutorTest {
     }
 
     @Test
-    fun aConversationsTurnIsUndoneUpToSomeoneElsesLaterChange() = runTest {
-        val (executor, context) = executor(ball)
-        val origin = AiStepOrigin(conversationId = "conversation")
-        executor.execute(width(10f))
-        val turnStart = executor.changeLog.revision
-        executor.call("set_appearance", buildJsonObject { put("actorType", "Ball"); put("width", 20) }, origin)
-        executor.call("set_appearance", buildJsonObject { put("actorType", "Ball"); put("height", 30) }, origin)
-        assertEquals(0, executor.undoTurn("conversation", turnStart))
-        val ballNow = context.requireType("Ball") as ActorTypeDefinition
-        assertEquals(10f, ballNow.width)
-        assertEquals("set_appearance", executor.history.value.nextUndoCommandName)
-
-        executor.call("set_appearance", buildJsonObject { put("actorType", "Ball"); put("width", 40) }, origin)
-        executor.execute(width(50f))
-        assertEquals(1, executor.undoTurn("conversation", turnStart))
-        assertEquals(50f, (context.requireType("Ball") as ActorTypeDefinition).width)
-    }
-
-    @Test
     fun aWriteToolSaysTheRevisionAndWhatItChangedWithTheEventAsItIsNow() = runTest {
         val (executor, _) = executor(ball)
         executor.execute(width(10f))

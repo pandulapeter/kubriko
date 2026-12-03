@@ -51,6 +51,13 @@ public sealed interface CommandTarget {
     ) : CommandTarget
 
     /**
+     * Any other file of the project, such as a Kotlin one, by its path from the project's root.
+     */
+    public data class File(
+        val path: String,
+    ) : CommandTarget
+
+    /**
      * One of the project's custom Events, by its name.
      */
     public data class CustomEvent(

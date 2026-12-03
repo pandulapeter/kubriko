@@ -1278,6 +1278,7 @@
     <string name="command_find_usages">Look at what refers to something</string>
     <string name="command_search_project">Search the project</string>
     <string name="command_check_change">Check a change before making it</string>
+    <string name="command_edit_files">Edit files</string>
     <string name="command_check_project">Check the project for mistakes</string>
     <string name="command_get_health_checks">Look for what is worth a look</string>
     <string name="command_set_description">Change a description</string>

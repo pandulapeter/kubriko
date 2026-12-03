@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 public class OwnWrites {
     private val stamps = ConcurrentHashMap<File, FileStamp>()
+    private val generations = ConcurrentHashMap<File, Long>()
     private val recordCount = AtomicLong()
     private val listeners = CopyOnWriteArrayList<(File) -> Unit>()
 
@@ -34,9 +35,14 @@ public class OwnWrites {
      */
     public fun record(file: File) {
         stamps[file.absoluteFile] = FileStamp.of(file)
-        recordCount.incrementAndGet()
+        generations[file.absoluteFile] = recordCount.incrementAndGet()
         listeners.forEach { it(file.absoluteFile) }
     }
+
+    /**
+     * The files [record] noted since [generation] was the newest.
+     */
+    public fun writtenSince(generation: Long): Set<File> = generations.filterValues { it > generation }.keys
 
     /**
      * Calls [listener] with every file [record] notes from now on, on the thread that wrote it: how what reads files

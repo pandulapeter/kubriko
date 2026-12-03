@@ -20,9 +20,11 @@ import java.security.MessageDigest
  * The project's files as they were at one moment ([FileCheckpoints.take]).
  *
  * @param hashes What each file held, by its path relative to the project's folder.
+ * @param ownWritesGeneration Where Kubriko Creator's own writes were then ([OwnWrites.generation]).
  */
 public class FileCheckpoint internal constructor(
     internal val hashes: Map<String, String>,
+    public val ownWritesGeneration: Long,
 ) {
     /**
      * The files that differ between this moment and [later], by path.
@@ -43,6 +45,7 @@ public class FileCheckpoint internal constructor(
 public class FileCheckpoints(
     private val rootDirectory: File,
     private val storeDirectory: File,
+    private val ownWrites: OwnWrites = OwnWrites(),
 ) {
     private val known = HashMap<String, Pair<FileStamp, String>>()
     private var isPrepared = false
@@ -60,6 +63,7 @@ public class FileCheckpoints(
             File(storeDirectory, ".gitignore").writeTextAtomically("*\n")
             isPrepared = true
         }
+        val generation = ownWrites.generation
         val hashes = HashMap<String, String>()
         ProjectTree.walk(rootDirectory, hiddenDirectory = LOCAL_DIRECTORY).filter { it.isFile && !it.name.endsWith(ATOMIC_WRITE_SUFFIX) }.forEach { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
@@ -73,7 +77,7 @@ public class FileCheckpoints(
             hashes[path] = hash
         }
         known.keys.retainAll(hashes.keys)
-        return FileCheckpoint(hashes)
+        return FileCheckpoint(hashes, generation)
     }
 
     /**

@@ -85,7 +85,7 @@ public class CommandExecutor(
 
     /**
      * The Actors each [undo] or [redo] put back into a Scene (an undone removal), once their Scene was written, so that the
-     * Scene editor can select them as it selects a placed one. Undoing an AI turn ([undoTurn]) isn't the user's step, so
+     * Scene editor can select them as it selects a placed one. Undoing an AI turn ([AssistantTurns.undo]) isn't the user's step, so
      * it leaves the selection alone.
      */
     public val broughtBack: SharedFlow<ActorsBroughtBack> = _broughtBack.asSharedFlow()
@@ -95,6 +95,13 @@ public class CommandExecutor(
      * The project's revision and its newest changes, for telling an agent what changed between two of its turns.
      */
     public val changeLog: ChangeLog = ChangeLog()
+
+    /**
+     * The turns of the assistant's conversations, which can be undone.
+     */
+    public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes) { conversationId, sinceRevision ->
+        _history.update { history -> history.copy(undoable = history.undoable.filterNot { it.conversationId == conversationId && it.revision > sinceRevision }) }
+    }
 
     /**
      * Why [invocation] can't be applied right now, or null if it can.
@@ -278,21 +285,6 @@ public class CommandExecutor(
             else -> remaining.copy(undoable = remaining.undoable + stepped)
         }
         return Stepped(CommandOutcome.Success(applied.result), applied.broughtBack)
-    }
-
-    /**
-     * Reverts what the assistant's conversation at the tool address [conversationId] changed after [sinceRevision], as
-     * long as its changes are the newest: a later change of anyone else's stops it, so nothing else is reverted with them.
-     *
-     * @return How many of the conversation's changes are still there after it.
-     */
-    public suspend fun undoTurn(conversationId: String, sinceRevision: Int): Int {
-        while (true) {
-            val newest = _history.value.undoable.lastOrNull()
-            if (newest == null || newest.conversationId != conversationId || newest.revision <= sinceRevision) break
-            if (step(isUndo = true) !is CommandOutcome.Success) break
-        }
-        return _history.value.undoable.count { it.conversationId == conversationId && it.revision > sinceRevision }
     }
 
     private suspend fun <I> call(name: String, command: EditorCommand<I>, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?): CommandOutcome {

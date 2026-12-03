@@ -31,7 +31,13 @@ public interface OpenProjectAccess {
     /** The open project's changes, which a prompt sums up for the agent when the user made some since its last turn. */
     public fun changeLog(): ChangeLog?
 
-    /** Reverts what a conversation changed after a revision ([AssistantChat]'s Undo); how many steps it reverted. */
+    /** Notes that a conversation's turn begins, at the project's [revision], so that it can be undone. */
+    public suspend fun beginTurn(toolsId: String, revision: Int)
+
+    /** Notes that the turn that began at [revision] ended, adding what it changed in files to the [changeLog]. */
+    public suspend fun endTurn(toolsId: String, revision: Int)
+
+    /** Undoes the turn that began at a revision ([AssistantChat]'s Undo); how many files were left as they are. */
     public suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int
 
     /** What the conversation at a tool address noted for the next one since it last took it ([ConversationSummaries]). */
@@ -50,6 +56,10 @@ public interface OpenProjectAccess {
 
             override fun changeLog(): ChangeLog? = null
 
+            override suspend fun beginTurn(toolsId: String, revision: Int) = Unit
+
+            override suspend fun endTurn(toolsId: String, revision: Int) = Unit
+
             override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int = 0
 
             override fun takeSummary(toolsId: String): String? = null
@@ -65,7 +75,15 @@ public interface OpenProjectAccess {
 
             override fun changeLog(): ChangeLog? = executor()?.changeLog
 
-            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int = executor()?.undoTurn(toolsId, sinceRevision) ?: 0
+            override suspend fun beginTurn(toolsId: String, revision: Int) {
+                executor()?.turns?.begin(toolsId, revision)
+            }
+
+            override suspend fun endTurn(toolsId: String, revision: Int) {
+                executor()?.turns?.end(toolsId, revision)
+            }
+
+            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int = executor()?.turns?.undo(toolsId, sinceRevision) ?: 0
 
             override fun takeSummary(toolsId: String): String? = executor()?.context?.summaries?.take(toolsId)
 

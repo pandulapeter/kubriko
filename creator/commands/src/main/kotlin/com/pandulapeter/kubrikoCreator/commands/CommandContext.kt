@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.context.KeyedCache
 import com.pandulapeter.kubrikoCreator.context.ScreenplayTexts
 import com.pandulapeter.kubrikoCreator.git.GitController
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
+import com.pandulapeter.kubrikoCreator.project.FileCheckpoints
 import com.pandulapeter.kubrikoCreator.project.FontFolderStore
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * What commands read and change: the parts of the open project.
@@ -68,6 +70,11 @@ public class CommandContext(
     public val rejectChanges: () -> Rejection? = { null },
     public val handWrittenActorTypes: HandWrittenActorTypes = HandWrittenActorTypes.None,
 ) {
+    /**
+     * Keeps the project's files as they are before and after each of the assistant's turns, so that one can be undone.
+     */
+    public val checkpoints: FileCheckpoints = FileCheckpoints(project.rootDirectory, File(project.rootDirectory, ".kubriko/local/checkpoints"), scenes.ownWrites)
+
     /**
      * The questions an AI asks the user ([com.pandulapeter.kubrikoCreator.commands.project.AskUser]) that wait for an answer.
      */

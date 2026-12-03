@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
+import com.pandulapeter.kubrikoCreator.commands.AssistantTurns
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddParameter
@@ -195,6 +196,7 @@ import kubriko.creator.generated.resources.command_draw_pixels
 import kubriko.creator.generated.resources.command_edit_block
 import kubriko.creator.generated.resources.command_edit_custom_event_parameter
 import kubriko.creator.generated.resources.command_edit_document
+import kubriko.creator.generated.resources.command_edit_files
 import kubriko.creator.generated.resources.command_edit_page
 import kubriko.creator.generated.resources.command_edit_parameter
 import kubriko.creator.generated.resources.command_edit_property
@@ -319,13 +321,14 @@ internal fun commandTitleText(name: String) = commandTitle(name)?.let { stringRe
 internal val commandTitleNames: Set<String> get() = commandTitles.keys
 
 /**
- * The commands that aren't tools but that the user's own actions dispatch, so their steps show in the history too.
+ * The commands that aren't tools but that the user's own actions dispatch, or that name what an agent changed without one, so they show too.
  */
-internal val userOnlyCommandNames: Set<String> = setOf(SaveSprite.name)
+internal val userOnlyCommandNames: Set<String> = setOf(SaveSprite.name, AssistantTurns.EDIT_FILES)
 
 private val commandTitles = mapOf(
     AddBlock.name to Res.string.command_add_block,
     AddEvent.name to Res.string.command_add_event,
+    AssistantTurns.EDIT_FILES to Res.string.command_edit_files,
     AddProperty.name to Res.string.command_add_property,
     CreateActorType.name to Res.string.command_create_actor_type,
     DeleteActorType.name to Res.string.command_delete_actor_type,

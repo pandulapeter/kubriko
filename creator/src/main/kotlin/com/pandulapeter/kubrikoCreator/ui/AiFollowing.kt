@@ -35,7 +35,7 @@ internal fun AiStep.selectionToFollow(): WorkspaceSelection? = when (val target 
     is CommandTarget.Page -> WorkspaceSelection.Page(target.name)
     is CommandTarget.Document -> WorkspaceSelection.Document(target.path)
     is CommandTarget.CustomEvent -> WorkspaceSelection.CustomEvents
-    CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
+    is CommandTarget.File, CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
 }
 
 /**
@@ -67,7 +67,7 @@ internal fun AiStep.sidebarName() = when (val target = target) {
     is CommandTarget.Page -> target.name
     is CommandTarget.Document -> target.path
     is CommandTarget.CustomEvent -> null
-    CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
+    is CommandTarget.File, CommandTarget.VersionControl, CommandTarget.Game, CommandTarget.Project, null -> null
 }
 
 /**
