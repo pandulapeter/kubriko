@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -83,5 +84,21 @@ class TimeInStateValueTest {
         fun read() = context.blockTypes!!.actorType("Hunter")!!.events.single().blocks[1]
         assertEquals(BlockDefinition.SetVelocity(x = NumberValue.TimeInState("Hound")), context.assertRoundTrip(Invocation(RenameActorType, RenameActorType.Input("Dog", "Hound")), ::read))
         assertEquals(BlockDefinition.SetVelocity(x = NumberValue.Fixed(0f)), context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Hound")), ::read))
+    }
+
+    @Test
+    fun renamingTheTypeACountComparesWithTheTimeOfFollowsBoth() = runTest {
+        val counter = ActorTypeDefinition(
+            name = "Counter",
+            events = listOf(
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(BlockDefinition.WithActors("Dog"), BlockDefinition.If(ConditionDefinition.ActorCount("Dog", value = NumberValue.TimeInState("Dog"))), BlockDefinition.End, BlockDefinition.End),
+                ),
+            ),
+        )
+        val context = commandContext(animal, dog, counter)
+        val renamed = context.assertRoundTrip(Invocation(RenameActorType, RenameActorType.Input("Dog", "Hound"))) { context.blockTypes!!.actorType("Counter")!!.events.single().blocks[1] }
+        assertEquals(BlockDefinition.If(ConditionDefinition.ActorCount("Hound", value = NumberValue.TimeInState("Hound"))), renamed)
     }
 }

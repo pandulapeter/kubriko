@@ -93,12 +93,12 @@ public val ConditionDefinition.stateCheckedActorTypes: List<String>
     get() = leaves.mapNotNull { (it as? ConditionDefinition.InState)?.actorType }
 
 /**
- * [this] condition with the Actor type it counts, measures the distance to, or checks the state of renamed from [oldName] to [newName], if it
- * is that one.
+ * [this] condition with the Actor type it counts, measures the distance to, checks the state of, or reads the time in the
+ * state of renamed from [oldName] to [newName], wherever it is that one.
  */
 internal fun ConditionDefinition.withActorTypeRenamed(oldName: String, newName: String): ConditionDefinition = when {
     this is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withActorTypeRenamed(oldName, newName) })
-    this is ConditionDefinition.ActorCount && actorType == oldName -> copy(actorType = newName)
+    this is ConditionDefinition.ActorCount && actorType == oldName -> copy(actorType = newName).withValues(actorTypeRenaming(oldName, newName))
     this is ConditionDefinition.InState && actorType == oldName -> copy(actorType = newName)
     else -> withValues(actorTypeRenaming(oldName, newName))
 }
