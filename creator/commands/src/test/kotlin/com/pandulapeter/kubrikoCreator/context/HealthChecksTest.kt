@@ -195,7 +195,7 @@ class HealthChecksTest {
                     EventType.EVERY_FRAME,
                     blocks = listOf(
                         BlockDefinition.WithActors("Dog"),
-                        BlockDefinition.If(ConditionDefinition.InState("gone", actorType = "Dog")),
+                        BlockDefinition.If(ConditionDefinition.Combined(listOf(ConditionDefinition.InState("gone", actorType = "Dog"), ConditionDefinition.InState("lost")))),
                         BlockDefinition.End,
                         BlockDefinition.If(ConditionDefinition.InState("idle", actorType = "Dog")),
                         BlockDefinition.End,
@@ -211,7 +211,8 @@ class HealthChecksTest {
             listOf(
                 HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#0.0", usage = "gone"),
                 HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#1", usage = "chasing"),
-                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Hunter"), "Hunter#0.1", usage = "gone"),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Hunter"), "Hunter#0.1", usage = "lost"),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Hunter"), "Hunter#0.1", usage = "Dog.gone"),
             ),
             HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptySet()).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING },
         )

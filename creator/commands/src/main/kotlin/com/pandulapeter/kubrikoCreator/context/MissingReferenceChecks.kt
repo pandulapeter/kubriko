@@ -69,7 +69,8 @@ internal object MissingReferenceChecks {
 
     /**
      * Events about or limited to a state, Blocks switching to or checking one, and Actors carried by one, that an Actor
-     * type's family line doesn't have, which its generated code leaves out or never finds true. An unchosen one is unfinished, not missing.
+     * type's family line doesn't have, which its generated code leaves out or never finds true, and checks of the other
+     * Actor's state its type's line doesn't have, named with the type. An unchosen one is unfinished, not missing.
      */
     private fun missingStates(types: List<BlockTypeDefinition>) = buildList {
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
@@ -80,10 +81,9 @@ internal object MissingReferenceChecks {
             type.events.forEachIndexed { eventIndex, event ->
                 event.trigger.state?.takeIf { it !in states }?.let { add(finding(RelationPlace.Type(type.name, eventIndex), it)) }
                 event.blocks.forEachIndexed { blockIndex, block ->
-                    (
-                        block.stateNames.firstOrNull { it.isNotEmpty() && it !in states }
-                            ?: block.otherStateChecks.firstOrNull { check -> isMissing(check, family) }?.state
-                        )?.let { add(finding(RelationPlace.Type(type.name, eventIndex, blockIndex), it)) }
+                    val place = RelationPlace.Type(type.name, eventIndex, blockIndex)
+                    block.stateNames.firstOrNull { it.isNotEmpty() && it !in states }?.let { add(finding(place, it)) }
+                    block.otherStateChecks.firstOrNull { check -> isMissing(check, family) }?.let { add(finding(place, "${it.actorType}.${it.state}")) }
                 }
             }
         }
