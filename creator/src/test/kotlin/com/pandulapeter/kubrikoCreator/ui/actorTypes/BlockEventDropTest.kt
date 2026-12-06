@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -176,5 +177,18 @@ class BlockEventDropTest {
         assertNull(scope.gapFor(remove.block, event.copy(blocks = listOf(BlockDefinition.WithActors(), BlockDefinition.End))))
         val section = listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.RemoveOther, BlockDefinition.End)
         assertEquals(BlockDrop.ACCEPTED, blockDropOf(DraggedBlock.Existing(0, section.first()), 1, section, 0, EventDefinition(EventType.EVERY_FRAME), scope))
+    }
+
+    @Test
+    fun aBlockThatTakesTimeGoesBeforeTheWithActorsSectionsStillOpenAndIsNeverDroppedIntoOne() {
+        val guard = BlockScope("Guard", actorTypeNames = listOf("Guard"), stateNames = listOf("patrolling"))
+        val wait = DraggedBlock.New(TimeBlock.Wait())
+        val open = EventDefinition(EventType.STATE_ROUTINE, state = "patrolling", blocks = listOf(BlockDefinition.Stop(), BlockDefinition.WithActors("Guard"), BlockDefinition.Stop(), BlockDefinition.WithActors("Guard")))
+        assertEquals(1, guard.gapFor(wait.block, open))
+        assertEquals(BlockDrop.ACCEPTED, blockDropOf(wait, null, listOf(wait.block), 0, open, guard))
+        val closed = open.copy(blocks = open.blocks + BlockDefinition.End + BlockDefinition.End)
+        assertNull(guard.gapFor(wait.block, closed))
+        assertEquals(BlockDrop.ACCEPTED, blockDropOf(wait, null, listOf(wait.block), 0, closed, guard))
+        assertEquals(1, guard.gapFor(wait.block, closed.copy(blocks = closed.blocks.dropLast(1))), "Before the section still open, around the closed one.")
     }
 }
