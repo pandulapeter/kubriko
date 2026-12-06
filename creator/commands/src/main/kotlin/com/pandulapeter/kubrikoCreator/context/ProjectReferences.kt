@@ -148,7 +148,7 @@ internal class ProjectReferences(
                 null, is BlockDefinition.Log -> if ((relation.place as? RelationPlace.Text)?.isCondition == true) conditionUsage(relation.place, relation.subject, ::usage) else usage(UsageEffect.PLACEHOLDER_TO_TEXT)
                 else -> error("${block::class.simpleName} doesn't read a Property.")
             }
-            RelationKind.READS_VALUE, RelationKind.READS_RESULT, RelationKind.HANDS_ON -> usage(UsageEffect.VALUE_TO_FIXED)
+            RelationKind.READS_VALUE, RelationKind.READS_RESULT, RelationKind.HANDS_ON, RelationKind.READS_TIME_IN_STATE_OF -> usage(UsageEffect.VALUE_TO_FIXED)
             RelationKind.GIVES_NEW_ACTOR -> usage(UsageEffect.NEW_ACTOR_VALUE_DROPPED)
             RelationKind.CHECKS_RESULT -> conditionUsage(relation.place, relation.subject, ::usage)
         }

@@ -21,8 +21,8 @@ public val BlockDefinition.propertyReference: PropertyReference?
 
 /**
  * Every Actor type [this] Block names by its name, of those chosen: the one it adds, moves towards, sends a custom
- * Event to, or runs a section for, or those its condition (and every condition it combines) counts, measures the distance
- * to, or checks the state of.
+ * Event to, or runs a section for, those its condition (and every condition it combines) counts, measures the distance
+ * to, or checks the state of, and those whose time in their state it reads.
  */
 public val BlockDefinition.actorTypeReferences: List<String>
     get() = when (this) {
@@ -30,30 +30,35 @@ public val BlockDefinition.actorTypeReferences: List<String>
         is BlockDefinition.WithActors -> listOfNotNull(actorType.ifEmpty { null })
         is BlockDefinition.SendEvent -> listOfNotNull(actorType?.takeIf { to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }) + values.actorTypes.mapNotNull { it.fixedName }
         else -> values.actorTypes.mapNotNull { it.fixedName }
-    }
+    } + timedActorTypes
 
 /**
- * [this] Block with the Actor type it adds, moves towards, counts, measures the distance to, or checks the state of renamed from [oldName] to
- * [newName], if it is that one.
+ * [this] Block with the Actor type it adds, moves towards, counts, measures the distance to, checks the state of, or
+ * reads the time in the state of renamed from [oldName] to [newName], if it is that one.
  */
 internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: String): BlockDefinition = when (this) {
-    is BlockDefinition.If -> copy(condition = condition.withActorTypeRenamed(oldName, newName)).withCheckedEvery(
-        object : ValueTransform {
-            override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)
-        },
-    )
+    is BlockDefinition.If -> copy(condition = condition.withActorTypeRenamed(oldName, newName)).withCheckedEvery(actorTypeRenaming(oldName, newName))
     is BlockDefinition.WithActors -> if (actorType == oldName) copy(actorType = newName) else this
-    is BlockDefinition.SendEvent -> (if (actorType == oldName) copy(actorType = newName) else this).withValues(
-        object : ValueTransform {
-            override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)
-        },
-    )
-    else -> withValues(
-        object : ValueTransform {
-            override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)
-        },
-    )
+    is BlockDefinition.SendEvent -> (if (actorType == oldName) copy(actorType = newName) else this).withValues(actorTypeRenaming(oldName, newName))
+    else -> withValues(actorTypeRenaming(oldName, newName))
 }
+
+/**
+ * What renames the Actor type [oldName] to [newName] in the values naming it: an Actor type value, and the time in its
+ * state ([NumberValue.TimeInState]).
+ */
+internal fun actorTypeRenaming(oldName: String, newName: String): ValueTransform = object : ValueTransform {
+    override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)
+
+    override fun number(value: NumberValue) = if (value is NumberValue.TimeInState && value.actorType == oldName) value.copy(actorType = newName) else value
+}
+
+/**
+ * Every Actor type the other Actor has to be of for [this] Block to read its time in its state ([NumberValue.TimeInState]),
+ * in its own values and in those of its condition.
+ */
+public val BlockDefinition.timedActorTypes: List<String>
+    get() = numberValues.mapNotNull { (it as? NumberValue.TimeInState)?.actorType }
 
 /**
  * The Timer [this] Block starts or stops, if it is one of those.

@@ -100,11 +100,7 @@ internal fun ConditionDefinition.withActorTypeRenamed(oldName: String, newName: 
     this is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withActorTypeRenamed(oldName, newName) })
     this is ConditionDefinition.ActorCount && actorType == oldName -> copy(actorType = newName)
     this is ConditionDefinition.InState && actorType == oldName -> copy(actorType = newName)
-    else -> withValues(
-        object : ValueTransform {
-            override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)
-        },
-    )
+    else -> withValues(actorTypeRenaming(oldName, newName))
 }
 
 /**

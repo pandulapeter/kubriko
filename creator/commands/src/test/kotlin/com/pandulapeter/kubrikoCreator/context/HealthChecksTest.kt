@@ -101,7 +101,11 @@ class HealthChecksTest {
             name = "GhostHunter",
             events = listOf(
                 EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.Distance(ActorTypeValue.Fixed("Ghost"))), BlockDefinition.End)),
-                EventDefinition(EventType.COLLISION, otherActorType = "Ghost", blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("haunting", actorType = "Ghost")), BlockDefinition.End)),
+                EventDefinition(
+                    EventType.COLLISION,
+                    otherActorType = "Ghost",
+                    blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("haunting", actorType = "Ghost")), BlockDefinition.End, BlockDefinition.SetVelocity(x = NumberValue.TimeInState("Ghost"))),
+                ),
             ),
         )
         val withReferee = types + referee + ghostHunter
@@ -119,6 +123,10 @@ class HealthChecksTest {
         assertEquals(
             listOf(HealthFinding(HealthFinding.Kind.STATE_OF_ABSENT_TYPE, RelationSubject.Type("GhostHunter"), "Ghost")),
             HealthChecks.of(withReferee, ProjectRelations(withReferee, scenes), scenes.keys).filter { it.kind == HealthFinding.Kind.STATE_OF_ABSENT_TYPE },
+        )
+        assertEquals(
+            listOf(HealthFinding(HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE, RelationSubject.Type("GhostHunter"), "Ghost")),
+            HealthChecks.of(withReferee, ProjectRelations(withReferee, scenes), scenes.keys).filter { it.kind == HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE },
         )
     }
 

@@ -396,7 +396,11 @@
     {"type": "everyFrame", "blocks": []},
     {"type": "everyFrame", "blocks": [{"type": "if", "condition": {"type": "inState", "state": "idle", "isIn": true}}]},
     {"type": "everyFrame", "state": "idle", "blocks": []},
-    {"type": "decideState", "blocks": []}
+    {"type": "decideState", "blocks": []},
+    {
+      "type": "everyFrame",
+      "blocks": [{"type": "repeat", "times": {"type": "timeInState", "actorType": "EveryBlock"}}, {"type": "log", "message": "A second of the Actor"}]
+    }
   ],
   "texts": [
     {

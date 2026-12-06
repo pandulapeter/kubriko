@@ -210,6 +210,7 @@ internal class ReferenceCleanup(
 
         override fun number(value: NumberValue) = when {
             value is NumberValue.Result && isDeletedCall(value) -> NumberValue.Fixed(0f)
+            value is NumberValue.TimeInState && value.actorType in deleted.types -> NumberValue.Fixed(0f)
             else -> value.propertyReference?.let { definitionRead(it.manager, it.name) }?.let { NumberValue.Fixed(startingNumberOf(value, it.definition)) } ?: value
         }
 

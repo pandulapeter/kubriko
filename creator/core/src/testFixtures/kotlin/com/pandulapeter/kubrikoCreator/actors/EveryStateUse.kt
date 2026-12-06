@@ -60,6 +60,17 @@ object EveryStateUse {
         EventDefinition(EventType.EVERY_FRAME, state = "fleeing", blocks = listOf(BlockDefinition.MoveInDirection(), BlockDefinition.MoveTowardsOther(), BlockDefinition.Kotlin(code = "other.score += 1f"))),
         EventDefinition(EventType.EVERY_FRAME, state = "isAsleep2", blocks = listOf(BlockDefinition.Stop())),
         EventDefinition(EventType.EVERY_FRAME, state = "missing", blocks = listOf(BlockDefinition.Log("Never"))),
+        EventDefinition(
+            EventType.EVERY_FRAME,
+            blocks = listOf(
+                BlockDefinition.Repeat(NumberValue.TimeInState()),
+                BlockDefinition.Log("A second more"),
+                BlockDefinition.End,
+                BlockDefinition.WithActors("EveryParent"),
+                BlockDefinition.SetVelocity(x = NumberValue.TimeInState("EveryChild"), y = NumberValue.TimeInState("EveryParent"), onOther = true),
+                BlockDefinition.End,
+            ),
+        ),
         EventDefinition(EventType.TIMER_FINISHED, timer = "calmDown", state = "fleeing", blocks = listOf(BlockDefinition.SwitchState("idle"))),
         EventDefinition(EventType.COLLISION, otherActorType = "Ball", state = "idle", blocks = listOf(BlockDefinition.SwitchState("fleeing"), BlockDefinition.BounceOffOther)),
         EventDefinition(EventType.COLLISION, otherActorType = "EveryParent", state = "idle", blocks = listOf(BlockDefinition.SwitchState("fleeing"))),
@@ -131,11 +142,25 @@ object EveryStateUse {
     )
 
     /**
-     * A Manager type's: Blocks and an Event limited to a state, none of which it can have.
+     * A Manager type's: Blocks and an Event limited to a state, none of which it can have, its own time in a state, which it
+     * doesn't have either, and the other Actor's, which it reads.
      */
     val managerEvents: List<EventDefinition> = listOf(
         EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SwitchState("idle"), BlockDefinition.If(ConditionDefinition.InState("idle")), BlockDefinition.Log("Never"), BlockDefinition.End)),
         EventDefinition(EventType.EVERY_FRAME, state = "idle", blocks = listOf(BlockDefinition.Log("Never"))),
         EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle"))),
+        EventDefinition(
+            EventType.EVERY_FRAME,
+            blocks = listOf(
+                BlockDefinition.Repeat(NumberValue.TimeInState()),
+                BlockDefinition.Log("Never"),
+                BlockDefinition.End,
+                BlockDefinition.WithActors("EveryBlock"),
+                BlockDefinition.Repeat(NumberValue.TimeInState("EveryBlock")),
+                BlockDefinition.Log("A second of the Actor"),
+                BlockDefinition.End,
+                BlockDefinition.End,
+            ),
+        ),
     )
 }

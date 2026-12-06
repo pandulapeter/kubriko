@@ -52,6 +52,11 @@ public enum class RelationKind(
      * An If Block checking the state of the other Actor as one of a type (the inState condition), naming it.
      */
     CHECKS_STATE_OF("checks the state of"),
+
+    /**
+     * A Block or condition reading how long the other Actor has been in its state as one of a type, naming it.
+     */
+    READS_TIME_IN_STATE_OF("reads the time in the state of"),
     ADDS("adds"),
     MOVES_TOWARDS("moves towards"),
     RUNS_FOR("runs Blocks for"),

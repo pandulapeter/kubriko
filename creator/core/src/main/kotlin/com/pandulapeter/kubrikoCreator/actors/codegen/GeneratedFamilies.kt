@@ -65,6 +65,11 @@ internal class GeneratedFamilies(
     val countedTypes by lazy(LazyThreadSafetyMode.NONE) { ActorCountCode.countedTypesOf(types, actorTypeNames, family) }
 
     /**
+     * The topmost types of the families whose time in their state a Block reads ([TimeInStateCode]).
+     */
+    val timedFamilies by lazy(LazyThreadSafetyMode.NONE) { TimeInStateCode.timedFamiliesOf(types, family) }
+
+    /**
      * What the project's Blocks do to the other Actors of each type.
      */
     val actedOn by lazy(LazyThreadSafetyMode.NONE) { ActedOnTypes(types, family, customEvents, words) }

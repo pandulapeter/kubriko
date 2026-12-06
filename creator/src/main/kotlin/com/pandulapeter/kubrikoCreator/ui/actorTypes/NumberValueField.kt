@@ -36,6 +36,7 @@ import kubriko.creator.generated.resources.ic_list
 import kubriko.creator.generated.resources.ic_number
 import kubriko.creator.generated.resources.ic_property
 import kubriko.creator.generated.resources.ic_random
+import kubriko.creator.generated.resources.ic_timer
 import kubriko.creator.generated.resources.number_value_between_edges
 import kubriko.creator.generated.resources.number_value_count
 import kubriko.creator.generated.resources.number_value_edge
@@ -46,6 +47,8 @@ import kubriko.creator.generated.resources.number_value_offset
 import kubriko.creator.generated.resources.number_value_property
 import kubriko.creator.generated.resources.number_value_random
 import kubriko.creator.generated.resources.number_value_random_whole
+import kubriko.creator.generated.resources.number_value_time_in_state
+import kubriko.creator.generated.resources.number_value_time_in_state_of
 import kubriko.creator.generated.resources.number_value_to
 import kubriko.creator.generated.resources.scene_edge_bottom
 import kubriko.creator.generated.resources.scene_edge_left
@@ -58,8 +61,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A number a Block takes ([NumberValue]): a button showing its kind, which offers the others, then a number, the two a
- * random number is drawn between, which of the number Properties in [scope] it reads, or an edge of the Scene (or two)
- * with what is added to it.
+ * random number is drawn between, which of the number Properties in [scope] it reads, an edge of the Scene (or two)
+ * with what is added to it, or whose time in its state it reads.
  *
  * @param isWhole Whether the field only takes whole numbers.
  * @param axis Which axis the field is a position (or a velocity) on, if it is one: only that axis's edges are offered.
@@ -89,13 +92,14 @@ internal fun NumberValueField(
 ) {
     fun isAccepted(number: Float) = number in limits && (!isWhole || number == number.toLong().toFloat())
     val kind = NumberValueKind.of(value, isWhole)
+    val timeOwners = stateOwnersOf(scope)
     MenuIconButton(
         icon = kind.icon,
         label = Res.string.number_value_kind,
-        options = NumberValueKind.offeredBy(isWhole, offersEdges, offersRandom, offersResults),
+        options = NumberValueKind.offeredBy(isWhole, offersEdges, offersRandom, offersResults, offersTimeInState = timeOwners.isNotEmpty()),
         optionText = { stringResource(it.title) },
         optionIcon = { it.icon },
-        onSelected = { if (it != kind) onValueChange(it.of(value, isWhole, axis, limits)) },
+        onSelected = { if (it != kind) onValueChange(it.of(value, isWhole, axis, limits, timeOwner = timeOwners.firstOrNull())) },
     )
     when (value) {
         is NumberValue.Fixed -> NumberField(
@@ -160,6 +164,14 @@ internal fun NumberValueField(
             FieldName(label)
             CustomBlockCallFields(value.call, CustomBlockResult.NUMBER, scope) { onValueChange(value.withCall(it)) }
         }
+        is NumberValue.TimeInState -> {
+            Text(
+                text = stringResource(Res.string.number_value_time_in_state_of, stringResource(label)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            StateOwnerChoice(value.actorType, scope) { onValueChange(NumberValue.TimeInState(it)) }
+        }
     }
 }
 
@@ -203,6 +215,7 @@ private val NumberValueKind.icon
         NumberValueKind.ITEM, NumberValueKind.COUNT -> Res.drawable.ic_list
         NumberValueKind.EDGE, NumberValueKind.BETWEEN_EDGES -> Res.drawable.ic_edge
         NumberValueKind.RESULT -> Res.drawable.ic_custom_block
+        NumberValueKind.TIME_IN_STATE -> Res.drawable.ic_timer
     }
 
 private val NumberValueKind.title
@@ -216,6 +229,7 @@ private val NumberValueKind.title
         NumberValueKind.EDGE -> Res.string.number_value_edge
         NumberValueKind.BETWEEN_EDGES -> Res.string.number_value_between_edges
         NumberValueKind.RESULT -> Res.string.value_result
+        NumberValueKind.TIME_IN_STATE -> Res.string.number_value_time_in_state
     }
 
 private val SceneEdge.title

@@ -54,6 +54,7 @@ internal abstract class NumberValueFormat(
                 element(ITEM_NAME, NumberValue.Item.serializer().descriptor)
                 element(COUNT_NAME, NumberValue.Count.serializer().descriptor)
                 element(RESULT_NAME, NumberValue.Result.serializer().descriptor)
+                element(TIME_IN_STATE_NAME, NumberValue.TimeInState.serializer().descriptor)
                 if (!isWhole) {
                     element(EDGE_NAME, NumberValue.Edge.serializer().descriptor)
                     element(BETWEEN_EDGES_NAME, NumberValue.BetweenEdges.serializer().descriptor)
@@ -77,6 +78,7 @@ internal abstract class NumberValueFormat(
                 is NumberValue.Item -> withType(ITEM_NAME, json.encodeToJsonElement(NumberValue.Item.serializer(), value))
                 is NumberValue.Count -> withType(COUNT_NAME, json.encodeToJsonElement(NumberValue.Count.serializer(), value))
                 is NumberValue.Result -> withType(RESULT_NAME, json.encodeToJsonElement(NumberValue.Result.serializer(), value))
+                is NumberValue.TimeInState -> withType(TIME_IN_STATE_NAME, json.encodeToJsonElement(NumberValue.TimeInState.serializer(), value))
                 is NumberValue.Edge -> withType(EDGE_NAME, json.encodeToJsonElement(NumberValue.Edge.serializer(), value))
                 is NumberValue.BetweenEdges -> withType(BETWEEN_EDGES_NAME, json.encodeToJsonElement(NumberValue.BetweenEdges.serializer(), value))
             },
@@ -95,6 +97,7 @@ internal abstract class NumberValueFormat(
                     ITEM_NAME -> json.decodeFromJsonElement(NumberValue.Item.serializer(), fields)
                     COUNT_NAME -> json.decodeFromJsonElement(NumberValue.Count.serializer(), fields)
                     RESULT_NAME -> json.decodeFromJsonElement(NumberValue.Result.serializer(), fields)
+                    TIME_IN_STATE_NAME -> json.decodeFromJsonElement(NumberValue.TimeInState.serializer(), fields)
                     EDGE_NAME -> if (isWhole) throw SerializationException(NO_EDGES) else json.decodeFromJsonElement(NumberValue.Edge.serializer(), fields)
                     BETWEEN_EDGES_NAME -> if (isWhole) throw SerializationException(NO_EDGES) else json.decodeFromJsonElement(NumberValue.BetweenEdges.serializer(), fields)
                     null -> throw SerializationException("A number value written as an object needs a type: $objectTypes.")
@@ -113,7 +116,11 @@ internal abstract class NumberValueFormat(
         return NumberValue.Fixed(number)
     }
 
-    private val objectTypes = if (isWhole) "$RANDOM_NAME, $PROPERTY_NAME, $ITEM_NAME, $COUNT_NAME, or $RESULT_NAME" else "$RANDOM_NAME, $PROPERTY_NAME, $ITEM_NAME, $COUNT_NAME, $EDGE_NAME, $BETWEEN_EDGES_NAME, or $RESULT_NAME"
+    private val objectTypes = if (isWhole) {
+        "$RANDOM_NAME, $PROPERTY_NAME, $ITEM_NAME, $COUNT_NAME, $TIME_IN_STATE_NAME, or $RESULT_NAME"
+    } else {
+        "$RANDOM_NAME, $PROPERTY_NAME, $ITEM_NAME, $COUNT_NAME, $TIME_IN_STATE_NAME, $EDGE_NAME, $BETWEEN_EDGES_NAME, or $RESULT_NAME"
+    }
 
     private fun withType(type: String, fields: JsonElement) = JsonObject(mapOf(TYPE_KEY to JsonPrimitive(type)) + fields.jsonObject)
 
@@ -127,7 +134,8 @@ internal abstract class NumberValueFormat(
         const val RESULT_NAME = "result"
         const val EDGE_NAME = "edge"
         const val BETWEEN_EDGES_NAME = "betweenEdges"
-        const val NO_EDGES = "A field of whole numbers counts rather than places, so it takes no edge: it is a number, or an object of the type $RANDOM_NAME, $PROPERTY_NAME, $ITEM_NAME, $COUNT_NAME, or $RESULT_NAME."
+        const val TIME_IN_STATE_NAME = "timeInState"
+        const val NO_EDGES = "A field of whole numbers counts rather than places, so it takes no edge: it is a number, or an object of the type $RANDOM_NAME, $PROPERTY_NAME, $ITEM_NAME, $COUNT_NAME, $TIME_IN_STATE_NAME, or $RESULT_NAME."
     }
 }
 

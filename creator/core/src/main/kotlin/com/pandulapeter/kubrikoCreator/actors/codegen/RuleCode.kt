@@ -153,35 +153,33 @@ internal object RuleCode {
 
     /**
      * The fields keeping the Actor in a state a rule switched it to for that rule's minimum time, with [visibility], since
-     * a family's children set them from rules of their own.
+     * a family's children set them from rules of their own. The time in the state is [TimeInStateCode]'s.
      */
     fun StringBuilder.appendKeeping(visibility: String) {
         appendLine()
         appendLine("    /**")
-        appendLine("     * How long the Actor has been in its state and how long the rules from a rule down leave it there, in")
-        appendLine("     * milliseconds, that rule, and whether a switch entered the state since the rules began deciding.")
+        appendLine("     * How long the rules from a rule down leave the Actor in its state, in milliseconds, that rule, and whether a")
+        appendLine("     * switch entered the state since the rules began deciding.")
         appendLine("     */")
-        appendLine("    $visibility var $TIME_IN_STATE_FIELD = 0L")
         appendLine("    $visibility var $MINIMUM_TIME_FIELD = 0L")
         appendLine("    $visibility var $KEPT_FIELD = $NOT_HELD")
         appendLine("    $visibility var $ENTERED_FIELD = false")
     }
 
     /**
-     * The lines of the update counting the time in the state, letting every rule decide again once a minimum time passed,
+     * The lines of the update letting every rule decide again once a minimum time passed, after [TimeInStateCode.COUNT_LINE],
      * and making [call] to the rules.
      */
     fun keptCallLinesOf(call: String): List<String> = listOf(
-        "$TIME_IN_STATE_FIELD += $DELTA_TIME",
-        "if ($TIME_IN_STATE_FIELD >= $MINIMUM_TIME_FIELD) $KEPT_FIELD = $NOT_HELD",
+        "if (${TimeInStateCode.FIELD} >= $MINIMUM_TIME_FIELD) $KEPT_FIELD = $NOT_HELD",
         "$ENTERED_FIELD = false",
         call,
     )
 
     /**
-     * The lines of the switch starting the time in the state it switched to, and ending any minimum time.
+     * The lines of the switch ending any minimum time, after [TimeInStateCode.RESET_LINE].
      */
-    val STATE_CHANGED_LINES: List<String> = listOf("$TIME_IN_STATE_FIELD = 0L", "$MINIMUM_TIME_FIELD = 0L", "$KEPT_FIELD = $NOT_HELD", "$ENTERED_FIELD = true")
+    val STATE_CHANGED_LINES: List<String> = listOf("$MINIMUM_TIME_FIELD = 0L", "$KEPT_FIELD = $NOT_HELD", "$ENTERED_FIELD = true")
 
     /**
      * The rule at [position], switching to [state] through [switch], followed by [minimumTimeLines]: it switches unless the
@@ -251,11 +249,9 @@ internal object RuleCode {
     private const val HELD_FIELD = "_heldAt"
     private const val RANK_FUNCTION = "_rankOf"
     private const val NOT_HELD = "Int.MAX_VALUE"
-    private const val TIME_IN_STATE_FIELD = "_timeInState"
     private const val MINIMUM_TIME_FIELD = "_minimumTimeInState"
     private const val KEPT_FIELD = "_keptAt"
     private const val ENTERED_FIELD = "_hasEnteredState"
-    private const val DELTA_TIME = "deltaTimeInMilliseconds"
 
     /**
      * The line handing the state back to the rules.

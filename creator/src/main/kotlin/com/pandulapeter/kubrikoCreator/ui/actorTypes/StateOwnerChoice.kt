@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_on_this
@@ -18,8 +19,8 @@ import kubriko.creator.generated.resources.condition_state_of_other
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Whose state an inState condition checks: the Actor itself (null), or the other Actor as one of the Actor types it can be
- * here that have states ([stateOwnersOf]); one it can't be is shown as missing.
+ * Whose state an inState condition checks, or whose time in it a number reads: the Actor itself (null), or the other Actor
+ * as one of the Actor types it can be here that have states ([stateOwnersOf]); one it can't be is shown as missing.
  */
 @Composable
 internal fun StateOwnerChoice(
@@ -39,11 +40,11 @@ internal fun StateOwnerChoice(
 }
 
 /**
- * Whose states an inState condition of [scope] can check: the Actor's own (null), then those of each Actor type the other
- * Actor can be here that has any.
+ * Whose states a Block of [scope] can check: the Actor's own (null) in an Actor type, then those of each Actor type the
+ * other Actor can be here that has any.
  */
 internal fun stateOwnersOf(scope: BlockScope): List<String?> =
-    listOf(null) + scope.actorTypeNames.filter { scope.canOtherBe(it) && scope.family?.statesOf(it).orEmpty().isNotEmpty() }
+    (if (scope.kind == BlockTypeKind.ACTOR) listOf(null) else emptyList()) + scope.actorTypeNames.filter { scope.canOtherBe(it) && scope.family?.statesOf(it).orEmpty().isNotEmpty() }
 
 /**
  * The states an inState condition of [scope] checking [actorType]'s (the Actor's own, for null) offers.

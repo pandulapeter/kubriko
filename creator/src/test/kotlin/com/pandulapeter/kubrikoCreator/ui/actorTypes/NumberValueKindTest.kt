@@ -53,17 +53,25 @@ class NumberValueKindTest {
         assertEquals(NumberValue.Property(), NumberValueKind.PROPERTY.of(NumberValue.Fixed(5f)))
         assertEquals(NumberValue.Fixed(0f), NumberValueKind.FIXED.of(NumberValue.Property("speed")))
         assertEquals(NumberValue.Random(), NumberValueKind.RANDOM.of(NumberValue.Property("speed")))
+        assertEquals(NumberValue.Fixed(0f), NumberValueKind.FIXED.of(NumberValue.TimeInState()))
+        assertEquals(NumberValue.TimeInState("Dog"), NumberValueKind.TIME_IN_STATE.of(NumberValue.Fixed(3f), timeOwner = "Dog"))
+        assertEquals(NumberValue.TimeInState("Cat"), NumberValueKind.TIME_IN_STATE.of(NumberValue.TimeInState("Cat"), timeOwner = "Dog"), "A time in a state keeps whose it is.")
     }
 
     @Test
     fun aWholeFieldShowsAndOffersOneRandomKind() {
         assertEquals(NumberValueKind.RANDOM, NumberValueKind.of(NumberValue.Random(isWhole = true), isWholeField = true))
         assertEquals(NumberValueKind.RANDOM_WHOLE, NumberValueKind.of(NumberValue.Random(isWhole = true), isWholeField = false))
-        assertEquals(listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT), NumberValueKind.offeredBy(isWholeField = true))
+        assertEquals(listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT, NumberValueKind.TIME_IN_STATE), NumberValueKind.offeredBy(isWholeField = true))
         assertEquals(NumberValueKind.entries, NumberValueKind.offeredBy(isWholeField = false))
         assertEquals(
-            listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.RANDOM_WHOLE, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT),
+            listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.RANDOM_WHOLE, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT, NumberValueKind.TIME_IN_STATE),
             NumberValueKind.offeredBy(isWholeField = false, offersEdges = false),
+        )
+        assertEquals(
+            listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT),
+            NumberValueKind.offeredBy(isWholeField = true, offersTimeInState = false),
+            "Where no Actor's time in its state can be read.",
         )
         assertEquals(
             listOf(NumberValueKind.FIXED, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT),

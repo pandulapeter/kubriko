@@ -176,7 +176,8 @@ class RuleCodeTest {
         )
         assertContains(code, "        if (1 < _heldAt && 1 < _keptAt) {\n            switchState(STATE_IDLE, byRule = true)\n            if (currentState == STATE_IDLE && _hasEnteredState) {\n                _minimumTimeInState = (")
         assertContains(code, "        currentState = _nextState\n        _timeInState = 0L\n        _minimumTimeInState = 0L\n        _keptAt = Int.MAX_VALUE\n        _hasEnteredState = true\n")
-        assertContains(code, "    private var _timeInState = 0L\n    private var _minimumTimeInState = 0L\n    private var _keptAt = Int.MAX_VALUE\n    private var _hasEnteredState = false\n")
+        assertContains(code, "    var _timeInState = 0L\n        private set\n")
+        assertContains(code, "    private var _minimumTimeInState = 0L\n    private var _keptAt = Int.MAX_VALUE\n    private var _hasEnteredState = false\n")
     }
 
     @Test

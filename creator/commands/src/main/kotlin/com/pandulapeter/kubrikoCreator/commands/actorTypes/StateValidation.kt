@@ -11,7 +11,9 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -35,11 +37,30 @@ internal fun validateOtherStateCheck(check: ConditionDefinition.InState, scope: 
     val states = scope.family?.statesOf(actorType).orEmpty()
     return when {
         actorType !in scope.actorTypeNames -> null
-        !scope.canOtherBe(actorType) -> scope.otherActor?.actorType.let { otherType ->
-            if (otherType == null) Rejection(PlacementProblem.OTHER_STATE_WITHOUT_OTHER, actorType) else Rejection(PlacementProblem.OTHER_STATE_OF_OTHER_TYPE, actorType, otherType)
+        else -> validateOtherStateOwner(actorType, scope) ?: check.state.takeIf { it.isNotEmpty() && it !in states }?.let {
+            SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, it, states, actorType, it)
         }
-        check.state.isNotEmpty() && check.state !in states ->
-            SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, check.state, states, actorType, check.state)
-        else -> null
+    }
+}
+
+/**
+ * Why [value] can't read how long an Actor has been in its state here: a Manager type has no state of its own, and the
+ * other Actor has to be one that can be of the type it names.
+ */
+internal fun validateTimeInState(value: NumberValue.TimeInState, scope: BlockScope): Rejection? = when (val actorType = value.actorType) {
+    null -> Rejection(PlacementProblem.TIME_IN_STATE_IN_MANAGER_TYPE).takeIf { scope.kind == BlockTypeKind.MANAGER }
+    !in scope.actorTypeNames -> null
+    else -> validateOtherStateOwner(actorType, scope)
+}
+
+/**
+ * Why the state of the other Actor, as one of [actorType], can't be read here: there is no other Actor, or one that is
+ * never of the type.
+ */
+private fun validateOtherStateOwner(actorType: String, scope: BlockScope) = if (scope.canOtherBe(actorType)) {
+    null
+} else {
+    scope.otherActor?.actorType.let { otherType ->
+        if (otherType == null) Rejection(PlacementProblem.OTHER_STATE_WITHOUT_OTHER, actorType) else Rejection(PlacementProblem.OTHER_STATE_OF_OTHER_TYPE, actorType, otherType)
     }
 }

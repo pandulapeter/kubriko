@@ -1308,6 +1308,19 @@
     },
     {"type": "everyFrame", "state": "isAsleep2", "blocks": []},
     {"type": "everyFrame", "state": "missing", "blocks": []},
+    {
+      "type": "everyFrame",
+      "blocks": [
+        {"type": "repeat", "times": {"type": "timeInState"}},
+        {"type": "log", "message": "A second more"},
+        {
+          "type": "setVelocity",
+          "x": {"type": "timeInState", "actorType": "EveryChild"},
+          "y": {"type": "timeInState", "actorType": "EveryParent"},
+          "onOther": true
+        }
+      ]
+    },
     {"type": "timerFinished", "timer": "calmDown", "state": "fleeing", "blocks": []},
     {"type": "collision", "otherActorType": "Ball", "state": "idle", "blocks": []},
     {"type": "collision", "otherActorType": "EveryParent", "state": "idle", "blocks": []},

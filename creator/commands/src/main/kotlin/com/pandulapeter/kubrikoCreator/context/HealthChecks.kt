@@ -152,5 +152,6 @@ internal object HealthChecks {
         RelationKind.COUNTS to HealthFinding.Kind.COUNT_OF_ABSENT_TYPE,
         RelationKind.MEASURES to HealthFinding.Kind.DISTANCE_TO_ABSENT_TYPE,
         RelationKind.CHECKS_STATE_OF to HealthFinding.Kind.STATE_OF_ABSENT_TYPE,
+        RelationKind.READS_TIME_IN_STATE_OF to HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE,
     )
 }

@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED
  * @param rules The rules deciding the state of the class's Actors ([RuleCode]), and of the family's other final classes.
  * @param otherRules The family's final classes whose rules differ from [rules], and theirs.
  * @param keepsStates Whether a rule keeps the Actor in its state for a minimum time ([RuleCode.keepsStates]).
+ * @param readsTime Whether a Block reads the time in the state ([TimeInStateCode]), which keeping states counts too.
  */
 internal class StateCode(
     val states: List<String>,
@@ -46,7 +47,13 @@ internal class StateCode(
     private val rules: List<RuleCode.Rule> = emptyList(),
     private val otherRules: List<Pair<String, List<RuleCode.Rule>>> = emptyList(),
     val keepsStates: Boolean = false,
+    readsTime: Boolean = false,
 ) {
+    /**
+     * Whether the update counts the time in the state ([TimeInStateCode]).
+     */
+    val countsTime: Boolean = keepsStates || readsTime
+
     /**
      * Whether rules decide the state, so a switch holds the state it switches to.
      */
@@ -129,6 +136,7 @@ internal class StateCode(
             if (carries) appendLine("    private var $NEXT_CARRIED_FIELD: $ACTOR? = null")
         }
         if (isDecided) with(RuleCode) { appendHolding(states, rules, otherRules, visibility) }
+        if (countsTime) with(TimeInStateCode) { appendField() }
         if (keepsStates) with(RuleCode) { appendKeeping(visibility) }
         carried.forEach { (state, className) ->
             appendLine()
@@ -245,6 +253,7 @@ internal class StateCode(
     }
 
     private fun StringBuilder.appendStateChanged() {
+        if (countsTime) appendLine("        ${TimeInStateCode.RESET_LINE}")
         if (keepsStates) RuleCode.STATE_CHANGED_LINES.forEach { appendLine("        $it") }
     }
 

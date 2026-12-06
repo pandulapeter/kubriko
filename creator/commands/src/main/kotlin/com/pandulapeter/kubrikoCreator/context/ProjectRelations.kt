@@ -41,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.reachesItsOther
 import com.pandulapeter.kubrikoCreator.actors.stateCheckedActorTypes
+import com.pandulapeter.kubrikoCreator.actors.timedActorTypes
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
 
 /**
@@ -222,6 +223,7 @@ internal class ProjectRelations(
         block.valuePropertyReferences.forEach { reference ->
             if (reference.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS_VALUE, reference.manager, reference.name)
         }
+        block.timedActorTypes.forEach { if (it.isNotEmpty()) add(Relation(place, RelationKind.READS_TIME_IN_STATE_OF, RelationSubject.Type(it))) }
         addResultReads(typeName, place, block.customBlockCalls)
         (block.customBlockCalls.flatMap { it.arguments } + (block as? BlockDefinition.SendEvent)?.arguments.orEmpty() + (block as? BlockDefinition.AddActor)?.arguments.orEmpty()).forEach { argument ->
             (argument as? BlockArgument.ActorType)?.value?.fixedName?.ifEmpty { null }?.let { add(Relation(place, RelationKind.HANDS_ON, RelationSubject.Type(it))) }

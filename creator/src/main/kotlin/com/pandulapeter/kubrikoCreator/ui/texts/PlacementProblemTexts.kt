@@ -84,6 +84,7 @@ import kubriko.creator.generated.resources.error_placement_text_list_property_of
 import kubriko.creator.generated.resources.error_placement_text_property_missing
 import kubriko.creator.generated.resources.error_placement_text_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_text_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_time_in_state_in_manager_type
 import kubriko.creator.generated.resources.error_placement_timer_not_allowed
 import kubriko.creator.generated.resources.error_placement_toggle_property_missing
 import kubriko.creator.generated.resources.error_placement_toggle_property_missing_similar
@@ -171,6 +172,7 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.OTHER_PROPERTY_OF_OTHER_TYPE -> Res.string.error_placement_other_property_of_other_type
     PlacementProblem.OTHER_STATE_WITHOUT_OTHER -> Res.string.error_placement_other_state_without_other
     PlacementProblem.OTHER_STATE_OF_OTHER_TYPE -> Res.string.error_placement_other_state_of_other_type
+    PlacementProblem.TIME_IN_STATE_IN_MANAGER_TYPE -> Res.string.error_placement_time_in_state_in_manager_type
     PlacementProblem.SEND_ACTOR_TYPE_NOT_ALLOWED -> Res.string.error_placement_send_actor_type_not_allowed
     PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED -> Res.string.error_placement_custom_event_not_allowed
 }

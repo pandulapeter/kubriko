@@ -112,6 +112,14 @@ public sealed interface NumberValue {
 
         public fun withCall(call: CustomBlockCall): Result = Result(call.block, call.manager, call.arguments)
     }
+
+    @Serializable
+    @SerialName("timeInState")
+    @Description("How many seconds the Actor, or the other Actor, has been in the state it is in, as it is when the Block runs; 0 for one of a type without states. Only Actor types have it for the Actor itself.")
+    public data class TimeInState(
+        @Description("Leave out for the Actor itself. Otherwise the Actor type the other Actor has to be of (or inherit from), whose time it reads; 0 while it is of another.")
+        @SerialName("actorType") val actorType: String? = null,
+    ) : NumberValue
 }
 
 /**
@@ -133,7 +141,7 @@ private fun NumberValue.withPropertyReference(manager: String?, name: String) = 
     is NumberValue.Property -> copy(property = name, manager = manager)
     is NumberValue.Item -> copy(property = name, manager = manager)
     is NumberValue.Count -> copy(property = name, manager = manager)
-    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> this
+    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState -> this
 }
 
 /**
@@ -144,7 +152,7 @@ public val NumberValue.propertyReference: PropertyReference?
         is NumberValue.Property -> PropertyReference(property, PropertyKind.NUMBER, manager)
         is NumberValue.Item -> PropertyReference(property, PropertyKind.NUMBER_LIST, manager)
         is NumberValue.Count -> PropertyReference.ofAnyList(property, manager)
-        is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result -> null
+        is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState -> null
     }
 
 /**
@@ -154,7 +162,7 @@ public val NumberValue.isFinite: Boolean
     get() = when (this) {
         is NumberValue.Fixed -> value.isFinite()
         is NumberValue.Random -> from.isFinite() && to.isFinite()
-        is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result -> true
+        is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result, is NumberValue.TimeInState -> true
         is NumberValue.Edge -> offset.isFinite()
         is NumberValue.BetweenEdges -> fromOffset.isFinite() && toOffset.isFinite()
     }
@@ -171,7 +179,7 @@ public val NumberValue.readsEdges: Boolean
 public fun NumberValue.readsEdgeAcross(axis: Axis): Boolean = when (this) {
     is NumberValue.Edge -> edge.axis != axis
     is NumberValue.BetweenEdges -> from.axis != axis || to.axis != axis
-    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result -> false
+    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result, is NumberValue.TimeInState -> false
 }
 
 /**

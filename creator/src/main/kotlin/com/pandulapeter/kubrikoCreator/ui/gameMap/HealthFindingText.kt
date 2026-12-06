@@ -36,6 +36,7 @@ import kubriko.creator.generated.resources.health_reaction_to_absent_type
 import kubriko.creator.generated.resources.health_reference_missing
 import kubriko.creator.generated.resources.health_state_of_absent_type
 import kubriko.creator.generated.resources.health_text_never_shown
+import kubriko.creator.generated.resources.health_time_in_state_of_absent_type
 import kubriko.creator.generated.resources.health_timer_never_started
 import kubriko.creator.generated.resources.health_unmentioned
 import kubriko.creator.generated.resources.health_unreached_scene
@@ -82,6 +83,7 @@ internal fun HealthFinding.text(): String {
         HealthFinding.Kind.REACTION_TO_ABSENT_TYPE -> stringResource(Res.string.health_reaction_to_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.COUNT_OF_ABSENT_TYPE -> stringResource(Res.string.health_count_of_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.DISTANCE_TO_ABSENT_TYPE -> stringResource(Res.string.health_distance_to_absent_type, subjectText, detail.orEmpty())
+        HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE -> stringResource(Res.string.health_time_in_state_of_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.STATE_OF_ABSENT_TYPE -> stringResource(Res.string.health_state_of_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.ACTOR_NAME_UNUSED -> stringResource(Res.string.health_actor_name_unused, subjectText, usage.orEmpty())
         HealthFinding.Kind.MANAGER_NOT_IN_SCENE_EDITOR -> stringResource(Res.string.health_manager_not_in_scene_editor, subjectText, detail.orEmpty())

@@ -10,9 +10,13 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +32,9 @@ import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -156,6 +163,42 @@ class StatesUiTest {
             ),
             changed,
             "A state the Dog's line has too is kept.",
+        )
+    }
+
+    @Test
+    fun aNumberReadsTheTimeInTheStateOfTheActorOrTheOtherOne() = uiTest(width = 520, height = 320) {
+        val animal = ActorTypeDefinition(name = "Animal", states = listOf("idle", "fleeing"))
+        val hunter = ActorTypeDefinition(name = "Hunter", states = listOf("searching"), properties = listOf(PropertyDefinition.Number("speed")))
+        val game = ManagerTypeDefinition(name = "Game")
+        val types = listOf(hunter, animal, game)
+        val scope = BlockScope.of(hunter, types).forEvent(EventDefinition(EventType.COLLISION, otherActorType = "Animal"))
+        assertEquals(emptyList(), stateOwnersOf(BlockScope.of(game, types)), "A Manager type without another Actor has no time in a state to read.")
+        val changed = mutableListOf<BlockDefinition>()
+        var block by mutableStateOf<BlockDefinition>(BlockDefinition.SetNumber("speed", NumberValue.Fixed(1f)))
+        showing {
+            BlockRow(
+                block = block,
+                nesting = BlockNesting(0, BlockNesting.Role.PLAIN),
+                scope = scope,
+                index = 0,
+                dragState = BlockDragState(onDrop = { _, _ -> }),
+                onBlockChange = {
+                    changed += it
+                    block = it
+                },
+                onRemove = {},
+            )
+        }
+        onAllNodesWithContentDescription("Kind of number")[0].performClick()
+        onNodeWithText("Seconds in its state").performClick()
+        onNodeWithText("This Actor").performClick()
+        onNodeWithText("The other Actor (Animal)").performClick()
+        saveSnapshot("time-in-state-of-other")
+        assertEquals(
+            listOf<BlockDefinition>(BlockDefinition.SetNumber("speed", NumberValue.TimeInState()), BlockDefinition.SetNumber("speed", NumberValue.TimeInState("Animal"))),
+            changed,
+            "The Actor's own first, then the other Actor's.",
         )
     }
 
