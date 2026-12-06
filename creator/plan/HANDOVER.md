@@ -72,9 +72,16 @@ child's line starting with its ancestors'), an optional state on an Event about 
 Block, an "it is {state}" condition, the commands (`add_state`, `move_state`, `set_event_state`, and the tools `rename_state` and
 `delete_state`, the latter through `deleteWithUsages` with `RelationSubject.State`), a States section in the type editor, and
 Health findings for Events and Blocks naming a state their family line lacks. A medium review ran over it, and all seven
-findings are fixed; the integration project builds with every state feature in it. What is left of States is in
-`02-gameplay-in-words.md` → States: carried Actors, rules and their groups, the editor's rules list and the state shown while
-playing, "{actor} is {state}", and the time in a state. Carried Actors come first, since rules hand their Actor to a state.
+findings are fixed; the integration project builds with every state feature in it.
+
+Carried Actors landed on 2026-12-06 (`CarriedActor`, `set_carried_actor`, the States section's "Carries …" choice): a
+state carries an Actor its Events reach as the other Actor, which a Switch to Block hands it. Two medium reviews ran, over
+the feature and then over the fixes: all seven findings of the first are fixed (one, a deleted parent leaving its children
+carrying its type, turned out not to happen and is pinned by a test), and of the second's seven, five are fixed and two
+didn't hold (project custom Blocks can't take an Actor, and a missing carried type adds no per-Event findings), the latter
+pinned by a test. The integration project builds with it. What is left of States is in `02-gameplay-in-words.md` → States:
+rules and their groups, the editor's rules list and the state shown while playing, "{actor} is {state}", and the time in a
+state. Rules come next.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
