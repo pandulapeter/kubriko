@@ -50,8 +50,20 @@ public object RuleList {
         targetEventIndex: Int,
         targetBlockIndex: Int?,
         isAfter: Boolean = false,
+    ): Move = moved(definition, of(definition, family).flatMap(RuleGroup::rules), eventIndex, blockIndex, targetEventIndex, targetBlockIndex, isAfter)
+
+    /**
+     * [moved] for a caller that already has the [rules] of [definition] ([of], every group's in order).
+     */
+    public fun moved(
+        definition: ActorTypeDefinition,
+        rules: List<ListedRule>,
+        eventIndex: Int,
+        blockIndex: Int,
+        targetEventIndex: Int,
+        targetBlockIndex: Int?,
+        isAfter: Boolean = false,
     ): Move {
-        val rules = of(definition, family).flatMap(RuleGroup::rules)
         val rule = rules.firstOrNull { it.eventIndex == eventIndex && it.blockIndex == blockIndex } ?: return Move.Refused(MoveProblem.NOT_A_RULE)
         if (definition.events.getOrNull(targetEventIndex)?.type != EventType.DECIDE_STATE) return Move.Refused(MoveProblem.TARGET_NOT_DECIDING)
         if (definition.events[targetEventIndex].trigger.group != definition.events[eventIndex].trigger.group) return Move.Refused(MoveProblem.OTHER_GROUP)
@@ -125,7 +137,7 @@ public object RuleList {
                 val opener = around[depth].index
                 val end = ends[opener]
                 val sectionEnd = end ?: blocks.lastIndex
-                if (ruleIndexes.count { it in opener..sectionEnd } > 1) break
+                if (ruleIndexes.countIn(opener..sectionEnd) > 1) break
                 first = opener
                 last = sectionEnd
                 outside = depth
@@ -134,6 +146,13 @@ public object RuleList {
             ListedRule(eventIndex, index, first..last, around, around.take(outside), isUnended, blocks[index] == BlockDefinition.RunParentEvent)
         }
     }
+
+    /**
+     * How many of these indexes, in increasing order, are in [range].
+     */
+    private fun List<Int>.countIn(range: IntRange) = insertionPointOf(range.last + 1) - insertionPointOf(range.first)
+
+    private fun List<Int>.insertionPointOf(index: Int) = binarySearch(index).let { if (it < 0) -it - 1 else it }
 
     /**
      * The sections each of [blocks] is in, outermost first, and the index of each section's end Block by its opener's.

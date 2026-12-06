@@ -67,7 +67,7 @@ class RulesUiTest {
             RulesSection(
                 groups = RuleList.of(villager, family),
                 definition = villager,
-                family = family,
+                parent = "Animal",
                 selectedEventIndex = 0,
                 onRuleSelected = { selected += it },
                 onMoved = { rule, drop -> moves += rule.blockIndex to drop },
@@ -89,11 +89,11 @@ class RulesUiTest {
     @Test
     fun aRuleDropsOnlyWhereItKeepsWhatItChecks() {
         val rules = RuleList.of(villager, family).flatMap { it.rules }
-        assertEquals(RuleDrop(0, 6, isAfter = true), ruleDropOf(rules, 0, 3, villager, family), "After the night's section, which the parent's rules end.")
-        assertNull(ruleDropOf(rules, 0, 2, villager, family), "Between the two rules of the night's section.")
-        assertNull(ruleDropOf(rules, 0, 1, villager, family), "Where it is.")
-        assertNull(ruleDropOf(rules, 1, 0, villager, family), "Sleeping stays in the night's section.")
-        assertNull(ruleDropOf(rules, 1, 3, villager, family), "Sleeping stays in the if part of the night's section.")
+        assertEquals(RuleDrop(0, 6, isAfter = true), RuleDrops(rules, villager).of(0, 3), "After the night's section, which the parent's rules end.")
+        assertNull(RuleDrops(rules, villager).of(0, 2), "Between the two rules of the night's section.")
+        assertNull(RuleDrops(rules, villager).of(0, 1), "Where it is.")
+        assertNull(RuleDrops(rules, villager).of(1, 0), "Sleeping stays in the night's section.")
+        assertNull(RuleDrops(rules, villager).of(1, 3), "Sleeping stays in the if part of the night's section.")
     }
 
     @Test
@@ -107,7 +107,7 @@ class RulesUiTest {
             ),
         )
         val rules = RuleList.of(dog, null).flatMap { it.rules }
-        assertEquals(RuleDrop(0, 1, isAfter = true), ruleDropOf(rules, 0, 2, dog, null))
-        assertNull(ruleDropOf(rules, 2, 0, dog, null), "The danger group's rule stays in it.")
+        assertEquals(RuleDrop(0, 1, isAfter = true), RuleDrops(rules, dog).of(0, 2))
+        assertNull(RuleDrops(rules, dog).of(2, 0), "The danger group's rule stays in it.")
     }
 }

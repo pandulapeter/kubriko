@@ -32,7 +32,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ListedRule
 import com.pandulapeter.kubrikoCreator.actors.RuleGroup
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
@@ -64,28 +63,28 @@ import org.jetbrains.compose.resources.stringResource
  * The rules of [definition] in the order its Actors read them, by group ([RuleList][com.pandulapeter.kubrikoCreator.actors.RuleList]),
  * each as what it switches to and when, opening its Event when clicked and moving by a drag or its menu.
  *
- * @param onMoved Moves a rule where [ruleDropOf] said it can go.
+ * @param parent The parent whose rules a Run the parent's Event Block, or a group without rules of its own, stands for.
+ * @param onMoved Moves a rule where [RuleDrops] said it can go.
  */
 @Composable
 internal fun RulesSection(
     groups: List<RuleGroup>,
     definition: ActorTypeDefinition,
-    family: ActorTypeFamily?,
+    parent: String?,
     selectedEventIndex: Int?,
     onRuleSelected: (eventIndex: Int) -> Unit,
     onMoved: (ListedRule, RuleDrop) -> Unit,
 ) = Column {
     PanelHeader(icon = Res.drawable.ic_list, accent = Accent.EVENT, title = stringResource(Res.string.rules))
     val rules = remember(groups) { groups.flatMap(RuleGroup::rules) }
+    val drops = remember(rules, definition) { RuleDrops(rules, definition) }
     val currentRules by rememberUpdatedState(rules)
-    val currentDefinition by rememberUpdatedState(definition)
-    val currentFamily by rememberUpdatedState(family)
+    val currentDrops by rememberUpdatedState(drops)
     val currentOnMoved by rememberUpdatedState(onMoved)
-    val dropOf = { index: Int, gap: Int -> ruleDropOf(currentRules, index, gap, currentDefinition, currentFamily) }
-    val dragState = remember { ListDragState<Int>(onDrop = { index, gap -> dropOf(index, gap)?.let { currentOnMoved(currentRules[index], it) } }) }
+    val dragState = remember { ListDragState<Int>(onDrop = { index, gap -> currentDrops.of(index, gap)?.let { currentOnMoved(currentRules[index], it) } }) }
     val spans = remember { HashMap<Int, ClosedFloatingPointRange<Float>>() }
     dragState.laidOutRows = { LaidOutRows(0, currentRules.indices.mapNotNull(spans::get)) }
-    val dropGap = dragState.dragged?.let { dragged -> dragState.gap?.takeIf { dropOf(dragged, it) != null } }
+    val dropGap = dragState.dragged?.let { dragged -> dragState.gap?.takeIf { drops.of(dragged, it) != null } }
     Box(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).onGloballyPositioned { dragState.listBounds = it.boundsInRoot() },
     ) {
@@ -106,7 +105,7 @@ internal fun RulesSection(
                     val blocks = definition.events[rule.eventIndex].blocks
                     RuleRow(
                         modifier = Modifier.onGloballyPositioned { spans[index] = it.boundsInRoot().let { bounds -> bounds.top..bounds.bottom } },
-                        title = rule.titleIn(blocks, family?.parentOf(definition.name)),
+                        title = rule.titleIn(blocks, parent),
                         conditions = rule.conditionsIn(blocks),
                         index = index,
                         isSelected = rule.eventIndex == selectedEventIndex,
@@ -114,8 +113,8 @@ internal fun RulesSection(
                         isDropAbove = dropGap == index,
                         isDropBelow = dropGap == rules.size && index == rules.lastIndex,
                         onClick = { onRuleSelected(rule.eventIndex) },
-                        onMoveUp = (index - 1 downTo 0).firstNotNullOfOrNull { dropOf(index, it) }?.let { drop -> { onMoved(rule, drop) } },
-                        onMoveDown = (index + 2..rules.size).firstNotNullOfOrNull { dropOf(index, it) }?.let { drop -> { onMoved(rule, drop) } },
+                        onMoveUp = drops.up(index)?.let { drop -> { onMoved(rule, drop) } },
+                        onMoveDown = drops.down(index)?.let { drop -> { onMoved(rule, drop) } },
                     )
                 }
             }
@@ -126,7 +125,7 @@ internal fun RulesSection(
                 pointer = { dragState.pointer },
                 icon = Res.drawable.ic_list,
                 tint = Accent.EVENT.color,
-                text = dragged.titleIn(definition.events[dragged.eventIndex].blocks, family?.parentOf(definition.name)),
+                text = dragged.titleIn(definition.events[dragged.eventIndex].blocks, parent),
             )
         }
     }

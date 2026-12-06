@@ -127,7 +127,7 @@ private fun PropertiesColumn(
                     RulesSection(
                         groups = remember(definition, scope.family) { RuleList.of(definition, scope.family) },
                         definition = definition,
-                        family = scope.family,
+                        parent = scope.family?.parentOf(definition.name),
                         selectedEventIndex = shownEvent.selectedEventIndex,
                         onRuleSelected = shownEvent.onSelected,
                         onMoved = { rule, drop -> actions.moveRule(rule.eventIndex, rule.blockIndex, drop.targetEventIndex, drop.targetBlockIndex, drop.isAfter) },

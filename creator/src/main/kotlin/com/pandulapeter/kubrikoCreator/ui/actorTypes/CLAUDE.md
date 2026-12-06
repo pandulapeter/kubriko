@@ -22,5 +22,5 @@ The editor of Actor types and Manager types.
   lose their room, and Block parameters wrap.
 - The editor's scope holds no custom Block calls, which would go stale with the Blocks; only commands validate them.
 - A kind of value that is fixed or a Property's is edited through `FixedOrPropertyField`.
-- The Rules section offers only the places `RuleList.moved` accepts (`ruleDropOf`), and its Move up and down go to the
+- The Rules section offers only the places `RuleList.moved` accepts (`RuleDrops`), and its Move up and down go to the
   nearest such place, since the next gap may be inside a section holding several rules.

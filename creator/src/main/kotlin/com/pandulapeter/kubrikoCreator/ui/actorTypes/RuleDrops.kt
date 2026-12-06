@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ListedRule
 import com.pandulapeter.kubrikoCreator.actors.RuleList
 
@@ -25,21 +24,40 @@ internal data class RuleDrop(
 )
 
 /**
- * Where the rule at [draggedIndex] of [rules] (every listed rule of [definition], in order) goes when dropped into [gap]
- * (0 is before the first): before the rule after the gap, or else after the one before it. Null where it would stay where
- * it is or can't go without changing what it checks ([RuleList.moved]).
+ * Where each of [rules] (every listed rule of [definition], in order) can be dropped, each answer worked out once, since a
+ * drag asks on every frame and each row's menu asks for the nearest places up and down.
  */
-internal fun ruleDropOf(
-    rules: List<ListedRule>,
-    draggedIndex: Int,
-    gap: Int,
-    definition: ActorTypeDefinition,
-    family: ActorTypeFamily?,
-): RuleDrop? {
-    val dragged = rules.getOrNull(draggedIndex) ?: return null
-    if (gap == draggedIndex || gap == draggedIndex + 1) return null
-    fun RuleDrop.isAllowed() = RuleList.moved(definition, family, dragged.eventIndex, dragged.blockIndex, targetEventIndex, targetBlockIndex, isAfter) is RuleList.Move.Moved
-    val before = rules.getOrNull(gap)?.let { RuleDrop(it.eventIndex, it.blockIndex, isAfter = false) }
-    val after = rules.getOrNull(gap - 1)?.let { RuleDrop(it.eventIndex, it.blockIndex, isAfter = true) }
-    return before?.takeIf { it.isAllowed() } ?: after?.takeIf { it.isAllowed() }
+internal class RuleDrops(
+    private val rules: List<ListedRule>,
+    private val definition: ActorTypeDefinition,
+) {
+    private val known = HashMap<Long, RuleDrop?>()
+
+    /**
+     * Where the rule at [draggedIndex] goes when dropped into [gap] (0 is before the first): before the rule after the
+     * gap, or else after the one before it. Null where it would stay where it is or can't go without changing what it
+     * checks ([RuleList.moved]).
+     */
+    fun of(draggedIndex: Int, gap: Int): RuleDrop? = known.getOrPut(draggedIndex.toLong() shl 32 or gap.toLong()) {
+        val dragged = rules.getOrNull(draggedIndex)
+        if (dragged == null || gap == draggedIndex || gap == draggedIndex + 1) {
+            null
+        } else {
+            fun RuleDrop.isAllowed() =
+                RuleList.moved(definition, rules, dragged.eventIndex, dragged.blockIndex, targetEventIndex, targetBlockIndex, isAfter) is RuleList.Move.Moved
+            val before = rules.getOrNull(gap)?.let { RuleDrop(it.eventIndex, it.blockIndex, isAfter = false) }
+            val after = rules.getOrNull(gap - 1)?.let { RuleDrop(it.eventIndex, it.blockIndex, isAfter = true) }
+            before?.takeIf { it.isAllowed() } ?: after?.takeIf { it.isAllowed() }
+        }
+    }
+
+    /**
+     * The nearest place above the rule at [index] it can go, which may be past a section holding several rules.
+     */
+    fun up(index: Int): RuleDrop? = (index - 1 downTo 0).firstNotNullOfOrNull { of(index, it) }
+
+    /**
+     * The nearest place below the rule at [index] it can go.
+     */
+    fun down(index: Int): RuleDrop? = (index + 2..rules.size).firstNotNullOfOrNull { of(index, it) }
 }
