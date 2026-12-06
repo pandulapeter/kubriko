@@ -1,0 +1,107 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.codegen
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class StateCodeTest {
+    private val log = BlockDefinition.Log("Hi")
+
+    private fun generate(definition: ActorTypeDefinition, others: List<ActorTypeDefinition> = emptyList()) =
+        ActorTypeCodeGenerator.generateActorType(definition, "com.example.game", actorTypes = listOf(definition) + others, knownActorTypeNames = (listOf(definition) + others).map { it.name })
+
+    @Test
+    fun aTypeWithoutStatesGeneratesNothingForThem() {
+        val code = generate(ActorTypeDefinition("Dog", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(log)))))
+        assertFalse("currentState" in code)
+        assertFalse("switchState" in code)
+        assertContains(code, "        onEveryFrame(deltaTimeInMilliseconds)\n")
+    }
+
+    @Test
+    fun anActorStartsInItsFirstStateAndSwitchesWithoutEndingWhenNoStateHasAnEndedEvent() {
+        val code = generate(
+            ActorTypeDefinition(
+                "Dog",
+                states = listOf("idle", "fleeing"),
+                events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("idle")), BlockDefinition.SwitchState("fleeing"), BlockDefinition.End))),
+            ),
+        )
+        assertContains(code, "    private var currentState = STATE_IDLE\n\n")
+        assertContains(code, "        if (currentState == STATE_IDLE) {\n            switchState(STATE_FLEEING)\n")
+        assertContains(code, "    private fun switchState(state: Int) {\n        if (state == currentState) return\n        currentState = state\n    }\n")
+        assertContains(code, "        const val STATE_IDLE = 0\n        const val STATE_FLEEING = 1\n")
+        assertFalse("_nextState" in code)
+        assertFalse("_startState" in code)
+    }
+
+    @Test
+    fun theFirstStateStartsOnceTheAddedEventRanAndSwitchingEndsTheStateBeforeStartingTheNext() {
+        val code = generate(
+            ActorTypeDefinition(
+                "Dog",
+                states = listOf("idle", "fleeing"),
+                events = listOf(
+                    EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(log)),
+                    EventDefinition(EventType.STATE_STARTED, state = "idle", blocks = listOf(log)),
+                    EventDefinition(EventType.STATE_ENDED, state = "idle", blocks = listOf(BlockDefinition.SwitchState("fleeing"))),
+                ),
+            ),
+        )
+        assertContains(code, "            onAddedToScene(kubriko)\n            if (!isRemoved) _startState()\n")
+        assertContains(code, "        if (_isEndingState) {\n            _nextState = state\n            return\n        }\n")
+        assertContains(code, "        when (currentState) {\n            STATE_IDLE -> onIdleEnded()\n        }\n        _isEndingState = false\n        currentState = _nextState\n        if (!isRemoved) _startState()\n")
+        assertContains(code, "    private fun _startState() {\n        when (currentState) {\n            STATE_IDLE -> onIdleStarted()\n        }\n    }\n")
+    }
+
+    @Test
+    fun anEventLimitedToAStateRunsInAFunctionOfItsOwnAfterTheOneForEveryState() {
+        val code = generate(
+            ActorTypeDefinition(
+                "Dog",
+                states = listOf("idle", "fleeing"),
+                events = listOf(
+                    EventDefinition(EventType.EVERY_FRAME, blocks = listOf(log)),
+                    EventDefinition(EventType.EVERY_FRAME, state = "fleeing", blocks = listOf(BlockDefinition.Stop())),
+                    EventDefinition(EventType.EVERY_FRAME, state = "idle"),
+                    EventDefinition(EventType.REMOVED_FROM_SCENE, state = "idle", blocks = listOf(log)),
+                    EventDefinition(EventType.EVERY_FRAME, state = "missing", blocks = listOf(log)),
+                ),
+            ),
+        )
+        assertContains(code, "        _onEveryFrame(deltaTimeInMilliseconds)\n")
+        assertContains(code, "    private fun _onEveryFrame(deltaTimeInMilliseconds: Int) {\n        onEveryFrame(deltaTimeInMilliseconds)\n        if (isRemoved) return\n        when (currentState) {\n            STATE_FLEEING -> onEveryFrameWhileFleeing(deltaTimeInMilliseconds)\n        }\n    }\n")
+        assertContains(code, "    private fun _onRemovedFromScene() {\n        when (currentState) {\n            STATE_IDLE -> onRemovedFromSceneWhileIdle()\n        }\n    }\n")
+        assertFalse("WhileMissing" in code)
+        assertFalse("onEveryFrameWhileIdle" in code)
+    }
+
+    @Test
+    fun aFamilyDeclaresEveryMembersStatesAndHooksAndItsActorsStartInTheirOwnLinesFirstState() {
+        val animal = ActorTypeDefinition("Animal", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(log))))
+        val dog = ActorTypeDefinition("Dog", parent = "Animal", states = listOf("sitting"), events = listOf(EventDefinition(EventType.EVERY_FRAME, state = "sitting", blocks = listOf(BlockDefinition.SwitchState("sitting")))))
+        val base = generate(animal, listOf(dog))
+        assertContains(base, "    protected var currentState = when (this) {\n        is Dog -> STATE_SITTING\n        else -> -1\n    }\n        private set\n")
+        assertContains(base, "    protected open fun onEveryFrameWhileSitting(deltaTimeInMilliseconds: Int) {\n    }\n")
+        assertContains(base, "    companion object {\n        const val STATE_SITTING = 0\n    }\n")
+        val child = generate(dog, listOf(animal))
+        assertContains(child, "    override fun onEveryFrameWhileSitting(deltaTimeInMilliseconds: Int) {\n        switchState(STATE_SITTING)\n    }\n")
+        assertFalse("override fun onEveryFrame(" in child)
+        assertTrue("override fun onEveryFrame(" !in child)
+    }
+}

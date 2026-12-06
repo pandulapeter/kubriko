@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator.SPRITE_MANAGER_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.AUDIO_FIELD
@@ -58,17 +59,23 @@ internal class ActorTypeFeatures(
     private val knownActorTypeNames = scope.actorTypeNames
 
     /**
+     * The states of their family, from its topmost type down, which the class declares.
+     */
+    val states = project.family.familyStatesOf(scope.typeName).filter(StateNaming::isValid)
+
+    /**
      * The hand-written class they extend, if any.
      */
     val kotlinParent = project.kotlinParentOf(scope.typeName)
     val keys = KeyEventCode.KeyEvents(events.filter { it.type.takesKey && isGenerated(it) }, isFamily)
-    val removedEvents = events.filter { it.type == EventType.REMOVED_FROM_SCENE }
-    val edgeEvents = events.filter { it.type == EventType.EDGE_TOUCHED }
-    val leftSceneEvents = events.filter { it.type == EventType.LEFT_SCENE }
+    val removedEvents = events.filter { it.type == EventType.REMOVED_FROM_SCENE && isGenerated(it) }
+    val edgeEvents = events.filter { it.type == EventType.EDGE_TOUCHED && isGenerated(it) }
+    val leftSceneEvents = events.filter { it.type == EventType.LEFT_SCENE && isGenerated(it) }
     val collisionEvents = events.filter { it.type == EventType.COLLISION && isGenerated(it) }
     val timerEvents = events.filter { it.type == EventType.TIMER_FINISHED && isGenerated(it) }
     val addedEvents = events.filter { it.type == EventType.ADDED_TO_SCENE }
-    val everyFrameEvents = events.filter { it.type == EventType.EVERY_FRAME }
+    val everyFrameEvents = events.filter { it.type == EventType.EVERY_FRAME && isGenerated(it) }
+    val stateEvents = events.filter { it.type.isAboutState && isGenerated(it) }
     val isCollidable = collisionEvents.isNotEmpty() || isCollidableAnyway
 
     /**
@@ -106,7 +113,7 @@ internal class ActorTypeFeatures(
      */
     val firesRemovedEvent = removedEvents.any { isFamily || it.blocks.isNotEmpty() }
     val customBlockEvents = events.filter { (it.type.isCustomBlock || it.type.isCustomEvent) && isGenerated(it) }
-    val generatedEvents = addedEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + customBlockEvents
+    val generatedEvents = addedEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + customBlockEvents
 
     /**
      * The functions of their hand-written parent they have Events for.
@@ -238,15 +245,16 @@ internal class ActorTypeFeatures(
 
     /**
      * Whether the Actors override onAdded, to look the Managers up, to tell them they were added, or to run their
-     * added-to-the-Scene Events.
+     * added-to-the-Scene Events and start their first state.
      */
-    val overridesOnAdded = lookups.isNotEmpty() || watches.any { it.isAdded } || countedTypes.isNotEmpty() || if (isFamily) addedEvents.isNotEmpty() else addedEvents.any { it.blocks.isNotEmpty() }
+    val overridesOnAdded = lookups.isNotEmpty() || watches.any { it.isAdded } || countedTypes.isNotEmpty() ||
+        (addedEvents + stateEvents.filter { it.type == EventType.STATE_STARTED }).any { isFamily || it.blocks.isNotEmpty() }
 
     /**
-     * Whether the code of [event] is generated: Events with what doesn't exist (a key, the other Actor type, or a Timer
-     * name) are left out, so that the generated code always compiles.
+     * Whether the code of [event] is generated: Events with what doesn't exist (a key, the other Actor type, a Timer
+     * name, or a state) are left out, so that the generated code always compiles.
      */
-    private fun isGenerated(event: EventDefinition) = GeneratedCode.isGenerated(event, BlockTypeKind.ACTOR, knownActorTypeNames)
+    private fun isGenerated(event: EventDefinition) = GeneratedCode.isGenerated(event, BlockTypeKind.ACTOR, knownActorTypeNames, states)
 
     private companion object {
 

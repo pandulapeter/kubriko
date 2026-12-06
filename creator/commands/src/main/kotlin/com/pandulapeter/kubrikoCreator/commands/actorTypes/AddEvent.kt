@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -44,7 +45,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         // A project custom Block may not share a name with any Actor type's, which the type's scope can't tell.
         ?: input.name?.takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME }?.let { CustomBlockNaming.validate(it, context.familyCustomBlockNames(ProjectCustomBlocks.TYPE_NAME))?.let(::Rejection) }
         ?: context.requireType(input.actorType).let { definition ->
-            val event = input.eventIn(context.familyCustomBlockNames(definition.name))
+            val event = input.eventIn(context.familyCustomBlockNames(definition.name), context.startingStateOf(definition))
             validateEvent(event, context.scopeOf(definition))
                 ?: if (event.type.isCustomBlock && definition is ActorTypeDefinition) context.validateFamilyCustomBlocksWith(definition.copy(events = definition.events + event)) else null
         }
@@ -54,26 +55,29 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
         val eventIndex = input.index?.coerceIn(0, definition.events.size) ?: definition.events.size
-        context.requireBlockTypes.put(definition.withEventInserted(eventIndex, input.eventIn(context.familyCustomBlockNames(definition.name))))
+        context.requireBlockTypes.put(definition.withEventInserted(eventIndex, input.eventIn(context.familyCustomBlockNames(definition.name), context.startingStateOf(definition))))
         return Applied(inverse = Invocation(RemoveEvent, RemoveEvent.Input(input.actorType, eventIndex)))
     }
 
     /**
      * The Event the input describes, a custom Block named after none of [customBlockNames] (its family's) unless it is
-     * given a name.
+     * given a name, and one about a state about [startingState] unless it names another.
      */
-    private fun Input.eventIn(customBlockNames: List<String>) = EventDefinition(
+    private fun Input.eventIn(customBlockNames: List<String>, startingState: String?) = EventDefinition(
         type = type,
         key = key ?: KeyChoice.SPACE.takeIf { type.takesKey },
         otherActorType = otherActorType,
         customEvent = customEvent,
         timer = timer ?: TimerNaming.DEFAULT_NAME.takeIf { type == EventType.TIMER_FINISHED },
+        state = state ?: startingState.takeIf { type.isAboutState },
         name = name ?: if (type.isCustomBlock) CustomBlockNaming.freeName(CustomBlockNaming.DEFAULT_NAME, customBlockNames) else null,
         description = customBlockDescription,
         parameters = parameters,
         result = result,
         blocks = blocks,
     )
+
+    private fun CommandContext.startingStateOf(definition: BlockTypeDefinition) = (definition as? ActorTypeDefinition)?.let { actorTypeFamily().statesOf(it.name).firstOrNull() }
 
     @Serializable
     public data class Input(
@@ -83,6 +87,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         @SerialName("otherActorType") val otherActorType: String? = null,
         @SerialName("customEvent") val customEvent: String? = null,
         @SerialName("timer") val timer: String? = null,
+        @SerialName("state") val state: String? = null,
         @SerialName("name") val name: String? = null,
         @SerialName("description") val customBlockDescription: String? = null,
         @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),

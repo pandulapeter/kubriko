@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
+import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.KEYBOARD_INPUT_MANAGER_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.KEY_IMPORT
@@ -35,7 +36,7 @@ internal object ConditionCode {
     /**
      * [condition] as a Kotlin expression (the only line of the result), with what its numbers reach, or `false` if it
      * needs a Property that doesn't exist (of that kind, a value it compares with read from one too), an Actor type that
-     * doesn't, or an Actor in a Manager type, so that the generated code always compiles. A combined condition joins its
+     * doesn't, a state the type doesn't have, or an Actor in a Manager type, so that the generated code always compiles. A combined condition joins its
      * conditions' expressions, each in parentheses.
      */
     fun of(condition: ConditionDefinition, scope: BlockScope): BlockCode {
@@ -128,6 +129,15 @@ internal object ConditionCode {
             }
             is ConditionDefinition.Chance -> BlockCode(listOf("${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.RANDOM_FIELD}.nextFloat() * 100f < ${NumberValueCode.float(condition.percent, scope)}"))
             is ConditionDefinition.Paused -> BlockCode(listOf((if (condition.isPaused) "!" else "") + "$STATE_MANAGER_FIELD.isRunning.value"), needs = setOf(BlockNeed.STATE_MANAGER))
+            is ConditionDefinition.InState -> BlockCode(
+                listOf(
+                    if (condition.state in scope.stateNames) {
+                        "${StateNaming.CURRENT_STATE_FIELD} ${if (condition.isIn) "==" else "!="} ${StateNaming.constantOf(condition.state)}"
+                    } else {
+                        "false"
+                    },
+                ),
+            )
             is ConditionDefinition.Combined -> combinedOf(condition, scope)
         }
     }

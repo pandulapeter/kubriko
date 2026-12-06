@@ -58,6 +58,7 @@ import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
+import com.pandulapeter.kubrikoCreator.actors.stateNames
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.actors.timerName
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
@@ -173,6 +174,9 @@ internal fun CommandContext.validateProperty(typeName: String, propertyName: Str
     }
 }
 
+private fun unknownState(state: String, scope: BlockScope) =
+    SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, state, scope.stateNames, scope.typeName, state)
+
 internal fun validateSize(width: Float, height: Float) = if (width.isFinite() && height.isFinite() && width > 0f && height > 0f) null else Rejection(CommandProblem.SIZE_INVALID)
 
 /**
@@ -184,12 +188,16 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
     val key = event.key
     val timer = event.timer
     val otherActorType = event.otherActorType
+    val state = event.state
     event.type.problemIn(scope.kind)?.let { return Rejection(it) }
     return when {
         key != null && !event.type.takesKey -> Rejection(PlacementProblem.KEY_NOT_ALLOWED)
         key?.isKnown == false -> unknownKey(key)
         otherActorType != null && !event.type.takesActorType -> Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED)
         timer != null && event.type != EventType.TIMER_FINISHED -> Rejection(PlacementProblem.TIMER_NOT_ALLOWED)
+        state != null && !event.type.takesState -> Rejection(PlacementProblem.STATE_NOT_ALLOWED)
+        state == null && event.type.isAboutState -> Rejection(PlacementProblem.STATE_MISSING)
+        state != null && state !in scope.stateNames -> unknownState(state, scope)
         !event.type.isCustomBlock && event.hasCustomBlockFields -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
         else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope) ?: validateReceivingEvent(event, scope) ?: when {
             otherActorType != null && otherActorType !in scope.actorTypeNames -> missingActorType(otherActorType, scope)
@@ -250,7 +258,8 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
 private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): Rejection? = block.actorTypeReferences.firstOrNull { it !in scope.actorTypeNames }?.let { missingActorType(it, scope) }
     ?: block.fixedSceneNames.firstOrNull { scope.sceneNames?.contains(it) == false }?.let {
     SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it, scope.sceneNames.orEmpty(), it)
-} ?: block.fixedKeys.firstOrNull { !it.isKnown }?.let(::unknownKey) ?: when {
+} ?: block.fixedKeys.firstOrNull { !it.isKnown }?.let(::unknownKey)
+    ?: block.stateNames.firstOrNull { it.isNotEmpty() && it !in scope.stateNames }?.let { unknownState(it, scope) } ?: when {
     block is BlockDefinition.PlaySound -> block.sound.fixedPath?.let { scope.audioFiles?.missingSound(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.PlayMusic -> block.music.fixedPath?.let { scope.audioFiles?.missingMusic(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.CallBlock -> validateCall(block, scope) ?: validateValueReferences(block, scope)

@@ -36,6 +36,8 @@ import kubriko.creator.generated.resources.event_key_pressed
 import kubriko.creator.generated.resources.event_key_released
 import kubriko.creator.generated.resources.event_left_scene
 import kubriko.creator.generated.resources.event_removed_from_scene
+import kubriko.creator.generated.resources.event_state_ended
+import kubriko.creator.generated.resources.event_state_started
 import kubriko.creator.generated.resources.event_timer_finished
 import kubriko.creator.generated.resources.ic_actor_type
 import kubriko.creator.generated.resources.ic_add
@@ -124,6 +126,8 @@ internal val EventType.title: StringResource
         EventType.ACTOR_REMOVED -> Res.string.event_actor_removed
         EventType.CUSTOM_BLOCK -> Res.string.event_custom_block
         EventType.CUSTOM_EVENT -> Res.string.event_custom_event
+        EventType.STATE_STARTED -> Res.string.event_state_started
+        EventType.STATE_ENDED -> Res.string.event_state_ended
     }
 
 internal val EventType.icon: DrawableResource
@@ -141,6 +145,7 @@ internal val EventType.icon: DrawableResource
         EventType.ACTOR_REMOVED -> Res.drawable.ic_remove_other
         EventType.CUSTOM_BLOCK -> Res.drawable.ic_custom_block
         EventType.CUSTOM_EVENT -> Res.drawable.ic_send
+        EventType.STATE_STARTED, EventType.STATE_ENDED -> Res.drawable.ic_toggle
     }
 
 internal val BlockKind.icon: DrawableResource
@@ -170,6 +175,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.MOVE_TOWARDS_OTHER -> Res.drawable.ic_move_towards
         BlockKind.START_TIMER -> Res.drawable.ic_timer
         BlockKind.STOP_TIMER -> Res.drawable.ic_timer_off
+        BlockKind.SWITCH_STATE -> Res.drawable.ic_toggle
         BlockKind.GO_TO_SCENE -> Res.drawable.ic_scene
         BlockKind.RESTART_SCENE -> Res.drawable.ic_refresh
         BlockKind.PAUSE_GAME -> Res.drawable.ic_pause

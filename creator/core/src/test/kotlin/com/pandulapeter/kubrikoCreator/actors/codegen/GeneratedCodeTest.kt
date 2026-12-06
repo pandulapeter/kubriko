@@ -47,8 +47,8 @@ class GeneratedCodeTest {
     @Test
     fun anEventIsGeneratedOnlyInTheTypesThatHaveItAndWithWhatItNamesExisting() {
         val actorTypes = listOf("Ball")
-        fun actor(event: EventDefinition) = GeneratedCode.isGenerated(event, BlockTypeKind.ACTOR, actorTypes)
-        fun manager(event: EventDefinition) = GeneratedCode.isGenerated(event, BlockTypeKind.MANAGER, actorTypes)
+        fun actor(event: EventDefinition) = GeneratedCode.isGenerated(event, BlockTypeKind.ACTOR, actorTypes, listOf("idle"))
+        fun manager(event: EventDefinition) = GeneratedCode.isGenerated(event, BlockTypeKind.MANAGER, actorTypes, listOf("idle"))
         assertTrue(actor(EventDefinition(EventType.COLLISION, otherActorType = "Ball")))
         assertFalse(actor(EventDefinition(EventType.COLLISION, otherActorType = "Deleted")))
         assertFalse(manager(EventDefinition(EventType.COLLISION, otherActorType = "Ball")))
@@ -58,6 +58,15 @@ class GeneratedCodeTest {
         assertTrue(actor(EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE)))
         assertFalse(actor(EventDefinition(EventType.KEY_PRESSED, key = KeyChoice("NoSuchKey"))))
         assertFalse(manager(EventDefinition(EventType.TIMER_FINISHED, timer = "not a name")))
+        assertTrue(actor(EventDefinition(EventType.STATE_STARTED, state = "idle")))
+        assertFalse(actor(EventDefinition(EventType.STATE_ENDED)))
+        assertFalse(actor(EventDefinition(EventType.STATE_ENDED, state = "missing")))
+        assertFalse(manager(EventDefinition(EventType.STATE_STARTED, state = "idle")))
+        assertTrue(actor(EventDefinition(EventType.EVERY_FRAME, state = "idle")))
+        assertFalse(actor(EventDefinition(EventType.EVERY_FRAME, state = "missing")))
+        assertFalse(manager(EventDefinition(EventType.EVERY_FRAME, state = "idle")))
+        // A state where an Event can't be limited to one is ignored, as a file edited by hand may have it.
+        assertTrue(actor(EventDefinition(EventType.ADDED_TO_SCENE, state = "missing")))
         assertTrue(manager(EventDefinition(EventType.EVERY_FRAME)))
     }
 

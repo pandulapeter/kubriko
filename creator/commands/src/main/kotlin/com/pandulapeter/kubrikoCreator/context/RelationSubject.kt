@@ -60,6 +60,16 @@ public sealed interface RelationSubject {
     }
 
     /**
+     * A state, by the topmost type of the family whose type declares it ([owner]), since no two types of a family name one alike.
+     */
+    public data class State(
+        val owner: String,
+        val name: String,
+    ) : RelationSubject {
+        override fun toString(): String = "state $name of $owner"
+    }
+
+    /**
      * A custom Block, by the type that declares it ([owner]): the topmost type of an Actor type's family that has one of
      * its name, since its children's replace it and their calls reach them all, or a Manager type. A hand-written function Blocks call is one
      * of [KotlinWord.OWNER].

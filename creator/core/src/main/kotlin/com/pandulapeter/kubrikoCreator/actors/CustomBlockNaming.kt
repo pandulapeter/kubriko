@@ -26,7 +26,7 @@ public object CustomBlockNaming {
     private val reservedNames = setOf(
         "update", "draw", "save", "dispose", "log", "manager", "equals", "hashCode", "toString", "copy",
         "handleActiveKeys", "autoInitializingLazy", "asStateFlow", "asStateFlowOnMainThread", "processModifier", "processOverlayModifier",
-        "bounceOff", "velocityInDirection", "velocityFromKeys", "setFrame", "stepAnimation", "stopCounting", "asText",
+        "bounceOff", "velocityInDirection", "velocityFromKeys", "setFrame", "stepAnimation", "stopCounting", "asText", StateNaming.SWITCH_FUNCTION,
     ) + AnimationNaming.reservedNames
 
     /**

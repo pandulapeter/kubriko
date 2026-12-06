@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.FULL_VOLUME
@@ -96,13 +97,13 @@ internal data class PluginManagers(
             // A parent stands for its children, and children inherit their parent's Events.
             val collidableActorTypeNames = actorTypes.flatMapTo(mutableSetOf()) { definition ->
                 family.eventsOf(definition.name)
-                    .filter { it.type == EventType.COLLISION && it.otherActorType in actorTypeNames }
+                    .filter { it.type == EventType.COLLISION && GeneratedCode.isGenerated(it, BlockTypeKind.ACTOR, actorTypeNames, family.familyStatesOf(definition.name)) }
                     .flatMap { listOf(definition.name) + family.familyOf(it.otherActorType!!) }
             }
             val pluginsInUse = PluginUse.of(definitions, family = family, customEvents = customEvents).mapTo(HashSet()) { it.artifact }
             val properties = definitions.flatMap { definition -> definition.properties + definition.customBlocks.flatMap { it.parameters } }
             val blocks = definitions.flatMap { definition ->
-                definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames) }
+                definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames, GeneratedCode.stateNamesOf(definition, family)) }
                     .flatMap { event -> event.blocks.filter { GeneratedCode.isGenerated(it, event.type, definition.kind) } }
             }
             val inputTraits = if (kotlinParents.none { it.inputTraits.isNotEmpty() }) emptySet() else actorTypes.flatMapTo(HashSet()) { KotlinParent.of(it, family, kotlinParents)?.inputTraits.orEmpty() }

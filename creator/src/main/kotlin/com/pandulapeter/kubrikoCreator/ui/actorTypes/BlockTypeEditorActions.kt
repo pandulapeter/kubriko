@@ -29,9 +29,11 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
@@ -39,12 +41,14 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
@@ -53,6 +57,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinB
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
@@ -146,6 +151,7 @@ internal class BlockTypeEditorActions(
                 key = event.key,
                 otherActorType = event.otherActorType,
                 timer = event.timer,
+                state = event.state,
                 name = event.name,
                 customBlockDescription = event.description,
                 parameters = event.parameters,
@@ -228,6 +234,16 @@ internal class BlockTypeEditorActions(
     fun renameTimer(oldName: String, newName: String) = dispatch(Invocation(RenameTimer, RenameTimer.Input(name, oldName, newName)))
 
     fun deleteTimer(timer: String) = dispatch(Invocation(DeleteTimer, DeleteTimer.Input(name, timer)))
+
+    fun setEventState(eventIndex: Int, state: String?) = dispatch(Invocation(SetEventState, SetEventState.Input(name, eventIndex, state)))
+
+    fun addState(state: String) = dispatch(Invocation(AddState, AddState.Input(name, state)))
+
+    fun renameState(oldName: String, newName: String) = dispatch(Invocation(RenameState, RenameState.Input(name, oldName, newName)))
+
+    fun moveState(state: String, index: Int) = dispatch(Invocation(MoveState, MoveState.Input(name, state, index)))
+
+    fun deleteState(state: String) = dispatch(Invocation(DeleteState, DeleteState.Input(name, state)))
 
     /**
      * Adds [block] at [gap], or last; a Block that opens a section comes with its end Block, as one step, so what is

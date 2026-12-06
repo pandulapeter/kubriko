@@ -16,6 +16,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.custom_event_choose
 import kubriko.creator.generated.resources.event_collision_choose
+import kubriko.creator.generated.resources.event_detail_while_state
+import kubriko.creator.generated.resources.state_choose
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -25,14 +27,21 @@ import org.jetbrains.compose.resources.stringResource
 internal fun EventDefinition.titleIn(scope: BlockScope): String = scope.kotlinEventOf(this)?.title ?: stringResource(type.title)
 
 /**
- * What tells apart Events of the same type: the key, the other Actor type, the Timer, or the custom Event received,
- * which a hand-written parent's title already says.
+ * What tells apart Events of the same type: the key, the other Actor type, the Timer, the state, or the custom Event
+ * received, which a hand-written parent's title already says, and the state an Event is limited to.
  */
 @Composable
-internal fun EventDefinition.detailIn(scope: BlockScope): String? = when (type) {
+internal fun EventDefinition.detailIn(scope: BlockScope): String? {
+    val limit = state?.takeIf { type.canBeLimitedToState }?.let { stringResource(Res.string.event_detail_while_state, it) }
+    return listOfNotNull(subjectIn(scope), limit).joinToString(" ").ifEmpty { null }
+}
+
+@Composable
+private fun EventDefinition.subjectIn(scope: BlockScope): String? = when (type) {
     EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> key?.text()
     EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> otherActorType ?: stringResource(Res.string.event_collision_choose)
     EventType.TIMER_FINISHED -> timer
+    EventType.STATE_STARTED, EventType.STATE_ENDED -> state ?: stringResource(Res.string.state_choose)
     EventType.CUSTOM_EVENT -> if (scope.kotlinEventOf(this) != null) null else customEvent ?: stringResource(Res.string.custom_event_choose)
     EventType.CUSTOM_BLOCK -> name?.let { name -> parameters.joinToString(prefix = "$name(", postfix = ")") { it.name } }
     else -> null

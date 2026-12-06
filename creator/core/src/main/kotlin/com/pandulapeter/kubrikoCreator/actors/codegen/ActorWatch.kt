@@ -43,7 +43,7 @@ internal data class ActorWatch(
          * the Events whose code is generated and that have Blocks to run.
          */
         fun of(manager: ManagerTypeDefinition, actorTypeNames: Collection<String>) = manager.events
-            .filter { (it.type == EventType.ACTOR_ADDED || it.type == EventType.ACTOR_REMOVED) && it.blocks.isNotEmpty() && GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, actorTypeNames) }
+            .filter { (it.type == EventType.ACTOR_ADDED || it.type == EventType.ACTOR_REMOVED) && it.blocks.isNotEmpty() && GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, actorTypeNames, stateNames = emptyList()) }
             .map { ActorWatch(manager.name, checkNotNull(it.trigger.otherActorType), it.type == EventType.ACTOR_ADDED, isBesideParent = manager.kotlinParent != null) }
             .distinct()
             .sortedWith(compareBy({ !it.isAdded }, { it.actorType }))

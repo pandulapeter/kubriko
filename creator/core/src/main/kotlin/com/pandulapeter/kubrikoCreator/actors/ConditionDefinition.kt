@@ -194,4 +194,14 @@ public sealed interface ConditionDefinition {
         @Description("True to check that the game is paused, false to check that it isn't.")
         @SerialName("isPaused") val isPaused: Boolean = true,
     ) : ConditionDefinition
+
+    @Serializable
+    @SerialName("inState")
+    @Description("Checks whether the Actor is in one of its Actor type's states.")
+    public data class InState(
+        @Description("The state, one of the Actor type's states (its parent's too).")
+        @SerialName("state") val state: String = "",
+        @Description("True to check that the Actor is in it, false to check that it isn't.")
+        @SerialName("isIn") val isIn: Boolean = true,
+    ) : ConditionDefinition
 }

@@ -803,7 +803,9 @@ public object EveryBlockTypes {
         height = 80f,
         staysInsideScene = true,
         properties = properties + PropertyDefinition.Number("every") + EveryListUse.properties,
-        events = everyEvent(everyBlock) + EveryKotlinWord.events + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock"),
+        states = EveryStateUse.states,
+        events = everyEvent(everyBlock) + EveryKotlinWord.events + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock") +
+            EveryStateUse.events,
     )
 
     /**
@@ -825,18 +827,21 @@ public object EveryBlockTypes {
             shape = ActorShape.RECTANGLE,
             staysInsideScene = true,
             properties = listOf(properties.first(), PropertyDefinition.Number("extra", initialValue = 2f), EveryListUse.changedProperty),
+            states = EveryStateUse.childStates,
             events = everyEvent(listOf(BlockDefinition.RunParentEvent) + everyBlock + BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("EveryParent"), speed = NumberValue.Fixed(10f))) +
-                EventDefinition(EventType.COLLISION, otherActorType = "EveryParent", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.RemoveOther)) + actingOnOtherEvents.getValue("EveryChild"),
+                EventDefinition(EventType.COLLISION, otherActorType = "EveryParent", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.RemoveOther)) + actingOnOtherEvents.getValue("EveryChild") +
+                EveryStateUse.childEvents,
         ),
         ActorTypeDefinition(
             name = "EveryGrandchild",
             parent = "EveryChild",
             sprite = "drawable/every-block.png",
             properties = listOf(PropertyDefinition.Toggle("isLast")),
+            states = EveryStateUse.grandchildStates,
             events = listOf(
                 EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop(), BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)))),
                 projectBlockCallEvents.getValue("EveryGrandchild"),
-            ) + EveryKotlinWord.inheritingEvent + customEventEvents.getValue("EveryGrandchild") + EveryListUse.events.getValue("EveryGrandchild"),
+            ) + EveryKotlinWord.inheritingEvent + customEventEvents.getValue("EveryGrandchild") + EveryListUse.events.getValue("EveryGrandchild") + EveryStateUse.grandchildEvents,
         ),
     )
 
@@ -864,7 +869,8 @@ public object EveryBlockTypes {
     val everyManager = ManagerTypeDefinition(
         name = "EveryManager",
         properties = properties + EveryListUse.properties,
-        events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager") + newActorValueEvents.getValue("EveryManager") + actingOnOtherEvents.getValue("EveryManager") + EveryListUse.events.getValue("EveryManager"),
+        events = everyEvent(everyManagerBlock) + customEventEvents.getValue("EveryManager") + otherActorEvents.getValue("EveryManager") + namedActorEvents.getValue("EveryManager") + newActorValueEvents.getValue("EveryManager") + actingOnOtherEvents.getValue("EveryManager") + EveryListUse.events.getValue("EveryManager") +
+            EveryStateUse.managerEvents,
         texts = ScreenPosition.entries.map { ScreenTextDefinition("{score} {EveryManager.title} \"\$\" {missing}", it, size = 12.5f, color = 0x80FF0000) },
     )
 

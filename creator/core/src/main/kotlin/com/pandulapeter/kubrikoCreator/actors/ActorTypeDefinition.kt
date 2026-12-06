@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -23,6 +25,7 @@ import kotlinx.serialization.Transient
  * @param name The Actor type's name, which is also its Kotlin class name and its Scene type ID.
  * @param color The Actor's color as `0xAARRGGBB`, stored as `"#RRGGBB"` ([HexColorSerializer]).
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @Description("A block-built Actor type: how its Actors look, and the Events they react to with Blocks.")
 public data class ActorTypeDefinition(
@@ -50,6 +53,9 @@ public data class ActorTypeDefinition(
     @SerialName("staysInsideScene") val staysInsideScene: Boolean = false,
     @Description("The values each of its Actors keeps, like a score, which Blocks can change.")
     @SerialName("properties") override val properties: List<PropertyDefinition> = emptyList(),
+    @Description("The states its Actors can be in, one at a time, each a name like fleeing (a letter, then letters and digits, starting lowercase), in order: an Actor starts in the first of its family line's, its parent's coming before its own. Events can be limited to one, a switchState Block changes it, and an inState condition checks it.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("states") val states: List<String> = emptyList(),
     @Description("The Events its Actors react to, in order. Each runs its Blocks in order.")
     @SerialName("events") override val events: List<EventDefinition> = emptyList(),
     @Transient override val folder: String = "",

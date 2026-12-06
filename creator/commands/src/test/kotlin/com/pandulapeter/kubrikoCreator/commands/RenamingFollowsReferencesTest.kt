@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
@@ -89,6 +90,7 @@ class RenamingFollowsReferencesTest {
     private val fontKinds = setOf(RelationKind.WRITES_IN, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val audioKinds = setOf(RelationKind.PLAYS, RelationKind.STARTS_AS, RelationKind.SAVES_REFERENCE_TO, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val timerKinds = setOf(RelationKind.USES_TIMER, RelationKind.NAMES_IN_KOTLIN)
+    private val stateKinds = setOf(RelationKind.USES_STATE, RelationKind.NAMES_IN_KOTLIN)
     private val customBlockKinds = setOf(RelationKind.DECLARES, RelationKind.CALLS, RelationKind.READS_RESULT, RelationKind.NAMES_IN_KOTLIN)
 
     /**
@@ -100,7 +102,7 @@ class RenamingFollowsReferencesTest {
 
     @Test
     fun everyKindOfReferenceIsCoveredByARename() {
-        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + customBlockKinds + folderKinds + customEventKinds)
+        assertEquals(RelationKind.entries.toSet(), actorTypeKinds + managerTypeKinds + sceneKinds + propertyKinds + pageKinds + spriteKinds + fontKinds + audioKinds + timerKinds + stateKinds + customBlockKinds + folderKinds + customEventKinds)
     }
 
     private fun CommandContext.writeFile(path: String, text: String) = File(project.rootDirectory, path).apply { parentFile.mkdirs() }.writeText(text)
@@ -316,6 +318,38 @@ class RenamingFollowsReferencesTest {
         context.assertFollowed(RelationSubject.Timer("Enemy", "spawn"), RelationSubject.Timer("Enemy", "wave"), timerKinds) {
             RenameTimer.apply(context, RenameTimer.Input("Boss", "spawn", "wave"))
         }
+    }
+
+    @Test
+    fun renamingAStateFollowsEveryReferenceToIt() = runTest {
+        val animal = ActorTypeDefinition(
+            name = "Animal",
+            states = listOf("idle", "fleeing"),
+            events = listOf(
+                EventDefinition(EventType.STATE_STARTED, state = "fleeing"),
+                EventDefinition(EventType.EVERY_FRAME, state = "fleeing"),
+            ),
+        )
+        val dog = ActorTypeDefinition(
+            name = "Dog",
+            parent = "Animal",
+            events = listOf(
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(
+                        BlockDefinition.SwitchState("fleeing"),
+                        BlockDefinition.If(ConditionDefinition.InState("fleeing")),
+                        BlockDefinition.End,
+                        BlockDefinition.Kotlin("switchState(STATE_FLEEING)"),
+                    ),
+                ),
+            ),
+        )
+        val context = commandContext(animal, dog)
+        context.assertFollowed(RelationSubject.State("Animal", "fleeing"), RelationSubject.State("Animal", "running"), stateKinds) {
+            RenameState.apply(context, RenameState.Input("Dog", "fleeing", "running"))
+        }
+        assertEquals(listOf("idle", "running"), context.blockTypes!!.actorType("Animal")!!.states)
     }
 
     @Test

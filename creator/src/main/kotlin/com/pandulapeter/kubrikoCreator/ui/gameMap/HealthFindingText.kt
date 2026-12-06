@@ -43,6 +43,7 @@ import kubriko.creator.generated.resources.health_unreceived_custom_event
 import kubriko.creator.generated.resources.health_unsent_custom_event
 import kubriko.creator.generated.resources.health_unused_actor_type
 import kubriko.creator.generated.resources.health_unused_page_image
+import kubriko.creator.generated.resources.state_of_type
 import kubriko.creator.generated.resources.timer_of_type
 import org.jetbrains.compose.resources.stringResource
 
@@ -60,6 +61,7 @@ internal fun HealthFinding.text(): String {
         is RelationSubject.Resource -> subject.path
         is RelationSubject.Folder -> subject.path
         is RelationSubject.Timer -> stringResource(Res.string.timer_of_type, subject.name, subject.owner)
+        is RelationSubject.State -> stringResource(Res.string.state_of_type, subject.name, subject.owner)
         is RelationSubject.CustomBlock -> stringResource(Res.string.custom_block_of_type, subject.name, subject.owner)
         is RelationSubject.CustomEvent -> subject.name
     }

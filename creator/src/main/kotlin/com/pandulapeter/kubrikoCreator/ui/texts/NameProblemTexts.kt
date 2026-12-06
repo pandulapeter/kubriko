@@ -40,6 +40,9 @@ import kubriko.creator.generated.resources.error_resource_name_characters
 import kubriko.creator.generated.resources.error_resource_name_first_character
 import kubriko.creator.generated.resources.error_scene_name_characters
 import kubriko.creator.generated.resources.error_scene_name_first_character
+import kubriko.creator.generated.resources.error_state_name_characters
+import kubriko.creator.generated.resources.error_state_name_first_character
+import kubriko.creator.generated.resources.error_state_name_taken
 import kubriko.creator.generated.resources.error_timer_name_characters
 import kubriko.creator.generated.resources.error_timer_name_first_character
 import kubriko.creator.generated.resources.error_type_name_base_suffix
@@ -66,6 +69,9 @@ internal fun NameProblem.toResource(): StringResource = when (this) {
     NameProblem.PROPERTY_TAKEN -> Res.string.error_property_name_taken
     NameProblem.TIMER_FIRST_CHARACTER -> Res.string.error_timer_name_first_character
     NameProblem.TIMER_CHARACTERS -> Res.string.error_timer_name_characters
+    NameProblem.STATE_FIRST_CHARACTER -> Res.string.error_state_name_first_character
+    NameProblem.STATE_CHARACTERS -> Res.string.error_state_name_characters
+    NameProblem.STATE_TAKEN -> Res.string.error_state_name_taken
     NameProblem.TYPE_BASE_SUFFIX -> Res.string.error_type_name_base_suffix
     NameProblem.TYPE_FIRST_CHARACTER -> Res.string.error_type_name_first_character
     NameProblem.TYPE_CHARACTERS -> Res.string.error_type_name_characters

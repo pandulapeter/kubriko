@@ -1,0 +1,88 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.ui.actorTypes
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockNesting
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
+import com.pandulapeter.kubrikoCreator.testing.showing
+import com.pandulapeter.kubrikoCreator.testing.uiTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+@OptIn(ExperimentalTestApi::class)
+class StatesUiTest {
+
+    @Test
+    fun theSectionListsTheParentsStatesFirstAndAddsANewOneUnlikeTheFamilys() = uiTest(width = 360, height = 320) {
+        val added = mutableListOf<String>()
+        showing {
+            StatesSection(
+                own = listOf("sitting", "begging"),
+                inherited = listOf("idle", "fleeing"),
+                familyStates = listOf("idle", "fleeing", "sitting", "begging", "hiding"),
+                onAdded = { added += it },
+                onRenamed = { _, _ -> },
+                onMoved = { _, _ -> },
+                onDeleted = {},
+                onFindUsages = {},
+            )
+        }
+        onNodeWithText("idle (from its parent)").assertExists()
+        onNodeWithText("sitting").assertExists()
+        saveSnapshot("states-section")
+        onNodeWithContentDescription("Add a state").performClick()
+        onNode(hasSetTextAction()).performTextInput("hiding")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+        onNodeWithText("This Actor type's family already has a state with that name", substring = true).assertExists()
+        saveSnapshot("states-section-name-taken")
+        assertEquals(emptyList(), added)
+    }
+
+    @Test
+    fun aTypeWithoutStatesSaysWhatTheyAreFor() = uiTest(width = 360, height = 200) {
+        showing {
+            StatesSection(own = emptyList(), inherited = emptyList(), familyStates = emptyList(), onAdded = {}, onRenamed = { _, _ -> }, onMoved = { _, _ -> }, onDeleted = {}, onFindUsages = null)
+        }
+        onNodeWithText("What an Actor is doing now", substring = true).assertExists()
+    }
+
+    @Test
+    fun theSwitchBlockAndTheConditionChooseAmongTheTypesStates() = uiTest(width = 520, height = 360) {
+        val dog = ActorTypeDefinition(name = "Dog", states = listOf("idle", "fleeing"))
+        val scope = BlockScope.of(dog, listOf(dog))
+        val changed = mutableListOf<BlockDefinition>()
+        showing {
+            Column {
+                listOf(BlockDefinition.SwitchState(), BlockDefinition.If(ConditionDefinition.InState("fleeing")), BlockDefinition.SwitchState("gone")).forEachIndexed { index, block ->
+                    BlockRow(block = block, nesting = BlockNesting(0, BlockNesting.Role.PLAIN), scope = scope, index = index, dragState = BlockDragState(onDrop = { _, _ -> }), onBlockChange = { changed += it }, onRemove = {})
+                }
+            }
+        }
+        onNodeWithText("gone no longer exists").assertExists()
+        saveSnapshot("state-blocks")
+        onNodeWithText("Choose a state").performClick()
+        onNodeWithText("idle").performClick()
+        assertEquals(listOf<BlockDefinition>(BlockDefinition.SwitchState("idle")), changed)
+    }
+}

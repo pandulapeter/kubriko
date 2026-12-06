@@ -158,6 +158,10 @@ internal fun ConditionParameters(
             limits = NumberLimits.PERCENT,
         )
         is ConditionDefinition.Combined -> CombinedConditionParameters(condition, scope, isForText, onConditionChange)
+        is ConditionDefinition.InState -> {
+            YesNoChoice(condition.isIn, Res.string.condition_is, Res.string.condition_is_not) { onConditionChange(condition.copy(isIn = it)) }
+            StateChoice(condition.state, scope.stateNames, { onConditionChange(condition.copy(state = it)) })
+        }
         is ConditionDefinition.Paused -> YesNoChoice(condition.isPaused, Res.string.condition_is_paused, Res.string.condition_is_not_paused) { onConditionChange(condition.copy(isPaused = it)) }
     }
 }

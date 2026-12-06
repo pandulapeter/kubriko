@@ -9,8 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockNaming
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
@@ -20,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
 
@@ -31,16 +35,32 @@ internal object GeneratedCode {
 
     /**
      * Whether the code of [event] of a type of [kind] is generated: an Event the type can't have, or with what doesn't
-     * exist (a key, the other Actor type among [actorTypeNames], or a Timer name), is left out, so the code compiles.
+     * exist (a key, the other Actor type among [actorTypeNames], a Timer name, or a state among [stateNames], those of
+     * the type's family), is left out, so the code compiles.
      */
-    fun isGenerated(event: EventDefinition, kind: BlockTypeKind, actorTypeNames: Collection<String>) = event.type.isAvailableIn(kind) && when (event.type) {
-        EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> event.trigger.key?.isKnown == true
-        EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> event.trigger.otherActorType in actorTypeNames
-        EventType.TIMER_FINISHED -> event.trigger.timer?.let(TimerNaming::isValid) == true
-        EventType.ADDED_TO_SCENE, EventType.EVERY_FRAME, EventType.EDGE_TOUCHED, EventType.LEFT_SCENE, EventType.REMOVED_FROM_SCENE, EventType.GAME_STARTED -> true
-        EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event, kind)
-        EventType.CUSTOM_EVENT -> event.trigger.customEvent != null
-    }
+    fun isGenerated(event: EventDefinition, kind: BlockTypeKind, actorTypeNames: Collection<String>, stateNames: Collection<String>) =
+        event.type.isAvailableIn(kind) && isStateGenerated(event, kind, stateNames) && when (event.type) {
+            EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> event.trigger.key?.isKnown == true
+            EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> event.trigger.otherActorType in actorTypeNames
+            EventType.TIMER_FINISHED -> event.trigger.timer?.let(TimerNaming::isValid) == true
+            EventType.ADDED_TO_SCENE, EventType.EVERY_FRAME, EventType.EDGE_TOUCHED, EventType.LEFT_SCENE, EventType.REMOVED_FROM_SCENE, EventType.GAME_STARTED -> true
+            EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event, kind)
+            EventType.CUSTOM_EVENT -> event.trigger.customEvent != null
+            EventType.STATE_STARTED, EventType.STATE_ENDED -> event.trigger.state != null
+        }
+
+    /**
+     * Whether the state [event] is about or limited to, if any, is one of [stateNames], which only Actor types have.
+     */
+    private fun isStateGenerated(event: EventDefinition, kind: BlockTypeKind, stateNames: Collection<String>) =
+        event.trigger.state.let { state -> state == null || (kind == BlockTypeKind.ACTOR && state in stateNames && StateNaming.isValid(state)) }
+
+    /**
+     * The states the Events of [definition] may be about or limited to: those of its family, whose base class declares
+     * them all, and none in a Manager type.
+     */
+    fun stateNamesOf(definition: BlockTypeDefinition, family: ActorTypeFamily): List<String> =
+        if (definition is ActorTypeDefinition) family.familyStatesOf(definition.name).ifEmpty { definition.states.distinct() } else emptyList()
 
     /**
      * Whether the function of the custom Block [event] of a type of [kind] is generated: it has a name a function can

@@ -252,7 +252,7 @@ internal data class KotlinClass(
         /**
          * What begins the names of the functions the generated classes run Events in.
          */
-        private val eventFunctions = Regex("on(?:AddedToScene|EveryFrame|EdgeTouched|LeftScene|RemovedFromScene|KeyPressed\\w*|KeyReleased\\w*|CollisionWith\\w*|\\w+Received|\\w+Finished)|whileKeyHeld\\w+")
+        private val eventFunctions = Regex("on(?:AddedToScene|EveryFrame|EdgeTouched|LeftScene|RemovedFromScene|KeyPressed\\w*|KeyReleased\\w*|CollisionWith\\w*|\\w+Received|\\w+Finished|\\w+Started|\\w+Ended)(?:While\\w+)?|whileKeyHeld\\w+")
 
         private val accessor = Regex("(?:get|set)([A-Z]\\w*)")
 

@@ -40,6 +40,7 @@ internal val HealthFinding.place: HealthFindingPlace?
             is RelationSubject.Type -> HealthFindingPlace.Type(subject.name)
             is RelationSubject.Property -> HealthFindingPlace.Type(subject.owner)
             is RelationSubject.Timer -> HealthFindingPlace.Type(subject.owner)
+            is RelationSubject.State -> HealthFindingPlace.Type(subject.owner)
             is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) null else HealthFindingPlace.Type(subject.owner)
             is RelationSubject.CustomEvent -> HealthFindingPlace.CustomEvent(subject.name)
             is RelationSubject.Scene -> HealthFindingPlace.Scene(subject.name)

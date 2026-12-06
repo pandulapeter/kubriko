@@ -88,6 +88,12 @@ public enum class RelationKind(
     USES_TIMER("uses"),
 
     /**
+     * An Event about or limited to a state, a Switch to Block, or a condition checking a state, which only
+     * [ProjectReferences] reports.
+     */
+    USES_STATE("uses"),
+
+    /**
      * A callBlock Block running a custom Block (and so reaching the Manager type it belongs to, if any).
      */
     CALLS("calls"),

@@ -142,7 +142,7 @@ internal fun BlockTypeEditor(
                 events = { columnModifier ->
                     EventList(
                         modifier = columnModifier,
-                        addableEvents = addableEventsOf(if (isProject) listOf(EventType.CUSTOM_BLOCK) else EventType.entries.filter { it.isAvailableIn(definition.kind) }, scope.customEvents.keys, scope.kotlinEvents),
+                        addableEvents = addableEventsOf(if (isProject) listOf(EventType.CUSTOM_BLOCK) else EventType.entries.filter { it.isAvailableIn(definition.kind) && (!it.isAboutState || scope.stateNames.isNotEmpty()) }, scope.customEvents.keys, scope.kotlinEvents),
                         events = definition.events,
                         scope = scope,
                         keys = eventKeys,
@@ -169,6 +169,7 @@ internal fun BlockTypeEditor(
                         onTimerChange = { timer -> eventIndex?.let { actions.setEventTimer(it, timer) } },
                         onTimerRename = actions::renameTimer,
                         onTimerDelete = actions::deleteTimer,
+                        onStateChange = { state -> eventIndex?.let { actions.setEventState(it, state) } },
                         onOtherActorTypeChange = { other -> eventIndex?.let { actions.setEventOtherActorType(it, other) } },
                         onCustomEventChange = { customEvent -> eventIndex?.let { actions.setEventCustomEvent(it, customEvent) } },
                         onBlockChange = { blockIndex, block -> eventIndex?.let { actions.editBlock(it, blockIndex, block) } },
@@ -356,6 +357,17 @@ private fun PropertiesColumn(
                 MovementColumn(
                     definition = definition,
                     onChange = actions::setMovement,
+                )
+                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+                StatesSection(
+                    own = definition.states,
+                    inherited = scope.stateNames - definition.states.toSet(),
+                    familyStates = scope.family?.familyStatesOf(definition.name) ?: definition.states,
+                    onAdded = actions::addState,
+                    onRenamed = actions::renameState,
+                    onMoved = actions::moveState,
+                    onDeleted = actions::deleteState,
+                    onFindUsages = findUsages?.let { find -> { state -> find(RelationSubject.State(definition.name, state)) } },
                 )
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
             }

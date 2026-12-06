@@ -53,7 +53,7 @@ public data class PluginUse(
             val uses = LinkedHashSet<PluginUse>()
             definitions.forEach { definition ->
                 val scope by lazy { BlockScope.of(definition, definitions, family = sharedFamily, customEvents = customEvents) }
-                definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames) }.forEach { event ->
+                definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames, GeneratedCode.stateNamesOf(definition, sharedFamily)) }.forEach { event ->
                     when {
                         event.type == EventType.COLLISION && event.otherActorType in actorTypeNames && definition is ActorTypeDefinition ->
                             uses += PluginUse(KubrikoArtifact.COLLISION, PluginReason.COLLISION_EVENT, definition.name, event.otherActorType)

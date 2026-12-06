@@ -21,7 +21,9 @@ import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.timerNames
+import com.pandulapeter.kubrikoCreator.actors.usedStateNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
@@ -175,6 +177,25 @@ class DeletingEveryThingTest {
             val sharers = if (types.first { it.name == typeName } is ActorTypeDefinition) family.familyOf(family.rootOf(typeName)) else listOf(typeName)
             context.blockTypes!!.types.value.filter { it.name in sharers }.forEach { type ->
                 assertTrue(timer !in type.timerNames, "${type.name} still uses the Timer $timer.")
+            }
+        }
+    }
+
+    @Test
+    fun noStateIsUsedOnceDeleted() = runTest {
+        val types = EveryBlockTypes.all
+        val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
+        val states = types.filterIsInstance<ActorTypeDefinition>().flatMap { type -> type.states.map { type.name to it } }
+        assertTrue(states.isNotEmpty(), "EveryBlockTypes has states.")
+        states.forEach { (typeName, state) ->
+            val context = commandContext(*types.toTypedArray())
+            val invocation = Invocation(DeleteState, DeleteState.Input(typeName, state))
+            assertNull(invocation.validate(context))
+            assertNull(invocation.apply(context).failure)
+            context.blockTypes!!.actorTypes.value.filter { it.name in family.familyOf(family.rootOf(typeName)) }.forEach { type ->
+                assertTrue(state !in type.states, "${type.name} still declares the state $state.")
+                assertTrue(type.events.none { it.state == state }, "${type.name} still has an Event of the state $state.")
+                assertTrue(state !in type.usedStateNames, "${type.name} still names the state $state in a Block.")
             }
         }
     }

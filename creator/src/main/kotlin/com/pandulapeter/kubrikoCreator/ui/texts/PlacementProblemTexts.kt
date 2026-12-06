@@ -29,6 +29,7 @@ import kubriko.creator.generated.resources.error_placement_block_remove_self_in_
 import kubriko.creator.generated.resources.error_placement_block_result_outside_custom_block
 import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_size_in_manager_type
+import kubriko.creator.generated.resources.error_placement_block_switch_state_in_manager_type
 import kubriko.creator.generated.resources.error_placement_color_property_missing
 import kubriko.creator.generated.resources.error_placement_color_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_color_property_of_other_kind
@@ -43,6 +44,8 @@ import kubriko.creator.generated.resources.error_placement_event_edge_touched_in
 import kubriko.creator.generated.resources.error_placement_event_game_started_in_actor_type
 import kubriko.creator.generated.resources.error_placement_event_left_scene_in_manager_type
 import kubriko.creator.generated.resources.error_placement_event_removed_from_scene_in_manager_type
+import kubriko.creator.generated.resources.error_placement_event_state_ended_in_manager_type
+import kubriko.creator.generated.resources.error_placement_event_state_started_in_manager_type
 import kubriko.creator.generated.resources.error_placement_key_not_allowed
 import kubriko.creator.generated.resources.error_placement_key_property_missing
 import kubriko.creator.generated.resources.error_placement_key_property_missing_similar
@@ -70,6 +73,8 @@ import kubriko.creator.generated.resources.error_placement_send_with_sender_from
 import kubriko.creator.generated.resources.error_placement_sound_property_missing
 import kubriko.creator.generated.resources.error_placement_sound_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_sound_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_state_missing
+import kubriko.creator.generated.resources.error_placement_state_not_allowed
 import kubriko.creator.generated.resources.error_placement_text_list_property_of_other_kind
 import kubriko.creator.generated.resources.error_placement_text_property_missing
 import kubriko.creator.generated.resources.error_placement_text_property_missing_similar
@@ -112,6 +117,11 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.KEY_NOT_ALLOWED -> Res.string.error_placement_key_not_allowed
     PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED -> Res.string.error_placement_other_actor_type_not_allowed
     PlacementProblem.TIMER_NOT_ALLOWED -> Res.string.error_placement_timer_not_allowed
+    PlacementProblem.EVENT_STATE_STARTED_IN_MANAGER_TYPE -> Res.string.error_placement_event_state_started_in_manager_type
+    PlacementProblem.EVENT_STATE_ENDED_IN_MANAGER_TYPE -> Res.string.error_placement_event_state_ended_in_manager_type
+    PlacementProblem.STATE_NOT_ALLOWED -> Res.string.error_placement_state_not_allowed
+    PlacementProblem.STATE_MISSING -> Res.string.error_placement_state_missing
+    PlacementProblem.BLOCK_SWITCH_STATE_IN_MANAGER_TYPE -> Res.string.error_placement_block_switch_state_in_manager_type
     PlacementProblem.NUMBER_PROPERTY_MISSING -> Res.string.error_placement_number_property_missing
     PlacementProblem.NUMBER_PROPERTY_MISSING_SIMILAR -> Res.string.error_placement_number_property_missing_similar
     PlacementProblem.TEXT_PROPERTY_MISSING -> Res.string.error_placement_text_property_missing

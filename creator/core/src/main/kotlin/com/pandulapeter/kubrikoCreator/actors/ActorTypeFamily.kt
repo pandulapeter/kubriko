@@ -77,6 +77,17 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
     }
 
     /**
+     * The states [name]'s Actors can be in: its ancestors' (the topmost one's first), then its own new ones. Its Actors
+     * start in the first.
+     */
+    public fun statesOf(name: String): List<String> = (ancestorsOf(name).reversed() + name).flatMap { byName[it]?.states.orEmpty() }.distinct()
+
+    /**
+     * The states of every type of [name]'s family, from its topmost type down: what the family's base class declares.
+     */
+    public fun familyStatesOf(name: String): List<String> = familyOf(rootOf(name)).flatMap(::statesOf).distinct()
+
+    /**
      * How the Actors of [name] look: each part as the nearest type of its family line that sets it says, going by
      * [definitionOf], for a family kept while only what its types look like changes.
      */

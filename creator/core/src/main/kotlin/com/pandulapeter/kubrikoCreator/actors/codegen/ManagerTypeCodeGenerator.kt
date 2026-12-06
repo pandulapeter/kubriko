@@ -102,7 +102,7 @@ public object ManagerTypeCodeGenerator {
             customBlocks = signaturesOf(definition) + KotlinWord.signaturesCalledBy(definition, family, words), customEvents = customEvents.associateBy { it.name }, family = family,
             kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, words),
         )
-        val events = definition.events.filter { GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, knownActorTypeNames) }
+        val events = definition.events.filter { GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, knownActorTypeNames, stateNames = emptyList()) }
         val keys = KeyEventCode.KeyEvents(events)
         val timerEvents = events.filter { it.type == EventType.TIMER_FINISHED }
         val startEvents = events.filter { it.type == EventType.GAME_STARTED }

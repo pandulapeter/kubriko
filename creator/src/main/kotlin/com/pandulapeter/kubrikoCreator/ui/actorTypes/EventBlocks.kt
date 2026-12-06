@@ -52,6 +52,7 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.custom_event_choose
 import kubriko.creator.generated.resources.event_blocks_empty
 import kubriko.creator.generated.resources.event_none_selected
+import kubriko.creator.generated.resources.event_while
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -71,6 +72,7 @@ internal fun EventBlocks(
     onTimerChange: (String) -> Unit,
     onTimerRename: (oldName: String, newName: String) -> Unit,
     onTimerDelete: (String) -> Unit,
+    onStateChange: (String?) -> Unit,
     onOtherActorTypeChange: (String) -> Unit,
     onCustomEventChange: (String) -> Unit,
     dragState: BlockDragState,
@@ -128,7 +130,16 @@ internal fun EventBlocks(
                 onSelected = onOtherActorTypeChange,
             )
             EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), scope.kotlinEvents, onCustomEventChange)
+            EventType.STATE_STARTED, EventType.STATE_ENDED -> StateChoice(event.state.orEmpty(), scope.stateNames, onStateChange)
             else -> Unit
+        }
+        if (event.type.canBeLimitedToState && (scope.stateNames.isNotEmpty() || event.state != null)) {
+            Text(
+                text = stringResource(Res.string.event_while),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            StateChoice(event.state.orEmpty(), scope.stateNames, { onStateChange(it.ifEmpty { null }) }, isEveryStateOffered = true)
         }
     }
     eventSection(event)

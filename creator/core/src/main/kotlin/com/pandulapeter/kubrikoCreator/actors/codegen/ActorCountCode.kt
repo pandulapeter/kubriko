@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
@@ -32,10 +34,15 @@ internal object ActorCountCode {
     private const val STOP_FUNCTION = "stopCounting"
 
     /**
-     * The Actor types the actorCount conditions whose code is generated count, among [definitions], sorted.
+     * The Actor types the actorCount conditions whose code is generated count, among [definitions], whose Actor types make
+     * up [family], sorted.
      */
-    fun countedTypesOf(definitions: List<BlockTypeDefinition>, actorTypeNames: Collection<String>) = definitions.flatMap { definition ->
-        definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames) }.flatMap { event ->
+    fun countedTypesOf(
+        definitions: List<BlockTypeDefinition>,
+        actorTypeNames: Collection<String>,
+        family: ActorTypeFamily = ActorTypeFamily(definitions.filterIsInstance<ActorTypeDefinition>()),
+    ) = definitions.flatMap { definition ->
+        definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames, GeneratedCode.stateNamesOf(definition, family)) }.flatMap { event ->
             event.blocks.flatMap { block -> (block as? BlockDefinition.If)?.condition?.actorTypeReferences.orEmpty() }.filter { it in actorTypeNames }
         }
     }.distinct().sorted()

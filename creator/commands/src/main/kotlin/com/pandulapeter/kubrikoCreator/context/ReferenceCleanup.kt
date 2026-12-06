@@ -113,6 +113,7 @@ internal class ReferenceCleanup(
                             // What is left of the or with everything deleted, which one subject's usage can't know.
                             val block = types.first { it.name == place.name }.events[eventIndex].blocks[checkNotNull(blockIndex)] as BlockDefinition.If
                             val condition = relations.conditionWithout(block.condition, place.name, deleted.properties, deleted.types, deleted.customBlocks)
+                                ?.let { left -> deleted.states.fold<String, ConditionDefinition?>(left) { rest, state -> rest?.withoutState(state) } }
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
                         UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
@@ -291,6 +292,7 @@ internal class ReferenceCleanup(
         val files: Set<String>,
         val customBlocks: Set<RelationSubject.CustomBlock>,
         val scenes: Set<String>,
+        val states: Set<String>,
     )
 
     private fun deletedBy(usages: List<Usage>) = Deleted(
@@ -299,6 +301,7 @@ internal class ReferenceCleanup(
         files = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Resource)?.path },
         customBlocks = usages.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.CustomBlock },
         scenes = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Scene)?.name },
+        states = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.State)?.name },
     )
 
     private fun Removal.removeSection(typeName: String, eventIndex: Int, blockIndex: Int) {

@@ -361,6 +361,8 @@
     {"type": "customBlock", "name": "measure", "parameters": [{"type": "number", "name": "by", "initialValue": 2.0}], "result": "number", "blocks": []},
     {"type": "customBlock", "name": "label", "result": "text", "blocks": []},
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
+    {"type": "stateStarted", "blocks": []},
+    {"type": "stateEnded", "blocks": []},
     {
       "type": "customBlock",
       "name": "shout",

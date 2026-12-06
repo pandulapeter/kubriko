@@ -366,6 +366,8 @@
     {"type": "customBlock", "name": "measure", "parameters": [{"type": "number", "name": "by", "initialValue": 2.0}], "result": "number", "blocks": []},
     {"type": "customBlock", "name": "label", "result": "text", "blocks": []},
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
+    {"type": "stateStarted", "blocks": []},
+    {"type": "stateEnded", "blocks": []},
     {
       "type": "customEvent",
       "customEvent": "LevelUp",
@@ -393,7 +395,9 @@
     {"type": "everyFrame", "blocks": [{"type": "withActors", "actorType": "EveryGrandchild", "which": "named"}]},
     {"type": "everyFrame", "blocks": []},
     {"type": "everyFrame", "blocks": [{"type": "withActors", "actorType": "EveryBlock", "which": "every"}]},
-    {"type": "everyFrame", "blocks": []}
+    {"type": "everyFrame", "blocks": []},
+    {"type": "everyFrame", "blocks": [{"type": "if", "condition": {"type": "inState", "state": "idle", "isIn": true}}]},
+    {"type": "everyFrame", "state": "idle", "blocks": []}
   ],
   "texts": [
     {

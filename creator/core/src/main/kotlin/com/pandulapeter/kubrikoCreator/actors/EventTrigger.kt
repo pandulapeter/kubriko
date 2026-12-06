@@ -13,7 +13,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * What makes an Event happen: its type and the one detail that type has. Two Events with the same trigger run at the
  * same moment, and a child's replaces its parent's. Not an identity: a type may have several Events with one trigger,
  * which run in order. A custom Block's trigger is its name, so a child's custom Block of that name replaces its parent's,
- * and a custom Event's receiving Event's is the custom Event's name.
+ * and a custom Event's receiving Event's is the custom Event's name. The state an Event is limited to is part of it, so
+ * Events that differ only in theirs never replace each other.
  */
 public data class EventTrigger(
     val type: EventType,
@@ -22,4 +23,5 @@ public data class EventTrigger(
     val timer: String?,
     val customBlock: String?,
     val customEvent: String? = null,
+    val state: String? = null,
 )

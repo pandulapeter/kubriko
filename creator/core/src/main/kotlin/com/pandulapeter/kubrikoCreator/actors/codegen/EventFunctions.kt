@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.changesOwnValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
@@ -65,17 +66,40 @@ internal object EventFunctions {
 
     /**
      * The function [event] runs in, or null if its code isn't generated: an Event the kind of type doesn't have, or one
-     * with an unknown key, other Actor type, or Timer.
+     * with an unknown key, other Actor type, or Timer. One limited to a state has a function of its own.
      *
      * @param scope The scope of the type, or of a family's topmost type, for the kind of type and the classes collision
      *   Events name.
      */
     fun of(event: EventDefinition, scope: BlockScope): Function? {
-        val function = functionOf(event, scope)
+        val function = functionOf(event, scope)?.let { function -> limitedState(event)?.let { function.limitedTo(it) } ?: function }
         val isBesideParent = scope.kind == BlockTypeKind.MANAGER && scope.managerTypes.any { it.name == scope.typeName && it.kotlinParent != null }
         if (function == null || function.isCalledFromOutside || event.type.isCustomEvent || !isBesideParent) return function
         return function.copy(signature = function.signature.replaceFirst("(", "$BESIDE_PARENT_SUFFIX("), call = function.call.replaceFirst("(", "$BESIDE_PARENT_SUFFIX("))
     }
+
+    /**
+     * The state [event] runs only in, if it is limited to one, whose function is then one of its own, so that a child's
+     * Event limited to another state never takes its place.
+     */
+    private fun limitedState(event: EventDefinition) = event.trigger.state?.takeIf { event.type.canBeLimitedToState && StateNaming.isValid(it) }
+
+    private fun Function.limitedTo(state: String): Function {
+        val suffix = StateNaming.whileSuffixOf(state)
+        return copy(signature = signature.replaceFirst("(", "$suffix("), call = call.replaceFirst("(", "$suffix("))
+    }
+
+    /**
+     * The function running [event] in whichever state the Actor is in ([dispatcherOf]): the one it would run in without
+     * the state it is limited to.
+     */
+    fun unlimitedOf(event: EventDefinition, scope: BlockScope): Function? = if (limitedState(event) == null) of(event, scope) else of(event.copy(state = null), scope)
+
+    /**
+     * The function that runs [unlimited], then the function of each state's Events of its kind, for the state the Actor
+     * is in, so that whatever calls the Events of one kind calls it alone.
+     */
+    fun dispatcherOf(unlimited: Function): Function = unlimited.copy(signature = "_${unlimited.signature}", call = "_${unlimited.call}")
 
     private fun functionOf(event: EventDefinition, scope: BlockScope): Function? = if (!event.type.isAvailableIn(scope.kind)) null else when (event.type) {
         EventType.ADDED_TO_SCENE -> Function("$ADDED($KUBRIKO_PARAMETER)", "$ADDED(kubriko)", setOf(KUBRIKO_IMPORT))
@@ -93,6 +117,8 @@ internal object EventFunctions {
         EventType.ACTOR_ADDED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorAdded(it)}()", "${actorAdded(it)}()") }
         EventType.ACTOR_REMOVED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorRemoved(it)}()", "${actorRemoved(it)}()") }
         EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event, scope.kind) && !event.kotlinBody }?.let { name -> customBlock(name, event.parameters, event.result) }
+        EventType.STATE_STARTED -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.startedHookOf(it)}()", "${StateNaming.startedHookOf(it)}()") }
+        EventType.STATE_ENDED -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.endedHookOf(it)}()", "${StateNaming.endedHookOf(it)}()") }
         EventType.CUSTOM_EVENT -> scope.kotlinEventOf(event)?.let { KotlinEventCode.functionOf(it, scope) } ?: scope.customEventOf(event)?.takeIf(GeneratedCode::isCustomEventGenerated)?.let(CustomEventCode::handlerOf)
     }
 

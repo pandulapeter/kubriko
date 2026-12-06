@@ -1,0 +1,88 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors
+
+/**
+ * The states of [EveryBlockTypes]' Actor types, and every way Events, Blocks, conditions, and Kotlin use them: in a type
+ * of its own, whose first state starts as it is added, and in the family, whose topmost type has none and whose
+ * generations add their own, so its Actors start in different ones.
+ */
+object EveryStateUse {
+
+    /**
+     * The states of the type of its own: one named with a capital and a digit, which its constant splits into words.
+     */
+    val states: List<String> = listOf("idle", "fleeing", "isAsleep2")
+
+    val childStates: List<String> = listOf("chasing")
+
+    val grandchildStates: List<String> = listOf("resting", "chasing")
+
+    private val switching = listOf(
+        BlockDefinition.SwitchState("fleeing"),
+        BlockDefinition.If(ConditionDefinition.InState("fleeing", isIn = false)),
+        BlockDefinition.SwitchState("isAsleep2"),
+        BlockDefinition.End,
+        BlockDefinition.If(ConditionDefinition.Combined(listOf(ConditionDefinition.InState("idle"), ConditionDefinition.InState("missing")), isAll = false)),
+        BlockDefinition.SwitchState("missing"),
+        BlockDefinition.SwitchState(),
+        BlockDefinition.End,
+        BlockDefinition.Kotlin(code = "if (currentState == STATE_IS_ASLEEP2) switchState(STATE_IDLE)"),
+    )
+
+    /**
+     * The Events of the type of its own: each kind limited to a state, two of one kind limited to different ones beside
+     * one in every state, the starting and ending of each state, a switch while one ends, and ones limited to or about a
+     * state it doesn't have.
+     */
+    val events: List<EventDefinition> = listOf(
+        EventDefinition(EventType.STATE_STARTED, state = "idle", blocks = switching),
+        EventDefinition(EventType.STATE_STARTED, state = "fleeing", blocks = listOf(BlockDefinition.StartTimer("calmDown", NumberValue.Fixed(2f)))),
+        EventDefinition(EventType.STATE_ENDED, state = "fleeing", blocks = listOf(BlockDefinition.SwitchState("idle"), BlockDefinition.Log("Calm"))),
+        EventDefinition(EventType.STATE_STARTED, state = "missing", blocks = listOf(BlockDefinition.Log("Never"))),
+        EventDefinition(EventType.EVERY_FRAME, state = "fleeing", blocks = listOf(BlockDefinition.MoveInDirection())),
+        EventDefinition(EventType.EVERY_FRAME, state = "isAsleep2", blocks = listOf(BlockDefinition.Stop())),
+        EventDefinition(EventType.EVERY_FRAME, state = "missing", blocks = listOf(BlockDefinition.Log("Never"))),
+        EventDefinition(EventType.TIMER_FINISHED, timer = "calmDown", state = "fleeing", blocks = listOf(BlockDefinition.SwitchState("idle"))),
+        EventDefinition(EventType.COLLISION, otherActorType = "Ball", state = "idle", blocks = listOf(BlockDefinition.SwitchState("fleeing"), BlockDefinition.BounceOffOther)),
+        EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, state = "isAsleep2", blocks = listOf(BlockDefinition.SwitchState("idle"))),
+        EventDefinition(EventType.KEY_RELEASED, key = KeyChoice.SPACE, state = "fleeing", blocks = listOf(BlockDefinition.Log("Released"))),
+        EventDefinition(EventType.KEY_HELD, key = KeyChoice.SPACE, state = "idle", blocks = listOf(BlockDefinition.Log("Held"))),
+        EventDefinition(EventType.EDGE_TOUCHED, state = "fleeing", blocks = listOf(BlockDefinition.BounceOffEdge)),
+        EventDefinition(EventType.LEFT_SCENE, state = "fleeing", blocks = listOf(BlockDefinition.SwitchState("idle"))),
+        EventDefinition(EventType.REMOVED_FROM_SCENE, state = "isAsleep2", blocks = listOf(BlockDefinition.Log("Gone while asleep"))),
+    )
+
+    /**
+     * The child's Events: the state it adds starting, and an Event limited to it beside its parent's in every state.
+     */
+    val childEvents: List<EventDefinition> = listOf(
+        EventDefinition(EventType.STATE_STARTED, state = "chasing", blocks = listOf(BlockDefinition.Log("Chasing"))),
+        EventDefinition(EventType.EVERY_FRAME, state = "chasing", blocks = listOf(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("EveryBlock")))),
+        EventDefinition(EventType.COLLISION, otherActorType = "EveryBlock", state = "chasing", blocks = listOf(BlockDefinition.SwitchState("chasing"))),
+    )
+
+    /**
+     * The grandchild's Events: replacing the child's Event limited to the state they share, and one about the state it
+     * adds, which it starts in after the inherited one.
+     */
+    val grandchildEvents: List<EventDefinition> = listOf(
+        EventDefinition(EventType.EVERY_FRAME, state = "chasing", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.SwitchState("resting"))),
+        EventDefinition(EventType.STATE_ENDED, state = "resting", blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("chasing")), BlockDefinition.Log("Odd"), BlockDefinition.End)),
+    )
+
+    /**
+     * A Manager type's: Blocks and an Event limited to a state, none of which it can have.
+     */
+    val managerEvents: List<EventDefinition> = listOf(
+        EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SwitchState("idle"), BlockDefinition.If(ConditionDefinition.InState("idle")), BlockDefinition.Log("Never"), BlockDefinition.End)),
+        EventDefinition(EventType.EVERY_FRAME, state = "idle", blocks = listOf(BlockDefinition.Log("Never"))),
+    )
+}

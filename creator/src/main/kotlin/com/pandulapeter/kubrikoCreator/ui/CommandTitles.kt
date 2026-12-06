@@ -15,10 +15,12 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
@@ -27,12 +29,15 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
@@ -41,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinB
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
@@ -139,6 +145,7 @@ import kubriko.creator.generated.resources.command_add_page_image
 import kubriko.creator.generated.resources.command_add_parameter
 import kubriko.creator.generated.resources.command_add_property
 import kubriko.creator.generated.resources.command_add_resource
+import kubriko.creator.generated.resources.command_add_state
 import kubriko.creator.generated.resources.command_add_text
 import kubriko.creator.generated.resources.command_ask_user
 import kubriko.creator.generated.resources.command_build
@@ -163,6 +170,7 @@ import kubriko.creator.generated.resources.command_delete_manager_type
 import kubriko.creator.generated.resources.command_delete_page
 import kubriko.creator.generated.resources.command_delete_resource
 import kubriko.creator.generated.resources.command_delete_scene
+import kubriko.creator.generated.resources.command_delete_state
 import kubriko.creator.generated.resources.command_delete_timer
 import kubriko.creator.generated.resources.command_discard_changes
 import kubriko.creator.generated.resources.command_discard_changes_made_by_hand
@@ -190,6 +198,7 @@ import kubriko.creator.generated.resources.command_move_folder
 import kubriko.creator.generated.resources.command_move_font_to_folder
 import kubriko.creator.generated.resources.command_move_page
 import kubriko.creator.generated.resources.command_move_sprite_to_folder
+import kubriko.creator.generated.resources.command_move_state
 import kubriko.creator.generated.resources.command_move_to_folder
 import kubriko.creator.generated.resources.command_place_actor
 import kubriko.creator.generated.resources.command_place_actors
@@ -205,6 +214,7 @@ import kubriko.creator.generated.resources.command_remove_custom_event_parameter
 import kubriko.creator.generated.resources.command_remove_event
 import kubriko.creator.generated.resources.command_remove_parameter
 import kubriko.creator.generated.resources.command_remove_property
+import kubriko.creator.generated.resources.command_remove_state
 import kubriko.creator.generated.resources.command_remove_text
 import kubriko.creator.generated.resources.command_rename_actor_type
 import kubriko.creator.generated.resources.command_rename_custom_block
@@ -213,6 +223,7 @@ import kubriko.creator.generated.resources.command_rename_folder
 import kubriko.creator.generated.resources.command_rename_manager_type
 import kubriko.creator.generated.resources.command_rename_resource
 import kubriko.creator.generated.resources.command_rename_scene
+import kubriko.creator.generated.resources.command_rename_state
 import kubriko.creator.generated.resources.command_rename_timer
 import kubriko.creator.generated.resources.command_replace_blocks
 import kubriko.creator.generated.resources.command_restore_actor
@@ -231,6 +242,7 @@ import kubriko.creator.generated.resources.command_set_description
 import kubriko.creator.generated.resources.command_set_event_custom_event
 import kubriko.creator.generated.resources.command_set_event_key
 import kubriko.creator.generated.resources.command_set_event_other_actor_type
+import kubriko.creator.generated.resources.command_set_event_state
 import kubriko.creator.generated.resources.command_set_event_timer
 import kubriko.creator.generated.resources.command_set_kotlin_ui
 import kubriko.creator.generated.resources.command_set_local_value
@@ -296,6 +308,11 @@ private val commandTitles = mapOf(
     RenameActorType.name to Res.string.command_rename_actor_type,
     RenameTimer.name to Res.string.command_rename_timer,
     DeleteTimer.name to Res.string.command_delete_timer,
+    AddState.name to Res.string.command_add_state,
+    RemoveState.name to Res.string.command_remove_state,
+    MoveState.name to Res.string.command_move_state,
+    RenameState.name to Res.string.command_rename_state,
+    DeleteState.name to Res.string.command_delete_state,
     RenameCustomBlock.name to Res.string.command_rename_custom_block,
     SetCustomBlockDetails.name to Res.string.command_set_custom_block_details,
     SetLocalValue.name to Res.string.command_set_local_value,
@@ -317,6 +334,7 @@ private val commandTitles = mapOf(
     SetEventOtherActorType.name to Res.string.command_set_event_other_actor_type,
     SetEventCustomEvent.name to Res.string.command_set_event_custom_event,
     SetEventTimer.name to Res.string.command_set_event_timer,
+    SetEventState.name to Res.string.command_set_event_state,
     SetOnlyParent.name to Res.string.command_set_only_parent,
     SetParent.name to Res.string.command_set_parent,
     CreateFolder.name to Res.string.command_create_folder,

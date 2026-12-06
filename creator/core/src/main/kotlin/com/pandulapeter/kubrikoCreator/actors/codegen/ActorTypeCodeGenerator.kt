@@ -87,6 +87,7 @@ public object ActorTypeCodeGenerator {
             customEvents = families.customEvents.associateBy { it.name },
             family = family,
             kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, families.words),
+            stateNames = BlockScope.stateNamesOf(definition, family),
         )
         val role = ActorClassEmitter.Role.STANDALONE
         val features = ActorTypeFeatures(
@@ -204,6 +205,7 @@ public object ActorTypeCodeGenerator {
         properties: List<PropertyDefinition>,
         packageName: String,
         imports: MutableSet<String>,
+        appendCompanionMembers: StringBuilder.() -> Unit = {},
     ) {
         val savedProperties = ActorNames.savedWith(properties)
         val spriteAccessor = appearance.sprite?.let(SpriteFiles::accessorOf)
@@ -240,6 +242,7 @@ public object ActorTypeCodeGenerator {
         appendLine("        val metadata = EditableMetadata.create<${definition.name}, State>(typeId = \"${definition.name}\") { position ->")
         appendLine("            State(body = BoxBody(initialPosition = position, initialSize = SceneSize(${unitLiteral(appearance.width)}, ${unitLiteral(appearance.height)})))")
         appendLine("        }")
+        appendCompanionMembers()
         appendLine("    }")
     }
 

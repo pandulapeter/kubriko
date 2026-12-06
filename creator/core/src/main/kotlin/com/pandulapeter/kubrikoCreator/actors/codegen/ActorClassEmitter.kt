@@ -127,7 +127,18 @@ internal class ActorClassEmitter(
     /**
      * How the class calls the function of the first of [events] it has one for, if any ([functions]).
      */
-    private fun callOf(events: List<EventDefinition>) = events.firstNotNullOfOrNull { event -> EventFunctions.of(event, scope)?.takeIf { it in functions }?.call }
+    private fun callOf(events: List<EventDefinition>) = stateCode?.callOf(events) ?: events.firstNotNullOfOrNull { event -> EventFunctions.of(event, scope)?.takeIf { it in functions }?.call }
+
+    /**
+     * The states of the family, if it has any, and the Actors' first one: their own type's, or, in a family's base class,
+     * its topmost type's, with the other types' that differ.
+     */
+    private val stateCode = features.states.takeIf { it.isNotEmpty() }?.let { states ->
+        fun startOf(name: String) = family.statesOf(name).firstOrNull { it in states }
+        val starting = startOf(scope.typeName)
+        val others = if (role.isFamily) family.descendantsOf(scope.typeName).mapNotNull { name -> startOf(name)?.takeIf { it != starting }?.let { name to it } } else emptyList()
+        StateCode(states, starting, others, features.generatedEvents, functions, scope)
+    }
 
     /**
      * @param properties The type's Properties, its ancestors' first.
@@ -156,6 +167,7 @@ internal class ActorClassEmitter(
         if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)
+        stateCode?.run { appendField(visibility) }
         appendBoundsFields(features.containment, features.firesEdgeEvent, features.firesLeftSceneEvent, isFamilyRoot = role == Role.FAMILY_ROOT)
         if (features.isAnimated) appendAnimationMembers(isFamilyRoot = role == Role.FAMILY_ROOT)
         appendFields(features.animatedTargets, visibility)
@@ -193,7 +205,15 @@ internal class ActorClassEmitter(
         }
         if (features.usesScale) appendScaleFunctions(overrides.trim().ifEmpty { visibility })
         if (features.countedTypes.isNotEmpty()) appendStopFunction(definition.name, features.countedTypes, scope)
-        if (role == Role.STANDALONE) appendSavedState(definition, family.appearanceOf(definition.name), properties, packageName, imports)
+        stateCode?.run { appendFunctions(visibility) }
+        if (role == Role.STANDALONE) {
+            appendSavedState(definition, family.appearanceOf(definition.name), properties, packageName, imports) { stateCode?.run { appendConstants() } }
+        } else if (stateCode != null) {
+            appendLine()
+            appendLine("    companion object {")
+            stateCode.run { appendConstants() }
+            appendLine("    }")
+        }
         appendLine("}")
     }
 
@@ -291,10 +311,12 @@ internal class ActorClassEmitter(
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
         appendNotifications(name, features.watches.filter { it.isAdded })
-        callOf(features.addedEvents)?.let { call ->
+        val addedCall = callOf(features.addedEvents)
+        val calls = listOfNotNull(addedCall, stateCode?.startCall?.let { if (addedCall == null) it else "if (!$REMOVED_FIELD) $it" })
+        if (calls.isNotEmpty()) {
             // The Scene editor adds an Actor again whenever it changes, which must not run its Blocks each time.
             if (features.lookups.any { it.startsWith("$SCENES_FIELD:") }) {
-                appendLine("        if (!$SCENES_FIELD.isInSceneEditor) $call")
+                appendGuarded("!$SCENES_FIELD.isInSceneEditor", calls)
             } else {
                 // A game whose Managers were wired by hand may lack GeneratedScenes, and then isn't the Scene editor.
                 imports += "com.pandulapeter.kubriko.helpers.extensions.get"
@@ -303,11 +325,21 @@ internal class ActorClassEmitter(
                 appendLine("        } catch (_: IllegalStateException) {")
                 appendLine("            false")
                 appendLine("        }")
-                appendLine("        if (!$IS_IN_SCENE_EDITOR_LOCAL) $call")
+                appendGuarded("!$IS_IN_SCENE_EDITOR_LOCAL", calls)
             }
         }
         if (features.kotlinEvents.isNotEmpty()) appendLine("        ${KotlinEventCode.IN_GAME_FIELD} = true")
         appendLine("    }")
+    }
+
+    private fun StringBuilder.appendGuarded(condition: String, calls: List<String>) {
+        if (calls.size == 1) {
+            appendLine("        if ($condition) ${calls.single()}")
+        } else {
+            appendLine("        if ($condition) {")
+            calls.forEach { appendLine("            $it") }
+            appendLine("        }")
+        }
     }
 
     /**

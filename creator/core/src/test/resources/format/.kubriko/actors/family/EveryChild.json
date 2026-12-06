@@ -9,6 +9,7 @@
     {"type": "number", "name": "extra", "initialValue": 2.0},
     {"type": "numberList", "name": "scores", "initialValue": [3.0]}
   ],
+  "states": ["chasing"],
   "events": [
     {"type": "gameStarted", "blocks": [{"type": "runParentEvent"}, {"type": "moveTowardsNearest", "actorType": "EveryParent", "speed": 10.0}]},
     {"type": "addedToScene", "blocks": []},
@@ -361,7 +362,12 @@
     {"type": "customBlock", "name": "measure", "parameters": [{"type": "number", "name": "by", "initialValue": 2.0}], "result": "number", "blocks": []},
     {"type": "customBlock", "name": "label", "result": "text", "blocks": []},
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
+    {"type": "stateStarted", "blocks": []},
+    {"type": "stateEnded", "blocks": []},
     {"type": "collision", "otherActorType": "EveryParent", "blocks": []},
-    {"type": "customEvent", "customEvent": "Hit", "blocks": [{"type": "moveTowardsOther", "speed": {"type": "property", "property": "extra"}}]}
+    {"type": "customEvent", "customEvent": "Hit", "blocks": [{"type": "moveTowardsOther", "speed": {"type": "property", "property": "extra"}}]},
+    {"type": "stateStarted", "state": "chasing", "blocks": [{"type": "log", "message": "Chasing"}]},
+    {"type": "everyFrame", "state": "chasing", "blocks": []},
+    {"type": "collision", "otherActorType": "EveryBlock", "state": "chasing", "blocks": [{"type": "switchState", "state": "chasing"}]}
   ]
 }

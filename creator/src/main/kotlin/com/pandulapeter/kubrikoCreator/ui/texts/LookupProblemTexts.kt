@@ -64,6 +64,8 @@ import kubriko.creator.generated.resources.error_command_sound_missing
 import kubriko.creator.generated.resources.error_command_sound_missing_similar
 import kubriko.creator.generated.resources.error_command_sprite_missing
 import kubriko.creator.generated.resources.error_command_sprite_missing_similar
+import kubriko.creator.generated.resources.error_command_state_unknown
+import kubriko.creator.generated.resources.error_command_state_unknown_similar
 import kubriko.creator.generated.resources.error_command_text_missing
 import kubriko.creator.generated.resources.error_command_text_missing_none
 import kubriko.creator.generated.resources.error_command_timer_unknown
@@ -129,6 +131,8 @@ internal fun LookupProblem.toResource(): StringResource = when (this) {
     LookupProblem.TEXT_MISSING_NONE -> Res.string.error_command_text_missing_none
     LookupProblem.TIMER_UNKNOWN -> Res.string.error_command_timer_unknown
     LookupProblem.TIMER_UNKNOWN_SIMILAR -> Res.string.error_command_timer_unknown_similar
+    LookupProblem.STATE_UNKNOWN -> Res.string.error_command_state_unknown
+    LookupProblem.STATE_UNKNOWN_SIMILAR -> Res.string.error_command_state_unknown_similar
     LookupProblem.TYPE_MISSING -> Res.string.error_command_type_missing
     LookupProblem.TYPE_MISSING_SIMILAR -> Res.string.error_command_type_missing_similar
     LookupProblem.UNKNOWN -> Res.string.error_command_unknown

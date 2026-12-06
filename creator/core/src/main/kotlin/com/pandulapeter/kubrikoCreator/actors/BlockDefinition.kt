@@ -231,6 +231,14 @@ public sealed interface BlockDefinition {
     ) : TimerBlock
 
     @Serializable
+    @SerialName("switchState")
+    @Description("Switches the Actor to another of its Actor type's states: the stateEnded Events of the one it was in run, then the stateStarted Events of the new one. Nothing happens when it is in that state already. In a stateEnded Event, it picks the state that starts next instead.")
+    public data class SwitchState(
+        @Description("The state, one of the Actor type's states (its parent's too).")
+        @SerialName("state") val state: String = "",
+    ) : BlockDefinition
+
+    @Serializable
     @SerialName("goToScene")
     @Description("Removes every Actor from the game and adds the Actors of another Scene instead. Manager types keep their Property values.")
     public data class GoToScene(

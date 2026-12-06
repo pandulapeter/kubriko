@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 internal object EventNotation {
 
     fun of(event: EventDefinition): String = trigger(event) +
+        (event.trigger.state?.takeIf { event.type.canBeLimitedToState }?.let { ", while $it" } ?: "") +
         (if (event.locals.isEmpty()) "" else event.locals.joinToString(prefix = ", with local values ") { "${it.name} (${PropertyKind.of(it).name.lowercase()}, from ${initialValue(it)})" })
 
     private fun trigger(event: EventDefinition): String = when (event.type) {
@@ -44,6 +45,8 @@ internal object EventNotation {
             (event.result?.let { ", working out a ${it.kind.name.lowercase()}" } ?: "") +
             (event.sentence?.let { ", reading ${text(it)}" } ?: "")
         EventType.CUSTOM_EVENT -> "When it receives ${event.customEvent?.let(::name) ?: NONE}"
+        EventType.STATE_STARTED -> "When ${event.state ?: NONE} starts"
+        EventType.STATE_ENDED -> "When ${event.state ?: NONE} ends"
     }
 
     /**

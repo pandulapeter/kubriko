@@ -12,7 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors
 import com.pandulapeter.kubrikoCreator.foundation.DomainText
 
 /**
- * Why a name can't be used for an Actor or Manager type, a Property, a Timer, a custom Block, a custom Event, a Scene, a page, a document, or a folder:
+ * Why a name can't be used for an Actor or Manager type, a Property, a Timer, a state, a custom Block, a custom Event, a Scene, a page, a document, or a folder:
  * one entry per rule, so that each rejection names the rule the name actually breaks.
  */
 public enum class NameProblem(override val english: String) : DomainText {
@@ -29,6 +29,9 @@ public enum class NameProblem(override val english: String) : DomainText {
     PROPERTY_TAKEN("This type already has a Property with that name, or one differing only in capital letters."),
     TIMER_FIRST_CHARACTER("A Timer's name starts with a lowercase letter, like spawnEnemy."),
     TIMER_CHARACTERS("A Timer's name uses only letters and numbers, with no spaces or other signs."),
+    STATE_FIRST_CHARACTER("A state's name starts with a lowercase letter, like fleeing."),
+    STATE_CHARACTERS("A state's name uses only letters and numbers, with no spaces or other signs."),
+    STATE_TAKEN("This Actor type's family already has a state with that name, or one differing only in capital letters."),
     CUSTOM_BLOCK_FIRST_CHARACTER("A custom Block's name starts with a lowercase letter, like explode."),
     CUSTOM_BLOCK_CHARACTERS("A custom Block's name uses only letters and numbers, with no spaces or other signs."),
     CUSTOM_BLOCK_RESERVED("That name is already used by the generated code (names starting with on, get, set, or is followed by a capital letter are too). Try another one."),

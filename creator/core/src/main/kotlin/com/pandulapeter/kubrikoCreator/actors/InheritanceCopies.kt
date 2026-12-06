@@ -44,6 +44,7 @@ public fun ActorTypeFamily.withoutParent(name: String, customEvents: List<Custom
         width = child.width ?: parent.width,
         height = child.height ?: parent.height,
         properties = parent.properties.map { ownProperties[it.name] ?: it } + child.properties.filter { it.name !in inheritedNames },
+        states = (parent.states + child.states).distinct(),
         events = (parent.events.filter { inherited -> child.events.none { it.replaces(inherited) } } + events)
             .map { event -> if (grandparent == null) event.copy(blocks = event.blocks.filter { it != BlockDefinition.RunParentEvent }) else event },
     )

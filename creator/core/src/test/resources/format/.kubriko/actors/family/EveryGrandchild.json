@@ -5,11 +5,18 @@
   "sprite": "drawable/every-block.png",
   "staysInsideScene": false,
   "properties": [{"type": "toggle", "name": "isLast", "initialValue": false}],
+  "states": ["resting", "chasing"],
   "events": [
     {"type": "everyFrame", "blocks": [{"type": "setToggle", "property": "isLast", "value": true}]},
     {"type": "removedFromScene", "blocks": [{"type": "callBlock", "block": "wobble", "arguments": []}]},
     {"type": "customEvent", "customEvent": "com.example.integration.words.Walker.onMet", "blocks": []},
     {"type": "customEvent", "customEvent": "Hit", "blocks": []},
-    {"type": "customEvent", "customEvent": "LevelUp", "blocks": []}
+    {"type": "customEvent", "customEvent": "LevelUp", "blocks": []},
+    {"type": "everyFrame", "state": "chasing", "blocks": [{"type": "switchState", "state": "resting"}]},
+    {
+      "type": "stateEnded",
+      "state": "resting",
+      "blocks": [{"type": "if", "condition": {"type": "inState", "state": "chasing", "isIn": true}}, {"type": "log", "message": "Odd"}]
+    }
   ]
 }

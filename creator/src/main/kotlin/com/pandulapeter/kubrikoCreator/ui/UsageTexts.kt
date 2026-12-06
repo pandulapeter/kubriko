@@ -24,6 +24,7 @@ import kubriko.creator.generated.resources.delete_confirmation_title_folder
 import kubriko.creator.generated.resources.delete_confirmation_title_property
 import kubriko.creator.generated.resources.delete_confirmation_title_resource
 import kubriko.creator.generated.resources.delete_confirmation_title_scene
+import kubriko.creator.generated.resources.delete_confirmation_title_state
 import kubriko.creator.generated.resources.delete_confirmation_title_timer
 import kubriko.creator.generated.resources.delete_confirmation_title_type
 import kubriko.creator.generated.resources.document_delete_title
@@ -72,6 +73,7 @@ internal fun RelationSubject.deleteConfirmationTitle() = when (this) {
     is RelationSubject.Image -> stringResource(Res.string.document_delete_title, path)
     is RelationSubject.Resource -> stringResource(Res.string.delete_confirmation_title_resource, path)
     is RelationSubject.Timer -> stringResource(Res.string.delete_confirmation_title_timer, name)
+    is RelationSubject.State -> stringResource(Res.string.delete_confirmation_title_state, name)
     is RelationSubject.CustomBlock -> stringResource(Res.string.delete_confirmation_title_custom_block, name)
     is RelationSubject.Folder -> stringResource(Res.string.delete_confirmation_title_folder, path)
     is RelationSubject.CustomEvent -> stringResource(Res.string.delete_confirmation_title_custom_event, name)

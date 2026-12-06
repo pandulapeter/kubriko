@@ -62,7 +62,7 @@ internal class GeneratedFamilies(
     /**
      * The Actor types the actorCount conditions count, which `GeneratedScenes` keeps the counts of.
      */
-    val countedTypes by lazy(LazyThreadSafetyMode.NONE) { ActorCountCode.countedTypesOf(types, actorTypeNames) }
+    val countedTypes by lazy(LazyThreadSafetyMode.NONE) { ActorCountCode.countedTypesOf(types, actorTypeNames, family) }
 
     /**
      * What the project's Blocks do to the other Actors of each type.

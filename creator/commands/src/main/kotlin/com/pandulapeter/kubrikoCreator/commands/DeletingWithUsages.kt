@@ -39,7 +39,7 @@ import kotlinx.serialization.json.putJsonArray
 import java.io.File
 
 /**
- * Deletes [subject] by applying [delete], which deletes only it (none for a Timer, which is only what refers to it),
+ * Deletes [subject] by applying [delete], which deletes only it (none for a Timer, which is only what refers to it; for a state, taking it out of the type declaring it),
  * after cleaning up what Kubriko Creator owns that refers
  * to it ([com.pandulapeter.kubrikoCreator.context.ProjectReferences]): the Actors of its type leave every Scene, Blocks and
  * Events that only mean something with it are removed, placeholders of its Properties become text, and so do the pages'
@@ -122,7 +122,7 @@ private suspend fun CommandContext.scenesWithout(subject: RelationSubject, usage
         is RelationSubject.Resource -> withContext(ioDispatcher) {
             scenesWithAudioReplaced((scenesWith(UsageEffect.MUSIC_CLEARED) + scenesWith(UsageEffect.SAVED_REFERENCE_CLEARED)).distinct(), subject.path, "")
         }
-        is RelationSubject.Scene, is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent,
+        is RelationSubject.Scene, is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.CustomEvent,
         is RelationSubject.Folder,
         -> emptyMap()
     }

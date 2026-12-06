@@ -52,6 +52,7 @@ public enum class BlockKind(
     MOVE_TOWARDS_OTHER({ BlockDefinition.MoveTowardsOther() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, needsOther = true, misplacedComment = "// Move towards it only works where there is another Actor.", otherEventProblem = PlacementProblem.BLOCK_MOVE_TOWARDS_OTHER_WITHOUT_OTHER),
     START_TIMER({ BlockDefinition.StartTimer() }),
     STOP_TIMER({ BlockDefinition.StopTimer() }),
+    SWITCH_STATE({ BlockDefinition.SwitchState() }, managerTypeProblem = PlacementProblem.BLOCK_SWITCH_STATE_IN_MANAGER_TYPE),
     GO_TO_SCENE({ BlockDefinition.GoToScene() }),
     RESTART_SCENE({ BlockDefinition.RestartScene }),
     PAUSE_GAME({ BlockDefinition.PauseGame() }),
@@ -143,6 +144,7 @@ public enum class BlockKind(
             is BlockDefinition.MoveTowardsOther -> MOVE_TOWARDS_OTHER
             is BlockDefinition.StartTimer -> START_TIMER
             is BlockDefinition.StopTimer -> STOP_TIMER
+            is BlockDefinition.SwitchState -> SWITCH_STATE
             is BlockDefinition.GoToScene -> GO_TO_SCENE
             BlockDefinition.RestartScene -> RESTART_SCENE
             is BlockDefinition.PauseGame -> PAUSE_GAME

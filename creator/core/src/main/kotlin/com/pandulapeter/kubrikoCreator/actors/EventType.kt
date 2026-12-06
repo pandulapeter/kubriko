@@ -81,7 +81,37 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
 
     @Description("When a sendEvent Block sends the project's custom Event named in customEvent to this type's Actors (or Manager). Its Blocks read the custom Event's parameters like Properties, and, if it has a sender, reach the Actor that sent it as the other Actor.")
     @SerialName("customEvent")
-    CUSTOM_EVENT;
+    CUSTOM_EVENT,
+
+    @Description("When the Actor starts being in the Event's state: when a switchState Block switches to it, or when the Actor is added to the Scene in it, its first one, right after its addedToScene Event. Only Actor types have it.")
+    @SerialName("stateStarted")
+    STATE_STARTED(PlacementProblem.EVENT_STATE_STARTED_IN_MANAGER_TYPE),
+
+    @Description("When a switchState Block switches the Actor from the Event's state to another one, before that one starts; a switchState Block in it picks which one starts instead. Never when the Actor is removed. Only Actor types have it.")
+    @SerialName("stateEnded")
+    STATE_ENDED(PlacementProblem.EVENT_STATE_ENDED_IN_MANAGER_TYPE);
+
+    /**
+     * Whether the Event is about a state starting or ending, which it names in `state`.
+     */
+    public val isAboutState: Boolean
+        get() = this == STATE_STARTED || this == STATE_ENDED
+
+    /**
+     * Whether the Event can be limited to a state, which it names in `state`: what happens while an Actor is in a scene,
+     * but not its being added, which is always in its first state, nor what Blocks call or send.
+     */
+    public val canBeLimitedToState: Boolean
+        get() = when (this) {
+            EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, TIMER_FINISHED -> true
+            GAME_STARTED, ADDED_TO_SCENE, ACTOR_ADDED, ACTOR_REMOVED, CUSTOM_BLOCK, CUSTOM_EVENT, STATE_STARTED, STATE_ENDED -> false
+        }
+
+    /**
+     * Whether the Event names a state in `state`, either kind.
+     */
+    public val takesState: Boolean
+        get() = isAboutState || canBeLimitedToState
 
     /**
      * Whether the Event reacts to one of the project's custom Events, which it names in `customEvent`.
@@ -114,7 +144,7 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
      */
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = when (this) {
         GAME_STARTED, ACTOR_ADDED, ACTOR_REMOVED -> kind == BlockTypeKind.MANAGER
-        ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION -> kind == BlockTypeKind.ACTOR
+        ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, STATE_STARTED, STATE_ENDED -> kind == BlockTypeKind.ACTOR
         EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED, CUSTOM_BLOCK, CUSTOM_EVENT -> true
     }
 }

@@ -65,12 +65,14 @@ import kubriko.creator.generated.resources.block_start_timer
 import kubriko.creator.generated.resources.block_stop
 import kubriko.creator.generated.resources.block_stop_music
 import kubriko.creator.generated.resources.block_stop_timer
+import kubriko.creator.generated.resources.block_switch_state
 import kubriko.creator.generated.resources.block_with_actors
 import kubriko.creator.generated.resources.block_zoom_camera
 import kubriko.creator.generated.resources.condition_actor_count
 import kubriko.creator.generated.resources.condition_chance
 import kubriko.creator.generated.resources.condition_combined
 import kubriko.creator.generated.resources.condition_distance
+import kubriko.creator.generated.resources.condition_in_state
 import kubriko.creator.generated.resources.condition_key_held
 import kubriko.creator.generated.resources.condition_list_count
 import kubriko.creator.generated.resources.condition_number
@@ -127,6 +129,7 @@ internal val BlockKind.title: StringResource
         BlockKind.MOVE_TOWARDS_NEAREST -> Res.string.block_move_towards_nearest
         BlockKind.START_TIMER -> Res.string.block_start_timer
         BlockKind.STOP_TIMER -> Res.string.block_stop_timer
+        BlockKind.SWITCH_STATE -> Res.string.block_switch_state
         BlockKind.GO_TO_SCENE -> Res.string.block_go_to_scene
         BlockKind.RESTART_SCENE -> Res.string.block_restart_scene
         BlockKind.PAUSE_GAME -> Res.string.block_pause_game
@@ -167,6 +170,7 @@ internal val ConditionKind.title: StringResource
         ConditionKind.DISTANCE -> Res.string.condition_distance
         ConditionKind.CHANCE -> Res.string.condition_chance
         ConditionKind.PAUSED -> Res.string.condition_paused
+        ConditionKind.IN_STATE -> Res.string.condition_in_state
         ConditionKind.RESULT -> Res.string.condition_result
         ConditionKind.COMBINED -> Res.string.condition_combined
     }

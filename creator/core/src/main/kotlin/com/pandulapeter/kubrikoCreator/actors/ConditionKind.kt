@@ -31,6 +31,7 @@ public enum class ConditionKind(
     CHANCE({ ConditionDefinition.Chance() }),
     PAUSED({ ConditionDefinition.Paused() }),
     RESULT({ ConditionDefinition.Result() }),
+    IN_STATE({ ConditionDefinition.InState() }, needsActor = true),
     COMBINED({ ConditionDefinition.Combined() }, isAvailableForTexts = true);
 
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = !needsActor || kind == BlockTypeKind.ACTOR
@@ -51,6 +52,7 @@ public enum class ConditionKind(
             is ConditionDefinition.Chance -> CHANCE
             is ConditionDefinition.Paused -> PAUSED
             is ConditionDefinition.Result -> RESULT
+            is ConditionDefinition.InState -> IN_STATE
             is ConditionDefinition.Combined -> COMBINED
         }
     }

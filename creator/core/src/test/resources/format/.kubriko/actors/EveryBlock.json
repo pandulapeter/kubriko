@@ -24,6 +24,7 @@
     {"type": "numberList", "name": "route", "initialValue": []},
     {"type": "textList", "name": "notes", "initialValue": []}
   ],
+  "states": ["idle", "fleeing", "isAsleep2"],
   "events": [
     {
       "type": "gameStarted",
@@ -854,6 +855,8 @@
       "result": "toggle",
       "blocks": [{"type": "resultNumber", "value": 1.0}, {"type": "resultToggle", "value": {"type": "property", "property": "isShielded"}}]
     },
+    {"type": "stateStarted", "blocks": []},
+    {"type": "stateEnded", "blocks": []},
     {
       "type": "customEvent",
       "customEvent": "com.example.integration.words.Creature.onStruck",
@@ -1268,6 +1271,40 @@
         {"type": "repeat", "times": {"type": "count", "property": "inventory", "manager": "EveryChild"}},
         {"type": "repeat", "times": {"type": "item", "property": "scores", "position": 1, "manager": "EveryChild"}}
       ]
-    }
+    },
+    {
+      "type": "stateStarted",
+      "state": "idle",
+      "blocks": [
+        {"type": "switchState", "state": "fleeing"},
+        {"type": "if", "condition": {"type": "inState", "state": "fleeing", "isIn": false}},
+        {"type": "switchState", "state": "isAsleep2"},
+        {
+          "type": "if",
+          "condition": {
+            "type": "combined",
+            "conditions": [{"type": "inState", "state": "idle", "isIn": true}, {"type": "inState", "state": "missing", "isIn": true}],
+            "isAll": false
+          }
+        },
+        {"type": "switchState", "state": "missing"},
+        {"type": "switchState", "state": ""},
+        {"type": "kotlin", "code": "if (currentState == STATE_IS_ASLEEP2) switchState(STATE_IDLE)"}
+      ]
+    },
+    {"type": "stateStarted", "state": "fleeing", "blocks": [{"type": "startTimer", "timer": "calmDown", "seconds": 2.0, "isRepeating": false}]},
+    {"type": "stateEnded", "state": "fleeing", "blocks": [{"type": "switchState", "state": "idle"}, {"type": "log", "message": "Calm"}]},
+    {"type": "stateStarted", "state": "missing", "blocks": []},
+    {"type": "everyFrame", "state": "fleeing", "blocks": [{"type": "moveInDirection", "direction": 0.0, "speed": 200.0}]},
+    {"type": "everyFrame", "state": "isAsleep2", "blocks": []},
+    {"type": "everyFrame", "state": "missing", "blocks": []},
+    {"type": "timerFinished", "timer": "calmDown", "state": "fleeing", "blocks": []},
+    {"type": "collision", "otherActorType": "Ball", "state": "idle", "blocks": []},
+    {"type": "keyPressed", "key": "Spacebar", "state": "isAsleep2", "blocks": []},
+    {"type": "keyReleased", "key": "Spacebar", "state": "fleeing", "blocks": [{"type": "log", "message": "Released"}]},
+    {"type": "keyHeld", "key": "Spacebar", "state": "idle", "blocks": []},
+    {"type": "edgeTouched", "state": "fleeing", "blocks": []},
+    {"type": "leftScene", "state": "fleeing", "blocks": []},
+    {"type": "removedFromScene", "state": "isAsleep2", "blocks": [{"type": "log", "message": "Gone while asleep"}]}
   ]
 }

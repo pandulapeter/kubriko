@@ -22,6 +22,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param ancestorNames The Actor type's ancestors, its parent first.
  * @param parentEventCall How the code of the Event being generated runs its parent's Event, or null where there is none.
  * @param timerNames The Timers the type uses, with those of its whole family for an Actor type, since they share them.
+ * @param stateNames The states of an Actor type, its ancestors' first, which its Blocks can switch to and check.
  * @param customBlocks The custom Blocks the type's Blocks call without naming a Manager type ([customBlocksCalledBy]).
  * @param customBlockCalls What the project's custom Blocks call, where calls are validated, or null where they aren't.
  * @param customBlock The custom Block whose Blocks these are ([forEvent]), or null for an Event's.
@@ -51,6 +52,7 @@ public data class BlockScope(
     val ancestorNames: List<String> = emptyList(),
     val parentEventCall: String? = null,
     val timerNames: List<String> = emptyList(),
+    val stateNames: List<String> = emptyList(),
     val isAnimated: Boolean = false,
     val customBlocks: List<CustomBlockSignature> = emptyList(),
     val customBlockCalls: CustomBlockCalls? = null,
@@ -248,6 +250,13 @@ public data class BlockScope(
         internal const val MANAGER_FIELD_SUFFIX = "Manager"
 
         /**
+         * The states [definition]'s Blocks can switch to and check: those of its family line ([ActorTypeFamily.statesOf]),
+         * named as a state can be.
+         */
+        internal fun stateNamesOf(definition: ActorTypeDefinition, family: ActorTypeFamily) =
+            family.statesOf(definition.name).ifEmpty { definition.states.distinct() }.filter(StateNaming::isValid)
+
+        /**
          * The scope of [definition] in a project with [types], [sceneNames], and [audioFiles], whose Actor types make up
          * [family] (passed in when many scopes of one project are made, since building it costs more than the scope), offering an
          * Actor type the project custom Blocks of [projectBlocks] it doesn't declare or inherit one of the name of, and every
@@ -326,6 +335,7 @@ public data class BlockScope(
             baseClassNames = family.namesWithChildren,
             ancestorNames = family.ancestorsOf(definition.name),
             timerNames = timerNames.distinct().sorted(),
+            stateNames = if (definition is ActorTypeDefinition) stateNamesOf(definition, family) else emptyList(),
             family = family,
         )
     }

@@ -74,6 +74,7 @@ internal class ProjectReferences(
             .forEach { relation -> add(usageOf(relation)) }
         if (subject is RelationSubject.Resource) addAll(resourceUsagesOf(subject, types, sceneMusic, relations.customEvents))
         if (subject is RelationSubject.Timer) addAll(timerUsagesOf(subject, types, family))
+        if (subject is RelationSubject.State) addAll(stateUsagesOf(subject, types, family))
         if (subject is RelationSubject.CustomBlock) addAll(customBlockUsagesOf(subject, types, family))
         val savedName = (subject as? RelationSubject.Type)?.name ?: (subject as? RelationSubject.Resource)?.path
         if (savedName != null) {
@@ -140,7 +141,7 @@ internal class ProjectReferences(
             RelationKind.ADDS, RelationKind.MOVES_TOWARDS, RelationKind.GOES_TO, RelationKind.CHANGES, RelationKind.CALLS, RelationKind.SENDS, RelationKind.SENDS_TO -> usage(UsageEffect.BLOCK_REMOVED)
             RelationKind.STARTS_WITH -> usage(UsageEffect.PREVENTS_DELETING)
             RelationKind.MENTIONS -> usage(UsageEffect.MENTION_TO_TEXT)
-            RelationKind.DRAWN_AS, RelationKind.WRITES_IN, RelationKind.PLAYS, RelationKind.SHOWS, RelationKind.USES_TIMER, RelationKind.DECLARES, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")
+            RelationKind.DRAWN_AS, RelationKind.WRITES_IN, RelationKind.PLAYS, RelationKind.SHOWS, RelationKind.USES_TIMER, RelationKind.USES_STATE, RelationKind.DECLARES, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")
             RelationKind.READS -> when (val block = blockAt(relation.place)) {
                 is BlockDefinition.If -> conditionUsage(relation.place, relation.subject, ::usage)
                 null, is BlockDefinition.Log -> if ((relation.place as? RelationPlace.Text)?.isCondition == true) conditionUsage(relation.place, relation.subject, ::usage) else usage(UsageEffect.PLACEHOLDER_TO_TEXT)
@@ -241,7 +242,7 @@ internal class ProjectReferences(
                 return@buildList
             }
             is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).let { names -> { _ -> { occurrence -> occurrence.name in names } } }
-            is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.Folder -> return@buildList
+            is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Resource, is RelationSubject.Timer, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.Folder -> return@buildList
         }
         val ownersOfProperty = if (subject is RelationSubject.Property) family.familyOf(subject.owner) else emptyList()
         types.forEach { type ->
@@ -292,7 +293,7 @@ internal class ProjectReferences(
         is RelationSubject.Scene -> sceneString(subject.name).let { quoted -> { text -> quoted in text } }
         is RelationSubject.Resource -> resourceNaming(subject)
         is RelationSubject.CustomEvent -> CustomEventNaming.generatedNamesOf(subject.name).joinToString("|", prefix = "\\b(", postfix = ")\\b").let(::Regex)::containsMatchIn
-        is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
+        is RelationSubject.Property, is RelationSubject.Page, is RelationSubject.Image, is RelationSubject.Timer, is RelationSubject.State, is RelationSubject.CustomBlock, is RelationSubject.Folder -> { _ -> false }
     }
 
     private fun blockAt(place: RelationPlace) = (place as? RelationPlace.Type)?.let { type ->
