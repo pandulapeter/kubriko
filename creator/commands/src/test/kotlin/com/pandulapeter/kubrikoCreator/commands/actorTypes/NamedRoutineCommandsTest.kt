@@ -104,4 +104,15 @@ class NamedRoutineCommandsTest {
         Invocation(RemoveEvent, RemoveEvent.Input("Animal", 0)).apply(overridden)
         assertEquals(listOf(RoutineBlock.StartRoutine("patrol"), RoutineBlock.StopRoutine("patrol")), overridden.blocksOf("Cat").filterIsInstance<RoutineBlock>(), "The child's routine is still there.")
     }
+
+    @Test
+    fun aBlockStartsTheRoutinesOfItsLineButNeverOneOnlyASiblingHas() = runTest {
+        val dog = ActorTypeDefinition("Dog", parent = "Animal", events = listOf(EventDefinition(EventType.EVERY_FRAME)))
+        val context = commandContext(animal, cat.copy(events = listOf(EventDefinition(EventType.ROUTINE, routine = "scout"))), dog)
+        fun validate(type: String) = Invocation(AddBlock, AddBlock.Input(type, 0, RoutineBlock.StartRoutine("scout"))).validate(context)
+        assertNull(validate("Cat"))
+        assertNull(validate("Animal"), "A parent's Block starts it on the child's Actors.")
+        assertEquals(LookupProblem.ROUTINE_UNKNOWN, validate("Dog")?.reason, "No Dog has it.")
+        assertNull(Invocation(AddBlock, AddBlock.Input("Dog", 0, RoutineBlock.StartRoutine("patrol"))).validate(context), "Its parent's routine runs on its Actors.")
+    }
 }

@@ -17,6 +17,12 @@ public val BlockTypeDefinition.routineNames: List<String>
     get() = events.mapNotNull { it.trigger.routine?.takeIf(RoutineNaming::isValid) }.distinct()
 
 /**
+ * The Actor types whose routines a Block of [typeName] may start or stop: its own, its ancestors', whose its Actors run,
+ * and its descendants', which run on theirs; never a sibling's, which none of its Actors has.
+ */
+public fun ActorTypeFamily.routineHoldersOf(typeName: String): Set<String> = (listOf(typeName) + ancestorsOf(typeName) + descendantsOf(typeName)).toSet()
+
+/**
  * The routine a Block starts or stops, if it is one of those.
  */
 public val BlockDefinition.routineName: String?

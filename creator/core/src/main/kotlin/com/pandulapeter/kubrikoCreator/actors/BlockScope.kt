@@ -22,7 +22,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param ancestorNames The Actor type's ancestors, its parent first.
  * @param parentEventCall How the code of the Event being generated runs its parent's Event, or null where there is none.
  * @param timerNames The Timers the type uses, with those of its whole family for an Actor type, since they share them.
- * @param routineNames The routines the type has, with those of its whole family for an Actor type, as [timerNames].
+ * @param routineNames The routines the type's Blocks may start, with those of its ancestors and descendants for an Actor
+ *   type ([routineHoldersOf]).
  * @param stateNames The states of an Actor type, its ancestors' first, which its Blocks can switch to and check.
  * @param carriedActors The Actors the states of an Actor type's family carry, by state, of the project's Actor types.
  * @param customBlocks The custom Blocks the type's Blocks call without naming a Manager type ([customBlocksCalledBy]).
@@ -338,7 +339,8 @@ public data class BlockScope(
         }
 
         /**
-         * The scope of [definition], whose Timers and routines are those of [sharers], the types sharing them with it.
+         * The scope of [definition], whose Timers are those of [sharers], the types sharing them with it, and whose routines
+         * are those of the ones holding them for it.
          */
         private fun scopeOf(
             definition: BlockTypeDefinition,
@@ -359,7 +361,7 @@ public data class BlockScope(
             baseClassNames = family.namesWithChildren,
             ancestorNames = family.ancestorsOf(definition.name),
             timerNames = sharers.flatMap { it.timerNames }.distinct().sorted(),
-            routineNames = sharers.flatMap { it.routineNames }.distinct().sorted(),
+            routineNames = family.routineHoldersOf(definition.name).let { holders -> sharers.filter { it.name in holders || it == definition } }.flatMap { it.routineNames }.distinct().sorted(),
             stateNames = if (definition is ActorTypeDefinition) stateNamesOf(definition, family) else emptyList(),
             carriedActors = if (definition is ActorTypeDefinition) carriedActorsOf(definition, family, actorTypeNames) else emptyMap(),
             family = family,
