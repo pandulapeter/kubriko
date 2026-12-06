@@ -51,16 +51,17 @@ internal class RuleGroupCode(
     fun rulesOf(typeName: String, group: String?): List<RuleCode.Rule> {
         val parentRules by lazy(LazyThreadSafetyMode.NONE) { parentRulesOf(typeName, group) }
         val own = ownEventsOf(typeName).filter { it.trigger.group == group }.ifEmpty { return parentRules }
+        val parentCall = family.parentOf(typeName)?.let { hookOf(group).call }
         return own.flatMap { event ->
-            val scope = scopeOf(typeName).forEvent(event)
-            val scopes = scope.scopesOf(event.blocks)
+            val scopes = scopeOf(typeName).forEvent(event).scopesOf(event.blocks)
             val nesting = BlockNesting.of(event.blocks).first
+            // The same positions the hooks are generated with, so the rules and the hooks count them alike.
+            val positions = RuleCode.positionsOf(event.blocks, scopes, event.type, RuleCode.Numbering(isGrouped = true, parentRules = parentRules.size), parentCall)
             event.blocks.indices.flatMap { index ->
-                val block = event.blocks[index]
                 val isUnconditional = nesting[index].depth == 0
-                when {
-                    RuleCode.isRule(block, scopes[index]) -> listOf(RuleCode.Rule((block as BlockDefinition.SwitchState).state, isUnconditional))
-                    block == BlockDefinition.RunParentEvent -> parentRules.map { it.copy(isUnconditional = it.isUnconditional && isUnconditional) }
+                when (index) {
+                    in positions.rules -> listOf(RuleCode.Rule((event.blocks[index] as BlockDefinition.SwitchState).state, isUnconditional))
+                    in positions.parentRules -> parentRules.map { it.copy(isUnconditional = it.isUnconditional && isUnconditional) }
                     else -> emptyList()
                 }
             }
