@@ -118,6 +118,8 @@ internal class StateCode(
             appendLine("        $IS_ENDING_FIELD = true")
             appendWhen(endedCalls, indent = "        ")
             appendLine("        $IS_ENDING_FIELD = false")
+            // Switching back to the state being left keeps it, so it doesn't start again.
+            appendLine("        if ($NEXT_STATE_FIELD == ${StateNaming.CURRENT_STATE_FIELD}) return")
             appendLine("        ${StateNaming.CURRENT_STATE_FIELD} = $NEXT_STATE_FIELD")
         }
         if (startedCalls.isNotEmpty()) appendLine("        if (!$REMOVED_FIELD) $START_FUNCTION_CALL")

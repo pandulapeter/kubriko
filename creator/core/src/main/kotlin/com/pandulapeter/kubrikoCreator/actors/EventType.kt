@@ -87,7 +87,7 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
     @SerialName("stateStarted")
     STATE_STARTED(PlacementProblem.EVENT_STATE_STARTED_IN_MANAGER_TYPE),
 
-    @Description("When a switchState Block switches the Actor from the Event's state to another one, before that one starts; a switchState Block in it picks which one starts instead. Never when the Actor is removed. Only Actor types have it.")
+    @Description("When a switchState Block switches the Actor from the Event's state to another one, before that one starts; a switchState Block in it picks which one starts instead, or keeps the Actor in this one when it names it. Never when the Actor is removed. Only Actor types have it.")
     @SerialName("stateEnded")
     STATE_ENDED(PlacementProblem.EVENT_STATE_ENDED_IN_MANAGER_TYPE);
 

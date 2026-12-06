@@ -65,7 +65,7 @@ class StateCodeTest {
         )
         assertContains(code, "            onAddedToScene(kubriko)\n            if (!isRemoved) _startState()\n")
         assertContains(code, "        if (_isEndingState) {\n            _nextState = state\n            return\n        }\n")
-        assertContains(code, "        when (currentState) {\n            STATE_IDLE -> onIdleEnded()\n        }\n        _isEndingState = false\n        currentState = _nextState\n        if (!isRemoved) _startState()\n")
+        assertContains(code, "        when (currentState) {\n            STATE_IDLE -> onIdleEnded()\n        }\n        _isEndingState = false\n        if (_nextState == currentState) return\n        currentState = _nextState\n        if (!isRemoved) _startState()\n")
         assertContains(code, "    private fun _startState() {\n        when (currentState) {\n            STATE_IDLE -> onIdleStarted()\n        }\n    }\n")
     }
 

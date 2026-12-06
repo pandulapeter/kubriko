@@ -53,7 +53,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   and `currentState` starts in each final class's own first state (`when (this)`). Each Event limited to a state is a
   function of its own, called after the unlimited one from one dispatcher per kind of Event, so an override replaces
   only its state's. Switching ends the old state before the new one starts; a switch inside an ended Event only picks
-  which starts, so endings never nest. The first state starts after the added Event, and removal ends none.
+  which starts, so endings never nest, and one back to the ending state keeps it without starting it again. The first
+  state starts after the added Event, and removal ends none.
 
 ## Managers and Scenes
 
