@@ -53,10 +53,12 @@ import kubriko.creator.generated.resources.ic_move_up
 import kubriko.creator.generated.resources.rules
 import kubriko.creator.generated.resources.rules_empty
 import kubriko.creator.generated.resources.rules_group
+import kubriko.creator.generated.resources.rules_group_empty
 import kubriko.creator.generated.resources.rules_group_none
 import kubriko.creator.generated.resources.rules_of_parent
 import kubriko.creator.generated.resources.state_move_down
 import kubriko.creator.generated.resources.state_move_up
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -89,17 +91,13 @@ internal fun RulesSection(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).onGloballyPositioned { dragState.listBounds = it.boundsInRoot() },
     ) {
         Column {
-            if (groups.isEmpty()) {
-                Text(
-                    text = stringResource(Res.string.rules_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            val hasNone = groups.none { it.rules.isNotEmpty() || it.inheritedFrom != null }
+            if (hasNone) RulesHint(Res.string.rules_empty)
             val showsGroups = groups.size > 1 || groups.any { it.group != null }
             groups.forEach { group ->
                 if (showsGroups) RuleGroupHeading(group.group)
                 group.inheritedFrom?.let { parent -> InheritedRulesRow(parent) }
+                if (showsGroups && !hasNone && group.rules.isEmpty() && group.inheritedFrom == null) RulesHint(Res.string.rules_group_empty)
                 group.rules.forEach { rule ->
                     val index = rules.indexOf(rule)
                     val blocks = definition.events[rule.eventIndex].blocks
@@ -130,6 +128,13 @@ internal fun RulesSection(
         }
     }
 }
+
+@Composable
+private fun RulesHint(text: StringResource) = Text(
+    text = stringResource(text),
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
 
 @Composable
 private fun RuleGroupHeading(group: String?) = Text(

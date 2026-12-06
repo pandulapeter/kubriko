@@ -9,6 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -109,5 +112,21 @@ class RulesUiTest {
         val rules = RuleList.of(dog, null).flatMap { it.rules }
         assertEquals(RuleDrop(0, 1, isAfter = true), RuleDrops(rules, dog).of(0, 2))
         assertNull(RuleDrops(rules, dog).of(2, 0), "The danger group's rule stays in it.")
+    }
+
+    @Test
+    fun decideTheStateEventsWithoutRulesSayWhatRulesAre() = uiTest(width = 420, height = 260) {
+        val dog = ActorTypeDefinition(
+            name = "Dog",
+            states = listOf("wandering", "fleeing"),
+            events = listOf(EventDefinition(EventType.DECIDE_STATE), EventDefinition(EventType.DECIDE_STATE, group = "danger")),
+        )
+        var shown by mutableStateOf(dog)
+        showing { RulesSection(groups = RuleList.of(shown, null), definition = shown, parent = null, selectedEventIndex = null, onRuleSelected = {}, onMoved = { _, _ -> }) }
+        onNodeWithText("Rules decide the state on every frame", substring = true).assertExists()
+        shown = dog.copy(events = dog.events + EventDefinition(EventType.DECIDE_STATE, group = "danger", blocks = listOf(BlockDefinition.SwitchState("fleeing"))))
+        onNodeWithText("No rules yet", substring = true).assertExists()
+        onNodeWithText("Rules decide the state on every frame", substring = true).assertDoesNotExist()
+        saveSnapshot("rules-section-group-without-rules")
     }
 }

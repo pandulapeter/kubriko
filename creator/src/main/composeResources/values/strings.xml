@@ -1954,6 +1954,7 @@
     <string name="rules">Rules</string>
     <string name="rules_empty">Rules decide the state on every frame, read from the top: the first one reached switches. Add a Decide the state Event, and put Switch to Blocks in it.</string>
     <string name="rules_group">Group %1$s</string>
+    <string name="rules_group_empty">No rules yet: put Switch to Blocks in its Decide the state Event.</string>
     <string name="rules_group_none">Without a group</string>
     <string name="rules_of_parent">The rules of %1$s</string>
     <string name="rule_switch">Switch to %1$s</string>
