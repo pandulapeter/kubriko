@@ -27,9 +27,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -127,16 +124,3 @@ internal fun EventListItem(
         }
     }
 }
-
-@Composable
-private fun Modifier.dropLines(isAbove: Boolean, isBelow: Boolean): Modifier {
-    val color = MaterialTheme.colorScheme.primary
-    return drawWithContent {
-        drawContent()
-        val thickness = DROP_LINE_THICKNESS.toPx()
-        if (isAbove) drawRect(color, size = Size(size.width, thickness))
-        if (isBelow) drawRect(color, topLeft = Offset(0f, size.height - thickness), size = Size(size.width, thickness))
-    }
-}
-
-private val DROP_LINE_THICKNESS = 3.dp
