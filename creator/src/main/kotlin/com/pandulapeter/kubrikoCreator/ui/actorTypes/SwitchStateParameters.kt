@@ -43,7 +43,7 @@ internal fun SwitchStateParameters(
             label = Res.string.block_parameter_seconds,
             value = block.minimumSeconds ?: NumberValue.Fixed(0f),
             scope = scope,
-            onValueChange = { onBlockChange(block.copy(minimumSeconds = it.takeUnless { value -> value == NumberValue.Fixed(0f) })) },
+            onValueChange = { onBlockChange(block.copy(minimumSeconds = it.takeUnless { value -> (value as? NumberValue.Fixed)?.value == 0f })) },
             offersEdges = false,
             limits = NumberLimits.NON_NEGATIVE,
         )

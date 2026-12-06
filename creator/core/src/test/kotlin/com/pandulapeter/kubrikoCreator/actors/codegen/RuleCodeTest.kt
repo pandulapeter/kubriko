@@ -179,7 +179,7 @@ class RuleCodeTest {
     fun aMinimumTimeOfNothingOrOutsideTheRulesKeepsNothing() {
         val code = generate(
             dog(
-                EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle", minimumSeconds = NumberValue.Fixed(0f)))),
+                EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle", minimumSeconds = NumberValue.Fixed(0f)), BlockDefinition.SwitchState("running", minimumSeconds = NumberValue.Fixed(-0f)))),
                 EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SwitchState("running", minimumSeconds = NumberValue.Fixed(3f)))),
             ),
         )

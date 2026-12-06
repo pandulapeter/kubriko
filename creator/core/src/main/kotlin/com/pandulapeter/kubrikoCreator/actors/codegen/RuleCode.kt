@@ -79,7 +79,7 @@ internal object RuleCode {
             }
         }
 
-    private val BlockDefinition.SwitchState.keepsState get() = minimumSeconds != null && minimumSeconds != NumberValue.Fixed(0f)
+    private val BlockDefinition.SwitchState.keepsState get() = minimumSeconds != null && (minimumSeconds as? NumberValue.Fixed)?.value != 0f
 
     /**
      * The line of a rule's [switch] keeping the Actor in the state it switched to for its minimum time, if it has one: only

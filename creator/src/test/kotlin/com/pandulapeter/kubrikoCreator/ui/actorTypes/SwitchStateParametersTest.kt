@@ -45,7 +45,9 @@ class SwitchStateParametersTest {
         showing { SwitchStateParameters(switch.copy(minimumSeconds = NumberValue.Fixed(2f)), scope) { changes += it } }
         onNodeWithText("2").performTextReplacement("0")
         waitForIdle()
-        assertEquals<List<BlockDefinition>>(listOf(switch), changes)
+        onNodeWithText("0").performTextReplacement("-0")
+        waitForIdle()
+        assertEquals<List<BlockDefinition>>(listOf(switch, switch), changes)
     }
 
     @Test
