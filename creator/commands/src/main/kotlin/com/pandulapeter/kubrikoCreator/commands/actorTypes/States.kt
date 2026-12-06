@@ -9,8 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
@@ -28,4 +30,14 @@ internal fun CommandContext.familyStatesOf(typeName: String): List<String> = act
 internal fun CommandContext.validateStateOf(typeName: String, state: String): Rejection? {
     val states = actorTypeFamily().statesOf(typeName)
     return if (state in states) null else SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, state, states, typeName, state)
+}
+
+/**
+ * Why [actorTypes], once the type [typeName] is in its new family, would have two states in one family spelled alike but
+ * for capital letters. The same name declared twice is one state, and fine.
+ */
+internal fun validateFamilyStates(actorTypes: List<ActorTypeDefinition>, typeName: String): Rejection? {
+    val family = ActorTypeFamily(actorTypes)
+    val states = family.familyStatesOf(family.rootOf(typeName))
+    return states.firstNotNullOfOrNull { state -> states.firstOrNull { it != state && it.equals(state, ignoreCase = true) }?.let { Rejection(CommandProblem.STATE_SPELLED_TWICE, state, it) } }
 }

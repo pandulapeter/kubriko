@@ -78,8 +78,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 ## States
 
 - An Actor type's states are a list whose first is where its Actors start, the family line's ancestors' first
-  (`ActorTypeFamily.statesOf`). No two types of a family name one alike, ignoring case, so a state is known by its
-  name across the family, as a Timer is, and a parent deleted gives its children its states first.
+  (`ActorTypeFamily.statesOf`). A state is known by its name across the family, as a Timer is, so types declaring the
+  same name (children given a deleted parent's states) declare one state, but no two names of a family differ only in
+  capital letters.
 - An Event's `state` names the state it is about (started, ended) or limits it to one; it is part of its trigger, so a
   child's Event limited to a state replaces only the parent's limited the same way. A missing or unknown state leaves
   the Event ungenerated rather than running in every state.

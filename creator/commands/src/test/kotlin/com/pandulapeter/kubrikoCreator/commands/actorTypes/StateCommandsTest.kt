@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -147,5 +148,13 @@ class StateCommandsTest {
         assertTrue(context.isInProject(RelationSubject.State("Dog", "sitting")))
         assertTrue(context.isInProject(RelationSubject.State("Stranger", "fleeing")))
         assertFalse(context.isInProject(RelationSubject.State("Stranger", "idle")))
+    }
+
+    @Test
+    fun aParentWhoseFamilySpellsAStateOtherwiseIsRefused() = runTest {
+        val cat = ActorTypeDefinition(name = "Cat", states = listOf("sItting"))
+        val context = commandContext(animal, dog, cat, ActorTypeDefinition(name = "Lion", states = listOf("idle")))
+        assertEquals(Rejection(CommandProblem.STATE_SPELLED_TWICE, "sitting", "sItting"), Invocation(SetParent, SetParent.Input("Cat", "Dog")).validate(context))
+        assertNull(Invocation(SetParent, SetParent.Input("Lion", "Animal")).validate(context), "The same name is one state.")
     }
 }

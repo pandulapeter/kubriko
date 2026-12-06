@@ -1928,4 +1928,5 @@
     <string name="command_rename_state">Rename state</string>
     <string name="command_delete_state">Delete state</string>
     <string name="command_set_event_state">Set Event state</string>
+    <string name="error_command_state_spelled_twice">With this parent, its family would have the states %1$s and %2$s, which differ only in capital letters. Rename one of them first.</string>
 </resources>
