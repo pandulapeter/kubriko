@@ -1327,6 +1327,7 @@
     <string name="health_reaction_to_absent_type">%1$s: %2$s is never in a Scene, so the Events about its Actors coming and going never run.</string>
     <string name="health_count_of_absent_type">%1$s: %2$s is never in a Scene, so counting its Actors always gives 0.</string>
     <string name="health_distance_to_absent_type">%1$s: %2$s is never in a Scene, so its nearest Actor is always endlessly far.</string>
+    <string name="health_state_of_absent_type">%1$s: %2$s is never in a Scene, so the other Actor is never one in any of its states.</string>
     <string name="health_actor_name_unused">%1$s: a With Actors Block runs for no Actor, since no Scene has one of its type called %2$s.</string>
     <string name="health_manager_not_in_scene_editor">%1$s: %2$s looks it up in the Scene editor too, which doesn't have it, since its parent is written in Kotlin. Look it up only where GeneratedScenes.isInSceneEditor is false.</string>
     <string name="health_kotlin_sentence_taken">%3$s: %1$s has the same sentence, so Blocks can't tell them apart. Change one of them in %2$s.</string>

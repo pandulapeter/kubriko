@@ -151,5 +151,6 @@ internal object HealthChecks {
     private val ABSENT_TYPE_FINDINGS = mapOf(
         RelationKind.COUNTS to HealthFinding.Kind.COUNT_OF_ABSENT_TYPE,
         RelationKind.MEASURES to HealthFinding.Kind.DISTANCE_TO_ABSENT_TYPE,
+        RelationKind.CHECKS_STATE_OF to HealthFinding.Kind.STATE_OF_ABSENT_TYPE,
     )
 }

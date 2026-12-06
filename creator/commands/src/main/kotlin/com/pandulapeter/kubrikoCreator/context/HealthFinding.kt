@@ -74,6 +74,11 @@ public data class HealthFinding(
         DISTANCE_TO_ABSENT_TYPE,
 
         /**
+         * An If Block checking the state of the other Actor as one of an Actor type that is never there, so it never is one.
+         */
+        STATE_OF_ABSENT_TYPE,
+
+        /**
          * A With Actors Block at [detail] running for the Actors named [usage], a name no Scene gives any of its type.
          */
         ACTOR_NAME_UNUSED,
@@ -185,6 +190,7 @@ public data class HealthFinding(
         Kind.REACTION_TO_ABSENT_TYPE -> "$subject: the actorAdded and actorRemoved Events about $detail never fire, since no Scene places $detail and no Block adds it."
         Kind.COUNT_OF_ABSENT_TYPE -> "$subject: counting the Actors of $detail always gives 0, since no Scene places $detail and no Block adds it."
         Kind.DISTANCE_TO_ABSENT_TYPE -> "$subject: the nearest Actor of $detail is always endlessly far, since no Scene places $detail and no Block adds it."
+        Kind.STATE_OF_ABSENT_TYPE -> "$subject: the other Actor is never a $detail in any of its states, since no Scene places $detail and no Block adds it."
         Kind.ACTOR_NAME_UNUSED -> "$detail: runs for no Actor, since no Scene has one of its type named \"$usage\"; name one with set_actor_values."
         Kind.MANAGER_NOT_IN_SCENE_EDITOR -> "$subject: $detail looks it up in the Scene editor too, which doesn't have it, since its parent is written in Kotlin; look it up only where GeneratedScenes.isInSceneEditor is false."
         Kind.KOTLIN_SENTENCE_TAKEN -> "$subject: $usage has the same sentence, so Blocks can't tell them apart; change one of them in $detail."
