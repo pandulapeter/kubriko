@@ -290,11 +290,18 @@ internal class RoutineCode(
 
         /**
          * The lines of the update running each of [routines] that runs, through its function's call, unless an earlier
-         * one removed the Actor (where there is one: [isActor]).
+         * one removed the Actor (where there is one: [isActor]). Each one's run is noted before any runs, so one that
+         * another starts, stops, or starts again begins on the next frame, whatever their names' order.
          */
-        fun StringBuilder.appendCalls(routines: List<Pair<String, String>>, isActor: Boolean) = routines.forEach { (routine, call) ->
-            appendLine("        if (${RoutineNaming.stepFieldOf(routine)} != $ENDED${if (isActor) " && !$REMOVED_FIELD" else ""}) $call")
+        fun StringBuilder.appendCalls(routines: List<Pair<String, String>>, isActor: Boolean) {
+            routines.forEach { (routine, _) -> appendLine("        val ${runBeforeOf(routine)} = ${RoutineNaming.runFieldOf(routine)}") }
+            routines.forEach { (routine, call) ->
+                val isRunning = "${RoutineNaming.stepFieldOf(routine)} != $ENDED && ${RoutineNaming.runFieldOf(routine)} == ${runBeforeOf(routine)}"
+                appendLine("        if ($isRunning${if (isActor) " && !$REMOVED_FIELD" else ""}) $call")
+            }
         }
+
+        private fun runBeforeOf(routine: String) = "${RoutineNaming.runFieldOf(routine)}Before"
 
         /**
          * The code of [block], which starts or stops one of the type's routines, or a comment while it names none of

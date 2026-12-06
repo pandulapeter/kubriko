@@ -23,7 +23,7 @@ public sealed interface RoutineBlock : BlockDefinition {
 
     @Serializable
     @SerialName("startRoutine")
-    @Description("Starts one of the type's routines (routine Events), which runs from its first Block the next time the routines run (each frame after the everyFrame Events), unless it is running already. Anywhere, routines too.")
+    @Description("Starts one of the type's routines (routine Events), which runs from its first Block when the routines next run (each frame after the everyFrame Events): on this frame when an Event before them started it, and on the next when a routine did. One that is running goes on where it is unless restarts. Anywhere, routines too.")
     public data class StartRoutine(
         @Description("The routine, one of the type's (its family's too).")
         @SerialName("routine") override val routine: String = "",

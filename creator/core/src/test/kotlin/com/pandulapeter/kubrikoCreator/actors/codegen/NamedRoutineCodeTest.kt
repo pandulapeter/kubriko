@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class NamedRoutineCodeTest {
     private val log = BlockDefinition.Log("Hi")
@@ -35,7 +36,11 @@ class NamedRoutineCodeTest {
     fun aRoutineKeepsItsStepInFieldsOfItsOwnAndRunsAfterTheEveryFrameEventsWhileItRuns() {
         val code = guard(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(log)), patrol)
         assertContains(code, "    private var _runPatrolRoutineStep = -1\n    private var _runPatrolRoutineRun = 0\n")
-        assertContains(code, "        onEveryFrame(deltaTimeInMilliseconds)\n        if (_runPatrolRoutineStep != -1 && !isRemoved) runPatrolRoutine(deltaTimeInMilliseconds)\n")
+        assertContains(
+            code,
+            "        onEveryFrame(deltaTimeInMilliseconds)\n        val _runPatrolRoutineRunBefore = _runPatrolRoutineRun\n" +
+                "        if (_runPatrolRoutineStep != -1 && _runPatrolRoutineRun == _runPatrolRoutineRunBefore && !isRemoved) runPatrolRoutine(deltaTimeInMilliseconds)\n",
+        )
         assertContains(code, "    private fun runPatrolRoutine(deltaTimeInMilliseconds: Int) {\n        val _run = _runPatrolRoutineRun\n        while (true) {\n            when (_runPatrolRoutineStep) {\n")
         assertContains(code, "_runPatrolRoutineWait = 2000\n                    if (_run != _runPatrolRoutineRun || isRemoved) return\n                    _runPatrolRoutineStep = 1\n")
     }
@@ -86,7 +91,22 @@ class NamedRoutineCodeTest {
             ManagerTypeDefinition("Game", events = listOf(patrol, EventDefinition(EventType.GAME_STARTED, blocks = listOf(RoutineBlock.StartRoutine("patrol"))))),
             "com.example.game",
         )
-        assertContains(code, "        if (isInSceneEditor || !stateManager.isRunning.value) return\n        if (_runPatrolRoutineStep != -1) runPatrolRoutine(deltaTimeInMilliseconds)\n")
+        assertContains(code, "        if (_runPatrolRoutineStep != -1 && _runPatrolRoutineRun == _runPatrolRoutineRunBefore) runPatrolRoutine(deltaTimeInMilliseconds)\n")
         assertContains(code, "if (_run != _runPatrolRoutineRun) return\n")
+    }
+
+    @Test
+    fun aRoutineStartedByAnotherBeginsOnTheNextFrameWhicheverNameComesFirst() {
+        fun codeOf(starter: String, started: String) = guard(
+            EventDefinition(EventType.ROUTINE, routine = starter, blocks = listOf(RoutineBlock.StartRoutine(started), TimeBlock.Wait())),
+            EventDefinition(EventType.ROUTINE, routine = started, blocks = listOf(log)),
+        )
+        listOf("alpha" to "beta", "zeta" to "beta").forEach { (starter, started) ->
+            val code = codeOf(starter, started)
+            val field = "_run${started.replaceFirstChar { it.uppercase() }}Routine"
+            assertContains(code, "        val ${field}RunBefore = ${field}Run\n")
+            assertContains(code, "if (${field}Step != -1 && ${field}Run == ${field}RunBefore && !isRemoved)")
+            assertTrue(code.indexOf("val ${field}RunBefore") < code.indexOf("if (_run${starter.replaceFirstChar { it.uppercase() }}RoutineStep != -1"), "Noted before $starter runs.")
+        }
     }
 }
