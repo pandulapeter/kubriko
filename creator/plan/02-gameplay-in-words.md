@@ -43,16 +43,18 @@ a drag or a menu without changing what they check, and opens each state's Events
 
 "Walk to the well, wait two seconds, look around, then walk home" is four lines to say and a state machine to write.
 
-- **Blocks that take time:** Wait, Wait until a condition, and every moving Block below; the project's own, as a word whose
-  function says when it is done (a start and a per-frame step returning whether to go on, so nothing allocates).
-- **Routines:** a run of Blocks containing any of them, generated as a step counter advanced by `update`. One per state
-  ("While Patrolling: …", restarted when the state starts, ended with it), and named ones on a type, started and stopped by
-  Blocks. If, Repeat, and "Repeat forever" work inside. A custom Block that takes time is a routine other routines call and
-  wait for. Blocks after one that takes time run on the frame it finishes.
-- **Placement:** a Block that takes time outside a routine is a `PlacementProblem` naming the fix (moving it into the state's
-  routine), never a silent wait.
-- **Paused games and removed Actors:** a routine stands still while the game is paused and ends with its Actor; one waiting on
-  another Actor that is removed carries on with the next Block, and a condition tells whether that happened.
+States have routines ("While Patrolling: …", restarted when the state starts and ended with it) built from Wait, Wait
+until, Repeat forever, and if and repeat sections around them; a Block that takes time anywhere else names the fix.
+What is left:
+
+- **More Blocks that take time:** every moving Block below, and the project's own, as a word whose function says when it
+  is done (a start and a per-frame step returning whether to go on, so nothing allocates).
+- **Named routines** on a type, Manager types too, started and stopped by Blocks (starting a running one doesn't restart
+  it), renamed and deleted as Timers are.
+- **A custom Block that takes time** is a routine other routines call and wait for.
+- **Local values in routines**, kept in fields, since a routine's run spans frames.
+- **Waiting on another Actor that is removed** carries on with the next Block, and a condition tells whether that
+  happened (with the moving Blocks).
 
 ## Moving, sensing, and reacting
 

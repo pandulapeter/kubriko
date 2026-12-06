@@ -128,9 +128,17 @@ with both.
 
 What is left of States is in `02-gameplay-in-words.md` → States: the state shown on each Actor while the game plays, which
 needs the session to read the states, so a published `tool-creator-session` change; decide its shape together with
-`09-debugger.md`'s game tool reading states. Until then, the next part of `02-gameplay-in-words.md` that needs no library
-change is Things that take time (routines); the rows of the Rules section name a condition by its kind and subject until the
+`09-debugger.md`'s game tool reading states. The rows of the Rules section name a condition by its kind and subject until the
 sentence pass.
+
+Routines landed on 2026-12-07 (`EventType.STATE_ROUTINE`, "While in a state"; `TimeBlock`: Wait, Wait until, Repeat forever;
+`RoutineCode`, a step counter the update runs after the every-frame Events; `RoutinePlacement` and the placement problems
+naming the fix). A medium review ran over it, and all four findings are fixed, each in its own commit: a second routine of a
+state broke the generated code (a state now has one, `validateOneRoutinePerState`), a `break` or `continue` in a Kotlin Block
+looped its step forever (runs with Kotlin go round a one-pass loop), a time Block offered inside a With Actors section still
+open (it goes before it now), and the missing-state message. The integration project builds with routines in a type of its
+own and in a family. What is left of Things that take time is listed there; next is named routines with Start and Stop
+routine Blocks, then a custom Block that takes time, both needing no library change.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
