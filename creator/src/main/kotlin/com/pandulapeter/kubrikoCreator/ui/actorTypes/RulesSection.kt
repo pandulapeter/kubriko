@@ -47,6 +47,8 @@ import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_more_options
+import kubriko.creator.generated.resources.action_move_down
+import kubriko.creator.generated.resources.action_move_up
 import kubriko.creator.generated.resources.ic_list
 import kubriko.creator.generated.resources.ic_move_down
 import kubriko.creator.generated.resources.ic_move_up
@@ -56,8 +58,6 @@ import kubriko.creator.generated.resources.rules_group
 import kubriko.creator.generated.resources.rules_group_empty
 import kubriko.creator.generated.resources.rules_group_none
 import kubriko.creator.generated.resources.rules_of_parent
-import kubriko.creator.generated.resources.state_move_down
-import kubriko.creator.generated.resources.state_move_up
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -169,8 +169,8 @@ private fun RuleRow(
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
     val actions = listOfNotNull(
-        onMoveUp?.let { ContextAction(stringResource(Res.string.state_move_up), Res.drawable.ic_move_up, onClick = it) },
-        onMoveDown?.let { ContextAction(stringResource(Res.string.state_move_down), Res.drawable.ic_move_down, onClick = it) },
+        onMoveUp?.let { ContextAction(stringResource(Res.string.action_move_up), Res.drawable.ic_move_up, onClick = it) },
+        onMoveDown?.let { ContextAction(stringResource(Res.string.action_move_down), Res.drawable.ic_move_down, onClick = it) },
     )
     Row(
         modifier = modifier

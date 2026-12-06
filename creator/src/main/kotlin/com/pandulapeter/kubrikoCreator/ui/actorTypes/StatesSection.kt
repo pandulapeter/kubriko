@@ -48,6 +48,8 @@ import kubriko.creator.generated.resources.action_add_state
 import kubriko.creator.generated.resources.action_delete
 import kubriko.creator.generated.resources.action_find_usages
 import kubriko.creator.generated.resources.action_more_options
+import kubriko.creator.generated.resources.action_move_down
+import kubriko.creator.generated.resources.action_move_up
 import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.action_rename_carried
 import kubriko.creator.generated.resources.carried_actor_name_placeholder
@@ -59,8 +61,6 @@ import kubriko.creator.generated.resources.ic_move_up
 import kubriko.creator.generated.resources.ic_search
 import kubriko.creator.generated.resources.ic_toggle
 import kubriko.creator.generated.resources.state_inherited
-import kubriko.creator.generated.resources.state_move_down
-import kubriko.creator.generated.resources.state_move_up
 import kubriko.creator.generated.resources.state_name_placeholder
 import kubriko.creator.generated.resources.states
 import kubriko.creator.generated.resources.states_empty
@@ -214,8 +214,8 @@ private fun StateRow(
         listOfNotNull(
             ContextAction(stringResource(Res.string.action_rename), Res.drawable.ic_edit, onClick = { isRenaming = true }),
             renameCarried,
-            ContextAction(stringResource(Res.string.state_move_up), Res.drawable.ic_move_up, onClick = { onMoved(-1) }).takeIf { canMoveUp },
-            ContextAction(stringResource(Res.string.state_move_down), Res.drawable.ic_move_down, onClick = { onMoved(1) }).takeIf { canMoveDown },
+            ContextAction(stringResource(Res.string.action_move_up), Res.drawable.ic_move_up, onClick = { onMoved(-1) }).takeIf { canMoveUp },
+            ContextAction(stringResource(Res.string.action_move_down), Res.drawable.ic_move_down, onClick = { onMoved(1) }).takeIf { canMoveDown },
             onFindUsages?.let { ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search, onClick = it) },
             ContextAction(stringResource(Res.string.action_delete), Res.drawable.ic_delete, isDestructive = true, isSeparated = true, onClick = onDeleted),
         )

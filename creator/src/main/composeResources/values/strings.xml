@@ -1905,8 +1905,8 @@
     <string name="states_empty">What an Actor is doing now, like idle or fleeing. It starts in the first one, Events can be limited to one, and Switch to Blocks change it.</string>
     <string name="state_inherited">%1$s (from its parent)</string>
     <string name="state_name_placeholder">State name, like fleeing</string>
-    <string name="state_move_up">Move up</string>
-    <string name="state_move_down">Move down</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
     <string name="state_choose">Choose a state</string>
     <string name="state_every">In every state</string>
     <string name="state_of_type">The state %1$s of %2$s</string>
