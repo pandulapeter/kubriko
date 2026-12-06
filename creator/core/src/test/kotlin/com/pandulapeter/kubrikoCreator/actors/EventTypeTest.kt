@@ -9,8 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class EventTypeTest {
 
@@ -19,5 +21,12 @@ class EventTypeTest {
         EventType.entries.forEach { eventType ->
             assertEquals(BlockTypeKind.entries.all(eventType::isAvailableIn), eventType.misplacedProblem == null, eventType.name)
         }
+    }
+
+    @Test
+    fun theAiReadsThatOnlyARunningRoutineNeedsRestartingToStartOver() {
+        val descriptor = EventType.serializer().descriptor
+        val description = descriptor.getElementAnnotations(descriptor.getElementIndex("routine")).filterIsInstance<Description>().single().text
+        assertTrue("one that is running goes on where it is unless the startRoutine Block restarts it" in description, description)
     }
 }

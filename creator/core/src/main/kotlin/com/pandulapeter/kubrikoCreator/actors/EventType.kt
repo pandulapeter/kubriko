@@ -99,7 +99,7 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
     @SerialName("stateRoutine")
     STATE_ROUTINE(PlacementProblem.EVENT_STATE_ROUTINE_IN_MANAGER_TYPE),
 
-    @Description("A routine with a name: its Blocks run one after another, as a state's routine's do, from when a startRoutine Block starts it until its last Block or a stopRoutine Block, each frame after the state's routine, beside it and any other routine. A routine that isn't running doesn't start again when started unless the startRoutine Block restarts it. It stands still while the game is paused and ends with its Actor. A return in a kotlin Block ends its frame, so the Blocks since the last one that took time run again on the next, and a break or continue outside a loop of the Block's own skips the rest of those Blocks. It has no local values. Manager types have routines too.")
+    @Description("A routine with a name: its Blocks run one after another, as a state's routine's do, from when a startRoutine Block starts it until its last Block or a stopRoutine Block, each frame after the state's routine, beside it and any other routine. Starting a routine that isn't running starts it from its first Block, and one that is running goes on where it is unless the startRoutine Block restarts it. It stands still while the game is paused and ends with its Actor. A return in a kotlin Block ends its frame, so the Blocks since the last one that took time run again on the next, and a break or continue outside a loop of the Block's own skips the rest of those Blocks. It has no local values. Manager types have routines too.")
     @SerialName("routine")
     ROUTINE(null);
 
