@@ -129,6 +129,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     TIMER_TAKEN("There is a Timer with that name already."),
     STATE_SPELLED_TWICE("With this parent, its family would have the states %1\$s and %2\$s, which differ only in capital letters. Rename one of them first."),
     CARRIED_ACTOR_USED("An Event of %2\$s about or limited to %1\$s reaches %3\$s, the Actor of %4\$s it carries, which it wouldn't after this. Change that Event first."),
+    ROUTINE_TAKEN("%2\$s already has the routine of %1\$s, and a state has only one: put these Blocks into that one."),
     STATE_CARRYING_FIRST("%1\$s would be the state the Actors of %2\$s start in, carrying nothing, so it can't carry an Actor. Put another state before it first."),
     RULE_UNKNOWN("That Block isn't a rule: a Switch to Block of a Decide the state Event, or a Run the parent's Event Block among a child's rules."),
     RULE_TARGET_NOT_DECIDING("A rule goes only into one of its type's Decide the state Events."),

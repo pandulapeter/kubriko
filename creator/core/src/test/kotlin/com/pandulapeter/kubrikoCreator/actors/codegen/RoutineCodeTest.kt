@@ -84,6 +84,15 @@ class RoutineCodeTest {
     }
 
     @Test
+    fun onlyTheFirstRoutineOfAStateIsGeneratedSinceASecondCouldNeverRun() {
+        val code = guard(TimeBlock.Wait(), log, events = listOf(EventDefinition(EventType.STATE_ROUTINE, state = "patrolling", blocks = listOf(TimeBlock.Wait(), BlockDefinition.Stop()))))
+        assertEquals(1, Regex("private var _routineWhilePatrollingWait").findAll(code).count())
+        assertEquals(1, Regex("val _run = _routineRun").findAll(code).count())
+        assertTrue("velocity = SceneOffset.Zero" in code, "The first routine is the one generated.")
+        assertFalse("\"Hi\"" in code)
+    }
+
+    @Test
     fun aTypeWithoutRoutinesHasNoneOfTheirMembers() {
         val code = generate(ActorTypeDefinition("Guard", states = listOf("patrolling"), events = listOf(EventDefinition(EventType.STATE_STARTED, state = "patrolling", blocks = listOf(log)))))
         assertFalse("_routine" in code)

@@ -148,6 +148,7 @@ import kubriko.creator.generated.resources.error_command_result_called_in_kotlin
 import kubriko.creator.generated.resources.error_command_result_not_given
 import kubriko.creator.generated.resources.error_command_result_returned_in_kotlin
 import kubriko.creator.generated.resources.error_command_result_still_read
+import kubriko.creator.generated.resources.error_command_routine_taken
 import kubriko.creator.generated.resources.error_command_rule_already_there
 import kubriko.creator.generated.resources.error_command_rule_other_group
 import kubriko.creator.generated.resources.error_command_rule_other_sections
@@ -314,6 +315,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.STATE_SPELLED_TWICE -> Res.string.error_command_state_spelled_twice
     CommandProblem.CARRIED_ACTOR_USED -> Res.string.error_command_carried_actor_used
     CommandProblem.STATE_CARRYING_FIRST -> Res.string.error_command_state_carrying_first
+    CommandProblem.ROUTINE_TAKEN -> Res.string.error_command_routine_taken
     CommandProblem.RULE_UNKNOWN -> Res.string.error_command_rule_unknown
     CommandProblem.RULE_TARGET_NOT_DECIDING -> Res.string.error_command_rule_target_not_deciding
     CommandProblem.RULE_OTHER_SECTIONS -> Res.string.error_command_rule_other_sections

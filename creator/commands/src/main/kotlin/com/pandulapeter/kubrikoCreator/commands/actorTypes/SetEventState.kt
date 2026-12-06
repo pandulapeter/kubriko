@@ -40,6 +40,8 @@ public object SetEventState : WriteCommand<SetEventState.Input> {
             !type.takesState -> Rejection(PlacementProblem.STATE_NOT_ALLOWED)
             input.state == null -> Rejection(PlacementProblem.STATE_MISSING).takeIf { type.isAboutState }
             else -> context.validateStateOf(input.actorType, input.state)
+        } ?: context.requireType(input.actorType).let { definition ->
+            validateOneRoutinePerState(definition.events[input.eventIndex].copy(state = input.state), definition.events.filterIndexed { index, _ -> index != input.eventIndex }, definition.name)
         } ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.let { context.validateCarryingKept(listOf(it.withEventState(input.eventIndex, input.state) as ActorTypeDefinition), input.actorType) }
     }
 

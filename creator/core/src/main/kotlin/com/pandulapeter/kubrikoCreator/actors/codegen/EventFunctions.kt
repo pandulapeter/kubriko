@@ -160,7 +160,8 @@ internal object EventFunctions {
     )
 
     /**
-     * Writes [function] with [modifiers] (such as `private`), running the code of [events] in order, each in [scope],
+     * Writes [function] with [modifiers] (such as `private`), running the code of [events] in order, each in [scope] (only
+     * the first of a state's routines, since a state has one, and a second would never run),
      * until one of them removes the Actor, and adds what its parameters use to [imports]. A Run the parent's Event Block
      * among the rules of a family's group runs [parentRules] of its parent's ([RuleGroupCode]). Its rules check the minimum
      * time a rule keeps the state for where one of them does, or where one of the class's other rules does ([keepsStates]).
@@ -174,30 +175,32 @@ internal object EventFunctions {
         parentRules: Int = 0,
         keepsStates: Boolean = false,
     ) {
+        val firstRoutine = events.indexOfFirst { it.type.isRoutine }
+        val generated = events.filterIndexed { index, event -> !event.type.isRoutine || index == firstRoutine }
         imports += function.imports
-        val checks = CheckCadenceCode.numbersIn(events, scope)
-        val keepStates = keepsStates || RuleCode.keepsStatesIn(events, scope)
+        val checks = CheckCadenceCode.numbersIn(generated, scope)
+        val keepStates = keepsStates || RuleCode.keepsStatesIn(generated, scope)
         val routinePrefix = "_" + function.signature.substringBefore('(')
         appendAnswerFields(checks.flatMap { it.values })
-        events.filter { it.type.isRoutine }.flatMap { event -> RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields }.takeIf { it.isNotEmpty() }?.let { fields ->
+        generated.filter { it.type.isRoutine }.flatMap { event -> RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields }.takeIf { it.isNotEmpty() }?.let { fields ->
             appendLine()
             fields.forEach { appendLine("    $it") }
         }
         appendLine()
         appendLine("    ${if (modifiers.isEmpty()) "" else "$modifiers "}fun ${function.signature} {")
-        events.flatMap { event -> changedParametersOf(event, scope) }.distinct().forEach { parameter ->
+        generated.flatMap { event -> changedParametersOf(event, scope) }.distinct().forEach { parameter ->
             appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
             appendLine("$INDENT${INDENT}var $parameter = $parameter")
         }
         var firstRule = 0
-        events.forEachIndexed { index, event ->
+        generated.forEachIndexed { index, event ->
             if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
             val numbering = RuleCode.Numbering(firstRule, isGrouped = event.type == EventType.DECIDE_STATE && scope.isInFamily, parentRules)
             val eventScope = scope.forEvent(event)
             firstRule += RuleCode.positionsOf(event.blocks, eventScope.scopesOf(event.blocks), event.type, numbering, eventScope.parentEventCall).count
             codeOf(event, eventScope, checks[index], numbering, keepStates, routinePrefix).forEach { appendLine(INDENT.repeat(2) + it) }
         }
-        function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
+        function.result?.takeUnless { result -> generated.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
         }
         appendLine("    }")

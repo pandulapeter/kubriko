@@ -45,8 +45,9 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         // A project custom Block may not share a name with any Actor type's, which the type's scope can't tell.
         ?: input.name?.takeIf { input.actorType == ProjectCustomBlocks.TYPE_NAME }?.let { CustomBlockNaming.validate(it, context.familyCustomBlockNames(ProjectCustomBlocks.TYPE_NAME))?.let(::Rejection) }
         ?: context.requireType(input.actorType).let { definition ->
-            val event = input.eventIn(context.familyCustomBlockNames(definition.name), context.startingStateOf(definition))
+            val event = input.eventIn(context.familyCustomBlockNames(definition.name), context.startingStateOf(definition, input.type))
             validateEvent(event, context.scopeOf(definition))
+                ?: validateOneRoutinePerState(event, definition.events, definition.name)
                 ?: if (event.type.isCustomBlock && definition is ActorTypeDefinition) context.validateFamilyCustomBlocksWith(definition.copy(events = definition.events + event)) else null
         }
 
@@ -55,7 +56,7 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
         val eventIndex = input.index?.coerceIn(0, definition.events.size) ?: definition.events.size
-        context.requireBlockTypes.put(definition.withEventInserted(eventIndex, input.eventIn(context.familyCustomBlockNames(definition.name), context.startingStateOf(definition))))
+        context.requireBlockTypes.put(definition.withEventInserted(eventIndex, input.eventIn(context.familyCustomBlockNames(definition.name), context.startingStateOf(definition, input.type))))
         return Applied(inverse = Invocation(RemoveEvent, RemoveEvent.Input(input.actorType, eventIndex)))
     }
 
@@ -78,7 +79,13 @@ public object AddEvent : WriteCommand<AddEvent.Input> {
         blocks = blocks,
     )
 
-    private fun CommandContext.startingStateOf(definition: BlockTypeDefinition) = (definition as? ActorTypeDefinition)?.let { actorTypeFamily().statesOf(it.name).firstOrNull() }
+    /**
+     * The state a new Event of [type] is about unless it names one: the first, or for a routine the first without one.
+     */
+    private fun CommandContext.startingStateOf(definition: BlockTypeDefinition, type: EventType) = (definition as? ActorTypeDefinition)?.let {
+        val states = actorTypeFamily().statesOf(it.name)
+        if (type.isRoutine) stateWithoutRoutine(states, it.events) else states.firstOrNull()
+    }
 
     @Serializable
     public data class Input(

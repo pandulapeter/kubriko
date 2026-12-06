@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,8 +53,26 @@ class RoutineCommandsTest {
         fun validate(type: String, state: String?) = Invocation(AddEvent, AddEvent.Input(type, EventType.STATE_ROUTINE, state = state)).validate(context)
         assertNull(validate("Guard", "resting"))
         assertEquals(Rejection(PlacementProblem.EVENT_STATE_ROUTINE_IN_MANAGER_TYPE), validate("Game", null))
-        context.assertRoundTrip(Invocation(AddEvent, AddEvent.Input("Guard", EventType.STATE_ROUTINE))) { context.blockTypes!!.actorType("Guard")!!.events.last() }
-            .let { assertEquals("patrolling", it.state, "A routine without a state is the starting state's.") }
+    }
+
+    @Test
+    fun aStateHasOneRoutineAndANewOneIsTheFirstStatesWithout() = runTest {
+        val context = commandContext(guard)
+        assertEquals(
+            Rejection(CommandProblem.ROUTINE_TAKEN, "patrolling", "Guard"),
+            Invocation(AddEvent, AddEvent.Input("Guard", EventType.STATE_ROUTINE, state = "patrolling")).validate(context),
+        )
+        val added = context.assertRoundTrip(Invocation(AddEvent, AddEvent.Input("Guard", EventType.STATE_ROUTINE))) { context.blockTypes!!.actorType("Guard")!!.events.last() }
+        assertEquals("resting", added.state)
+        val both = commandContext(guard.copy(events = guard.events + EventDefinition(EventType.STATE_ROUTINE, state = "resting")))
+        assertEquals(Rejection(CommandProblem.ROUTINE_TAKEN, "patrolling", "Guard"), Invocation(SetEventState, SetEventState.Input("Guard", 2, "patrolling")).validate(both))
+        assertNull(Invocation(SetEventState, SetEventState.Input("Guard", 2, "resting")).validate(both), "Keeping its own state is no second routine.")
+        val twice = guard.copy(events = guard.events + EventDefinition(EventType.STATE_ROUTINE, state = "patrolling"))
+        assertEquals(
+            listOf(" events[2]: Guard already has the routine of patrolling, and a state has only one: put these Blocks into that one."),
+            commandContext(twice).projectMistakes().map { "${it.place}: ${it.reason}" }.filter { "routine" in it },
+            "Only the second one is the mistake.",
+        )
     }
 
     @Test

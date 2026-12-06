@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFamilyCustomB
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFont
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateKotlinProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateNewParent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateOneRoutinePerState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSize
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateSprite
@@ -86,7 +87,7 @@ private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<ProjectMi
     type.events.forEachIndexed { eventIndex, event ->
         val place = if (isShared) "/${event.name}.json" else " events[$eventIndex]"
         val otherNames = type.events.filterIndexed { index, other -> index != eventIndex && other.type.isCustomBlock }.mapNotNull { it.name } + sharedNames
-        check(place, validateEvent(event.copy(blocks = emptyList()), scope, otherNames))
+        check(place, validateEvent(event.copy(blocks = emptyList()), scope, otherNames) ?: validateOneRoutinePerState(event, type.events.take(eventIndex), type.name))
         event.blocks.indices.forEach { index -> check("$place${if (isShared) " " else "."}blocks[$index]", validateBlocks(event, listOf(index), scope)) }
     }
     (type as? ManagerTypeDefinition)?.texts?.forEachIndexed { index, text -> check(" texts[$index]", validateText(text, scope) ?: text.fontFile?.let(::validateFont)) }
