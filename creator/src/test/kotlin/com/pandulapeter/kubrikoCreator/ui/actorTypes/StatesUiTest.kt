@@ -173,7 +173,10 @@ class StatesUiTest {
         val game = ManagerTypeDefinition(name = "Game")
         val types = listOf(hunter, animal, game)
         val scope = BlockScope.of(hunter, types).forEvent(EventDefinition(EventType.COLLISION, otherActorType = "Animal"))
-        assertEquals(emptyList(), stateOwnersOf(BlockScope.of(game, types)), "A Manager type without another Actor has no time in a state to read.")
+        assertEquals(emptyList(), timeOwnersOf(BlockScope.of(game, types)), "A Manager type without another Actor has no time in a state to read.")
+        val stone = ActorTypeDefinition(name = "Stone")
+        val stoneScope = BlockScope.of(stone, types + stone).forEvent(EventDefinition(EventType.COLLISION, otherActorType = "Animal"))
+        assertEquals(listOf("Animal"), timeOwnersOf(stoneScope), "An Actor type without states has no time in one of its own, which would always read 0.")
         val changed = mutableListOf<BlockDefinition>()
         var block by mutableStateOf<BlockDefinition>(BlockDefinition.SetNumber("speed", NumberValue.Fixed(1f)))
         showing {

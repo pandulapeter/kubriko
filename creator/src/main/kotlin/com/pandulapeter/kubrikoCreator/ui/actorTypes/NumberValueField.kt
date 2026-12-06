@@ -92,7 +92,7 @@ internal fun NumberValueField(
 ) {
     fun isAccepted(number: Float) = number in limits && (!isWhole || number == number.toLong().toFloat())
     val kind = NumberValueKind.of(value, isWhole)
-    val timeOwners = stateOwnersOf(scope)
+    val timeOwners = timeOwnersOf(scope)
     MenuIconButton(
         icon = kind.icon,
         label = Res.string.number_value_kind,
@@ -170,7 +170,7 @@ internal fun NumberValueField(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            StateOwnerChoice(value.actorType, scope) { onValueChange(NumberValue.TimeInState(it)) }
+            StateOwnerChoice(value.actorType, scope, timeOwners) { onValueChange(NumberValue.TimeInState(it)) }
         }
     }
 }

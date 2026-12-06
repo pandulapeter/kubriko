@@ -20,15 +20,16 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Whose state an inState condition checks, or whose time in it a number reads: the Actor itself (null), or the other Actor
- * as one of the Actor types it can be here that have states ([stateOwnersOf]); one it can't be is shown as missing.
+ * as one of [owners] (by default the Actor types it can be here that have states, [stateOwnersOf]); one not among them is
+ * shown as missing.
  */
 @Composable
 internal fun StateOwnerChoice(
     actorType: String?,
     scope: BlockScope,
+    owners: List<String?> = stateOwnersOf(scope),
     onSelected: (String?) -> Unit,
 ) {
-    val owners = stateOwnersOf(scope)
     val isMissing = actorType !in owners
     SearchableChoiceButton(
         label = if (isMissing) missingChoiceLabel(ownerText(actorType, scope)) else ownerText(actorType, scope),
@@ -45,6 +46,12 @@ internal fun StateOwnerChoice(
  */
 internal fun stateOwnersOf(scope: BlockScope): List<String?> =
     (if (scope.kind == BlockTypeKind.ACTOR) listOf(null) else emptyList()) + scope.actorTypeNames.filter { scope.canOtherBe(it) && scope.family?.statesOf(it).orEmpty().isNotEmpty() }
+
+/**
+ * Whose time in its state a number of [scope] can read: those whose states it can check ([stateOwnersOf]), the Actor's own
+ * only when it has states, since it would always read 0.
+ */
+internal fun timeOwnersOf(scope: BlockScope): List<String?> = stateOwnersOf(scope).filter { it != null || scope.stateNames.isNotEmpty() }
 
 /**
  * The states an inState condition of [scope] checking [actorType]'s (the Actor's own, for null) offers.
