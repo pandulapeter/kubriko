@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.areEdgesAlong
 import com.pandulapeter.kubrikoCreator.actors.isFinite
 import com.pandulapeter.kubrikoCreator.actors.leaves
@@ -31,6 +32,7 @@ internal val BlockDefinition.areNumbersValid
             (this as? BlockDefinition.If)?.checkedEvery?.let(NumberLimits.NON_NEGATIVE::contains) != false
         is BlockDefinition.Repeat -> times in NumberLimits.NON_NEGATIVE && times.isWholeWhenFixed
         is BlockDefinition.StartTimer -> seconds in NumberLimits.NON_NEGATIVE
+        is TimeBlock.Wait -> seconds in NumberLimits.NON_NEGATIVE
         is BlockDefinition.SwitchState -> minimumSeconds?.let(NumberLimits.NON_NEGATIVE::contains) != false
         is BlockDefinition.Animate -> seconds in NumberLimits.NON_NEGATIVE
         is BlockDefinition.SetFrame -> frame in NumberLimits.NON_NEGATIVE && frame.isWholeWhenFixed
@@ -79,6 +81,7 @@ internal val BlockDefinition.edgelessNumberValues
         is CameraBlock.ZoomCamera -> listOf(zoom)
         is BlockDefinition.Animate -> if (value is AnimatedValue.Position) listOf(seconds) else value.numberValues + seconds
         is BlockDefinition.SwitchState -> listOfNotNull(minimumSeconds)
+        is TimeBlock.Wait -> listOf(seconds)
         is ConditionBlock -> condition.leaves.mapNotNull { (it as? ConditionDefinition.ActorCount)?.value ?: (it as? ConditionDefinition.Distance)?.value ?: (it as? ConditionDefinition.ListCount)?.value } +
             listOfNotNull((this as? BlockDefinition.If)?.checkedEvery)
         else -> emptyList()

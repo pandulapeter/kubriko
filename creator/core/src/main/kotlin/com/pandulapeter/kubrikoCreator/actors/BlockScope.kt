@@ -40,6 +40,8 @@ package com.pandulapeter.kubrikoCreator.actors
  *   null where nothing reads one.
  * @param kotlinEvents The functions of the type's hand-written parent it can have Events for.
  * @param isRepeated Whether the Blocks are in a section that may run several times each time their Event does ([scopesOf]).
+ * @param isAmongActors Whether the Blocks are in a With Actors section, which goes through its Actors in one frame, so no
+ *   Block that takes time ([TimeBlock]) works there.
  */
 public data class BlockScope(
     val typeName: String,
@@ -68,6 +70,7 @@ public data class BlockScope(
     val family: ActorTypeFamily? = null,
     val kotlinEvents: List<KotlinWord> = emptyList(),
     val isRepeated: Boolean = false,
+    val isAmongActors: Boolean = false,
 ) {
     /**
      * The custom Event [event] receives, if it is a customEvent Event naming one of the project's or of the type's hand-written parent.

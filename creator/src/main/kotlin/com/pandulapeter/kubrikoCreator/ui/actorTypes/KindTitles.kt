@@ -43,6 +43,7 @@ import kubriko.creator.generated.resources.block_play_sound
 import kubriko.creator.generated.resources.block_remove_other
 import kubriko.creator.generated.resources.block_remove_self
 import kubriko.creator.generated.resources.block_repeat
+import kubriko.creator.generated.resources.block_repeat_forever
 import kubriko.creator.generated.resources.block_restart_scene
 import kubriko.creator.generated.resources.block_result_number
 import kubriko.creator.generated.resources.block_result_text
@@ -66,6 +67,8 @@ import kubriko.creator.generated.resources.block_stop
 import kubriko.creator.generated.resources.block_stop_music
 import kubriko.creator.generated.resources.block_stop_timer
 import kubriko.creator.generated.resources.block_switch_state
+import kubriko.creator.generated.resources.block_wait
+import kubriko.creator.generated.resources.block_wait_until
 import kubriko.creator.generated.resources.block_with_actors
 import kubriko.creator.generated.resources.block_zoom_camera
 import kubriko.creator.generated.resources.condition_actor_count
@@ -145,6 +148,9 @@ internal val BlockKind.title: StringResource
         BlockKind.IF -> Res.string.block_if
         BlockKind.ELSE -> Res.string.block_else
         BlockKind.REPEAT -> Res.string.block_repeat
+        BlockKind.REPEAT_FOREVER -> Res.string.block_repeat_forever
+        BlockKind.WAIT -> Res.string.block_wait
+        BlockKind.WAIT_UNTIL -> Res.string.block_wait_until
         BlockKind.WITH_ACTORS -> Res.string.block_with_actors
         BlockKind.END -> Res.string.block_end
         BlockKind.CALL_BLOCK -> Res.string.block_call_block

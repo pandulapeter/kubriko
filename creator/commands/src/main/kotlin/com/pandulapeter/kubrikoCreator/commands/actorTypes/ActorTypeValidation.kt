@@ -42,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.RuleGroupNaming
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
@@ -225,6 +226,7 @@ private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope:
     // A project custom Block's timer would be each calling type's own, which nothing there could tell.
     ?: Rejection(CommandProblem.PROJECT_BLOCK_TIMER).takeIf { scope.typeName == ProjectCustomBlocks.TYPE_NAME && (block is BlockDefinition.StartTimer || block is BlockDefinition.StopTimer) }
     ?: block.problemIn(event.type, scope.kind, hasOther = scope.otherActor != null)?.let(::Rejection)
+    ?: Rejection(PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS).takeIf { block is TimeBlock && scope.isAmongActors }
     ?: validateBlockValues(block, scope)
     ?: (block as? BlockDefinition.SwitchState)?.let { validateCarriedHandedOn(it, scope) }
     ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, scope) }

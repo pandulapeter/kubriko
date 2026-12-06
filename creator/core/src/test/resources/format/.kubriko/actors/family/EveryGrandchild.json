@@ -19,6 +19,8 @@
       "blocks": [{"type": "if", "condition": {"type": "inState", "state": "chasing", "isIn": true}}, {"type": "log", "message": "Odd"}]
     },
     {"type": "decideState", "group": "danger", "blocks": []},
-    {"type": "decideState", "group": "tired", "blocks": [{"type": "switchState", "state": "wandering"}]}
+    {"type": "decideState", "group": "tired", "blocks": [{"type": "switchState", "state": "wandering"}]},
+    {"type": "stateRoutine", "state": "wandering", "blocks": [{"type": "wait", "seconds": {"type": "property", "property": "extra"}}]},
+    {"type": "stateRoutine", "state": "resting", "blocks": [{"type": "wait", "seconds": 3.0}]}
   ]
 }

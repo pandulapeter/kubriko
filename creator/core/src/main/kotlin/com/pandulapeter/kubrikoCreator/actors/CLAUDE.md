@@ -92,6 +92,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - **A check of the other Actor's state** names the Actor type it has to be of (`InState.actorType`), whose family line's
   states it offers, so a state's renames and deletes reach every type, not only its family (`otherStateChecks`). A number
   reading the time in a state (`NumberValue.TimeInState`) names it the same way, and reads 0 for one of another type.
+- **A routine** (`EventType.STATE_ROUTINE`) is about its state, as the started and ended Events are. The Blocks that
+  take time (`TimeBlock`) work only in one, never in its With Actors sections, which go through their Actors in one
+  frame, and Run the parent's Event never does, since a child's routine replaces its parent's whole.
 - **Rules** are the Switch to Blocks of Decide the state Events (`EventType.DECIDE_STATE`), ordinary Blocks so every if,
   withActors, and condition works in them: read in order, the first reached decides. A state switched to elsewhere holds
   until a rule above its first rule fires (one no rule names, above the first rule outside every section) or a rule

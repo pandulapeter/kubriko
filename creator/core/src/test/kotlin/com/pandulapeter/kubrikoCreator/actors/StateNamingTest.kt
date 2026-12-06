@@ -38,7 +38,7 @@ class StateNamingTest {
         assertEquals("STATE_IS_ASLEEP2", StateNaming.constantOf("isAsleep2"))
         assertEquals("STATE_A_B", StateNaming.constantOf("aB"))
         assertEquals("STATE_AB", StateNaming.constantOf("ab"))
-        assertEquals(listOf("STATE_IS_ASLEEP", "onIsAsleepStarted", "onIsAsleepEnded"), StateNaming.generatedNamesOf("isAsleep"))
+        assertEquals(listOf("STATE_IS_ASLEEP", "onIsAsleepStarted", "onIsAsleepEnded", "routineWhileIsAsleep"), StateNaming.generatedNamesOf("isAsleep"))
     }
 
     @Test

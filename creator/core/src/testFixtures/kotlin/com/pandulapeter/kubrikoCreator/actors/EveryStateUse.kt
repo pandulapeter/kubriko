@@ -18,7 +18,10 @@ package com.pandulapeter.kubrikoCreator.actors
  * nearest, and one of a group no function can be named after, and the family's in a group of the child, which the
  * grandchild puts its own rule before, and a group of the grandchild's own after it, running its parent's rules of a group
  * it has none of, each with one keeping its state for a minimum time. Rules check the other Actor's state too, as a type
- * it may be (a family member's) and as the type it always is.
+ * it may be (a family member's) and as the type it always is. Routines run in states of each: going round forever through
+ * sections that take time, and one With Actors section with a wait, which can't, in the type of its own; the carried
+ * Actor's state waiting for it; the child's, which the grandchild replaces, running its parent's routine, which it can't;
+ * and ones of a state that doesn't exist and in the Manager type, which has none.
  */
 object EveryStateUse {
 
@@ -108,6 +111,32 @@ object EveryStateUse {
         EventDefinition(EventType.DECIDE_STATE, group = "calm", blocks = listOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), BlockDefinition.SwitchState("idle", minimumSeconds = NumberValue.Fixed(0.5f)), BlockDefinition.End)),
         EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.SwitchState("isAsleep2"), BlockDefinition.End)),
         EventDefinition(EventType.DECIDE_STATE, group = "Not a group", blocks = listOf(BlockDefinition.SwitchState("idle"))),
+        EventDefinition(
+            EventType.STATE_ROUTINE,
+            state = "idle",
+            blocks = listOf(
+                BlockDefinition.Log("Looking around"),
+                TimeBlock.RepeatForever,
+                BlockDefinition.If(ConditionDefinition.Chance()),
+                TimeBlock.Wait(NumberValue.Fixed(0.5f)),
+                BlockDefinition.Else,
+                BlockDefinition.Repeat(NumberValue.Fixed(2f)),
+                BlockDefinition.SetVelocity(x = NumberValue.Fixed(10f)),
+                TimeBlock.Wait(NumberValue.Fixed(0.25f)),
+                BlockDefinition.End,
+                BlockDefinition.End,
+                BlockDefinition.WithActors("EveryParent"),
+                TimeBlock.Wait(),
+                BlockDefinition.SetVelocity(onOther = true),
+                BlockDefinition.End,
+                BlockDefinition.Kotlin(code = "if (score > 10f) return"),
+                TimeBlock.WaitUntil(ConditionDefinition.InState("fleeing", isIn = false)),
+                BlockDefinition.End,
+                BlockDefinition.Log("Never reached"),
+            ),
+        ),
+        EventDefinition(EventType.STATE_ROUTINE, state = "fleeing", blocks = listOf(BlockDefinition.MoveTowardsOther(), TimeBlock.WaitUntil(ConditionDefinition.Distance(ActorTypeValue.Fixed("EveryParent"), Comparison.GREATER, NumberValue.Fixed(500f))), BlockDefinition.SwitchState("idle"))),
+        EventDefinition(EventType.STATE_ROUTINE, state = "missing", blocks = listOf(TimeBlock.Wait())),
     )
 
     /**
@@ -139,6 +168,8 @@ object EveryStateUse {
         EventDefinition(EventType.STATE_ENDED, state = "resting", blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("chasing")), BlockDefinition.Log("Odd"), BlockDefinition.End)),
         EventDefinition(EventType.DECIDE_STATE, group = "danger", blocks = listOf(BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.SwitchState("resting"), BlockDefinition.End, BlockDefinition.RunParentEvent)),
         EventDefinition(EventType.DECIDE_STATE, group = "tired", blocks = listOf(BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.RunParentEvent, BlockDefinition.End, BlockDefinition.SwitchState("wandering"))),
+        EventDefinition(EventType.STATE_ROUTINE, state = "wandering", blocks = listOf(BlockDefinition.RunParentEvent, TimeBlock.Wait(NumberValue.Property("extra")), BlockDefinition.SwitchState("resting"))),
+        EventDefinition(EventType.STATE_ROUTINE, state = "resting", blocks = listOf(BlockDefinition.Stop(), TimeBlock.Wait(NumberValue.Fixed(3f)))),
     )
 
     /**
@@ -149,6 +180,7 @@ object EveryStateUse {
         EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SwitchState("idle"), BlockDefinition.If(ConditionDefinition.InState("idle")), BlockDefinition.Log("Never"), BlockDefinition.End)),
         EventDefinition(EventType.EVERY_FRAME, state = "idle", blocks = listOf(BlockDefinition.Log("Never"))),
         EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle"))),
+        EventDefinition(EventType.STATE_ROUTINE, state = "idle", blocks = listOf(TimeBlock.Wait())),
         EventDefinition(
             EventType.EVERY_FRAME,
             blocks = listOf(

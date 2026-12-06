@@ -364,6 +364,7 @@
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},
+    {"type": "stateRoutine", "blocks": []},
     {
       "type": "customBlock",
       "name": "shout",

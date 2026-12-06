@@ -38,6 +38,7 @@ import kubriko.creator.generated.resources.event_key_released
 import kubriko.creator.generated.resources.event_left_scene
 import kubriko.creator.generated.resources.event_removed_from_scene
 import kubriko.creator.generated.resources.event_state_ended
+import kubriko.creator.generated.resources.event_state_routine
 import kubriko.creator.generated.resources.event_state_started
 import kubriko.creator.generated.resources.event_timer_finished
 import kubriko.creator.generated.resources.ic_actor_type
@@ -130,6 +131,7 @@ internal val EventType.title: StringResource
         EventType.STATE_STARTED -> Res.string.event_state_started
         EventType.STATE_ENDED -> Res.string.event_state_ended
         EventType.DECIDE_STATE -> Res.string.event_decide_state
+        EventType.STATE_ROUTINE -> Res.string.event_state_routine
     }
 
 internal val EventType.icon: DrawableResource
@@ -149,6 +151,7 @@ internal val EventType.icon: DrawableResource
         EventType.CUSTOM_EVENT -> Res.drawable.ic_send
         EventType.STATE_STARTED, EventType.STATE_ENDED -> Res.drawable.ic_toggle
         EventType.DECIDE_STATE -> Res.drawable.ic_list
+        EventType.STATE_ROUTINE -> Res.drawable.ic_timer
     }
 
 internal val BlockKind.icon: DrawableResource
@@ -192,7 +195,8 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.SET_FRAME -> Res.drawable.ic_sprite
         BlockKind.SET_ANIMATION -> Res.drawable.ic_play
         BlockKind.IF, BlockKind.ELSE -> Res.drawable.ic_condition
-        BlockKind.REPEAT -> Res.drawable.ic_loop
+        BlockKind.REPEAT, BlockKind.REPEAT_FOREVER -> Res.drawable.ic_loop
+        BlockKind.WAIT, BlockKind.WAIT_UNTIL -> Res.drawable.ic_timer
         BlockKind.WITH_ACTORS -> Res.drawable.ic_actor_type
         BlockKind.END -> Res.drawable.ic_end
         BlockKind.RUN_PARENT_EVENT -> Res.drawable.ic_actor_type

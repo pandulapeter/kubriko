@@ -130,7 +130,7 @@ internal fun EventBlocks(
                 onSelected = onOtherActorTypeChange,
             )
             EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), scope.kotlinEvents, onCustomEventChange)
-            EventType.STATE_STARTED, EventType.STATE_ENDED -> StateChoice(event.state.orEmpty(), scope.stateNames, onStateChange)
+            EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> StateChoice(event.state.orEmpty(), scope.stateNames, onStateChange)
             else -> Unit
         }
         if (event.type.canBeLimitedToState && (scope.stateNames.isNotEmpty() || event.state != null)) {

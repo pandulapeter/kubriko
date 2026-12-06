@@ -427,7 +427,8 @@ internal class ActorClassEmitter(
             (stateCode?.decideLinesOf(call) ?: listOf(call)).forEach { appendLine("        $it") }
             appendLine(REMOVED_GUARD)
         }
-        callOf(features.everyFrameEvents)?.let { appendLine("        $it") }
+        val everyFrameCall = callOf(features.everyFrameEvents)?.also { appendLine("        $it") }
+        stateCode?.run { appendRoutines(isAfterEvents = everyFrameCall != null) }
         if (features.keys.holdsKeys) imports += KEY_IMPORT
         // An earlier Event of this frame may have removed the Actor.
         appendHeldKeyCalls(features.keys.held, ::callOf, indent = "        ", condition = "!$REMOVED_FIELD")

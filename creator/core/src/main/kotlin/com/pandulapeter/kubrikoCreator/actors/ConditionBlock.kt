@@ -25,6 +25,7 @@ public sealed interface ConditionBlock : BlockDefinition {
  */
 public fun ConditionBlock.withCondition(condition: ConditionDefinition): ConditionBlock = when (this) {
     is BlockDefinition.If -> copy(condition = condition)
+    is TimeBlock.WaitUntil -> copy(condition = condition)
 }
 
 /**

@@ -82,6 +82,7 @@ internal class StateCode(
 
     private val startedCalls = callsOf(events, EventType.STATE_STARTED)
     private val endedCalls = callsOf(events, EventType.STATE_ENDED)
+    private val routineCalls = callsOf(events, EventType.STATE_ROUTINE)
 
     /**
      * The functions of the kinds of Events with any limited to a state the class has a function for, by the function the
@@ -137,6 +138,15 @@ internal class StateCode(
         }
         if (isDecided) with(RuleCode) { appendHolding(states, rules, otherRules, visibility) }
         if (countsTime) with(TimeInStateCode) { appendField() }
+        if (routineCalls.isNotEmpty()) {
+            appendLine()
+            appendLine("    /**")
+            appendLine("     * Where the routine of the state the Actor is in has got to, ${RoutineCode.ENDED} once it ended, and how many times it")
+            appendLine("     * was started or stopped, which a run its own Blocks started again checks.")
+            appendLine("     */")
+            appendLine("    $visibility var ${RoutineCode.STEP_FIELD} = 0")
+            appendLine("    $visibility var ${RoutineCode.RUN_FIELD} = 0")
+        }
         if (keepsStates) with(RuleCode) { appendKeeping(visibility) }
         carried.forEach { (state, className) ->
             appendLine()
@@ -255,6 +265,17 @@ internal class StateCode(
     private fun StringBuilder.appendStateChanged() {
         if (countsTime) appendLine("        ${TimeInStateCode.RESET_LINE}")
         if (keepsStates) RuleCode.STATE_CHANGED_LINES.forEach { appendLine("        $it") }
+        if (routineCalls.isNotEmpty()) RoutineCode.RESTART_LINES.forEach { appendLine("        $it") }
+    }
+
+    /**
+     * The lines of the update running the routine of the state the Actor is in, if one has a routine, after the Events
+     * whose Blocks may have removed the Actor if it [isAfterEvents].
+     */
+    fun StringBuilder.appendRoutines(isAfterEvents: Boolean) {
+        if (routineCalls.isEmpty()) return
+        if (isAfterEvents) appendLine(ActorClassCode.REMOVED_GUARD)
+        appendWhen(routineCalls, indent = "        ")
     }
 
     /**

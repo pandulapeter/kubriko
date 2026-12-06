@@ -48,7 +48,7 @@ internal object GeneratedCode {
             EventType.DECIDE_STATE -> event.trigger.group?.let(RuleGroupNaming::isValid) != false
             EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event, kind)
             EventType.CUSTOM_EVENT -> event.trigger.customEvent != null
-            EventType.STATE_STARTED, EventType.STATE_ENDED -> event.trigger.state != null
+            EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> event.trigger.state != null
         }
 
     /**

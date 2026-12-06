@@ -369,6 +369,7 @@
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},
+    {"type": "stateRoutine", "blocks": []},
     {
       "type": "customEvent",
       "customEvent": "LevelUp",
@@ -397,6 +398,7 @@
     {"type": "everyFrame", "blocks": [{"type": "if", "condition": {"type": "inState", "state": "idle", "isIn": true}}]},
     {"type": "everyFrame", "state": "idle", "blocks": []},
     {"type": "decideState", "blocks": []},
+    {"type": "stateRoutine", "state": "idle", "blocks": []},
     {
       "type": "everyFrame",
       "blocks": [{"type": "repeat", "times": {"type": "timeInState", "actorType": "EveryBlock"}}, {"type": "log", "message": "A second of the Actor"}]

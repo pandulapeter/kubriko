@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.RoutinePlacement
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
 import kotlin.test.Test
@@ -35,10 +36,11 @@ class GeneratedCodeTest {
     fun aBlockIsGeneratedExactlyWhereItsCodeIsntAComment() = BlockTypeKind.entries.forEach { kind ->
         val scope = BlockScope("Type", kind, otherActor = OtherActor())
         BlockKind.entries.forEach { blockKind ->
-            EventType.entries.forEach { eventType ->
+            // A routine generates the Blocks that take time itself (RoutineCode), around the code of the others.
+            EventType.entries.filterNot { it.isRoutine && blockKind.routines == RoutinePlacement.ONLY_IN_ROUTINES }.forEach { eventType ->
                 val block = blockKind.createDefault()
                 val lines = BlockCodeGenerator.blockCode(block, eventType, scope).lines
-                val isLeftOut = lines == listOf("// This Block only works in an Actor type.") || blockKind.misplacedComment?.let { lines == listOf(it) } == true
+                val isLeftOut = lines == listOf("// This Block only works in an Actor type.") || blockKind.misplacedComment?.let { lines == listOf(it) || lines == listOf(it, "run {") } == true
                 assertEquals(!isLeftOut, GeneratedCode.isGenerated(block, eventType, kind), "$blockKind in $eventType of a $kind")
             }
         }

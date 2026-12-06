@@ -26,7 +26,7 @@ public data class BlockNesting(
         PLAIN,
 
         /**
-         * An if, repeat, or With Actors Block, whose section runs up to its end Block, or to the end of the Event without one.
+         * An if, repeat, Repeat forever, or With Actors Block, whose section runs up to its end Block, or to the end of the Event without one.
          */
         OPENS,
         ELSE,
@@ -48,7 +48,7 @@ public data class BlockNesting(
             val openSections = ArrayDeque<Boolean>()
             val nesting = blocks.map { block ->
                 when (block) {
-                    is BlockDefinition.If, is BlockDefinition.Repeat, is BlockDefinition.WithActors -> BlockNesting(openSections.size, Role.OPENS).also { openSections.addLast(block is BlockDefinition.If) }
+                    is BlockDefinition.If, is BlockDefinition.Repeat, is BlockDefinition.WithActors, TimeBlock.RepeatForever -> BlockNesting(openSections.size, Role.OPENS).also { openSections.addLast(block is BlockDefinition.If) }
                     BlockDefinition.Else -> if (openSections.lastOrNull() == true) {
                         openSections[openSections.lastIndex] = false
                         BlockNesting(openSections.size - 1, Role.ELSE)

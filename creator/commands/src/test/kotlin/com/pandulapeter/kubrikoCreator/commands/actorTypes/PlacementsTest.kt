@@ -74,6 +74,12 @@ class PlacementsTest {
         assertNull(BlockDefinition.Stop(onOther = true).problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = true))
         assertNull(BlockKind.REMOVE_OTHER.createDefault().problemIn(EventType.COLLISION, BlockTypeKind.ACTOR, hasOther = true))
         assertNull(BlockKind.REMOVE_OTHER.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.MANAGER, hasOther = true))
+        listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER).forEach { kind ->
+            assertEquals(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE, kind.createDefault().problemIn(EventType.EVERY_FRAME, BlockTypeKind.ACTOR, hasOther = true))
+            assertEquals(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE, kind.createDefault().problemIn(EventType.GAME_STARTED, BlockTypeKind.MANAGER, hasOther = false))
+            assertNull(kind.createDefault().problemIn(EventType.STATE_ROUTINE, BlockTypeKind.ACTOR, hasOther = false))
+        }
+        assertEquals(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_ROUTINE, BlockKind.RUN_PARENT_EVENT.createDefault().problemIn(EventType.STATE_ROUTINE, BlockTypeKind.ACTOR, hasOther = false))
     }
 
     @Test
@@ -87,6 +93,11 @@ class PlacementsTest {
             PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED to listOf(EventType.COLLISION.serialName),
             PlacementProblem.TIMER_NOT_ALLOWED to listOf(EventType.TIMER_FINISHED.serialName),
             PlacementProblem.RULE_GROUP_NOT_ALLOWED to listOf(EventType.DECIDE_STATE.serialName),
+            PlacementProblem.EVENT_STATE_ROUTINE_IN_MANAGER_TYPE to listOf(EventType.STATE_ROUTINE.serialName),
+            PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE to listOf(BlockKind.WAIT.serialName, BlockKind.WAIT_UNTIL.serialName, BlockKind.REPEAT_FOREVER.serialName, EventType.STATE_ROUTINE.serialName),
+            PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS to listOf(BlockKind.WITH_ACTORS.serialName, BlockKind.WAIT.serialName, BlockKind.WAIT_UNTIL.serialName, BlockKind.REPEAT_FOREVER.serialName),
+            PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_ROUTINE to listOf(BlockKind.RUN_PARENT_EVENT.serialName, EventType.STATE_ROUTINE.serialName),
+            PlacementProblem.LOCALS_IN_ROUTINE to listOf(EventType.STATE_ROUTINE.serialName),
             PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED to listOf(BlockKind.BOUNCE_OFF_EDGE.serialName, EventType.EDGE_TOUCHED.serialName),
             PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER to listOf(BlockKind.BOUNCE_OFF_OTHER.serialName, EventType.COLLISION.serialName),
             PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER to listOf(BlockKind.REMOVE_OTHER.serialName, EventType.COLLISION.serialName),

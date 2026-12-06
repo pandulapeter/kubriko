@@ -43,8 +43,20 @@ class BlockKindTest {
     }
 
     @Test
-    fun everyOtherBlockIsOfferedInEveryEvent() = (BlockKind.entries.filter { it.onlyIn == null }).forEach { kind ->
+    fun everyOtherBlockIsOfferedInEveryEvent() = (BlockKind.entries.filter { it.onlyIn == null && it.routines == RoutinePlacement.ANYWHERE }).forEach { kind ->
         EventType.entries.forEach { assertTrue(kind.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true), "${kind.name} in ${it.name}") }
+    }
+
+    @Test
+    fun theBlocksThatTakeTimeAreOfferedOnlyInRoutinesAndRunningTheParentsEventOnlyOutsideThem() {
+        val routines = EventType.entries.filter { it.isRoutine }
+        assertEquals(listOf(EventType.STATE_ROUTINE), routines)
+        assertEquals(setOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER), BlockKind.entries.filter { it.routines == RoutinePlacement.ONLY_IN_ROUTINES }.toSet())
+        assertEquals(setOf(BlockKind.RUN_PARENT_EVENT), BlockKind.entries.filter { it.routines == RoutinePlacement.OUTSIDE_ROUTINES }.toSet())
+        EventType.entries.forEach { type ->
+            listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER).forEach { assertEquals(type.isRoutine, it.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "$it in $type") }
+            assertEquals(!type.isRoutine, BlockKind.RUN_PARENT_EVENT.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "RUN_PARENT_EVENT in $type")
+        }
     }
 
     @Test
@@ -58,6 +70,10 @@ class BlockKindTest {
             BlockKind.RESULT_NUMBER to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
             BlockKind.RESULT_TEXT to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
             BlockKind.RESULT_TOGGLE to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
+            BlockKind.RUN_PARENT_EVENT to (null to "// A child's routine replaces its parent's, so Run the parent's Event doesn't work in one."),
+            BlockKind.WAIT to (null to "// This Block takes time, so it only works in a routine."),
+            BlockKind.WAIT_UNTIL to (null to "// This Block takes time, so it only works in a routine."),
+            BlockKind.REPEAT_FOREVER to (null to "// This Block takes time, so it only works in a routine."),
         )
         BlockKind.entries.forEach { kind ->
             assertEquals(expected[kind]?.first, kind.onlyIn, kind.name)

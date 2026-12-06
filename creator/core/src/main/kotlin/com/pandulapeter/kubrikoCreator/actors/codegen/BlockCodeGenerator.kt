@@ -30,9 +30,11 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.opensSection
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
 import com.pandulapeter.kubrikoCreator.actors.values
@@ -73,11 +75,25 @@ public object BlockCodeGenerator {
 
     /**
      * The statements of an Event of [eventType] that runs [blocks]: their sections become Kotlin blocks, closed at the end
-     * of the Event if they aren't before, and else or end Blocks that belong to no section become comments.
+     * of the Event if they aren't before, and else or end Blocks that belong to no section become comments. A routine's
+     * are a step counter ([RoutineCode]), whose fields start with [routinePrefix].
      *
      * @param checks The numbers of the if Blocks that keep their answer ([CheckCadenceCode]), by their index.
      */
     internal fun eventCode(
+        blocks: List<BlockDefinition>,
+        eventType: EventType,
+        scope: BlockScope,
+        checks: Map<Int, Int> = emptyMap(),
+        numbering: RuleCode.Numbering = RuleCode.Numbering(),
+        keepStates: Boolean = false,
+        routinePrefix: String = RoutineCode.PREFIX,
+    ): BlockCode = if (eventType.isRoutine) RoutineCode(blocks, eventType, scope, routinePrefix).lines else sectionsCode(blocks, eventType, scope, checks, numbering, keepStates)
+
+    /**
+     * The statements of [blocks] run one after another in a frame, as [eventCode] describes them.
+     */
+    internal fun sectionsCode(
         blocks: List<BlockDefinition>,
         eventType: EventType,
         scope: BlockScope,
@@ -122,7 +138,8 @@ public object BlockCodeGenerator {
         return when {
             block is ActingBlock && block.onOther && scope.otherActor == null -> BlockCode(listOf("// This Block acts on the other Actor, and there is none here."))
             kind.needsActor && !(block is ActingBlock && block.onOther) && scope.kind != BlockTypeKind.ACTOR -> BlockCode(listOf("// This Block only works in an Actor type."))
-            !kind.isAvailableIn(eventType, scope.kind, hasOther = scope.otherActor != null) -> BlockCode(listOfNotNull(kind.misplacedComment))
+            !kind.isAvailableIn(eventType, scope.kind, hasOther = scope.otherActor != null) -> misplacedCode(block, listOfNotNull(kind.misplacedComment))
+            block is TimeBlock && scope.isAmongActors -> misplacedCode(block, listOf("// A With Actors section goes through its Actors in one frame, so this Block, which takes time, doesn't work in it."))
             else -> emittedCode(block, eventType, scope).let { code ->
                 val values = block.values
                 val calls = block.customBlockCalls
@@ -159,7 +176,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.SetNumber, is BlockDefinition.ChangeNumber, is BlockDefinition.SetText, is BlockDefinition.SetToggle, is BlockDefinition.SetColorProperty, is ListBlock,
         -> PropertyBlockCode.of(block, scope)
         is BlockDefinition.AddActor -> AddActorCode.of(block, scope)
-        is BlockDefinition.MoveTowardsNearest -> moveTowardsNearestCode(block, scope)
+        is BlockDefinition.MoveTowardsNearest -> MoveTowardsNearestCode.of(block, scope)
         is BlockDefinition.MoveTowardsOther -> OtherActorCode.moveTowardsOther(block, scope)
         is BlockDefinition.StartTimer -> startTimerCode(block, scope)
         is BlockDefinition.StopTimer -> BlockCode(listOf(if (TimerNaming.isValid(block.timer)) "${TimerNaming.remainingField(block.timer)} = 0" else "// Give this Block's Timer a name made of letters and digits."))
@@ -192,6 +209,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.Animate -> AnimateCode.animate(block, scope)
         is BlockDefinition.If -> ConditionCode.of(block.condition, scope).let { condition -> condition.copy(lines = listOf("if (${condition.lines.single()}) {"), needs = condition.needs + CheckCadenceCode.needsOf(block, scope)) }
         is BlockDefinition.Repeat -> BlockCode(listOf("repeat(${NumberValueCode.whole(block.times, scope)}) {"))
+        is TimeBlock -> error("A routine generates ${block::class.simpleName} itself (RoutineCode).")
         is BlockDefinition.WithActors -> OtherActorCode.withActors(block, scope)
         BlockDefinition.Else, BlockDefinition.End -> BlockCode.NONE
         is BlockDefinition.CallBlock -> CustomBlockCallCode.of(block, scope)
@@ -200,6 +218,12 @@ public object BlockCodeGenerator {
         is BlockDefinition.Log -> logCode(block, scope)
         is BlockDefinition.Kotlin -> kotlinCode(block, scope)
     }
+
+    /**
+     * The comment a Block that doesn't work where it is becomes, opening a section of its own if it opens one, whose Blocks
+     * then run once.
+     */
+    private fun misplacedCode(block: BlockDefinition, comment: List<String>) = BlockCode(if (block.opensSection) comment + "run {" else comment)
 
     private fun animationCode(scope: BlockScope, need: BlockNeed, vararg lines: String) = if (scope.isAnimated) {
         BlockCode(lines.toList(), needs = setOf(need))
@@ -260,61 +284,6 @@ public object BlockCodeGenerator {
             ),
             needs = setOf(BlockNeed.MOVEMENT, BlockNeed.KEYBOARD_INPUT_MANAGER, BlockNeed.STEERING),
             imports = setOf(KEY_IMPORT),
-        )
-    }
-
-    /**
-     * Moving towards the nearest Actor of the type an Actor type reference Property names, which the registry finds while
-     * the game runs. Its locals start with an underscore, which no Property's name does, so the values still read the
-     * Properties.
-     */
-    private fun moveTowardsNearestOfPropertyCode(block: BlockDefinition.MoveTowardsNearest, type: ActorTypeValue.Property, scope: BlockScope): BlockCode {
-        val name = ActorTypeValueCode.nameExpression(type, scope) ?: return BlockCode(listOf("// Choose an Actor type for this Block."))
-        return BlockCode(
-            lines = listOf(
-                "run {",
-                "    val _speed = ${NumberValueCode.float(block.speed, scope)}",
-                "    val _nearest = ${ActorTypeValueCode.nearestCall("actorManager.allActors.value", name, "this")}",
-                "    if (_nearest != null) velocity = (_nearest.body.position - body.position).normalized() * _speed",
-                "}",
-            ),
-            needs = setOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_MANAGER),
-            imports = setOf(NORMALIZED_IMPORT, SCENE_OFFSET_IMPORT),
-        )
-    }
-
-    /**
-     * The speed is read first, while no local of the Block is in scope yet, so a Property named like one of them is
-     * still the Property.
-     */
-    private fun moveTowardsNearestCode(block: BlockDefinition.MoveTowardsNearest, scope: BlockScope): BlockCode {
-        val actorType = when (val type = block.actorType) {
-            is ActorTypeValue.Fixed -> type.name.takeIf { it in scope.actorTypeNames }
-            is ActorTypeValue.Property -> return moveTowardsNearestOfPropertyCode(block, type, scope)
-        } ?: return BlockCode(listOf("// Choose an Actor type for this Block."))
-        val actorClass = scope.classOf(actorType)
-        return BlockCode(
-            lines = listOf(
-                "run {",
-                "    val speed = ${NumberValueCode.float(block.speed, scope)}",
-                "    val actors = actorManager.allActors.value",
-                "    var nearest: $actorClass? = null",
-                "    var nearestDistanceSquared = Float.MAX_VALUE",
-                "    for (index in actors.indices) {",
-                "        val candidate = actors[index] as? $actorClass ?: continue",
-                "        if (${if (scope.mayBeThis(actorType)) "candidate === this || " else ""}candidate.$REMOVED_FIELD) continue",
-                "        val offset = candidate.body.position - body.position",
-                "        val distanceSquared = offset.x.raw * offset.x.raw + offset.y.raw * offset.y.raw",
-                "        if (distanceSquared < nearestDistanceSquared) {",
-                "            nearest = candidate",
-                "            nearestDistanceSquared = distanceSquared",
-                "        }",
-                "    }",
-                "    if (nearest != null) velocity = (nearest.body.position - body.position).normalized() * speed",
-                "}",
-            ),
-            needs = setOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_MANAGER),
-            imports = setOf(NORMALIZED_IMPORT, SCENE_OFFSET_IMPORT),
         )
     }
 

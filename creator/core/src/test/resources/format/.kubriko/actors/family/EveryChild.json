@@ -366,6 +366,7 @@
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},
+    {"type": "stateRoutine", "state": "wandering", "blocks": []},
     {"type": "collision", "otherActorType": "EveryParent", "blocks": []},
     {"type": "customEvent", "customEvent": "Hit", "blocks": [{"type": "moveTowardsOther", "speed": {"type": "property", "property": "extra"}}]},
     {"type": "stateStarted", "state": "chasing", "blocks": [{"type": "log", "message": "Chasing {EveryBlock.title}"}]},

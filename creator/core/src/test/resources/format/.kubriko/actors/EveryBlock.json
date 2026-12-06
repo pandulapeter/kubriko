@@ -39,6 +39,9 @@
         {"type": "bounceOffOther"},
         {"type": "removeOther"},
         {"type": "log", "message": "Say \"$hi\" \\ to\neveryone"},
+        {"type": "wait", "seconds": 1.0},
+        {"type": "wait", "seconds": {"type": "property", "property": "score"}},
+        {"type": "waitUntil", "condition": {"type": "toggle", "property": "isShielded", "isOn": true}},
         {"type": "kotlin", "code": "val speed = velocity.x\nif (speed > 0f.sceneUnit) velocity = SceneOffset.Zero"},
         {"type": "setNumber", "property": "score", "value": -1.0},
         {"type": "changeNumber", "property": "score", "by": 0.5},
@@ -61,6 +64,7 @@
         {"type": "end"},
         {"type": "if", "condition": {"type": "number", "property": "score", "comparison": "lessOrEqual", "value": 3.0}},
         {"type": "repeat", "times": 2},
+        {"type": "wait", "seconds": {"type": "random", "from": 0.0, "to": 0.1, "isWhole": false}},
         {"type": "if", "condition": {"type": "text", "property": "title", "value": "Say \"$hi\"", "isEqual": false}},
         {"type": "if", "condition": {"type": "toggle", "property": "isShielded", "isOn": true}},
         {"type": "if", "condition": {"type": "keyHeld", "key": "Spacebar", "isHeld": false}},
@@ -859,6 +863,7 @@
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},
+    {"type": "stateRoutine", "state": "isAsleep2", "blocks": []},
     {
       "type": "customEvent",
       "customEvent": "com.example.integration.words.Creature.onStruck",
@@ -1352,6 +1357,27 @@
     },
     {"type": "decideState", "group": "calm", "blocks": [{"type": "switchState", "state": "idle", "minimumSeconds": 0.5}]},
     {"type": "decideState", "blocks": []},
-    {"type": "decideState", "group": "Not a group", "blocks": []}
+    {"type": "decideState", "group": "Not a group", "blocks": []},
+    {
+      "type": "stateRoutine",
+      "state": "idle",
+      "blocks": [
+        {"type": "log", "message": "Looking around"},
+        {"type": "repeatForever"},
+        {"type": "wait", "seconds": 0.5},
+        {"type": "setVelocity", "x": 10.0, "y": 0.0},
+        {"type": "wait", "seconds": 0.25},
+        {"type": "setVelocity", "x": 0.0, "y": 0.0, "onOther": true},
+        {"type": "kotlin", "code": "if (score > 10f) return"},
+        {"type": "waitUntil", "condition": {"type": "inState", "state": "fleeing", "isIn": false}},
+        {"type": "log", "message": "Never reached"}
+      ]
+    },
+    {
+      "type": "stateRoutine",
+      "state": "fleeing",
+      "blocks": [{"type": "waitUntil", "condition": {"type": "distance", "actorType": "EveryParent", "comparison": "greater", "value": 500.0}}]
+    },
+    {"type": "stateRoutine", "state": "missing", "blocks": []}
   ]
 }

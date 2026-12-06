@@ -143,6 +143,7 @@ internal object EventFunctions {
         EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event, scope.kind) && !event.kotlinBody }?.let { name -> customBlock(name, event.parameters, event.result) }
         EventType.STATE_STARTED -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.startedHookOf(it)}()", "${StateNaming.startedHookOf(it)}()") }
         EventType.STATE_ENDED -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.endedHookOf(it)}()", "${StateNaming.endedHookOf(it)}()") }
+        EventType.STATE_ROUTINE -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.routineOf(it)}($DELTA_TIME_PARAMETER)", "${StateNaming.routineOf(it)}($DELTA_TIME)") }
         EventType.CUSTOM_EVENT -> scope.kotlinEventOf(event)?.let { KotlinEventCode.functionOf(it, scope) } ?: scope.customEventOf(event)?.takeIf(GeneratedCode::isCustomEventGenerated)?.let(CustomEventCode::handlerOf)
     }
 
@@ -176,7 +177,12 @@ internal object EventFunctions {
         imports += function.imports
         val checks = CheckCadenceCode.numbersIn(events, scope)
         val keepStates = keepsStates || RuleCode.keepsStatesIn(events, scope)
+        val routinePrefix = "_" + function.signature.substringBefore('(')
         appendAnswerFields(checks.flatMap { it.values })
+        events.filter { it.type.isRoutine }.flatMap { event -> RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields }.takeIf { it.isNotEmpty() }?.let { fields ->
+            appendLine()
+            fields.forEach { appendLine("    $it") }
+        }
         appendLine()
         appendLine("    ${if (modifiers.isEmpty()) "" else "$modifiers "}fun ${function.signature} {")
         events.flatMap { event -> changedParametersOf(event, scope) }.distinct().forEach { parameter ->
@@ -189,7 +195,7 @@ internal object EventFunctions {
             val numbering = RuleCode.Numbering(firstRule, isGrouped = event.type == EventType.DECIDE_STATE && scope.isInFamily, parentRules)
             val eventScope = scope.forEvent(event)
             firstRule += RuleCode.positionsOf(event.blocks, eventScope.scopesOf(event.blocks), event.type, numbering, eventScope.parentEventCall).count
-            codeOf(event, eventScope, checks[index], numbering, keepStates).forEach { appendLine(INDENT.repeat(2) + it) }
+            codeOf(event, eventScope, checks[index], numbering, keepStates, routinePrefix).forEach { appendLine(INDENT.repeat(2) + it) }
         }
         function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
@@ -203,8 +209,8 @@ internal object EventFunctions {
      * numbered by [numbering], after those of the Events before it in the function ([RuleCode]), checking the minimum time
      * where one of them [keepStates].
      */
-    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>, numbering: RuleCode.Numbering, keepStates: Boolean): List<String> {
-        val lines = eventCode(event.blocks, event.type, scope, checks, numbering, keepStates).lines
+    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>, numbering: RuleCode.Numbering, keepStates: Boolean, routinePrefix: String): List<String> {
+        val lines = eventCode(event.blocks, event.type, scope, checks, numbering, keepStates, routinePrefix).lines
         if (event.locals.isEmpty()) return lines
         val declarations = event.locals.map { "var ${it.name} = ${BlockCodeGenerator.initialValueLiteral(it)}" }
         return listOf("run {") + (declarations + lines).map { if (it.isEmpty()) it else INDENT + it } + "}"

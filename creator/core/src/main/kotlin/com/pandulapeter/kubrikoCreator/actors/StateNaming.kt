@@ -65,15 +65,20 @@ public object StateNaming {
     internal fun endedHookOf(state: String) = "on" + state.replaceFirstChar { it.uppercase() } + "Ended"
 
     /**
+     * The name of the function the routine of [state] runs in.
+     */
+    internal fun routineOf(state: String) = "routineWhile" + state.replaceFirstChar { it.uppercase() }
+
+    /**
      * What the function of an Event limited to [state] adds to the name of the function it would run in otherwise.
      */
     internal fun whileSuffixOf(state: String) = "While" + state.replaceFirstChar { it.uppercase() }
 
     /**
-     * The names the generated code gives the members of [state] (its constant and its Events' functions), which Kotlin
+     * The names the generated code gives the members of [state] (its constant, its Events' functions, and its routine's), which Kotlin
      * Blocks may use.
      */
-    public fun generatedNamesOf(state: String): List<String> = listOf(constantOf(state), startedHookOf(state), endedHookOf(state))
+    public fun generatedNamesOf(state: String): List<String> = listOf(constantOf(state), startedHookOf(state), endedHookOf(state), routineOf(state))
 
     /**
      * Whether [name] is the generated function of an Event limited to [state] (`onEveryFrameWhileFleeing`), which Kotlin

@@ -335,6 +335,8 @@
     <string name="block_parameter_relative">From this Actor</string>
     <string name="block_new_actor_give_value">Give it a value</string>
     <string name="block_parameter_speed">Speed</string>
+    <string name="block_wait">Wait</string>
+    <string name="block_wait_until">Wait until</string>
     <string name="block_start_timer">Start a Timer</string>
     <string name="block_stop_timer">Stop a Timer</string>
     <string name="block_parameter_seconds">Seconds</string>
@@ -402,6 +404,7 @@
     <string name="block_if">If</string>
     <string name="block_else">Else</string>
     <string name="block_repeat">Repeat</string>
+    <string name="block_repeat_forever">Repeat forever</string>
     <string name="block_with_actors">With Actors</string>
     <string name="with_actors_every">every Actor of</string>
     <string name="with_actors_nearest">the nearest Actor of</string>
@@ -1923,6 +1926,7 @@
     <string name="event_state_started">When a state starts</string>
     <string name="event_state_ended">When a state ends</string>
     <string name="event_decide_state">Decide the state</string>
+    <string name="event_state_routine">While in a state</string>
     <string name="event_while">while</string>
     <string name="event_detail_while_state">while %1$s</string>
     <string name="block_switch_state">Switch to</string>
@@ -1942,6 +1946,11 @@
     <string name="error_placement_event_state_started_in_manager_type">Only Actor types have states, so a Manager type can't have a When a state starts Event.</string>
     <string name="error_placement_event_state_ended_in_manager_type">Only Actor types have states, so a Manager type can't have a When a state ends Event.</string>
     <string name="error_placement_event_decide_state_in_manager_type">Only Actor types have states, so a Manager type can't have a Decide the state Event.</string>
+    <string name="error_placement_event_state_routine_in_manager_type">Only Actor types have states, so a Manager type can't have a While in a state Event.</string>
+    <string name="error_placement_block_takes_time_outside_routine">This Block takes time, so it only works in a routine. Move it into a While in a state Event, the routine of the state it belongs to.</string>
+    <string name="error_placement_block_takes_time_among_actors">A With Actors section goes through its Actors in one frame, so a Block that takes time doesn't work in one. Put it before or after the section.</string>
+    <string name="error_placement_block_run_parent_event_in_routine">A child's routine replaces its parent's as a whole, so Run the parent's Event doesn't work in one.</string>
+    <string name="error_placement_locals_in_routine">A routine has no local values yet: use the Actor type's Properties, which keep their values across the frames it runs over.</string>
     <string name="error_placement_state_not_allowed">Only the Events of an Actor type about what happens to its Actors in a Scene, or to a Timer, can be limited to a state.</string>
     <string name="error_placement_rule_group_not_allowed">Only a Decide the state Event holds a group of rules.</string>
     <string name="error_placement_state_missing">A When a state starts or When a state ends Event needs one of its Actor type's states.</string>

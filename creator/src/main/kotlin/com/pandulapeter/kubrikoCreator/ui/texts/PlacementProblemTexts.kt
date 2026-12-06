@@ -28,9 +28,12 @@ import kubriko.creator.generated.resources.error_placement_block_remove_other_wi
 import kubriko.creator.generated.resources.error_placement_block_remove_self_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_result_outside_custom_block
 import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_manager_type
+import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_routine
 import kubriko.creator.generated.resources.error_placement_block_size_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_switch_state_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_switch_state_without_carried
+import kubriko.creator.generated.resources.error_placement_block_takes_time_among_actors
+import kubriko.creator.generated.resources.error_placement_block_takes_time_outside_routine
 import kubriko.creator.generated.resources.error_placement_color_property_missing
 import kubriko.creator.generated.resources.error_placement_color_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_color_property_of_other_kind
@@ -47,6 +50,7 @@ import kubriko.creator.generated.resources.error_placement_event_game_started_in
 import kubriko.creator.generated.resources.error_placement_event_left_scene_in_manager_type
 import kubriko.creator.generated.resources.error_placement_event_removed_from_scene_in_manager_type
 import kubriko.creator.generated.resources.error_placement_event_state_ended_in_manager_type
+import kubriko.creator.generated.resources.error_placement_event_state_routine_in_manager_type
 import kubriko.creator.generated.resources.error_placement_event_state_started_in_manager_type
 import kubriko.creator.generated.resources.error_placement_key_not_allowed
 import kubriko.creator.generated.resources.error_placement_key_property_missing
@@ -55,6 +59,7 @@ import kubriko.creator.generated.resources.error_placement_key_property_of_other
 import kubriko.creator.generated.resources.error_placement_list_property_missing
 import kubriko.creator.generated.resources.error_placement_list_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_list_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_locals_in_routine
 import kubriko.creator.generated.resources.error_placement_music_property_missing
 import kubriko.creator.generated.resources.error_placement_music_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_music_property_of_other_kind
@@ -126,6 +131,11 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.EVENT_STATE_STARTED_IN_MANAGER_TYPE -> Res.string.error_placement_event_state_started_in_manager_type
     PlacementProblem.EVENT_STATE_ENDED_IN_MANAGER_TYPE -> Res.string.error_placement_event_state_ended_in_manager_type
     PlacementProblem.EVENT_DECIDE_STATE_IN_MANAGER_TYPE -> Res.string.error_placement_event_decide_state_in_manager_type
+    PlacementProblem.EVENT_STATE_ROUTINE_IN_MANAGER_TYPE -> Res.string.error_placement_event_state_routine_in_manager_type
+    PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE -> Res.string.error_placement_block_takes_time_outside_routine
+    PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS -> Res.string.error_placement_block_takes_time_among_actors
+    PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_ROUTINE -> Res.string.error_placement_block_run_parent_event_in_routine
+    PlacementProblem.LOCALS_IN_ROUTINE -> Res.string.error_placement_locals_in_routine
     PlacementProblem.STATE_NOT_ALLOWED -> Res.string.error_placement_state_not_allowed
     PlacementProblem.RULE_GROUP_NOT_ALLOWED -> Res.string.error_placement_rule_group_not_allowed
     PlacementProblem.STATE_MISSING -> Res.string.error_placement_state_missing

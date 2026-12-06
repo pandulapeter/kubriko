@@ -13,14 +13,14 @@ package com.pandulapeter.kubrikoCreator.actors
  * Whether [this] Block starts a section, which runs up to its end Block.
  */
 public val BlockDefinition.opensSection: Boolean
-    get() = this is BlockDefinition.If || this is BlockDefinition.Repeat || this is BlockDefinition.WithActors
+    get() = this is BlockDefinition.If || this is BlockDefinition.Repeat || this is BlockDefinition.WithActors || this == TimeBlock.RepeatForever
 
 /**
  * The scope each of [blocks] runs in, all of them one Event's, whose scope is [this] one ([BlockScope.forEvent]): those in a
  * With Actors section reach the Actor it runs for as their other Actor. A With Actors Block itself runs outside its section.
  */
 public fun BlockScope.scopesOf(blocks: List<BlockDefinition>): List<BlockScope> = valuesOf(blocks, outside = this) { scope, section ->
-    (if (section is BlockDefinition.WithActors) scope.inSectionOf(section) else scope).copy(isRepeated = true)
+    (if (section is BlockDefinition.WithActors) scope.inSectionOf(section).copy(isAmongActors = true) else scope).copy(isRepeated = true)
 }
 
 /**
@@ -98,4 +98,4 @@ public fun BlockScope.indexWhere(blocks: List<BlockDefinition>, fits: (BlockScop
  */
 public fun BlockScope.scopeAfter(blocks: List<BlockDefinition>): BlockScope = scopesOf(blocks + BlockDefinition.Stop()).last()
 
-private val BlockDefinition.isRepeating get() = this is BlockDefinition.Repeat || this is BlockDefinition.WithActors
+private val BlockDefinition.isRepeating get() = this is BlockDefinition.Repeat || this is BlockDefinition.WithActors || this == TimeBlock.RepeatForever

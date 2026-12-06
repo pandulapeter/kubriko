@@ -62,6 +62,9 @@ public object EveryBlockTypes {
         BlockDefinition.BounceOffOther,
         BlockDefinition.RemoveOther,
         BlockDefinition.Log(message = "Say \"\$hi\" \\ to\neveryone"),
+        TimeBlock.Wait(),
+        TimeBlock.Wait(NumberValue.Property("score")),
+        TimeBlock.WaitUntil(ConditionDefinition.Toggle("isShielded")),
         BlockDefinition.Kotlin(code = "val speed = velocity.x\nif (speed > 0f.sceneUnit) velocity = SceneOffset.Zero"),
         BlockDefinition.SetNumber(property = "score", value = NumberValue.Fixed(-1f)),
         BlockDefinition.ChangeNumber(property = "score", by = NumberValue.Fixed(0.5f)),
@@ -84,6 +87,7 @@ public object EveryBlockTypes {
         BlockDefinition.End,
         BlockDefinition.If(ConditionDefinition.Number("score", Comparison.LESS_OR_EQUAL, NumberValue.Fixed(3f))),
         BlockDefinition.Repeat(times = NumberValue.Fixed(2f)),
+        TimeBlock.Wait(NumberValue.Random(0f, 0.1f)),
         BlockDefinition.If(ConditionDefinition.Text("title", TextValue.Fixed("Say \"\$hi\""), isEqual = false)),
         BlockDefinition.If(ConditionDefinition.Toggle("isShielded")),
         BlockDefinition.If(ConditionDefinition.KeyHeld(KeyChoice.SPACE, isHeld = false)),
@@ -541,7 +545,10 @@ public object EveryBlockTypes {
             BlockDefinition.CallBlock(),
         )
 
-    fun everyEvent(blocks: List<BlockDefinition>) = EventType.entries.flatMap { type ->
+    /**
+     * An Event of each type running [blocks], the routine of [routineState], which none is without one.
+     */
+    fun everyEvent(blocks: List<BlockDefinition>, routineState: String? = null) = EventType.entries.flatMap { type ->
         when (type) {
             EventType.KEY_PRESSED -> KeyChoice.all.mapIndexed { index, key ->
                 // Every key, though only a few with every Block, to keep the project small to compile.
@@ -564,6 +571,7 @@ public object EveryBlockTypes {
             EventType.CUSTOM_BLOCK -> customBlocks(blocks)
             // Format version 35's are in customEventEvents, which the types that receive them add.
             EventType.CUSTOM_EVENT -> emptyList()
+            EventType.STATE_ROUTINE -> listOf(EventDefinition(type = type, state = routineState, blocks = blocks))
             else -> listOf(EventDefinition(type = type, blocks = blocks))
         }
     }
@@ -805,7 +813,7 @@ public object EveryBlockTypes {
         properties = properties + PropertyDefinition.Number("every") + EveryListUse.properties,
         states = EveryStateUse.states,
         carriedActors = EveryStateUse.carriedActors,
-        events = everyEvent(everyBlock) + EveryKotlinWord.events + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock") +
+        events = everyEvent(everyBlock, routineState = "isAsleep2") + EveryKotlinWord.events + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock") +
             EveryStateUse.events,
     )
 
@@ -830,7 +838,7 @@ public object EveryBlockTypes {
             properties = listOf(properties.first(), PropertyDefinition.Number("extra", initialValue = 2f), EveryListUse.changedProperty),
             states = EveryStateUse.childStates,
             carriedActors = EveryStateUse.childCarriedActors,
-            events = everyEvent(listOf(BlockDefinition.RunParentEvent) + everyBlock + BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("EveryParent"), speed = NumberValue.Fixed(10f))) +
+            events = everyEvent(listOf(BlockDefinition.RunParentEvent) + everyBlock + BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("EveryParent"), speed = NumberValue.Fixed(10f)), routineState = "wandering") +
                 EventDefinition(EventType.COLLISION, otherActorType = "EveryParent", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.RemoveOther)) + actingOnOtherEvents.getValue("EveryChild") +
                 EveryStateUse.childEvents,
         ),
