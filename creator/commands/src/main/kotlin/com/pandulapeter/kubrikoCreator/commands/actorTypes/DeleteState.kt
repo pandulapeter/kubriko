@@ -30,7 +30,7 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object DeleteState : DeletingCommand<DeleteState.Input> {
     override val name: String = "delete_state"
-    override val description: String = "Deletes a state of an Actor type with what names it in its family: its Events, Switch to Blocks, and checks."
+    override val description: String = "Deletes a state of an Actor type with what names it in its family (its Events, Switch to Blocks, and checks), and the checks of it on the other Actor in every type."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun subject(input: Input): RelationSubject = RelationSubject.State(input.actorType, input.state)
