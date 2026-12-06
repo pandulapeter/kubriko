@@ -9,9 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import com.pandulapeter.kubrikoCreator.actors.store.DefinitionJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class CarriedActorScopeTest {
     private val cat = ActorTypeDefinition("Cat")
@@ -39,5 +41,12 @@ class CarriedActorScopeTest {
         assertEquals(mapOf("fleeing" to CarriedActor("fleeing", "scarer", "Cat")), ActorTypeFamily(listOf(cat, animal, dog)).carriedActorsOf("Dog"))
         val stray = dog.copy(carriedActors = listOf(CarriedActor("fleeing", "chaser", "Dog"), CarriedActor("gone", "x", "Cat")))
         assertEquals(mapOf("fleeing" to CarriedActor("fleeing", "scarer", "Cat")), ActorTypeFamily(listOf(cat, animal, stray)).carriedActorsOf("Dog"))
+    }
+
+    @Test
+    fun aCarriedActorWithoutANameInItsFileIsCalledTargetAndKeepsTheNameWhenWritten() {
+        val dog = DefinitionJson.decode(ActorTypeDefinition.serializer(), """{"name":"Dog","states":["idle","chasing"],"carriedActors":[{"state":"chasing","actorType":"Cat"}]}""")
+        assertEquals(listOf(CarriedActor("chasing", "target", "Cat")), dog.carriedActors)
+        assertTrue("\"name\":\"target\"" in DefinitionJson.encode(ActorTypeDefinition.serializer(), dog).replace(" ", ""))
     }
 }

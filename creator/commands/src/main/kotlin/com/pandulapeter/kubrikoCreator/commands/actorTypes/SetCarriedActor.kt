@@ -77,12 +77,7 @@ public object SetCarriedActor : WriteCommand<SetCarriedActor.Input> {
     public data class Input(
         @SerialName("actorType") val actorType: String,
         @SerialName("state") val state: String,
-        @SerialName("name") val name: String = DEFAULT_NAME,
+        @SerialName("name") val name: String = CarriedActor.DEFAULT_NAME,
         @SerialName("carriedActorType") val carriedActorType: String? = null,
     )
-
-    /**
-     * What a state calls the Actor it carries when nothing else is asked for.
-     */
-    public const val DEFAULT_NAME: String = "target"
 }
