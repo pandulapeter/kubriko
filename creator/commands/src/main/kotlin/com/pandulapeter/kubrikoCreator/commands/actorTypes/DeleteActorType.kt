@@ -68,8 +68,10 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
             }
         }
         val definition = context.requireActorType(input.actorType)
-        context.requireBlockTypes.delete(input.actorType)
-        return context.withKotlinBodiesDeleted(definition, Applied(inverse = Invocation(CreateActorType, definition)))
+        return context.unchoosingGoneRoutines {
+            context.requireBlockTypes.delete(input.actorType)
+            context.withKotlinBodiesDeleted(definition, Applied(inverse = Invocation(CreateActorType, definition)))
+        }
     }
 
     /**

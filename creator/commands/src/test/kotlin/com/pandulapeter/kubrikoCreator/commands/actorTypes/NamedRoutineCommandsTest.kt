@@ -123,4 +123,16 @@ class NamedRoutineCommandsTest {
         Invocation(RenameRoutine, RenameRoutine.Input("Animal", "patrol", "scout")).apply(context)
         assertEquals(listOf(BlockDefinition.Kotlin("if (_runScoutRoutineStep == -1) runScoutRoutine(0)")), context.blocksOf("Elite"))
     }
+
+    @Test
+    fun deletingTheOnlyTypeWithARoutineLeavesTheBlocksNamingItWithoutOneAndMovingItIsRefused() = runTest {
+        val scout = cat.copy(events = listOf(EventDefinition(EventType.ROUTINE, routine = "scout")))
+        val startsScout = animal.copy(events = listOf(patrol, EventDefinition(EventType.EVERY_FRAME, blocks = listOf(RoutineBlock.StartRoutine("scout"), RoutineBlock.StartRoutine("patrol")))))
+        fun CommandContext.routineBlocks() = blocksOf("Animal").filterIsInstance<RoutineBlock>()
+        val deleting = commandContext(startsScout, scout)
+        deleting.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Cat"))) { deleting.blockTypes!!.types.value }
+        assertEquals(listOf(RoutineBlock.StartRoutine(""), RoutineBlock.StartRoutine("patrol")), deleting.routineBlocks())
+        val moving = commandContext(startsScout, scout, ActorTypeDefinition("Plant"))
+        assertEquals(Rejection(LookupProblem.ROUTINE_UNKNOWN, "Animal", "scout"), Invocation(SetParent, SetParent.Input("Cat", "Plant")).validate(moving))
+    }
 }
