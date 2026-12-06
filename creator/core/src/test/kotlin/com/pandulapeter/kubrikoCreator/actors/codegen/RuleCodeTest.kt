@@ -109,6 +109,15 @@ class RuleCodeTest {
     }
 
     @Test
+    fun aStateAnEndedEventCantCarryIntoLeavesTheSwitchedToStateHeldAsItsOwnSwitchSays() {
+        val code = generate(
+            villager.copy(events = villager.events + EventDefinition(EventType.STATE_ENDED, state = "wandering", blocks = listOf(BlockDefinition.SwitchState("working")))),
+            listOf(goblin),
+        )
+        assertContains(code, "        if (!_canCarry(_nextState, _nextCarried)) {\n            _nextState = state\n            _nextCarried = carried\n            _heldAt = if (byRule) Int.MAX_VALUE else _rankOf(state)\n        }\n")
+    }
+
+    @Test
     fun aSwitchThatCantHandOnWhatItsStateCarriesIsNoRule() {
         val code = generate(
             villager.copy(events = listOf(EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("fleeing"), BlockDefinition.SwitchState("wandering"))))),

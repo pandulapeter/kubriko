@@ -221,6 +221,7 @@ internal class StateCode(
         appendLine("        if (!$CAN_CARRY_FUNCTION($NEXT_STATE_FIELD, $NEXT_CARRIED_FIELD)) {")
         appendLine("            $NEXT_STATE_FIELD = state")
         appendLine("            $NEXT_CARRIED_FIELD = carried")
+        if (isDecided) appendLine("            ${RuleCode.HOLD_LINE}")
         appendLine("        }")
         appendLine("        val _carried = $NEXT_CARRIED_FIELD")
         appendLine("        $NEXT_CARRIED_FIELD = null")
