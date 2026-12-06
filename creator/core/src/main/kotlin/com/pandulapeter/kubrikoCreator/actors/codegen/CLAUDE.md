@@ -63,8 +63,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   (`RuleCode`), numbered across the type's Decide the state Events in each type's own scope, counting only switches that
   aren't comments. A switch records how far up they hold (`_heldAt`, from a `when` per final class), so deciding
   allocates nothing; a rule's own (`byRule`) clears it before the state's Events run, so a switch in those holds.
-- A rule's minimum time starts only when its switch entered the state on that frame, so a rule keeping the Actor where it
-  is never extends it; any state change ends it, and while it runs only the rules above it may switch (`_keptAt`).
+- A rule's minimum time starts only when its switch entered the state (`_hasEnteredState`, never the time passed, which a
+  frame may not advance), so a rule keeping the Actor where it is never extends it; any state change ends it, and while it runs only the rules above it may switch (`_keptAt`).
 
 ## Managers and Scenes
 
