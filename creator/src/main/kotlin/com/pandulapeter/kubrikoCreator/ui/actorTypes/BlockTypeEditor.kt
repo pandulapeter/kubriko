@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,7 +29,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -38,7 +36,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
-import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -47,19 +44,15 @@ import com.pandulapeter.kubrikoCreator.actors.indexWithOther
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
-import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
-import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
 import com.pandulapeter.kubrikoCreator.ui.WriteDescriptionButton
 import com.pandulapeter.kubrikoCreator.ui.components.DescriptionPreview
 import com.pandulapeter.kubrikoCreator.ui.components.DragPreviewChip
 import com.pandulapeter.kubrikoCreator.ui.screenplay.MentionedInRow
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.actor_type_properties_empty
 import kubriko.creator.generated.resources.assistant_prompt_describe_actor_type
 import kubriko.creator.generated.resources.assistant_prompt_describe_manager_type
-import kubriko.creator.generated.resources.manager_type_properties_empty
 import kubriko.creator.generated.resources.project_custom_blocks
 import kubriko.creator.generated.resources.project_custom_blocks_hint
 import org.jetbrains.compose.resources.stringResource
@@ -323,106 +316,6 @@ private fun TypeDetails(
 }
 
 /**
- * The column of [definition]'s appearance (for an Actor type), its Properties, and (for a Manager type) the texts and Kotlin UI
- * it shows.
- */
-@Composable
-private fun PropertiesColumn(
-    definition: BlockTypeDefinition,
-    scope: BlockScope,
-    sprites: SpriteChoices,
-    fonts: List<String>,
-    propertyKeys: List<Long>,
-    inheritedProperties: List<InheritedProperty>,
-    inheritedAppearance: ActorAppearance,
-    kotlinParent: KotlinParent?,
-    actions: BlockTypeEditorActions,
-    flashedProperty: Pair<Any, String>?,
-    modifier: Modifier = Modifier,
-    findUsages: ((RelationSubject) -> Unit)? = LocalUsageFinder.current,
-) = LazyColumn(
-    modifier = modifier,
-) {
-    if (definition is ActorTypeDefinition) {
-        item {
-            Column {
-                AppearanceColumn(
-                    definition = definition,
-                    inherited = inheritedAppearance,
-                    kotlinParent = kotlinParent,
-                    sprites = sprites,
-                    onChange = actions::setAppearance,
-                    onSheetChange = actions::setSpriteSheet,
-                )
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                MovementColumn(
-                    definition = definition,
-                    onChange = actions::setMovement,
-                )
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                StatesSection(
-                    own = definition.states,
-                    inherited = scope.stateNames - definition.states.toSet(),
-                    familyStates = scope.family?.familyStatesOf(definition.name) ?: definition.states,
-                    onAdded = actions::addState,
-                    onRenamed = actions::renameState,
-                    onMoved = actions::moveState,
-                    onDeleted = actions::deleteState,
-                    onFindUsages = findUsages?.let { find -> { state -> find(RelationSubject.State(definition.name, state)) } },
-                    carriedActors = scope.family?.carriedActorsOf(definition.name).orEmpty(),
-                    actorTypeNames = scope.actorTypeNames,
-                    onCarriedChanged = actions::setCarriedActor,
-                )
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-            }
-        }
-    }
-    propertyListItems(
-        properties = definition.properties,
-        propertyKeys = propertyKeys,
-        typeKind = definition.kind,
-        inheritedProperties = inheritedProperties,
-        emptyHint = if (definition is ManagerTypeDefinition) Res.string.manager_type_properties_empty else Res.string.actor_type_properties_empty,
-        onAdded = actions::addProperty,
-        onChanged = actions::editProperty,
-        onRenamed = actions::renameProperty,
-        onRemoved = actions::removeProperty,
-        flashedProperty = flashedProperty,
-        onFindUsages = findUsages?.let { find ->
-            { name -> find(RelationSubject.Property(inheritedProperties.firstOrNull { it.property.name == name && !it.hasOwnValue }?.owner ?: definition.name, name)) }
-        },
-        choices = ReferenceChoices(scope.actorTypeNames, scope.audioFiles),
-    )
-    if (definition is ManagerTypeDefinition) {
-        item {
-            Column {
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                ScreenTextList(
-                    texts = definition.texts,
-                    scope = scope,
-                    fonts = fonts,
-                    onAdded = actions::addText,
-                    onChanged = actions::editText,
-                    onRemoved = actions::removeText,
-                )
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                KotlinUiSection(
-                    managerTypeName = definition.name,
-                    code = definition.kotlinUi,
-                    onCodeChange = actions::setKotlinUi,
-                )
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                ComposableSection(
-                    composable = definition.composable,
-                    onCreate = actions::createComposable,
-                    onRemove = actions::removeComposable,
-                )
-            }
-        }
-    }
-}
-
-/**
  * The Block being dragged, following the pointer.
  */
 @Composable
@@ -435,34 +328,6 @@ private fun DragPreview(dragState: BlockDragState) {
         text = stringResource(dragged.kind.title),
     )
 }
-
-/**
- * The column of the type's appearance (or texts and Kotlin UI) and Properties, with [highlight]'s Property flashing.
- */
-@Composable
-private fun DetailsColumn(
-    modifier: Modifier,
-    definition: BlockTypeDefinition,
-    scope: BlockScope,
-    sprites: SpriteChoices,
-    fonts: List<String>,
-    propertyKeys: List<Long>,
-    inheritance: Inheritance,
-    actions: BlockTypeEditorActions,
-    highlight: ActorTypeHighlight?,
-) = PropertiesColumn(
-    modifier = modifier,
-    definition = definition,
-    scope = scope,
-    sprites = sprites,
-    fonts = fonts,
-    propertyKeys = propertyKeys,
-    inheritedProperties = inheritance.properties,
-    inheritedAppearance = inheritance.appearance,
-    kotlinParent = inheritance.kotlinParent,
-    actions = actions,
-    flashedProperty = highlight?.property?.let { property -> highlight.key to property },
-)
 
 /**
  * What the project's own custom Blocks are, shown where a type shows its name and appearance.
