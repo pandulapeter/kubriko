@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
@@ -199,6 +200,7 @@ import kubriko.creator.generated.resources.command_move_event
 import kubriko.creator.generated.resources.command_move_folder
 import kubriko.creator.generated.resources.command_move_font_to_folder
 import kubriko.creator.generated.resources.command_move_page
+import kubriko.creator.generated.resources.command_move_rule
 import kubriko.creator.generated.resources.command_move_sprite_to_folder
 import kubriko.creator.generated.resources.command_move_state
 import kubriko.creator.generated.resources.command_move_to_folder
@@ -340,6 +342,7 @@ private val commandTitles = mapOf(
     SetEventTimer.name to Res.string.command_set_event_timer,
     SetEventState.name to Res.string.command_set_event_state,
     SetRuleGroup.name to Res.string.command_set_rule_group,
+    MoveRule.name to Res.string.command_move_rule,
     SetCarriedActor.name to Res.string.command_set_carried_actor,
     SetOnlyParent.name to Res.string.command_set_only_parent,
     SetParent.name to Res.string.command_set_parent,

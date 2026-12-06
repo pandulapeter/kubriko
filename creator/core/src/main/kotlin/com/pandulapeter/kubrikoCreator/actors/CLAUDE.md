@@ -96,6 +96,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   its parent's of that group, Run the parent's Event among them standing for the parent's rules of the group, and a
   family's groups are read in the order of `ActorTypeFamily.ruleGroupsOf`, which deleting a parent keeps. A rule's minimum time (`minimumSeconds`) means nothing outside one, where the editor
   doesn't show it.
+- **Moving a rule never changes what it checks** (`RuleList`): it takes the sections holding only it and stays in the
+  others, going before or after the section holding its target at its own level, only where the target starts or ends
+  that section, so the list it is shown in never offers a place that would split one.
 
 ## Custom Blocks and custom Events
 

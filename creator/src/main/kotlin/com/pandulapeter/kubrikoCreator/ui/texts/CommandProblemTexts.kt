@@ -148,6 +148,11 @@ import kubriko.creator.generated.resources.error_command_result_called_in_kotlin
 import kubriko.creator.generated.resources.error_command_result_not_given
 import kubriko.creator.generated.resources.error_command_result_returned_in_kotlin
 import kubriko.creator.generated.resources.error_command_result_still_read
+import kubriko.creator.generated.resources.error_command_rule_already_there
+import kubriko.creator.generated.resources.error_command_rule_other_sections
+import kubriko.creator.generated.resources.error_command_rule_section_unended_not_last
+import kubriko.creator.generated.resources.error_command_rule_target_not_deciding
+import kubriko.creator.generated.resources.error_command_rule_unknown
 import kubriko.creator.generated.resources.error_command_scale_negative
 import kubriko.creator.generated.resources.error_command_scene_actor_not_block_built
 import kubriko.creator.generated.resources.error_command_scene_actor_not_created
@@ -308,6 +313,11 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.STATE_SPELLED_TWICE -> Res.string.error_command_state_spelled_twice
     CommandProblem.CARRIED_ACTOR_USED -> Res.string.error_command_carried_actor_used
     CommandProblem.STATE_CARRYING_FIRST -> Res.string.error_command_state_carrying_first
+    CommandProblem.RULE_UNKNOWN -> Res.string.error_command_rule_unknown
+    CommandProblem.RULE_TARGET_NOT_DECIDING -> Res.string.error_command_rule_target_not_deciding
+    CommandProblem.RULE_OTHER_SECTIONS -> Res.string.error_command_rule_other_sections
+    CommandProblem.RULE_ALREADY_THERE -> Res.string.error_command_rule_already_there
+    CommandProblem.RULE_SECTION_UNENDED_NOT_LAST -> Res.string.error_command_rule_section_unended_not_last
     CommandProblem.UPGRADE_BY_HAND -> Res.string.error_command_upgrade_by_hand
     CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed
     CommandProblem.INTERNAL -> Res.string.error_mcp_internal

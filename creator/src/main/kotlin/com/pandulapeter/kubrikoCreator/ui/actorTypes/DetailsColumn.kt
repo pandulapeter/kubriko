@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
@@ -22,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.RuleList
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
 import kubriko.creator.generated.resources.Res
@@ -42,6 +44,7 @@ internal fun DetailsColumn(
     inheritance: Inheritance,
     actions: BlockTypeEditorActions,
     highlight: ActorTypeHighlight?,
+    rules: RulesAt,
 ) = PropertiesColumn(
     modifier = modifier,
     definition = definition,
@@ -54,6 +57,15 @@ internal fun DetailsColumn(
     kotlinParent = inheritance.kotlinParent,
     actions = actions,
     flashedProperty = highlight?.property?.let { property -> highlight.key to property },
+    rules = rules,
+)
+
+/**
+ * The Event shown ([selectedEventIndex]), whose rules the Rules section marks, and how a rule's Event is shown.
+ */
+internal class RulesAt(
+    val selectedEventIndex: Int?,
+    val onSelected: (eventIndex: Int) -> Unit,
 )
 
 /**
@@ -72,6 +84,7 @@ private fun PropertiesColumn(
     kotlinParent: KotlinParent?,
     actions: BlockTypeEditorActions,
     flashedProperty: Pair<Any, String>?,
+    rules: RulesAt,
     modifier: Modifier = Modifier,
     findUsages: ((RelationSubject) -> Unit)? = LocalUsageFinder.current,
 ) = LazyColumn(
@@ -108,6 +121,17 @@ private fun PropertiesColumn(
                     onCarriedChanged = actions::setCarriedActor,
                 )
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+                if (scope.stateNames.isNotEmpty()) {
+                    RulesSection(
+                        groups = remember(definition, scope.family) { RuleList.of(definition, scope.family) },
+                        definition = definition,
+                        family = scope.family,
+                        selectedEventIndex = rules.selectedEventIndex,
+                        onRuleSelected = rules.onSelected,
+                        onMoved = { rule, drop -> actions.moveRule(rule.eventIndex, rule.blockIndex, drop.targetEventIndex, drop.targetBlockIndex, drop.isAfter) },
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+                }
             }
         }
     }

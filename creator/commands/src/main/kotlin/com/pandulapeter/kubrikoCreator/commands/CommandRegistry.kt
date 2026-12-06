@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
@@ -249,6 +250,7 @@ public class CommandRegistry(
                 DeleteState,
                 SetEventState,
                 SetRuleGroup,
+                MoveRule,
                 SetCarriedActor,
                 RenameCustomBlock,
                 SetCustomBlockDetails,

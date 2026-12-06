@@ -131,7 +131,7 @@ internal fun BlockTypeEditor(
                 modifier = Modifier.fillMaxSize(),
                 columns = columns,
                 typeName = name,
-                details = if (isProject) null else { columnModifier -> DetailsColumn(columnModifier, definition, scope, sprites, fonts, propertyKeys, inheritance, actions, highlight) },
+                details = if (isProject) null else { columnModifier -> DetailsColumn(columnModifier, definition, scope, sprites, fonts, propertyKeys, inheritance, actions, highlight, RulesAt(eventIndex) { eventSelection.select(eventKeys[it]) }) },
                 events = { columnModifier ->
                     EventList(
                         modifier = columnModifier,

@@ -41,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
@@ -240,6 +241,9 @@ internal class BlockTypeEditorActions(
     fun setEventState(eventIndex: Int, state: String?) = dispatch(Invocation(SetEventState, SetEventState.Input(name, eventIndex, state)))
 
     fun setRuleGroup(eventIndex: Int, group: String?): Rejection? = onCommandIfValid(Invocation(SetRuleGroup, SetRuleGroup.Input(name, eventIndex, group)))
+
+    fun moveRule(eventIndex: Int, blockIndex: Int, targetEventIndex: Int, targetBlockIndex: Int, isAfter: Boolean) =
+        dispatch(Invocation(MoveRule, MoveRule.Input(name, eventIndex, blockIndex, targetEventIndex, targetBlockIndex, isAfter)))
 
     fun addState(state: String) = dispatch(Invocation(AddState, AddState.Input(name, state)))
 
