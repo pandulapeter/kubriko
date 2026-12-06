@@ -197,11 +197,13 @@ public sealed interface ConditionDefinition {
 
     @Serializable
     @SerialName("inState")
-    @Description("Checks whether the Actor is in one of its Actor type's states.")
+    @Description("Checks whether the Actor, or the other Actor, is in one of its Actor type's states.")
     public data class InState(
-        @Description("The state, one of the Actor type's states (its parent's too).")
+        @Description("The state, one of the states of the Actor type checked (its parent's too).")
         @SerialName("state") val state: String = "",
         @Description("True to check that the Actor is in it, false to check that it isn't.")
         @SerialName("isIn") val isIn: Boolean = true,
+        @Description("Leave out to check the Actor itself. Otherwise the Actor type the other Actor has to be of (or inherit from), whose state it checks; it isn't in any while it is of another.")
+        @SerialName("actorType") val actorType: String? = null,
     ) : ConditionDefinition
 }

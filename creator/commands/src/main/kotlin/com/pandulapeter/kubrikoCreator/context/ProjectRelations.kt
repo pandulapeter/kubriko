@@ -40,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.reachesItsOther
+import com.pandulapeter.kubrikoCreator.actors.stateCheckedActorTypes
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
 
 /**
@@ -70,7 +71,7 @@ internal class ProjectRelations(
     private val typeNames = types.mapTo(HashSet()) { it.name }
     private val managerTypeNames = types.filterIsInstance<ManagerTypeDefinition>().mapTo(HashSet()) { it.name }
     private val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().mapTo(HashSet()) { it.name }
-    private val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
+    val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
     private val declaredProperties = types.associate { type -> type.name to type.properties.mapTo(HashSet()) { it.name } }
 
     /**
@@ -265,6 +266,7 @@ internal class ProjectRelations(
         condition.propertyReferences.forEach { if (it.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS, it.manager, it.name) }
         condition.actorTypeReferences.forEach { if (it.isNotEmpty()) add(Relation(place, RelationKind.COUNTS, RelationSubject.Type(it))) }
         condition.measuredActorTypes.forEach { add(Relation(place, RelationKind.MEASURES, RelationSubject.Type(it))) }
+        condition.stateCheckedActorTypes.forEach { add(Relation(place, RelationKind.CHECKS_STATE_OF, RelationSubject.Type(it))) }
     }
 
     private fun MutableList<Relation>.addPlaceholders(typeName: String, place: RelationPlace, text: String) {

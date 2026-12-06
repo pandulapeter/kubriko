@@ -170,7 +170,7 @@ class HealthChecksTest {
     }
 
     @Test
-    fun anEventOrBlockNamingAStateItsFamilyLineLacksIsReported() {
+    fun anEventOrBlockNamingAStateItsFamilyLineOrTheTypeItChecksLacksIsReported() {
         val animal = ActorTypeDefinition("Animal", states = listOf("idle"))
         val dog = ActorTypeDefinition(
             name = "Dog",
@@ -180,11 +180,31 @@ class HealthChecksTest {
                 EventDefinition(EventType.STATE_STARTED, state = "chasing"),
             ),
         )
-        val types = listOf(animal, dog)
+        val hunter = ActorTypeDefinition(
+            name = "Hunter",
+            states = listOf("gone"),
+            events = listOf(
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(
+                        BlockDefinition.WithActors("Dog"),
+                        BlockDefinition.If(ConditionDefinition.InState("gone", actorType = "Dog")),
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.InState("idle", actorType = "Dog")),
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.InState("", actorType = "Dog")),
+                        BlockDefinition.End,
+                        BlockDefinition.End,
+                    ),
+                ),
+            ),
+        )
+        val types = listOf(animal, dog, hunter)
         assertEquals(
             listOf(
                 HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#0.0", usage = "gone"),
                 HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#1", usage = "chasing"),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Hunter"), "Hunter#0.1", usage = "gone"),
             ),
             HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptySet()).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING },
         )

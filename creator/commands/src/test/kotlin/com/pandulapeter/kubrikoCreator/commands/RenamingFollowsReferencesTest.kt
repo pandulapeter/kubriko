@@ -65,6 +65,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.REACTS_TO,
         RelationKind.COUNTS,
         RelationKind.MEASURES,
+        RelationKind.CHECKS_STATE_OF,
         RelationKind.PLACES,
         RelationKind.INHERITS_FROM,
         RelationKind.STARTS_AS,
@@ -124,7 +125,7 @@ class RenamingFollowsReferencesTest {
 
     @Test
     fun renamingAnActorTypeFollowsEveryReferenceToIt() = runTest {
-        val brick = ActorTypeDefinition(name = "Brick")
+        val brick = ActorTypeDefinition(name = "Brick", states = listOf("whole"))
         val bigBrick = ActorTypeDefinition(name = "BigBrick", parent = "Brick")
         val ball = ActorTypeDefinition(
             name = "Ball",
@@ -141,6 +142,8 @@ class RenamingFollowsReferencesTest {
                         BlockDefinition.End,
                         BlockDefinition.SendEvent("Shake", EventReceivers.ACTORS_OF_TYPE, actorType = "Brick", arguments = listOf(BlockArgument.ActorType("by", ActorTypeValue.Fixed("Brick")))),
                         BlockDefinition.WithActors("Brick"),
+                        BlockDefinition.If(ConditionDefinition.InState("whole", actorType = "Brick")),
+                        BlockDefinition.End,
                         BlockDefinition.End,
                     ),
                 ),
@@ -349,11 +352,33 @@ class RenamingFollowsReferencesTest {
                 ),
             ),
         )
-        val context = commandContext(animal, dog)
+        val hunter = ActorTypeDefinition(
+            name = "Hunter",
+            states = listOf("fleeing"),
+            events = listOf(
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(
+                        BlockDefinition.WithActors("Dog"),
+                        BlockDefinition.If(ConditionDefinition.InState("fleeing", actorType = "Dog")),
+                        BlockDefinition.End,
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.InState("fleeing")),
+                        BlockDefinition.End,
+                    ),
+                ),
+            ),
+        )
+        val context = commandContext(animal, dog, hunter)
         context.assertFollowed(RelationSubject.State("Animal", "fleeing"), RelationSubject.State("Animal", "running"), stateKinds) {
             RenameState.apply(context, RenameState.Input("Dog", "fleeing", "running"))
         }
         assertEquals(listOf("idle", "running"), context.blockTypes!!.actorType("Animal")!!.states)
+        assertEquals(
+            listOf(ConditionDefinition.InState("running", actorType = "Dog"), ConditionDefinition.InState("fleeing")),
+            context.blockTypes!!.actorType("Hunter")!!.events.single().blocks.mapNotNull { (it as? BlockDefinition.If)?.condition },
+            "The other Actor's state is renamed, and a state of the same name of another family isn't.",
+        )
     }
 
     @Test

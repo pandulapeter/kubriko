@@ -54,7 +54,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   function of its own, called after the unlimited one from one dispatcher per kind of Event, so an override replaces
   only its state's. Switching ends the old state before the new one starts; a switch inside an ended Event only picks
   which starts, so endings never nest, and one back to the ending state keeps it without starting it again. The first
-  state starts after the added Event, and removal ends none.
+  state starts after the added Event, and removal ends none. `currentState` is public with a private setter, so other
+  types' Blocks check it, qualifying the constants with the topmost class.
 - A carrying state's Actor is a field set before the state starts and cleared once it ended; its Events run only while
   it is set and not removed, taking it as `other`, except the ended and removed Events, which run as it goes anyway. A switch the Actor can't be carried into is ignored (inside an ended Event, the
   original target is kept), and switching to the current state only replaces what it carries. The Actor being removed

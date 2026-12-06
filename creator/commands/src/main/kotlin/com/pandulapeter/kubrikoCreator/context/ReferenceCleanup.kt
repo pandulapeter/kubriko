@@ -34,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
+import com.pandulapeter.kubrikoCreator.actors.stateCheckedActorTypes
 import com.pandulapeter.kubrikoCreator.actors.withFixedNumbersWithinLimits
 import com.pandulapeter.kubrikoCreator.actors.withValues
 import com.pandulapeter.kubrikoCreator.actors.without
@@ -114,7 +115,11 @@ internal class ReferenceCleanup(
                             // What is left of the or with everything deleted, which one subject's usage can't know.
                             val block = types.first { it.name == place.name }.events[eventIndex].blocks[checkNotNull(blockIndex)] as BlockDefinition.If
                             val condition = relations.conditionWithout(block.condition, place.name, deleted.properties, deleted.types, deleted.customBlocks)
-                                ?.let { left -> deleted.states.fold<String, ConditionDefinition?>(left) { rest, state -> rest?.withoutState(state) } }
+                                ?.let { left ->
+                                    deleted.states.fold<RelationSubject.State, ConditionDefinition?>(left) { rest, state ->
+                                        rest?.withoutState(state.name, place.name, relations.family.familyOf(state.owner).toSet())
+                                    }
+                                }
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
                         UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
@@ -295,7 +300,7 @@ internal class ReferenceCleanup(
         val files: Set<String>,
         val customBlocks: Set<RelationSubject.CustomBlock>,
         val scenes: Set<String>,
-        val states: Set<String>,
+        val states: Set<RelationSubject.State>,
     )
 
     private fun deletedBy(usages: List<Usage>) = Deleted(
@@ -304,7 +309,7 @@ internal class ReferenceCleanup(
         files = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Resource)?.path },
         customBlocks = usages.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.CustomBlock },
         scenes = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.Scene)?.name },
-        states = usages.mapNotNullTo(HashSet()) { (it.subject as? RelationSubject.State)?.name },
+        states = usages.mapNotNullTo(HashSet()) { it.subject as? RelationSubject.State },
     )
 
     private fun Removal.removeSection(typeName: String, eventIndex: Int, blockIndex: Int) {
@@ -336,7 +341,7 @@ internal class ReferenceCleanup(
 
 /**
  * [condition] of the type [typeName] without the conditions that check what is deleted ([ConditionDefinition.without]): a
- * Property of [properties] or of a Manager type of [types], the count of, or the distance to, an Actor type of [types],
+ * Property of [properties] or of a Manager type of [types], the count of, the distance to, or the state of an Actor type of [types],
  * or the result of a custom Block of [customBlocks] (or of a Manager type of [types]).
  */
 internal fun ProjectRelations.conditionWithout(
@@ -348,6 +353,6 @@ internal fun ProjectRelations.conditionWithout(
 ) = condition.without { part ->
     val reference = part.propertyReference
     (reference != null && (reference.manager in types || propertyOf(typeName, reference.manager, reference.name) in properties)) || part.actorTypeReference in types ||
-        part.measuredActorTypes.any { it in types } ||
+        part.measuredActorTypes.any { it in types } || part.stateCheckedActorTypes.any { it in types } ||
         (part is ConditionDefinition.Result && (part.manager in types || customBlockOf(typeName, part.call) in customBlocks))
 }

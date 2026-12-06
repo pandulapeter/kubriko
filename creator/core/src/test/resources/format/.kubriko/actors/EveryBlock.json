@@ -1323,7 +1323,18 @@
         {"type": "if", "condition": {"type": "inState", "state": "isAsleep2", "isIn": true}},
         {"type": "if", "condition": {"type": "chance", "percent": 50.0}},
         {"type": "withActors", "actorType": "EveryParent", "which": "nearest"},
-        {"type": "if", "condition": {"type": "chance", "percent": 1.0}}
+        {
+          "type": "if",
+          "condition": {
+            "type": "combined",
+            "conditions": [
+              {"type": "chance", "percent": 1.0},
+              {"type": "inState", "state": "wandering", "isIn": false, "actorType": "EveryChild"},
+              {"type": "inState", "state": "resting", "isIn": true, "actorType": "EveryGrandchild"}
+            ],
+            "isAll": false
+          }
+        }
       ]
     },
     {"type": "decideState", "group": "calm", "blocks": [{"type": "switchState", "state": "idle", "minimumSeconds": 0.5}]},

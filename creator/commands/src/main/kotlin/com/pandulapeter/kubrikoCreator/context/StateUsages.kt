@@ -17,35 +17,38 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
-import com.pandulapeter.kubrikoCreator.actors.stateNames
 import com.pandulapeter.kubrikoCreator.actors.without
 
 /**
- * The usages of the state [subject] ([ProjectReferences.usagesOf]) in its family: the Events about it or limited to
- * it, removed with their Blocks, the Switch to Blocks naming it, the if Blocks checking it, which lose the check or,
- * with nothing else left to check, their section, and the Kotlin using its generated members
- * ([StateNaming.generatedNamesOf], and the functions of the Events limited to it), left as it is.
+ * The usages of the state [subject] ([ProjectReferences.usagesOf]): in its family, the Events about it or limited to it,
+ * removed with their Blocks, the Switch to Blocks naming it, and the Kotlin using its generated members
+ * ([StateNaming.generatedNamesOf], and the functions of the Events limited to it), left as it is, and in every type the if
+ * Blocks checking it, on the other Actor too, which lose the check or, with nothing else left to check, their section.
  */
 internal fun stateUsagesOf(subject: RelationSubject.State, types: List<BlockTypeDefinition>, family: ActorTypeFamily): List<Usage> = buildList {
     val state = stateOf(subject, types, family)
     val members = family.familyOf(state.owner).toSet()
     val generatedNames = StateNaming.generatedNamesOf(subject.name).toSet()
-    types.filter { it is ActorTypeDefinition && it.name in members }.forEach { type ->
+    types.forEach { type ->
+        val isMember = type is ActorTypeDefinition && type.name in members
         type.events.forEachIndexed { eventIndex, event ->
-            if (event.trigger.state == subject.name) {
+            if (isMember && event.trigger.state == subject.name) {
                 add(Usage(UsagePlace.InModel(RelationPlace.Type(type.name, eventIndex)), RelationKind.USES_STATE, state, UsageEffect.EVENT_REMOVED))
                 return@forEachIndexed
             }
             event.blocks.forEachIndexed { blockIndex, block ->
                 val place = UsagePlace.InModel(RelationPlace.Type(type.name, eventIndex, blockIndex))
+                val checked = (block as? BlockDefinition.If)?.condition
+                val left = checked?.withoutState(subject.name, type.name, members)
                 when {
-                    block is BlockDefinition.SwitchState && block.state == subject.name -> add(Usage(place, RelationKind.USES_STATE, state, UsageEffect.BLOCK_REMOVED))
-                    block is BlockDefinition.If && subject.name in block.stateNames -> if (block.condition.withoutState(subject.name) == null) {
+                    isMember && block is BlockDefinition.SwitchState && block.state == subject.name -> add(Usage(place, RelationKind.USES_STATE, state, UsageEffect.BLOCK_REMOVED))
+                    checked != null && left != checked -> if (left == null) {
                         add(Usage(place, RelationKind.USES_STATE, state, UsageEffect.SECTION_REMOVED, blocksInside = BlockNesting.sectionOf(event.blocks, blockIndex).count() - 1))
                     } else {
                         add(Usage(place, RelationKind.USES_STATE, state, UsageEffect.CONDITION_DROPPED))
                     }
-                    block is BlockDefinition.Kotlin && KotlinIdentifiers.find(block.code).any { (it.name in generatedNames || StateNaming.isLimitedFunctionOf(it.name, subject.name)) && (it.receiver == null || it.receiver == "this") } ->
+                    isMember && block is BlockDefinition.Kotlin &&
+                        KotlinIdentifiers.find(block.code).any { (it.name in generatedNames || StateNaming.isLimitedFunctionOf(it.name, subject.name)) && (it.receiver == null || it.receiver == "this") } ->
                         add(Usage(place, RelationKind.NAMES_IN_KOTLIN, state, UsageEffect.KOTLIN_TO_CHANGE))
                 }
             }
@@ -60,6 +63,8 @@ internal fun stateOf(subject: RelationSubject.State, types: List<BlockTypeDefini
     if (types.firstOrNull { it.name == subject.owner } is ActorTypeDefinition) subject.copy(owner = family.rootOf(subject.owner)) else subject
 
 /**
- * [this] condition without its checks of the state [name], or null once nothing else is left to check.
+ * [this] condition of the type [typeName] without its checks of the state [name] of the family of [members], on itself or on
+ * the other Actor, or null once nothing else is left to check.
  */
-internal fun ConditionDefinition.withoutState(name: String) = without { it is ConditionDefinition.InState && it.state == name }
+internal fun ConditionDefinition.withoutState(name: String, typeName: String, members: Set<String>) =
+    without { it is ConditionDefinition.InState && it.state == name && (it.actorType ?: typeName) in members }

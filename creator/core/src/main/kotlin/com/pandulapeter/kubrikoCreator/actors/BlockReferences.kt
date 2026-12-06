@@ -21,18 +21,19 @@ public val BlockDefinition.propertyReference: PropertyReference?
 
 /**
  * Every Actor type [this] Block names by its name, of those chosen: the one it adds, moves towards, sends a custom
- * Event to, or runs a section for, or those its condition (and every condition it combines) counts or measures the distance to.
+ * Event to, or runs a section for, or those its condition (and every condition it combines) counts, measures the distance
+ * to, or checks the state of.
  */
 public val BlockDefinition.actorTypeReferences: List<String>
     get() = when (this) {
-        is BlockDefinition.If -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.measuredActorTypes
+        is BlockDefinition.If -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.measuredActorTypes + condition.stateCheckedActorTypes
         is BlockDefinition.WithActors -> listOfNotNull(actorType.ifEmpty { null })
         is BlockDefinition.SendEvent -> listOfNotNull(actorType?.takeIf { to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }) + values.actorTypes.mapNotNull { it.fixedName }
         else -> values.actorTypes.mapNotNull { it.fixedName }
     }
 
 /**
- * [this] Block with the Actor type it adds, moves towards, counts, or measures the distance to renamed from [oldName] to
+ * [this] Block with the Actor type it adds, moves towards, counts, measures the distance to, or checks the state of renamed from [oldName] to
  * [newName], if it is that one.
  */
 internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: String): BlockDefinition = when (this) {

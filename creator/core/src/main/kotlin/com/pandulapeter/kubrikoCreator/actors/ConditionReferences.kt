@@ -87,12 +87,19 @@ public val ConditionDefinition.measuredActorTypes: List<String>
     get() = leaves.mapNotNull { (it as? ConditionDefinition.Distance)?.actorType?.fixedName }
 
 /**
- * [this] condition with the Actor type it counts or measures the distance to renamed from [oldName] to [newName], if it
+ * Every Actor type the other Actor has to be of for [this] condition, or a condition it combines, to check its state.
+ */
+public val ConditionDefinition.stateCheckedActorTypes: List<String>
+    get() = leaves.mapNotNull { (it as? ConditionDefinition.InState)?.actorType }
+
+/**
+ * [this] condition with the Actor type it counts, measures the distance to, or checks the state of renamed from [oldName] to [newName], if it
  * is that one.
  */
 internal fun ConditionDefinition.withActorTypeRenamed(oldName: String, newName: String): ConditionDefinition = when {
     this is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withActorTypeRenamed(oldName, newName) })
     this is ConditionDefinition.ActorCount && actorType == oldName -> copy(actorType = newName)
+    this is ConditionDefinition.InState && actorType == oldName -> copy(actorType = newName)
     else -> withValues(
         object : ValueTransform {
             override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)

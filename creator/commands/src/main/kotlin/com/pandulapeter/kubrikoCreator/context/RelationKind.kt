@@ -47,6 +47,11 @@ public enum class RelationKind(
      * An If Block measuring the distance to the nearest Actor of a type (the distance condition), naming it.
      */
     MEASURES("measures the distance to"),
+
+    /**
+     * An If Block checking the state of the other Actor as one of a type (the inState condition), naming it.
+     */
+    CHECKS_STATE_OF("checks the state of"),
     ADDS("adds"),
     MOVES_TOWARDS("moves towards"),
     RUNS_FOR("runs Blocks for"),

@@ -134,7 +134,7 @@ internal class ProjectReferences(
             RelationKind.STARTS_AS -> usage(UsageEffect.STARTING_VALUE_CLEARED)
             RelationKind.CARRIES -> usage(if ((relation.place as? RelationPlace.Type)?.eventIndex == null) UsageEffect.CARRIED_ACTOR_DROPPED else UsageEffect.EVENT_REMOVED)
             RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO, RelationKind.RECEIVES -> usage(UsageEffect.EVENT_REMOVED)
-            RelationKind.COUNTS, RelationKind.MEASURES -> conditionUsage(relation.place, relation.subject, ::usage)
+            RelationKind.COUNTS, RelationKind.MEASURES, RelationKind.CHECKS_STATE_OF -> conditionUsage(relation.place, relation.subject, ::usage)
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)
             RelationKind.GIVES_VALUES_TO -> usage(UsageEffect.SCENE_VALUES_REMOVED)
             RelationKind.NAMES_IN_KOTLIN -> usage(UsageEffect.KOTLIN_TO_CHANGE)

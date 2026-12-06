@@ -1,0 +1,55 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.ui.actorTypes
+
+import androidx.compose.runtime.Composable
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
+import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.block_on_this
+import kubriko.creator.generated.resources.condition_state_of_other
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Whose state an inState condition checks: the Actor itself (null), or the other Actor as one of the Actor types it can be
+ * here that have states ([stateOwnersOf]); one it can't be is shown as missing.
+ */
+@Composable
+internal fun StateOwnerChoice(
+    actorType: String?,
+    scope: BlockScope,
+    onSelected: (String?) -> Unit,
+) {
+    val owners = stateOwnersOf(scope)
+    val isMissing = actorType !in owners
+    SearchableChoiceButton(
+        label = if (isMissing) missingChoiceLabel(ownerText(actorType, scope)) else ownerText(actorType, scope),
+        options = owners,
+        optionText = { ownerText(it, scope) },
+        onSelected = onSelected,
+        isMissing = isMissing,
+    )
+}
+
+/**
+ * Whose states an inState condition of [scope] can check: the Actor's own (null), then those of each Actor type the other
+ * Actor can be here that has any.
+ */
+internal fun stateOwnersOf(scope: BlockScope): List<String?> =
+    listOf(null) + scope.actorTypeNames.filter { scope.canOtherBe(it) && scope.family?.statesOf(it).orEmpty().isNotEmpty() }
+
+/**
+ * The states an inState condition of [scope] checking [actorType]'s (the Actor's own, for null) offers.
+ */
+internal fun statesOfOwner(actorType: String?, scope: BlockScope): List<String> = if (actorType == null) scope.stateNames else scope.family?.statesOf(actorType).orEmpty()
+
+@Composable
+private fun ownerText(actorType: String?, scope: BlockScope) =
+    actorType?.let { stringResource(Res.string.condition_state_of_other, otherActorText(scope), it) } ?: stringResource(Res.string.block_on_this)

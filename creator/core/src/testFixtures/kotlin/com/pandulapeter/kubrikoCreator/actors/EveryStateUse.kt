@@ -17,7 +17,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * both: the type's in Events of two groups, read group by group, one grouped by a state and handing the carried Actor the
  * nearest, and one of a group no function can be named after, and the family's in a group of the child, which the
  * grandchild puts its own rule before, and a group of the grandchild's own after it, running its parent's rules of a group
- * it has none of, each with one keeping its state for a minimum time.
+ * it has none of, each with one keeping its state for a minimum time. Rules check the other Actor's state too, as a type
+ * it may be (a family member's) and as the type it always is.
  */
 object EveryStateUse {
 
@@ -77,7 +78,16 @@ object EveryStateUse {
                 BlockDefinition.End,
                 BlockDefinition.End,
                 BlockDefinition.WithActors("EveryParent", which = WhichActors.NEAREST),
-                BlockDefinition.If(ConditionDefinition.Chance(NumberValue.Fixed(1f))),
+                BlockDefinition.If(
+                    ConditionDefinition.Combined(
+                        listOf(
+                            ConditionDefinition.Chance(NumberValue.Fixed(1f)),
+                            ConditionDefinition.InState("wandering", isIn = false, actorType = "EveryChild"),
+                            ConditionDefinition.InState("resting", actorType = "EveryGrandchild"),
+                        ),
+                        isAll = false,
+                    ),
+                ),
                 BlockDefinition.SwitchState("fleeing"),
                 BlockDefinition.End,
                 BlockDefinition.End,
@@ -101,7 +111,9 @@ object EveryStateUse {
             group = "danger",
             blocks = listOf(
                 BlockDefinition.WithActors("EveryBlock", which = WhichActors.NEAREST),
+                BlockDefinition.If(ConditionDefinition.InState("isAsleep2", isIn = false, actorType = "EveryBlock")),
                 BlockDefinition.SwitchState("chasing", minimumSeconds = NumberValue.Property("score")),
+                BlockDefinition.End,
                 BlockDefinition.End,
             ),
         ),

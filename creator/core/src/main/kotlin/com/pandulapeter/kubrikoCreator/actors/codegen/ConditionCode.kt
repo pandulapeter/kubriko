@@ -129,16 +129,30 @@ internal object ConditionCode {
             }
             is ConditionDefinition.Chance -> BlockCode(listOf("${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.RANDOM_FIELD}.nextFloat() * 100f < ${NumberValueCode.float(condition.percent, scope)}"))
             is ConditionDefinition.Paused -> BlockCode(listOf((if (condition.isPaused) "!" else "") + "$STATE_MANAGER_FIELD.isRunning.value"), needs = setOf(BlockNeed.STATE_MANAGER))
-            is ConditionDefinition.InState -> BlockCode(
-                listOf(
-                    if (condition.state in scope.stateNames) {
-                        "${StateNaming.CURRENT_STATE_FIELD} ${if (condition.isIn) "==" else "!="} ${StateNaming.constantOf(condition.state)}"
-                    } else {
-                        "false"
-                    },
-                ),
-            )
+            is ConditionDefinition.InState -> BlockCode(listOf(stateCheckOf(condition, scope)))
             is ConditionDefinition.Combined -> combinedOf(condition, scope)
+        }
+    }
+
+    /**
+     * [condition] on the Actor itself, or on the other Actor, which is in none of the states of [ConditionDefinition.InState.actorType]
+     * while it is of another type; `false` for a state the type checked doesn't have, or another Actor that can't be of it.
+     */
+    private fun stateCheckOf(condition: ConditionDefinition.InState, scope: BlockScope): String {
+        val operator = if (condition.isIn) "==" else "!="
+        val actorType = condition.actorType ?: return if (condition.state in scope.stateNames) {
+            "${StateNaming.CURRENT_STATE_FIELD} $operator ${StateNaming.constantOf(condition.state)}"
+        } else {
+            "false"
+        }
+        val family = scope.family
+        if (family == null || !scope.canOtherBe(actorType) || condition.state !in family.statesOf(actorType)) return "false"
+        val state = "${OtherActorCode.OTHER}.${StateNaming.CURRENT_STATE_FIELD}"
+        val constant = "${scope.classOf(family.rootOf(actorType))}.${StateNaming.constantOf(condition.state)}"
+        return if (scope.isOtherAlways(actorType)) {
+            "$state $operator $constant"
+        } else {
+            (if (condition.isIn) "" else "!") + "(${OtherActorCode.OTHER} is ${scope.classOf(actorType)} && $state == $constant)"
         }
     }
 }

@@ -374,7 +374,10 @@
     {
       "type": "decideState",
       "group": "danger",
-      "blocks": [{"type": "switchState", "state": "chasing", "minimumSeconds": {"type": "property", "property": "score"}}]
+      "blocks": [
+        {"type": "if", "condition": {"type": "inState", "state": "isAsleep2", "isIn": false, "actorType": "EveryBlock"}},
+        {"type": "switchState", "state": "chasing", "minimumSeconds": {"type": "property", "property": "score"}}
+      ]
     }
   ]
 }

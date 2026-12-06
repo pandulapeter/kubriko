@@ -55,6 +55,7 @@ import com.pandulapeter.kubrikoCreator.actors.fixedSoundPaths
 import com.pandulapeter.kubrikoCreator.actors.isFinite
 import com.pandulapeter.kubrikoCreator.actors.leaves
 import com.pandulapeter.kubrikoCreator.actors.numberValues
+import com.pandulapeter.kubrikoCreator.actors.otherStateChecks
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
@@ -175,9 +176,6 @@ internal fun CommandContext.validateProperty(typeName: String, propertyName: Str
     }
 }
 
-private fun unknownState(state: String, scope: BlockScope) =
-    SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, state, scope.stateNames, scope.typeName, state)
-
 internal fun validateSize(width: Float, height: Float) = if (width.isFinite() && height.isFinite() && width > 0f && height > 0f) null else Rejection(CommandProblem.SIZE_INVALID)
 
 /**
@@ -258,18 +256,12 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
     else -> block.timerName?.let(TimerNaming::validate)?.let(::Rejection) ?: validateBlockReferences(block, scope)
 }
 
-/**
- * Why [block] can't switch to its state here: the state carries an Actor, and there is no other one here it can hand it.
- */
-private fun validateCarriedHandedOn(block: BlockDefinition.SwitchState, scope: BlockScope) = scope.carriedActors[block.state]?.takeUnless { scope.canOtherBe(it.actorType) }?.let {
-    Rejection(PlacementProblem.BLOCK_SWITCH_STATE_WITHOUT_CARRIED, block.state, it.actorType)
-}
-
 private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): Rejection? = block.actorTypeReferences.firstOrNull { it !in scope.actorTypeNames }?.let { missingActorType(it, scope) }
     ?: block.fixedSceneNames.firstOrNull { scope.sceneNames?.contains(it) == false }?.let {
     SimilarNames.rejection(LookupProblem.SCENE_MISSING, LookupProblem.SCENE_MISSING_SIMILAR, it, scope.sceneNames.orEmpty(), it)
 } ?: block.fixedKeys.firstOrNull { !it.isKnown }?.let(::unknownKey)
-    ?: block.stateNames.firstOrNull { it.isNotEmpty() && it !in scope.stateNames }?.let { unknownState(it, scope) } ?: when {
+    ?: block.stateNames.firstOrNull { it.isNotEmpty() && it !in scope.stateNames }?.let { unknownState(it, scope) }
+    ?: block.otherStateChecks.firstNotNullOfOrNull { validateOtherStateCheck(it, scope) } ?: when {
     block is BlockDefinition.PlaySound -> block.sound.fixedPath?.let { scope.audioFiles?.missingSound(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.PlayMusic -> block.music.fixedPath?.let { scope.audioFiles?.missingMusic(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.CallBlock -> validateCall(block, scope) ?: validateValueReferences(block, scope)

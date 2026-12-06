@@ -124,6 +124,42 @@ class StatesUiTest {
     }
 
     @Test
+    fun theConditionChecksTheOtherActorsStateAsATypeItCanBe() = uiTest(width = 520, height = 320) {
+        val animal = ActorTypeDefinition(name = "Animal", states = listOf("idle", "fleeing"))
+        val dog = ActorTypeDefinition(name = "Dog", parent = "Animal", states = listOf("sitting"))
+        val cat = ActorTypeDefinition(name = "Cat", states = listOf("purring"))
+        val hunter = ActorTypeDefinition(name = "Hunter")
+        val scope = BlockScope.of(hunter, listOf(hunter, animal, dog, cat)).forEvent(EventDefinition(EventType.COLLISION, otherActorType = "Animal"))
+        assertEquals(listOf(null, "Animal", "Dog"), stateOwnersOf(scope), "The other Actor can only be an Animal, and the Actor itself has no states, but its own are offered still.")
+        val changed = mutableListOf<BlockDefinition>()
+        showing {
+            BlockRow(
+                block = BlockDefinition.If(ConditionDefinition.InState("fleeing", actorType = "Animal")),
+                nesting = BlockNesting(0, BlockNesting.Role.PLAIN),
+                scope = scope,
+                index = 0,
+                dragState = BlockDragState(onDrop = { _, _ -> }),
+                onBlockChange = { changed += it },
+                onRemove = {},
+            )
+        }
+        onNodeWithText("The other Actor (Animal)").assertExists()
+        saveSnapshot("state-condition-of-other")
+        onNodeWithText("The other Actor (Animal)").performClick()
+        onNodeWithText("The other Actor (Dog)").performClick()
+        onNodeWithText("fleeing").performClick()
+        onNodeWithText("idle").performClick()
+        assertEquals(
+            listOf<BlockDefinition>(
+                BlockDefinition.If(ConditionDefinition.InState("fleeing", actorType = "Dog")),
+                BlockDefinition.If(ConditionDefinition.InState("idle", actorType = "Animal")),
+            ),
+            changed,
+            "A state the Dog's line has too is kept.",
+        )
+    }
+
+    @Test
     fun everyStateButTheFirstChoosesTheActorItCarries() = uiTest(width = 520, height = 260) {
         val changes = mutableListOf<Triple<String, String?, String>>()
         showing {

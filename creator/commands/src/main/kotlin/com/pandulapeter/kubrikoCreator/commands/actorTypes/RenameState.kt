@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
+import com.pandulapeter.kubrikoCreator.actors.withOtherStateRenamed
 import com.pandulapeter.kubrikoCreator.actors.withStateRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -30,7 +31,7 @@ import kotlinx.serialization.Serializable
 @OptIn(EditorMutation::class)
 public object RenameState : WriteCommand<RenameState.Input> {
     override val name: String = "rename_state"
-    override val description: String = "Renames a state of an Actor type everywhere in its family, Kotlin Blocks included."
+    override val description: String = "Renames a state of an Actor type everywhere in its family, Kotlin Blocks included, and in the checks of it on the other Actor in every type."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
@@ -46,9 +47,13 @@ public object RenameState : WriteCommand<RenameState.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val family = context.actorTypeFamily()
-        family.familyOf(family.rootOf(input.actorType)).forEach { name ->
-            val definition = context.requireActorType(name)
-            val renamed = definition.withStateRenamed(input.oldName, input.newName) as ActorTypeDefinition
+        val members = family.familyOf(family.rootOf(input.actorType)).toSet()
+        context.requireBlockTypes.types.value.forEach { definition ->
+            val renamed = if (definition is ActorTypeDefinition && definition.name in members) {
+                definition.withStateRenamed(input.oldName, input.newName, members)
+            } else {
+                definition.withOtherStateRenamed(input.oldName, input.newName, members)
+            }
             if (renamed != definition) context.requireBlockTypes.put(renamed)
         }
         return Applied(inverse = Invocation(RenameState, input.copy(oldName = input.newName, newName = input.oldName)))

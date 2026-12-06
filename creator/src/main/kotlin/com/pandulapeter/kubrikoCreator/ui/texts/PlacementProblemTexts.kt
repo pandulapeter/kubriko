@@ -65,6 +65,8 @@ import kubriko.creator.generated.resources.error_placement_number_property_of_ot
 import kubriko.creator.generated.resources.error_placement_other_actor_type_not_allowed
 import kubriko.creator.generated.resources.error_placement_other_property_of_other_type
 import kubriko.creator.generated.resources.error_placement_other_property_without_other
+import kubriko.creator.generated.resources.error_placement_other_state_of_other_type
+import kubriko.creator.generated.resources.error_placement_other_state_without_other
 import kubriko.creator.generated.resources.error_placement_rule_group_not_allowed
 import kubriko.creator.generated.resources.error_placement_scene_property_missing
 import kubriko.creator.generated.resources.error_placement_scene_property_missing_similar
@@ -167,6 +169,8 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.WITH_NEAREST_IN_MANAGER_TYPE -> Res.string.error_placement_with_nearest_in_manager_type
     PlacementProblem.OTHER_PROPERTY_WITHOUT_OTHER -> Res.string.error_placement_other_property_without_other
     PlacementProblem.OTHER_PROPERTY_OF_OTHER_TYPE -> Res.string.error_placement_other_property_of_other_type
+    PlacementProblem.OTHER_STATE_WITHOUT_OTHER -> Res.string.error_placement_other_state_without_other
+    PlacementProblem.OTHER_STATE_OF_OTHER_TYPE -> Res.string.error_placement_other_state_of_other_type
     PlacementProblem.SEND_ACTOR_TYPE_NOT_ALLOWED -> Res.string.error_placement_send_actor_type_not_allowed
     PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED -> Res.string.error_placement_custom_event_not_allowed
 }

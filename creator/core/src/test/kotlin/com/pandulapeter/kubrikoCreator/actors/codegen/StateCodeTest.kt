@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -43,7 +44,7 @@ class StateCodeTest {
                 events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("idle")), BlockDefinition.SwitchState("fleeing"), BlockDefinition.End))),
             ),
         )
-        assertContains(code, "    private var currentState = STATE_IDLE\n\n")
+        assertContains(code, "    var currentState = STATE_IDLE\n        private set\n")
         assertContains(code, "        if (currentState == STATE_IDLE) {\n            switchState(STATE_FLEEING)\n")
         assertContains(code, "    private fun switchState(state: Int) {\n        if (state == currentState) return\n        currentState = state\n    }\n")
         assertContains(code, "        const val STATE_IDLE = 0\n        const val STATE_FLEEING = 1\n")
@@ -97,13 +98,49 @@ class StateCodeTest {
         val animal = ActorTypeDefinition("Animal", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(log))))
         val dog = ActorTypeDefinition("Dog", parent = "Animal", states = listOf("sitting"), events = listOf(EventDefinition(EventType.EVERY_FRAME, state = "sitting", blocks = listOf(BlockDefinition.SwitchState("sitting")))))
         val base = generate(animal, listOf(dog))
-        assertContains(base, "    protected var currentState = when (this) {\n        is Dog -> STATE_SITTING\n        else -> -1\n    }\n        private set\n")
+        assertContains(base, "    var currentState = when (this) {\n        is Dog -> STATE_SITTING\n        else -> -1\n    }\n        private set\n")
         assertContains(base, "    protected open fun onEveryFrameWhileSitting(deltaTimeInMilliseconds: Int) {\n    }\n")
         assertContains(base, "    companion object {\n        const val STATE_SITTING = 0\n    }\n")
         val child = generate(dog, listOf(animal))
         assertContains(child, "    override fun onEveryFrameWhileSitting(deltaTimeInMilliseconds: Int) {\n        switchState(STATE_SITTING)\n    }\n")
         assertFalse("override fun onEveryFrame(" in child)
         assertTrue("override fun onEveryFrame(" !in child)
+    }
+
+    @Test
+    fun theOtherActorsStateIsCheckedThroughItsClassAndTheConstantsOfItsFamilysTopmostClass() {
+        val animal = ActorTypeDefinition("Animal", states = listOf("idle"))
+        val dog = ActorTypeDefinition("Dog", parent = "Animal", states = listOf("sitting"))
+        val hunter = ActorTypeDefinition(
+            "Hunter",
+            events = listOf(
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(
+                        BlockDefinition.WithActors("Animal"),
+                        BlockDefinition.If(ConditionDefinition.InState("sitting", actorType = "Dog")),
+                        log,
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.InState("sitting", isIn = false, actorType = "Dog")),
+                        log,
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.InState("idle", isIn = false, actorType = "Animal")),
+                        log,
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.InState("sitting", actorType = "Animal")),
+                        log,
+                        BlockDefinition.End,
+                        BlockDefinition.End,
+                    ),
+                ),
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("idle", actorType = "Animal")), log, BlockDefinition.End)),
+            ),
+        )
+        val code = generate(hunter, listOf(animal, dog))
+        assertContains(code, "if ((other is Dog && other.currentState == AnimalBase.STATE_SITTING)) {")
+        assertContains(code, "if (!(other is Dog && other.currentState == AnimalBase.STATE_SITTING)) {")
+        assertContains(code, "if (other.currentState != AnimalBase.STATE_IDLE) {")
+        assertEquals(2, code.split("if (false) {").size - 1, "A state the type checked lacks, or no other Actor, is never true.")
     }
 
     @Test

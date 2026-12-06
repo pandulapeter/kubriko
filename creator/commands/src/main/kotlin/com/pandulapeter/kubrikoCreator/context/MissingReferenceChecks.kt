@@ -14,10 +14,12 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.otherStateChecks
 import com.pandulapeter.kubrikoCreator.actors.stateNames
 
 /**
@@ -78,11 +80,21 @@ internal object MissingReferenceChecks {
             type.events.forEachIndexed { eventIndex, event ->
                 event.trigger.state?.takeIf { it !in states }?.let { add(finding(RelationPlace.Type(type.name, eventIndex), it)) }
                 event.blocks.forEachIndexed { blockIndex, block ->
-                    block.stateNames.firstOrNull { it.isNotEmpty() && it !in states }?.let { add(finding(RelationPlace.Type(type.name, eventIndex, blockIndex), it)) }
+                    (
+                        block.stateNames.firstOrNull { it.isNotEmpty() && it !in states }
+                            ?: block.otherStateChecks.firstOrNull { check -> isMissing(check, family) }?.state
+                        )?.let { add(finding(RelationPlace.Type(type.name, eventIndex, blockIndex), it)) }
                 }
             }
         }
     }
+
+    /**
+     * Whether [check] names a state the line of the Actor type it checks doesn't have, which is there.
+     */
+    private fun isMissing(check: ConditionDefinition.InState, family: ActorTypeFamily) = check.actorType?.let { actorType ->
+        family.definitionOf(actorType) != null && check.state.isNotEmpty() && check.state !in family.statesOf(actorType)
+    } == true
 
     private fun missingAudioFiles(types: List<BlockTypeDefinition>, relations: ProjectRelations, audioFiles: AudioFiles) = buildList {
         fun addMissing(place: RelationPlace, properties: List<PropertyDefinition>) = properties.forEach { property ->

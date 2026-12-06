@@ -114,14 +114,15 @@ internal class StateCode(
         }
         appendLine()
         appendLine("    /**")
-        appendLine("     * The state the Actor is in, one of the `STATE_` constants; Switch to Blocks change it through `${StateNaming.SWITCH_FUNCTION}`.")
+        appendLine("     * The state the Actor is in, one of the `STATE_` constants; Switch to Blocks change it through `${StateNaming.SWITCH_FUNCTION}`,")
+        appendLine("     * and other Actors' Blocks check it.")
         appendLine("     */")
         if (carries) {
-            appendLine("    $visibility var ${StateNaming.CURRENT_STATE_FIELD} = $FIRST_STATE_FIELD")
+            appendLine("    var ${StateNaming.CURRENT_STATE_FIELD} = $FIRST_STATE_FIELD")
         } else {
-            appendStartingState("$visibility var ${StateNaming.CURRENT_STATE_FIELD}")
+            appendStartingState("var ${StateNaming.CURRENT_STATE_FIELD}")
         }
-        if (visibility != "private") appendLine("        private set")
+        appendLine("        private set")
         if (endedCalls.isNotEmpty()) {
             appendLine("    private var $NEXT_STATE_FIELD = $NO_STATE")
             appendLine("    private var $IS_ENDING_FIELD = false")

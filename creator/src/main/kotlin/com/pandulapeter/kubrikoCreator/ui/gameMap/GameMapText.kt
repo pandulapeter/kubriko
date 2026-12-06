@@ -18,6 +18,7 @@ import kubriko.creator.generated.resources.game_map_calls
 import kubriko.creator.generated.resources.game_map_carries
 import kubriko.creator.generated.resources.game_map_changes
 import kubriko.creator.generated.resources.game_map_checks_result
+import kubriko.creator.generated.resources.game_map_checks_state_of
 import kubriko.creator.generated.resources.game_map_collides_with
 import kubriko.creator.generated.resources.game_map_counts
 import kubriko.creator.generated.resources.game_map_declares
@@ -68,6 +69,7 @@ internal val RelationKind.label
         RelationKind.REACTS_TO -> Res.string.game_map_reacts_to
         RelationKind.COUNTS -> Res.string.game_map_counts
         RelationKind.MEASURES -> Res.string.game_map_measures
+        RelationKind.CHECKS_STATE_OF -> Res.string.game_map_checks_state_of
         RelationKind.ADDS -> Res.string.game_map_adds
         RelationKind.MOVES_TOWARDS -> Res.string.game_map_moves_towards
         RelationKind.RUNS_FOR -> Res.string.game_map_runs_for
