@@ -115,4 +115,12 @@ class NamedRoutineCommandsTest {
         assertEquals(LookupProblem.ROUTINE_UNKNOWN, validate("Dog")?.reason, "No Dog has it.")
         assertNull(Invocation(AddBlock, AddBlock.Input("Dog", 0, RoutineBlock.StartRoutine("patrol"))).validate(context), "Its parent's routine runs on its Actors.")
     }
+
+    @Test
+    fun renamingARoutineReachesATypeWhoseKotlinAloneUsesIt() = runTest {
+        val elite = ActorTypeDefinition("Elite", parent = "Animal", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("if (_runPatrolRoutineStep == -1) runPatrolRoutine(0)")))))
+        val context = commandContext(animal, elite)
+        Invocation(RenameRoutine, RenameRoutine.Input("Animal", "patrol", "scout")).apply(context)
+        assertEquals(listOf(BlockDefinition.Kotlin("if (_runScoutRoutineStep == -1) runScoutRoutine(0)")), context.blocksOf("Elite"))
+    }
 }

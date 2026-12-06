@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
-import com.pandulapeter.kubrikoCreator.actors.routineName
 import com.pandulapeter.kubrikoCreator.actors.routineNames
 import com.pandulapeter.kubrikoCreator.actors.withRoutineRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -49,11 +48,9 @@ public object RenameRoutine : WriteCommand<RenameRoutine.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         context.timerSharersOf(input.actorType).forEach { name ->
-            context.requireType(name).let { definition ->
-                if (definition.events.any { event -> event.blocks.any { it.routineName == input.oldName } || event.trigger.routine == input.oldName }) {
-                    context.requireBlockTypes.put(definition.withRoutineRenamed(input.oldName, input.newName))
-                }
-            }
+            // A type whose Kotlin alone uses the routine's generated members changes too.
+            val definition = context.requireType(name)
+            definition.withRoutineRenamed(input.oldName, input.newName).takeIf { it != definition }?.let(context.requireBlockTypes::put)
         }
         return Applied(inverse = Invocation(RenameRoutine, input.copy(oldName = input.newName, newName = input.oldName)))
     }
