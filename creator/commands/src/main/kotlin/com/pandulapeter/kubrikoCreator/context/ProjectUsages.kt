@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -37,5 +38,5 @@ internal fun CommandContext.isInProject(subject: RelationSubject): Boolean = whe
     is RelationSubject.CustomBlock -> if (subject.owner == KotlinWord.OWNER) blockTypes?.words?.value.orEmpty().any { it.qualifiedName == subject.name } else blockTypes?.get(subject.owner)?.customBlocks?.any { it.name == subject.name } == true
     is RelationSubject.CustomEvent -> blockTypes?.customEvent(subject.name) != null
     is RelationSubject.Timer, is RelationSubject.Image, is RelationSubject.Folder -> true
-    is RelationSubject.State -> blockTypes?.actorTypes?.value.orEmpty().any { subject.name in it.states }
+    is RelationSubject.State -> blockTypes?.actorTypes?.value?.let { ActorTypeFamily(it).familyStatesOf(subject.owner) }.orEmpty().contains(subject.name)
 }

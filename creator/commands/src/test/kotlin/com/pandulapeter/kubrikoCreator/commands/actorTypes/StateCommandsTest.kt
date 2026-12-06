@@ -29,10 +29,13 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
+import com.pandulapeter.kubrikoCreator.context.isInProject
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class StateCommandsTest {
     private val animal = ActorTypeDefinition(
@@ -136,5 +139,13 @@ class StateCommandsTest {
         )
         assertEquals(dog.events.drop(1), after.getValue("Dog").events)
         assertEquals(stranger, after.getValue("Stranger"))
+    }
+
+    @Test
+    fun aStateIsInTheProjectOnlyWhereItsFamilyHasIt() = runTest {
+        val context = commandContext(animal, dog, stranger)
+        assertTrue(context.isInProject(RelationSubject.State("Dog", "sitting")))
+        assertTrue(context.isInProject(RelationSubject.State("Stranger", "fleeing")))
+        assertFalse(context.isInProject(RelationSubject.State("Stranger", "idle")))
     }
 }
