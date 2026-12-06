@@ -94,7 +94,9 @@ public object BlockCodeGenerator {
                 BlockNesting.Role.CLOSES -> BlockCode(listOf("}")).indented(depth)
                 BlockNesting.Role.STRAY -> BlockCode(listOf(if (blocks[index] == BlockDefinition.Else) "// Else only works once, after an if Block." else "// End only works after a Block that starts a section.")).indented(depth)
                 BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> rules[index]?.let { position ->
-                    (blocks[index] as BlockDefinition.SwitchState).let { RuleCode.ruleOf(StateCode.switchOf(it, scopes[index], byRule = true), position, it.state) }.indented(depth)
+                    (blocks[index] as BlockDefinition.SwitchState).let { switch ->
+                        RuleCode.ruleOf(StateCode.switchOf(switch, scopes[index], byRule = true), position, switch.state, RuleCode.minimumTimeLineOf(switch, scopes[index]))
+                    }.indented(depth)
                 } ?: blockCode(blocks[index], eventType, scopes[index]).let { blockCode ->
                     checks[index]?.let { blockCode.copy(lines = CheckCadenceCode.linesOf(blocks[index] as BlockDefinition.If, it, scopes[index])) } ?: blockCode
                 }.indented(depth)

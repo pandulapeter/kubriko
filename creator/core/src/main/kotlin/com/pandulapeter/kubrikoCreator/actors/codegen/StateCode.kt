@@ -34,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED
  * @param functions The functions the class runs its Events in.
  * @param rules The rules deciding the state of the class's Actors ([RuleCode]), and of the family's other final classes.
  * @param otherRules The family's final classes whose rules differ from [rules], and theirs.
+ * @param keepsStates Whether a rule keeps the Actor in its state for a minimum time ([RuleCode.keepsStates]).
  */
 internal class StateCode(
     val states: List<String>,
@@ -44,6 +45,7 @@ internal class StateCode(
     private val scope: BlockScope,
     private val rules: List<RuleCode.Rule> = emptyList(),
     private val otherRules: List<Pair<String, List<RuleCode.Rule>>> = emptyList(),
+    private val keepsStates: Boolean = false,
 ) {
     /**
      * Whether rules decide the state, so a switch holds the state it switches to.
@@ -126,6 +128,7 @@ internal class StateCode(
             if (carries) appendLine("    private var $NEXT_CARRIED_FIELD: $ACTOR? = null")
         }
         if (isDecided) with(RuleCode) { appendHolding(states, rules, otherRules, visibility) }
+        if (keepsStates) with(RuleCode) { appendKeeping(visibility) }
         carried.forEach { (state, className) ->
             appendLine()
             appendLine("    /**")
@@ -188,6 +191,7 @@ internal class StateCode(
         if (endedCalls.isEmpty()) {
             if (carries) appendLine("        $CARRY_FUNCTION(${StateNaming.CURRENT_STATE_FIELD}, null)")
             appendLine("        ${StateNaming.CURRENT_STATE_FIELD} = state")
+            appendStateChanged()
             if (carries) appendLine("        $CARRY_FUNCTION(state, carried)")
         } else {
             appendEnding()
@@ -217,6 +221,7 @@ internal class StateCode(
             // Switching back to the state being left keeps it, so it doesn't start again.
             appendLine("        if ($NEXT_STATE_FIELD == ${StateNaming.CURRENT_STATE_FIELD}) return")
             appendLine("        ${StateNaming.CURRENT_STATE_FIELD} = $NEXT_STATE_FIELD")
+            appendStateChanged()
             return
         }
         // A state the ended Event picked without an Actor it can carry leaves the one switched to first.
@@ -234,8 +239,18 @@ internal class StateCode(
         appendLine("        }")
         appendLine("        $CARRY_FUNCTION(${StateNaming.CURRENT_STATE_FIELD}, null)")
         appendLine("        ${StateNaming.CURRENT_STATE_FIELD} = $NEXT_STATE_FIELD")
+        appendStateChanged()
         appendLine("        $CARRY_FUNCTION(${StateNaming.CURRENT_STATE_FIELD}, _carried)")
     }
+
+    private fun StringBuilder.appendStateChanged() {
+        if (keepsStates) RuleCode.STATE_CHANGED_LINES.forEach { appendLine("        $it") }
+    }
+
+    /**
+     * The lines of the update calling the rules through [call], once any minimum time a rule keeps the state for passed.
+     */
+    fun decideLinesOf(call: String): List<String> = if (keepsStates) RuleCode.keptCallLinesOf(call) else listOf(call)
 
     private fun StringBuilder.appendCarryFunctions() {
         appendLine()

@@ -15,7 +15,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * generations add their own, so its Actors start in different ones. A state of each carries an Actor: the family's, of a
  * type of its own, and the other's, of a family, whose Events reach it as their other Actor. Rules decide the states of
  * both: the type's in two Events, one grouped by a state and handing the carried Actor the nearest, and the family's in
- * the child, which the grandchild replaces.
+ * the child, which the grandchild replaces, each with one keeping its state for a minimum time.
  */
 object EveryStateUse {
 
@@ -82,7 +82,7 @@ object EveryStateUse {
                 BlockDefinition.SwitchState("missing"),
             ),
         ),
-        EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), BlockDefinition.SwitchState("idle"), BlockDefinition.End)),
+        EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), BlockDefinition.SwitchState("idle", minimumSeconds = NumberValue.Fixed(0.5f)), BlockDefinition.End)),
     )
 
     /**
@@ -96,7 +96,7 @@ object EveryStateUse {
             EventType.DECIDE_STATE,
             blocks = listOf(
                 BlockDefinition.WithActors("EveryBlock", which = WhichActors.NEAREST),
-                BlockDefinition.SwitchState("chasing"),
+                BlockDefinition.SwitchState("chasing", minimumSeconds = NumberValue.Property("score")),
                 BlockDefinition.End,
             ),
         ),

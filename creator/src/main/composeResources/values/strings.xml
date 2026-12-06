@@ -337,6 +337,7 @@
     <string name="block_stop_timer">Stop a Timer</string>
     <string name="block_parameter_seconds">Seconds</string>
     <string name="block_checked_every">Checked every</string>
+    <string name="block_minimum_time">for at least</string>
     <string name="block_parameter_repeating">Repeating</string>
     <string name="block_go_to_scene">Go to a Scene</string>
     <string name="block_restart_scene">Restart the Scene</string>

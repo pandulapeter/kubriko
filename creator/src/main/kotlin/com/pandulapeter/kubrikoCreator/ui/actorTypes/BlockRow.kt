@@ -241,7 +241,7 @@ private fun InlineParameters(
         )
     }
     is BlockDefinition.StopTimer -> TimerChoice(block.timer, scope.timerNames, { onBlockChange(block.copy(timer = it)) })
-    is BlockDefinition.SwitchState -> StateChoice(block.state, scope.stateNames, { onBlockChange(block.copy(state = it)) })
+    is BlockDefinition.SwitchState -> SwitchStateParameters(block, scope, onBlockChange)
     is BlockDefinition.GoToScene -> SceneValueField(block.scene, scope) { onBlockChange(block.copy(scene = it)) }
     is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic -> AudioBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.PauseGame -> MenuButton(

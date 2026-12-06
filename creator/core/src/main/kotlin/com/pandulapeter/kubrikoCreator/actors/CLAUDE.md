@@ -93,7 +93,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   withActors, and condition works in them: read in order, the first reached decides. A state switched to elsewhere holds
   until a rule above its first rule fires (one no rule names, above the first rule outside every section) or a rule
   naming it is reached, so a Block's switch isn't undone on the next frame. A child's rules replace its parent's, so Run
-  the parent's Event isn't among them.
+  the parent's Event isn't among them. A rule's minimum time (`minimumSeconds`) means nothing outside one, where the editor
+  doesn't show it.
 
 ## Custom Blocks and custom Events
 

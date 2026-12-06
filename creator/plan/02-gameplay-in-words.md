@@ -23,14 +23,14 @@ pinning its code, as every Block does (the actors package's `CLAUDE.md`).
 
 ## States
 
-Most characters are in one of a few states, and the question "what is it doing now" has one answer. Tesselar writes this as a
-sealed interface and a first-match ladder resolved once a frame; GameMaker users write it as a number and a switch. An Actor
-type already has an ordered list of states (the first is the starting one), Events about a state starting and ending, any
-Event of what happens to its Actors limited to a state, a Switch to Block, an "it is {state}" condition, and states carrying
-an Actor that their Events reach as the other Actor, and rules deciding the state in a Decide the state Event, generated as
-an `Int` per state (the actors and codegen packages' `CLAUDE.md`). What is left:
+Most characters are in one of a few states, and the question "what is it doing now" has one answer. Tesselar writes this
+as a sealed interface and a first-match ladder resolved once a frame; GameMaker users write it as a number and a switch.
+An Actor type already has an ordered list of states (the first is the starting one), Events about a state starting and
+ending, any Event of what happens to its Actors limited to a state, a Switch to Block, an "it is {state}" condition, and
+states carrying an Actor that their Events reach as the other Actor, and rules deciding the state in a Decide the state
+Event (each with an optional minimum time), generated as an `Int` per state (the actors and codegen packages'
+`CLAUDE.md`). What is left:
 
-- **Rules' minimum time:** a rule can keep the Actor in its state for a minimum time, so nothing flickers at a threshold.
 - **Families:** a child puts rules before, after, or in place of its parent's named groups (its rules now replace them all,
   and Run the parent's Event is refused among them), which is how Tesselar's dog adds
   its own calm behavior to what every animal does.

@@ -153,6 +153,42 @@ class RuleCodeTest {
     }
 
     @Test
+    fun aRuleKeepsTheStateItSwitchedToForItsMinimumTimeBeforeTheRulesDecideAgain() {
+        val code = generate(
+            dog(
+                EventDefinition(
+                    EventType.DECIDE_STATE,
+                    blocks = listOf(
+                        BlockDefinition.If(ConditionDefinition.Chance()),
+                        BlockDefinition.SwitchState("running", minimumSeconds = NumberValue.Fixed(1.5f)),
+                        BlockDefinition.End,
+                        BlockDefinition.SwitchState("idle", minimumSeconds = NumberValue.Random(1f, 2f)),
+                    ),
+                ),
+                EventDefinition(EventType.STATE_ENDED, state = "running", blocks = listOf(BlockDefinition.Log("Ran"))),
+            ),
+        )
+        assertContains(code, "        _timeInState += deltaTimeInMilliseconds\n        if (_timeInState >= _minimumTimeInState) onDecideState()\n        if (isRemoved) return\n")
+        assertContains(code, "                switchState(STATE_RUNNING, byRule = true)\n                if (currentState == STATE_RUNNING && _timeInState == 0L) _minimumTimeInState = 1500\n            } else if")
+        assertContains(code, "            switchState(STATE_IDLE, byRule = true)\n            if (currentState == STATE_IDLE && _timeInState == 0L) _minimumTimeInState = (")
+        assertContains(code, "        currentState = _nextState\n        _timeInState = 0L\n        _minimumTimeInState = 0L\n")
+        assertContains(code, "    private var _timeInState = 0L\n    private var _minimumTimeInState = 0L\n")
+    }
+
+    @Test
+    fun aMinimumTimeOfNothingOrOutsideTheRulesKeepsNothing() {
+        val code = generate(
+            dog(
+                EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle", minimumSeconds = NumberValue.Fixed(0f)))),
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SwitchState("running", minimumSeconds = NumberValue.Fixed(3f)))),
+            ),
+        )
+        assertFalse("_timeInState" in code)
+        assertContains(code, "        onDecideState()\n")
+        assertContains(code, "        switchState(STATE_RUNNING)\n")
+    }
+
+    @Test
     fun aTypeWithoutRulesHoldsNothing() {
         val code = generate(dog(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SwitchState("running")))))
         assertFalse("_heldAt" in code)

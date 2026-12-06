@@ -113,13 +113,14 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is CameraBlock.ShakeCamera -> copy(strength = transform.numberOf(strength), durationInMilliseconds = transform.numberOf(durationInMilliseconds))
     is CameraBlock.ZoomCamera -> copy(zoom = transform.numberOf(zoom))
     is BlockDefinition.If -> copy(condition = condition.withValues(transform), checkedEvery = checkedEvery?.let(transform::numberOf))
+    is BlockDefinition.SwitchState -> copy(minimumSeconds = minimumSeconds?.let(transform::numberOf))
     is BlockDefinition.CallBlock -> copy(arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.SendEvent -> copy(arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.ResultNumber -> copy(value = transform.numberOf(value))
     is BlockDefinition.ResultText -> copy(value = transform.textOf(value))
     is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))
     is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
-    BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, is BlockDefinition.SwitchState, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
+    BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
     BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, BlockDefinition.Else,
     BlockDefinition.End, is BlockDefinition.Log, is BlockDefinition.Kotlin,
     -> this
