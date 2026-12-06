@@ -58,7 +58,7 @@ internal object ActorFamilyCodeGenerator {
             .imports.toMutableSet()
         val code = buildString {
             if (name == root) {
-                with(ActorClassEmitter(features, role, rootScope, family, imports)) { appendClass(definition, family.propertiesOf(name), packageName, sheet = null) }
+                with(ActorClassEmitter(features, role, rootScope, family, imports) { generatedFamily.scopeOf(it) }) { appendClass(definition, family.propertiesOf(name), packageName, sheet = null) }
                 appendLine()
             } else if (family.hasChildren(name)) {
                 appendBase(definition, family, features, hookOf, imports) { generatedFamily.scopeOf(name, it) }

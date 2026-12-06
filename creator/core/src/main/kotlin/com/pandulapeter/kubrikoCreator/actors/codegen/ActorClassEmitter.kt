@@ -85,6 +85,7 @@ internal class ActorClassEmitter(
     private val scope: BlockScope,
     private val family: ActorTypeFamily,
     private val imports: MutableSet<String>,
+    private val scopeOf: (typeName: String) -> BlockScope = { scope },
 ) {
     /**
      * @param isFamily Whether the class is the base class of a family ([ActorTypeFeatures]' `isFamily`), whose Event
@@ -137,8 +138,8 @@ internal class ActorClassEmitter(
         fun startOf(name: String) = family.statesOf(name).firstOrNull { it in states }
         val starting = startOf(scope.typeName)
         val others = if (role.isFamily) family.descendantsOf(scope.typeName).mapNotNull { name -> startOf(name)?.takeIf { it != starting }?.let { name to it } } else emptyList()
-        val rules = RuleCode.rulesOf(scope.typeName, family, states)
-        StateCode(states, starting, others, features.generatedEvents, functions, scope, rules, if (role.isFamily) RuleCode.otherRulesOf(scope.typeName, family, states, rules) else emptyList())
+        val rules = RuleCode.rulesOf(scope.typeName, family, scopeOf)
+        StateCode(states, starting, others, features.generatedEvents, functions, scope, rules, if (role.isFamily) RuleCode.otherRulesOf(scope.typeName, family, scopeOf, rules) else emptyList())
     }
 
     /**

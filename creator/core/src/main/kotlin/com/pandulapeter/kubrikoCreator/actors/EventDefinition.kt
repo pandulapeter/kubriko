@@ -51,7 +51,7 @@ public data class EventDefinition(
     @Description("The name of the Timer a timerFinished Event reacts to, like spawnEnemy: a letter, then letters and digits, starting lowercase. Only timerFinished Events have one.")
     @Serializable(with = TimerNameSerializer::class)
     @SerialName("timer") val timer: String? = null,
-    @Description("The state of its Actor type a stateStarted or stateEnded Event is about, or the one any other Event of an Actor type but addedToScene, customBlock, and customEvent is limited to, running only while the Actor is in it; none for every state. An Event limited to a state takes the place of a parent's only when that one is limited to the same state.")
+    @Description("The state of its Actor type a stateStarted or stateEnded Event is about, or the one any other Event of an Actor type but addedToScene, decideState, customBlock, and customEvent is limited to, running only while the Actor is in it; none for every state. An Event limited to a state takes the place of a parent's only when that one is limited to the same state.")
     @SerialName("state") val state: String? = null,
     @Description("A customBlock's name, like explode, which callBlock Blocks call it by.")
     @SerialName("name") val name: String? = null,

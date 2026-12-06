@@ -174,7 +174,7 @@ internal object EventFunctions {
         }
         events.forEachIndexed { index, event ->
             if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
-            codeOf(event, scope, checks[index], firstRule = RuleCode.rulesOf(events.take(index), scope.stateNames).size).forEach { appendLine(INDENT.repeat(2) + it) }
+            codeOf(event, scope, checks[index], firstRule = events.take(index).sumOf { RuleCode.ruleIndexesOf(it, scope).size }).forEach { appendLine(INDENT.repeat(2) + it) }
         }
         function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")

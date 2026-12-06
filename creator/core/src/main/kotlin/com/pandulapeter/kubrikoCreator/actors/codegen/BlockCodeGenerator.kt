@@ -86,17 +86,17 @@ public object BlockCodeGenerator {
     ): BlockCode {
         val (nesting, openSections) = BlockNesting.of(blocks)
         val scopes = scope.scopesOf(blocks)
-        val rules = if (eventType != EventType.DECIDE_STATE) emptyMap() else blocks.indices.filter { RuleCode.isRule(blocks[it], scope.stateNames) }.withIndex().associate { (position, index) -> index to firstRule + position }
+        val rules = if (eventType != EventType.DECIDE_STATE) emptyMap() else blocks.indices.filter { RuleCode.isRule(blocks[it], scopes[it]) }.withIndex().associate { (position, index) -> index to firstRule + position }
         return blocks.indices.fold(BlockCode.NONE) { code, index ->
             val depth = nesting[index].depth
             code + when (nesting[index].role) {
                 BlockNesting.Role.ELSE -> BlockCode(listOf("} else {")).indented(depth)
                 BlockNesting.Role.CLOSES -> BlockCode(listOf("}")).indented(depth)
                 BlockNesting.Role.STRAY -> BlockCode(listOf(if (blocks[index] == BlockDefinition.Else) "// Else only works once, after an if Block." else "// End only works after a Block that starts a section.")).indented(depth)
-                BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> blockCode(blocks[index], eventType, scopes[index]).let { blockCode ->
-                    checks[index]?.let { blockCode.copy(lines = CheckCadenceCode.linesOf(blocks[index] as BlockDefinition.If, it, scopes[index])) }
-                        ?: rules[index]?.let { RuleCode.ruleOf(blockCode, it) }
-                        ?: blockCode
+                BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> rules[index]?.let { position ->
+                    (blocks[index] as BlockDefinition.SwitchState).let { RuleCode.ruleOf(StateCode.switchOf(it, scopes[index], byRule = true), position, it.state) }.indented(depth)
+                } ?: blockCode(blocks[index], eventType, scopes[index]).let { blockCode ->
+                    checks[index]?.let { blockCode.copy(lines = CheckCadenceCode.linesOf(blocks[index] as BlockDefinition.If, it, scopes[index])) } ?: blockCode
                 }.indented(depth)
             }
         } + BlockCode((openSections - 1 downTo 0).map { depth -> INDENT.repeat(depth) + "}" })

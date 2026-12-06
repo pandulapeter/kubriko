@@ -12,15 +12,18 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
+import com.pandulapeter.kubrikoCreator.actors.scopesOf
 
 /**
- * The rules of the Decide the state Events ([EventType.DECIDE_STATE]): each Switch to Block in them, numbered in the order
- * they are read. A rule switches only if it is above where the state the Actor is in holds (`_heldAt`), then ends the
- * Events, so the first rule reached decides. A Switch to Block anywhere else holds its state at the first rule switching
- * to it ([rankOf]), and a rule switching hands the state back to the rules.
+ * The rules of the Decide the state Events ([EventType.DECIDE_STATE]): each Switch to Block in them that switches, numbered
+ * in the order they are read. A rule switches only if it is above where the state the Actor is in holds (`_heldAt`), or
+ * names that state, then ends the Events, so the first rule reached decides. A Switch to Block anywhere else, even one a
+ * rule's switch runs, holds its state at the first rule switching to it ([rankOf]), and a rule switching, or naming the
+ * state the Actor is in, hands the state back to the rules.
  */
 internal object RuleCode {
 
@@ -30,43 +33,47 @@ internal object RuleCode {
     data class Rule(val state: String, val isUnconditional: Boolean)
 
     /**
-     * The rules of [events] in the order they are read, those switching to one of [stateNames].
+     * The indexes of the Blocks of [event] that are rules, in the scope of its type ([scope]): none outside a Decide the
+     * state Event.
      */
-    fun rulesOf(events: List<EventDefinition>, stateNames: Collection<String>): List<Rule> = events.filter { it.type == EventType.DECIDE_STATE }.flatMap { event ->
-        val nesting = BlockNesting.of(event.blocks).first
-        event.blocks.mapIndexedNotNull { index, block ->
-            (block as? BlockDefinition.SwitchState)?.takeIf { isRule(it, stateNames) }?.let { Rule(it.state, nesting[index].depth == 0) }
-        }
+    fun ruleIndexesOf(event: EventDefinition, scope: BlockScope): List<Int> {
+        if (event.type != EventType.DECIDE_STATE) return emptyList()
+        val scopes = scope.forEvent(event).scopesOf(event.blocks)
+        return event.blocks.indices.filter { isRule(event.blocks[it], scopes[it]) }
     }
 
     /**
-     * The rules of the Actors of [typeName] among [stateNames]: those of the Decide the state Events of the type, or of its
-     * nearest ancestor in [family] that has any, since a child's replace its parent's.
+     * Whether [block], in a Decide the state Event and in its own [scope], is a rule: a Switch to Block that switches,
+     * rather than becoming a comment.
      */
-    fun rulesOf(typeName: String, family: ActorTypeFamily, stateNames: Collection<String>): List<Rule> = rulesOf(
-        (listOf(typeName) + family.ancestorsOf(typeName)).firstNotNullOfOrNull { type ->
-            family.definitionOf(type)?.events?.filter { it.type == EventType.DECIDE_STATE }?.takeIf { it.isNotEmpty() }
-        }.orEmpty(),
-        stateNames,
-    )
+    fun isRule(block: BlockDefinition, scope: BlockScope): Boolean = block is BlockDefinition.SwitchState && StateCode.switches(block, scope)
+
+    /**
+     * The rules of the Actors of [typeName]: those of the Decide the state Events of the type, or of its nearest
+     * ancestor in [family] that has any, since a child's replace its parent's, each in the scope of the type declaring it
+     * ([scopeOf]).
+     */
+    fun rulesOf(typeName: String, family: ActorTypeFamily, scopeOf: (String) -> BlockScope): List<Rule> = (listOf(typeName) + family.ancestorsOf(typeName)).firstNotNullOfOrNull { type ->
+        family.definitionOf(type)?.events?.filter { it.type == EventType.DECIDE_STATE }?.takeIf { it.isNotEmpty() }?.flatMap { event ->
+            val nesting = BlockNesting.of(event.blocks).first
+            ruleIndexesOf(event, scopeOf(type)).map { index -> Rule((event.blocks[index] as BlockDefinition.SwitchState).state, nesting[index].depth == 0) }
+        }
+    }.orEmpty()
 
     /**
      * The types inheriting from [typeName] in [family] whose rules ([rulesOf]) differ from [rules], with theirs.
      */
-    fun otherRulesOf(typeName: String, family: ActorTypeFamily, stateNames: Collection<String>, rules: List<Rule>): List<Pair<String, List<Rule>>> =
-        family.descendantsOf(typeName).mapNotNull { name -> rulesOf(name, family, stateNames).takeIf { it != rules }?.let { name to it } }
+    fun otherRulesOf(typeName: String, family: ActorTypeFamily, scopeOf: (String) -> BlockScope, rules: List<Rule>): List<Pair<String, List<Rule>>> =
+        family.descendantsOf(typeName).mapNotNull { name -> rulesOf(name, family, scopeOf).takeIf { it != rules }?.let { name to it } }
 
     /**
-     * Whether [block] in a Decide the state Event is a rule: one switching to one of [stateNames].
+     * The rule at [position], switching to [state] through [switch]: it switches unless the state the Actor is in is held at
+     * or above it and isn't [state], and ends the Events either way.
      */
-    fun isRule(block: BlockDefinition, stateNames: Collection<String>): Boolean = block is BlockDefinition.SwitchState && block.state in stateNames && StateNaming.isValid(block.state)
-
-    /**
-     * The rule at [position], whose switch is [switch]: it switches unless the state is held at or above it, and ends the
-     * Events either way.
-     */
-    fun ruleOf(switch: BlockCode, position: Int): BlockCode = switch.copy(
-        lines = listOf("if ($position < $HELD_FIELD) {") + switch.lines.map { "$INDENT$it" } + listOf("$INDENT$HELD_FIELD = $NOT_HELD", "}", "return"),
+    fun ruleOf(switch: BlockCode, position: Int, state: String): BlockCode = switch.copy(
+        lines = listOf("if ($position < $HELD_FIELD || ${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) {") +
+            switch.lines.map { "$INDENT$it" } +
+            listOf("}", "return"),
     )
 
     /**
@@ -113,12 +120,17 @@ internal object RuleCode {
     }
 
     /**
-     * The line of the switch holding the state switched to.
+     * The parameter of the switch telling it a rule switches.
      */
-    fun holdLineOf(state: String): String = "$HELD_FIELD = $RANK_FUNCTION($state)"
+    const val BY_RULE_PARAMETER: String = "byRule"
 
     private const val INDENT = "    "
     private const val HELD_FIELD = "_heldAt"
     private const val RANK_FUNCTION = "_rankOf"
     private const val NOT_HELD = "Int.MAX_VALUE"
+
+    /**
+     * The line of the switch holding the state switched to, unless a rule switches, which hands it back to the rules.
+     */
+    const val HOLD_LINE: String = "$HELD_FIELD = if ($BY_RULE_PARAMETER) $NOT_HELD else $RANK_FUNCTION(state)"
 }

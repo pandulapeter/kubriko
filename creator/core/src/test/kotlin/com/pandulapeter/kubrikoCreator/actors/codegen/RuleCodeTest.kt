@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class RuleCodeTest {
@@ -60,17 +61,17 @@ class RuleCodeTest {
         assertContains(
             code,
             "            GeneratedActorTypes.withNearest<Goblin>(actorManager.allActors.value, this, { it.isRemoved }) { other ->\n" +
-                "                if (0 < _heldAt) {\n                    switchState(STATE_FLEEING, other)\n                    _heldAt = Int.MAX_VALUE\n                }\n                return\n            }\n",
+                "                if (0 < _heldAt || currentState == STATE_FLEEING) {\n                    switchState(STATE_FLEEING, other, byRule = true)\n                }\n                return\n            }\n",
         )
-        assertContains(code, "            if (1 < _heldAt) {\n                switchState(STATE_SLEEPING)\n                _heldAt = Int.MAX_VALUE\n            }\n            return\n")
-        assertContains(code, "        if (2 < _heldAt) {\n            switchState(STATE_WANDERING)\n            _heldAt = Int.MAX_VALUE\n        }\n        return\n    }\n")
+        assertContains(code, "            if (1 < _heldAt || currentState == STATE_SLEEPING) {\n                switchState(STATE_SLEEPING, byRule = true)\n            }\n            return\n")
+        assertContains(code, "        if (2 < _heldAt || currentState == STATE_WANDERING) {\n            switchState(STATE_WANDERING, byRule = true)\n        }\n        return\n    }\n")
         assertContains(code, "    private var _heldAt = Int.MAX_VALUE\n")
     }
 
     @Test
     fun aSwitchElsewhereHoldsItsStateAtItsFirstRuleOrOneWithoutAtTheFirstRuleOutsideEverySection() {
         val code = generate(villager, listOf(goblin))
-        assertContains(code, "        if (!_canCarry(state, carried)) return\n        _heldAt = _rankOf(state)\n")
+        assertContains(code, "    private fun switchState(state: Int, carried: Actor? = null, byRule: Boolean = false) {\n        if (!_canCarry(state, carried)) return\n        _heldAt = if (byRule) Int.MAX_VALUE else _rankOf(state)\n")
         assertContains(code, "    private fun _rankOf(state: Int): Int = when (state) {\n        STATE_WANDERING -> 2\n        STATE_FLEEING -> 0\n        STATE_SLEEPING -> 1\n        STATE_WORKING -> 2\n        else -> 3\n    }\n")
     }
 
@@ -78,7 +79,7 @@ class RuleCodeTest {
     fun aStateNoRuleSwitchesToHoldsBelowEveryRuleWhenEachHasACondition() {
         val code = generate(dog(EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.SwitchState("running"), BlockDefinition.End))))
         assertContains(code, "        STATE_IDLE -> 1\n        STATE_RUNNING -> 0\n        STATE_SLEEPING -> 1\n        else -> 1\n")
-        assertContains(code, "    private fun switchState(state: Int) {\n        _heldAt = _rankOf(state)\n        if (state == currentState) return\n")
+        assertContains(code, "    private fun switchState(state: Int, byRule: Boolean = false) {\n        _heldAt = if (byRule) Int.MAX_VALUE else _rankOf(state)\n        if (state == currentState) return\n")
     }
 
     @Test
@@ -89,9 +90,57 @@ class RuleCodeTest {
                 EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle"), BlockDefinition.SwitchState("missing"))),
             ),
         )
-        assertContains(code, "        if (1 < _heldAt) {\n            switchState(STATE_IDLE)\n")
+        assertContains(code, "        if (1 < _heldAt || currentState == STATE_IDLE) {\n            switchState(STATE_IDLE, byRule = true)\n        }\n")
         assertContains(code, "        // Choose one of this Actor type's states for this Block.\n")
         assertContains(code, "        STATE_IDLE -> 1\n        STATE_RUNNING -> 0\n        STATE_SLEEPING -> 1\n        else -> 2\n")
+    }
+
+    @Test
+    fun aSwitchInTheStartedEventOfTheStateARuleSwitchesToHoldsWhatItSwitchesTo() {
+        val code = generate(
+            dog(
+                EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("sleeping"))),
+                EventDefinition(EventType.STATE_STARTED, state = "sleeping", blocks = listOf(BlockDefinition.SwitchState("running"))),
+            ),
+        )
+        assertContains(code, "    private fun switchState(state: Int, byRule: Boolean = false) {\n        _heldAt = if (byRule) Int.MAX_VALUE else _rankOf(state)\n        if (state == currentState) return\n        currentState = state\n        if (!isRemoved) _startState()\n    }\n")
+        assertContains(code, "        if (0 < _heldAt || currentState == STATE_SLEEPING) {\n            switchState(STATE_SLEEPING, byRule = true)\n        }\n        return\n    }\n")
+        assertContains(code, "    private fun onSleepingStarted() {\n        switchState(STATE_RUNNING)\n")
+    }
+
+    @Test
+    fun aSwitchThatCantHandOnWhatItsStateCarriesIsNoRule() {
+        val code = generate(
+            villager.copy(events = listOf(EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("fleeing"), BlockDefinition.SwitchState("wandering"))))),
+            listOf(goblin),
+        )
+        assertContains(code, "        // Switching to fleeing hands it another Actor, of Goblin, and there is none here.\n        if (0 < _heldAt || currentState == STATE_WANDERING) {\n")
+        assertContains(code, "        STATE_FLEEING -> 0\n")
+    }
+
+    @Test
+    fun aDecideTheStateEventIsNeverLimitedToAState() {
+        assertEquals(null, EventDefinition(EventType.DECIDE_STATE, state = "missing").trigger.state)
+    }
+
+    @Test
+    fun aChildsRulesAreCountedInItsOwnScopeWhereASiblingsStateIsntOne() {
+        val animal = ActorTypeDefinition("Animal", states = listOf("idle"))
+        val cat = ActorTypeDefinition("Cat", parent = "Animal", states = listOf("purring"))
+        val dog = ActorTypeDefinition(
+            "Dog",
+            parent = "Animal",
+            states = listOf("barking"),
+            events = listOf(
+                EventDefinition(
+                    EventType.DECIDE_STATE,
+                    blocks = listOf(BlockDefinition.SwitchState("purring"), BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.SwitchState("barking"), BlockDefinition.End, BlockDefinition.SwitchState("idle")),
+                ),
+            ),
+        )
+        val code = generate(animal, listOf(cat, dog))
+        assertContains(code, "        is Dog -> when (state) {\n            STATE_IDLE -> 1\n            STATE_PURRING -> 1\n            STATE_BARKING -> 0\n            else -> 2\n        }\n")
+        assertContains(generate(dog, listOf(animal, cat)), "            if (0 < _heldAt || currentState == STATE_BARKING) {\n")
     }
 
     @Test
@@ -119,7 +168,7 @@ class RuleCodeTest {
         assertContains(code, "    private fun _rankOf(state: Int): Int = when (this) {\n        is Cat -> when (state) {\n            STATE_IDLE -> 1\n            STATE_RUNNING -> 0\n            else -> 1\n        }\n        else -> when (state) {\n            STATE_IDLE -> 0\n            STATE_RUNNING -> 0\n            else -> 1\n        }\n    }\n")
         assertContains(code, "    protected var _heldAt = Int.MAX_VALUE\n")
         val catCode = generate(cat, listOf(animal, dog))
-        assertContains(catCode, "            if (0 < _heldAt) {\n                switchState(STATE_RUNNING)\n                _heldAt = Int.MAX_VALUE\n            }\n            return\n")
+        assertContains(catCode, "            if (0 < _heldAt || currentState == STATE_RUNNING) {\n                switchState(STATE_RUNNING, byRule = true)\n            }\n            return\n")
         assertContains(catCode, "    override fun onDecideState() {\n        // A child's rules replace its parent's, so Run the parent's Event doesn't work in a Decide the state Event.\n")
         assertFalse("super.onDecideState()" in catCode)
     }

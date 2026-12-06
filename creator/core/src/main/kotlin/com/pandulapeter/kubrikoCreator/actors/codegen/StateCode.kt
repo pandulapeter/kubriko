@@ -161,25 +161,26 @@ internal class StateCode(
      */
     fun StringBuilder.appendFunctions(visibility: String) {
         appendLine()
-        appendLine("    $visibility fun ${StateNaming.SWITCH_FUNCTION}(state: Int${if (carries) ", carried: $ACTOR? = null" else ""}) {")
+        val byRule = if (isDecided) ", ${RuleCode.BY_RULE_PARAMETER}: Boolean = false" else ""
+        appendLine("    $visibility fun ${StateNaming.SWITCH_FUNCTION}(state: Int${if (carries) ", carried: $ACTOR? = null" else ""}$byRule) {")
         if (endedCalls.isNotEmpty()) {
             // A switch in a state's ended Event picks the state that starts instead of starting it inside the ending one.
             appendLine("        if ($IS_ENDING_FIELD) {")
             appendLine("            $NEXT_STATE_FIELD = state")
             if (carries) appendLine("            $NEXT_CARRIED_FIELD = carried")
-            if (isDecided) appendLine("            ${RuleCode.holdLineOf("state")}")
+            if (isDecided) appendLine("            ${RuleCode.HOLD_LINE}")
             appendLine("            return")
             appendLine("        }")
         }
         if (carries) {
             appendLine("        if (!$CAN_CARRY_FUNCTION(state, carried)) return")
-            if (isDecided) appendLine("        ${RuleCode.holdLineOf("state")}")
+            if (isDecided) appendLine("        ${RuleCode.HOLD_LINE}")
             appendLine("        if (state == ${StateNaming.CURRENT_STATE_FIELD}) {")
             appendLine("            $CARRY_FUNCTION(state, carried)")
             appendLine("            return")
             appendLine("        }")
         } else {
-            if (isDecided) appendLine("        ${RuleCode.holdLineOf("state")}")
+            if (isDecided) appendLine("        ${RuleCode.HOLD_LINE}")
             appendLine("        if (state == ${StateNaming.CURRENT_STATE_FIELD}) return")
         }
         if (endedCalls.isEmpty()) {
@@ -286,16 +287,23 @@ internal class StateCode(
     companion object {
 
         /**
-         * The code of [block], which hands a state carrying an Actor the other one, where there may be one of its type.
+         * The code of [block], which hands a state carrying an Actor the other one, where there may be one of its type, and
+         * tells the switch whether a rule switches ([byRule]).
          */
-        fun switchOf(block: BlockDefinition.SwitchState, scope: BlockScope): BlockCode {
+        fun switchOf(block: BlockDefinition.SwitchState, scope: BlockScope, byRule: Boolean = false): BlockCode {
             if (block.state !in scope.stateNames) return BlockCode(listOf("// Choose one of this Actor type's states for this Block."))
-            val call = "${StateNaming.SWITCH_FUNCTION}(${StateNaming.constantOf(block.state)}"
-            val carried = scope.carriedActors[block.state] ?: return BlockCode(listOf("$call)"))
-            return BlockCode(
-                listOf(if (scope.canOtherBe(carried.actorType)) "$call, ${OtherActor.NAME})" else "// Switching to ${block.state} hands it another Actor, of ${carried.actorType}, and there is none here."),
-            )
+            val carried = scope.carriedActors[block.state]
+            if (!switches(block, scope)) return BlockCode(listOf("// Switching to ${block.state} hands it another Actor, of ${carried?.actorType}, and there is none here."))
+            val arguments = listOfNotNull(StateNaming.constantOf(block.state), OtherActor.NAME.takeIf { carried != null }, "${RuleCode.BY_RULE_PARAMETER} = true".takeIf { byRule })
+            return BlockCode(listOf("${StateNaming.SWITCH_FUNCTION}(${arguments.joinToString()})"))
         }
+
+        /**
+         * Whether [block] switches, rather than becoming a comment: it names a state of the family, and one carrying an
+         * Actor where there may be one of its type.
+         */
+        fun switches(block: BlockDefinition.SwitchState, scope: BlockScope): Boolean =
+            block.state in scope.stateNames && scope.carriedActors[block.state]?.let { scope.canOtherBe(it.actorType) } != false
 
         private const val NO_STATE = -1
         private const val START_FUNCTION_CALL = "_startState()"
