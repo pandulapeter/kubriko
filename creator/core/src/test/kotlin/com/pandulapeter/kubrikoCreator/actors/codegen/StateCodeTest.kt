@@ -122,4 +122,11 @@ class StateCodeTest {
         assertContains(child, "    override fun onIdleStarted() {\n")
         assertFalse("Chasing" in generate(animal, listOf(dog)))
     }
+
+    @Test
+    fun theFirstStateStartsOnlyForAnActorNothingRemovedWhileItWasAdded() {
+        val code = generate(ActorTypeDefinition("Dog", states = listOf("idle"), events = listOf(EventDefinition(EventType.STATE_STARTED, state = "idle", blocks = listOf(log)))))
+        assertContains(code, "if (!isRemoved) _startState()\n")
+        assertFalse(Regex("\\n\\s+_startState\\(\\)\\n").containsMatchIn(code))
+    }
 }

@@ -312,7 +312,8 @@ internal class ActorClassEmitter(
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
         appendNotifications(name, features.watches.filter { it.isAdded })
         val addedCall = callOf(features.addedEvents)
-        val calls = listOfNotNull(addedCall, stateCode?.startCall?.let { if (addedCall == null) it else "if (!$REMOVED_FIELD) $it" })
+        // What onAdded notified before the start may have removed the Actor already.
+        val calls = listOfNotNull(addedCall, stateCode?.startCall?.let { "if (!$REMOVED_FIELD) $it" })
         if (calls.isNotEmpty()) {
             // The Scene editor adds an Actor again whenever it changes, which must not run its Blocks each time.
             if (features.lookups.any { it.startsWith("$SCENES_FIELD:") }) {
