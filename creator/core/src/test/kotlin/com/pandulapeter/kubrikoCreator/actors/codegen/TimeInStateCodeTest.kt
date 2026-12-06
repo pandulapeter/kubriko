@@ -78,6 +78,7 @@ class TimeInStateCodeTest {
         assertContains(code, "(other._timeInState / 1000f)")
         val animalCode = generate(animal, listOf(dog, stone, hunter))
         assertContains(animalCode, "_timeInState += deltaTimeInMilliseconds")
+        assertContains(animalCode, "override val isAlwaysActive = true", message = "Far outside the screen too, so the time keeps counting there.")
         assertFalse("_timeInState" in generate(stone, listOf(animal, dog, hunter)))
     }
 
