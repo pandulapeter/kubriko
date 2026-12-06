@@ -183,4 +183,11 @@ class StateCodeTest {
         assertContains(code, "// Switching to fleeing hands it another Actor, of Cat, and there is none here.\n")
         assertFalse("switchState(STATE_FLEEING" in code)
     }
+
+    @Test
+    fun theRemovedEventOfACarryingStateRunsEvenWithItsActorRemovedToo() {
+        val dog = fleeingDog.copy(events = listOf(EventDefinition(EventType.REMOVED_FROM_SCENE, state = "fleeing", blocks = listOf(BlockDefinition.MoveTowardsOther()))))
+        val code = generate(dog, listOf(cat))
+        assertContains(code, "            STATE_FLEEING -> _carriedFleeing?.let { other -> onRemovedFromSceneWhileFleeing(")
+    }
 }
