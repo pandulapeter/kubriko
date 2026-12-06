@@ -43,7 +43,7 @@ public object SetParent : WriteCommand<SetParent.Input> {
             }
     } ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.takeIf { input.parent == null }?.let { type ->
         validateCarryingFirstStates(context.actorTypesWith(listOf(type.copy(parent = null))), input.actorType)
-    }
+    } ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.let { type -> context.validateCarryingKept(listOf(type.copy(parent = input.parent)), input.actorType) }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)

@@ -68,9 +68,10 @@ internal fun CommandContext.actorTypesWith(changed: List<ActorTypeDefinition>): 
     changed.associateBy { it.name }.let { byName -> requireBlockTypes.actorTypes.value.map { byName[it.name] ?: it } }
 
 /**
- * Why [after], Actor types as a change would leave them, would take away from an Event of [typeName]'s family the Actor it
- * reaches as the one its state carries, or hand it one of another type, or leave one of its Blocks where it can't be:
- * only what the change breaks, never what was wrong already.
+ * Why [after], Actor types as a change would leave them (with the same Events, of which only states may change), would take
+ * away from an Event of [typeName]'s family the Actor it reaches as the one its state carries, or hand it one that isn't of
+ * that type or one inheriting from it, or leave one of its Blocks where it can't be: only what the change breaks, never what
+ * was wrong already.
  */
 internal fun CommandContext.validateCarryingKept(after: List<ActorTypeDefinition>, typeName: String): Rejection? {
     val changed = after.associateBy { it.name }
@@ -82,11 +83,14 @@ internal fun CommandContext.validateCarryingKept(after: List<ActorTypeDefinition
         val definitionAfter = changed[name] ?: before
         val scopeBefore = scopeOf(before)
         val scopeAfter = scopeOf(definitionAfter, typesAfter)
+        val familyAfter = ActorTypeFamily(typesAfter.filterIsInstance<ActorTypeDefinition>())
         before.events.indices.firstNotNullOfOrNull { index ->
             val event = before.events[index]
-            val eventAfter = definitionAfter.events[index]
+            val eventAfter = definitionAfter.events.getOrNull(index) ?: return@firstNotNullOfOrNull null
             val carried = scopeBefore.carriedBy(event)
-            if (carried != null && scopeAfter.carriedBy(eventAfter)?.actorType != carried.actorType && event.reachesItsOther(actorTypeNames, scopeBefore.forEvent(event))) {
+            val carriedAfter = scopeAfter.carriedBy(eventAfter)?.actorType
+            val standsIn = carriedAfter != null && (carriedAfter == carried?.actorType || carried?.actorType in familyAfter.ancestorsOf(carriedAfter))
+            if (carried != null && !standsIn && event.reachesItsOther(actorTypeNames, scopeBefore.forEvent(event))) {
                 Rejection(CommandProblem.CARRIED_ACTOR_USED, carried.state, name, carried.name, carried.actorType)
             } else {
                 validateEvent(eventAfter, scopeAfter).takeIf { validateEvent(event, scopeBefore) == null }

@@ -181,4 +181,24 @@ class CarriedActorCommandsTest {
         val after = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Cat"))) { context.blockTypes!!.actorType("Animal")!! }
         assertEquals(fleeingAnimal.copy(carriedActors = emptyList(), events = listOf(fleeingAnimal.events[3])), after)
     }
+
+    @Test
+    fun anActorTypeInheritingFromTheCarriedOneStandsInForIt() = runTest {
+        val ghost = ActorTypeDefinition(name = "Ghost", parent = "Cat")
+        val context = commandContext(fleeingAnimal, dog, cat, ghost)
+        val after = context.assertRoundTrip(Invocation(SetCarriedActor, SetCarriedActor.Input("Animal", "fleeing", "scarer", "Ghost"))) { context.blockTypes!!.actorType("Animal")!!.carriedActors }
+        assertEquals(listOf(CarriedActor("fleeing", "scarer", "Ghost")), after)
+    }
+
+    @Test
+    fun aNewParentCantTakeAwayTheActorAChildsEventsReach() = runTest {
+        val chaser = ActorTypeDefinition(name = "Chaser", states = listOf("idle", "fleeing"))
+        val puppy = ActorTypeDefinition(name = "Puppy", parent = "Animal", events = listOf(EventDefinition(EventType.EVERY_FRAME, state = "fleeing", blocks = listOf(BlockDefinition.RemoveOther))))
+        val context = commandContext(carryingAnimal, puppy, chaser, cat)
+        val used = Rejection(CommandProblem.CARRIED_ACTOR_USED, "fleeing", "Puppy", "scarer", "Cat")
+        assertEquals(used, Invocation(SetParent, SetParent.Input("Puppy", "Chaser")).validate(context))
+        assertEquals(used, Invocation(SetParent, SetParent.Input("Puppy")).validate(context))
+        val lion = ActorTypeDefinition(name = "Lion", states = listOf("idle", "fleeing"), carriedActors = listOf(CarriedActor("fleeing", "hunter", "Cat")))
+        assertNull(Invocation(SetParent, SetParent.Input("Puppy", "Lion")).validate(commandContext(carryingAnimal, puppy, lion, cat)), "Lion's fleeing carries a Cat too.")
+    }
 }
