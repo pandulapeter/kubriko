@@ -48,7 +48,9 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * Runs commands against the open project and keeps the history of the changes they made, which undo and redo walk.
- * Changes are applied one at a time, in the order they were requested. Used from the main thread only: the history, the AI
+ * Changes are applied one at a time, in the order they were requested, and no command runs before the block-built types
+ * were first read ([com.pandulapeter.kubrikoCreator.actors.store.BlockTypes.awaitLoaded]), which an AI client connecting
+ * as the project opens would otherwise judge and change without. Used from the main thread only: the history, the AI
  * steps, and the controllers it changes aren't synchronized; [com.pandulapeter.kubrikoCreator.mcp.McpToolServer] hops
  * there for tool calls.
  *
@@ -151,8 +153,9 @@ public class CommandExecutor(
      * Applies [invocation] for an AI client ([isByAi]) or the user. A change that leaves no result of its own returns,
      * for an AI client, the revision it made and what it changed ([writeSummary]).
      */
-    private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange = changes.withLock {
-        deliveringSceneChanges { applyChange(invocation, origin, isByAi) }
+    private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
+        context.blockTypes?.awaitLoaded()
+        return changes.withLock { deliveringSceneChanges { applyChange(invocation, origin, isByAi) } }
     }
 
     private suspend fun applyChange(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
@@ -292,6 +295,7 @@ public class CommandExecutor(
     }
 
     private suspend fun <I> call(name: String, command: EditorCommand<I>, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?): CommandOutcome {
+        context.blockTypes?.awaitLoaded()
         val input = try {
             json.decodeFromJsonElement(command.inputSerializer, arguments)
         } catch (exception: SerializationException) {

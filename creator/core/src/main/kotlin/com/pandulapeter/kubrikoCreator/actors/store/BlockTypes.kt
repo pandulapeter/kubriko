@@ -195,6 +195,13 @@ public interface BlockTypes {
     public fun convertedClass(name: String): String
 
     /**
+     * Returns once the definitions were read from disk for the first time, or reading them failed, so the types hold
+     * what the project has rather than nothing yet: a change judged or made before that would miss them, and be lost
+     * when they arrive.
+     */
+    public suspend fun awaitLoaded()
+
+    /**
      * Returns once every change made so far is written, or writing them failed; whether they all are on disk.
      */
     public suspend fun awaitWrites(): Boolean

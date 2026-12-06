@@ -178,6 +178,10 @@ public class BlockTypesController(
         }
     }
 
+    override suspend fun awaitLoaded() {
+        _isLoaded.first { it }
+    }
+
     override suspend fun awaitWrites(): Boolean {
         val wanted = queuedGeneration
         attemptedGeneration.first { it >= wanted }
