@@ -64,6 +64,8 @@ public enum class BlockKind(
     START_TIMER({ BlockDefinition.StartTimer() }),
     STOP_TIMER({ BlockDefinition.StopTimer() }),
     SWITCH_STATE({ BlockDefinition.SwitchState() }, managerTypeProblem = PlacementProblem.BLOCK_SWITCH_STATE_IN_MANAGER_TYPE),
+    START_ROUTINE({ RoutineBlock.StartRoutine() }),
+    STOP_ROUTINE({ RoutineBlock.StopRoutine() }),
     GO_TO_SCENE({ BlockDefinition.GoToScene() }),
     RESTART_SCENE({ BlockDefinition.RestartScene }),
     PAUSE_GAME({ BlockDefinition.PauseGame() }),
@@ -157,6 +159,8 @@ public enum class BlockKind(
             is BlockDefinition.StartTimer -> START_TIMER
             is BlockDefinition.StopTimer -> STOP_TIMER
             is BlockDefinition.SwitchState -> SWITCH_STATE
+            is RoutineBlock.StartRoutine -> START_ROUTINE
+            is RoutineBlock.StopRoutine -> STOP_ROUTINE
             is BlockDefinition.GoToScene -> GO_TO_SCENE
             BlockDefinition.RestartScene -> RESTART_SCENE
             is BlockDefinition.PauseGame -> PAUSE_GAME

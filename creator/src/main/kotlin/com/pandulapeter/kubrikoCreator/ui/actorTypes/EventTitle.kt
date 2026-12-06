@@ -44,6 +44,7 @@ internal fun EventDefinition.subjectIn(scope: BlockScope): String? = when (type)
     EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> key?.text()
     EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> otherActorType ?: stringResource(Res.string.event_collision_choose)
     EventType.TIMER_FINISHED -> timer
+    EventType.ROUTINE -> routine
     EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> state ?: stringResource(Res.string.state_choose)
     EventType.DECIDE_STATE -> group
     EventType.CUSTOM_EVENT -> if (scope.kotlinEventOf(this) != null) null else customEvent ?: stringResource(Res.string.custom_event_choose)

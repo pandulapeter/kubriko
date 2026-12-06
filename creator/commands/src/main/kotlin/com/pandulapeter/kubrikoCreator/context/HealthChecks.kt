@@ -21,6 +21,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
@@ -62,6 +64,7 @@ internal object HealthChecks {
         val readByRoot = read.mapTo(HashSet()) { RelationSubject.Property(rootOwnerOf(it.owner, it.name), it.name) }
         val actorTypeNames = actorTypes.mapTo(HashSet()) { it.name }
         val startedTimers = types.associate { type -> type.name to type.events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.StartTimer>().map { it.timer } }
+        val startedRoutines = types.associate { type -> type.name to type.events.flatMap { it.blocks }.filterIsInstance<RoutineBlock.StartRoutine>().map { it.routine } }
         return buildList {
             actorTypes.filterNot { isPresent(it.name) }.forEach { add(HealthFinding(HealthFinding.Kind.UNUSED_ACTOR_TYPE, RelationSubject.Type(it.name))) }
             addAll(sceneFindings(sceneNames, reached, firstScene))
@@ -77,10 +80,15 @@ internal object HealthChecks {
                 }
                 val familyNames = if (type is ActorTypeDefinition) listOf(type.name) + family.ancestorsOf(type.name) + family.descendantsOf(type.name) else listOf(type.name)
                 val started = familyNames.flatMapTo(HashSet()) { startedTimers[it].orEmpty() }
+                val startedRoutinesOfFamily = familyNames.flatMapTo(HashSet()) { startedRoutines[it].orEmpty() }
                 type.events.forEach { event ->
                     val timer = event.timer
                     if (event.type == EventType.TIMER_FINISHED && timer != null && timer !in started) {
                         add(HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type(type.name), timer))
+                    }
+                    val routine = event.trigger.routine
+                    if (routine != null && routine !in startedRoutinesOfFamily && kotlin.none { code -> RoutineNaming.generatedNamesOf(routine).any(code::contains) }) {
+                        add(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type(type.name), routine))
                     }
                     val other = event.trigger.otherActorType
                     if (other != null && other in actorTypeNames && !isPresent(other)) {

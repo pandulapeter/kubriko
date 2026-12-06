@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.initial
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.unitLiteral
 import com.pandulapeter.kubrikoCreator.actors.customBlocksCalledBy
+import com.pandulapeter.kubrikoCreator.actors.routineNames
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.sheetOf
 
@@ -88,6 +89,7 @@ public object ActorTypeCodeGenerator {
             family = family,
             kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, families.words),
             stateNames = BlockScope.stateNamesOf(definition, family),
+            routineNames = definition.routineNames,
             carriedActors = BlockScope.carriedActorsOf(definition, family, knownActorTypeNames),
         )
         val role = ActorClassEmitter.Role.STANDALONE

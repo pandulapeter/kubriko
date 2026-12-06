@@ -82,6 +82,7 @@ internal class ActorTypeFeatures(
     val everyFrameEvents = events.filter { it.type == EventType.EVERY_FRAME && isGenerated(it) }
     val decideStateEvents = events.filter { it.type == EventType.DECIDE_STATE && isGenerated(it) }
     val stateEvents = events.filter { it.type.isAboutState && isGenerated(it) }
+    val routineEvents = events.filter { it.type == EventType.ROUTINE && isGenerated(it) }
     val isCollidable = collisionEvents.isNotEmpty() || isCollidableAnyway
 
     /**
@@ -119,12 +120,16 @@ internal class ActorTypeFeatures(
      */
     val firesRemovedEvent = removedEvents.any { isFamily || it.blocks.isNotEmpty() }
     val customBlockEvents = events.filter { (it.type.isCustomBlock || it.type.isCustomEvent) && isGenerated(it) }
-    val generatedEvents = addedEvents + decideStateEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + customBlockEvents
+    val generatedEvents = addedEvents + decideStateEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + routineEvents + customBlockEvents
 
     /**
      * The functions of their hand-written parent they have Events for.
      */
     val kotlinEvents = customBlockEvents.mapNotNull(scope::kotlinEventOf).distinct()
+    /**
+     * The routines of their family ([EventType.ROUTINE]), whose fields the class declares.
+     */
+    val routines = routineEvents.mapNotNull { it.trigger.routine }.distinct().sorted()
     val timers = (timerEvents.mapNotNull { it.trigger.timer } + generatedEvents.flatMap { event -> event.blocks.mapNotNull { it.timerName } }).filter(TimerNaming::isValid).distinct().sorted()
     private val blockCode = eventScopes.fold(BlockCode.NONE) { code, (events, eventScope) ->
         events.filter(::isGenerated).fold(code) { eventsCode, event -> eventsCode + eventCode(event.blocks, event.type, eventScope.forEvent(event)) }

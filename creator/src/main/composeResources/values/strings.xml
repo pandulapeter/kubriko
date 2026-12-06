@@ -220,6 +220,8 @@
     <string name="error_property_name_characters">A Property's name uses only letters and numbers, with no spaces or other signs.</string>
     <string name="error_timer_name_first_character">A Timer's name starts with a lowercase letter, like spawnEnemy.</string>
     <string name="error_timer_name_characters">A Timer's name uses only letters and numbers, with no spaces or other signs.</string>
+    <string name="error_routine_name_first_character">A routine's name starts with a lowercase letter, like patrol.</string>
+    <string name="error_routine_name_characters">A routine's name uses only letters and numbers, with no spaces or other signs.</string>
     <string name="error_type_name_first_character">Start with an uppercase letter, like Player or Enemy2.</string>
     <string name="error_type_name_characters">Use only letters and numbers, with no spaces or other signs, like Player or Enemy2.</string>
     <string name="error_scene_name_first_character">Start the Scene's name, and every folder in it, with a letter or a number.</string>
@@ -339,10 +341,13 @@
     <string name="block_wait_until">Wait until</string>
     <string name="block_start_timer">Start a Timer</string>
     <string name="block_stop_timer">Stop a Timer</string>
+    <string name="block_start_routine">Start a routine</string>
+    <string name="block_stop_routine">Stop a routine</string>
     <string name="block_parameter_seconds">Seconds</string>
     <string name="block_checked_every">Checked every</string>
     <string name="block_minimum_time">for at least</string>
     <string name="block_parameter_repeating">Repeating</string>
+    <string name="block_parameter_restarts">From the start if running</string>
     <string name="block_go_to_scene">Go to a Scene</string>
     <string name="block_restart_scene">Restart the Scene</string>
     <string name="block_pause_game">Pause the game</string>
@@ -375,13 +380,19 @@
     <string name="timer_delete">Delete this Timer…</string>
     <string name="timer_of_type">The Timer %1$s of %2$s</string>
     <string name="timer_name_placeholder">Timer name, like spawnEnemy</string>
+    <string name="routine_choose">Choose a routine</string>
+    <string name="routine_rename">Rename this routine…</string>
+    <string name="routine_name_placeholder">Routine name, like patrol</string>
     <string name="event_timer_finished">When a Timer finishes</string>
     <string name="command_set_event_timer">Change Timer</string>
     <string name="error_placement_timer_not_allowed">Only a When a Timer finishes Event has a Timer.</string>
+    <string name="error_placement_routine_not_allowed">Only a routine Event has a routine's name.</string>
+    <string name="error_placement_routine_missing">A routine Event needs a name, which Start a routine Blocks start it by.</string>
     <string name="error_command_timer_taken">There is a Timer with that name already.</string>
     <string name="error_command_timer_unknown">%1$s has no Timer called %2$s.</string>
     <string name="error_command_timer_unknown_similar">%1$s has no Timer called %2$s. Close matches: %3$s.</string>
     <string name="command_rename_timer">Rename Timer</string>
+    <string name="command_rename_routine">Rename routine</string>
     <string name="block_category_movement">Movement</string>
     <string name="block_category_actors">Actors</string>
     <string name="block_category_properties">Properties</string>
@@ -1328,6 +1339,7 @@
     <string name="health_unread_property">%1$s: nothing reads it.</string>
     <string name="health_carried_by_first_state">%1$s: its Actors start in %2$s, which carries an Actor, so they start carrying nothing and its Events wait until a Switch to Block hands it one. Put another state first.</string>
     <string name="health_timer_never_started">%1$s: the Timer %2$s never starts, so its Event never runs.</string>
+    <string name="health_routine_never_started">%1$s: the routine %2$s never starts, so its Blocks never run.</string>
     <string name="health_collision_with_absent_type">%1$s: %2$s is never in a Scene, so their collision Event never runs.</string>
     <string name="health_reaction_to_absent_type">%1$s: %2$s is never in a Scene, so the Events about its Actors coming and going never run.</string>
     <string name="health_count_of_absent_type">%1$s: %2$s is never in a Scene, so counting its Actors always gives 0.</string>
@@ -1780,6 +1792,7 @@
     <string name="error_command_project_takes_custom_blocks">The project's own Blocks are custom Blocks only: add other Events to an Actor type or a Manager type.</string>
     <string name="error_command_project_block_not_moved">The shared custom Blocks keep their order, sorted by name.</string>
     <string name="error_command_project_block_timer">A project custom Block can't start or stop a timer, which would be each calling type's own: give the timer to a type's custom Block instead.</string>
+    <string name="error_command_project_block_routine">A project custom Block can't start or stop a routine, which would be each calling type's own: give these Blocks to a type's custom Block instead.</string>
     <string name="error_command_project_block_kotlin_body">A project custom Block can't be written in Kotlin yet: write it in Blocks, or use a Kotlin Block inside it.</string>
     <string name="error_command_kotlin_body_not_made">%1$s can't start out written in Kotlin: make the type with it in Blocks, then write it in Kotlin, which makes its file.</string>
     <string name="error_command_kotlin_body_file_taken">There's already a file at %1$s, so the custom Block's Kotlin can't move there. Give it another name, or move that file first.</string>
@@ -1927,6 +1940,7 @@
     <string name="event_state_ended">When a state ends</string>
     <string name="event_decide_state">Decide the state</string>
     <string name="event_state_routine">While in a state</string>
+    <string name="event_routine">Routine</string>
     <string name="event_while">while</string>
     <string name="event_detail_while_state">while %1$s</string>
     <string name="block_switch_state">Switch to</string>
@@ -1942,15 +1956,17 @@
     <string name="error_carried_actor_name_first_character">What a state calls the Actor it carries starts with a lowercase letter, like scarer.</string>
     <string name="error_carried_actor_name_characters">What a state calls the Actor it carries uses only letters and numbers, with no spaces or other signs.</string>
     <string name="error_command_state_unknown">%1$s has no state called %2$s.</string>
+    <string name="error_command_routine_unknown">%1$s has no routine called %2$s.</string>
+    <string name="error_command_routine_unknown_similar">%1$s has no routine called %2$s. Close matches: %3$s.</string>
     <string name="error_command_state_unknown_similar">%1$s has no state called %2$s. Close matches: %3$s.</string>
     <string name="error_placement_event_state_started_in_manager_type">Only Actor types have states, so a Manager type can't have a When a state starts Event.</string>
     <string name="error_placement_event_state_ended_in_manager_type">Only Actor types have states, so a Manager type can't have a When a state ends Event.</string>
     <string name="error_placement_event_decide_state_in_manager_type">Only Actor types have states, so a Manager type can't have a Decide the state Event.</string>
     <string name="error_placement_event_state_routine_in_manager_type">Only Actor types have states, so a Manager type can't have a While in a state Event.</string>
-    <string name="error_placement_block_takes_time_outside_routine">This Block takes time, so it only works in a routine. Move it into a While in a state Event, the routine of the state it belongs to.</string>
+    <string name="error_placement_block_takes_time_outside_routine">This Block takes time, so it only works in a routine. Move it into a While in a state Event, the routine of the state it belongs to, or into a routine that a Start a routine Block starts.</string>
     <string name="error_placement_block_takes_time_among_actors">A With Actors section goes through its Actors in one frame, so a Block that takes time doesn't work in one. Put it before or after the section.</string>
     <string name="error_placement_block_run_parent_event_in_routine">A child's routine replaces its parent's as a whole, so Run the parent's Event doesn't work in one.</string>
-    <string name="error_placement_locals_in_routine">A routine has no local values yet: use the Actor type's Properties, which keep their values across the frames it runs over.</string>
+    <string name="error_placement_locals_in_routine">A routine has no local values yet: use the type's Properties, which keep their values across the frames it runs over.</string>
     <string name="error_placement_state_not_allowed">Only the Events of an Actor type about what happens to its Actors in a Scene, or to a Timer, can be limited to a state.</string>
     <string name="error_placement_rule_group_not_allowed">Only a Decide the state Event holds a group of rules.</string>
     <string name="error_placement_state_missing">A When a state starts, When a state ends, or While in a state Event needs one of its Actor type's states.</string>
@@ -1996,6 +2012,7 @@
     <string name="command_set_carried_actor">Set the Actor a state carries</string>
     <string name="error_command_carried_actor_used">An Event of %2$s about or limited to %1$s reaches %3$s, the Actor of %4$s it carries, which it wouldn't after this. Change that Event first.</string>
     <string name="error_command_routine_taken">%2$s already has the routine of %1$s, and a state has only one: put these Blocks into that one.</string>
+    <string name="error_command_routine_name_taken">%2$s already has a routine called %1$s: put these Blocks into that one, or give this routine another name.</string>
     <string name="error_command_state_carrying_first">%1$s would be the state the Actors of %2$s start in, carrying nothing, so it can't carry an Actor. Put another state before it first.</string>
     <string name="error_command_state_spelled_twice">With this parent, its family would have the states %1$s and %2$s, which differ only in capital letters. Rename one of them first.</string>
 </resources>

@@ -48,6 +48,7 @@ internal object EventNotation {
         EventType.STATE_STARTED -> "When ${event.state ?: NONE} starts"
         EventType.STATE_ENDED -> "When ${event.state ?: NONE} ends"
         EventType.STATE_ROUTINE -> "While ${event.state ?: NONE}, as a routine"
+        EventType.ROUTINE -> "Routine ${event.routine ?: NONE}"
         EventType.DECIDE_STATE -> "Decide the state" + (event.trigger.group?.let { ", group $it" } ?: "")
     }
 

@@ -62,9 +62,11 @@ import kubriko.creator.generated.resources.block_set_text
 import kubriko.creator.generated.resources.block_set_toggle
 import kubriko.creator.generated.resources.block_set_velocity
 import kubriko.creator.generated.resources.block_shake_camera
+import kubriko.creator.generated.resources.block_start_routine
 import kubriko.creator.generated.resources.block_start_timer
 import kubriko.creator.generated.resources.block_stop
 import kubriko.creator.generated.resources.block_stop_music
+import kubriko.creator.generated.resources.block_stop_routine
 import kubriko.creator.generated.resources.block_stop_timer
 import kubriko.creator.generated.resources.block_switch_state
 import kubriko.creator.generated.resources.block_wait
@@ -133,6 +135,8 @@ internal val BlockKind.title: StringResource
         BlockKind.START_TIMER -> Res.string.block_start_timer
         BlockKind.STOP_TIMER -> Res.string.block_stop_timer
         BlockKind.SWITCH_STATE -> Res.string.block_switch_state
+        BlockKind.START_ROUTINE -> Res.string.block_start_routine
+        BlockKind.STOP_ROUTINE -> Res.string.block_stop_routine
         BlockKind.GO_TO_SCENE -> Res.string.block_go_to_scene
         BlockKind.RESTART_SCENE -> Res.string.block_restart_scene
         BlockKind.PAUSE_GAME -> Res.string.block_pause_game

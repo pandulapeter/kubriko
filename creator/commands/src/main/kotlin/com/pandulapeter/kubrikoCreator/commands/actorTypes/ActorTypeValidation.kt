@@ -193,6 +193,7 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
     val otherActorType = event.otherActorType
     val state = event.state
     event.type.problemIn(scope.kind)?.let { return Rejection(it) }
+    validateRoutineName(event)?.let { return it }
     return when {
         key != null && !event.type.takesKey -> Rejection(PlacementProblem.KEY_NOT_ALLOWED)
         key?.isKnown == false -> unknownKey(key)
@@ -227,6 +228,7 @@ private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope:
     ?: Rejection(CommandProblem.PROJECT_BLOCK_TIMER).takeIf { scope.typeName == ProjectCustomBlocks.TYPE_NAME && (block is BlockDefinition.StartTimer || block is BlockDefinition.StopTimer) }
     ?: block.problemIn(event.type, scope.kind, hasOther = scope.otherActor != null)?.let(::Rejection)
     ?: Rejection(PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS).takeIf { block is TimeBlock && scope.isAmongActors }
+    ?: validateRoutineBlock(block, scope)
     ?: validateBlockValues(block, scope)
     ?: (block as? BlockDefinition.SwitchState)?.let { validateCarriedHandedOn(it, scope) }
     ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, scope) }

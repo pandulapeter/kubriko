@@ -15,6 +15,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
@@ -27,9 +29,12 @@ import kotlin.math.roundToInt
  * other run of Blocks is generated as an Event's are. The function runs steps until one has to wait, so the Blocks after
  * a wait that is over run on the frame it ends, and each step it reaches on a frame allocates nothing.
  *
- * The routine is started by setting [STEP_FIELD] to 0 and stopped by setting it to [ENDED], each counting [RUN_FIELD] up,
+ * The routine is started by setting its step field to 0 and stopped by setting it to [ENDED], each counting its run field up,
  * so a run that something stopped or started again while its Blocks ran returns at its next step instead of going on.
  * A Repeat forever goes round at most once a frame, so it never keeps a frame from ending.
+ *
+ * A state's routine keeps its step in [STEP_FIELD] and its run in [RUN_FIELD], which every state's shares, since an Actor
+ * is in one state at a time; a named routine ([EventType.ROUTINE]) keeps its own ([RoutineNaming.stepFieldOf]).
  *
  * @param prefix What the fields only this routine's function uses start with: its function's name after an underscore.
  */
@@ -53,6 +58,8 @@ internal class RoutineCode(
         }
     }
 
+    private val stepField = if (eventType == EventType.ROUTINE) prefix + RoutineNaming.STEP_SUFFIX else STEP_FIELD
+    private val runField = if (eventType == EventType.ROUTINE) prefix + RoutineNaming.RUN_SUFFIX else RUN_FIELD
     private val nodes: List<Node> = parse()
     private val steps = mutableListOf<MutableList<String>>()
     private var current = newStep().let { steps[it] }
@@ -77,7 +84,7 @@ internal class RoutineCode(
         emit(nodes)
         jump(ENDED.toString(), yields = true)
         code.copy(
-            lines = listOf("val $RUN_LOCAL = $RUN_FIELD") + rounds.map { "var $it = false" } + "while (true) {" + "${INDENT}when ($STEP_FIELD) {" +
+            lines = listOf("val $RUN_LOCAL = $runField") + rounds.map { "var $it = false" } + "while (true) {" + "${INDENT}when ($stepField) {" +
                 steps.flatMapIndexed { number, step ->
                     listOf("$INDENT$INDENT$number -> {") + step.map { if (it.isEmpty()) it else INDENT.repeat(3) + it } + "$INDENT$INDENT}"
                 } + "$INDENT${INDENT}else -> return" + "$INDENT}" + "}",
@@ -99,8 +106,8 @@ internal class RoutineCode(
      * or started again, or the Actor removed, since this step began.
      */
     private fun jump(step: String, yields: Boolean = false) {
-        current += "if ($RUN_LOCAL != $RUN_FIELD${if (scope.kind == BlockTypeKind.ACTOR) " || $REMOVED_FIELD" else ""}) return"
-        current += "$STEP_FIELD = $step"
+        current += "if ($RUN_LOCAL != $runField${if (scope.kind == BlockTypeKind.ACTOR) " || $REMOVED_FIELD" else ""}) return"
+        current += "$stepField = $step"
         current += if (yields) "return" else "continue"
     }
 
@@ -185,7 +192,7 @@ internal class RoutineCode(
                 jump(round.toString())
                 start(round)
                 current += "if ($counter <= 0) {"
-                current += "$INDENT$STEP_FIELD = $after"
+                current += "$INDENT$stepField = $after"
                 current += "${INDENT}continue"
                 current += "}"
                 current += "$counter--"
@@ -268,6 +275,43 @@ internal class RoutineCode(
          * What starts the routine of the state the Actor switched to from its first Block.
          */
         val RESTART_LINES = listOf("$STEP_FIELD = 0", "$RUN_FIELD++")
+
+        /**
+         * Declares the fields of [routines] ([RoutineNaming.stepFieldOf]), none of which runs yet.
+         */
+        fun StringBuilder.appendFields(routines: List<String>, visibility: String) = routines.forEach { routine ->
+            appendLine()
+            appendLine("    /**")
+            appendLine("     * Where $routine has got to, $ENDED while it doesn't run, and how many times it was started or stopped.")
+            appendLine("     */")
+            appendLine("    $visibility var ${RoutineNaming.stepFieldOf(routine)} = $ENDED")
+            appendLine("    $visibility var ${RoutineNaming.runFieldOf(routine)} = 0")
+        }
+
+        /**
+         * The lines of the update running each of [routines] that runs, through its function's call, unless an earlier
+         * one removed the Actor (where there is one: [isActor]).
+         */
+        fun StringBuilder.appendCalls(routines: List<Pair<String, String>>, isActor: Boolean) = routines.forEach { (routine, call) ->
+            appendLine("        if (${RoutineNaming.stepFieldOf(routine)} != $ENDED${if (isActor) " && !$REMOVED_FIELD" else ""}) $call")
+        }
+
+        /**
+         * The code of [block], which starts or stops one of the type's routines, or a comment while it names none of
+         * [BlockScope.routineNames].
+         */
+        fun codeOf(block: RoutineBlock, scope: BlockScope): BlockCode {
+            val step = RoutineNaming.stepFieldOf(block.routine)
+            val run = RoutineNaming.runFieldOf(block.routine)
+            return BlockCode(
+                when {
+                    block.routine !in scope.routineNames -> listOf("// Choose one of the routines of ${scope.typeName} for this Block.")
+                    block is RoutineBlock.StopRoutine -> listOf("$step = $ENDED", "$run++")
+                    block is RoutineBlock.StartRoutine && block.restarts -> listOf("$step = 0", "$run++")
+                    else -> listOf("if ($step == $ENDED) {", "$INDENT$step = 0", "$INDENT$run++", "}")
+                },
+            )
+        }
         private const val RUN_LOCAL = "_run"
         private const val ROUND_LOCAL = "_hasGoneRound"
         private const val DELTA_TIME = "deltaTimeInMilliseconds"

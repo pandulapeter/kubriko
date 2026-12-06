@@ -50,7 +50,7 @@ class BlockKindTest {
     @Test
     fun theBlocksThatTakeTimeAreOfferedOnlyInRoutinesAndRunningTheParentsEventOnlyOutsideThem() {
         val routines = EventType.entries.filter { it.isRoutine }
-        assertEquals(listOf(EventType.STATE_ROUTINE), routines)
+        assertEquals(listOf(EventType.STATE_ROUTINE, EventType.ROUTINE), routines)
         assertEquals(setOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER), BlockKind.entries.filter { it.routines == RoutinePlacement.ONLY_IN_ROUTINES }.toSet())
         assertEquals(setOf(BlockKind.RUN_PARENT_EVENT), BlockKind.entries.filter { it.routines == RoutinePlacement.OUTSIDE_ROUTINES }.toSet())
         EventType.entries.forEach { type ->
@@ -120,7 +120,7 @@ class BlockKindTest {
     fun managersAndActorsHaveTheirOwnStartEvents() {
         val managerOnly = listOf(EventType.GAME_STARTED, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED)
         assertEquals(
-            listOf(EventType.GAME_STARTED, EventType.EVERY_FRAME, EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD, EventType.TIMER_FINISHED, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED, EventType.CUSTOM_BLOCK, EventType.CUSTOM_EVENT),
+            listOf(EventType.GAME_STARTED, EventType.EVERY_FRAME, EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD, EventType.TIMER_FINISHED, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED, EventType.CUSTOM_BLOCK, EventType.CUSTOM_EVENT, EventType.ROUTINE),
             EventType.entries.filter { it.isAvailableIn(BlockTypeKind.MANAGER) },
         )
         assertEquals(EventType.entries - managerOnly.toSet(), EventType.entries.filter { it.isAvailableIn(BlockTypeKind.ACTOR) })

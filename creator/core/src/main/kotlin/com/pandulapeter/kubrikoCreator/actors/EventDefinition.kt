@@ -37,6 +37,8 @@ import kotlinx.serialization.Serializable
  *   for every other type, and until one is chosen.
  * @param group The group of rules a [EventType.DECIDE_STATE] Event holds ([RuleGroupNaming]), which a child's Event of the
  *   group replaces; null for the group without a name, and for every other type.
+ * @param routine The name of a [EventType.ROUTINE] ([RoutineNaming]), which Start and Stop routine Blocks name; null for
+ *   every other type.
  * @param locals The Event's local values ([LocalValues]): numbers, texts, and toggles its Blocks read and change as they do
  *   the type's Properties, starting from their initial values each time the Event runs. Left out of the file while empty.
  */
@@ -57,6 +59,8 @@ public data class EventDefinition(
     @SerialName("state") val state: String? = null,
     @Description("The group of rules a decideState Event holds, like danger: a child's decideState Events of a group take the place of its parent's of that group, and a runParentEvent Block among them runs the parent's rules of the group where it stands, so the child's rules go before, after, or around them. A family's groups are read in the order its topmost type has them, each child's new ones after its parent's. None is a group too. Only decideState Events have one.")
     @SerialName("group") val group: String? = null,
+    @Description("A routine's name, like patrol, which startRoutine and stopRoutine Blocks name: a letter, then letters and digits, starting lowercase. A child's routine of a name takes the place of its parent's. Only routine Events have one.")
+    @SerialName("routine") val routine: String? = null,
     @Description("A customBlock's name, like explode, which callBlock Blocks call it by.")
     @SerialName("name") val name: String? = null,
     @Description("What a customBlock does, in one short line.")
@@ -96,5 +100,6 @@ public data class EventDefinition(
             customEvent = customEvent.takeIf { type.isCustomEvent },
             state = state.takeIf { type.takesState },
             group = group.takeIf { type == EventType.DECIDE_STATE },
+            routine = routine.takeIf { type == EventType.ROUTINE },
         )
 }

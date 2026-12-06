@@ -53,6 +53,11 @@ public data class HealthFinding(
         TIMER_NEVER_STARTED,
 
         /**
+         * A routine no startRoutine Block of the type's family starts, nor Kotlin, so it never runs.
+         */
+        ROUTINE_NEVER_STARTED,
+
+        /**
          * A collision Event with an Actor type that is never there, so it never fires.
          */
         COLLISION_WITH_ABSENT_TYPE,
@@ -192,6 +197,7 @@ public data class HealthFinding(
         Kind.CUSTOM_EVENT_LOOP -> "$subject: the Events receiving it send it again at once, which never ends; move a Send to another Event."
         Kind.CARRIED_BY_FIRST_STATE -> "$subject: its Actors start in $detail, which carries an Actor, so they start carrying nothing and its Events don't run until a switchState Block hands it one; put another state first."
         Kind.TIMER_NEVER_STARTED -> "$subject: the timerFinished Event of $detail never fires, since no startTimer Block of its family starts it."
+        Kind.ROUTINE_NEVER_STARTED -> "$subject: the routine $detail never runs, since no startRoutine Block of its family starts it."
         Kind.COLLISION_WITH_ABSENT_TYPE -> "$subject: the collision Event with $detail never fires, since no Scene places $detail and no Block adds it."
         Kind.REACTION_TO_ABSENT_TYPE -> "$subject: the actorAdded and actorRemoved Events about $detail never fire, since no Scene places $detail and no Block adds it."
         Kind.COUNT_OF_ABSENT_TYPE -> "$subject: counting the Actors of $detail always gives 0, since no Scene places $detail and no Block adds it."

@@ -37,6 +37,7 @@ import kubriko.creator.generated.resources.event_key_pressed
 import kubriko.creator.generated.resources.event_key_released
 import kubriko.creator.generated.resources.event_left_scene
 import kubriko.creator.generated.resources.event_removed_from_scene
+import kubriko.creator.generated.resources.event_routine
 import kubriko.creator.generated.resources.event_state_ended
 import kubriko.creator.generated.resources.event_state_routine
 import kubriko.creator.generated.resources.event_state_started
@@ -132,6 +133,7 @@ internal val EventType.title: StringResource
         EventType.STATE_ENDED -> Res.string.event_state_ended
         EventType.DECIDE_STATE -> Res.string.event_decide_state
         EventType.STATE_ROUTINE -> Res.string.event_state_routine
+        EventType.ROUTINE -> Res.string.event_routine
     }
 
 internal val EventType.icon: DrawableResource
@@ -152,6 +154,7 @@ internal val EventType.icon: DrawableResource
         EventType.STATE_STARTED, EventType.STATE_ENDED -> Res.drawable.ic_toggle
         EventType.DECIDE_STATE -> Res.drawable.ic_list
         EventType.STATE_ROUTINE -> Res.drawable.ic_timer
+        EventType.ROUTINE -> Res.drawable.ic_loop
     }
 
 internal val BlockKind.icon: DrawableResource
@@ -182,6 +185,8 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.START_TIMER -> Res.drawable.ic_timer
         BlockKind.STOP_TIMER -> Res.drawable.ic_timer_off
         BlockKind.SWITCH_STATE -> Res.drawable.ic_toggle
+        BlockKind.START_ROUTINE -> Res.drawable.ic_play
+        BlockKind.STOP_ROUTINE -> Res.drawable.ic_stop
         BlockKind.GO_TO_SCENE -> Res.drawable.ic_scene
         BlockKind.RESTART_SCENE -> Res.drawable.ic_refresh
         BlockKind.PAUSE_GAME -> Res.drawable.ic_pause

@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
@@ -511,5 +512,18 @@ class HealthChecksTest {
         val types = ProjectCustomBlocks.withStandIn(listOf(ActorTypeDefinition("Ghost")), listOf(spin))
         val findings = HealthChecks.of(types, ProjectRelations(types, emptyMap()), listOf("main"))
         assertEquals(listOf(RelationSubject.Type("Ghost")), findings.filter { it.kind == HealthFinding.Kind.UNUSED_ACTOR_TYPE }.map { it.subject })
+    }
+
+    @Test
+    fun aRoutineNothingStartsIsReportedUnlessItsFamilyOrKotlinStartsIt() {
+        val parent = ActorTypeDefinition("Animal", events = listOf(EventDefinition(EventType.ROUTINE, routine = "patrol"), EventDefinition(EventType.ROUTINE, routine = "nap"), EventDefinition(EventType.ROUTINE, routine = "hunt")))
+        val child = ActorTypeDefinition(
+            "Cat",
+            parent = "Animal",
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(RoutineBlock.StartRoutine("patrol"), RoutineBlock.StopRoutine("nap"), BlockDefinition.Kotlin("_runHuntRoutineStep = 0")))),
+        )
+        val types = listOf(parent, child)
+        val findings = HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptyList()).filter { it.kind == HealthFinding.Kind.ROUTINE_NEVER_STARTED }
+        assertEquals(listOf(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type("Animal"), "nap")), findings, "Stopping it doesn't start it.")
     }
 }

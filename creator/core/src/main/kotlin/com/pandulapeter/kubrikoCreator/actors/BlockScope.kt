@@ -22,6 +22,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param ancestorNames The Actor type's ancestors, its parent first.
  * @param parentEventCall How the code of the Event being generated runs its parent's Event, or null where there is none.
  * @param timerNames The Timers the type uses, with those of its whole family for an Actor type, since they share them.
+ * @param routineNames The routines the type has, with those of its whole family for an Actor type, as [timerNames].
  * @param stateNames The states of an Actor type, its ancestors' first, which its Blocks can switch to and check.
  * @param carriedActors The Actors the states of an Actor type's family carry, by state, of the project's Actor types.
  * @param customBlocks The custom Blocks the type's Blocks call without naming a Manager type ([customBlocksCalledBy]).
@@ -55,6 +56,7 @@ public data class BlockScope(
     val ancestorNames: List<String> = emptyList(),
     val parentEventCall: String? = null,
     val timerNames: List<String> = emptyList(),
+    val routineNames: List<String> = emptyList(),
     val stateNames: List<String> = emptyList(),
     val carriedActors: Map<String, CarriedActor> = emptyMap(),
     val isAnimated: Boolean = false,
@@ -298,13 +300,8 @@ public data class BlockScope(
             words: List<KotlinWord> = emptyList(),
         ): BlockScope {
             val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
-            val timerNames = if (definition is ActorTypeDefinition) {
-                val sharers = timerSharersOf(definition.name, types, family).toSet()
-                actorTypes.filter { it.name in sharers }.flatMap { it.timerNames }
-            } else {
-                definition.timerNames
-            }
-            return scopeOf(definition, actorTypes.map { it.name }, types.filterIsInstance<ManagerTypeDefinition>(), sceneNames, audioFiles, family, timerNames)
+            val sharers = if (definition is ActorTypeDefinition) timerSharersOf(definition.name, types, family).toSet().let { names -> actorTypes.filter { it.name in names } } else listOf(definition)
+            return scopeOf(definition, actorTypes.map { it.name }, types.filterIsInstance<ManagerTypeDefinition>(), sceneNames, audioFiles, family, sharers)
                 .copy(
                     customBlocks = customBlocksCalledBy(definition, family).let { declared ->
                         if (definition is ActorTypeDefinition && definition.name != ProjectCustomBlocks.TYPE_NAME) declared + ProjectCustomBlocks.signaturesCalledBy(declared, projectBlocks) else declared
@@ -331,9 +328,8 @@ public data class BlockScope(
             val customEventsByName = customEvents.associateBy { it.name }
             val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
             val managerTypes = types.filterIsInstance<ManagerTypeDefinition>()
-            val timerNames = members.flatMap { it.timerNames }
             return members.associate {
-                it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, timerNames).copy(
+                it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, members).copy(
                     customBlocks = customBlocksCalledBy(it, family) + KotlinWord.signaturesCalledBy(it, family, words),
                     customEvents = customEventsByName,
                     kotlinEvents = KotlinWord.eventsReceivedBy(it, family, words),
@@ -341,6 +337,9 @@ public data class BlockScope(
             }
         }
 
+        /**
+         * The scope of [definition], whose Timers and routines are those of [sharers], the types sharing them with it.
+         */
         private fun scopeOf(
             definition: BlockTypeDefinition,
             actorTypeNames: List<String>,
@@ -348,7 +347,7 @@ public data class BlockScope(
             sceneNames: List<String>?,
             audioFiles: AudioFiles?,
             family: ActorTypeFamily,
-            timerNames: List<String>,
+            sharers: List<BlockTypeDefinition>,
         ) = BlockScope(
             typeName = definition.name,
             kind = definition.kind,
@@ -359,7 +358,8 @@ public data class BlockScope(
             audioFiles = audioFiles,
             baseClassNames = family.namesWithChildren,
             ancestorNames = family.ancestorsOf(definition.name),
-            timerNames = timerNames.distinct().sorted(),
+            timerNames = sharers.flatMap { it.timerNames }.distinct().sorted(),
+            routineNames = sharers.flatMap { it.routineNames }.distinct().sorted(),
             stateNames = if (definition is ActorTypeDefinition) stateNamesOf(definition, family) else emptyList(),
             carriedActors = if (definition is ActorTypeDefinition) carriedActorsOf(definition, family, actorTypeNames) else emptyMap(),
             family = family,

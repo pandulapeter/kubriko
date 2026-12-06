@@ -38,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
@@ -226,6 +227,7 @@ import kubriko.creator.generated.resources.command_rename_custom_event
 import kubriko.creator.generated.resources.command_rename_folder
 import kubriko.creator.generated.resources.command_rename_manager_type
 import kubriko.creator.generated.resources.command_rename_resource
+import kubriko.creator.generated.resources.command_rename_routine
 import kubriko.creator.generated.resources.command_rename_scene
 import kubriko.creator.generated.resources.command_rename_state
 import kubriko.creator.generated.resources.command_rename_timer
@@ -313,6 +315,7 @@ private val commandTitles = mapOf(
     RemoveProperty.name to Res.string.command_remove_property,
     RenameActorType.name to Res.string.command_rename_actor_type,
     RenameTimer.name to Res.string.command_rename_timer,
+    RenameRoutine.name to Res.string.command_rename_routine,
     DeleteTimer.name to Res.string.command_delete_timer,
     AddState.name to Res.string.command_add_state,
     RemoveState.name to Res.string.command_remove_state,

@@ -74,7 +74,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   on that frame, and one switched to inside a routine on the next. Every jump checks the run (`_routineRun`), so the
   Blocks of a routine that its own Blocks stopped or started again end at the next step rather than going on. Its fields
   live between frames, so it has no local values, and Repeat forever's round flag is a local, so it goes round at most
-  once per call.
+  once per call. A named routine keeps its own step and run fields (`RoutineNaming`), declared for every routine Event
+  even one without Blocks, so its Blocks always compile, and runs after the state's routine while its step isn't -1.
 
 ## Managers and Scenes
 

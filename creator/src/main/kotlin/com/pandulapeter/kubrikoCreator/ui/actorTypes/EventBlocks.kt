@@ -58,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The Blocks of the selected Event, in the order they run, under a header that also chooses the Event's key, other
- * Actor type, Timer, or the custom Event it receives.
+ * Actor type, Timer, state, or the custom Event it receives, or renames its routine.
  *
  * @param listIdentity What the Blocks belong to (the type and the Event), so that a change of it starts over instead of
  *   animating from the Blocks shown before.
@@ -72,6 +72,7 @@ internal fun EventBlocks(
     onTimerChange: (String) -> Unit,
     onTimerRename: (oldName: String, newName: String) -> Unit,
     onTimerDelete: (String) -> Unit,
+    onRoutineRename: (oldName: String, newName: String) -> Unit,
     onStateChange: (String?) -> Unit,
     onOtherActorTypeChange: (String) -> Unit,
     onCustomEventChange: (String) -> Unit,
@@ -131,6 +132,7 @@ internal fun EventBlocks(
             )
             EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), scope.kotlinEvents, onCustomEventChange)
             EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> StateChoice(event.state.orEmpty(), scope.stateNames, onStateChange)
+            EventType.ROUTINE -> event.routine?.let { routine -> RoutineName(routine, scope.routineNames, scope.typeName, onRename = { onRoutineRename(routine, it) }) }
             else -> Unit
         }
         if (event.type.canBeLimitedToState && (scope.stateNames.isNotEmpty() || event.state != null)) {

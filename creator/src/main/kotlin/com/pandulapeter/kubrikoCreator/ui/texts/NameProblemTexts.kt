@@ -40,6 +40,8 @@ import kubriko.creator.generated.resources.error_property_name_reserved
 import kubriko.creator.generated.resources.error_property_name_taken
 import kubriko.creator.generated.resources.error_resource_name_characters
 import kubriko.creator.generated.resources.error_resource_name_first_character
+import kubriko.creator.generated.resources.error_routine_name_characters
+import kubriko.creator.generated.resources.error_routine_name_first_character
 import kubriko.creator.generated.resources.error_rule_group_name_characters
 import kubriko.creator.generated.resources.error_rule_group_name_first_character
 import kubriko.creator.generated.resources.error_scene_name_characters
@@ -75,6 +77,8 @@ internal fun NameProblem.toResource(): StringResource = when (this) {
     NameProblem.TIMER_CHARACTERS -> Res.string.error_timer_name_characters
     NameProblem.STATE_FIRST_CHARACTER -> Res.string.error_state_name_first_character
     NameProblem.STATE_CHARACTERS -> Res.string.error_state_name_characters
+    NameProblem.ROUTINE_FIRST_CHARACTER -> Res.string.error_routine_name_first_character
+    NameProblem.ROUTINE_CHARACTERS -> Res.string.error_routine_name_characters
     NameProblem.RULE_GROUP_FIRST_CHARACTER -> Res.string.error_rule_group_name_first_character
     NameProblem.RULE_GROUP_CHARACTERS -> Res.string.error_rule_group_name_characters
     NameProblem.STATE_TAKEN -> Res.string.error_state_name_taken

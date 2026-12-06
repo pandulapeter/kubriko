@@ -49,6 +49,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameRoutine
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
@@ -237,6 +238,8 @@ internal class BlockTypeEditorActions(
     fun renameTimer(oldName: String, newName: String) = dispatch(Invocation(RenameTimer, RenameTimer.Input(name, oldName, newName)))
 
     fun deleteTimer(timer: String) = dispatch(Invocation(DeleteTimer, DeleteTimer.Input(name, timer)))
+
+    fun renameRoutine(oldName: String, newName: String) = dispatch(Invocation(RenameRoutine, RenameRoutine.Input(name, oldName, newName)))
 
     fun setEventState(eventIndex: Int, state: String?) = dispatch(Invocation(SetEventState, SetEventState.Input(name, eventIndex, state)))
 

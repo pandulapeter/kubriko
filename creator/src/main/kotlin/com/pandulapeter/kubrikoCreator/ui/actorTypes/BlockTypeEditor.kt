@@ -162,6 +162,7 @@ internal fun BlockTypeEditor(
                         onTimerChange = { timer -> eventIndex?.let { actions.setEventTimer(it, timer) } },
                         onTimerRename = actions::renameTimer,
                         onTimerDelete = actions::deleteTimer,
+                        onRoutineRename = actions::renameRoutine,
                         onStateChange = { state -> eventIndex?.let { actions.setEventState(it, state) } },
                         onOtherActorTypeChange = { other -> eventIndex?.let { actions.setEventOtherActorType(it, other) } },
                         onCustomEventChange = { customEvent -> eventIndex?.let { actions.setEventCustomEvent(it, customEvent) } },

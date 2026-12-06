@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.RuleGroupNaming
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
@@ -36,8 +37,8 @@ internal object GeneratedCode {
 
     /**
      * Whether the code of [event] of a type of [kind] is generated: an Event the type can't have, or with what doesn't
-     * exist (a key, the other Actor type among [actorTypeNames], a Timer name, a state among [stateNames], those of
-     * the type's family, or a group of rules a function can be named after), is left out, so the code compiles.
+     * exist (a key, the other Actor type among [actorTypeNames], a Timer or routine name, a state among [stateNames],
+     * those of the type's family, or a group of rules a function can be named after), is left out, so the code compiles.
      */
     fun isGenerated(event: EventDefinition, kind: BlockTypeKind, actorTypeNames: Collection<String>, stateNames: Collection<String>) =
         event.type.isAvailableIn(kind) && isStateGenerated(event, kind, stateNames) && when (event.type) {
@@ -49,6 +50,7 @@ internal object GeneratedCode {
             EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event, kind)
             EventType.CUSTOM_EVENT -> event.trigger.customEvent != null
             EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> event.trigger.state != null
+            EventType.ROUTINE -> event.trigger.routine?.let(RoutineNaming::isValid) == true
         }
 
     /**

@@ -372,6 +372,8 @@
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},
     {"type": "stateRoutine", "blocks": []},
+    {"type": "routine", "routine": "patrol", "blocks": []},
+    {"type": "routine", "routine": "idle", "blocks": []},
     {"type": "customEvent", "customEvent": "com.example.integration.words.Creature.onStruck", "blocks": []},
     {"type": "customEvent", "customEvent": "com.example.integration.words.Walker.onMet", "blocks": []},
     {"type": "customEvent", "customEvent": "com.example.integration.words.Walker.onMissing", "blocks": []},

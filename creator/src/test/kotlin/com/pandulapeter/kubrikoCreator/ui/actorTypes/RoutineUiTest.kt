@@ -11,8 +11,13 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
@@ -20,13 +25,17 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalTestApi::class)
 class RoutineUiTest {
@@ -52,5 +61,40 @@ class RoutineUiTest {
         onNodeWithText("resting").performClick()
         onNodeWithText("patrolling").performClick()
         assertEquals(listOf<BlockDefinition>(TimeBlock.WaitUntil(ConditionDefinition.InState("patrolling"))), changed)
+    }
+
+    @Test
+    fun aRoutineIsRenamedFromItsNameAndItsBlocksChooseOneOfTheFamilysRoutines() = uiTest(width = 520, height = 220) {
+        val routines = guard.copy(events = listOf(EventDefinition(EventType.ROUTINE, routine = "patrol"), EventDefinition(EventType.ROUTINE, routine = "nap")))
+        val scope = BlockScope.of(routines, listOf(routines))
+        val changed = mutableListOf<BlockDefinition>()
+        val renamed = mutableListOf<String>()
+        val blocks = listOf(RoutineBlock.StartRoutine("patrol"), RoutineBlock.StopRoutine())
+        showing {
+            Column {
+                RoutineName("patrol", scope.routineNames, scope.typeName, onRename = { renamed += it })
+                blocks.forEachIndexed { index, block ->
+                    BlockRow(block = block, nesting = BlockNesting.of(blocks).first[index], scope = scope, index = index, dragState = BlockDragState(onDrop = { _, _ -> }), onBlockChange = { changed += it }, onRemove = {})
+                }
+            }
+        }
+        onNodeWithText("Start a routine").assertExists()
+        onNodeWithText("From the start if running").assertExists()
+        saveSnapshot("routine-start-stop")
+        onNodeWithText("Choose a routine").performClick()
+        onNodeWithText("nap").performClick()
+        assertEquals(listOf<BlockDefinition>(RoutineBlock.StopRoutine("nap")), changed)
+        onAllNodesWithText("patrol", useUnmergedTree = true)[0].performClick()
+        onNodeWithText("Rename this routine…").performClick()
+        onNode(hasSetTextAction() and hasText("patrol")).performTextReplacement("wander")
+        onNodeWithContentDescription("Rename").performClick()
+        assertEquals(listOf("wander"), renamed)
+    }
+
+    @Test
+    fun aRoutineCantBeRenamedToAnotherOfTheFamilysOrANameItCantHave() {
+        assertEquals(CommandProblem.ROUTINE_NAME_TAKEN, routineNameError("nap", "patrol", listOf("patrol", "nap")))
+        assertNull(routineNameError("patrol", "patrol", listOf("patrol", "nap")), "Keeping its name is no clash.")
+        assertEquals(NameProblem.ROUTINE_CHARACTERS, routineNameError("pa trol", "patrol", listOf("patrol")))
     }
 }

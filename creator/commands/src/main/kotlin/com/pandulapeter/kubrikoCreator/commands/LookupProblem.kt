@@ -66,6 +66,8 @@ public enum class LookupProblem(override val english: String) : DomainText {
     TEXT_MISSING_NONE("%1\$s has no texts yet, so none at index %2\$s."),
     TIMER_UNKNOWN("%1\$s has no Timer called %2\$s."),
     TIMER_UNKNOWN_SIMILAR("%1\$s has no Timer called %2\$s. Close matches: %3\$s."),
+    ROUTINE_UNKNOWN("%1\$s has no routine called %2\$s."),
+    ROUTINE_UNKNOWN_SIMILAR("%1\$s has no routine called %2\$s. Close matches: %3\$s."),
     STATE_UNKNOWN("%1\$s has no state called %2\$s."),
     STATE_UNKNOWN_SIMILAR("%1\$s has no state called %2\$s. Close matches: %3\$s."),
     CUSTOM_BLOCK_UNKNOWN("%1\$s has no custom Block called %2\$s."),

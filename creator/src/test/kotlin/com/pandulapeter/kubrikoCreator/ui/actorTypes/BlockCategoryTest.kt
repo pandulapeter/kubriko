@@ -50,8 +50,10 @@ class BlockCategoryTest {
     @Test
     fun theTimersTabOffersWaitingAndTheFlowTabRepeatingForeverOnlyInARoutine() {
         fun offered(category: BlockCategory, eventType: EventType) = category.kinds.filter { it.isAvailableIn(eventType, BlockTypeKind.ACTOR, hasOther = false) }
-        assertEquals(listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.START_TIMER, BlockKind.STOP_TIMER), offered(BlockCategory.TIMERS, EventType.STATE_ROUTINE))
-        assertEquals(listOf(BlockKind.START_TIMER, BlockKind.STOP_TIMER), offered(BlockCategory.TIMERS, EventType.EVERY_FRAME))
+        val routineBlocks = listOf(BlockKind.START_ROUTINE, BlockKind.STOP_ROUTINE, BlockKind.START_TIMER, BlockKind.STOP_TIMER)
+        assertEquals(listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL) + routineBlocks, offered(BlockCategory.TIMERS, EventType.STATE_ROUTINE))
+        assertEquals(listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL) + routineBlocks, offered(BlockCategory.TIMERS, EventType.ROUTINE))
+        assertEquals(routineBlocks, offered(BlockCategory.TIMERS, EventType.EVERY_FRAME))
         assertEquals(true, BlockKind.REPEAT_FOREVER in offered(BlockCategory.FLOW, EventType.STATE_ROUTINE))
         assertEquals(false, BlockKind.RUN_PARENT_EVENT in offered(BlockCategory.FLOW, EventType.STATE_ROUTINE))
         assertEquals(false, BlockKind.REPEAT_FOREVER in offered(BlockCategory.FLOW, EventType.EVERY_FRAME))

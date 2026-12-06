@@ -84,6 +84,10 @@ public object EveryBlockTypes {
         BlockDefinition.StartTimer(timer = "spawnEnemy", seconds = NumberValue.Fixed(2f), isRepeating = true),
         BlockDefinition.StopTimer(timer = "timer2"),
         BlockDefinition.StartTimer(timer = "Not a name"),
+        RoutineBlock.StartRoutine("patrol"),
+        RoutineBlock.StartRoutine("idle", restarts = true),
+        RoutineBlock.StopRoutine("patrol"),
+        RoutineBlock.StopRoutine(),
         BlockDefinition.End,
         BlockDefinition.If(ConditionDefinition.Number("score", Comparison.LESS_OR_EQUAL, NumberValue.Fixed(3f))),
         BlockDefinition.Repeat(times = NumberValue.Fixed(2f)),
@@ -572,6 +576,8 @@ public object EveryBlockTypes {
             // Format version 35's are in customEventEvents, which the types that receive them add.
             EventType.CUSTOM_EVENT -> emptyList()
             EventType.STATE_ROUTINE -> listOf(EventDefinition(type = type, state = routineState, blocks = blocks))
+            // One running every Block, and one with none, whose fields its Start and Stop Blocks still reach.
+            EventType.ROUTINE -> listOf(EventDefinition(type = type, routine = "patrol", blocks = blocks), EventDefinition(type = type, routine = "idle"))
             else -> listOf(EventDefinition(type = type, blocks = blocks))
         }
     }

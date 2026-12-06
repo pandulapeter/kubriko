@@ -98,6 +98,8 @@ class BlockCodeTest {
             BlockKind.START_TIMER to Expected(),
             BlockKind.STOP_TIMER to Expected(),
             BlockKind.SWITCH_STATE to Expected(),
+            BlockKind.START_ROUTINE to Expected(),
+            BlockKind.STOP_ROUTINE to Expected(),
             BlockKind.GO_TO_SCENE to Expected(),
             BlockKind.RESTART_SCENE to Expected(setOf(SCENES)),
             BlockKind.PAUSE_GAME to Expected(setOf(STATE_MANAGER)),

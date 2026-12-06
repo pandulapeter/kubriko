@@ -56,6 +56,8 @@ import kubriko.creator.generated.resources.error_command_relations_property_miss
 import kubriko.creator.generated.resources.error_command_relations_property_missing_similar
 import kubriko.creator.generated.resources.error_command_resource_missing
 import kubriko.creator.generated.resources.error_command_resource_missing_similar
+import kubriko.creator.generated.resources.error_command_routine_unknown
+import kubriko.creator.generated.resources.error_command_routine_unknown_similar
 import kubriko.creator.generated.resources.error_command_scene_actor_missing
 import kubriko.creator.generated.resources.error_command_scene_actor_missing_similar
 import kubriko.creator.generated.resources.error_command_scene_missing
@@ -132,6 +134,8 @@ internal fun LookupProblem.toResource(): StringResource = when (this) {
     LookupProblem.TIMER_UNKNOWN -> Res.string.error_command_timer_unknown
     LookupProblem.TIMER_UNKNOWN_SIMILAR -> Res.string.error_command_timer_unknown_similar
     LookupProblem.STATE_UNKNOWN -> Res.string.error_command_state_unknown
+    LookupProblem.ROUTINE_UNKNOWN -> Res.string.error_command_routine_unknown
+    LookupProblem.ROUTINE_UNKNOWN_SIMILAR -> Res.string.error_command_routine_unknown_similar
     LookupProblem.STATE_UNKNOWN_SIMILAR -> Res.string.error_command_state_unknown_similar
     LookupProblem.TYPE_MISSING -> Res.string.error_command_type_missing
     LookupProblem.TYPE_MISSING_SIMILAR -> Res.string.error_command_type_missing_similar

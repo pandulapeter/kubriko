@@ -1,0 +1,45 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors
+
+/**
+ * The routines its routine Events name ([EventType.ROUTINE]), which exist while those do, unlike a Timer, which a Block
+ * naming it is enough for.
+ */
+public val BlockTypeDefinition.routineNames: List<String>
+    get() = events.mapNotNull { it.trigger.routine?.takeIf(RoutineNaming::isValid) }.distinct()
+
+/**
+ * The routine a Block starts or stops, if it is one of those.
+ */
+public val BlockDefinition.routineName: String?
+    get() = (this as? RoutineBlock)?.routine
+
+/**
+ * Every Start or Stop routine Block naming [routine] naming none instead, once no routine Event of its family is left.
+ */
+public fun BlockTypeDefinition.withRoutineUnchosen(routine: String): BlockTypeDefinition = withEvents(
+    events.map { event -> event.copy(blocks = event.blocks.map { if (it is RoutineBlock && it.routine == routine) it.withRoutine("") else it }) },
+)
+
+/**
+ * Every routine Event and Start or Stop routine Block that names the routine [oldName] names [newName] instead, and so does
+ * the Kotlin using its generated members ([RoutineNaming.generatedNamesOf]).
+ */
+public fun BlockTypeDefinition.withRoutineRenamed(oldName: String, newName: String): BlockTypeDefinition = withEvents(
+    events.map { event ->
+        event.copy(
+            routine = if (event.trigger.routine == oldName) newName else event.routine,
+            blocks = event.blocks.map { if (it is RoutineBlock && it.routine == oldName) it.withRoutine(newName) else it },
+        )
+    },
+).withKotlinCode { code ->
+    RoutineNaming.generatedNamesOf(oldName).zip(RoutineNaming.generatedNamesOf(newName)).fold(code) { renamed, (old, new) -> KotlinIdentifiers.withRenamed(renamed, old, new) }
+}

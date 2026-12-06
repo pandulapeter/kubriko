@@ -96,6 +96,10 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   state (`validateOneRoutinePerState`; code is generated for the first alone). The Blocks that
   take time (`TimeBlock`) work only in one, never in its With Actors sections, which go through their Actors in one
   frame, and Run the parent's Event never does, since a child's routine replaces its parent's whole.
+- **A named routine** (`EventType.ROUTINE`, Actor and Manager types alike) is known by its name across the family, as a
+  Timer is, but exists only while its Event does, so removing the last one leaves the Start and Stop routine Blocks
+  naming it unchosen (`withRoutineUnchosen`) rather than naming nothing. Project custom Blocks take neither Block, as
+  they take no Timer.
 - **Rules** are the Switch to Blocks of Decide the state Events (`EventType.DECIDE_STATE`), ordinary Blocks so every if,
   withActors, and condition works in them: read in order, the first reached decides. A state switched to elsewhere holds
   until a rule above its first rule fires (one no rule names, above the first rule outside every section) or a rule

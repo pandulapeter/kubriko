@@ -97,7 +97,11 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
 
     @Description("The routine of the Event's state: its Blocks run one after another while the Actor is in the state, waiting where a Block takes time (wait, waitUntil, repeatForever) and going on with the Blocks after it on the frame it is done, each frame after the everyFrame Events. It starts from its first Block whenever the state starts, the first one as the Actor is added, and ends with the state, though the Blocks up to the next one that takes time still run, as an Event's do after a switchState Block. It stands still while the game is paused and ends with the Actor. A return in a kotlin Block ends its frame, so the Blocks since the last one that took time run again on the next, and a break or continue outside a loop of the Block's own skips the rest of those Blocks. It has no local values. Only Actor types have it.")
     @SerialName("stateRoutine")
-    STATE_ROUTINE(PlacementProblem.EVENT_STATE_ROUTINE_IN_MANAGER_TYPE);
+    STATE_ROUTINE(PlacementProblem.EVENT_STATE_ROUTINE_IN_MANAGER_TYPE),
+
+    @Description("A routine with a name: its Blocks run one after another, as a state's routine's do, from when a startRoutine Block starts it until its last Block or a stopRoutine Block, each frame after the state's routine, beside it and any other routine. A routine that isn't running doesn't start again when started unless the startRoutine Block restarts it. It stands still while the game is paused and ends with its Actor. A return in a kotlin Block ends its frame, so the Blocks since the last one that took time run again on the next, and a break or continue outside a loop of the Block's own skips the rest of those Blocks. It has no local values. Manager types have routines too.")
+    @SerialName("routine")
+    ROUTINE(null);
 
     /**
      * Whether the Event is about a state starting or ending, which it names in `state`.
@@ -109,7 +113,7 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
      * Whether the Event is a routine, whose Blocks may take time ([TimeBlock]).
      */
     public val isRoutine: Boolean
-        get() = this == STATE_ROUTINE
+        get() = this == STATE_ROUTINE || this == ROUTINE
 
     /**
      * Whether the Event can be limited to a state, which it names in `state`: what happens while an Actor is in a scene,
@@ -118,7 +122,7 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
     public val canBeLimitedToState: Boolean
         get() = when (this) {
             EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, TIMER_FINISHED -> true
-            GAME_STARTED, ADDED_TO_SCENE, ACTOR_ADDED, ACTOR_REMOVED, CUSTOM_BLOCK, CUSTOM_EVENT, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE -> false
+            GAME_STARTED, ADDED_TO_SCENE, ACTOR_ADDED, ACTOR_REMOVED, CUSTOM_BLOCK, CUSTOM_EVENT, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE, ROUTINE -> false
         }
 
     /**
@@ -159,6 +163,6 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = when (this) {
         GAME_STARTED, ACTOR_ADDED, ACTOR_REMOVED -> kind == BlockTypeKind.MANAGER
         ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE -> kind == BlockTypeKind.ACTOR
-        EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED, CUSTOM_BLOCK, CUSTOM_EVENT -> true
+        EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED, CUSTOM_BLOCK, CUSTOM_EVENT, ROUTINE -> true
     }
 }

@@ -171,6 +171,7 @@ internal class ActorClassEmitter(
         if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)
+        with(RoutineCode) { appendFields(features.routines, visibility) }
         stateCode?.run {
             if (carries) imports += CustomEventCode.ACTOR_IMPORT
             appendField(visibility)
@@ -429,6 +430,7 @@ internal class ActorClassEmitter(
         }
         val everyFrameCall = callOf(features.everyFrameEvents)?.also { appendLine("        $it") }
         stateCode?.run { appendRoutines(isAfterEvents = everyFrameCall != null) }
+        with(RoutineCode) { appendCalls(features.routines.mapNotNull { routine -> callOf(features.routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }, isActor = true) }
         if (features.keys.holdsKeys) imports += KEY_IMPORT
         // An earlier Event of this frame may have removed the Actor.
         appendHeldKeyCalls(features.keys.held, ::callOf, indent = "        ", condition = "!$REMOVED_FIELD")
