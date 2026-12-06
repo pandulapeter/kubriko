@@ -104,4 +104,22 @@ class StateCodeTest {
         assertFalse("override fun onEveryFrame(" in child)
         assertTrue("override fun onEveryFrame(" !in child)
     }
+
+    @Test
+    fun aChildsEventAboutAStateItsFamilyLacksOverridesNothing() {
+        val animal = ActorTypeDefinition("Animal", states = listOf("idle"))
+        val dog = ActorTypeDefinition(
+            "Dog",
+            parent = "Animal",
+            events = listOf(
+                EventDefinition(EventType.EVERY_FRAME, state = "chasing", blocks = listOf(log)),
+                EventDefinition(EventType.STATE_STARTED, state = "chasing", blocks = listOf(log)),
+                EventDefinition(EventType.STATE_STARTED, state = "idle", blocks = listOf(log)),
+            ),
+        )
+        val child = generate(dog, listOf(animal))
+        assertFalse("Chasing" in child)
+        assertContains(child, "    override fun onIdleStarted() {\n")
+        assertFalse("Chasing" in generate(animal, listOf(dog)))
+    }
 }

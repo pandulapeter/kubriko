@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendPropertyFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator.GENERATED_PACKAGE
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator.appendLook
@@ -105,7 +106,7 @@ internal object ActorFamilyCodeGenerator {
         if (features.hasMask) appendLine("    collisionMask = collisionMask,")
         appendLine(") {")
         appendPropertyFields(newProperties)
-        appendOverrides(definition, hookOf, imports, scopeOf)
+        appendOverrides(definition, family, hookOf, imports, scopeOf)
         appendLine("}")
     }
 
@@ -142,7 +143,7 @@ internal object ActorFamilyCodeGenerator {
         if (features.containment == SceneContainment.SOME && definition.staysInsideScene) appendLine("    override val ${SceneBoundsCode.STAYS_INSIDE_FIELD} = true")
         if (!hasChildren) {
             appendPropertyFields(newProperties, source = "state.")
-            appendOverrides(definition, hookOf, imports, scopeOf)
+            appendOverrides(definition, family, hookOf, imports, scopeOf)
         }
         if (!features.isDrawnByParent) appendLook(family.appearanceOf(name), imports, sheet, isFamilyMember = true, usesSetFrame = features.usesSetFrame)
         appendSavedState(definition, family.appearanceOf(name), family.propertiesOf(name), packageName, imports)
@@ -151,11 +152,14 @@ internal object ActorFamilyCodeGenerator {
 
     private fun StringBuilder.appendOverrides(
         definition: ActorTypeDefinition,
+        family: ActorTypeFamily,
         hookOf: (EventDefinition) -> EventFunctions.Function?,
         imports: MutableSet<String>,
         scopeOf: (parentEventCall: String?) -> BlockScope,
     ) {
-        definition.events.groupBy(hookOf).forEach { (hook, events) ->
+        // An Event about a state its family doesn't have has no hook in the base to override.
+        val states = family.familyStatesOf(definition.name).filter(StateNaming::isValid).toSet()
+        definition.events.filter { it.trigger.state.let { state -> state == null || state in states } }.groupBy(hookOf).forEach { (hook, events) ->
             if (hook != null) appendFunction("override", hook, events, scopeOf("super.${hook.call}"), imports)
         }
     }
