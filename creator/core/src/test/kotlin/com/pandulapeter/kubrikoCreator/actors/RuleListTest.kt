@@ -141,4 +141,21 @@ class RuleListTest {
         assertEquals(listOf(null, "Animal"), groups.map { it.inheritedFrom })
         assertEquals(listOf(BlockDefinition.RunParentEvent, BlockDefinition.SwitchState("fleeing")), blocksOf(RuleList.moved(dog, ActorTypeFamily(listOf(animal, dog)), 0, 1, 0, 0)))
     }
+
+    @Test
+    fun theBlocksARuleLeavesBehindStayInTheSectionsTheyWereIn() {
+        val source = listOf(
+            night, BlockDefinition.SwitchState("sleeping"), BlockDefinition.End,
+            BlockDefinition.WithActors("Goblin"), log, near, BlockDefinition.SwitchState("fleeing"), BlockDefinition.End, BlockDefinition.SwitchState("wandering"), log, BlockDefinition.End,
+            log, near, log, BlockDefinition.SwitchState("wandering"),
+        )
+        val definition = villager(deciding(*source.toTypedArray()), deciding(log))
+        val nesting = BlockNesting.of(source).first
+        val leaving = RuleList.of(definition, null).single().rules.filter { it.outside.isEmpty() }
+        assertEquals(listOf(0..2, 12..14), leaving.map { it.blocks })
+        leaving.forEach { rule ->
+            val left = assertIs<RuleList.Move.Moved>(RuleList.moved(definition, null, 0, rule.blockIndex, 1, null)).definition.events[0].blocks
+            assertEquals(source.indices.filter { it !in rule.blocks }.map(nesting::get), BlockNesting.of(left).first, "So none of them needs checking again.")
+        }
+    }
 }
