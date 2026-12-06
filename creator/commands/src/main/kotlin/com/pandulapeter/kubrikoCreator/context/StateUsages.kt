@@ -24,7 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.without
  * The usages of the state [subject] ([ProjectReferences.usagesOf]) in its family: the Events about it or limited to
  * it, removed with their Blocks, the Switch to Blocks naming it, the if Blocks checking it, which lose the check or,
  * with nothing else left to check, their section, and the Kotlin using its generated members
- * ([StateNaming.generatedNamesOf]), left as it is.
+ * ([StateNaming.generatedNamesOf], and the functions of the Events limited to it), left as it is.
  */
 internal fun stateUsagesOf(subject: RelationSubject.State, types: List<BlockTypeDefinition>, family: ActorTypeFamily): List<Usage> = buildList {
     val state = stateOf(subject, types, family)
@@ -45,7 +45,7 @@ internal fun stateUsagesOf(subject: RelationSubject.State, types: List<BlockType
                     } else {
                         add(Usage(place, RelationKind.USES_STATE, state, UsageEffect.CONDITION_DROPPED))
                     }
-                    block is BlockDefinition.Kotlin && KotlinIdentifiers.find(block.code).any { it.name in generatedNames && (it.receiver == null || it.receiver == "this") } ->
+                    block is BlockDefinition.Kotlin && KotlinIdentifiers.find(block.code).any { (it.name in generatedNames || StateNaming.isLimitedFunctionOf(it.name, subject.name)) && (it.receiver == null || it.receiver == "this") } ->
                         add(Usage(place, RelationKind.NAMES_IN_KOTLIN, state, UsageEffect.KOTLIN_TO_CHANGE))
                 }
             }

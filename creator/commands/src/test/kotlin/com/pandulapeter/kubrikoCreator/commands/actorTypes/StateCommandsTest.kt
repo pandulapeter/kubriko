@@ -58,7 +58,7 @@ class StateCommandsTest {
         name = "Dog",
         parent = "Animal",
         states = listOf("sitting"),
-        events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Animal", state = "fleeing"), EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("println(STATE_FLEEING)")))),
+        events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Animal", state = "fleeing"), EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("println(STATE_FLEEING)"), BlockDefinition.Kotlin("onCollisionWithAnimalWhileFleeing(this)")))),
     )
     private val stranger = ActorTypeDefinition(name = "Stranger", states = listOf("fleeing"), events = listOf(EventDefinition(EventType.STATE_ENDED, state = "fleeing")))
     private val hud = ManagerTypeDefinition(name = "Hud")
@@ -118,6 +118,7 @@ class StateCommandsTest {
                 usage(RelationPlace.Type("Animal", 1, 4), UsageEffect.BLOCK_REMOVED),
                 usage(RelationPlace.Type("Dog", 0), UsageEffect.EVENT_REMOVED),
                 usage(RelationPlace.Type("Dog", 1, 0), UsageEffect.KOTLIN_TO_CHANGE, RelationKind.NAMES_IN_KOTLIN),
+                usage(RelationPlace.Type("Dog", 1, 1), UsageEffect.KOTLIN_TO_CHANGE, RelationKind.NAMES_IN_KOTLIN),
             ),
             context.usagesOf(subject).toSet(),
         )

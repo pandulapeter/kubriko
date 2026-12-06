@@ -69,6 +69,7 @@ class StateNamingTest {
                         BlockDefinition.SwitchState("fleeing"),
                         BlockDefinition.End,
                         BlockDefinition.Kotlin("if (currentState == STATE_FLEEING) onFleeingStarted()"),
+                        BlockDefinition.Kotlin("onEveryFrameWhileFleeing(0); whileKeyHeldAWhileFleeing(0); onEveryFrameWhileFleeingFast(0)"),
                     ),
                 ),
             ),
@@ -79,6 +80,7 @@ class StateNamingTest {
         assertEquals(listOf("runningAway", "idle"), renamed.usedStateNames)
         assertEquals("if (currentState == STATE_RUNNING_AWAY) onRunningAwayStarted()", (renamed.events[1].blocks[3] as BlockDefinition.Kotlin).code)
         assertEquals(listOf("runningAway", "idle", "runningAway"), renamed.events[1].blocks.flatMap { it.stateNames })
+        assertEquals("onEveryFrameWhileRunningAway(0); whileKeyHeldAWhileRunningAway(0); onEveryFrameWhileFleeingFast(0)", (renamed.events[1].blocks[4] as BlockDefinition.Kotlin).code)
     }
 
     @Test

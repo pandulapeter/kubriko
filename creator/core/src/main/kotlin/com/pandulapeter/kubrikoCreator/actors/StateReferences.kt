@@ -41,7 +41,8 @@ public val BlockTypeDefinition.usedStateNames: List<String>
 
 /**
  * [this] type with the state [oldName] called [newName]: where it declares it, in the Events about or limited to it, the
- * Blocks switching to or checking it, and the Kotlin using its generated members ([StateNaming.generatedNamesOf]).
+ * Blocks switching to or checking it, and the Kotlin using its generated members ([StateNaming.generatedNamesOf], and the
+ * functions of the Events limited to it).
  */
 public fun BlockTypeDefinition.withStateRenamed(oldName: String, newName: String): BlockTypeDefinition = withEvents(
     events.map { event ->
@@ -51,7 +52,9 @@ public fun BlockTypeDefinition.withStateRenamed(oldName: String, newName: String
         )
     },
 ).withKotlinCode { code ->
-    StateNaming.generatedNamesOf(oldName).zip(StateNaming.generatedNamesOf(newName)).fold(code) { renamed, (old, new) -> KotlinIdentifiers.withRenamed(renamed, old, new) }
+    val limitedFunctions = KotlinIdentifiers.find(code).map { it.name }.filter { StateNaming.isLimitedFunctionOf(it, oldName) }.distinct()
+    val renames = StateNaming.generatedNamesOf(oldName).zip(StateNaming.generatedNamesOf(newName)) + limitedFunctions.map { it to StateNaming.limitedFunctionRenamed(it, oldName, newName) }
+    renames.fold(code) { renamed, (old, new) -> KotlinIdentifiers.withRenamed(renamed, old, new) }
 }.let { renamed -> if (renamed is ActorTypeDefinition) renamed.copy(states = renamed.states.map { if (it == oldName) newName else it }) else renamed }
 
 /**

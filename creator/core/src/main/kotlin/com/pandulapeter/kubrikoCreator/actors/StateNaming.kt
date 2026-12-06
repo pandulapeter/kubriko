@@ -65,6 +65,20 @@ public object StateNaming {
     public fun generatedNamesOf(state: String): List<String> = listOf(constantOf(state), startedHookOf(state), endedHookOf(state))
 
     /**
+     * Whether [name] is the generated function of an Event limited to [state] (`onEveryFrameWhileFleeing`), which Kotlin
+     * calling it has to follow when the state is renamed.
+     */
+    public fun isLimitedFunctionOf(name: String, state: String): Boolean {
+        val suffix = whileSuffixOf(state)
+        return name.endsWith(suffix) && name.length > suffix.length + 2 && (name.startsWith("on") || name.startsWith("whileKeyHeld"))
+    }
+
+    /**
+     * [name], the function of an Event limited to [oldName] ([isLimitedFunctionOf]), as it is for [newName].
+     */
+    public fun limitedFunctionRenamed(name: String, oldName: String, newName: String): String = name.removeSuffix(whileSuffixOf(oldName)) + whileSuffixOf(newName)
+
+    /**
      * The field the generated class keeps the state its Actor is in, as one of the [constantOf] constants.
      */
     public const val CURRENT_STATE_FIELD: String = "currentState"
