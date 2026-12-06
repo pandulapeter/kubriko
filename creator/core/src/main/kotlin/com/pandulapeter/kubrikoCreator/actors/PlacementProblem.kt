@@ -52,7 +52,7 @@ public enum class PlacementProblem(override val english: String) : DomainText {
     EVENT_DECIDE_STATE_IN_MANAGER_TYPE("Only Actor types have states, so a Manager type can't have a Decide the state (decideState) Event."),
     STATE_NOT_ALLOWED("Only the Events of an Actor type about what happens to its Actors in a Scene, or to a Timer, can be limited to a state."),
     RULE_GROUP_NOT_ALLOWED("Only a Decide the state (decideState) Event holds a group of rules."),
-    STATE_MISSING("A When a state starts (stateStarted) or When a state ends (stateEnded) Event needs one of its Actor type's states."),
+    STATE_MISSING("A When a state starts (stateStarted), When a state ends (stateEnded), or While in a state (stateRoutine) Event needs one of its Actor type's states."),
     BLOCK_SWITCH_STATE_IN_MANAGER_TYPE("Only Actor types have states, so a Manager type can't have a Switch to (switchState) Block."),
     BLOCK_SWITCH_STATE_WITHOUT_CARRIED("%1\$s carries an Actor of %2\$s, which a Switch to (switchState) Block hands it, and there is no other Actor here that can be one: there is one only in a When it collides with (collision) Event, one receiving a custom Event that tells who sent it, a With Actors (withActors) section, or an Event of a state carrying one."),
     TIMER_NOT_ALLOWED("Only a When a Timer finishes (timerFinished) Event has a Timer."),

@@ -1953,7 +1953,7 @@
     <string name="error_placement_locals_in_routine">A routine has no local values yet: use the Actor type's Properties, which keep their values across the frames it runs over.</string>
     <string name="error_placement_state_not_allowed">Only the Events of an Actor type about what happens to its Actors in a Scene, or to a Timer, can be limited to a state.</string>
     <string name="error_placement_rule_group_not_allowed">Only a Decide the state Event holds a group of rules.</string>
-    <string name="error_placement_state_missing">A When a state starts or When a state ends Event needs one of its Actor type's states.</string>
+    <string name="error_placement_state_missing">A When a state starts, When a state ends, or While in a state Event needs one of its Actor type's states.</string>
     <string name="error_placement_block_switch_state_in_manager_type">Only Actor types have states, so a Manager type can't have a Switch to Block.</string>
     <string name="error_placement_block_switch_state_without_carried">%1$s carries an Actor of %2$s, which a Switch to Block hands it, and there is no other Actor here that can be one: there is one only in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
     <string name="state_carries">Carries %1$s (%2$s)</string>
