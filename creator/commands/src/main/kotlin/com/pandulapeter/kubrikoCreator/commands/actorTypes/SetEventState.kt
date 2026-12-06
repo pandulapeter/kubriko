@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.withEventState
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -39,7 +40,7 @@ public object SetEventState : WriteCommand<SetEventState.Input> {
             !type.takesState -> Rejection(PlacementProblem.STATE_NOT_ALLOWED)
             input.state == null -> Rejection(PlacementProblem.STATE_MISSING).takeIf { type.isAboutState }
             else -> context.validateStateOf(input.actorType, input.state)
-        }
+        } ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.let { context.validateCarryingKept(listOf(it.withEventState(input.eventIndex, input.state) as ActorTypeDefinition), input.actorType) }
     }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)

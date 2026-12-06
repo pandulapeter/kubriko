@@ -132,7 +132,7 @@ internal class ProjectReferences(
         return when (relation.kind) {
             RelationKind.INHERITS_FROM -> usage(UsageEffect.INHERITED_COPIED)
             RelationKind.STARTS_AS -> usage(UsageEffect.STARTING_VALUE_CLEARED)
-            RelationKind.CARRIES -> usage(UsageEffect.CARRIED_ACTOR_DROPPED)
+            RelationKind.CARRIES -> usage(if ((relation.place as? RelationPlace.Type)?.eventIndex == null) UsageEffect.CARRIED_ACTOR_DROPPED else UsageEffect.EVENT_REMOVED)
             RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO, RelationKind.RECEIVES -> usage(UsageEffect.EVENT_REMOVED)
             RelationKind.COUNTS, RelationKind.MEASURES -> conditionUsage(relation.place, relation.subject, ::usage)
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)

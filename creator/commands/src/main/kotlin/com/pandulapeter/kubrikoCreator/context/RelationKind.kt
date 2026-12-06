@@ -29,7 +29,7 @@ public enum class RelationKind(
     COLLIDES_WITH("collides with"),
 
     /**
-     * An Actor type's state carrying an Actor of a type.
+     * An Actor type's state carrying an Actor of a type, and each of its Events reaching that Actor as their other Actor.
      */
     CARRIES("has a state carrying an Actor of"),
 

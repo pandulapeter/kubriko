@@ -69,6 +69,15 @@ public fun BlockDefinition.reachesOther(actorTypeNames: Collection<String>): Boo
     (this is BlockDefinition.Log && PropertyPlaceholders.find(message).any { it.manager in actorTypeNames })
 
 /**
+ * Whether [this] Event's Blocks reach its own other Actor rather than a With Actors section's: with a Block
+ * ([reachesOther]), a call handing it to a hand-written function, or Kotlin naming `other`. [scope] is the Event's
+ * ([BlockScope.forEvent]), and [actorTypeNames] the project's Actor types.
+ */
+public fun EventDefinition.reachesItsOther(actorTypeNames: Collection<String>, scope: BlockScope): Boolean = outsideWithActors(blocks).let { reaching ->
+    reaching.any { it.reachesOther(actorTypeNames) || scope.givesOther(it) } || isOwnValueCheckedOrNamedInKotlin(copy(blocks = reaching), OtherActor.NAME)
+}
+
+/**
  * Where a Block that needs another Actor goes in [blocks] unless it is placed by hand, the Event's scope being [this] one:
  * last, if there is another Actor there, otherwise last in the last With Actors section; null if it can't go anywhere.
  */

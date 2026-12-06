@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.reachesItsOther
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -65,3 +66,31 @@ internal fun validateCarryingFirstStates(actorTypes: List<ActorTypeDefinition>, 
  */
 internal fun CommandContext.actorTypesWith(changed: List<ActorTypeDefinition>): List<ActorTypeDefinition> =
     changed.associateBy { it.name }.let { byName -> requireBlockTypes.actorTypes.value.map { byName[it.name] ?: it } }
+
+/**
+ * Why [after], Actor types as a change would leave them, would take away from an Event of [typeName]'s family the Actor it
+ * reaches as the one its state carries, or hand it one of another type, or leave one of its Blocks where it can't be:
+ * only what the change breaks, never what was wrong already.
+ */
+internal fun CommandContext.validateCarryingKept(after: List<ActorTypeDefinition>, typeName: String): Rejection? {
+    val changed = after.associateBy { it.name }
+    val typesAfter = requireBlockTypes.types.value.map { changed[it.name] ?: it }
+    val actorTypeNames = requireBlockTypes.actorTypes.value.map { it.name }
+    val family = actorTypeFamily()
+    return family.familyOf(family.rootOf(typeName)).firstNotNullOfOrNull { name ->
+        val before = requireActorType(name)
+        val definitionAfter = changed[name] ?: before
+        val scopeBefore = scopeOf(before)
+        val scopeAfter = scopeOf(definitionAfter, typesAfter)
+        before.events.indices.firstNotNullOfOrNull { index ->
+            val event = before.events[index]
+            val eventAfter = definitionAfter.events[index]
+            val carried = scopeBefore.carriedBy(event)
+            if (carried != null && scopeAfter.carriedBy(eventAfter)?.actorType != carried.actorType && event.reachesItsOther(actorTypeNames, scopeBefore.forEvent(event))) {
+                Rejection(CommandProblem.CARRIED_ACTOR_USED, carried.state, name, carried.name, carried.actorType)
+            } else {
+                validateEvent(eventAfter, scopeAfter).takeIf { validateEvent(event, scopeBefore) == null }
+            }
+        }
+    }
+}

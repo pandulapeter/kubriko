@@ -91,8 +91,8 @@ internal fun CommandContext.requireManagerType(name: String) = checkNotNull(bloc
 /**
  * What the Blocks of [definition] can refer to.
  */
-internal fun CommandContext.scopeOf(definition: BlockTypeDefinition) = requireBlockTypes.let { blockTypes ->
-    BlockScope.of(definition, blockTypes.types.value, scenes.names(), audioFiles(), projectBlocks = blockTypes.projectBlocks.value, customEvents = blockTypes.customEvents.value, words = blockTypes.words.value)
+internal fun CommandContext.scopeOf(definition: BlockTypeDefinition, types: List<BlockTypeDefinition> = requireBlockTypes.types.value) = requireBlockTypes.let { blockTypes ->
+    BlockScope.of(definition, types, scenes.names(), audioFiles(), projectBlocks = blockTypes.projectBlocks.value, customEvents = blockTypes.customEvents.value, words = blockTypes.words.value)
 }
 
 /**

@@ -30,6 +30,7 @@ import kubriko.creator.generated.resources.error_command_argument_repeated
 import kubriko.creator.generated.resources.error_command_block_in_kotlin_body
 import kubriko.creator.generated.resources.error_command_block_section_marker_between_events
 import kubriko.creator.generated.resources.error_command_block_section_unended_not_last
+import kubriko.creator.generated.resources.error_command_carried_actor_used
 import kubriko.creator.generated.resources.error_command_category_invalid
 import kubriko.creator.generated.resources.error_command_change_missing
 import kubriko.creator.generated.resources.error_command_changed_outside
@@ -305,6 +306,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.SCENE_VALUES_NOTHING_TO_CHANGE -> Res.string.error_command_scene_values_nothing_to_change
     CommandProblem.TIMER_TAKEN -> Res.string.error_command_timer_taken
     CommandProblem.STATE_SPELLED_TWICE -> Res.string.error_command_state_spelled_twice
+    CommandProblem.CARRIED_ACTOR_USED -> Res.string.error_command_carried_actor_used
     CommandProblem.STATE_CARRYING_FIRST -> Res.string.error_command_state_carrying_first
     CommandProblem.UPGRADE_BY_HAND -> Res.string.error_command_upgrade_by_hand
     CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed

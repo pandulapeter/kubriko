@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -38,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
+import com.pandulapeter.kubrikoCreator.actors.reachesItsOther
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
 
 /**
@@ -137,10 +139,23 @@ internal class ProjectRelations(
         (property as? PropertyDefinition.Scene)?.initialValue?.ifEmpty { null }?.let { add(Relation(place, RelationKind.STARTS_AS, RelationSubject.Scene(it))) }
     }
 
+    /**
+     * The Actors [type]'s states carry, and its Events reaching one as their other Actor, which only mean something with it.
+     */
+    private fun MutableList<Relation>.addCarriedActorsOf(type: ActorTypeDefinition) {
+        type.carriedActors.forEach { add(Relation(RelationPlace.Type(type.name), RelationKind.CARRIES, RelationSubject.Type(it.actorType))) }
+        if (family.carriedActorsOf(type.name).isEmpty()) return
+        val scope = BlockScope.of(type, types, family = family, customEvents = customEvents, words = words)
+        type.events.forEachIndexed { eventIndex, event ->
+            val carried = scope.carriedBy(event) ?: return@forEachIndexed
+            if (event.reachesItsOther(actorTypeNames, scope.forEvent(event))) add(Relation(RelationPlace.Type(type.name, eventIndex), RelationKind.CARRIES, RelationSubject.Type(carried.actorType)))
+        }
+    }
+
     private fun MutableList<Relation>.addRelationsOf(type: BlockTypeDefinition) {
         type.parent?.takeIf { (type.kind to it) !in kotlinParentNames }?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.INHERITS_FROM, RelationSubject.Type(it))) }
         addStartingReferences(RelationPlace.Type(type.name), type.properties + type.customBlocks.flatMap { it.parameters })
-        (type as? ActorTypeDefinition)?.carriedActors?.forEach { add(Relation(RelationPlace.Type(type.name), RelationKind.CARRIES, RelationSubject.Type(it.actorType))) }
+        (type as? ActorTypeDefinition)?.let { addCarriedActorsOf(it) }
         type.events.forEachIndexed { eventIndex, event ->
             // The trigger leaves out a field the Event's type doesn't use, which a file edited by hand may still have.
             event.trigger.otherActorType?.let {

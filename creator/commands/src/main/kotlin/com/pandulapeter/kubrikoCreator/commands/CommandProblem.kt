@@ -128,6 +128,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     TEXT_CONDITION_NOT_ALLOWED("A text can be shown only while a number, text, or toggle condition on a Property holds, whose number is fixed or another Property's."),
     TIMER_TAKEN("There is a Timer with that name already."),
     STATE_SPELLED_TWICE("With this parent, its family would have the states %1\$s and %2\$s, which differ only in capital letters. Rename one of them first."),
+    CARRIED_ACTOR_USED("An Event of %2\$s about or limited to %1\$s reaches %3\$s, the Actor of %4\$s it carries, which it wouldn't after this. Change that Event first."),
     STATE_CARRYING_FIRST("%1\$s would be the state the Actors of %2\$s start in, carrying nothing, so it can't carry an Actor. Put another state before it first."),
     CUSTOM_BLOCK_RECURSION("Calling %1\$s here would run this custom Block again from inside itself, which never ends. Use a Repeat Block to run Blocks several times."),
     CUSTOM_BLOCK_RECURSION_IN_FAMILY("With this parent, the custom Block %1\$s would run itself again through what it calls, which never ends. Change its calls first."),

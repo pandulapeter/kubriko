@@ -125,4 +125,60 @@ class CarriedActorCommandsTest {
         }
         assertEquals(mapOf("Animal" to listOf(CarriedActor("fleeing", "hunter", "Dog")), "Dog" to emptyList(), "Cat" to emptyList()), after)
     }
+
+    @Test
+    fun deletingAParentWhoseStateCarriesItsOwnTypeLeavesItsChildCarryingNothing() = runTest {
+        val wolf = ActorTypeDefinition(name = "Wolf", states = listOf("idle", "chasing"), carriedActors = listOf(CarriedActor("chasing", "target", "Wolf")))
+        val alpha = ActorTypeDefinition(name = "Alpha", parent = "Wolf")
+        val context = commandContext(wolf, alpha)
+        val after = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Wolf"))) { context.blockTypes!!.actorTypes.value }
+        assertEquals(listOf(alpha.copy(parent = null, states = listOf("idle", "chasing"))), after)
+    }
+
+    private val fleeingAnimal = carryingAnimal.copy(
+        events = carryingAnimal.events + listOf(
+            EventDefinition(EventType.EVERY_FRAME, state = "fleeing", blocks = listOf(BlockDefinition.RemoveOther)),
+            EventDefinition(EventType.STATE_STARTED, state = "fleeing", blocks = listOf(BlockDefinition.Kotlin("println(other)"))),
+            EventDefinition(EventType.STATE_ENDED, state = "fleeing", blocks = listOf(BlockDefinition.Log("Calm"))),
+        ),
+    )
+
+    @Test
+    fun whatAStateCarriesStaysWhileItsEventsReachIt() = runTest {
+        val context = commandContext(fleeingAnimal, dog, cat)
+        val used = Rejection(CommandProblem.CARRIED_ACTOR_USED, "fleeing", "Animal", "scarer", "Cat")
+        assertEquals(used, Invocation(SetCarriedActor, SetCarriedActor.Input("Animal", "fleeing")).validate(context))
+        assertEquals(used, Invocation(SetCarriedActor, SetCarriedActor.Input("Dog", "fleeing", "scarer", "Dog")).validate(context))
+        assertNull(Invocation(SetCarriedActor, SetCarriedActor.Input("Animal", "fleeing", "chaser", "Cat")).validate(context), "Only its name changes.")
+        assertEquals(used, Invocation(SetEventState, SetEventState.Input("Animal", 1, "idle")).validate(context))
+        assertEquals(used, Invocation(SetEventState, SetEventState.Input("Animal", 2, "idle")).validate(context), "Kotlin naming other reaches it too.")
+        assertNull(Invocation(SetEventState, SetEventState.Input("Animal", 3, "idle")).validate(context), "The ended Event doesn't reach it.")
+        val unused = commandContext(carryingAnimal, dog, cat)
+        assertNull(Invocation(SetCarriedActor, SetCarriedActor.Input("Animal", "fleeing")).validate(unused))
+    }
+
+    @Test
+    fun anotherTypeIsRefusedWhereASwitchCouldNoLongerHandItOn() = runTest {
+        val switching = carryingAnimal.copy(events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Cat", blocks = listOf(BlockDefinition.SwitchState("fleeing")))))
+        val context = commandContext(switching, dog, cat)
+        assertEquals(
+            Rejection(PlacementProblem.BLOCK_SWITCH_STATE_WITHOUT_CARRIED, "fleeing", "Dog"),
+            Invocation(SetCarriedActor, SetCarriedActor.Input("Animal", "fleeing", "scarer", "Dog")).validate(context),
+        )
+    }
+
+    @Test
+    fun deletingTheCarriedTypeRemovesTheEventsReachingIt() = runTest {
+        val context = commandContext(fleeingAnimal, dog, cat)
+        assertEquals<Set<Pair<RelationPlace, UsageEffect>>>(
+            setOf(
+                RelationPlace.Type("Animal") to UsageEffect.CARRIED_ACTOR_DROPPED,
+                RelationPlace.Type("Animal", 1) to UsageEffect.EVENT_REMOVED,
+                RelationPlace.Type("Animal", 2) to UsageEffect.EVENT_REMOVED,
+            ),
+            context.usagesOf(RelationSubject.Type("Cat")).filter { it.kind == RelationKind.CARRIES }.mapTo(HashSet()) { (it.place as UsagePlace.InModel).place to it.effect }.toSet(),
+        )
+        val after = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Cat"))) { context.blockTypes!!.actorType("Animal")!! }
+        assertEquals(fleeingAnimal.copy(carriedActors = emptyList(), events = listOf(fleeingAnimal.events[3])), after)
+    }
 }
