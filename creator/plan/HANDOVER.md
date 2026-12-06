@@ -79,9 +79,17 @@ state carries an Actor its Events reach as the other Actor, which a Switch to Bl
 the feature and then over the fixes: all seven findings of the first are fixed (one, a deleted parent leaving its children
 carrying its type, turned out not to happen and is pinned by a test), and of the second's seven, five are fixed and two
 didn't hold (project custom Blocks can't take an Actor, and a missing carried type adds no per-Event findings), the latter
-pinned by a test. The integration project builds with it. What is left of States is in `02-gameplay-in-words.md` → States:
-rules and their groups, the editor's rules list and the state shown while playing, "{actor} is {state}", and the time in a
-state. Rules come next.
+pinned by a test. The integration project builds with it.
+
+Rules landed on 2026-12-06: a Decide the state Event (`EventType.DECIDE_STATE`, Actor types only) whose Switch to Blocks
+are rules read top to bottom every frame, the first reached deciding, with if and withActors sections as their conditions,
+groups, and the Actor they hand a carrying state (`RuleCode`). A switch elsewhere holds its state at its first rule
+(`_heldAt`), and a rule naming the held state hands it back. A child's rules replace its parent's, and Run the parent's
+Event is refused among them until the family groups. Two medium reviews ran: the first's six findings are fixed but one,
+a Decide the state Event with an unknown state, which can't happen (the trigger drops it, pinned by a test); the second's
+four are fixed, each in its own commit. The integration project builds with rules in a type of its own and in a family.
+What is left of States is in `02-gameplay-in-words.md` → States: the rules' minimum time, the family groups, the editor's
+rules list and the state shown while playing, "{actor} is {state}", and the time in a state. The minimum time comes next.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
