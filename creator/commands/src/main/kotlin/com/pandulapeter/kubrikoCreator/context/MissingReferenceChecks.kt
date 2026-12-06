@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.context
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
@@ -16,10 +18,11 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.stateNames
 
 /**
- * Blocks, Events, placeholders, parents, and Scenes' music naming an Actor type, a Scene, a Property, or an audio file that doesn't
- * exist: what is left of a thing deleted outside Kubriko Creator (a file deleted in a terminal, a git checkout), since
+ * Blocks, Events, placeholders, parents, and Scenes' music naming an Actor type, a Scene, a Property, a state, or an audio file
+ * that doesn't exist: what is left of a thing deleted outside Kubriko Creator (a file deleted in a terminal, a git checkout), since
  * deleting it in Kubriko Creator cleans those up. Each finding is about the type holding the reference, at its place.
  */
 internal object MissingReferenceChecks {
@@ -59,7 +62,25 @@ internal object MissingReferenceChecks {
                     (saved.sounds.filter { it !in files.sounds } + saved.music.filter { it !in files.music }).map { finding(RelationPlace.Scene(scene), it) }
                 }
         }.orEmpty()
-        return (missingRelations + audioFiles?.let { missingAudioFiles(types, relations, it) }.orEmpty() + missingSceneMusic).distinct()
+        return (missingRelations + missingStates(types) + audioFiles?.let { missingAudioFiles(types, relations, it) }.orEmpty() + missingSceneMusic).distinct()
+    }
+
+    /**
+     * Events about or limited to a state, and Blocks switching to or checking one, that an Actor type's family line doesn't
+     * have, which its generated code leaves out or never finds true. An unchosen one is unfinished, not missing.
+     */
+    private fun missingStates(types: List<BlockTypeDefinition>) = buildList {
+        val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
+        val family = ActorTypeFamily(actorTypes)
+        actorTypes.forEach { type ->
+            val states = family.statesOf(type.name).toSet()
+            type.events.forEachIndexed { eventIndex, event ->
+                event.trigger.state?.takeIf { it !in states }?.let { add(finding(RelationPlace.Type(type.name, eventIndex), it)) }
+                event.blocks.forEachIndexed { blockIndex, block ->
+                    block.stateNames.firstOrNull { it.isNotEmpty() && it !in states }?.let { add(finding(RelationPlace.Type(type.name, eventIndex, blockIndex), it)) }
+                }
+            }
+        }
     }
 
     private fun missingAudioFiles(types: List<BlockTypeDefinition>, relations: ProjectRelations, audioFiles: AudioFiles) = buildList {

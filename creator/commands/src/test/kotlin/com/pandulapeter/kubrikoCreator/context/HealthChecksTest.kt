@@ -169,6 +169,27 @@ class HealthChecksTest {
     }
 
     @Test
+    fun anEventOrBlockNamingAStateItsFamilyLineLacksIsReported() {
+        val animal = ActorTypeDefinition("Animal", states = listOf("idle"))
+        val dog = ActorTypeDefinition(
+            name = "Dog",
+            parent = "Animal",
+            events = listOf(
+                EventDefinition(EventType.EVERY_FRAME, state = "idle", blocks = listOf(BlockDefinition.SwitchState("gone"), BlockDefinition.SwitchState(), BlockDefinition.If(ConditionDefinition.InState("idle")), BlockDefinition.End)),
+                EventDefinition(EventType.STATE_STARTED, state = "chasing"),
+            ),
+        )
+        val types = listOf(animal, dog)
+        assertEquals(
+            listOf(
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#0.0", usage = "gone"),
+                HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#1", usage = "chasing"),
+            ),
+            HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptySet()).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING },
+        )
+    }
+
+    @Test
     fun aPlayBlockWhoseAudioFileIsGoneIsReportedOnlyWhenTheFilesAreKnown() {
         val radio = ActorTypeDefinition(
             name = "Radio",
