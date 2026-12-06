@@ -41,6 +41,17 @@ public object StateNaming {
     }
 
     /**
+     * Why [name] can't be what a state calls the Actor it carries ([CarriedActor.name]), or null if it can.
+     */
+    public fun validateCarriedName(name: String): NameProblem? = when (NameFlaw.of(name, isFirstAllowed = { it in 'a'..'z' }, isAllowed = NameFlaw::isLetterOrDigitAToZ)) {
+        NameFlaw.EMPTY -> NameProblem.NAME_EMPTY
+        NameFlaw.LETTER_BEYOND_A_TO_Z -> NameProblem.NAME_LETTER_BEYOND_A_TO_Z
+        NameFlaw.FIRST_CHARACTER -> NameProblem.CARRIED_ACTOR_FIRST_CHARACTER
+        NameFlaw.CHARACTER -> NameProblem.CARRIED_ACTOR_CHARACTERS
+        null -> null
+    }
+
+    /**
      * The constant the generated code names [state] by: `STATE_` and the name in capitals, a word per capital letter, which
      * no Property's name can be, since those start lowercase.
      */

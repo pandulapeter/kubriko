@@ -25,6 +25,7 @@
     {"type": "textList", "name": "notes", "initialValue": []}
   ],
   "states": ["idle", "fleeing", "isAsleep2"],
+  "carriedActors": [{"state": "fleeing", "name": "scarer", "actorType": "EveryParent"}],
   "events": [
     {
       "type": "gameStarted",
@@ -1293,13 +1294,22 @@
       ]
     },
     {"type": "stateStarted", "state": "fleeing", "blocks": [{"type": "startTimer", "timer": "calmDown", "seconds": 2.0, "isRepeating": false}]},
-    {"type": "stateEnded", "state": "fleeing", "blocks": [{"type": "switchState", "state": "idle"}, {"type": "log", "message": "Calm"}]},
+    {
+      "type": "stateEnded",
+      "state": "fleeing",
+      "blocks": [{"type": "switchState", "state": "idle"}, {"type": "log", "message": "Calm after {EveryParent.score}"}]
+    },
     {"type": "stateStarted", "state": "missing", "blocks": []},
-    {"type": "everyFrame", "state": "fleeing", "blocks": [{"type": "moveInDirection", "direction": 0.0, "speed": 200.0}]},
+    {
+      "type": "everyFrame",
+      "state": "fleeing",
+      "blocks": [{"type": "moveInDirection", "direction": 0.0, "speed": 200.0}, {"type": "kotlin", "code": "other.score += 1f"}]
+    },
     {"type": "everyFrame", "state": "isAsleep2", "blocks": []},
     {"type": "everyFrame", "state": "missing", "blocks": []},
     {"type": "timerFinished", "timer": "calmDown", "state": "fleeing", "blocks": []},
     {"type": "collision", "otherActorType": "Ball", "state": "idle", "blocks": []},
+    {"type": "collision", "otherActorType": "EveryParent", "state": "idle", "blocks": []},
     {"type": "keyPressed", "key": "Spacebar", "state": "isAsleep2", "blocks": []},
     {"type": "keyReleased", "key": "Spacebar", "state": "fleeing", "blocks": [{"type": "log", "message": "Released"}]},
     {"type": "keyHeld", "key": "Spacebar", "state": "idle", "blocks": []},

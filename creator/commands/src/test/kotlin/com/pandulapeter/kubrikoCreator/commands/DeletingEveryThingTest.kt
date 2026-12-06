@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCarriedActor
 import com.pandulapeter.kubrikoCreator.commands.folders.DeleteFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
@@ -190,6 +191,11 @@ class DeletingEveryThingTest {
         states.forEach { (typeName, state) ->
             val context = commandContext(*types.toTypedArray())
             val invocation = Invocation(DeleteState, DeleteState.Input(typeName, state))
+            val next = family.statesOf(typeName).getOrNull(1)
+            if (state == family.statesOf(typeName).first() && next != null && next in family.carriedActorsOf(typeName)) {
+                assertEquals(CommandProblem.STATE_CARRYING_FIRST, invocation.validate(context)?.reason, "A carrying state can't become the first: $typeName $state.")
+                assertNull(Invocation(SetCarriedActor, SetCarriedActor.Input(typeName, next)).apply(context).failure)
+            }
             assertNull(invocation.validate(context))
             assertNull(invocation.apply(context).failure)
             context.blockTypes!!.actorTypes.value.filter { it.name in family.familyOf(family.rootOf(typeName)) }.forEach { type ->

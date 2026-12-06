@@ -45,7 +45,7 @@ import com.pandulapeter.kubrikoCreator.foundation.ColorHex
  *   while a condition on it holds.
  * - Placeholders showing its Properties become plain text, and numbers reading them (or its custom Blocks' results) their
  *   starting values (or their kind's default), within what their fields take.
- * - An Actor type drawn as its sprite is drawn as its shape.
+ * - An Actor type drawn as its sprite is drawn as its shape, and a state carrying an Actor of a deleted type carries none.
  *
  * Kotlin and Scenes are left to others.
  */
@@ -103,6 +103,7 @@ internal class ReferenceCleanup(
                 is RelationPlace.Type -> {
                     if (usage.effect == UsageEffect.SPRITE_CLEARED) removal.clearsSprite = true
                     if (usage.effect == UsageEffect.STARTING_VALUE_CLEARED) removal.clearsStartingValues = true
+                    if (usage.effect == UsageEffect.CARRIED_ACTOR_DROPPED) removal.dropsCarriedActors = true
                     val eventIndex = place.eventIndex ?: return@forEach
                     val blockIndex = place.blockIndex
                     when (usage.effect) {
@@ -116,7 +117,7 @@ internal class ReferenceCleanup(
                                 ?.let { left -> deleted.states.fold<String, ConditionDefinition?>(left) { rest, state -> rest?.withoutState(state) } }
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
-                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
+                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
                         UsageEffect.SPRITE_CLEARED, UsageEffect.FONT_CLEARED, UsageEffect.MUSIC_CLEARED, UsageEffect.IMAGE_COPIED, UsageEffect.DELETED_WITH_FOLDER,
                         -> Unit
                     }
@@ -159,6 +160,8 @@ internal class ReferenceCleanup(
             )
         }
         val withEvents = type.withEvents(events).let { if (removal.clearsSprite && it is ActorTypeDefinition) it.withoutSprite() else it }.let { changed ->
+            if (removal.dropsCarriedActors && changed is ActorTypeDefinition) changed.copy(carriedActors = changed.carriedActors.filter { it.actorType !in deleted.types }) else changed
+        }.let { changed ->
             if (!removal.clearsStartingValues) {
                 changed
             } else {
@@ -327,6 +330,7 @@ internal class ReferenceCleanup(
         val textConditions = HashMap<Int, ConditionDefinition>()
         var clearsSprite = false
         var clearsStartingValues = false
+        var dropsCarriedActors = false
     }
 }
 

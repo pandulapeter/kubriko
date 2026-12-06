@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -128,5 +129,58 @@ class StateCodeTest {
         val code = generate(ActorTypeDefinition("Dog", states = listOf("idle"), events = listOf(EventDefinition(EventType.STATE_STARTED, state = "idle", blocks = listOf(log)))))
         assertContains(code, "if (!isRemoved) _startState()\n")
         assertFalse(Regex("\\n\\s+_startState\\(\\)\\n").containsMatchIn(code))
+    }
+
+    private val cat = ActorTypeDefinition("Cat")
+    private val fleeingDog = ActorTypeDefinition(
+        "Dog",
+        states = listOf("idle", "fleeing"),
+        carriedActors = listOf(CarriedActor("fleeing", "scarer", "Cat")),
+        events = listOf(
+            EventDefinition(EventType.COLLISION, otherActorType = "Cat", blocks = listOf(BlockDefinition.SwitchState("fleeing"))),
+            EventDefinition(EventType.EVERY_FRAME, state = "fleeing", blocks = listOf(BlockDefinition.MoveTowardsOther())),
+            EventDefinition(EventType.STATE_ENDED, state = "fleeing", blocks = listOf(log)),
+        ),
+    )
+
+    @Test
+    fun aCarryingStateKeepsItsActorInAFieldThatSwitchingToItFillsFromTheOtherActor() {
+        val code = generate(fleeingDog, listOf(cat))
+        assertContains(code, "    private var _carriedFleeing: Cat? = null\n")
+        assertContains(code, "switchState(STATE_FLEEING, other)\n")
+        assertContains(code, "    private fun switchState(state: Int, carried: Actor? = null) {\n")
+        assertContains(code, "        STATE_FLEEING -> carried is Cat && !carried.isRemoved\n")
+        assertContains(code, "            STATE_FLEEING -> _carriedFleeing = carried as? Cat\n")
+    }
+
+    @Test
+    fun theEventsOfACarryingStateTakeItsActorAsTheirOtherActor() {
+        val code = generate(fleeingDog, listOf(cat))
+        assertContains(code, "    private fun onEveryFrameWhileFleeing(deltaTimeInMilliseconds: Int, other: Cat) {\n")
+        assertContains(code, "            STATE_FLEEING -> _carriedFleeing?.let { other -> onEveryFrameWhileFleeing(deltaTimeInMilliseconds, other) }\n")
+        assertContains(code, "            STATE_FLEEING -> _carriedFleeing?.let { other -> onFleeingEnded(other) }\n")
+    }
+
+    @Test
+    fun anActorWhoseCarriedActorIsRemovedGoesBackToItsFirstState() {
+        val code = generate(fleeingDog, listOf(cat))
+        assertContains(code, "    private val _firstState = STATE_IDLE\n")
+        assertContains(code, "        _carriedFleeing.let { if (it != null && it.isRemoved) switchState(_firstState) }\n")
+    }
+
+    @Test
+    fun aTypeWithACarryingStateIsDynamicToNoticeItsActorRemovedEvenWithoutFrameEvents() {
+        val dog = fleeingDog.copy(events = listOf(EventDefinition(EventType.STATE_STARTED, state = "fleeing", blocks = listOf(log))))
+        val code = generate(dog, listOf(cat))
+        assertContains(code, "Dynamic")
+        assertContains(code, "_carriedFleeing.let { if (it != null && it.isRemoved) switchState(_firstState) }")
+    }
+
+    @Test
+    fun switchingToACarryingStateWhereThereIsNoOtherActorBecomesAComment() {
+        val dog = fleeingDog.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SwitchState("fleeing")))))
+        val code = generate(dog, listOf(cat))
+        assertContains(code, "// Switching to fleeing hands it another Actor, of Cat, and there is none here.\n")
+        assertFalse("switchState(STATE_FLEEING" in code)
     }
 }

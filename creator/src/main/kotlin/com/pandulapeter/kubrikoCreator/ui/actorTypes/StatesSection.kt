@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -46,6 +47,8 @@ import kubriko.creator.generated.resources.action_delete
 import kubriko.creator.generated.resources.action_find_usages
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_rename
+import kubriko.creator.generated.resources.action_rename_carried
+import kubriko.creator.generated.resources.carried_actor_name_placeholder
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_edit
@@ -64,7 +67,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The states of an Actor type: those its ancestors declare ([inherited], shown first, since its Actors start in the
  * first of them all), then its [own], which are added, renamed, reordered, and deleted here. [familyStates] are the names
- * no new or renamed one may take.
+ * no new or renamed one may take. Every state but the first may carry an Actor of one of [actorTypeNames]
+ * ([carriedActors]), which the Actors start carrying nothing in.
  */
 @Composable
 internal fun StatesSection(
@@ -76,6 +80,9 @@ internal fun StatesSection(
     onMoved: (state: String, index: Int) -> Unit,
     onDeleted: (String) -> Unit,
     onFindUsages: ((String) -> Unit)?,
+    carriedActors: Map<String, CarriedActor> = emptyMap(),
+    actorTypeNames: List<String> = emptyList(),
+    onCarriedChanged: (state: String, actorType: String?, name: String) -> Unit = { _, _, _ -> },
 ) = Column {
     var isAdding by remember { mutableStateOf(false) }
     PanelHeader(icon = Res.drawable.ic_toggle, accent = Accent.EVENT, title = stringResource(Res.string.states)) {
@@ -89,17 +96,19 @@ internal fun StatesSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        val first = (inherited + own).firstOrNull()
         inherited.forEach { state ->
-            Text(
-                modifier = Modifier.heightIn(min = 32.dp).padding(vertical = 6.dp),
-                text = stringResource(Res.string.state_inherited, state),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            StateRow(
+                state = state,
+                isInherited = true,
+                carrying = Carrying(carriedActors[state], actorTypeNames, canCarry = state != first) { actorType, name -> onCarriedChanged(state, actorType, name) },
             )
         }
         own.forEachIndexed { index, state ->
             StateRow(
                 state = state,
+                isInherited = false,
+                carrying = Carrying(carriedActors[state], actorTypeNames, canCarry = state != first) { actorType, name -> onCarriedChanged(state, actorType, name) },
                 takenNames = familyStates - state,
                 canMoveUp = index > 0,
                 canMoveDown = index < own.lastIndex,
@@ -123,18 +132,45 @@ internal fun StatesSection(
     }
 }
 
+/**
+ * What a state carries, and whether it may carry anything: the first, which the Actors start in, carries nothing.
+ */
+private class Carrying(
+    val carried: CarriedActor?,
+    val actorTypeNames: List<String>,
+    val canCarry: Boolean,
+    val onChanged: (actorType: String?, name: String) -> Unit,
+)
+
 @Composable
 private fun StateRow(
     state: String,
-    takenNames: List<String>,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onRenamed: (String) -> Unit,
-    onMoved: (offset: Int) -> Unit,
-    onDeleted: () -> Unit,
-    onFindUsages: (() -> Unit)?,
+    isInherited: Boolean,
+    carrying: Carrying,
+    takenNames: List<String> = emptyList(),
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false,
+    onRenamed: (String) -> Unit = {},
+    onMoved: (offset: Int) -> Unit = {},
+    onDeleted: () -> Unit = {},
+    onFindUsages: (() -> Unit)? = null,
 ) {
     var isRenaming by remember(state) { mutableStateOf(false) }
+    var isRenamingCarried by remember(state) { mutableStateOf(false) }
+    val carried = carrying.carried
+    if (isRenamingCarried && carried != null) {
+        NewNameField(
+            placeholder = Res.string.carried_actor_name_placeholder,
+            initialName = carried.name,
+            indent = 0.dp,
+            confirmLabel = Res.string.action_rename,
+            onCancel = { isRenamingCarried = false },
+            onCreate = { name ->
+                StateNaming.validateCarriedName(name).also { if (it == null) { isRenamingCarried = false; if (name != carried.name) carrying.onChanged(carried.actorType, name) } }?.toFieldError()
+            },
+        )
+        return
+    }
     if (isRenaming) {
         NewNameField(
             placeholder = Res.string.state_name_placeholder,
@@ -150,13 +186,19 @@ private fun StateRow(
     }
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
-    val actions = listOfNotNull(
-        ContextAction(stringResource(Res.string.action_rename), Res.drawable.ic_edit, onClick = { isRenaming = true }),
-        ContextAction(stringResource(Res.string.state_move_up), Res.drawable.ic_move_up, onClick = { onMoved(-1) }).takeIf { canMoveUp },
-        ContextAction(stringResource(Res.string.state_move_down), Res.drawable.ic_move_down, onClick = { onMoved(1) }).takeIf { canMoveDown },
-        onFindUsages?.let { ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search, onClick = it) },
-        ContextAction(stringResource(Res.string.action_delete), Res.drawable.ic_delete, isDestructive = true, isSeparated = true, onClick = onDeleted),
-    )
+    val renameCarried = carried?.let { ContextAction(stringResource(Res.string.action_rename_carried), Res.drawable.ic_edit, onClick = { isRenamingCarried = true }) }
+    val actions = if (isInherited) {
+        listOfNotNull(renameCarried)
+    } else {
+        listOfNotNull(
+            ContextAction(stringResource(Res.string.action_rename), Res.drawable.ic_edit, onClick = { isRenaming = true }),
+            renameCarried,
+            ContextAction(stringResource(Res.string.state_move_up), Res.drawable.ic_move_up, onClick = { onMoved(-1) }).takeIf { canMoveUp },
+            ContextAction(stringResource(Res.string.state_move_down), Res.drawable.ic_move_down, onClick = { onMoved(1) }).takeIf { canMoveDown },
+            onFindUsages?.let { ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search, onClick = it) },
+            ContextAction(stringResource(Res.string.action_delete), Res.drawable.ic_delete, isDestructive = true, isSeparated = true, onClick = onDeleted),
+        )
+    }
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp).hoverReveal(hover).rightClickMenu(menu),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -164,16 +206,24 @@ private fun StateRow(
     ) {
         Text(
             modifier = Modifier.weight(1f),
-            text = state,
+            text = if (isInherited) stringResource(Res.string.state_inherited, state) else state,
             style = MaterialTheme.typography.bodyMedium,
+            color = if (isInherited) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        RowActionsButton(
-            modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
-            menu = menu,
-            actions = actions,
-            label = Res.string.action_more_options,
-        )
+        if (carrying.canCarry || carried != null) {
+            CarriedActorChoice(carried = carried, actorTypeNames = carrying.actorTypeNames) { actorType ->
+                if (actorType.isEmpty()) carrying.onChanged(null, carried?.name.orEmpty()) else carrying.onChanged(actorType, carriedNameFor(actorType, carried))
+            }
+        }
+        if (actions.isNotEmpty()) {
+            RowActionsButton(
+                modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                menu = menu,
+                actions = actions,
+                label = Res.string.action_more_options,
+            )
+        }
     }
 }

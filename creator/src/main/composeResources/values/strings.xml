@@ -279,6 +279,7 @@
     <string name="block_remove_self">Remove this Actor</string>
     <string name="block_bounce_off_other">Bounce off it</string>
     <string name="block_remove_other">Remove the other Actor</string>
+    <string name="block_remove_carried">Remove the %1$s</string>
     <string name="block_log">Write to the console</string>
     <string name="block_kotlin">Run Kotlin code</string>
     <string name="block_property_choose">Choose a Property</string>
@@ -406,6 +407,7 @@
     <string name="with_actors_name">called</string>
     <string name="block_on_this">This Actor</string>
     <string name="block_on_other">The other Actor</string>
+    <string name="block_on_carried">The %1$s</string>
     <string name="block_other_missing">This does nothing: there's no other Actor here. Put it in a With Actors section.</string>
     <string name="block_end">End</string>
     <string name="block_parameter_frame">Frame</string>
@@ -889,10 +891,10 @@
     <string name="error_command_page_taken">There's already a page called %1$s.</string>
     <string name="error_command_page_too_long">A page can be at most %1$s characters long. Split it into pages of one topic each.</string>
     <string name="error_placement_block_bounce_off_edge_outside_edge_touched">Bounce off the edge works only in a When it reaches an edge of the Scene Event, the only one that knows which edge was touched.</string>
-    <string name="error_placement_block_bounce_off_other_without_other">Bounce off it works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
-    <string name="error_placement_block_remove_other_without_other">Remove the other Actor works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
-    <string name="error_placement_block_move_towards_other_without_other">Move towards it works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
-    <string name="error_placement_block_on_other_without_other">A Block acting on the other Actor works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
+    <string name="error_placement_block_bounce_off_other_without_other">Bounce off it works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
+    <string name="error_placement_block_remove_other_without_other">Remove the other Actor works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
+    <string name="error_placement_block_move_towards_other_without_other">Move towards it works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
+    <string name="error_placement_block_on_other_without_other">A Block acting on the other Actor works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
     <string name="error_placement_block_move_with_keys_outside_every_frame">Move with keys works only in an Every frame Event, which checks the keys held on every frame.</string>
     <string name="error_placement_block_movement_in_manager_type">A Manager type isn't in a Scene, so it has nothing for the Movement Blocks to move. They belong in an Actor type, though some can act on the other Actor in a With Actors section.</string>
     <string name="error_placement_block_remove_self_in_manager_type">A Manager type isn't in a Scene, so it can't have a Remove this Actor Block.</string>
@@ -1318,6 +1320,7 @@
     <string name="health_unreached_scene_not_first">%1$s: nothing goes to it, and the game starts with %2$s.</string>
     <string name="health_first_scene_missing">The game starts with %1$s, which doesn't exist. Choose another in Project settings.</string>
     <string name="health_unread_property">%1$s: nothing reads it.</string>
+    <string name="health_carried_by_first_state">%1$s: its Actors start in %2$s, which carries an Actor, so they start carrying nothing and its Events wait until a Switch to Block hands it one. Put another state first.</string>
     <string name="health_timer_never_started">%1$s: the Timer %2$s never starts, so its Event never runs.</string>
     <string name="health_collision_with_absent_type">%1$s: %2$s is never in a Scene, so their collision Event never runs.</string>
     <string name="health_reaction_to_absent_type">%1$s: %2$s is never in a Scene, so the Events about its Actors coming and going never run.</string>
@@ -1369,6 +1372,7 @@
     <string name="game_map_gives_values_to">Gives values to %1$s</string>
     <string name="game_map_inherits_from">Based on %1$s</string>
     <string name="game_map_collides_with">Collides with %1$s</string>
+    <string name="game_map_carries">Has a state carrying %1$s</string>
     <string name="game_map_reacts_to">Reacts to %1$s coming and going</string>
     <string name="game_map_counts">Counts the Actors of %1$s</string>
     <string name="game_map_measures">Measures the distance to %1$s</string>
@@ -1418,6 +1422,7 @@
     <string name="usage_effect_event_removed">The Event is removed with its Blocks</string>
     <string name="usage_effect_actors_removed">Its Actors are removed</string>
     <string name="usage_effect_starting_value_cleared">The Property starts as none</string>
+    <string name="usage_effect_carried_actor_dropped">The state carries no Actor</string>
     <string name="usage_effect_saved_reference_cleared">The saved reference names none</string>
     <string name="usage_effect_scene_values_removed">The Scene no longer gives it values</string>
     <string name="usage_effect_placeholder_to_text">The placeholder becomes plain text</string>
@@ -1721,7 +1726,7 @@
     <string name="error_command_sentence_parameter_repeated">The sentence names {%1$s} more than once; each parameter is one field of the call.</string>
     <string name="error_command_category_invalid">A category's name is one line of at most %1$s characters.</string>
     <string name="error_command_custom_block_signature_in_family">%1$s has a custom Block called %2$s that takes other parameters or works out something else. Every custom Block of one name in a family takes the same parameters, in the same order, and works out the same.</string>
-    <string name="error_command_actor_not_here">The parameter %1$s of %2$s takes an Actor of the class %3$s, which the one it would get here isn't. There is another Actor only in a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section.</string>
+    <string name="error_command_actor_not_here">The parameter %1$s of %2$s takes an Actor of the class %3$s, which the one it would get here isn't. There is another Actor only in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
     <string name="error_command_choice_unknown">The parameter %1$s of %2$s takes one of these as a fixed text: %3$s.</string>
     <string name="error_command_property_called">%1$s is a Kotlin property, which Blocks can only read in a value or a condition, not call.</string>
     <string name="error_command_result_not_given">%1$s works out no %2$s, so a value or a condition can't read one from it. Give it a %2$s result first, or call another custom Block.</string>
@@ -1852,9 +1857,9 @@
     <string name="error_command_property_is_custom_event_parameter">%1$s (or one of its family) receives a custom Event with a parameter called %2$s, which would hide the Property. Name the Property differently.</string>
     <string name="error_placement_send_with_sender_from_manager">%1$s tells who sent it, so only an Actor type can send it.</string>
     <string name="error_placement_send_to_this_from_manager">Only an Actor type can send a custom Event to itself.</string>
-    <string name="error_placement_send_to_other_not_allowed">Only a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section has another Actor to send to.</string>
+    <string name="error_placement_send_to_other_not_allowed">Only a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one has another Actor to send to.</string>
     <string name="error_placement_with_nearest_in_manager_type">A Manager type isn't in a Scene, so no Actor is the nearest to it. Use every Actor of the type, or a random one.</string>
-    <string name="error_placement_other_property_without_other">%1$s is an Actor type, so its Properties are the other Actor's, and there is no other Actor here: only a When it collides with Event, one receiving a custom Event that tells who sent it, or a With Actors section has one.</string>
+    <string name="error_placement_other_property_without_other">%1$s is an Actor type, so its Properties are the other Actor's, and there is no other Actor here: only a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one has one.</string>
     <string name="error_placement_other_property_of_other_type">The other Actor here is of the type %2$s, which never is a %1$s, so it has none of its Properties.</string>
     <string name="error_placement_send_actor_type_not_allowed">Only a Send to the Actors of a type names an Actor type.</string>
     <string name="error_placement_custom_event_not_allowed">Only a When it receives Event has a custom Event.</string>
@@ -1865,6 +1870,7 @@
     <string name="send_to_everyone">to everyone</string>
     <string name="send_to_actors_of_type">to every Actor of</string>
     <string name="send_to_other">to the other Actor</string>
+    <string name="send_to_carried">to the %1$s</string>
     <string name="send_to_this">to this Actor</string>
     <string name="game_map_sends">Sends %1$s</string>
     <string name="game_map_sends_to">Sends a custom Event to %1$s</string>
@@ -1915,6 +1921,8 @@
     <string name="error_state_name_first_character">A state's name starts with a lowercase letter, like fleeing.</string>
     <string name="error_state_name_characters">A state's name uses only letters and numbers, with no spaces or other signs.</string>
     <string name="error_state_name_taken">This Actor type's family already has a state with that name, or one differing only in capital letters.</string>
+    <string name="error_carried_actor_name_first_character">What a state calls the Actor it carries starts with a lowercase letter, like scarer.</string>
+    <string name="error_carried_actor_name_characters">What a state calls the Actor it carries uses only letters and numbers, with no spaces or other signs.</string>
     <string name="error_command_state_unknown">%1$s has no state called %2$s.</string>
     <string name="error_command_state_unknown_similar">%1$s has no state called %2$s. Close matches: %3$s.</string>
     <string name="error_placement_event_state_started_in_manager_type">Only Actor types have states, so a Manager type can't have a When a state starts Event.</string>
@@ -1922,11 +1930,19 @@
     <string name="error_placement_state_not_allowed">Only the Events of an Actor type about what happens to its Actors in a Scene, or to a Timer, can be limited to a state.</string>
     <string name="error_placement_state_missing">A When a state starts or When a state ends Event needs one of its Actor type's states.</string>
     <string name="error_placement_block_switch_state_in_manager_type">Only Actor types have states, so a Manager type can't have a Switch to Block.</string>
+    <string name="error_placement_block_switch_state_without_carried">%1$s carries an Actor of %2$s, which a Switch to Block hands it, and there is no other Actor here that can be one: there is one only in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
+    <string name="state_carries">Carries %1$s (%2$s)</string>
+    <string name="state_carries_nothing">Carries nothing</string>
+    <string name="state_carries_nothing_option">Nothing</string>
+    <string name="action_rename_carried">Rename what it carries</string>
+    <string name="carried_actor_name_placeholder">What its Blocks call it, like scarer</string>
     <string name="command_add_state">Add state</string>
     <string name="command_remove_state">Remove state</string>
     <string name="command_move_state">Move state</string>
     <string name="command_rename_state">Rename state</string>
     <string name="command_delete_state">Delete state</string>
     <string name="command_set_event_state">Set Event state</string>
+    <string name="command_set_carried_actor">Set the Actor a state carries</string>
+    <string name="error_command_state_carrying_first">%1$s would be the state the Actors of %2$s start in, carrying nothing, so it can't carry an Actor. Put another state before it first.</string>
     <string name="error_command_state_spelled_twice">With this parent, its family would have the states %1$s and %2$s, which differ only in capital letters. Rename one of them first.</string>
 </resources>

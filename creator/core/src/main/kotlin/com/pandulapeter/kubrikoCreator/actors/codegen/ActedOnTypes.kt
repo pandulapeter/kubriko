@@ -38,7 +38,7 @@ internal class ActedOnTypes(types: List<BlockTypeDefinition>, private val family
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
         types.forEach { type ->
             type.events.filter { event -> event.blocks.any { it is ActingBlock && it.onOther } }.forEach { event ->
-                val others = otherActorTypesOf(event, words, family)
+                val others = otherActorTypesOf(event, words, family, type.name)
                 event.blocks.forEachIndexed { index, block ->
                     if (block is ActingBlock && block.onOther) {
                         val actedOn = others[index]?.let(::listOf) ?: actorTypes.takeIf { event.customEvent in kotlinEventsWithOther } ?: event.customEvent?.takeIf { it in eventsWithSender }?.let { name -> senders.getOrPut(name) { sendersOf(name, types) } }.orEmpty()

@@ -26,11 +26,10 @@ pinning its code, as every Block does (the actors package's `CLAUDE.md`).
 Most characters are in one of a few states, and the question "what is it doing now" has one answer. Tesselar writes this as a
 sealed interface and a first-match ladder resolved once a frame; GameMaker users write it as a number and a switch. An Actor
 type already has an ordered list of states (the first is the starting one), Events about a state starting and ending, any
-Event of what happens to its Actors limited to a state, a Switch to Block, and an "it is {state}" condition, generated as an
-`Int` per state (the actors and codegen packages' `CLAUDE.md`). What is left:
+Event of what happens to its Actors limited to a state, a Switch to Block, an "it is {state}" condition, and states carrying
+an Actor that their Events reach as the other Actor, generated as an `Int` per state (the actors and codegen packages'
+`CLAUDE.md`). What is left:
 
-- **Carried Actors:** a state can carry an Actor ("Fleeing from {scarer}"), which its Blocks reach by that name: one field
-  per carried Actor, set when the state starts, cleared when it ends or the Actor is removed, which ends the state.
 - **Rules:** an ordered list read top to bottom every frame, the first whose condition holds deciding the state: "If a Goblin
   is within 300: Flee from it. If it is night: Sleep. Otherwise: Wander." A rule that picks an Actor ("the nearest Goblin
   within 300") hands it to the state. Rules can sit in groups that only apply in some states, and a Switch to Block holds

@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -186,6 +187,34 @@ class HealthChecksTest {
                 HealthFinding(HealthFinding.Kind.REFERENCE_MISSING, RelationSubject.Type("Dog"), "Dog#1", usage = "chasing"),
             ),
             HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptySet()).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING },
+        )
+    }
+
+    @Test
+    fun aCarriedActorOfAStateOrTypeThatIsGoneIsReported() {
+        val animal = ActorTypeDefinition("Animal", states = listOf("idle", "fleeing"), carriedActors = listOf(CarriedActor("hiding", "scarer", "Animal"), CarriedActor("fleeing", "scarer", "Ghost")))
+        val types = listOf(animal)
+        assertEquals(
+            listOf("hiding", "Ghost"),
+            HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptySet()).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING }.map { it.usage }.sortedBy { it != "hiding" },
+        )
+    }
+
+    @Test
+    fun actorsStartingInACarryingStateAreReportedForEveryTypeStartingThere() {
+        val animal = ActorTypeDefinition("Animal", states = listOf("fleeing", "idle"), carriedActors = listOf(CarriedActor("fleeing", "scarer", "Animal")))
+        val dog = ActorTypeDefinition("Dog", parent = "Animal")
+        val types = listOf(animal, dog)
+        assertEquals(
+            listOf(
+                HealthFinding(HealthFinding.Kind.CARRIED_BY_FIRST_STATE, RelationSubject.Type("Animal"), "fleeing"),
+                HealthFinding(HealthFinding.Kind.CARRIED_BY_FIRST_STATE, RelationSubject.Type("Dog"), "fleeing"),
+            ),
+            HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptySet()).filter { it.kind == HealthFinding.Kind.CARRIED_BY_FIRST_STATE },
+        )
+        assertEquals(
+            "Dog: its Actors start in fleeing, which carries an Actor, so they start carrying nothing and its Events don't run until a switchState Block hands it one; put another state first.",
+            HealthFinding(HealthFinding.Kind.CARRIED_BY_FIRST_STATE, RelationSubject.Type("Dog"), "fleeing").toString(),
         )
     }
 

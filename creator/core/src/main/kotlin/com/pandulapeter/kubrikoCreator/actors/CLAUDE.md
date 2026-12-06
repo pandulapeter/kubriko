@@ -84,6 +84,11 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - An Event's `state` names the state it is about (started, ended) or limits it to one; it is part of its trigger, so a
   child's Event limited to a state replaces only the parent's limited the same way. A missing or unknown state leaves
   the Event ungenerated rather than running in every state.
+- **A state may carry an Actor** (`CarriedActor`, kept by the family's topmost type declaring the state, read through
+  `ActorTypeFamily.carriedActorsOf`): it is the other Actor of the Events about or limited to it, unless the Event has
+  its own (a collision keeps the one it hit), so every other-Actor Block works there. A Switch to Block hands it the
+  other Actor, so it needs one of the type. It is never the state Actors start in, which carries nothing; only a file
+  edited by hand makes one, which the health checks report.
 
 ## Custom Blocks and custom Events
 

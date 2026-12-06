@@ -804,6 +804,7 @@ public object EveryBlockTypes {
         staysInsideScene = true,
         properties = properties + PropertyDefinition.Number("every") + EveryListUse.properties,
         states = EveryStateUse.states,
+        carriedActors = EveryStateUse.carriedActors,
         events = everyEvent(everyBlock) + EveryKotlinWord.events + projectBlockCallEvents.getValue("EveryBlock") + customEventEvents.getValue("EveryBlock") + otherActorEvents.getValue("EveryBlock") + namedActorEvents.getValue("EveryBlock") + newActorValueEvents.getValue("EveryBlock") + actingOnOtherEvents.getValue("EveryBlock") + EveryListUse.events.getValue("EveryBlock") +
             EveryStateUse.events,
     )
@@ -828,6 +829,7 @@ public object EveryBlockTypes {
             staysInsideScene = true,
             properties = listOf(properties.first(), PropertyDefinition.Number("extra", initialValue = 2f), EveryListUse.changedProperty),
             states = EveryStateUse.childStates,
+            carriedActors = EveryStateUse.childCarriedActors,
             events = everyEvent(listOf(BlockDefinition.RunParentEvent) + everyBlock + BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("EveryParent"), speed = NumberValue.Fixed(10f))) +
                 EventDefinition(EventType.COLLISION, otherActorType = "EveryParent", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.RemoveOther)) + actingOnOtherEvents.getValue("EveryChild") +
                 EveryStateUse.childEvents,

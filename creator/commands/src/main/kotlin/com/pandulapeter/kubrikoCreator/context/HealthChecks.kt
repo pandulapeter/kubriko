@@ -72,6 +72,9 @@ internal object HealthChecks {
                         add(HealthFinding(HealthFinding.Kind.UNREAD_PROPERTY, RelationSubject.Property(type.name, property.name)))
                     }
                 }
+                if (type is ActorTypeDefinition) {
+                    family.statesOf(type.name).firstOrNull()?.takeIf { it in family.carriedActorsOf(type.name) }?.let { add(HealthFinding(HealthFinding.Kind.CARRIED_BY_FIRST_STATE, RelationSubject.Type(type.name), it)) }
+                }
                 val familyNames = if (type is ActorTypeDefinition) listOf(type.name) + family.ancestorsOf(type.name) + family.descendantsOf(type.name) else listOf(type.name)
                 val started = familyNames.flatMapTo(HashSet()) { startedTimers[it].orEmpty() }
                 type.events.forEach { event ->

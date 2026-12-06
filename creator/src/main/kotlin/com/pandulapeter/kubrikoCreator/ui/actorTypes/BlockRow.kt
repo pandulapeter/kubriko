@@ -129,7 +129,7 @@ internal fun BlockRow(
             )
             Text(
                 modifier = Modifier.weight(1f),
-                text = stringResource(kind.title),
+                text = blockTitleIn(kind, scope),
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (block is ActingBlock) ActedOnChoice(block, scope, onBlockChange)

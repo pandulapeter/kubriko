@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,7 +24,10 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -84,5 +88,49 @@ class StatesUiTest {
         onNodeWithText("Choose a state").performClick()
         onNodeWithText("idle").performClick()
         assertEquals(listOf<BlockDefinition>(BlockDefinition.SwitchState("idle")), changed)
+    }
+
+    @Test
+    fun everyStateButTheFirstChoosesTheActorItCarries() = uiTest(width = 520, height = 260) {
+        val changes = mutableListOf<Triple<String, String?, String>>()
+        showing {
+            StatesSection(
+                own = listOf("idle", "fleeing", "chasing"),
+                inherited = emptyList(),
+                familyStates = listOf("idle", "fleeing", "chasing"),
+                onAdded = {},
+                onRenamed = { _, _ -> },
+                onMoved = { _, _ -> },
+                onDeleted = {},
+                onFindUsages = null,
+                carriedActors = mapOf("fleeing" to CarriedActor("fleeing", "scarer", "Cat")),
+                actorTypeNames = listOf("Cat", "Mouse"),
+                onCarriedChanged = { state, actorType, name -> changes += Triple(state, actorType, name) },
+            )
+        }
+        onNodeWithText("Carries scarer (Cat)").assertExists()
+        assertEquals(1, onAllNodesWithText("Carries nothing").fetchSemanticsNodes().size, "The first state carries nothing and offers no choice.")
+        saveSnapshot("states-section-carried")
+        onNodeWithText("Carries nothing").performClick()
+        onNodeWithText("Mouse").performClick()
+        onNodeWithText("Carries scarer (Cat)").performClick()
+        onNodeWithText("Nothing").performClick()
+        assertEquals(listOf(Triple("chasing", "Mouse", "mouse"), Triple("fleeing", null, "scarer")), changes)
+    }
+
+    @Test
+    fun theBlocksOfACarryingStatesEventCallTheOtherActorByItsName() = uiTest(width = 520, height = 200) {
+        val cat = ActorTypeDefinition(name = "Cat")
+        val dog = ActorTypeDefinition(name = "Dog", states = listOf("idle", "fleeing"), carriedActors = listOf(CarriedActor("fleeing", "scarer", "Cat")))
+        val scope = BlockScope.of(dog, listOf(dog, cat)).forEvent(EventDefinition(EventType.EVERY_FRAME, state = "fleeing"))
+        showing {
+            Column {
+                BlockRow(block = BlockDefinition.RemoveOther, nesting = BlockNesting(0, BlockNesting.Role.PLAIN), scope = scope, index = 0, dragState = BlockDragState(onDrop = { _, _ -> }), onBlockChange = {}, onRemove = {})
+                BlockRow(block = BlockDefinition.SetOpacity(onOther = true), nesting = BlockNesting(0, BlockNesting.Role.PLAIN), scope = scope, index = 1, dragState = BlockDragState(onDrop = { _, _ -> }), onBlockChange = {}, onRemove = {})
+            }
+        }
+        onNodeWithText("Remove the scarer").assertExists()
+        onNodeWithText("The scarer").assertExists()
+        saveSnapshot("carried-actor-blocks")
     }
 }

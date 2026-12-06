@@ -368,6 +368,9 @@ private fun PropertiesColumn(
                     onMoved = actions::moveState,
                     onDeleted = actions::deleteState,
                     onFindUsages = findUsages?.let { find -> { state -> find(RelationSubject.State(definition.name, state)) } },
+                    carriedActors = scope.family?.carriedActorsOf(definition.name).orEmpty(),
+                    actorTypeNames = scope.actorTypeNames,
+                    onCarriedChanged = actions::setCarriedActor,
                 )
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
             }

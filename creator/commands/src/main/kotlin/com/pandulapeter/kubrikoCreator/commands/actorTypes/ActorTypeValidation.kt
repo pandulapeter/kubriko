@@ -223,6 +223,7 @@ private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope:
     ?: Rejection(CommandProblem.PROJECT_BLOCK_TIMER).takeIf { scope.typeName == ProjectCustomBlocks.TYPE_NAME && (block is BlockDefinition.StartTimer || block is BlockDefinition.StopTimer) }
     ?: block.problemIn(event.type, scope.kind, hasOther = scope.otherActor != null)?.let(::Rejection)
     ?: validateBlockValues(block, scope)
+    ?: (block as? BlockDefinition.SwitchState)?.let { validateCarriedHandedOn(it, scope) }
     ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, scope) }
     ?: validateCallAgainstLoops(block, scope)
     ?: validateSendsOffTheFrame(block, event.type, scope)
@@ -253,6 +254,13 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
     block is BlockDefinition.If && block.condition.unknownKey != null -> unknownKey(checkNotNull(block.condition.unknownKey))
     block.resultGiven?.let { it != scope.customBlockResult } == true -> Rejection(PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK)
     else -> block.timerName?.let(TimerNaming::validate)?.let(::Rejection) ?: validateBlockReferences(block, scope)
+}
+
+/**
+ * Why [block] can't switch to its state here: the state carries an Actor, and there is no other one here it can hand it.
+ */
+private fun validateCarriedHandedOn(block: BlockDefinition.SwitchState, scope: BlockScope) = scope.carriedActors[block.state]?.takeUnless { scope.canOtherBe(it.actorType) }?.let {
+    Rejection(PlacementProblem.BLOCK_SWITCH_STATE_WITHOUT_CARRIED, block.state, it.actorType)
 }
 
 private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): Rejection? = block.actorTypeReferences.firstOrNull { it !in scope.actorTypeNames }?.let { missingActorType(it, scope) }

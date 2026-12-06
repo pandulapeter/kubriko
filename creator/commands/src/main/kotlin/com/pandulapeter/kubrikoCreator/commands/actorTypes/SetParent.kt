@@ -39,8 +39,10 @@ public object SetParent : WriteCommand<SetParent.Input> {
         val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value).familyOf(input.actorType)
         context.validateNewParent(input.actorType, parent, family.map(context::requireActorType))
             ?: context.requireBlockTypes.actorTypes.value.map { if (it.name == input.actorType) it.copy(parent = parent) else it }.let { actorTypes ->
-                validateFamilyCustomBlocks(actorTypes, parent) ?: validateFamilyStates(actorTypes, input.actorType) ?: validateNoRecursion(actorTypes + context.requireBlockTypes.managerTypes.value)
+                validateFamilyCustomBlocks(actorTypes, parent) ?: validateFamilyStates(actorTypes, input.actorType) ?: validateCarryingFirstStates(actorTypes, input.actorType) ?: validateNoRecursion(actorTypes + context.requireBlockTypes.managerTypes.value)
             }
+    } ?: (context.requireType(input.actorType) as? ActorTypeDefinition)?.takeIf { input.parent == null }?.let { type ->
+        validateCarryingFirstStates(context.actorTypesWith(listOf(type.copy(parent = null))), input.actorType)
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

@@ -17,6 +17,7 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_property_of_manager
 import kubriko.creator.generated.resources.custom_block_of_type
 import kubriko.creator.generated.resources.health_actor_name_unused
+import kubriko.creator.generated.resources.health_carried_by_first_state
 import kubriko.creator.generated.resources.health_collision_with_absent_type
 import kubriko.creator.generated.resources.health_count_of_absent_type
 import kubriko.creator.generated.resources.health_custom_event_loop
@@ -75,6 +76,7 @@ internal fun HealthFinding.text(): String {
         HealthFinding.Kind.UNSENT_CUSTOM_EVENT -> stringResource(Res.string.health_unsent_custom_event, subjectText)
         HealthFinding.Kind.CUSTOM_EVENT_LOOP -> stringResource(Res.string.health_custom_event_loop, subjectText)
         HealthFinding.Kind.TIMER_NEVER_STARTED -> stringResource(Res.string.health_timer_never_started, subjectText, detail.orEmpty())
+        HealthFinding.Kind.CARRIED_BY_FIRST_STATE -> stringResource(Res.string.health_carried_by_first_state, subjectText, detail.orEmpty())
         HealthFinding.Kind.COLLISION_WITH_ABSENT_TYPE -> stringResource(Res.string.health_collision_with_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.REACTION_TO_ABSENT_TYPE -> stringResource(Res.string.health_reaction_to_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.COUNT_OF_ABSENT_TYPE -> stringResource(Res.string.health_count_of_absent_type, subjectText, detail.orEmpty())

@@ -30,14 +30,19 @@ public object MoveState : WriteCommand<MoveState.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = RemoveState.validate(context, RemoveState.Input(input.actorType, input.state))
+    override fun validate(context: CommandContext, input: Input): Rejection? = context.validateStateDeclared(input.actorType, input.state)
+        ?: validateCarryingFirstStates(context.actorTypesWith(listOf(moved(context, input))), input.actorType)
+
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateStateDeclared(input.actorType, input.state)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireActorType(input.actorType)
-        val from = definition.states.indexOf(input.state)
-        val states = (definition.states - input.state).toMutableList().apply { add(input.index.coerceIn(0, size), input.state) }
-        context.requireBlockTypes.put(definition.copy(states = states))
+        val from = context.requireActorType(input.actorType).states.indexOf(input.state)
+        context.requireBlockTypes.put(moved(context, input))
         return Applied(inverse = Invocation(MoveState, input.copy(index = from)))
+    }
+
+    private fun moved(context: CommandContext, input: Input) = context.requireActorType(input.actorType).let { definition ->
+        definition.copy(states = (definition.states - input.state).toMutableList().apply { add(input.index.coerceIn(0, size), input.state) })
     }
 
     @Serializable

@@ -41,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCarriedActor
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
@@ -234,6 +235,7 @@ import kubriko.creator.generated.resources.command_set_actor_values
 import kubriko.creator.generated.resources.command_set_actors_state
 import kubriko.creator.generated.resources.command_set_actors_values
 import kubriko.creator.generated.resources.command_set_appearance
+import kubriko.creator.generated.resources.command_set_carried_actor
 import kubriko.creator.generated.resources.command_set_composable
 import kubriko.creator.generated.resources.command_set_custom_block_details
 import kubriko.creator.generated.resources.command_set_custom_block_kotlin_body
@@ -335,6 +337,7 @@ private val commandTitles = mapOf(
     SetEventCustomEvent.name to Res.string.command_set_event_custom_event,
     SetEventTimer.name to Res.string.command_set_event_timer,
     SetEventState.name to Res.string.command_set_event_state,
+    SetCarriedActor.name to Res.string.command_set_carried_actor,
     SetOnlyParent.name to Res.string.command_set_only_parent,
     SetParent.name to Res.string.command_set_parent,
     CreateFolder.name to Res.string.command_create_folder,

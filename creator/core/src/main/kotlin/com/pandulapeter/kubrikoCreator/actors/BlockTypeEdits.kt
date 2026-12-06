@@ -125,8 +125,8 @@ public fun BlockTypeDefinition.withBlocksMovedToEvent(eventIndex: Int, blockInde
 }
 
 /**
- * Every collision Event, Block (one using the other Actor's Properties as one of that type, too), text condition, Actor type reference Property's and parameter's starting value, and Kotlin code that names
- * [oldName] names [newName] instead.
+ * Every collision Event, Block (one using the other Actor's Properties as one of that type, too), text condition, Actor type reference Property's and parameter's starting value, Actor a state
+ * carries, and Kotlin code that names [oldName] names [newName] instead.
  */
 internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newName: String) = withEvents(
     events.map { event ->
@@ -139,7 +139,14 @@ internal fun BlockTypeDefinition.withOtherActorTypeRenamed(oldName: String, newN
 ).withTexts { it.copy(shownWhen = it.shownWhen?.withActorTypeRenamed(oldName, newName)) }
     .withProperties(properties.map { it.withActorTypeRenamed(oldName, newName) })
     .withKotlinCode { KotlinIdentifiers.withRenamed(it, oldName, newName) }.let { renamed ->
-    if (renamed is ActorTypeDefinition && renamed.parent == oldName) renamed.copy(parent = newName) else renamed
+    if (renamed is ActorTypeDefinition) {
+        renamed.copy(
+            parent = if (renamed.parent == oldName) newName else renamed.parent,
+            carriedActors = renamed.carriedActors.map { if (it.actorType == oldName) it.copy(actorType = newName) else it },
+        )
+    } else {
+        renamed
+    }
 }
 
 /**
@@ -212,7 +219,7 @@ public fun BlockTypeDefinition.withOtherPropertyRenamed(
     family: ActorTypeFamily,
 ): BlockTypeDefinition = withEvents(
     events.map { event ->
-        val others = otherActorTypesOf(event, words, family)
+        val others = otherActorTypesOf(event, words, family, name)
         event.copy(
             blocks = event.blocks.mapIndexed { index, block ->
                 if (block is BlockDefinition.Kotlin) {

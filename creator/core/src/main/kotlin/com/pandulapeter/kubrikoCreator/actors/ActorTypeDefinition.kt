@@ -56,6 +56,9 @@ public data class ActorTypeDefinition(
     @Description("The states its Actors can be in, one at a time, each a name like fleeing (a letter, then letters and digits, starting lowercase), in order: an Actor starts in the first of its family line's, its parent's coming before its own. Events can be limited to one, a switchState Block changes it, and an inState condition checks it.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("states") val states: List<String> = emptyList(),
+    @Description("The Actors its states carry, at most one per state.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("carriedActors") val carriedActors: List<CarriedActor> = emptyList(),
     @Description("The Events its Actors react to, in order. Each runs its Blocks in order.")
     @SerialName("events") override val events: List<EventDefinition> = emptyList(),
     @Transient override val folder: String = "",

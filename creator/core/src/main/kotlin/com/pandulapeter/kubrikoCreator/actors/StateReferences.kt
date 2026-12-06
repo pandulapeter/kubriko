@@ -40,7 +40,7 @@ public val BlockTypeDefinition.usedStateNames: List<String>
     get() = events.flatMap { event -> listOfNotNull(event.trigger.state) + event.blocks.flatMap { it.stateNames } }.distinct()
 
 /**
- * [this] type with the state [oldName] called [newName]: where it declares it, in the Events about or limited to it, the
+ * [this] type with the state [oldName] called [newName]: where it declares it and what it carries, in the Events about or limited to it, the
  * Blocks switching to or checking it, and the Kotlin using its generated members ([StateNaming.generatedNamesOf], and the
  * functions of the Events limited to it).
  */
@@ -55,7 +55,16 @@ public fun BlockTypeDefinition.withStateRenamed(oldName: String, newName: String
     val limitedFunctions = KotlinIdentifiers.find(code).map { it.name }.filter { StateNaming.isLimitedFunctionOf(it, oldName) }.distinct()
     val renames = StateNaming.generatedNamesOf(oldName).zip(StateNaming.generatedNamesOf(newName)) + limitedFunctions.map { it to StateNaming.limitedFunctionRenamed(it, oldName, newName) }
     renames.fold(code) { renamed, (old, new) -> KotlinIdentifiers.withRenamed(renamed, old, new) }
-}.let { renamed -> if (renamed is ActorTypeDefinition) renamed.copy(states = renamed.states.map { if (it == oldName) newName else it }) else renamed }
+}.let { renamed ->
+    if (renamed is ActorTypeDefinition) {
+        renamed.copy(
+            states = renamed.states.map { if (it == oldName) newName else it },
+            carriedActors = renamed.carriedActors.map { if (it.state == oldName) it.copy(state = newName) else it },
+        )
+    } else {
+        renamed
+    }
+}
 
 /**
  * The Event at [eventIndex] about or limited to [state], or, for null, to none.

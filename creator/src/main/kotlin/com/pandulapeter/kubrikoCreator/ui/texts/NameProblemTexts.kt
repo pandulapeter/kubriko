@@ -11,6 +11,8 @@ package com.pandulapeter.kubrikoCreator.ui.texts
 
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.error_carried_actor_name_characters
+import kubriko.creator.generated.resources.error_carried_actor_name_first_character
 import kubriko.creator.generated.resources.error_custom_block_name_characters
 import kubriko.creator.generated.resources.error_custom_block_name_first_character
 import kubriko.creator.generated.resources.error_custom_block_name_reserved
@@ -72,6 +74,8 @@ internal fun NameProblem.toResource(): StringResource = when (this) {
     NameProblem.STATE_FIRST_CHARACTER -> Res.string.error_state_name_first_character
     NameProblem.STATE_CHARACTERS -> Res.string.error_state_name_characters
     NameProblem.STATE_TAKEN -> Res.string.error_state_name_taken
+    NameProblem.CARRIED_ACTOR_FIRST_CHARACTER -> Res.string.error_carried_actor_name_first_character
+    NameProblem.CARRIED_ACTOR_CHARACTERS -> Res.string.error_carried_actor_name_characters
     NameProblem.TYPE_BASE_SUFFIX -> Res.string.error_type_name_base_suffix
     NameProblem.TYPE_FIRST_CHARACTER -> Res.string.error_type_name_first_character
     NameProblem.TYPE_CHARACTERS -> Res.string.error_type_name_characters

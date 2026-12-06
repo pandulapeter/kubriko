@@ -10,13 +10,15 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * The other Actor some Blocks reach as `other`: the one a collision Event's Actor hit, the sender of a custom Event, or the
- * one a With Actors section runs for.
+ * The other Actor some Blocks reach as `other`: the one a collision Event's Actor hit, the sender of a custom Event, the
+ * one a With Actors section runs for, or the one the state an Event is about or limited to carries ([CarriedActor]).
  *
  * @param actorType The Actor type it is of (or of one inheriting from it), or null when it may be any Actor.
+ * @param carriedName What the Blocks call it, when a state carries it.
  */
 public data class OtherActor(
     val actorType: String? = null,
+    val carriedName: String? = null,
 ) {
     public companion object {
         /**

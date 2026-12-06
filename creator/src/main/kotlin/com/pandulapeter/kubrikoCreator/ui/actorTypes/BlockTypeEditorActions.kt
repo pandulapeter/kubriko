@@ -52,6 +52,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCarriedActor
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
@@ -244,6 +245,8 @@ internal class BlockTypeEditorActions(
     fun moveState(state: String, index: Int) = dispatch(Invocation(MoveState, MoveState.Input(name, state, index)))
 
     fun deleteState(state: String) = dispatch(Invocation(DeleteState, DeleteState.Input(name, state)))
+
+    fun setCarriedActor(state: String, actorType: String?, carriedName: String) = dispatch(Invocation(SetCarriedActor, SetCarriedActor.Input(name, state, carriedName, actorType)))
 
     /**
      * Adds [block] at [gap], or last; a Block that opens a section comes with its end Block, as one step, so what is

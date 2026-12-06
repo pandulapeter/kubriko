@@ -31,6 +31,7 @@ import kubriko.creator.generated.resources.document_delete_title
 import kubriko.creator.generated.resources.page_delete_title
 import kubriko.creator.generated.resources.usage_effect_actors_removed
 import kubriko.creator.generated.resources.usage_effect_block_removed
+import kubriko.creator.generated.resources.usage_effect_carried_actor_dropped
 import kubriko.creator.generated.resources.usage_effect_condition_dropped
 import kubriko.creator.generated.resources.usage_effect_deleted_with_folder
 import kubriko.creator.generated.resources.usage_effect_event_removed
@@ -127,6 +128,7 @@ internal fun UsageEffect.text() = stringResource(
         UsageEffect.TEXT_REMOVED -> Res.string.usage_effect_text_removed
         UsageEffect.SCENE_VALUES_REMOVED -> Res.string.usage_effect_scene_values_removed
         UsageEffect.STARTING_VALUE_CLEARED -> Res.string.usage_effect_starting_value_cleared
+        UsageEffect.CARRIED_ACTOR_DROPPED -> Res.string.usage_effect_carried_actor_dropped
         UsageEffect.SAVED_REFERENCE_CLEARED -> Res.string.usage_effect_saved_reference_cleared
         UsageEffect.ACTORS_REMOVED -> Res.string.usage_effect_actors_removed
         UsageEffect.PLACEHOLDER_TO_TEXT -> Res.string.usage_effect_placeholder_to_text

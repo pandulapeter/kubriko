@@ -28,6 +28,9 @@ Manager types too.
   deleting one (`deleteWithUsages`) takes its Events and Switch to Blocks, and the checks of it, an and losing its
   section and an or only the check, before taking it out of the types declaring it. A new Event about a state is about
   the type's first unless it names one.
+- No change (moving, removing, or deleting a state, a parent, or `set_carried_actor`) may leave a carrying state the one
+  a family member's Actors start in (`validateCarryingFirstStates`); deleting a carried Actor's type leaves its state
+  carrying nothing.
 
 - **A custom Block's Kotlin body** (`<package>/blocks/<Type><Name>.kt`) is made by `set_custom_block_kotlin_body`, never
   over a file, and undone as a Composable's is. The commands changing the custom Block rewrite only its declaration,

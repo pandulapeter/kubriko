@@ -41,13 +41,14 @@ private fun <T> valuesOf(blocks: List<BlockDefinition>, outside: T, inside: (T, 
 
 /**
  * The Actor type of [family] the other Actor each Block of [event] reaches is of, or null where there is none or it may be any
- * Actor. An Event for one of [words] reaches the Actor that function takes.
+ * Actor. An Event for one of [words] reaches the Actor that function takes, and one about or limited to a state of
+ * [typeName] the Actor the state carries.
  */
-public fun otherActorTypesOf(event: EventDefinition, words: List<KotlinWord>, family: ActorTypeFamily): List<String?> {
+public fun otherActorTypesOf(event: EventDefinition, words: List<KotlinWord>, family: ActorTypeFamily, typeName: String): List<String?> {
     val outside = when (event.type) {
         EventType.COLLISION -> event.otherActorType
         EventType.CUSTOM_EVENT -> words.firstOrNull { it.isEvent && it.qualifiedName == event.customEvent }?.otherActorIn(family)?.actorType
-        else -> null
+        else -> event.trigger.state?.let { family.carriedActorsOf(typeName)[it] }?.actorType
     }
     return valuesOf(event.blocks, outside) { around, section -> if (section is BlockDefinition.WithActors) section.actorType else around }
 }

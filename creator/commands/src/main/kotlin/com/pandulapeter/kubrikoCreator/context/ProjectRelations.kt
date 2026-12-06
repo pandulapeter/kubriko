@@ -140,6 +140,7 @@ internal class ProjectRelations(
     private fun MutableList<Relation>.addRelationsOf(type: BlockTypeDefinition) {
         type.parent?.takeIf { (type.kind to it) !in kotlinParentNames }?.let { add(Relation(RelationPlace.Type(type.name), RelationKind.INHERITS_FROM, RelationSubject.Type(it))) }
         addStartingReferences(RelationPlace.Type(type.name), type.properties + type.customBlocks.flatMap { it.parameters })
+        (type as? ActorTypeDefinition)?.carriedActors?.forEach { add(Relation(RelationPlace.Type(type.name), RelationKind.CARRIES, RelationSubject.Type(it.actorType))) }
         type.events.forEachIndexed { eventIndex, event ->
             // The trigger leaves out a field the Event's type doesn't use, which a file edited by hand may still have.
             event.trigger.otherActorType?.let {

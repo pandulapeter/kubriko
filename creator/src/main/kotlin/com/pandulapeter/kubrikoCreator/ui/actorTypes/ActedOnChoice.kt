@@ -19,7 +19,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.acting
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.block_on_other
 import kubriko.creator.generated.resources.block_on_this
 import org.jetbrains.compose.resources.stringResource
 
@@ -36,7 +35,7 @@ internal fun ActedOnChoice(
     if (options.size < 2) {
         if (block.onOther) {
             Text(
-                text = stringResource(Res.string.block_on_other),
+                text = otherActorText(scope),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -44,9 +43,9 @@ internal fun ActedOnChoice(
         return
     }
     MenuButton(
-        label = stringResource(if (block.onOther) Res.string.block_on_other else Res.string.block_on_this),
+        label = if (block.onOther) otherActorText(scope) else stringResource(Res.string.block_on_this),
         options = options,
-        optionText = { stringResource(if (it) Res.string.block_on_other else Res.string.block_on_this) },
+        optionText = { if (it) otherActorText(scope) else stringResource(Res.string.block_on_this) },
         onSelected = { onBlockChange(block.acting(onOther = it)) },
     )
 }

@@ -33,6 +33,13 @@ internal fun CommandContext.validateStateOf(typeName: String, state: String): Re
 }
 
 /**
+ * Why [state] isn't one of the states the Actor type [typeName] declares itself.
+ */
+internal fun CommandContext.validateStateDeclared(typeName: String, state: String): Rejection? = validateActorType(typeName) ?: requireActorType(typeName).states.let { states ->
+    if (state in states) null else SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, state, states, typeName, state)
+}
+
+/**
  * Why [actorTypes], once the type [typeName] is in its new family, would have two states in one family spelled alike but
  * for capital letters. The same name declared twice is one state, and fine.
  */
@@ -41,3 +48,20 @@ internal fun validateFamilyStates(actorTypes: List<ActorTypeDefinition>, typeNam
     val states = family.familyStatesOf(family.rootOf(typeName))
     return states.firstNotNullOfOrNull { state -> states.firstOrNull { it != state && it.equals(state, ignoreCase = true) }?.let { Rejection(CommandProblem.STATE_SPELLED_TWICE, state, it) } }
 }
+
+/**
+ * Why [actorTypes], as a change to the family of [typeName] leaves them, would have Actors of one of its types start in a
+ * state that carries an Actor, which they would start carrying nothing.
+ */
+internal fun validateCarryingFirstStates(actorTypes: List<ActorTypeDefinition>, typeName: String): Rejection? {
+    val family = ActorTypeFamily(actorTypes)
+    return family.familyOf(family.rootOf(typeName)).firstNotNullOfOrNull { name ->
+        family.statesOf(name).firstOrNull()?.takeIf { it in family.carriedActorsOf(name) }?.let { Rejection(CommandProblem.STATE_CARRYING_FIRST, it, name) }
+    }
+}
+
+/**
+ * The Actor types of the project with [changed] in place of those of their names.
+ */
+internal fun CommandContext.actorTypesWith(changed: List<ActorTypeDefinition>): List<ActorTypeDefinition> =
+    changed.associateBy { it.name }.let { byName -> requireBlockTypes.actorTypes.value.map { byName[it.name] ?: it } }

@@ -30,6 +30,7 @@ import kubriko.creator.generated.resources.error_placement_block_result_outside_
 import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_size_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_switch_state_in_manager_type
+import kubriko.creator.generated.resources.error_placement_block_switch_state_without_carried
 import kubriko.creator.generated.resources.error_placement_color_property_missing
 import kubriko.creator.generated.resources.error_placement_color_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_color_property_of_other_kind
@@ -122,6 +123,7 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.STATE_NOT_ALLOWED -> Res.string.error_placement_state_not_allowed
     PlacementProblem.STATE_MISSING -> Res.string.error_placement_state_missing
     PlacementProblem.BLOCK_SWITCH_STATE_IN_MANAGER_TYPE -> Res.string.error_placement_block_switch_state_in_manager_type
+    PlacementProblem.BLOCK_SWITCH_STATE_WITHOUT_CARRIED -> Res.string.error_placement_block_switch_state_without_carried
     PlacementProblem.NUMBER_PROPERTY_MISSING -> Res.string.error_placement_number_property_missing
     PlacementProblem.NUMBER_PROPERTY_MISSING_SIMILAR -> Res.string.error_placement_number_property_missing_similar
     PlacementProblem.TEXT_PROPERTY_MISSING -> Res.string.error_placement_text_property_missing

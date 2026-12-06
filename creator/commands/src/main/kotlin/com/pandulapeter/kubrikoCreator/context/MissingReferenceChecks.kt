@@ -66,14 +66,15 @@ internal object MissingReferenceChecks {
     }
 
     /**
-     * Events about or limited to a state, and Blocks switching to or checking one, that an Actor type's family line doesn't
-     * have, which its generated code leaves out or never finds true. An unchosen one is unfinished, not missing.
+     * Events about or limited to a state, Blocks switching to or checking one, and Actors carried by one, that an Actor
+     * type's family line doesn't have, which its generated code leaves out or never finds true. An unchosen one is unfinished, not missing.
      */
     private fun missingStates(types: List<BlockTypeDefinition>) = buildList {
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
         val family = ActorTypeFamily(actorTypes)
         actorTypes.forEach { type ->
             val states = family.statesOf(type.name).toSet()
+            type.carriedActors.forEach { carried -> if (carried.state !in states) add(finding(RelationPlace.Type(type.name), carried.state)) }
             type.events.forEachIndexed { eventIndex, event ->
                 event.trigger.state?.takeIf { it !in states }?.let { add(finding(RelationPlace.Type(type.name, eventIndex), it)) }
                 event.blocks.forEachIndexed { blockIndex, block ->

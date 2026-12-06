@@ -40,6 +40,11 @@ public enum class UsageEffect(
     STARTING_VALUE_CLEARED("the Property starts as none"),
 
     /**
+     * A state carrying an Actor of a deleted Actor type, which then carries none, so its Events have no other Actor.
+     */
+    CARRIED_ACTOR_DROPPED("the state carries no Actor"),
+
+    /**
      * A Scene's saved reference value naming a deleted Actor type, sound, or music, which then names none.
      */
     SAVED_REFERENCE_CLEARED("the saved reference names none"),

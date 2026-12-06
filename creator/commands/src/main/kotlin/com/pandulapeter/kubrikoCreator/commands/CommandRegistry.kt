@@ -39,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCarriedActor
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventCustomEvent
@@ -246,6 +247,7 @@ public class CommandRegistry(
                 RenameState,
                 DeleteState,
                 SetEventState,
+                SetCarriedActor,
                 RenameCustomBlock,
                 SetCustomBlockDetails,
                 AddParameter,

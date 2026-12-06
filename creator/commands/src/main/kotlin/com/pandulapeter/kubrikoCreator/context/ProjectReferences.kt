@@ -132,6 +132,7 @@ internal class ProjectReferences(
         return when (relation.kind) {
             RelationKind.INHERITS_FROM -> usage(UsageEffect.INHERITED_COPIED)
             RelationKind.STARTS_AS -> usage(UsageEffect.STARTING_VALUE_CLEARED)
+            RelationKind.CARRIES -> usage(UsageEffect.CARRIED_ACTOR_DROPPED)
             RelationKind.COLLIDES_WITH, RelationKind.REACTS_TO, RelationKind.RECEIVES -> usage(UsageEffect.EVENT_REMOVED)
             RelationKind.COUNTS, RelationKind.MEASURES -> conditionUsage(relation.place, relation.subject, ::usage)
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)
@@ -249,7 +250,7 @@ internal class ProjectReferences(
             if (subject is RelationSubject.Type && type.name == subject.name) return@forEach
             val isNaming = reaching(type)
             type.events.forEachIndexed { eventIndex, event ->
-                val others = otherActorTypesOf(event, relations.words, family)
+                val others = otherActorTypesOf(event, relations.words, family, type.name)
                 event.blocks.forEachIndexed { blockIndex, block ->
                     if (block !is BlockDefinition.Kotlin) return@forEachIndexed
                     val isNamingOthers = { occurrence: KotlinIdentifiers.Occurrence ->

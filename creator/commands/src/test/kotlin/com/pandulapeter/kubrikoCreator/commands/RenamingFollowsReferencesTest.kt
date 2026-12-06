@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
@@ -72,6 +73,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.SENDS_TO,
         RelationKind.RUNS_FOR,
         RelationKind.HANDS_ON,
+        RelationKind.CARRIES,
     )
     private val managerTypeKinds = setOf(
         RelationKind.CHANGES,
@@ -126,6 +128,8 @@ class RenamingFollowsReferencesTest {
         val bigBrick = ActorTypeDefinition(name = "BigBrick", parent = "Brick")
         val ball = ActorTypeDefinition(
             name = "Ball",
+            states = listOf("rolling", "chasing"),
+            carriedActors = listOf(CarriedActor("chasing", "target", "Brick")),
             events = listOf(
                 EventDefinition(
                     EventType.EVERY_FRAME,

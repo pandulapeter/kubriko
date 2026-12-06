@@ -23,6 +23,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param parentEventCall How the code of the Event being generated runs its parent's Event, or null where there is none.
  * @param timerNames The Timers the type uses, with those of its whole family for an Actor type, since they share them.
  * @param stateNames The states of an Actor type, its ancestors' first, which its Blocks can switch to and check.
+ * @param carriedActors The Actors the states of an Actor type's family carry, by state, of the project's Actor types.
  * @param customBlocks The custom Blocks the type's Blocks call without naming a Manager type ([customBlocksCalledBy]).
  * @param customBlockCalls What the project's custom Blocks call, where calls are validated, or null where they aren't.
  * @param customBlock The custom Block whose Blocks these are ([forEvent]), or null for an Event's.
@@ -53,6 +54,7 @@ public data class BlockScope(
     val parentEventCall: String? = null,
     val timerNames: List<String> = emptyList(),
     val stateNames: List<String> = emptyList(),
+    val carriedActors: Map<String, CarriedActor> = emptyMap(),
     val isAnimated: Boolean = false,
     val customBlocks: List<CustomBlockSignature> = emptyList(),
     val customBlockCalls: CustomBlockCalls? = null,
@@ -103,13 +105,22 @@ public data class BlockScope(
                 receivedCustomEvent = event.customEvent,
             )
         }
-        !event.type.isCustomBlock -> if (event.locals.isEmpty()) this else copy(properties = event.locals + properties)
+        !event.type.isCustomBlock -> (if (event.locals.isEmpty()) this else copy(properties = event.locals + properties)).let { scope ->
+            carriedBy(event)?.let { scope.copy(otherActor = OtherActor(it.actorType, it.name)) } ?: scope
+        }
         else -> copy(
             properties = event.parameters + event.locals + properties,
             customBlock = event.name?.let { name -> customBlockCalls?.keyOf(typeName, name) },
             customBlockResult = event.result,
         )
     }
+
+    /**
+     * The Actor the state [event] is about or limited to carries, which is its other Actor, unless it has one of its own (a
+     * collision Event's).
+     */
+    public fun carriedBy(event: EventDefinition): CarriedActor? =
+        if (event.type == EventType.COLLISION || event.type.isCustomEvent) null else event.trigger.state?.let(carriedActors::get)
 
     /**
      * The scope of the Blocks in the section of [block], which runs for no Actor, so they have no other one, while its type
@@ -257,6 +268,12 @@ public data class BlockScope(
             family.statesOf(definition.name).ifEmpty { definition.states.distinct() }.filter(StateNaming::isValid)
 
         /**
+         * The Actors the states of [definition]'s family carry ([ActorTypeFamily.carriedActorsOf]), those of [actorTypeNames].
+         */
+        internal fun carriedActorsOf(definition: ActorTypeDefinition, family: ActorTypeFamily, actorTypeNames: Collection<String>) =
+            family.carriedActorsOf(definition.name).filterValues { it.actorType in actorTypeNames }
+
+        /**
          * The scope of [definition] in a project with [types], [sceneNames], and [audioFiles], whose Actor types make up
          * [family] (passed in when many scopes of one project are made, since building it costs more than the scope), offering an
          * Actor type the project custom Blocks of [projectBlocks] it doesn't declare or inherit one of the name of, and every
@@ -336,6 +353,7 @@ public data class BlockScope(
             ancestorNames = family.ancestorsOf(definition.name),
             timerNames = timerNames.distinct().sorted(),
             stateNames = if (definition is ActorTypeDefinition) stateNamesOf(definition, family) else emptyList(),
+            carriedActors = if (definition is ActorTypeDefinition) carriedActorsOf(definition, family, actorTypeNames) else emptyMap(),
             family = family,
         )
     }

@@ -88,6 +88,15 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
     public fun familyStatesOf(name: String): List<String> = familyOf(rootOf(name)).flatMap(::statesOf).distinct()
 
     /**
+     * The Actors the states of [name]'s family carry, by state: one family has one state of a name, so the first type
+     * from its topmost one down that says what a state carries says it for every type.
+     */
+    public fun carriedActorsOf(name: String): Map<String, CarriedActor> {
+        val states = familyStatesOf(name).toSet()
+        return familyOf(rootOf(name)).flatMap { byName[it]?.carriedActors.orEmpty() }.filter { it.state in states }.distinctBy { it.state }.associateBy { it.state }
+    }
+
+    /**
      * How the Actors of [name] look: each part as the nearest type of its family line that sets it says, going by
      * [definitionOf], for a family kept while only what its types look like changes.
      */

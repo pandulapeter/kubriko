@@ -39,15 +39,20 @@ public object DeleteState : DeletingCommand<DeleteState.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: run {
         val states = context.familyStatesOf(input.actorType)
-        if (input.state in states) null else SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, input.state, states, input.actorType, input.state)
+        if (input.state in states) {
+            validateCarryingFirstStates(context.actorTypesWith(removalsOf(context, input).map { RemoveState.removed(context, it) }), input.actorType)
+        } else {
+            SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, input.state, states, input.actorType, input.state)
+        }
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val family = context.actorTypeFamily()
-        val removals = family.familyOf(family.rootOf(input.actorType))
-            .filter { input.state in context.requireActorType(it).states }
-            .map { Invocation(RemoveState, RemoveState.Input(it, input.state)) }
+        val removals = removalsOf(context, input).map { Invocation(RemoveState, it) }
         return context.deleteWithUsages(subject(input), delete = removals.singleOrNull() ?: Invocation(CompositeCommand, CompositeCommand.Input(removals)))
+    }
+
+    private fun removalsOf(context: CommandContext, input: Input) = context.actorTypeFamily().let { family ->
+        family.familyOf(family.rootOf(input.actorType)).filter { input.state in context.requireActorType(it).states }.map { RemoveState.Input(it, input.state) }
     }
 
     @Serializable

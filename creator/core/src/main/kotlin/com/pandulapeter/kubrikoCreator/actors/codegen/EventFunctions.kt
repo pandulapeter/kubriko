@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
@@ -43,6 +44,7 @@ internal object EventFunctions {
     /**
      * @param imports What the parameters of [signature] import, for every file that declares or overrides it.
      * @param result What a custom Block's function returns, which it ends with its default unless its last Block does.
+     * @param carriesOther Whether it takes the Actor its state carries as `other`, which its caller has to give it.
      */
     data class Function(
         val signature: String,
@@ -51,6 +53,7 @@ internal object EventFunctions {
         val isCustomBlock: Boolean = false,
         val result: CustomBlockResult? = null,
         val isCustomEvent: Boolean = false,
+        val carriesOther: Boolean = false,
     ) {
         /**
          * Whether code outside its class calls it, so it is public: a custom Event's, and a Manager type's custom Block's.
@@ -66,13 +69,16 @@ internal object EventFunctions {
 
     /**
      * The function [event] runs in, or null if its code isn't generated: an Event the kind of type doesn't have, or one
-     * with an unknown key, other Actor type, or Timer. One limited to a state has a function of its own.
+     * with an unknown key, other Actor type, or Timer. One limited to a state has a function of its own, which takes the
+     * Actor the state carries, if it carries one, as one about the state does.
      *
      * @param scope The scope of the type, or of a family's topmost type, for the kind of type and the classes collision
      *   Events name.
      */
     fun of(event: EventDefinition, scope: BlockScope): Function? {
-        val function = functionOf(event, scope)?.let { function -> limitedState(event)?.let { function.limitedTo(it) } ?: function }
+        val function = functionOf(event, scope)
+            ?.let { function -> limitedState(event)?.let { function.limitedTo(it) } ?: function }
+            ?.let { function -> scope.carriedBy(event)?.let { function.carrying(scope.classOf(it.actorType)) } ?: function }
         val isBesideParent = scope.kind == BlockTypeKind.MANAGER && scope.managerTypes.any { it.name == scope.typeName && it.kotlinParent != null }
         if (function == null || function.isCalledFromOutside || event.type.isCustomEvent || !isBesideParent) return function
         return function.copy(signature = function.signature.replaceFirst("(", "$BESIDE_PARENT_SUFFIX("), call = function.call.replaceFirst("(", "$BESIDE_PARENT_SUFFIX("))
@@ -87,6 +93,17 @@ internal object EventFunctions {
     private fun Function.limitedTo(state: String): Function {
         val suffix = StateNaming.whileSuffixOf(state)
         return copy(signature = signature.replaceFirst("(", "$suffix("), call = call.replaceFirst("(", "$suffix("))
+    }
+
+    private fun Function.carrying(otherClass: String) = copy(
+        signature = withParameterAdded(signature, "${OtherActor.NAME}: $otherClass"),
+        call = withParameterAdded(call, OtherActor.NAME),
+        carriesOther = true,
+    )
+
+    private fun withParameterAdded(function: String, parameter: String): String {
+        val end = function.indexOf(')')
+        return function.substring(0, end) + (if (function[end - 1] == '(') parameter else ", $parameter") + function.substring(end)
     }
 
     /**

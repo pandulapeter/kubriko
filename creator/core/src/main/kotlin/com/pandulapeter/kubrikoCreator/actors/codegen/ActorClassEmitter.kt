@@ -167,7 +167,10 @@ internal class ActorClassEmitter(
         if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)
-        stateCode?.run { appendField(visibility) }
+        stateCode?.run {
+            if (carries) imports += CustomEventCode.ACTOR_IMPORT
+            appendField(visibility)
+        }
         appendBoundsFields(features.containment, features.firesEdgeEvent, features.firesLeftSceneEvent, isFamilyRoot = role == Role.FAMILY_ROOT)
         if (features.isAnimated) appendAnimationMembers(isFamilyRoot = role == Role.FAMILY_ROOT)
         appendFields(features.animatedTargets, visibility)
@@ -417,6 +420,7 @@ internal class ActorClassEmitter(
         appendLine(REMOVED_GUARD)
         appendUpdate(features.kotlinParent)
         if (features.checksRarely) appendClockUpdate(scope.kind)
+        stateCode?.run { appendCarriedChecks() }
         if (features.isAnimated) appendLine(if (role == Role.STANDALONE) "        $STEP_ANIMATION_LINE" else "        $STEP_ANIMATION_FUNCTION(deltaTimeInMilliseconds)")
         appendSteps(features.animatedTargets)
         features.timers.forEach { timer ->

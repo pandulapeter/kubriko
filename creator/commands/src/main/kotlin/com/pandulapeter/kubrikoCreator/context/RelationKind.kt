@@ -29,6 +29,11 @@ public enum class RelationKind(
     COLLIDES_WITH("collides with"),
 
     /**
+     * An Actor type's state carrying an Actor of a type.
+     */
+    CARRIES("has a state carrying an Actor of"),
+
+    /**
      * A Manager type's actorAdded or actorRemoved Event, about the Actors of a type.
      */
     REACTS_TO("reacts to"),

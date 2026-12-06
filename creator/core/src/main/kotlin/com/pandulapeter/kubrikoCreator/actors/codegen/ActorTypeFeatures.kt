@@ -168,7 +168,8 @@ internal class ActorTypeFeatures(
         if (timers.isNotEmpty() || everyFrameEvents.any { it.blocks.isNotEmpty() } || keys.holdsKeys) add(BlockNeed.MOVEMENT)
         if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         if (keys.isKeyboardInputAware) add(BlockNeed.STATE_MANAGER)
-        if (isAnimated || kotlinParent?.overrides?.contains("update") == true) add(BlockNeed.MOVEMENT)
+        // The update ends a state once what it carries is removed.
+        if (isAnimated || kotlinParent?.overrides?.contains("update") == true || states.any { it in scope.carriedActors }) add(BlockNeed.MOVEMENT)
         // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the
         // position another Actor's Block changes.
         if ((hasMask || hasMaskOfParent) && (resizesWithBlocks || hasKotlinBlocks || ActedOnTypes.Act.JUMP in acts)) add(BlockNeed.MOVEMENT)

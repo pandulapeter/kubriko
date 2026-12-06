@@ -232,7 +232,7 @@ public sealed interface BlockDefinition {
 
     @Serializable
     @SerialName("switchState")
-    @Description("Switches the Actor to another of its Actor type's states: the stateEnded Events of the one it was in run, then the stateStarted Events of the new one. Nothing happens when it is in that state already. In a stateEnded Event, it picks the state that starts next instead.")
+    @Description("Switches the Actor to another of its Actor type's states: the stateEnded Events of the one it was in run, then the stateStarted Events of the new one. Nothing happens when it is in that state already, but a state that carries an Actor (carriedActors) is handed the other Actor here, which it then carries instead, and nothing happens where there is no other Actor of its type. In a stateEnded Event, it picks the state that starts next instead.")
     public data class SwitchState(
         @Description("The state, one of the Actor type's states (its parent's too).")
         @SerialName("state") val state: String = "",

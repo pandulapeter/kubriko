@@ -32,7 +32,6 @@ import kubriko.creator.generated.resources.custom_event_choose
 import kubriko.creator.generated.resources.send_next_frame
 import kubriko.creator.generated.resources.send_to_actors_of_type
 import kubriko.creator.generated.resources.send_to_everyone
-import kubriko.creator.generated.resources.send_to_other
 import kubriko.creator.generated.resources.send_to_this
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -66,9 +65,9 @@ internal fun SendEventParameters(
         isMissing = chosen == null && block.event.isNotEmpty(),
     )
     MenuButton(
-        label = stringResource(block.to.title),
+        label = block.to.text(scope),
         options = receiversOffered(scope, block.to),
-        optionText = { stringResource(it.title) },
+        optionText = { it.text(scope) },
         onSelected = { to -> onBlockChange(block.copy(to = to, actorType = if (to == EventReceivers.ACTORS_OF_TYPE) block.actorType else null)) },
     )
     if (block.to == EventReceivers.ACTORS_OF_TYPE) {
@@ -111,10 +110,10 @@ internal fun BlockDefinition.SendEvent.sending(customEvent: CustomEventDefinitio
     arguments = arguments.filter { argument -> customEvent.parameters.any { it.name == argument.parameter && PropertyKind.of(it) == argument.kind } },
 )
 
-private val EventReceivers.title: StringResource
-    get() = when (this) {
-        EventReceivers.EVERYONE -> Res.string.send_to_everyone
-        EventReceivers.ACTORS_OF_TYPE -> Res.string.send_to_actors_of_type
-        EventReceivers.OTHER -> Res.string.send_to_other
-        EventReceivers.THIS -> Res.string.send_to_this
-    }
+@Composable
+private fun EventReceivers.text(scope: BlockScope): String = when (this) {
+    EventReceivers.EVERYONE -> stringResource(Res.string.send_to_everyone)
+    EventReceivers.ACTORS_OF_TYPE -> stringResource(Res.string.send_to_actors_of_type)
+    EventReceivers.OTHER -> sendToOtherText(scope)
+    EventReceivers.THIS -> stringResource(Res.string.send_to_this)
+}

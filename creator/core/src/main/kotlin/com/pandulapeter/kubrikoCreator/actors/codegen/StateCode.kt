@@ -9,9 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 
@@ -20,6 +22,11 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED
  * function switching it that runs the ended and started Events, and, for each kind of Event some of whose Events are
  * limited to a state, a function that runs them for the state the Actor is in, so whatever calls Events of one kind
  * still calls one function.
+ *
+ * A state carrying an Actor ([com.pandulapeter.kubrikoCreator.actors.CarriedActor]) keeps it in a field of its own while
+ * the Actor is in it, null otherwise, and hands it to its Events as `other`. A switch to it without an Actor of its type,
+ * or with a removed one, does nothing, and one to the state the Actor is in only changes what it carries. The update ends
+ * it, back to the first state, once a Block removed what it carries.
  *
  * @param states The states of the family, from its topmost type down, numbered in that order.
  * @param startingState The state the Actors of the class start in, or null for none.
@@ -44,6 +51,16 @@ internal class StateCode(
         val branches: List<Pair<String, EventFunctions.Function>>,
         val isRemoval: Boolean,
     )
+
+    /**
+     * The states carrying an Actor, with the class it is of.
+     */
+    private val carried = states.mapNotNull { state -> scope.carriedActors[state]?.let { state to scope.classOf(it.actorType) } }
+
+    /**
+     * Whether a state carries an Actor, so the switch takes one.
+     */
+    val carries: Boolean get() = carried.isNotEmpty()
 
     private val startedCalls = callsOf(events, EventType.STATE_STARTED)
     private val endedCalls = callsOf(events, EventType.STATE_ENDED)
@@ -77,24 +94,56 @@ internal class StateCode(
     val startCall: String? get() = if (startedCalls.isEmpty()) null else START_FUNCTION_CALL
 
     fun StringBuilder.appendField(visibility: String) {
+        if (carries) {
+            appendLine()
+            appendLine("    /**")
+            appendLine("     * The state the Actor starts in, and goes back to once a Block removes what its state carries.")
+            appendLine("     */")
+            appendStartingState("private val $FIRST_STATE_FIELD")
+        }
         appendLine()
         appendLine("    /**")
         appendLine("     * The state the Actor is in, one of the `STATE_` constants; Switch to Blocks change it through `${StateNaming.SWITCH_FUNCTION}`.")
         appendLine("     */")
-        val starting = startingState?.let(StateNaming::constantOf) ?: NO_STATE.toString()
-        if (otherStartingStates.isEmpty()) {
-            appendLine("    $visibility var ${StateNaming.CURRENT_STATE_FIELD} = $starting")
+        if (carries) {
+            appendLine("    $visibility var ${StateNaming.CURRENT_STATE_FIELD} = $FIRST_STATE_FIELD")
         } else {
-            appendLine("    $visibility var ${StateNaming.CURRENT_STATE_FIELD} = when (this) {")
-            otherStartingStates.forEach { (className, state) -> appendLine("        is $className -> ${StateNaming.constantOf(state)}") }
-            appendLine("        else -> $starting")
-            appendLine("    }")
+            appendStartingState("$visibility var ${StateNaming.CURRENT_STATE_FIELD}")
         }
         if (visibility != "private") appendLine("        private set")
         if (endedCalls.isNotEmpty()) {
             appendLine("    private var $NEXT_STATE_FIELD = $NO_STATE")
             appendLine("    private var $IS_ENDING_FIELD = false")
+            if (carries) appendLine("    private var $NEXT_CARRIED_FIELD: $ACTOR? = null")
         }
+        carried.forEach { (state, className) ->
+            appendLine()
+            appendLine("    /**")
+            appendLine("     * The Actor $state carries while the Actor is in it, or null.")
+            appendLine("     */")
+            appendLine("    private var ${carriedFieldOf(state)}: $className? = null")
+        }
+    }
+
+    private fun StringBuilder.appendStartingState(declaration: String) {
+        val starting = startingState?.let(StateNaming::constantOf) ?: NO_STATE.toString()
+        if (otherStartingStates.isEmpty()) {
+            appendLine("    $declaration = $starting")
+        } else {
+            appendLine("    $declaration = when (this) {")
+            otherStartingStates.forEach { (className, state) -> appendLine("        is $className -> ${StateNaming.constantOf(state)}") }
+            appendLine("        else -> $starting")
+            appendLine("    }")
+        }
+    }
+
+    /**
+     * The lines of the update ending the state the Actor is in once a Block removed the Actor it carries.
+     */
+    fun StringBuilder.appendCarriedChecks() {
+        if (!carries) return
+        carried.forEach { (state, _) -> appendLine("        ${carriedFieldOf(state)}.let { if (it != null && it.$REMOVED_FIELD) ${StateNaming.SWITCH_FUNCTION}($FIRST_STATE_FIELD) }") }
+        appendLine(ActorClassCode.REMOVED_GUARD)
     }
 
     /**
@@ -102,28 +151,34 @@ internal class StateCode(
      */
     fun StringBuilder.appendFunctions(visibility: String) {
         appendLine()
-        appendLine("    $visibility fun ${StateNaming.SWITCH_FUNCTION}(state: Int) {")
+        appendLine("    $visibility fun ${StateNaming.SWITCH_FUNCTION}(state: Int${if (carries) ", carried: $ACTOR? = null" else ""}) {")
         if (endedCalls.isNotEmpty()) {
             // A switch in a state's ended Event picks the state that starts instead of starting it inside the ending one.
             appendLine("        if ($IS_ENDING_FIELD) {")
             appendLine("            $NEXT_STATE_FIELD = state")
+            if (carries) appendLine("            $NEXT_CARRIED_FIELD = carried")
             appendLine("            return")
             appendLine("        }")
         }
-        appendLine("        if (state == ${StateNaming.CURRENT_STATE_FIELD}) return")
-        if (endedCalls.isEmpty()) {
-            appendLine("        ${StateNaming.CURRENT_STATE_FIELD} = state")
+        if (carries) {
+            appendLine("        if (!$CAN_CARRY_FUNCTION(state, carried)) return")
+            appendLine("        if (state == ${StateNaming.CURRENT_STATE_FIELD}) {")
+            appendLine("            $CARRY_FUNCTION(state, carried)")
+            appendLine("            return")
+            appendLine("        }")
         } else {
-            appendLine("        $NEXT_STATE_FIELD = state")
-            appendLine("        $IS_ENDING_FIELD = true")
-            appendWhen(endedCalls, indent = "        ")
-            appendLine("        $IS_ENDING_FIELD = false")
-            // Switching back to the state being left keeps it, so it doesn't start again.
-            appendLine("        if ($NEXT_STATE_FIELD == ${StateNaming.CURRENT_STATE_FIELD}) return")
-            appendLine("        ${StateNaming.CURRENT_STATE_FIELD} = $NEXT_STATE_FIELD")
+            appendLine("        if (state == ${StateNaming.CURRENT_STATE_FIELD}) return")
+        }
+        if (endedCalls.isEmpty()) {
+            if (carries) appendLine("        $CARRY_FUNCTION(${StateNaming.CURRENT_STATE_FIELD}, null)")
+            appendLine("        ${StateNaming.CURRENT_STATE_FIELD} = state")
+            if (carries) appendLine("        $CARRY_FUNCTION(state, carried)")
+        } else {
+            appendEnding()
         }
         if (startedCalls.isNotEmpty()) appendLine("        if (!$REMOVED_FIELD) $START_FUNCTION_CALL")
         appendLine("    }")
+        if (carries) appendCarryFunctions()
         if (startedCalls.isNotEmpty()) {
             appendLine()
             appendLine("    private fun $START_FUNCTION_CALL {")
@@ -133,6 +188,58 @@ internal class StateCode(
         dispatches.values.forEach { appendDispatch(it) }
     }
 
+    /**
+     * The lines of the switch running the ended Events of the state being left, which may pick another state to start.
+     */
+    private fun StringBuilder.appendEnding() {
+        appendLine("        $NEXT_STATE_FIELD = state")
+        if (carries) appendLine("        $NEXT_CARRIED_FIELD = carried")
+        appendLine("        $IS_ENDING_FIELD = true")
+        appendWhen(endedCalls, indent = "        ")
+        appendLine("        $IS_ENDING_FIELD = false")
+        if (!carries) {
+            // Switching back to the state being left keeps it, so it doesn't start again.
+            appendLine("        if ($NEXT_STATE_FIELD == ${StateNaming.CURRENT_STATE_FIELD}) return")
+            appendLine("        ${StateNaming.CURRENT_STATE_FIELD} = $NEXT_STATE_FIELD")
+            return
+        }
+        // A state the ended Event picked without an Actor it can carry leaves the one switched to first.
+        appendLine("        if (!$CAN_CARRY_FUNCTION($NEXT_STATE_FIELD, $NEXT_CARRIED_FIELD)) {")
+        appendLine("            $NEXT_STATE_FIELD = state")
+        appendLine("            $NEXT_CARRIED_FIELD = carried")
+        appendLine("        }")
+        appendLine("        val _carried = $NEXT_CARRIED_FIELD")
+        appendLine("        $NEXT_CARRIED_FIELD = null")
+        // Switching back to the state being left keeps it, so it doesn't start again.
+        appendLine("        if ($NEXT_STATE_FIELD == ${StateNaming.CURRENT_STATE_FIELD}) {")
+        appendLine("            $CARRY_FUNCTION(${StateNaming.CURRENT_STATE_FIELD}, _carried)")
+        appendLine("            return")
+        appendLine("        }")
+        appendLine("        $CARRY_FUNCTION(${StateNaming.CURRENT_STATE_FIELD}, null)")
+        appendLine("        ${StateNaming.CURRENT_STATE_FIELD} = $NEXT_STATE_FIELD")
+        appendLine("        $CARRY_FUNCTION(${StateNaming.CURRENT_STATE_FIELD}, _carried)")
+    }
+
+    private fun StringBuilder.appendCarryFunctions() {
+        appendLine()
+        appendLine("    private fun $CAN_CARRY_FUNCTION(state: Int, carried: $ACTOR?) = when (state) {")
+        carried.forEach { (state, className) -> appendLine("        ${StateNaming.constantOf(state)} -> carried is $className && !carried.$REMOVED_FIELD") }
+        appendLine("        else -> true")
+        appendLine("    }")
+        appendLine()
+        appendLine("    private fun $CARRY_FUNCTION(state: Int, carried: $ACTOR?) {")
+        appendLine("        when (state) {")
+        carried.forEach { (state, className) -> appendLine("            ${StateNaming.constantOf(state)} -> ${carriedFieldOf(state)} = carried as? $className") }
+        appendLine("        }")
+        appendLine("    }")
+    }
+
+    /**
+     * How the class runs [function] of [state], handing it the Actor the state carries, while it has one.
+     */
+    private fun callOf(state: String, function: EventFunctions.Function) =
+        if (function.carriesOther) "${carriedFieldOf(state)}?.let { ${OtherActor.NAME} -> ${function.call} }" else function.call
+
     private fun StringBuilder.appendDispatch(dispatch: Dispatch) {
         appendLine()
         appendLine("    private fun ${EventFunctions.dispatcherOf(dispatch.unlimited).signature} {")
@@ -140,7 +247,7 @@ internal class StateCode(
             appendLine("        ${dispatch.unlimited.call}")
             if (!dispatch.isRemoval) appendLine(ActorClassCode.REMOVED_GUARD)
         }
-        appendWhen(dispatch.branches.map { (state, function) -> state to function.call }, indent = "        ")
+        appendWhen(dispatch.branches.map { (state, function) -> state to callOf(state, function) }, indent = "        ")
         appendLine("    }")
     }
 
@@ -156,13 +263,33 @@ internal class StateCode(
     fun StringBuilder.appendConstants() = states.forEachIndexed { index, state -> appendLine("        const val ${StateNaming.constantOf(state)} = $index") }
 
     private fun callsOf(events: List<EventDefinition>, type: EventType) = states.mapNotNull { state ->
-        events.firstOrNull { it.type == type && it.trigger.state == state }?.let { EventFunctions.of(it, scope) }?.takeIf { it in functions }?.let { state to it.call }
+        events.firstOrNull { it.type == type && it.trigger.state == state }?.let { EventFunctions.of(it, scope) }?.takeIf { it in functions }?.let { state to callOf(state, it) }
     }
 
-    private companion object {
-        const val NO_STATE = -1
-        const val START_FUNCTION_CALL = "_startState()"
-        const val NEXT_STATE_FIELD = "_nextState"
-        const val IS_ENDING_FIELD = "_isEndingState"
+    companion object {
+
+        /**
+         * The code of [block], which hands a state carrying an Actor the other one, where there may be one of its type.
+         */
+        fun switchOf(block: BlockDefinition.SwitchState, scope: BlockScope): BlockCode {
+            if (block.state !in scope.stateNames) return BlockCode(listOf("// Choose one of this Actor type's states for this Block."))
+            val call = "${StateNaming.SWITCH_FUNCTION}(${StateNaming.constantOf(block.state)}"
+            val carried = scope.carriedActors[block.state] ?: return BlockCode(listOf("$call)"))
+            return BlockCode(
+                listOf(if (scope.canOtherBe(carried.actorType)) "$call, ${OtherActor.NAME})" else "// Switching to ${block.state} hands it another Actor, of ${carried.actorType}, and there is none here."),
+            )
+        }
+
+        private const val NO_STATE = -1
+        private const val START_FUNCTION_CALL = "_startState()"
+        private const val NEXT_STATE_FIELD = "_nextState"
+        private const val IS_ENDING_FIELD = "_isEndingState"
+        private const val NEXT_CARRIED_FIELD = "_nextCarried"
+        private const val FIRST_STATE_FIELD = "_firstState"
+        private const val CAN_CARRY_FUNCTION = "_canCarry"
+        private const val CARRY_FUNCTION = "_carry"
+        private const val ACTOR = "Actor"
+
+        private fun carriedFieldOf(state: String) = "_carried" + state.replaceFirstChar { it.uppercase() }
     }
 }

@@ -32,6 +32,8 @@ public enum class NameProblem(override val english: String) : DomainText {
     STATE_FIRST_CHARACTER("A state's name starts with a lowercase letter, like fleeing."),
     STATE_CHARACTERS("A state's name uses only letters and numbers, with no spaces or other signs."),
     STATE_TAKEN("This Actor type's family already has a state with that name, or one differing only in capital letters."),
+    CARRIED_ACTOR_FIRST_CHARACTER("What a state calls the Actor it carries starts with a lowercase letter, like scarer."),
+    CARRIED_ACTOR_CHARACTERS("What a state calls the Actor it carries uses only letters and numbers, with no spaces or other signs."),
     CUSTOM_BLOCK_FIRST_CHARACTER("A custom Block's name starts with a lowercase letter, like explode."),
     CUSTOM_BLOCK_CHARACTERS("A custom Block's name uses only letters and numbers, with no spaces or other signs."),
     CUSTOM_BLOCK_RESERVED("That name is already used by the generated code (names starting with on, get, set, or is followed by a capital letter are too). Try another one."),

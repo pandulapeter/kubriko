@@ -165,6 +165,7 @@ import kubriko.creator.generated.resources.error_command_shake_negative
 import kubriko.creator.generated.resources.error_command_size_invalid
 import kubriko.creator.generated.resources.error_command_size_negative
 import kubriko.creator.generated.resources.error_command_speed_random_every_frame
+import kubriko.creator.generated.resources.error_command_state_carrying_first
 import kubriko.creator.generated.resources.error_command_state_spelled_twice
 import kubriko.creator.generated.resources.error_command_summary_invalid
 import kubriko.creator.generated.resources.error_command_text_condition_not_allowed
@@ -304,6 +305,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.SCENE_VALUES_NOTHING_TO_CHANGE -> Res.string.error_command_scene_values_nothing_to_change
     CommandProblem.TIMER_TAKEN -> Res.string.error_command_timer_taken
     CommandProblem.STATE_SPELLED_TWICE -> Res.string.error_command_state_spelled_twice
+    CommandProblem.STATE_CARRYING_FIRST -> Res.string.error_command_state_carrying_first
     CommandProblem.UPGRADE_BY_HAND -> Res.string.error_command_upgrade_by_hand
     CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed
     CommandProblem.INTERNAL -> Res.string.error_mcp_internal

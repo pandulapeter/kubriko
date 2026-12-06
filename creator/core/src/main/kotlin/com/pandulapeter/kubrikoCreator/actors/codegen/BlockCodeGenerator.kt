@@ -153,9 +153,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.MoveTowardsOther -> OtherActorCode.moveTowardsOther(block, scope)
         is BlockDefinition.StartTimer -> startTimerCode(block, scope)
         is BlockDefinition.StopTimer -> BlockCode(listOf(if (TimerNaming.isValid(block.timer)) "${TimerNaming.remainingField(block.timer)} = 0" else "// Give this Block's Timer a name made of letters and digits."))
-        is BlockDefinition.SwitchState -> BlockCode(
-            listOf(if (block.state in scope.stateNames) "${StateNaming.SWITCH_FUNCTION}(${StateNaming.constantOf(block.state)})" else "// Choose one of this Actor type's states for this Block."),
-        )
+        is BlockDefinition.SwitchState -> StateCode.switchOf(block, scope)
         is BlockDefinition.GoToScene -> KeyValueCode.scene(block.scene, scope)?.let { scene ->
             // A Scene value may name none while the game runs, which goes nowhere rather than to a Scene with no name.
             val line = if (block.scene is SceneValue.Fixed) "$SCENES_FIELD.goTo($scene)" else "$scene.let { _scene -> if (_scene.isNotEmpty()) $SCENES_FIELD.goTo(_scene) }"

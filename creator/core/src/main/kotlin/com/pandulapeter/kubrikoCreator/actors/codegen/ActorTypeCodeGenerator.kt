@@ -88,6 +88,7 @@ public object ActorTypeCodeGenerator {
             family = family,
             kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, families.words),
             stateNames = BlockScope.stateNamesOf(definition, family),
+            carriedActors = BlockScope.carriedActorsOf(definition, family, knownActorTypeNames),
         )
         val role = ActorClassEmitter.Role.STANDALONE
         val features = ActorTypeFeatures(

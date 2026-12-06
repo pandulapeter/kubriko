@@ -299,5 +299,5 @@ private fun ArgumentValueField(
     is BlockArgument.Music -> MusicValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
     is BlockArgument.Scene -> SceneValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
     is BlockArgument.Key -> KeyValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
-    is BlockArgument.Actor -> ActorValueField(argument.value, actors) { onArgumentChange(argument.copy(value = it)) }
+    is BlockArgument.Actor -> ActorValueField(argument.value, actors, scope) { onArgumentChange(argument.copy(value = it)) }
 }

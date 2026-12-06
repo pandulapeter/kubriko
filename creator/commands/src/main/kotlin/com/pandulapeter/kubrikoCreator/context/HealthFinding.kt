@@ -149,6 +149,13 @@ public data class HealthFinding(
         UNRECEIVED_CUSTOM_EVENT,
 
         /**
+         * An Actor type ([subject]) whose Actors start in a state ([detail]) that carries an Actor, which they start
+         * carrying nothing, so its Events wait until a Switch to Block hands it one: only a file edited by hand can make
+         * one, since the commands refuse it.
+         */
+        CARRIED_BY_FIRST_STATE,
+
+        /**
          * A custom Event no Block or Kotlin sends, so the Events receiving it never run ([CustomEventChecks]).
          */
         UNSENT_CUSTOM_EVENT,
@@ -172,6 +179,7 @@ public data class HealthFinding(
         Kind.UNRECEIVED_CUSTOM_EVENT -> "$subject: no customEvent Event receives it, so sending it does nothing."
         Kind.UNSENT_CUSTOM_EVENT -> "$subject: no sendEvent Block sends it, so the Events receiving it never run."
         Kind.CUSTOM_EVENT_LOOP -> "$subject: the Events receiving it send it again at once, which never ends; move a Send to another Event."
+        Kind.CARRIED_BY_FIRST_STATE -> "$subject: its Actors start in $detail, which carries an Actor, so they start carrying nothing and its Events don't run until a switchState Block hands it one; put another state first."
         Kind.TIMER_NEVER_STARTED -> "$subject: the timerFinished Event of $detail never fires, since no startTimer Block of its family starts it."
         Kind.COLLISION_WITH_ABSENT_TYPE -> "$subject: the collision Event with $detail never fires, since no Scene places $detail and no Block adds it."
         Kind.REACTION_TO_ABSENT_TYPE -> "$subject: the actorAdded and actorRemoved Events about $detail never fire, since no Scene places $detail and no Block adds it."
