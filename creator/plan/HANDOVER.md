@@ -113,11 +113,24 @@ end landing in the next group, shared string keys), the second, a moved rule emp
 happen since a rule stays in its group, and one didn't hold: the Blocks a rule leaves behind can't need checking again,
 since a rule takes only whole sections, which a test now pins.
 
-What is left of States is in `02-gameplay-in-words.md` → States: the state shown on each Actor while the game plays
-(which needs the session to read the states, so a published `tool-creator-session` change; decide its shape with
-`09-debugger.md`'s game tool reading states in mind), "{actor} is {state}", and the time in a state (`_timeInState`
-already counts it where a rule keeps a state). "{actor} is {state}" and the time in a state come next, since they need
-no library change; the rows of the Rules section name a condition by its kind and subject until the sentence pass.
+A check of the other Actor's state landed on 2026-12-06 (`InState.actorType`: the type the other Actor has to be of, whose
+family line's states it offers; `currentState` is public now, read through the topmost class's constants), and so did a number
+of the seconds the Actor or the other Actor has been in its state (`NumberValue.TimeInState`, `TimeInStateCode`: `_timeInState`
+is counted only in a family where a rule keeps a state or any Block reads it). A medium review ran over each. The first's six
+findings are all fixed, each in its own commit: a not-in check where the other Actor can never be of the type, a rename's undo
+touching checks it never renamed (`RenameState` now restores through `ReplaceTypes`), the rules list naming the other Actor's
+type, `delete_state`'s description, a health finding for a state check of a type never there, and a missing other state named
+with its type. Of the second's six, five are fixed, each in its own commit with a test (a count condition's value not following
+a rename, a text condition's time in a state not counted as a use, an empty Actor type taken as missing, a stateless type
+offering its own time, the count running after the Timer Events), and one didn't hold: a timed Actor far outside the screen
+keeps counting, since every generated Dynamic class is always active, which a test now pins. The integration project builds
+with both.
+
+What is left of States is in `02-gameplay-in-words.md` → States: the state shown on each Actor while the game plays, which
+needs the session to read the states, so a published `tool-creator-session` change; decide its shape together with
+`09-debugger.md`'s game tool reading states. Until then, the next part of `02-gameplay-in-words.md` that needs no library
+change is Things that take time (routines); the rows of the Rules section name a condition by its kind and subject until the
+sentence pass.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
