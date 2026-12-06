@@ -76,7 +76,7 @@ internal object RuleCode {
             switch.lines.map { "$INDENT$it" } +
             listOf(
                 "} else if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) {",
-                "$INDENT$HELD_FIELD = $NOT_HELD",
+                "$INDENT$RELEASE_LINE",
                 "}",
                 "return",
             ),
@@ -134,6 +134,11 @@ internal object RuleCode {
     private const val HELD_FIELD = "_heldAt"
     private const val RANK_FUNCTION = "_rankOf"
     private const val NOT_HELD = "Int.MAX_VALUE"
+
+    /**
+     * The line handing the state back to the rules.
+     */
+    const val RELEASE_LINE: String = "$HELD_FIELD = $NOT_HELD"
 
     /**
      * The line of the switch holding the state switched to, unless a rule switches, which hands it back to the rules.

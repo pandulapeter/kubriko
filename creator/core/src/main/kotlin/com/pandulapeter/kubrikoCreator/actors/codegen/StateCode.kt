@@ -173,6 +173,8 @@ internal class StateCode(
             appendLine("        }")
         }
         if (carries) {
+            // A rule hands the state back to the rules even when what it would carry is refused.
+            if (isDecided) appendLine("        if (${RuleCode.BY_RULE_PARAMETER}) ${RuleCode.RELEASE_LINE}")
             appendLine("        if (!$CAN_CARRY_FUNCTION(state, carried)) return")
             if (isDecided) appendLine("        ${RuleCode.HOLD_LINE}")
             appendLine("        if (state == ${StateNaming.CURRENT_STATE_FIELD}) {")

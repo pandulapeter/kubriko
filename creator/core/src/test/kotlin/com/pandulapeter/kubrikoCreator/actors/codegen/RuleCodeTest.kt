@@ -71,7 +71,7 @@ class RuleCodeTest {
     @Test
     fun aSwitchElsewhereHoldsItsStateAtItsFirstRuleOrOneWithoutAtTheFirstRuleOutsideEverySection() {
         val code = generate(villager, listOf(goblin))
-        assertContains(code, "    private fun switchState(state: Int, carried: Actor? = null, byRule: Boolean = false) {\n        if (!_canCarry(state, carried)) return\n        _heldAt = if (byRule) Int.MAX_VALUE else _rankOf(state)\n")
+        assertContains(code, "    private fun switchState(state: Int, carried: Actor? = null, byRule: Boolean = false) {\n        if (byRule) _heldAt = Int.MAX_VALUE\n        if (!_canCarry(state, carried)) return\n        _heldAt = if (byRule) Int.MAX_VALUE else _rankOf(state)\n")
         assertContains(code, "    private fun _rankOf(state: Int): Int = when (state) {\n        STATE_WANDERING -> 2\n        STATE_FLEEING -> 0\n        STATE_SLEEPING -> 1\n        STATE_WORKING -> 2\n        else -> 3\n    }\n")
     }
 
