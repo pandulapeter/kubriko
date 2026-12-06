@@ -115,4 +115,14 @@ class CarriedActorCommandsTest {
         val after = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Cat"))) { context.blockTypes!!.actorType("Animal")!!.carriedActors }
         assertEquals(emptyList(), after)
     }
+
+    @Test
+    fun undoBringsBackWhatEveryTypeOfTheFamilySaidItCarried() = runTest {
+        val stale = dog.copy(carriedActors = listOf(CarriedActor("fleeing", "chaser", "Dog")))
+        val context = commandContext(carryingAnimal, stale, cat)
+        val after = context.assertRoundTrip(Invocation(SetCarriedActor, SetCarriedActor.Input("Dog", "fleeing", "hunter", "Dog"))) {
+            context.blockTypes!!.actorTypes.value.associate { it.name to it.carriedActors }
+        }
+        assertEquals(mapOf("Animal" to listOf(CarriedActor("fleeing", "hunter", "Dog")), "Dog" to emptyList(), "Cat" to emptyList()), after)
+    }
 }

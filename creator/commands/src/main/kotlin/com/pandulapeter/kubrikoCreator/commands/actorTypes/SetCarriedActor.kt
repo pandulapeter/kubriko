@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -46,9 +47,10 @@ public object SetCarriedActor : WriteCommand<SetCarriedActor.Input> {
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateActorType(input.actorType) ?: context.validateStateOf(input.actorType, input.state)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val previous = context.actorTypeFamily().carriedActorsOf(input.actorType)[input.state]
-        changed(context, input).forEach { context.requireBlockTypes.put(it) }
-        return Applied(inverse = Invocation(SetCarriedActor, input.copy(name = previous?.name ?: input.name, carriedActorType = previous?.actorType)))
+        val changed = changed(context, input)
+        val previous = changed.map { context.requireActorType(it.name) }
+        changed.forEach { context.requireBlockTypes.put(it) }
+        return Applied(inverse = if (previous.isEmpty()) Invocation(SetCarriedActor, input) else Invocation(ReplaceTypes, ReplaceTypes.Input(previous)))
     }
 
     /**
