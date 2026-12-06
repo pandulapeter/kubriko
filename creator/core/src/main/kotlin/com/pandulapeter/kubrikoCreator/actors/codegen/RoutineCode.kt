@@ -118,11 +118,16 @@ internal class RoutineCode(
         emitPlain(plain)
     }
 
+    /**
+     * The Blocks of [nodes], which take no time, as an Event's are. A run with a Kotlin Block goes round a loop once, so a
+     * `break` or `continue` of its own, outside a loop it writes, ends the run rather than reaching the steps' loop.
+     */
     private fun emitPlain(nodes: List<Node>) {
         if (nodes.isEmpty()) return
-        val generated = BlockCodeGenerator.sectionsCode(blocks.subList(nodes.first().first, nodes.last().last + 1), eventType, scope)
+        val run = blocks.subList(nodes.first().first, nodes.last().last + 1)
+        val generated = BlockCodeGenerator.sectionsCode(run, eventType, scope)
         code += generated.copy(lines = emptyList())
-        current += generated.lines
+        current += if (run.any { it is BlockDefinition.Kotlin }) listOf("do {") + generated.lines.map { if (it.isEmpty()) it else INDENT + it } + "} while (false)" else generated.lines
     }
 
     private fun emitTimed(node: Node) {

@@ -93,6 +93,15 @@ class RoutineCodeTest {
     }
 
     @Test
+    fun aBreakOrContinueInAKotlinBlockEndsItsRunOfBlocksRatherThanGoingBackToItsStep() {
+        val code = guard(log, BlockDefinition.Kotlin(code = "if (pause > 1f) continue"), BlockDefinition.Stop(), TimeBlock.Wait(), log)
+        assertContains(code, "                0 -> {\n                    do {\n")
+        assertContains(code, "                            if (pause > 1f) continue\n")
+        assertContains(code, "                        velocity = SceneOffset.Zero\n                    } while (false)\n                    _routineWhilePatrollingWait = 1000\n")
+        assertFalse("do {" in guard(log, TimeBlock.Wait()), "A run without Kotlin stays as it is.")
+    }
+
+    @Test
     fun aTypeWithoutRoutinesHasNoneOfTheirMembers() {
         val code = generate(ActorTypeDefinition("Guard", states = listOf("patrolling"), events = listOf(EventDefinition(EventType.STATE_STARTED, state = "patrolling", blocks = listOf(log)))))
         assertFalse("_routine" in code)
