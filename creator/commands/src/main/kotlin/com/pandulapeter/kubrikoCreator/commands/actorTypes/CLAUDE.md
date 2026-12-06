@@ -24,6 +24,11 @@ Manager types too.
   checking it going as a deleted Property's does. Its result changes only while no Result Block of the old kind is left
   in it and nothing reads it (`validateResultChange`), so a change never leaves a value reading what isn't there.
 
+- **States** are known through any type of their family, as Timers are: renaming one renames it in every type, and
+  deleting one (`deleteWithUsages`) takes its Events and Switch to Blocks, and the checks of it, an and losing its
+  section and an or only the check, before taking it out of the types declaring it. A new Event about a state is about
+  the type's first unless it names one.
+
 - **A custom Block's Kotlin body** (`<package>/blocks/<Type><Name>.kt`) is made by `set_custom_block_kotlin_body`, never
   over a file, and undone as a Composable's is. The commands changing the custom Block rewrite only its declaration,
   renaming its parameters in the body and the file with it or its type (never onto another file); it is deleted with its

@@ -75,6 +75,15 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - A parent is deleted by copying what it gives its children into them (`withoutParent`), its Blocks in place of those running
   its Event. A child whose Event would then do something else keeps the parent from being deleted.
 
+## States
+
+- An Actor type's states are a list whose first is where its Actors start, the family line's ancestors' first
+  (`ActorTypeFamily.statesOf`). No two types of a family name one alike, ignoring case, so a state is known by its
+  name across the family, as a Timer is, and a parent deleted gives its children its states first.
+- An Event's `state` names the state it is about (started, ended) or limits it to one; it is part of its trigger, so a
+  child's Event limited to a state replaces only the parent's limited the same way. A missing or unknown state leaves
+  the Event ungenerated rather than running in every state.
+
 ## Custom Blocks and custom Events
 
 - **A custom Block is an Event** (`EventType.CUSTOM_BLOCK`) rather than a model of its own, so every walker of a type's

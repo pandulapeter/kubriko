@@ -49,6 +49,11 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   build; images in qualified folders aren't offered, since the plugin doesn't scale them back. Only a family member's
   final class knows its sprite, so the base declares `open` no-op hooks. A sheet's origin is the type's: the final class
   sets the pivot from it.
+- **States** are `Int` constants in the companion of the topmost class, so a child reaches its family's unqualified,
+  and `currentState` starts in each final class's own first state (`when (this)`). Each Event limited to a state is a
+  function of its own, called after the unlimited one from one dispatcher per kind of Event, so an override replaces
+  only its state's. Switching ends the old state before the new one starts; a switch inside an ended Event only picks
+  which starts, so endings never nest. The first state starts after the added Event, and removal ends none.
 
 ## Managers and Scenes
 
