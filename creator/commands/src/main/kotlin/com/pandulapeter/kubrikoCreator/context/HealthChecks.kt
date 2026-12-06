@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
+import com.pandulapeter.kubrikoCreator.actors.routineNames
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
 
 /**
@@ -82,13 +83,15 @@ internal object HealthChecks {
                 val familyNames = if (type is ActorTypeDefinition) listOf(type.name) + family.ancestorsOf(type.name) + family.descendantsOf(type.name) else listOf(type.name)
                 val started = familyNames.flatMapTo(HashSet()) { startedTimers[it].orEmpty() }
                 val startedRoutinesOfFamily = familyNames.flatMapTo(HashSet()) { startedRoutines[it].orEmpty() }
+                // A child's routine replacing an ancestor's is one routine, reported on the ancestor alone.
+                val inheritedRoutines = if (type is ActorTypeDefinition) family.ancestorsOf(type.name).flatMapTo(HashSet()) { name -> types.firstOrNull { it.name == name }?.routineNames.orEmpty() } else emptySet()
                 type.events.forEach { event ->
                     val timer = event.timer
                     if (event.type == EventType.TIMER_FINISHED && timer != null && timer !in started) {
                         add(HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type(type.name), timer))
                     }
                     val routine = event.trigger.routine
-                    if (routine != null && routine !in startedRoutinesOfFamily && !isUsedIn(kotlin + handWrittenKotlin, RoutineNaming.generatedNamesOf(routine))) {
+                    if (routine != null && routine !in startedRoutinesOfFamily && routine !in inheritedRoutines && !isUsedIn(kotlin + handWrittenKotlin, RoutineNaming.generatedNamesOf(routine))) {
                         add(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type(type.name), routine))
                     }
                     val other = event.trigger.otherActorType

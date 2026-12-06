@@ -540,4 +540,13 @@ class HealthChecksTest {
         val findings = HealthChecks.of(listOf(guard), ProjectRelations(listOf(guard), emptyMap()), emptyList(), handWrittenKotlin = listOf("fun Guard.wake() { _runNapRoutineStep = 0 }"))
         assertEquals(listOf("patrol"), findings.filter { it.kind == HealthFinding.Kind.ROUTINE_NEVER_STARTED }.map { it.detail })
     }
+
+    @Test
+    fun aRoutineAChildReplacesIsReportedOnceOnItsTopmostType() {
+        val guard = ActorTypeDefinition("Guard", events = listOf(EventDefinition(EventType.ROUTINE, routine = "patrol")))
+        val elite = ActorTypeDefinition("Elite", parent = "Guard", events = listOf(EventDefinition(EventType.ROUTINE, routine = "patrol"), EventDefinition(EventType.ROUTINE, routine = "dash")))
+        val types = listOf(guard, elite)
+        val findings = HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptyList()).filter { it.kind == HealthFinding.Kind.ROUTINE_NEVER_STARTED }
+        assertEquals(listOf(RelationSubject.Type("Guard") to "patrol", RelationSubject.Type("Elite") to "dash"), findings.map { it.subject to it.detail })
+    }
 }
