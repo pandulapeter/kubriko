@@ -87,17 +87,18 @@ public val ConditionDefinition.measuredActorTypes: List<String>
     get() = leaves.mapNotNull { (it as? ConditionDefinition.Distance)?.actorType?.fixedName }
 
 /**
- * Every Actor type the other Actor has to be of for [this] condition, or a condition it combines, to check its state.
+ * Every Actor type the other Actor has to be of for [this] condition, or a condition it combines, to check its state, of
+ * those chosen.
  */
 public val ConditionDefinition.stateCheckedActorTypes: List<String>
-    get() = leaves.mapNotNull { (it as? ConditionDefinition.InState)?.actorType }
+    get() = leaves.mapNotNull { (it as? ConditionDefinition.InState)?.actorType?.ifEmpty { null } }
 
 /**
  * Every Actor type the other Actor has to be of for [this] condition, or a condition it combines, to read its time in its
- * state ([NumberValue.TimeInState]).
+ * state ([NumberValue.TimeInState]), of those chosen.
  */
 public val ConditionDefinition.timedActorTypes: List<String>
-    get() = numberValues.mapNotNull { (it as? NumberValue.TimeInState)?.actorType }
+    get() = numberValues.mapNotNull { (it as? NumberValue.TimeInState)?.actorType?.ifEmpty { null } }
 
 /**
  * [this] condition with the Actor type it counts, measures the distance to, checks the state of, or reads the time in the

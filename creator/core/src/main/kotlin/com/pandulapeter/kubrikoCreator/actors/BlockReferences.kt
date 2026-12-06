@@ -55,10 +55,10 @@ internal fun actorTypeRenaming(oldName: String, newName: String): ValueTransform
 
 /**
  * Every Actor type the other Actor has to be of for [this] Block to read its time in its state ([NumberValue.TimeInState]),
- * in its own values and in those of its condition.
+ * in its own values and in those of its condition, of those chosen.
  */
 public val BlockDefinition.timedActorTypes: List<String>
-    get() = numberValues.mapNotNull { (it as? NumberValue.TimeInState)?.actorType }
+    get() = numberValues.mapNotNull { (it as? NumberValue.TimeInState)?.actorType?.ifEmpty { null } }
 
 /**
  * The Timer [this] Block starts or stops, if it is one of those.

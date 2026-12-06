@@ -25,6 +25,9 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.usagesOf
+import com.pandulapeter.kubrikoCreator.context.HealthChecks
+import com.pandulapeter.kubrikoCreator.context.HealthFinding
+import com.pandulapeter.kubrikoCreator.context.ProjectRelations
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -118,5 +121,17 @@ class TimeInStateValueTest {
         )
         val deleted = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Dog"))) { (context.blockTypes!!.types.value.single { it.name == "Hud" } as ManagerTypeDefinition).texts.single().shownWhen }
         assertEquals(shownWhen(NumberValue.Fixed(0f)), deleted)
+    }
+
+    @Test
+    fun anOtherActorWhoseTypeIsNotChosenYetIsUnfinishedNotMissing() = runTest {
+        val context = commandContext(animal, dog, hunter)
+        val unchosen = listOf(
+            BlockDefinition.SetVelocity(x = NumberValue.TimeInState("")),
+            BlockDefinition.If(ConditionDefinition.InState("idle", actorType = "")),
+        )
+        unchosen.forEach { block -> assertNull(Invocation(AddBlock, AddBlock.Input("Hunter", 0, block, 1)).validate(context), "$block") }
+        val withUnchosen = hunter.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("Animal")) + unchosen + BlockDefinition.End + BlockDefinition.End)))
+        assertEquals(emptyList(), HealthChecks.of(listOf(animal, dog, withUnchosen), ProjectRelations(listOf(animal, dog, withUnchosen), emptyMap()), emptySet()).filter { it.kind == HealthFinding.Kind.REFERENCE_MISSING })
     }
 }
