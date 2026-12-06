@@ -73,6 +73,16 @@ internal class ProjectRelations(
     private val family = ActorTypeFamily(types.filterIsInstance<ActorTypeDefinition>())
     private val declaredProperties = types.associate { type -> type.name to type.properties.mapTo(HashSet()) { it.name } }
 
+    /**
+     * The scopes of the Actor types of the families whose states carry Actors, built once per family, since only their Events
+     * reach a carried Actor.
+     */
+    private val carryingScopes: Map<String, BlockScope> = types.filterIsInstance<ActorTypeDefinition>()
+        .mapTo(LinkedHashSet()) { family.rootOf(it.name) }
+        .filter { root -> family.familyOf(root).any { family.carriedActorsOf(it).isNotEmpty() } }
+        .flatMap { root -> BlockScope.ofFamily(family.familyOf(root).mapNotNull(family::definitionOf), types, family, customEvents, words).entries }
+        .associate { it.key to it.value }
+
     val all: List<Relation> = buildList {
         types.forEach { type -> addRelationsOf(type) }
         customEvents.forEach { event -> addStartingReferences(RelationPlace.CustomEvent(event.name), event.parameters) }
@@ -144,8 +154,7 @@ internal class ProjectRelations(
      */
     private fun MutableList<Relation>.addCarriedActorsOf(type: ActorTypeDefinition) {
         type.carriedActors.forEach { add(Relation(RelationPlace.Type(type.name), RelationKind.CARRIES, RelationSubject.Type(it.actorType))) }
-        if (family.carriedActorsOf(type.name).isEmpty()) return
-        val scope = BlockScope.of(type, types, family = family, customEvents = customEvents, words = words)
+        val scope = carryingScopes[type.name] ?: return
         type.events.forEachIndexed { eventIndex, event ->
             val carried = scope.carriedBy(event) ?: return@forEachIndexed
             if (event.reachesItsOther(actorTypeNames, scope.forEvent(event))) add(Relation(RelationPlace.Type(type.name, eventIndex), RelationKind.CARRIES, RelationSubject.Type(carried.actorType)))

@@ -313,7 +313,7 @@ public data class BlockScope(
          * The scope of each of [members], every Actor type of one family of [family], by its name: what [of] makes for each,
          * with what they share worked out once rather than per member.
          */
-        internal fun ofFamily(
+        public fun ofFamily(
             members: List<ActorTypeDefinition>,
             types: List<BlockTypeDefinition>,
             family: ActorTypeFamily,

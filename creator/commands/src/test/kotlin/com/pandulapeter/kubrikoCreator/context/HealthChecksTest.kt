@@ -191,8 +191,13 @@ class HealthChecksTest {
     }
 
     @Test
-    fun aCarriedActorOfAStateOrTypeThatIsGoneIsReported() {
-        val animal = ActorTypeDefinition("Animal", states = listOf("idle", "fleeing"), carriedActors = listOf(CarriedActor("hiding", "scarer", "Animal"), CarriedActor("fleeing", "scarer", "Ghost")))
+    fun aCarriedActorOfAStateOrTypeThatIsGoneIsReportedOnceWhateverReachesIt() {
+        val animal = ActorTypeDefinition(
+            "Animal",
+            states = listOf("idle", "fleeing"),
+            carriedActors = listOf(CarriedActor("hiding", "scarer", "Animal"), CarriedActor("fleeing", "scarer", "Ghost")),
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, state = "fleeing", blocks = listOf(BlockDefinition.RemoveOther))),
+        )
         val types = listOf(animal)
         assertEquals(
             listOf("hiding", "Ghost"),
