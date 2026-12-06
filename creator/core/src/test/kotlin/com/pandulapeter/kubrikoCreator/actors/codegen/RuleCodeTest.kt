@@ -61,10 +61,10 @@ class RuleCodeTest {
         assertContains(
             code,
             "            GeneratedActorTypes.withNearest<Goblin>(actorManager.allActors.value, this, { it.isRemoved }) { other ->\n" +
-                "                if (0 < _heldAt || currentState == STATE_FLEEING) {\n                    switchState(STATE_FLEEING, other, byRule = true)\n                }\n                return\n            }\n",
+                "                if (0 < _heldAt) {\n                    switchState(STATE_FLEEING, other, byRule = true)\n                } else if (currentState == STATE_FLEEING) {\n                    _heldAt = Int.MAX_VALUE\n                }\n                return\n            }\n",
         )
-        assertContains(code, "            if (1 < _heldAt || currentState == STATE_SLEEPING) {\n                switchState(STATE_SLEEPING, byRule = true)\n            }\n            return\n")
-        assertContains(code, "        if (2 < _heldAt || currentState == STATE_WANDERING) {\n            switchState(STATE_WANDERING, byRule = true)\n        }\n        return\n    }\n")
+        assertContains(code, "            if (1 < _heldAt) {\n                switchState(STATE_SLEEPING, byRule = true)\n            } else if (currentState == STATE_SLEEPING) {\n                _heldAt = Int.MAX_VALUE\n            }\n            return\n")
+        assertContains(code, "        if (2 < _heldAt) {\n            switchState(STATE_WANDERING, byRule = true)\n        } else if (currentState == STATE_WANDERING) {\n            _heldAt = Int.MAX_VALUE\n        }\n        return\n    }\n")
         assertContains(code, "    private var _heldAt = Int.MAX_VALUE\n")
     }
 
@@ -90,7 +90,7 @@ class RuleCodeTest {
                 EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle"), BlockDefinition.SwitchState("missing"))),
             ),
         )
-        assertContains(code, "        if (1 < _heldAt || currentState == STATE_IDLE) {\n            switchState(STATE_IDLE, byRule = true)\n        }\n")
+        assertContains(code, "        if (1 < _heldAt) {\n            switchState(STATE_IDLE, byRule = true)\n        } else if (currentState == STATE_IDLE) {\n            _heldAt = Int.MAX_VALUE\n        }\n")
         assertContains(code, "        // Choose one of this Actor type's states for this Block.\n")
         assertContains(code, "        STATE_IDLE -> 1\n        STATE_RUNNING -> 0\n        STATE_SLEEPING -> 1\n        else -> 2\n")
     }
@@ -104,7 +104,7 @@ class RuleCodeTest {
             ),
         )
         assertContains(code, "    private fun switchState(state: Int, byRule: Boolean = false) {\n        _heldAt = if (byRule) Int.MAX_VALUE else _rankOf(state)\n        if (state == currentState) return\n        currentState = state\n        if (!isRemoved) _startState()\n    }\n")
-        assertContains(code, "        if (0 < _heldAt || currentState == STATE_SLEEPING) {\n            switchState(STATE_SLEEPING, byRule = true)\n        }\n        return\n    }\n")
+        assertContains(code, "        if (0 < _heldAt) {\n            switchState(STATE_SLEEPING, byRule = true)\n        } else if (currentState == STATE_SLEEPING) {\n            _heldAt = Int.MAX_VALUE\n        }\n        return\n    }\n")
         assertContains(code, "    private fun onSleepingStarted() {\n        switchState(STATE_RUNNING)\n")
     }
 
@@ -123,7 +123,7 @@ class RuleCodeTest {
             villager.copy(events = listOf(EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("fleeing"), BlockDefinition.SwitchState("wandering"))))),
             listOf(goblin),
         )
-        assertContains(code, "        // Switching to fleeing hands it another Actor, of Goblin, and there is none here.\n        if (0 < _heldAt || currentState == STATE_WANDERING) {\n")
+        assertContains(code, "        // Switching to fleeing hands it another Actor, of Goblin, and there is none here.\n        if (0 < _heldAt) {\n            switchState(STATE_WANDERING, byRule = true)\n")
         assertContains(code, "        STATE_FLEEING -> 0\n")
     }
 
@@ -149,7 +149,7 @@ class RuleCodeTest {
         )
         val code = generate(animal, listOf(cat, dog))
         assertContains(code, "        is Dog -> when (state) {\n            STATE_IDLE -> 1\n            STATE_PURRING -> 1\n            STATE_BARKING -> 0\n            else -> 2\n        }\n")
-        assertContains(generate(dog, listOf(animal, cat)), "            if (0 < _heldAt || currentState == STATE_BARKING) {\n")
+        assertContains(generate(dog, listOf(animal, cat)), "            if (0 < _heldAt) {\n                switchState(STATE_BARKING, byRule = true)\n")
     }
 
     @Test
@@ -177,7 +177,7 @@ class RuleCodeTest {
         assertContains(code, "    private fun _rankOf(state: Int): Int = when (this) {\n        is Cat -> when (state) {\n            STATE_IDLE -> 1\n            STATE_RUNNING -> 0\n            else -> 1\n        }\n        else -> when (state) {\n            STATE_IDLE -> 0\n            STATE_RUNNING -> 0\n            else -> 1\n        }\n    }\n")
         assertContains(code, "    protected var _heldAt = Int.MAX_VALUE\n")
         val catCode = generate(cat, listOf(animal, dog))
-        assertContains(catCode, "            if (0 < _heldAt || currentState == STATE_RUNNING) {\n                switchState(STATE_RUNNING, byRule = true)\n            }\n            return\n")
+        assertContains(catCode, "            if (0 < _heldAt) {\n                switchState(STATE_RUNNING, byRule = true)\n            } else if (currentState == STATE_RUNNING) {\n                _heldAt = Int.MAX_VALUE\n            }\n            return\n")
         assertContains(catCode, "    override fun onDecideState() {\n        // A child's rules replace its parent's, so Run the parent's Event doesn't work in a Decide the state Event.\n")
         assertFalse("super.onDecideState()" in catCode)
     }

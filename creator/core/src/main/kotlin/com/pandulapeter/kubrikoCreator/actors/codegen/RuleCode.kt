@@ -20,8 +20,8 @@ import com.pandulapeter.kubrikoCreator.actors.scopesOf
 
 /**
  * The rules of the Decide the state Events ([EventType.DECIDE_STATE]): each Switch to Block in them that switches, numbered
- * in the order they are read. A rule switches only if it is above where the state the Actor is in holds (`_heldAt`), or
- * names that state, then ends the Events, so the first rule reached decides. A Switch to Block anywhere else, even one a
+ * in the order they are read. A rule switches only if it is above where the state the Actor is in holds (`_heldAt`), and
+ * releases the hold if it names that state, then ends the Events, so the first rule reached decides. A Switch to Block anywhere else, even one a
  * rule's switch runs, holds its state at the first rule switching to it ([rankOf]), and a rule switching, or naming the
  * state the Actor is in, hands the state back to the rules.
  */
@@ -68,12 +68,18 @@ internal object RuleCode {
 
     /**
      * The rule at [position], switching to [state] through [switch]: it switches unless the state the Actor is in is held at
-     * or above it and isn't [state], and ends the Events either way.
+     * or above it, hands a held [state] back to the rules without switching, so it keeps the Actor it carries, and ends the
+     * Events either way.
      */
     fun ruleOf(switch: BlockCode, position: Int, state: String): BlockCode = switch.copy(
-        lines = listOf("if ($position < $HELD_FIELD || ${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) {") +
+        lines = listOf("if ($position < $HELD_FIELD) {") +
             switch.lines.map { "$INDENT$it" } +
-            listOf("}", "return"),
+            listOf(
+                "} else if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) {",
+                "$INDENT$HELD_FIELD = $NOT_HELD",
+                "}",
+                "return",
+            ),
     )
 
     /**
