@@ -236,7 +236,7 @@ public sealed interface BlockDefinition {
     public data class SwitchState(
         @Description("The state, one of the Actor type's states (its parent's too).")
         @SerialName("state") val state: String = "",
-        @Description("In a decideState Event, the seconds the rules keep the Actor in the state once this rule switched it there, so it doesn't flicker at a threshold; a switchState Block elsewhere ends it sooner. Left out, or 0, for none.")
+        @Description("In a decideState Event, the seconds this rule and the ones below it keep the Actor in the state once this rule switched it there, so it doesn't flicker at a threshold; a rule above it can still switch, and a switchState Block elsewhere ends it sooner. Left out, or 0, for none.")
         @SerialName("minimumSeconds") val minimumSeconds: NumberValue? = null,
     ) : BlockDefinition
 

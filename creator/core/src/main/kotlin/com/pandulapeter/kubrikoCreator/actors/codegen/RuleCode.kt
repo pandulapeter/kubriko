@@ -79,20 +79,33 @@ internal object RuleCode {
             }
         }
 
+    /**
+     * Whether a rule among [events] of a class, in its [scope], keeps the state for a minimum time, so its rules check it.
+     */
+    fun keepsStatesIn(events: List<EventDefinition>, scope: BlockScope): Boolean = events.any { event ->
+        ruleIndexesOf(event, scope).any { (event.blocks[it] as BlockDefinition.SwitchState).keepsState }
+    }
+
     private val BlockDefinition.SwitchState.keepsState get() = minimumSeconds != null && (minimumSeconds as? NumberValue.Fixed)?.value != 0f
 
     /**
-     * The line of a rule's [switch] keeping the Actor in the state it switched to for its minimum time, if it has one: only
-     * when it entered the state on this frame, so a rule keeping the Actor where it is doesn't start the time again.
+     * The lines of the rule at [position] whose switch is [switch] keeping the Actor in the state it switched to for its
+     * minimum time, if it has one, from every rule from it down: only when it entered the state on this frame, so a rule
+     * keeping the Actor where it is doesn't start the time again.
      */
-    fun minimumTimeLineOf(switch: BlockDefinition.SwitchState, scope: BlockScope): String? {
-        val seconds = switch.minimumSeconds?.takeIf { switch.keepsState } ?: return null
+    fun minimumTimeLinesOf(switch: BlockDefinition.SwitchState, scope: BlockScope, position: Int): List<String> {
+        val seconds = switch.minimumSeconds?.takeIf { switch.keepsState } ?: return emptyList()
         val milliseconds = if (seconds is NumberValue.Fixed) {
             (seconds.value * 1000).roundToLong().coerceAtLeast(0).toString()
         } else {
             "(${NumberValueCode.float(seconds, scope)} * 1000f + 0.5f).toLong()"
         }
-        return "if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(switch.state)} && $TIME_IN_STATE_FIELD == 0L) $MINIMUM_TIME_FIELD = $milliseconds"
+        return listOf(
+            "if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(switch.state)} && $TIME_IN_STATE_FIELD == 0L) {",
+            "$INDENT$MINIMUM_TIME_FIELD = $milliseconds",
+            "$INDENT$KEPT_FIELD = $position",
+            "}",
+        )
     }
 
     /**
@@ -102,33 +115,38 @@ internal object RuleCode {
     fun StringBuilder.appendKeeping(visibility: String) {
         appendLine()
         appendLine("    /**")
-        appendLine("     * How long the Actor has been in its state, and how long the rules leave it there, in milliseconds.")
+        appendLine("     * How long the Actor has been in its state and how long the rules from a rule down leave it there, in")
+        appendLine("     * milliseconds, and that rule.")
         appendLine("     */")
         appendLine("    $visibility var $TIME_IN_STATE_FIELD = 0L")
         appendLine("    $visibility var $MINIMUM_TIME_FIELD = 0L")
+        appendLine("    $visibility var $KEPT_FIELD = $NOT_HELD")
     }
 
     /**
-     * The lines of the update counting the time in the state and making [call] to the rules once their minimum time passed.
+     * The lines of the update counting the time in the state, letting every rule decide again once a minimum time passed,
+     * and making [call] to the rules.
      */
     fun keptCallLinesOf(call: String): List<String> = listOf(
         "$TIME_IN_STATE_FIELD += $DELTA_TIME",
-        "if ($TIME_IN_STATE_FIELD >= $MINIMUM_TIME_FIELD) $call",
+        "if ($TIME_IN_STATE_FIELD >= $MINIMUM_TIME_FIELD) $KEPT_FIELD = $NOT_HELD",
+        call,
     )
 
     /**
      * The lines of the switch starting the time in the state it switched to, and ending any minimum time.
      */
-    val STATE_CHANGED_LINES: List<String> = listOf("$TIME_IN_STATE_FIELD = 0L", "$MINIMUM_TIME_FIELD = 0L")
+    val STATE_CHANGED_LINES: List<String> = listOf("$TIME_IN_STATE_FIELD = 0L", "$MINIMUM_TIME_FIELD = 0L", "$KEPT_FIELD = $NOT_HELD")
 
     /**
-     * The rule at [position], switching to [state] through [switch], followed by [minimumTimeLine] if there is one: it
-     * switches unless the state the Actor is in is held at or above it, hands a held [state] back to the rules without
-     * switching, so it keeps the Actor it carries, and ends the Events either way.
+     * The rule at [position], switching to [state] through [switch], followed by [minimumTimeLines]: it switches unless the
+     * state the Actor is in is held at or above it, or, among rules that [keepStates], kept there by a rule at or above it,
+     * hands a held [state] back to the rules without switching, so it keeps the Actor it carries, and ends the Events either
+     * way.
      */
-    fun ruleOf(switch: BlockCode, position: Int, state: String, minimumTimeLine: String? = null): BlockCode = switch.copy(
-        lines = listOf("if ($position < $HELD_FIELD) {") +
-            (switch.lines + listOfNotNull(minimumTimeLine)).map { "$INDENT$it" } +
+    fun ruleOf(switch: BlockCode, position: Int, state: String, minimumTimeLines: List<String>, keepStates: Boolean): BlockCode = switch.copy(
+        lines = listOf(if (keepStates) "if ($position < $HELD_FIELD && $position < $KEPT_FIELD) {" else "if ($position < $HELD_FIELD) {") +
+            (switch.lines + minimumTimeLines).map { "$INDENT$it" } +
             listOf(
                 "} else if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) {",
                 "$INDENT$RELEASE_LINE",
@@ -191,6 +209,7 @@ internal object RuleCode {
     private const val NOT_HELD = "Int.MAX_VALUE"
     private const val TIME_IN_STATE_FIELD = "_timeInState"
     private const val MINIMUM_TIME_FIELD = "_minimumTimeInState"
+    private const val KEPT_FIELD = "_keptAt"
     private const val DELTA_TIME = "deltaTimeInMilliseconds"
 
     /**

@@ -153,7 +153,7 @@ class RuleCodeTest {
     }
 
     @Test
-    fun aRuleKeepsTheStateItSwitchedToForItsMinimumTimeBeforeTheRulesDecideAgain() {
+    fun aRuleKeepsTheStateItSwitchedToForItsMinimumTimeFromItselfDownWhileTheRulesAboveStillDecide() {
         val code = generate(
             dog(
                 EventDefinition(
@@ -168,11 +168,15 @@ class RuleCodeTest {
                 EventDefinition(EventType.STATE_ENDED, state = "running", blocks = listOf(BlockDefinition.Log("Ran"))),
             ),
         )
-        assertContains(code, "        _timeInState += deltaTimeInMilliseconds\n        if (_timeInState >= _minimumTimeInState) onDecideState()\n        if (isRemoved) return\n")
-        assertContains(code, "                switchState(STATE_RUNNING, byRule = true)\n                if (currentState == STATE_RUNNING && _timeInState == 0L) _minimumTimeInState = 1500\n            } else if")
-        assertContains(code, "            switchState(STATE_IDLE, byRule = true)\n            if (currentState == STATE_IDLE && _timeInState == 0L) _minimumTimeInState = (")
-        assertContains(code, "        currentState = _nextState\n        _timeInState = 0L\n        _minimumTimeInState = 0L\n")
-        assertContains(code, "    private var _timeInState = 0L\n    private var _minimumTimeInState = 0L\n")
+        assertContains(code, "        _timeInState += deltaTimeInMilliseconds\n        if (_timeInState >= _minimumTimeInState) _keptAt = Int.MAX_VALUE\n        onDecideState()\n        if (isRemoved) return\n")
+        assertContains(
+            code,
+            "            if (0 < _heldAt && 0 < _keptAt) {\n                switchState(STATE_RUNNING, byRule = true)\n" +
+                "                if (currentState == STATE_RUNNING && _timeInState == 0L) {\n                    _minimumTimeInState = 1500\n                    _keptAt = 0\n                }\n            } else if",
+        )
+        assertContains(code, "        if (1 < _heldAt && 1 < _keptAt) {\n            switchState(STATE_IDLE, byRule = true)\n            if (currentState == STATE_IDLE && _timeInState == 0L) {\n                _minimumTimeInState = (")
+        assertContains(code, "        currentState = _nextState\n        _timeInState = 0L\n        _minimumTimeInState = 0L\n        _keptAt = Int.MAX_VALUE\n")
+        assertContains(code, "    private var _timeInState = 0L\n    private var _minimumTimeInState = 0L\n    private var _keptAt = Int.MAX_VALUE\n")
     }
 
     @Test

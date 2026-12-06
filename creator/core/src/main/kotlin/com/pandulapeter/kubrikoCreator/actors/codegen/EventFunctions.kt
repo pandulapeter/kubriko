@@ -165,6 +165,7 @@ internal object EventFunctions {
     ) {
         imports += function.imports
         val checks = CheckCadenceCode.numbersIn(events, scope)
+        val keepStates = RuleCode.keepsStatesIn(events, scope)
         appendAnswerFields(checks.flatMap { it.values })
         appendLine()
         appendLine("    ${if (modifiers.isEmpty()) "" else "$modifiers "}fun ${function.signature} {")
@@ -174,7 +175,7 @@ internal object EventFunctions {
         }
         events.forEachIndexed { index, event ->
             if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
-            codeOf(event, scope, checks[index], firstRule = events.take(index).sumOf { RuleCode.ruleIndexesOf(it, scope).size }).forEach { appendLine(INDENT.repeat(2) + it) }
+            codeOf(event, scope, checks[index], firstRule = events.take(index).sumOf { RuleCode.ruleIndexesOf(it, scope).size }, keepStates = keepStates).forEach { appendLine(INDENT.repeat(2) + it) }
         }
         function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
@@ -185,10 +186,11 @@ internal object EventFunctions {
     /**
      * The lines of [event]'s Blocks, in a scope of their own that declares its local values first, if it has any, so two
      * Events of one function may have local values of one name. The rules of a Decide the state Event are numbered from
-     * [firstRule], after those of the Events before it in the function ([RuleCode]).
+     * [firstRule], after those of the Events before it in the function ([RuleCode]), checking the minimum time where one of
+     * them [keepStates].
      */
-    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>, firstRule: Int): List<String> {
-        val lines = eventCode(event.blocks, event.type, scope.forEvent(event), checks, firstRule).lines
+    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>, firstRule: Int, keepStates: Boolean): List<String> {
+        val lines = eventCode(event.blocks, event.type, scope.forEvent(event), checks, firstRule, keepStates).lines
         if (event.locals.isEmpty()) return lines
         val declarations = event.locals.map { "var ${it.name} = ${BlockCodeGenerator.initialValueLiteral(it)}" }
         return listOf("run {") + (declarations + lines).map { if (it.isEmpty()) it else INDENT + it } + "}"
