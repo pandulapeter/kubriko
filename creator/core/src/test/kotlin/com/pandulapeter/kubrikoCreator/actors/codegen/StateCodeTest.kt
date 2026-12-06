@@ -154,10 +154,10 @@ class StateCodeTest {
     }
 
     @Test
-    fun theEventsOfACarryingStateTakeItsActorAsTheirOtherActor() {
+    fun theEventsOfACarryingStateTakeItsActorAsTheirOtherActorUntilItIsRemovedButItsEndingRunsAnyway() {
         val code = generate(fleeingDog, listOf(cat))
         assertContains(code, "    private fun onEveryFrameWhileFleeing(deltaTimeInMilliseconds: Int, other: Cat) {\n")
-        assertContains(code, "            STATE_FLEEING -> _carriedFleeing?.let { other -> onEveryFrameWhileFleeing(deltaTimeInMilliseconds, other) }\n")
+        assertContains(code, "            STATE_FLEEING -> _carriedFleeing?.takeIf { !it.isRemoved }?.let { other -> onEveryFrameWhileFleeing(deltaTimeInMilliseconds, other) }\n")
         assertContains(code, "            STATE_FLEEING -> _carriedFleeing?.let { other -> onFleeingEnded(other) }\n")
     }
 

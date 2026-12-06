@@ -235,10 +235,14 @@ internal class StateCode(
     }
 
     /**
-     * How the class runs [function] of [state], handing it the Actor the state carries, while it has one.
+     * How the class runs [function] of [state], handing it the Actor the state carries while it has one that isn't
+     * removed; an ended Event ([isEnding]) runs as the state ends, however it ends.
      */
-    private fun callOf(state: String, function: EventFunctions.Function) =
-        if (function.carriesOther) "${carriedFieldOf(state)}?.let { ${OtherActor.NAME} -> ${function.call} }" else function.call
+    private fun callOf(state: String, function: EventFunctions.Function, isEnding: Boolean = false) = when {
+        !function.carriesOther -> function.call
+        isEnding -> "${carriedFieldOf(state)}?.let { ${OtherActor.NAME} -> ${function.call} }"
+        else -> "${carriedFieldOf(state)}?.takeIf { !it.$REMOVED_FIELD }?.let { ${OtherActor.NAME} -> ${function.call} }"
+    }
 
     private fun StringBuilder.appendDispatch(dispatch: Dispatch) {
         appendLine()
@@ -263,7 +267,7 @@ internal class StateCode(
     fun StringBuilder.appendConstants() = states.forEachIndexed { index, state -> appendLine("        const val ${StateNaming.constantOf(state)} = $index") }
 
     private fun callsOf(events: List<EventDefinition>, type: EventType) = states.mapNotNull { state ->
-        events.firstOrNull { it.type == type && it.trigger.state == state }?.let { EventFunctions.of(it, scope) }?.takeIf { it in functions }?.let { state to callOf(state, it) }
+        events.firstOrNull { it.type == type && it.trigger.state == state }?.let { EventFunctions.of(it, scope) }?.takeIf { it in functions }?.let { state to callOf(state, it, isEnding = type == EventType.STATE_ENDED) }
     }
 
     companion object {
