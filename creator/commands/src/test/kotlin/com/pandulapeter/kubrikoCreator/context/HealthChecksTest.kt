@@ -526,4 +526,18 @@ class HealthChecksTest {
         val findings = HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptyList()).filter { it.kind == HealthFinding.Kind.ROUTINE_NEVER_STARTED }
         assertEquals(listOf(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type("Animal"), "nap")), findings, "Stopping it doesn't start it.")
     }
+
+    @Test
+    fun aRoutineStartedInHandWrittenKotlinIsntReportedButOneWhoseNameIsOnlyPartOfAnotherIs() {
+        val guard = ActorTypeDefinition(
+            "Guard",
+            events = listOf(
+                EventDefinition(EventType.ROUTINE, routine = "nap"),
+                EventDefinition(EventType.ROUTINE, routine = "patrol"),
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("val _runPatrolRoutineStepCount = 1"))),
+            ),
+        )
+        val findings = HealthChecks.of(listOf(guard), ProjectRelations(listOf(guard), emptyMap()), emptyList(), handWrittenKotlin = listOf("fun Guard.wake() { _runNapRoutineStep = 0 }"))
+        assertEquals(listOf("patrol"), findings.filter { it.kind == HealthFinding.Kind.ROUTINE_NEVER_STARTED }.map { it.detail })
+    }
 }

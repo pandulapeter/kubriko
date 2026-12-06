@@ -46,6 +46,7 @@ internal object HealthChecks {
         sceneSavedAudio: Map<String, SavedAudio> = emptyMap(),
         customEvents: List<CustomEventDefinition> = emptyList(),
         actorNames: Map<String, Set<String>> = emptyMap(),
+        handWrittenKotlin: Collection<String> = emptyList(),
     ): List<HealthFinding> {
         // The stand-in of the project custom Blocks is no type of the game, though what its Blocks name is checked.
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { it.name != ProjectCustomBlocks.TYPE_NAME }
@@ -87,7 +88,7 @@ internal object HealthChecks {
                         add(HealthFinding(HealthFinding.Kind.TIMER_NEVER_STARTED, RelationSubject.Type(type.name), timer))
                     }
                     val routine = event.trigger.routine
-                    if (routine != null && routine !in startedRoutinesOfFamily && kotlin.none { code -> RoutineNaming.generatedNamesOf(routine).any(code::contains) }) {
+                    if (routine != null && routine !in startedRoutinesOfFamily && !isUsedIn(kotlin + handWrittenKotlin, RoutineNaming.generatedNamesOf(routine))) {
                         add(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type(type.name), routine))
                     }
                     val other = event.trigger.otherActorType
@@ -162,4 +163,12 @@ internal object HealthChecks {
         RelationKind.CHECKS_STATE_OF to HealthFinding.Kind.STATE_OF_ABSENT_TYPE,
         RelationKind.READS_TIME_IN_STATE_OF to HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE,
     )
+
+    /**
+     * Whether any of [code] names one of [names] as a whole word, so `_runPatrolRoutineStep` isn't found in a longer name.
+     */
+    private fun isUsedIn(code: Collection<String>, names: List<String>): Boolean {
+        val pattern = Regex(names.joinToString("|", prefix = "\\b(", postfix = ")\\b") { Regex.escape(it) })
+        return code.any(pattern::containsMatchIn)
+    }
 }
