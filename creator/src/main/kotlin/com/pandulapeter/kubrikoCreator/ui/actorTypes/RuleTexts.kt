@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.ListedRule
 import com.pandulapeter.kubrikoCreator.actors.RuleSection
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.condition_state_of_other
 import kubriko.creator.generated.resources.rule_always
 import kubriko.creator.generated.resources.rule_if
 import kubriko.creator.generated.resources.rule_if_subject
@@ -53,7 +54,7 @@ internal fun ListedRule.conditionsIn(blocks: List<BlockDefinition>): String =
 private fun RuleSection.textIn(blocks: List<BlockDefinition>): String = when (val opener = blocks[index]) {
     is BlockDefinition.If -> {
         val kind = stringResource(ConditionKind.of(opener.condition).title).replaceFirstChar(Char::lowercaseChar)
-        when (val subject = opener.condition.subject) {
+        when (val subject = opener.condition.subject()) {
             null -> stringResource(if (isOtherwise) Res.string.rule_unless else Res.string.rule_if, kind)
             else -> stringResource(if (isOtherwise) Res.string.rule_unless_subject else Res.string.rule_if_subject, kind, subject)
         }
@@ -63,19 +64,20 @@ private fun RuleSection.textIn(blocks: List<BlockDefinition>): String = when (va
 }
 
 /**
- * The Property, Actor type, state, or custom Block a condition is about, as its card names it after its kind.
+ * The Property, Actor type, state, or custom Block a condition is about, as its card names it after its kind, a state of
+ * the other Actor with its type.
  */
-private val ConditionDefinition.subject: String?
-    get() = when (this) {
-        is ConditionDefinition.Number -> property
-        is ConditionDefinition.Text -> property
-        is ConditionDefinition.Toggle -> property
-        is ConditionDefinition.NumberList -> property
-        is ConditionDefinition.TextList -> property
-        is ConditionDefinition.ListCount -> property
-        is ConditionDefinition.ActorCount -> actorType
-        is ConditionDefinition.Distance -> (actorType as? ActorTypeValue.Fixed)?.name
-        is ConditionDefinition.InState -> state
-        is ConditionDefinition.Result -> block
-        else -> null
-    }?.ifEmpty { null }
+@Composable
+private fun ConditionDefinition.subject(): String? = when (this) {
+    is ConditionDefinition.Number -> property
+    is ConditionDefinition.Text -> property
+    is ConditionDefinition.Toggle -> property
+    is ConditionDefinition.NumberList -> property
+    is ConditionDefinition.TextList -> property
+    is ConditionDefinition.ListCount -> property
+    is ConditionDefinition.ActorCount -> actorType
+    is ConditionDefinition.Distance -> (actorType as? ActorTypeValue.Fixed)?.name
+    is ConditionDefinition.InState -> state.ifEmpty { null }?.let { state -> actorType?.let { stringResource(Res.string.condition_state_of_other, state, it) } ?: state }
+    is ConditionDefinition.Result -> block
+    else -> null
+}?.ifEmpty { null }

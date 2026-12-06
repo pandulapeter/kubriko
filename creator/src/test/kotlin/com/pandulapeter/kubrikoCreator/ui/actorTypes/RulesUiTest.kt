@@ -90,6 +90,38 @@ class RulesUiTest {
     }
 
     @Test
+    fun aRuleCheckingTheOtherActorsStateNamesItsType() = uiTest(width = 420, height = 200) {
+        val goblin = ActorTypeDefinition(name = "Goblin", states = listOf("angry"))
+        val guard = ActorTypeDefinition(
+            name = "Guard",
+            states = listOf("idle", "fleeing"),
+            events = listOf(
+                EventDefinition(
+                    EventType.DECIDE_STATE,
+                    blocks = listOf(
+                        BlockDefinition.WithActors("Goblin"),
+                        BlockDefinition.If(ConditionDefinition.InState("angry", actorType = "Goblin")),
+                        BlockDefinition.SwitchState("fleeing"),
+                        BlockDefinition.End,
+                        BlockDefinition.End,
+                    ),
+                ),
+            ),
+        )
+        showing {
+            RulesSection(
+                groups = RuleList.of(guard, ActorTypeFamily(listOf(goblin, guard))),
+                definition = guard,
+                parent = null,
+                selectedEventIndex = null,
+                onRuleSelected = {},
+                onMoved = { _, _ -> },
+            )
+        }
+        onNodeWithText("If the state angry (Goblin)", substring = true).assertExists()
+    }
+
+    @Test
     fun aRuleDropsOnlyWhereItKeepsWhatItChecks() {
         val rules = RuleList.of(villager, family).flatMap { it.rules }
         assertEquals(RuleDrop(0, 6, isAfter = true), RuleDrops(rules, villager).of(0, 3), "After the night's section, which the parent's rules end.")
