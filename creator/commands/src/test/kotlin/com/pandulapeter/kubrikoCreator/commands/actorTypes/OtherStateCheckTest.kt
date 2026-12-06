@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -98,6 +99,22 @@ class OtherStateCheckTest {
             ),
             after,
         )
+    }
+
+    @Test
+    fun undoingARenameLeavesAloneACheckThatNamedTheNewNameBefore() = runTest {
+        val dangling = ActorTypeDefinition(
+            name = "Tracker",
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("Dog"), check("running", "Dog"), BlockDefinition.End, BlockDefinition.End))),
+        )
+        val context = commandContext(animal, dog, stranger, hunter, dangling)
+        assertEquals(
+            setOf(CommandTarget.BlockType("Animal"), CommandTarget.BlockType("Hunter")),
+            RenameState.targets(context, RenameState.Input("Animal", "fleeing", "running")),
+            "The types the rename changes, the other Actor's checks of the state included.",
+        )
+        val after = context.assertRoundTrip(Invocation(RenameState, RenameState.Input("Animal", "fleeing", "running"))) { context.blockTypes!!.types.value }
+        assertEquals(dangling, after.single { it.name == "Tracker" })
     }
 
     @Test

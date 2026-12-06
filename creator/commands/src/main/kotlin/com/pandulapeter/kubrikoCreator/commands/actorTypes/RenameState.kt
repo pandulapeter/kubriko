@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.withOtherStateRenamed
 import com.pandulapeter.kubrikoCreator.actors.withStateRenamed
@@ -20,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -45,18 +47,33 @@ public object RenameState : WriteCommand<RenameState.Input> {
         }
     }
 
+    override fun targets(context: CommandContext, input: Input): Set<CommandTarget> =
+        setOfNotNull(target(context, input)) + renamedOf(context, input).map { (definition, _) -> CommandTarget.BlockType(definition.name) }
+
+    /**
+     * Since a Block of another type may name the new name already (a state its family doesn't have, which the health checks
+     * report), the types are put back as they were rather than renamed back.
+     */
     override suspend fun apply(context: CommandContext, input: Input): Applied {
+        val renamed = renamedOf(context, input)
+        renamed.forEach { (_, definition) -> context.requireBlockTypes.put(definition) }
+        return Applied(inverse = Invocation(ReplaceTypes, ReplaceTypes.Input(renamed.map { (previous, _) -> previous })))
+    }
+
+    /**
+     * Each type the rename changes, as it is and as it becomes.
+     */
+    private fun renamedOf(context: CommandContext, input: Input): List<Pair<BlockTypeDefinition, BlockTypeDefinition>> {
         val family = context.actorTypeFamily()
         val members = family.familyOf(family.rootOf(input.actorType)).toSet()
-        context.requireBlockTypes.types.value.forEach { definition ->
+        return context.requireBlockTypes.types.value.mapNotNull { definition ->
             val renamed = if (definition is ActorTypeDefinition && definition.name in members) {
                 definition.withStateRenamed(input.oldName, input.newName, members)
             } else {
                 definition.withOtherStateRenamed(input.oldName, input.newName, members)
             }
-            if (renamed != definition) context.requireBlockTypes.put(renamed)
+            if (renamed == definition) null else definition to renamed
         }
-        return Applied(inverse = Invocation(RenameState, input.copy(oldName = input.newName, newName = input.oldName)))
     }
 
     @Serializable
