@@ -44,7 +44,7 @@ internal fun DetailsColumn(
     inheritance: Inheritance,
     actions: BlockTypeEditorActions,
     highlight: ActorTypeHighlight?,
-    rules: RulesAt,
+    shownEvent: ShownEvent,
 ) = PropertiesColumn(
     modifier = modifier,
     definition = definition,
@@ -57,13 +57,14 @@ internal fun DetailsColumn(
     kotlinParent = inheritance.kotlinParent,
     actions = actions,
     flashedProperty = highlight?.property?.let { property -> highlight.key to property },
-    rules = rules,
+    shownEvent = shownEvent,
 )
 
 /**
- * The Event shown ([selectedEventIndex]), whose rules the Rules section marks, and how a rule's Event is shown.
+ * The Event shown ([selectedEventIndex]), whose rules and state the Rules and States sections mark, and how an Event they
+ * open is shown.
  */
-internal class RulesAt(
+internal class ShownEvent(
     val selectedEventIndex: Int?,
     val onSelected: (eventIndex: Int) -> Unit,
 )
@@ -84,7 +85,7 @@ private fun PropertiesColumn(
     kotlinParent: KotlinParent?,
     actions: BlockTypeEditorActions,
     flashedProperty: Pair<Any, String>?,
-    rules: RulesAt,
+    shownEvent: ShownEvent,
     modifier: Modifier = Modifier,
     findUsages: ((RelationSubject) -> Unit)? = LocalUsageFinder.current,
 ) = LazyColumn(
@@ -119,6 +120,7 @@ private fun PropertiesColumn(
                     carriedActors = scope.family?.carriedActorsOf(definition.name).orEmpty(),
                     actorTypeNames = scope.actorTypeNames,
                     onCarriedChanged = actions::setCarriedActor,
+                    eventLinks = StateEventLinks(definition.events, scope, shownEvent.selectedEventIndex, shownEvent.onSelected),
                 )
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 if (scope.stateNames.isNotEmpty()) {
@@ -126,8 +128,8 @@ private fun PropertiesColumn(
                         groups = remember(definition, scope.family) { RuleList.of(definition, scope.family) },
                         definition = definition,
                         family = scope.family,
-                        selectedEventIndex = rules.selectedEventIndex,
-                        onRuleSelected = rules.onSelected,
+                        selectedEventIndex = shownEvent.selectedEventIndex,
+                        onRuleSelected = shownEvent.onSelected,
                         onMoved = { rule, drop -> actions.moveRule(rule.eventIndex, rule.blockIndex, drop.targetEventIndex, drop.targetBlockIndex, drop.isAfter) },
                     )
                     HorizontalDivider(modifier = Modifier.padding(top = 8.dp))

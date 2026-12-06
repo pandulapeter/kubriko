@@ -1950,6 +1950,7 @@
     <string name="command_set_event_state">Set Event state</string>
     <string name="command_set_rule_group">Set group of rules</string>
     <string name="command_move_rule">Move rule</string>
+    <string name="state_event_subject">%1$s (%2$s)</string>
     <string name="rules">Rules</string>
     <string name="rules_empty">Rules decide the state on every frame, read from the top: the first one reached switches. Add a Decide the state Event, and put Switch to Blocks in it.</string>
     <string name="rules_group">Group %1$s</string>

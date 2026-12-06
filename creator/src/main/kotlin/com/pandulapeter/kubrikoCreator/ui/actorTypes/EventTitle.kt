@@ -36,8 +36,11 @@ internal fun EventDefinition.detailIn(scope: BlockScope): String? {
     return listOfNotNull(subjectIn(scope), limit).joinToString(" ").ifEmpty { null }
 }
 
+/**
+ * What tells this Event apart from others of its type: its key, other Actor type, Timer, state, group of rules, or custom Event.
+ */
 @Composable
-private fun EventDefinition.subjectIn(scope: BlockScope): String? = when (type) {
+internal fun EventDefinition.subjectIn(scope: BlockScope): String? = when (type) {
     EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> key?.text()
     EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> otherActorType ?: stringResource(Res.string.event_collision_choose)
     EventType.TIMER_FINISHED -> timer

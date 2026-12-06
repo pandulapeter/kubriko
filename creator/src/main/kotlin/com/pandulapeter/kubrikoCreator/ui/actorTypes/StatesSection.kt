@@ -26,7 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
@@ -83,6 +85,7 @@ internal fun StatesSection(
     carriedActors: Map<String, CarriedActor> = emptyMap(),
     actorTypeNames: List<String> = emptyList(),
     onCarriedChanged: (state: String, actorType: String?, name: String) -> Unit = { _, _, _ -> },
+    eventLinks: StateEventLinks? = null,
 ) = Column {
     var isAdding by remember { mutableStateOf(false) }
     PanelHeader(icon = Res.drawable.ic_toggle, accent = Accent.EVENT, title = stringResource(Res.string.states)) {
@@ -103,6 +106,7 @@ internal fun StatesSection(
                 isInherited = true,
                 carrying = Carrying(carriedActors[state], actorTypeNames, canCarry = state != first) { actorType, name -> onCarriedChanged(state, actorType, name) },
             )
+            eventLinks?.EventsOf(state)
         }
         own.forEachIndexed { index, state ->
             StateRow(
@@ -117,6 +121,7 @@ internal fun StatesSection(
                 onDeleted = { onDeleted(state) },
                 onFindUsages = onFindUsages?.let { find -> { find(state) } },
             )
+            eventLinks?.EventsOf(state)
         }
         if (isAdding) {
             NewNameField(
@@ -129,6 +134,22 @@ internal fun StatesSection(
                 },
             )
         }
+    }
+}
+
+/**
+ * What opens the Events of each state: the type's [events], read in [scope], with the one shown at [selectedEventIndex].
+ */
+internal class StateEventLinks(
+    private val events: List<EventDefinition>,
+    private val scope: BlockScope,
+    private val selectedEventIndex: Int?,
+    private val onEventSelected: (Int) -> Unit,
+) {
+    @Composable
+    fun EventsOf(state: String) {
+        val ofState = events.withIndex().filter { (_, event) -> event.type.takesState && event.state == state }
+        if (ofState.isNotEmpty()) StateEvents(ofState, scope, selectedEventIndex, onEventSelected)
     }
 }
 

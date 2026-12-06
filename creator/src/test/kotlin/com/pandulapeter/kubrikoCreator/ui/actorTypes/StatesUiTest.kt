@@ -64,6 +64,39 @@ class StatesUiTest {
     }
 
     @Test
+    fun eachStateOpensItsEvents() = uiTest(width = 420, height = 260) {
+        val dog = ActorTypeDefinition(
+            name = "Dog",
+            states = listOf("idle", "fleeing"),
+            events = listOf(
+                EventDefinition(EventType.EVERY_FRAME),
+                EventDefinition(EventType.STATE_STARTED, state = "fleeing"),
+                EventDefinition(EventType.COLLISION, otherActorType = "Cat", state = "fleeing"),
+                EventDefinition(EventType.EVERY_FRAME, state = "idle"),
+            ),
+        )
+        val selected = mutableListOf<Int>()
+        showing {
+            StatesSection(
+                own = dog.states,
+                inherited = emptyList(),
+                familyStates = dog.states,
+                onAdded = {},
+                onRenamed = { _, _ -> },
+                onMoved = { _, _ -> },
+                onDeleted = {},
+                onFindUsages = null,
+                eventLinks = StateEventLinks(dog.events, BlockScope.of(dog, listOf(dog)), selectedEventIndex = 1, onEventSelected = { selected += it }),
+            )
+        }
+        onNodeWithText("When it collides with (Cat)").assertExists()
+        saveSnapshot("states-section-events")
+        onNodeWithText("When it collides with (Cat)").performClick()
+        onNodeWithText("Every frame").performClick()
+        assertEquals(listOf(2, 3), selected)
+    }
+
+    @Test
     fun aTypeWithoutStatesSaysWhatTheyAreFor() = uiTest(width = 360, height = 200) {
         showing {
             StatesSection(own = emptyList(), inherited = emptyList(), familyStates = emptyList(), onAdded = {}, onRenamed = { _, _ -> }, onMoved = { _, _ -> }, onDeleted = {}, onFindUsages = null)
