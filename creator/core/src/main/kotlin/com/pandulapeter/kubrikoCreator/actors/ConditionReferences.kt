@@ -93,6 +93,13 @@ public val ConditionDefinition.stateCheckedActorTypes: List<String>
     get() = leaves.mapNotNull { (it as? ConditionDefinition.InState)?.actorType }
 
 /**
+ * Every Actor type the other Actor has to be of for [this] condition, or a condition it combines, to read its time in its
+ * state ([NumberValue.TimeInState]).
+ */
+public val ConditionDefinition.timedActorTypes: List<String>
+    get() = numberValues.mapNotNull { (it as? NumberValue.TimeInState)?.actorType }
+
+/**
  * [this] condition with the Actor type it counts, measures the distance to, checks the state of, or reads the time in the
  * state of renamed from [oldName] to [newName], wherever it is that one.
  */

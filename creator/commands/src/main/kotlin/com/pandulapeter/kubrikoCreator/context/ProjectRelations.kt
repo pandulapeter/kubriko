@@ -261,6 +261,7 @@ internal class ProjectRelations(
         condition.valuePropertyReferences.forEach { reference ->
             if (reference.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS_VALUE, reference.manager, reference.name)
         }
+        condition.timedActorTypes.forEach { if (it.isNotEmpty()) add(Relation(place, RelationKind.READS_TIME_IN_STATE_OF, RelationSubject.Type(it))) }
         addResultReads(typeName, place, condition.customBlockCalls)
     }
 

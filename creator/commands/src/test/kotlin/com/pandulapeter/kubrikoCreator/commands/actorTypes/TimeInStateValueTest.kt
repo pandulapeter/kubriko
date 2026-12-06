@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -100,5 +101,22 @@ class TimeInStateValueTest {
         val context = commandContext(animal, dog, counter)
         val renamed = context.assertRoundTrip(Invocation(RenameActorType, RenameActorType.Input("Dog", "Hound"))) { context.blockTypes!!.actorType("Counter")!!.events.single().blocks[1] }
         assertEquals(BlockDefinition.If(ConditionDefinition.ActorCount("Hound", value = NumberValue.TimeInState("Hound"))), renamed)
+    }
+
+    @Test
+    fun aTextsConditionReadingTheTimeIsAUsageOfTheTypeAndDeletingItMakesTheValueFixed() = runTest {
+        val shownWhen = { value: NumberValue -> ConditionDefinition.Number("speed", value = value) }
+        val hud = ManagerTypeDefinition(
+            name = "Hud",
+            properties = listOf(PropertyDefinition.Number("speed")),
+            texts = listOf(ScreenTextDefinition(text = "Fast", shownWhen = shownWhen(NumberValue.TimeInState("Dog")))),
+        )
+        val context = commandContext(animal, dog, hud)
+        assertEquals(
+            listOf(Usage(UsagePlace.InModel(RelationPlace.Text("Hud", 0, isCondition = true)), RelationKind.READS_TIME_IN_STATE_OF, RelationSubject.Type("Dog"), UsageEffect.VALUE_TO_FIXED)),
+            context.usagesOf(RelationSubject.Type("Dog")),
+        )
+        val deleted = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Dog"))) { (context.blockTypes!!.types.value.single { it.name == "Hud" } as ManagerTypeDefinition).texts.single().shownWhen }
+        assertEquals(shownWhen(NumberValue.Fixed(0f)), deleted)
     }
 }
