@@ -86,6 +86,7 @@ class PlacementsTest {
             PlacementProblem.KEY_NOT_ALLOWED to listOf(EventType.KEY_PRESSED.serialName),
             PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED to listOf(EventType.COLLISION.serialName),
             PlacementProblem.TIMER_NOT_ALLOWED to listOf(EventType.TIMER_FINISHED.serialName),
+            PlacementProblem.RULE_GROUP_NOT_ALLOWED to listOf(EventType.DECIDE_STATE.serialName),
             PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED to listOf(BlockKind.BOUNCE_OFF_EDGE.serialName, EventType.EDGE_TOUCHED.serialName),
             PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER to listOf(BlockKind.BOUNCE_OFF_OTHER.serialName, EventType.COLLISION.serialName),
             PlacementProblem.BLOCK_REMOVE_OTHER_WITHOUT_OTHER to listOf(BlockKind.REMOVE_OTHER.serialName, EventType.COLLISION.serialName),

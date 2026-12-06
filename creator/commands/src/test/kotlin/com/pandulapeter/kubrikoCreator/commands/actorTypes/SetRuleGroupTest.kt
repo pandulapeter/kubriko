@@ -53,4 +53,13 @@ class SetRuleGroupTest {
         assertNotNull(Invocation(SetRuleGroup, SetRuleGroup.Input("Animal", 2, "calm")).validate(context))
         assertNull(Invocation(SetRuleGroup, SetRuleGroup.Input("Animal", 0, "calm2")).validate(context))
     }
+
+    @Test
+    fun anEventWrittenWholeTakesOnlyAGroupItsTypeAndNameAllow() = runTest {
+        val context = commandContext(animal)
+        assertEquals(Rejection(PlacementProblem.RULE_GROUP_NOT_ALLOWED), Invocation(AddEvent, AddEvent.Input("Animal", EventType.EVERY_FRAME, group = "calm")).validate(context))
+        assertEquals(Rejection(NameProblem.RULE_GROUP_CHARACTERS), Invocation(AddEvent, AddEvent.Input("Animal", EventType.DECIDE_STATE, group = "calm down")).validate(context))
+        val after = context.assertRoundTrip(Invocation(AddEvent, AddEvent.Input("Animal", EventType.DECIDE_STATE, group = "calm"))) { context.blockTypes!!.actorType("Animal")!!.events.map { it.group } }
+        assertEquals(listOf("danger", null, "calm"), after)
+    }
 }

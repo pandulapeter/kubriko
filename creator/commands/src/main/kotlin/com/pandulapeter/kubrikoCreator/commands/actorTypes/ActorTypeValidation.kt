@@ -37,6 +37,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.actors.RuleGroupNaming
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
@@ -198,8 +199,9 @@ internal fun validateEvent(event: EventDefinition, scope: BlockScope, otherCusto
         state != null && !event.type.takesState -> Rejection(PlacementProblem.STATE_NOT_ALLOWED)
         state == null && event.type.isAboutState -> Rejection(PlacementProblem.STATE_MISSING)
         state != null && state !in scope.stateNames -> unknownState(state, scope)
+        event.group != null && event.type != EventType.DECIDE_STATE -> Rejection(PlacementProblem.RULE_GROUP_NOT_ALLOWED)
         !event.type.isCustomBlock && event.hasCustomBlockFields -> Rejection(PlacementProblem.CUSTOM_BLOCK_FIELDS_NOT_ALLOWED)
-        else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope) ?: validateReceivingEvent(event, scope) ?: when {
+        else -> timer?.let(TimerNaming::validate)?.let(::Rejection) ?: event.group?.let(RuleGroupNaming::validate)?.let(::Rejection) ?: validateLocalValues(event, scope) ?: validateReceivingEvent(event, scope) ?: when {
             otherActorType != null && otherActorType !in scope.actorTypeNames -> missingActorType(otherActorType, scope)
             event.type.isCustomBlock -> validateCustomBlock(event, scope, otherCustomBlockNames) ?: validateBlocks(event, event.blocks.indices, scope)
             else -> validateBlocks(event, event.blocks.indices, scope)
