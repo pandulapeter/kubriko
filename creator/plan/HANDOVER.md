@@ -137,8 +137,19 @@ naming the fix). A medium review ran over it, and all four findings are fixed, e
 state broke the generated code (a state now has one, `validateOneRoutinePerState`), a `break` or `continue` in a Kotlin Block
 looped its step forever (runs with Kotlin go round a one-pass loop), a time Block offered inside a With Actors section still
 open (it goes before it now), and the missing-state message. The integration project builds with routines in a type of its
-own and in a family. What is left of Things that take time is listed there; next is named routines with Start and Stop
-routine Blocks, then a custom Block that takes time, both needing no library change.
+own and in a family.
+
+Named routines landed on 2026-12-07 too (`EventType.ROUTINE`, Actor and Manager types; the Start a routine and Stop a
+routine Blocks; `RoutineNaming`; `rename_routine` is a command but not a tool, since the tool list is at its token budget,
+so agents rename in the files; removing a routine's last Event or its type leaves its Blocks unchosen,
+`unchoosingGoneRoutines`; `ROUTINE_NEVER_STARTED` in the health checks). A medium review found eight problems, all fixed
+in their own commits: a Block could start a routine only a sibling type has, a rename missed Kotlin that alone used the
+generated members, deleting a type left Blocks naming a routine that no longer existed, the routine Event's description had
+restarting backwards, the health check missed hand-written Kotlin and matched partial names, a routine started by another
+began on the same frame or the next depending on their names (each routine's run is now noted before any runs), the same
+routine was reported once per overriding type, and an Event with a missing or invalid name couldn't be renamed. The
+integration project builds with named routines in a type of its own, a family, and a Manager type. What is left of Things
+that take time is listed there; next is a custom Block that takes time, which needs no library change.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 

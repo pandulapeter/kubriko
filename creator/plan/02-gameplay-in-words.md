@@ -43,14 +43,12 @@ a drag or a menu without changing what they check, and opens each state's Events
 
 "Walk to the well, wait two seconds, look around, then walk home" is four lines to say and a state machine to write.
 
-States have routines ("While Patrolling: …", restarted when the state starts and ended with it) built from Wait, Wait
-until, Repeat forever, and if and repeat sections around them; a Block that takes time anywhere else names the fix.
-What is left:
+States have routines ("While Patrolling: …", restarted when the state starts and ended with it), and types have named
+ones that Start and Stop routine Blocks run, all built from Wait, Wait until, Repeat forever, and if and repeat sections
+around them; a Block that takes time anywhere else names the fix. What is left:
 
 - **More Blocks that take time:** every moving Block below, and the project's own, as a word whose function says when it
   is done (a start and a per-frame step returning whether to go on, so nothing allocates).
-- **Named routines** on a type, Manager types too, started and stopped by Blocks (starting a running one doesn't restart
-  it), renamed and deleted as Timers are.
 - **A custom Block that takes time** is a routine other routines call and wait for.
 - **Local values in routines**, kept in fields, since a routine's run spans frames.
 - **Waiting on another Actor that is removed** carries on with the next Block, and a condition tells whether that
