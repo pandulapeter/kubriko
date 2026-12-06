@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -32,25 +33,9 @@ public object RemoveEvent : WriteCommand<RemoveEvent.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)
-        val event = definition.events[input.eventIndex]
         context.requireBlockTypes.put(definition.withEventRemoved(input.eventIndex))
-        return Applied(
-            inverse = Invocation(
-                command = AddEvent,
-                input = AddEvent.Input(
-                    actorType = input.actorType,
-                    type = event.type,
-                    key = event.key,
-                    otherActorType = event.otherActorType,
-                    timer = event.timer,
-                    name = event.name,
-                    customBlockDescription = event.description,
-                    parameters = event.parameters,
-                    blocks = event.blocks,
-                    index = input.eventIndex,
-                ),
-            ),
-        )
+        // The type as it was puts the Event back whole, with everything AddEvent can't set.
+        return Applied(inverse = Invocation(ReplaceTypes, ReplaceTypes.Input(listOf(definition))))
     }
 
     @Serializable

@@ -229,6 +229,22 @@ class ActorTypeCommandsTest {
     }
 
     @Test
+    fun removingAnEventIsUndoneWithWhatAddingOneCantSet() = runTest {
+        val dog = ActorTypeDefinition(
+            name = "Dog",
+            states = listOf("idle", "fleeing"),
+            events = listOf(
+                EventDefinition(EventType.EVERY_FRAME, state = "fleeing", locals = listOf(PropertyDefinition.Number("step")), blocks = listOf(BlockDefinition.ChangeNumber("step"))),
+                EventDefinition(EventType.DECIDE_STATE, group = "danger", blocks = listOf(BlockDefinition.SwitchState("fleeing"))),
+            ),
+        )
+        val context = commandContext(dog)
+        RemoveEvent.apply(context, RemoveEvent.Input("Dog", 0)).inverse!!.apply(context)
+        RemoveEvent.apply(context, RemoveEvent.Input("Dog", 1)).inverse!!.apply(context)
+        assertEquals(dog, context.blockTypes!!.actorType("Dog"))
+    }
+
+    @Test
     fun eventChangesAreValidated() = runTest {
         val context = commandContext(ball, wall)
         assertEquals(Rejection(LookupProblem.EVENT_MISSING, "Ball", "3", "2"), context.rejection(RemoveEvent, RemoveEvent.Input("Ball", 3)))
