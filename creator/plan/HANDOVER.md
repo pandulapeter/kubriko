@@ -65,13 +65,17 @@ hear the keyboard, the pointer, and gamepads (`InputTrait`); a medium review ran
 follow hand-written functions renamed in Kotlin (`KotlinWordHistory`, `FollowKotlinWords`); a medium review ran over that, and all nine
 findings are fixed. A function can say it is expensive (`isExpensive`), and
 if Blocks then check it only every so often (`checkCadenceOf`); a medium review ran over that, and all four findings are fixed. That
-finishes The project's own words, so States is next, for which no code is written. A first part
-that stands alone: a type's ordered list of named states (the first is the starting one), an optional state on any Event it is limited to,
-Events for a state starting and ending, a Switch to Block, and an "it is {state}" condition; rules and the Actor a state carries come after.
-Timers are the closest thing there is: shared by a family, named by Events and Blocks, and renamed and deleted by commands, so
-searching for `Timer` lists the places states have to reach. Two Events that differ only in their state must not replace each other in a
-child (`EventTrigger`), and their functions (`EventFunctions`) have to stay apart or check the state inside.
-No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, or a list yet; add them when a live
+finishes The project's own words.
+
+The first part of States landed on 2026-12-06: an Actor type's ordered list of states (the first is the starting one, a
+child's line starting with its ancestors'), an optional state on an Event about it (started, ended) or limiting it, a Switch to
+Block, an "it is {state}" condition, the commands (`add_state`, `move_state`, `set_event_state`, and the tools `rename_state` and
+`delete_state`, the latter through `deleteWithUsages` with `RelationSubject.State`), a States section in the type editor, and
+Health findings for Events and Blocks naming a state their family line lacks. A medium review ran over it, and all seven
+findings are fixed; the integration project builds with every state feature in it. What is left of States is in
+`02-gameplay-in-words.md` → States: carried Actors, rules and their groups, the editor's rules list and the state shown while
+playing, "{actor} is {state}", and the time in a state. Carried Actors come first, since rules hand their Actor to a state.
+No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
 ## Working with the live app

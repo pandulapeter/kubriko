@@ -24,24 +24,24 @@ pinning its code, as every Block does (the actors package's `CLAUDE.md`).
 ## States
 
 Most characters are in one of a few states, and the question "what is it doing now" has one answer. Tesselar writes this as a
-sealed interface and a first-match ladder resolved once a frame; GameMaker users write it as a number and a switch.
+sealed interface and a first-match ladder resolved once a frame; GameMaker users write it as a number and a switch. An Actor
+type already has an ordered list of states (the first is the starting one), Events about a state starting and ending, any
+Event of what happens to its Actors limited to a state, a Switch to Block, and an "it is {state}" condition, generated as an
+`Int` per state (the actors and codegen packages' `CLAUDE.md`). What is left:
 
-- **States on a type:** named, each with Events of its own (when it starts, every frame while in it, when it ends) and with
-  any other Event limited to it ("When it collides with a Wall, while Fleeing"). One starting state. A state can carry an
-  Actor ("Fleeing from {scarer}"), which its Blocks reach by that name.
+- **Carried Actors:** a state can carry an Actor ("Fleeing from {scarer}"), which its Blocks reach by that name: one field
+  per carried Actor, set when the state starts, cleared when it ends or the Actor is removed, which ends the state.
 - **Rules:** an ordered list read top to bottom every frame, the first whose condition holds deciding the state: "If a Goblin
   is within 300: Flee from it. If it is night: Sleep. Otherwise: Wander." A rule that picks an Actor ("the nearest Goblin
-  within 300") hands it to the state. Rules can sit in groups that only apply in some states, and a "Switch to" Block changes
-  state from any Event, holding until a rule above it says otherwise. A rule can have a minimum time in its state, so nothing
-  flickers at a threshold.
-- **Families:** a child adds states and puts rules before, after, or in place of its parent's named groups, which is how
-  Tesselar's dog adds its own calm behavior to what every animal does.
-- **Generated code:** an `Int` per state, a `when`, one field per carried Actor (set when the state starts, cleared when it
-  ends or the Actor is removed, which ends the state), and the rules as one function. Nothing allocates, and a state's Events
-  are functions of their own.
-- **The editor:** a States section of the type editor, the rules as a list of sentences that reorders by dragging, each state
-  opening its Events, and the state shown on each Actor while the game plays (`09-debugger.md` shows why a rule won).
-- **Conditions and values:** "it is {state}", "{actor} is {state}", the time spent in the state.
+  within 300") hands it to the state. Rules can sit in groups that only apply in some states, and a Switch to Block holds
+  until a rule above it says otherwise. A rule can have a minimum time in its state, so nothing flickers at a threshold.
+  The rules are generated as one function, allocating nothing.
+- **Families:** a child puts rules before, after, or in place of its parent's named groups, which is how Tesselar's dog adds
+  its own calm behavior to what every animal does.
+- **The editor:** the rules as a list of sentences that reorders by dragging, each state opening its Events, and the state
+  shown on each Actor while the game plays (`09-debugger.md` shows why a rule won).
+- **Conditions and values:** "{actor} is {state}", and the time spent in the state.
+- **Maybe later:** states of Manager types, and custom Events limited to a state, once a game asks for them.
 
 ## Things that take time
 
