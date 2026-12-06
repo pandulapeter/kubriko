@@ -422,6 +422,7 @@ internal class ActorClassEmitter(
         appendLine()
         appendLine("    override fun update(deltaTimeInMilliseconds: Int) {")
         appendLine(REMOVED_GUARD)
+        if (stateCode?.countsTime == true) appendLine("        ${TimeInStateCode.COUNT_LINE}")
         appendUpdate(features.kotlinParent)
         if (features.checksRarely) appendClockUpdate(scope.kind)
         stateCode?.run { appendCarriedChecks() }
@@ -435,7 +436,6 @@ internal class ActorClassEmitter(
                 }
             }
         }
-        if (stateCode?.countsTime == true) appendLine("        ${TimeInStateCode.COUNT_LINE}")
         (if (role.isFamily) RuleGroupCode.DECIDER.takeIf { features.decideStateEvents.isNotEmpty() } else callOf(features.decideStateEvents))?.let { call ->
             (stateCode?.decideLinesOf(call) ?: listOf(call)).forEach { appendLine("        $it") }
             appendLine(REMOVED_GUARD)

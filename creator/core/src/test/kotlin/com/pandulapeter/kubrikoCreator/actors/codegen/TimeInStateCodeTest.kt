@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TimeInStateCodeTest {
     private fun generate(definition: ActorTypeDefinition, others: List<ActorTypeDefinition> = emptyList()) =
@@ -78,5 +79,22 @@ class TimeInStateCodeTest {
         val animalCode = generate(animal, listOf(dog, stone, hunter))
         assertContains(animalCode, "_timeInState += deltaTimeInMilliseconds")
         assertFalse("_timeInState" in generate(stone, listOf(animal, dog, hunter)))
+    }
+
+    @Test
+    fun theTimeIsCountedBeforeAnythingSwitchesTheStateSoAStateEnteredThisFrameReadsZero() {
+        val code = generate(
+            ActorTypeDefinition(
+                "Dog",
+                states = listOf("idle", "running"),
+                events = listOf(
+                    EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.StartTimer(timer = "rest"))),
+                    EventDefinition(EventType.TIMER_FINISHED, timer = "rest", blocks = listOf(BlockDefinition.SwitchState("running"))),
+                    readingTime(BlockDefinition.SetVelocity(x = NumberValue.TimeInState())),
+                ),
+            ),
+        )
+        val update = code.substringAfter("override fun update(deltaTimeInMilliseconds: Int) {")
+        assertTrue(update.indexOf("_timeInState += deltaTimeInMilliseconds") in 0 until update.indexOf("onRestFinished"), update)
     }
 }

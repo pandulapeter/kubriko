@@ -24,6 +24,10 @@ import com.pandulapeter.kubrikoCreator.actors.numberValues
  */
 internal object TimeInStateCode {
     const val FIELD = "_timeInState"
+    /**
+     * The first line of the update, before anything that may switch the state, so a state entered this frame reads 0 for
+     * the rest of it.
+     */
     const val COUNT_LINE = "$FIELD += deltaTimeInMilliseconds"
     const val RESET_LINE = "$FIELD = 0L"
 
