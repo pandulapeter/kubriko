@@ -137,7 +137,8 @@ internal class ActorClassEmitter(
         fun startOf(name: String) = family.statesOf(name).firstOrNull { it in states }
         val starting = startOf(scope.typeName)
         val others = if (role.isFamily) family.descendantsOf(scope.typeName).mapNotNull { name -> startOf(name)?.takeIf { it != starting }?.let { name to it } } else emptyList()
-        StateCode(states, starting, others, features.generatedEvents, functions, scope)
+        val rules = RuleCode.rulesOf(scope.typeName, family, states)
+        StateCode(states, starting, others, features.generatedEvents, functions, scope, rules, if (role.isFamily) RuleCode.otherRulesOf(scope.typeName, family, states, rules) else emptyList())
     }
 
     /**
@@ -430,6 +431,10 @@ internal class ActorClassEmitter(
                     appendLine("        $REMOVED_GUARD")
                 }
             }
+        }
+        callOf(features.decideStateEvents)?.let {
+            appendLine("        $it")
+            appendLine(REMOVED_GUARD)
         }
         callOf(features.everyFrameEvents)?.let { appendLine("        $it") }
         if (features.keys.holdsKeys) imports += KEY_IMPORT

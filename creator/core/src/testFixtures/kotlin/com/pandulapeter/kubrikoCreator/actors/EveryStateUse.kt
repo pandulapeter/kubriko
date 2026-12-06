@@ -13,7 +13,9 @@ package com.pandulapeter.kubrikoCreator.actors
  * The states of [EveryBlockTypes]' Actor types, and every way Events, Blocks, conditions, and Kotlin use them: in a type
  * of its own, whose first state starts as it is added, and in the family, whose topmost type has none and whose
  * generations add their own, so its Actors start in different ones. A state of each carries an Actor: the family's, of a
- * type of its own, and the other's, of a family, whose Events reach it as their other Actor.
+ * type of its own, and the other's, of a family, whose Events reach it as their other Actor. Rules decide the states of
+ * both: the type's in two Events, one grouped by a state and handing the carried Actor the nearest, and the family's in
+ * the child, which the grandchild replaces.
  */
 object EveryStateUse {
 
@@ -64,6 +66,23 @@ object EveryStateUse {
         EventDefinition(EventType.EDGE_TOUCHED, state = "fleeing", blocks = listOf(BlockDefinition.BounceOffEdge)),
         EventDefinition(EventType.LEFT_SCENE, state = "fleeing", blocks = listOf(BlockDefinition.SwitchState("idle"))),
         EventDefinition(EventType.REMOVED_FROM_SCENE, state = "isAsleep2", blocks = listOf(BlockDefinition.Log("Gone while asleep"))),
+        EventDefinition(
+            EventType.DECIDE_STATE,
+            blocks = listOf(
+                BlockDefinition.If(ConditionDefinition.InState("isAsleep2")),
+                BlockDefinition.If(ConditionDefinition.Chance()),
+                BlockDefinition.SwitchState("idle"),
+                BlockDefinition.End,
+                BlockDefinition.End,
+                BlockDefinition.WithActors("EveryParent", which = WhichActors.NEAREST),
+                BlockDefinition.If(ConditionDefinition.Chance(NumberValue.Fixed(1f))),
+                BlockDefinition.SwitchState("fleeing"),
+                BlockDefinition.End,
+                BlockDefinition.End,
+                BlockDefinition.SwitchState("missing"),
+            ),
+        ),
+        EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), BlockDefinition.SwitchState("idle"), BlockDefinition.End)),
     )
 
     /**
@@ -73,6 +92,14 @@ object EveryStateUse {
         EventDefinition(EventType.STATE_STARTED, state = "chasing", blocks = listOf(BlockDefinition.Log("Chasing {EveryBlock.title}"))),
         EventDefinition(EventType.EVERY_FRAME, state = "chasing", blocks = listOf(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("EveryBlock")), BlockDefinition.MoveTowardsOther())),
         EventDefinition(EventType.COLLISION, otherActorType = "EveryBlock", state = "chasing", blocks = listOf(BlockDefinition.SwitchState("chasing"))),
+        EventDefinition(
+            EventType.DECIDE_STATE,
+            blocks = listOf(
+                BlockDefinition.WithActors("EveryBlock", which = WhichActors.NEAREST),
+                BlockDefinition.SwitchState("chasing"),
+                BlockDefinition.End,
+            ),
+        ),
     )
 
     /**
@@ -82,6 +109,7 @@ object EveryStateUse {
     val grandchildEvents: List<EventDefinition> = listOf(
         EventDefinition(EventType.EVERY_FRAME, state = "chasing", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.SwitchState("resting"))),
         EventDefinition(EventType.STATE_ENDED, state = "resting", blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("chasing")), BlockDefinition.Log("Odd"), BlockDefinition.End)),
+        EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.SwitchState("resting"), BlockDefinition.End)),
     )
 
     /**
@@ -90,5 +118,6 @@ object EveryStateUse {
     val managerEvents: List<EventDefinition> = listOf(
         EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SwitchState("idle"), BlockDefinition.If(ConditionDefinition.InState("idle")), BlockDefinition.Log("Never"), BlockDefinition.End)),
         EventDefinition(EventType.EVERY_FRAME, state = "idle", blocks = listOf(BlockDefinition.Log("Never"))),
+        EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle"))),
     )
 }

@@ -28,6 +28,7 @@ import kubriko.creator.generated.resources.event_added_to_scene
 import kubriko.creator.generated.resources.event_collision
 import kubriko.creator.generated.resources.event_custom_block
 import kubriko.creator.generated.resources.event_custom_event
+import kubriko.creator.generated.resources.event_decide_state
 import kubriko.creator.generated.resources.event_edge_touched
 import kubriko.creator.generated.resources.event_every_frame
 import kubriko.creator.generated.resources.event_game_started
@@ -128,6 +129,7 @@ internal val EventType.title: StringResource
         EventType.CUSTOM_EVENT -> Res.string.event_custom_event
         EventType.STATE_STARTED -> Res.string.event_state_started
         EventType.STATE_ENDED -> Res.string.event_state_ended
+        EventType.DECIDE_STATE -> Res.string.event_decide_state
     }
 
 internal val EventType.icon: DrawableResource
@@ -146,6 +148,7 @@ internal val EventType.icon: DrawableResource
         EventType.CUSTOM_BLOCK -> Res.drawable.ic_custom_block
         EventType.CUSTOM_EVENT -> Res.drawable.ic_send
         EventType.STATE_STARTED, EventType.STATE_ENDED -> Res.drawable.ic_toggle
+        EventType.DECIDE_STATE -> Res.drawable.ic_list
     }
 
 internal val BlockKind.icon: DrawableResource

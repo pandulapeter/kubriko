@@ -43,7 +43,13 @@ class BlockKindTest {
     }
 
     @Test
-    fun everyOtherBlockIsOfferedInEveryEvent() = (BlockKind.entries.filter { it.onlyIn == null }).forEach { kind ->
+    fun runningTheParentsEventIsOfferedEverywhereButAmongTheRules() {
+        assertFalse(BlockKind.RUN_PARENT_EVENT.isAvailableIn(EventType.DECIDE_STATE, BlockTypeKind.ACTOR, hasOther = true))
+        (EventType.entries - EventType.DECIDE_STATE).forEach { assertTrue(BlockKind.RUN_PARENT_EVENT.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true), it.name) }
+    }
+
+    @Test
+    fun everyOtherBlockIsOfferedInEveryEvent() = (BlockKind.entries.filter { it.onlyIn == null && it.notIn == null }).forEach { kind ->
         EventType.entries.forEach { assertTrue(kind.isAvailableIn(it, BlockTypeKind.ACTOR, hasOther = true), "${kind.name} in ${it.name}") }
     }
 
@@ -58,6 +64,7 @@ class BlockKindTest {
             BlockKind.RESULT_NUMBER to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
             BlockKind.RESULT_TEXT to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
             BlockKind.RESULT_TOGGLE to (EventType.CUSTOM_BLOCK to "// A Result Block only works in a custom Block with a result of its kind."),
+            BlockKind.RUN_PARENT_EVENT to (null to "// A child's rules replace its parent's, so Run the parent's Event doesn't work in a Decide the state Event."),
         )
         BlockKind.entries.forEach { kind ->
             assertEquals(expected[kind]?.first, kind.onlyIn, kind.name)

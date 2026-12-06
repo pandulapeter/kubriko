@@ -75,6 +75,7 @@ internal class ActorTypeFeatures(
     val timerEvents = events.filter { it.type == EventType.TIMER_FINISHED && isGenerated(it) }
     val addedEvents = events.filter { it.type == EventType.ADDED_TO_SCENE }
     val everyFrameEvents = events.filter { it.type == EventType.EVERY_FRAME && isGenerated(it) }
+    val decideStateEvents = events.filter { it.type == EventType.DECIDE_STATE && isGenerated(it) }
     val stateEvents = events.filter { it.type.isAboutState && isGenerated(it) }
     val isCollidable = collisionEvents.isNotEmpty() || isCollidableAnyway
 
@@ -113,7 +114,7 @@ internal class ActorTypeFeatures(
      */
     val firesRemovedEvent = removedEvents.any { isFamily || it.blocks.isNotEmpty() }
     val customBlockEvents = events.filter { (it.type.isCustomBlock || it.type.isCustomEvent) && isGenerated(it) }
-    val generatedEvents = addedEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + customBlockEvents
+    val generatedEvents = addedEvents + decideStateEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + customBlockEvents
 
     /**
      * The functions of their hand-written parent they have Events for.
@@ -165,7 +166,7 @@ internal class ActorTypeFeatures(
     private val hasKotlinBlocks = eventScopes.any { (scopeEvents, _) -> scopeEvents.any { event -> event.blocks.any { it is BlockDefinition.Kotlin } } }
     private val needs = blockNeeds + buildSet {
         if (checksSceneBounds) addAll(listOf(BlockNeed.MOVEMENT, BlockNeed.VIEWPORT_MANAGER, BlockNeed.SCENES))
-        if (timers.isNotEmpty() || everyFrameEvents.any { it.blocks.isNotEmpty() } || keys.holdsKeys) add(BlockNeed.MOVEMENT)
+        if (timers.isNotEmpty() || (everyFrameEvents + decideStateEvents).any { it.blocks.isNotEmpty() } || keys.holdsKeys) add(BlockNeed.MOVEMENT)
         if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         if (keys.isKeyboardInputAware) add(BlockNeed.STATE_MANAGER)
         // The update ends a state once what it carries is removed.

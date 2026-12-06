@@ -82,9 +82,11 @@ public object BlockCodeGenerator {
         eventType: EventType,
         scope: BlockScope,
         checks: Map<Int, Int> = emptyMap(),
+        firstRule: Int = 0,
     ): BlockCode {
         val (nesting, openSections) = BlockNesting.of(blocks)
         val scopes = scope.scopesOf(blocks)
+        val rules = if (eventType != EventType.DECIDE_STATE) emptyMap() else blocks.indices.filter { RuleCode.isRule(blocks[it], scope.stateNames) }.withIndex().associate { (position, index) -> index to firstRule + position }
         return blocks.indices.fold(BlockCode.NONE) { code, index ->
             val depth = nesting[index].depth
             code + when (nesting[index].role) {
@@ -92,7 +94,9 @@ public object BlockCodeGenerator {
                 BlockNesting.Role.CLOSES -> BlockCode(listOf("}")).indented(depth)
                 BlockNesting.Role.STRAY -> BlockCode(listOf(if (blocks[index] == BlockDefinition.Else) "// Else only works once, after an if Block." else "// End only works after a Block that starts a section.")).indented(depth)
                 BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> blockCode(blocks[index], eventType, scopes[index]).let { blockCode ->
-                    checks[index]?.let { blockCode.copy(lines = CheckCadenceCode.linesOf(blocks[index] as BlockDefinition.If, it, scopes[index])) } ?: blockCode
+                    checks[index]?.let { blockCode.copy(lines = CheckCadenceCode.linesOf(blocks[index] as BlockDefinition.If, it, scopes[index])) }
+                        ?: rules[index]?.let { RuleCode.ruleOf(blockCode, it) }
+                        ?: blockCode
                 }.indented(depth)
             }
         } + BlockCode((openSections - 1 downTo 0).map { depth -> INDENT.repeat(depth) + "}" })

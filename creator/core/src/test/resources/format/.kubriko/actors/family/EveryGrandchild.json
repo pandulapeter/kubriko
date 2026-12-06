@@ -17,6 +17,7 @@
       "type": "stateEnded",
       "state": "resting",
       "blocks": [{"type": "if", "condition": {"type": "inState", "state": "chasing", "isIn": true}}, {"type": "log", "message": "Odd"}]
-    }
+    },
+    {"type": "decideState", "blocks": []}
   ]
 }

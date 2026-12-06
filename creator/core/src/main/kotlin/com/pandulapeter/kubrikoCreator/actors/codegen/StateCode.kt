@@ -32,6 +32,8 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED
  * @param startingState The state the Actors of the class start in, or null for none.
  * @param otherStartingStates The family's final classes whose Actors start in another state, and that state.
  * @param functions The functions the class runs its Events in.
+ * @param rules The rules deciding the state of the class's Actors ([RuleCode]), and of the family's other final classes.
+ * @param otherRules The family's final classes whose rules differ from [rules], and theirs.
  */
 internal class StateCode(
     val states: List<String>,
@@ -40,7 +42,14 @@ internal class StateCode(
     events: List<EventDefinition>,
     private val functions: List<EventFunctions.Function>,
     private val scope: BlockScope,
+    private val rules: List<RuleCode.Rule> = emptyList(),
+    private val otherRules: List<Pair<String, List<RuleCode.Rule>>> = emptyList(),
 ) {
+    /**
+     * Whether rules decide the state, so a switch holds the state it switches to.
+     */
+    private val isDecided = rules.isNotEmpty() || otherRules.isNotEmpty()
+
     /**
      * A function running the Events of one kind: [unlimited], if the class has it, then the one limited to the state the
      * Actor is in, each of [branches] by its state, and the removed check between the two unless [isRemoval].
@@ -116,6 +125,7 @@ internal class StateCode(
             appendLine("    private var $IS_ENDING_FIELD = false")
             if (carries) appendLine("    private var $NEXT_CARRIED_FIELD: $ACTOR? = null")
         }
+        if (isDecided) with(RuleCode) { appendHolding(states, rules, otherRules, visibility) }
         carried.forEach { (state, className) ->
             appendLine()
             appendLine("    /**")
@@ -157,16 +167,19 @@ internal class StateCode(
             appendLine("        if ($IS_ENDING_FIELD) {")
             appendLine("            $NEXT_STATE_FIELD = state")
             if (carries) appendLine("            $NEXT_CARRIED_FIELD = carried")
+            if (isDecided) appendLine("            ${RuleCode.holdLineOf("state")}")
             appendLine("            return")
             appendLine("        }")
         }
         if (carries) {
             appendLine("        if (!$CAN_CARRY_FUNCTION(state, carried)) return")
+            if (isDecided) appendLine("        ${RuleCode.holdLineOf("state")}")
             appendLine("        if (state == ${StateNaming.CURRENT_STATE_FIELD}) {")
             appendLine("            $CARRY_FUNCTION(state, carried)")
             appendLine("            return")
             appendLine("        }")
         } else {
+            if (isDecided) appendLine("        ${RuleCode.holdLineOf("state")}")
             appendLine("        if (state == ${StateNaming.CURRENT_STATE_FIELD}) return")
         }
         if (endedCalls.isEmpty()) {

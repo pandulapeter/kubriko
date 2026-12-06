@@ -89,6 +89,10 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   its own (a collision keeps the one it hit), so every other-Actor Block works there. A Switch to Block hands it the
   other Actor, so it needs one of the type. It is never the state Actors start in, which carries nothing; only a file
   edited by hand makes one, which the health checks report.
+- **Rules** are the Switch to Blocks of Decide the state Events (`EventType.DECIDE_STATE`), ordinary Blocks so every if,
+  withActors, and condition works in them: read in order, the first reached decides. A state switched to elsewhere holds
+  until a rule above its first rule fires (one no rule names, above the first rule outside every section), so a Block's
+  switch isn't undone on the next frame. A child's rules replace its parent's, so Run the parent's Event isn't among them.
 
 ## Custom Blocks and custom Events
 

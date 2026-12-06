@@ -363,6 +363,7 @@
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
+    {"type": "decideState", "blocks": []},
     {
       "type": "customBlock",
       "name": "shout",

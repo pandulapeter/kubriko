@@ -27,15 +27,12 @@ Most characters are in one of a few states, and the question "what is it doing n
 sealed interface and a first-match ladder resolved once a frame; GameMaker users write it as a number and a switch. An Actor
 type already has an ordered list of states (the first is the starting one), Events about a state starting and ending, any
 Event of what happens to its Actors limited to a state, a Switch to Block, an "it is {state}" condition, and states carrying
-an Actor that their Events reach as the other Actor, generated as an `Int` per state (the actors and codegen packages'
-`CLAUDE.md`). What is left:
+an Actor that their Events reach as the other Actor, and rules deciding the state in a Decide the state Event, generated as
+an `Int` per state (the actors and codegen packages' `CLAUDE.md`). What is left:
 
-- **Rules:** an ordered list read top to bottom every frame, the first whose condition holds deciding the state: "If a Goblin
-  is within 300: Flee from it. If it is night: Sleep. Otherwise: Wander." A rule that picks an Actor ("the nearest Goblin
-  within 300") hands it to the state. Rules can sit in groups that only apply in some states, and a Switch to Block holds
-  until a rule above it says otherwise. A rule can have a minimum time in its state, so nothing flickers at a threshold.
-  The rules are generated as one function, allocating nothing.
-- **Families:** a child puts rules before, after, or in place of its parent's named groups, which is how Tesselar's dog adds
+- **Rules' minimum time:** a rule can keep the Actor in its state for a minimum time, so nothing flickers at a threshold.
+- **Families:** a child puts rules before, after, or in place of its parent's named groups (its rules now replace them all,
+  and Run the parent's Event is refused among them), which is how Tesselar's dog adds
   its own calm behavior to what every animal does.
 - **The editor:** the rules as a list of sentences that reorders by dragging, each state opening its Events, and the state
   shown on each Actor while the game plays (`09-debugger.md` shows why a rule won).

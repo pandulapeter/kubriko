@@ -370,6 +370,7 @@
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
+    {"type": "decideState", "blocks": []},
     {"type": "customEvent", "customEvent": "com.example.integration.words.Creature.onStruck", "blocks": []},
     {"type": "customEvent", "customEvent": "com.example.integration.words.Walker.onMet", "blocks": []},
     {"type": "customEvent", "customEvent": "com.example.integration.words.Walker.onMissing", "blocks": []},

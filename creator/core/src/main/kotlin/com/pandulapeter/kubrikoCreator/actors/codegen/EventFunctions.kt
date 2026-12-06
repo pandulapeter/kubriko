@@ -124,6 +124,7 @@ internal object EventFunctions {
         EventType.EVERY_FRAME -> Function("$EVERY_FRAME($DELTA_TIME_PARAMETER)", "$EVERY_FRAME($DELTA_TIME)")
         EventType.EDGE_TOUCHED -> Function("$EDGE($DELTA_TIME_PARAMETER, $EDGE_PARAMETERS)", "$EDGE($DELTA_TIME, $EDGE_ARGUMENTS)")
         EventType.LEFT_SCENE -> Function("$LEFT_SCENE($DELTA_TIME_PARAMETER)", "$LEFT_SCENE($DELTA_TIME)")
+        EventType.DECIDE_STATE -> Function("$DECIDE_STATE()", "$DECIDE_STATE()")
         EventType.REMOVED_FROM_SCENE -> Function("$REMOVED_FROM_SCENE()", "$REMOVED_FROM_SCENE()")
         EventType.KEY_PRESSED, EventType.KEY_RELEASED -> event.trigger.key?.takeIf { it.isKnown }?.let { Function("${key(event.type, it)}()", "${key(event.type, it)}()") }
         EventType.KEY_HELD -> event.trigger.key?.takeIf { it.isKnown }?.let { Function("${key(event.type, it)}($DELTA_TIME_PARAMETER)", "${key(event.type, it)}($DELTA_TIME)") }
@@ -173,7 +174,7 @@ internal object EventFunctions {
         }
         events.forEachIndexed { index, event ->
             if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
-            codeOf(event, scope, checks[index]).forEach { appendLine(INDENT.repeat(2) + it) }
+            codeOf(event, scope, checks[index], firstRule = RuleCode.rulesOf(events.take(index), scope.stateNames).size).forEach { appendLine(INDENT.repeat(2) + it) }
         }
         function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
@@ -183,10 +184,11 @@ internal object EventFunctions {
 
     /**
      * The lines of [event]'s Blocks, in a scope of their own that declares its local values first, if it has any, so two
-     * Events of one function may have local values of one name.
+     * Events of one function may have local values of one name. The rules of a Decide the state Event are numbered from
+     * [firstRule], after those of the Events before it in the function ([RuleCode]).
      */
-    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>): List<String> {
-        val lines = eventCode(event.blocks, event.type, scope.forEvent(event), checks).lines
+    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>, firstRule: Int): List<String> {
+        val lines = eventCode(event.blocks, event.type, scope.forEvent(event), checks, firstRule).lines
         if (event.locals.isEmpty()) return lines
         val declarations = event.locals.map { "var ${it.name} = ${BlockCodeGenerator.initialValueLiteral(it)}" }
         return listOf("run {") + (declarations + lines).map { if (it.isEmpty()) it else INDENT + it } + "}"
@@ -220,6 +222,7 @@ internal object EventFunctions {
     const val ADDED = "onAddedToScene"
     const val GAME_STARTED = "onGameStarted"
     const val EVERY_FRAME = "onEveryFrame"
+    const val DECIDE_STATE = "onDecideState"
     const val EDGE = "onEdgeTouched"
     const val LEFT_SCENE = "onLeftScene"
     const val REMOVED_FROM_SCENE = "onRemovedFromScene"

@@ -368,6 +368,7 @@
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
+    {"type": "decideState", "blocks": []},
     {
       "type": "customEvent",
       "customEvent": "LevelUp",
@@ -388,16 +389,14 @@
         {"type": "sendEvent", "event": "Unheard", "to": "this", "arguments": []}
       ]
     },
-    {
-      "type": "everyFrame",
-      "blocks": [{"type": "withActors", "actorType": "EveryParent", "which": "nearest"}, {"type": "withActors", "actorType": "EveryParent", "which": "random"}]
-    },
+    {"type": "everyFrame", "blocks": [{"type": "withActors", "actorType": "EveryParent", "which": "random"}]},
     {"type": "everyFrame", "blocks": [{"type": "withActors", "actorType": "EveryGrandchild", "which": "named"}]},
     {"type": "everyFrame", "blocks": []},
     {"type": "everyFrame", "blocks": [{"type": "withActors", "actorType": "EveryBlock", "which": "every"}]},
     {"type": "everyFrame", "blocks": []},
     {"type": "everyFrame", "blocks": [{"type": "if", "condition": {"type": "inState", "state": "idle", "isIn": true}}]},
-    {"type": "everyFrame", "state": "idle", "blocks": []}
+    {"type": "everyFrame", "state": "idle", "blocks": []},
+    {"type": "decideState", "blocks": []}
   ],
   "texts": [
     {

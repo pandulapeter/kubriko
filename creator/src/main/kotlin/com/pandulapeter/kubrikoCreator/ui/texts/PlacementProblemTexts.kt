@@ -27,6 +27,7 @@ import kubriko.creator.generated.resources.error_placement_block_on_other_withou
 import kubriko.creator.generated.resources.error_placement_block_remove_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_remove_self_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_result_outside_custom_block
+import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_decide_state
 import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_size_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_switch_state_in_manager_type
@@ -41,6 +42,7 @@ import kubriko.creator.generated.resources.error_placement_event_actor_added_in_
 import kubriko.creator.generated.resources.error_placement_event_actor_removed_in_actor_type
 import kubriko.creator.generated.resources.error_placement_event_added_to_scene_in_manager_type
 import kubriko.creator.generated.resources.error_placement_event_collision_in_manager_type
+import kubriko.creator.generated.resources.error_placement_event_decide_state_in_manager_type
 import kubriko.creator.generated.resources.error_placement_event_edge_touched_in_manager_type
 import kubriko.creator.generated.resources.error_placement_event_game_started_in_actor_type
 import kubriko.creator.generated.resources.error_placement_event_left_scene_in_manager_type
@@ -105,6 +107,7 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.BLOCK_MOVE_TOWARDS_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_move_towards_other_without_other
     PlacementProblem.BLOCK_ON_OTHER_WITHOUT_OTHER -> Res.string.error_placement_block_on_other_without_other
     PlacementProblem.BLOCK_MOVE_WITH_KEYS_OUTSIDE_EVERY_FRAME -> Res.string.error_placement_block_move_with_keys_outside_every_frame
+    PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_DECIDE_STATE -> Res.string.error_placement_block_run_parent_event_in_decide_state
     PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK -> Res.string.error_placement_block_result_outside_custom_block
     PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE -> Res.string.error_placement_block_movement_in_manager_type
     PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE -> Res.string.error_placement_block_remove_self_in_manager_type
@@ -120,6 +123,7 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.TIMER_NOT_ALLOWED -> Res.string.error_placement_timer_not_allowed
     PlacementProblem.EVENT_STATE_STARTED_IN_MANAGER_TYPE -> Res.string.error_placement_event_state_started_in_manager_type
     PlacementProblem.EVENT_STATE_ENDED_IN_MANAGER_TYPE -> Res.string.error_placement_event_state_ended_in_manager_type
+    PlacementProblem.EVENT_DECIDE_STATE_IN_MANAGER_TYPE -> Res.string.error_placement_event_decide_state_in_manager_type
     PlacementProblem.STATE_NOT_ALLOWED -> Res.string.error_placement_state_not_allowed
     PlacementProblem.STATE_MISSING -> Res.string.error_placement_state_missing
     PlacementProblem.BLOCK_SWITCH_STATE_IN_MANAGER_TYPE -> Res.string.error_placement_block_switch_state_in_manager_type

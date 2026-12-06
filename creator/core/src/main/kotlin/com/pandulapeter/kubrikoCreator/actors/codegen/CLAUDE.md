@@ -59,6 +59,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   it is set and not removed, taking it as `other`, except the ended and removed Events, which run as it goes anyway. A switch the Actor can't be carried into is ignored (inside an ended Event, the
   original target is kept), and switching to the current state only replaces what it carries. The Actor being removed
   (`isRemoved`) switches back to the first state, so such a type is Dynamic.
+- Rules run after the carried checks and before the everyFrame Events, in one function returning at the first rule reached
+  (`RuleCode`), numbered across the type's Decide the state Events. A switch records how far up they hold (`_heldAt`, from
+  a `when` per final class), so deciding allocates nothing.
 
 ## Managers and Scenes
 

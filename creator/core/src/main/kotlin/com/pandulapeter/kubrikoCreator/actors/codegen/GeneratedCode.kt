@@ -43,7 +43,7 @@ internal object GeneratedCode {
             EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> event.trigger.key?.isKnown == true
             EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> event.trigger.otherActorType in actorTypeNames
             EventType.TIMER_FINISHED -> event.trigger.timer?.let(TimerNaming::isValid) == true
-            EventType.ADDED_TO_SCENE, EventType.EVERY_FRAME, EventType.EDGE_TOUCHED, EventType.LEFT_SCENE, EventType.REMOVED_FROM_SCENE, EventType.GAME_STARTED -> true
+            EventType.ADDED_TO_SCENE, EventType.EVERY_FRAME, EventType.EDGE_TOUCHED, EventType.LEFT_SCENE, EventType.REMOVED_FROM_SCENE, EventType.GAME_STARTED, EventType.DECIDE_STATE -> true
             EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event, kind)
             EventType.CUSTOM_EVENT -> event.trigger.customEvent != null
             EventType.STATE_STARTED, EventType.STATE_ENDED -> event.trigger.state != null

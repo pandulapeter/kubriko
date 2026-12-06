@@ -89,7 +89,11 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
 
     @Description("When a switchState Block switches the Actor from the Event's state to another one, before that one starts; a switchState Block in it picks which one starts instead, or keeps the Actor in this one when it names it. Never when the Actor is removed. Only Actor types have it.")
     @SerialName("stateEnded")
-    STATE_ENDED(PlacementProblem.EVENT_STATE_ENDED_IN_MANAGER_TYPE);
+    STATE_ENDED(PlacementProblem.EVENT_STATE_ENDED_IN_MANAGER_TYPE),
+
+    @Description("On every frame, before the everyFrame Events, its rules decide the state: read top to bottom, the first switchState Block it reaches switches the Actor's state (handing it the other Actor of a withActors section around it, like the nearest Actor of a type) and ends it, so an if Block around each one is its condition and an if Block checking the state groups the rules that apply only in that state. A state a switchState Block elsewhere switches to holds until a rule above the first rule switching to it says otherwise (one no rule switches to, above the first rule outside every if Block). Only Actor types have it.")
+    @SerialName("decideState")
+    DECIDE_STATE(PlacementProblem.EVENT_DECIDE_STATE_IN_MANAGER_TYPE);
 
     /**
      * Whether the Event is about a state starting or ending, which it names in `state`.
@@ -104,7 +108,7 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
     public val canBeLimitedToState: Boolean
         get() = when (this) {
             EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, TIMER_FINISHED -> true
-            GAME_STARTED, ADDED_TO_SCENE, ACTOR_ADDED, ACTOR_REMOVED, CUSTOM_BLOCK, CUSTOM_EVENT, STATE_STARTED, STATE_ENDED -> false
+            GAME_STARTED, ADDED_TO_SCENE, ACTOR_ADDED, ACTOR_REMOVED, CUSTOM_BLOCK, CUSTOM_EVENT, STATE_STARTED, STATE_ENDED, DECIDE_STATE -> false
         }
 
     /**
@@ -144,7 +148,7 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
      */
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = when (this) {
         GAME_STARTED, ACTOR_ADDED, ACTOR_REMOVED -> kind == BlockTypeKind.MANAGER
-        ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, STATE_STARTED, STATE_ENDED -> kind == BlockTypeKind.ACTOR
+        ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, STATE_STARTED, STATE_ENDED, DECIDE_STATE -> kind == BlockTypeKind.ACTOR
         EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED, CUSTOM_BLOCK, CUSTOM_EVENT -> true
     }
 }

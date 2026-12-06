@@ -365,10 +365,12 @@
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
+    {"type": "decideState", "blocks": []},
     {"type": "collision", "otherActorType": "EveryParent", "blocks": []},
     {"type": "customEvent", "customEvent": "Hit", "blocks": [{"type": "moveTowardsOther", "speed": {"type": "property", "property": "extra"}}]},
     {"type": "stateStarted", "state": "chasing", "blocks": [{"type": "log", "message": "Chasing {EveryBlock.title}"}]},
     {"type": "everyFrame", "state": "chasing", "blocks": []},
-    {"type": "collision", "otherActorType": "EveryBlock", "state": "chasing", "blocks": [{"type": "switchState", "state": "chasing"}]}
+    {"type": "collision", "otherActorType": "EveryBlock", "state": "chasing", "blocks": [{"type": "switchState", "state": "chasing"}]},
+    {"type": "decideState", "blocks": []}
   ]
 }

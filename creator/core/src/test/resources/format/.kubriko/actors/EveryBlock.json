@@ -858,6 +858,7 @@
     },
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
+    {"type": "decideState", "blocks": []},
     {
       "type": "customEvent",
       "customEvent": "com.example.integration.words.Creature.onStruck",
@@ -1315,6 +1316,16 @@
     {"type": "keyHeld", "key": "Spacebar", "state": "idle", "blocks": []},
     {"type": "edgeTouched", "state": "fleeing", "blocks": []},
     {"type": "leftScene", "state": "fleeing", "blocks": []},
-    {"type": "removedFromScene", "state": "isAsleep2", "blocks": [{"type": "log", "message": "Gone while asleep"}]}
+    {"type": "removedFromScene", "state": "isAsleep2", "blocks": [{"type": "log", "message": "Gone while asleep"}]},
+    {
+      "type": "decideState",
+      "blocks": [
+        {"type": "if", "condition": {"type": "inState", "state": "isAsleep2", "isIn": true}},
+        {"type": "if", "condition": {"type": "chance", "percent": 50.0}},
+        {"type": "withActors", "actorType": "EveryParent", "which": "nearest"},
+        {"type": "if", "condition": {"type": "chance", "percent": 1.0}}
+      ]
+    },
+    {"type": "decideState", "blocks": []}
   ]
 }
