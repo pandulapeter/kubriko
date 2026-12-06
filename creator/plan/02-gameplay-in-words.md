@@ -29,10 +29,13 @@ An Actor type already has an ordered list of states (the first is the starting o
 ending, any Event of what happens to its Actors limited to a state, a Switch to Block, an "it is {state}" condition, and
 states carrying an Actor that their Events reach as the other Actor, and rules deciding the state in a Decide the state
 Event (each with an optional minimum time, in groups a child puts its own rules before, after, or in place of), generated
-as an `Int` per state (the actors and codegen packages' `CLAUDE.md`). What is left:
+as an `Int` per state (the actors and codegen packages' `CLAUDE.md`). The type editor lists the rules by group, moved by
+a drag or a menu without changing what they check, and opens each state's Events from under it. What is left:
 
-- **The editor:** the rules as a list of sentences that reorders by dragging, each state opening its Events, and the state
-  shown on each Actor while the game plays (`09-debugger.md` shows why a rule won).
+- **The state while playing:** the state each Actor is in, shown on it while the game plays (`09-debugger.md` shows why a
+  rule won). The game runs in its own process, so this needs the session to read the states (a published change to
+  `tool-creator-session`, and the generated classes telling their state through an interface the session knows) and
+  draws nothing in a game played outside Creator.
 - **Conditions and values:** "{actor} is {state}", and the time spent in the state.
 - **Maybe later:** states of Manager types, and custom Events limited to a state, once a game asks for them.
 
@@ -91,8 +94,8 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
 - **Pasting a page** of several lines goes line by line through the same matcher, and shows what matched, what became a
   note, and what was ambiguous before anything changes, in one undo step.
 - **Every sentence reads as one.** A pass over the built-in Blocks, conditions, values, and Events so each is a plain
-  sentence with its fields in place, said the same way on the card, on the page, and to the AI, and pinned by a test
-  listing them all.
+  sentence with its fields in place, said the same way on the card, on the page, in the Rules section (whose rows name
+  a condition by its kind and subject until then, `RuleTexts`), and to the AI, and pinned by a test listing them all.
 
 ## At Tesselar's scale
 

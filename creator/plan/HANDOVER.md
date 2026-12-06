@@ -102,9 +102,22 @@ refused, as for every other kind of Event (`severalParentEventsOfOneKindAreNotRu
 removed check between them. Fixing the second also made a removed Event's undo put the whole type back, since `add_event`
 lost its state, local values, and custom Block details. The integration project builds with groups in a family.
 
-What is left of States is in `02-gameplay-in-words.md` → States: the editor's rules list and the state shown while playing,
-"{actor} is {state}", and the time in a state (`_timeInState` already counts it where a rule keeps a state). The editor's
-rules list comes next.
+The editor's part of States landed on 2026-12-06 too: a Rules section in the type editor's details column lists the
+type's rules by group in reading order (`RuleList`, `RulesSection`), each as what it switches to and when, opening its
+Event on a click and moving by a drag or Move up and down (`move_rule`, never a tool). A rule moves with the sections
+holding only it and stays in the others and in its group, going before or after the section holding its target at its
+own level, so nothing it checks changes. Each state also opens its Events from chips under it in the States section
+(`StateEvents`). A medium review ran over it: of its seven findings, six are fixed, each in its own commit (rules moved
+into another group, recomputing the drops on every recomposition, no hint while the rules are empty, a drop at a group's
+end landing in the next group, shared string keys), the second, a moved rule emptying a child's group, can no longer
+happen since a rule stays in its group, and one didn't hold: the Blocks a rule leaves behind can't need checking again,
+since a rule takes only whole sections, which a test now pins.
+
+What is left of States is in `02-gameplay-in-words.md` → States: the state shown on each Actor while the game plays
+(which needs the session to read the states, so a published `tool-creator-session` change; decide its shape with
+`09-debugger.md`'s game tool reading states in mind), "{actor} is {state}", and the time in a state (`_timeInState`
+already counts it where a rule keeps a state). "{actor} is {state}" and the time in a state come next, since they need
+no library change; the rows of the Rules section name a condition by its kind and subject until the sentence pass.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
