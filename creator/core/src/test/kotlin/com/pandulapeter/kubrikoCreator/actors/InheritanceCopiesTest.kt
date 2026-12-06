@@ -87,4 +87,18 @@ class InheritanceCopiesTest {
         assertNull(copiedEvent(halves, hurt.copy(blocks = listOf(run, BlockDefinition.Log("{amount}")))))
         assertEquals(hurt.copy(blocks = listOf(BlockDefinition.Log("{amount}")) + halves.blocks), copiedEvent(halves, hurt.copy(blocks = listOf(BlockDefinition.Log("{amount}"), run))))
     }
+
+    @Test
+    fun theRulesAreReadInTheSameOrderWithoutTheParent() {
+        fun rules(group: String?, vararg states: String) = EventDefinition(EventType.DECIDE_STATE, group = group, blocks = states.map { BlockDefinition.SwitchState(it) })
+        val enemy = ActorTypeDefinition("Enemy", states = listOf("fleeing", "idle", "playing"), events = listOf(rules("danger", "fleeing"), everyFrame(), rules("calm", "idle")))
+        val bat = ActorTypeDefinition("Bat", parent = "Enemy", events = listOf(rules("play", "playing"), rules("danger", "idle").copy(blocks = listOf(run, BlockDefinition.SwitchState("idle")))))
+        val before = ActorTypeFamily(listOf(enemy, bat))
+        val alone = assertNotNull(before.withoutParent("Bat", emptyList()))
+        assertEquals(before.ruleGroupsOf("Bat"), ActorTypeFamily(listOf(alone)).ruleGroupsOf("Bat"))
+        assertEquals(
+            listOf(everyFrame(), rules("danger", "fleeing", "idle"), rules("calm", "idle"), rules("play", "playing")),
+            alone.events,
+        )
+    }
 }

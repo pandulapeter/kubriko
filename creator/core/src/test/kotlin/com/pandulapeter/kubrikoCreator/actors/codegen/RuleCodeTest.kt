@@ -149,7 +149,7 @@ class RuleCodeTest {
         )
         val code = generate(animal, listOf(cat, dog))
         assertContains(code, "        is Dog -> when (state) {\n            STATE_IDLE -> 1\n            STATE_PURRING -> 1\n            STATE_BARKING -> 0\n            else -> 2\n        }\n")
-        assertContains(generate(dog, listOf(animal, cat)), "            if (0 < _heldAt) {\n                switchState(STATE_BARKING, byRule = true)\n")
+        assertContains(generate(dog, listOf(animal, cat)), "            if (_first < _heldAt) {\n                switchState(STATE_BARKING, byRule = true)\n")
     }
 
     @Test
@@ -198,28 +198,6 @@ class RuleCodeTest {
         assertFalse("_heldAt" in code)
         assertFalse("_rankOf" in code)
         assertFalse("onDecideState" in code)
-    }
-
-    @Test
-    fun aChildsRulesReplaceItsParentsAndRunningTheParentsEventIsLeftAsAComment() {
-        val animal = ActorTypeDefinition(
-            "Animal",
-            states = listOf("idle", "running"),
-            events = listOf(EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("idle")))),
-        )
-        val cat = ActorTypeDefinition(
-            "Cat",
-            parent = "Animal",
-            events = listOf(EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.SwitchState("running"), BlockDefinition.End))),
-        )
-        val dog = ActorTypeDefinition("Dog", parent = "Animal")
-        val code = generate(animal, listOf(cat, dog))
-        assertContains(code, "    private fun _rankOf(state: Int): Int = when (this) {\n        is Cat -> when (state) {\n            STATE_IDLE -> 1\n            STATE_RUNNING -> 0\n            else -> 1\n        }\n        else -> when (state) {\n            STATE_IDLE -> 0\n            STATE_RUNNING -> 0\n            else -> 1\n        }\n    }\n")
-        assertContains(code, "    protected var _heldAt = Int.MAX_VALUE\n")
-        val catCode = generate(cat, listOf(animal, dog))
-        assertContains(catCode, "            if (0 < _heldAt) {\n                switchState(STATE_RUNNING, byRule = true)\n            } else if (currentState == STATE_RUNNING) {\n                _heldAt = Int.MAX_VALUE\n            }\n            return\n")
-        assertContains(catCode, "    override fun onDecideState() {\n        // A child's rules replace its parent's, so Run the parent's Event doesn't work in a Decide the state Event.\n")
-        assertFalse("super.onDecideState()" in catCode)
     }
 
     @Test

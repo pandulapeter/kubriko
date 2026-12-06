@@ -46,9 +46,18 @@ public fun ActorTypeFamily.withoutParent(name: String, customEvents: List<Custom
         properties = parent.properties.map { ownProperties[it.name] ?: it } + child.properties.filter { it.name !in inheritedNames },
         states = (parent.states + child.states).distinct(),
         carriedActors = (parent.carriedActors + child.carriedActors).distinctBy { it.state },
-        events = (parent.events.filter { inherited -> child.events.none { it.replaces(inherited) } } + events)
+        events = inRuleGroupOrder(parent.events.filter { inherited -> child.events.none { it.replaces(inherited) } } + events, ruleGroupsOf(name))
             .map { event -> if (grandparent == null) event.copy(blocks = event.blocks.filter { it != BlockDefinition.RunParentEvent }) else event },
     )
+}
+
+/**
+ * [events] with the Decide the state Events among them ordered by their groups as [groups] reads them, each in the place
+ * one of them had, so the rules are read as before.
+ */
+private fun inRuleGroupOrder(events: List<EventDefinition>, groups: List<String?>): List<EventDefinition> {
+    val rules = events.filter { it.type == EventType.DECIDE_STATE }.sortedBy { groups.indexOf(it.trigger.group) }.iterator()
+    return events.map { if (it.type == EventType.DECIDE_STATE) rules.next() else it }
 }
 
 /**

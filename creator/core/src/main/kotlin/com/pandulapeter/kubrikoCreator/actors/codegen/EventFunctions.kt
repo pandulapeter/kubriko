@@ -20,12 +20,14 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.RuleGroupNaming
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.changesOwnValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.eventCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendAnswerFields
+import com.pandulapeter.kubrikoCreator.actors.scopesOf
 
 /**
  * The functions the generated classes run their Events in: one per kind of Event (and key, other Actor type, or Timer),
@@ -124,7 +126,11 @@ internal object EventFunctions {
         EventType.EVERY_FRAME -> Function("$EVERY_FRAME($DELTA_TIME_PARAMETER)", "$EVERY_FRAME($DELTA_TIME)")
         EventType.EDGE_TOUCHED -> Function("$EDGE($DELTA_TIME_PARAMETER, $EDGE_PARAMETERS)", "$EDGE($DELTA_TIME, $EDGE_ARGUMENTS)")
         EventType.LEFT_SCENE -> Function("$LEFT_SCENE($DELTA_TIME_PARAMETER)", "$LEFT_SCENE($DELTA_TIME)")
-        EventType.DECIDE_STATE -> Function("$DECIDE_STATE()", "$DECIDE_STATE()")
+        EventType.DECIDE_STATE -> when {
+            event.trigger.group?.let(RuleGroupNaming::isValid) == false -> null
+            scope.isInFamily -> RuleGroupCode.hookOf(event.trigger.group)
+            else -> Function("$DECIDE_STATE()", "$DECIDE_STATE()")
+        }
         EventType.REMOVED_FROM_SCENE -> Function("$REMOVED_FROM_SCENE()", "$REMOVED_FROM_SCENE()")
         EventType.KEY_PRESSED, EventType.KEY_RELEASED -> event.trigger.key?.takeIf { it.isKnown }?.let { Function("${key(event.type, it)}()", "${key(event.type, it)}()") }
         EventType.KEY_HELD -> event.trigger.key?.takeIf { it.isKnown }?.let { Function("${key(event.type, it)}($DELTA_TIME_PARAMETER)", "${key(event.type, it)}($DELTA_TIME)") }
@@ -154,7 +160,8 @@ internal object EventFunctions {
 
     /**
      * Writes [function] with [modifiers] (such as `private`), running the code of [events] in order, each in [scope],
-     * until one of them removes the Actor, and adds what its parameters use to [imports].
+     * until one of them removes the Actor, and adds what its parameters use to [imports]. A Run the parent's Event Block
+     * among the rules of a family's group runs [parentRules] of its parent's ([RuleGroupCode]).
      */
     fun StringBuilder.appendFunction(
         modifiers: String,
@@ -162,6 +169,7 @@ internal object EventFunctions {
         events: List<EventDefinition>,
         scope: BlockScope,
         imports: MutableSet<String>,
+        parentRules: Int = 0,
     ) {
         imports += function.imports
         val checks = CheckCadenceCode.numbersIn(events, scope)
@@ -173,9 +181,13 @@ internal object EventFunctions {
             appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
             appendLine("$INDENT${INDENT}var $parameter = $parameter")
         }
+        var firstRule = 0
         events.forEachIndexed { index, event ->
             if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
-            codeOf(event, scope, checks[index], firstRule = events.take(index).sumOf { RuleCode.ruleIndexesOf(it, scope).size }, keepStates = keepStates).forEach { appendLine(INDENT.repeat(2) + it) }
+            val numbering = RuleCode.Numbering(firstRule, isGrouped = event.type == EventType.DECIDE_STATE && scope.isInFamily, parentRules)
+            val eventScope = scope.forEvent(event)
+            firstRule += RuleCode.positionsOf(event.blocks, eventScope.scopesOf(event.blocks), event.type, numbering, eventScope.parentEventCall).count
+            codeOf(event, eventScope, checks[index], numbering, keepStates).forEach { appendLine(INDENT.repeat(2) + it) }
         }
         function.result?.takeUnless { result -> events.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")
@@ -184,13 +196,13 @@ internal object EventFunctions {
     }
 
     /**
-     * The lines of [event]'s Blocks, in a scope of their own that declares its local values first, if it has any, so two
-     * Events of one function may have local values of one name. The rules of a Decide the state Event are numbered from
-     * [firstRule], after those of the Events before it in the function ([RuleCode]), checking the minimum time where one of
-     * them [keepStates].
+     * The lines of [event]'s Blocks, in its [scope], in a scope of their own that declares its local values first, if it has
+     * any, so two Events of one function may have local values of one name. The rules of a Decide the state Event are
+     * numbered by [numbering], after those of the Events before it in the function ([RuleCode]), checking the minimum time
+     * where one of them [keepStates].
      */
-    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>, firstRule: Int, keepStates: Boolean): List<String> {
-        val lines = eventCode(event.blocks, event.type, scope.forEvent(event), checks, firstRule, keepStates).lines
+    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>, numbering: RuleCode.Numbering, keepStates: Boolean): List<String> {
+        val lines = eventCode(event.blocks, event.type, scope, checks, numbering, keepStates).lines
         if (event.locals.isEmpty()) return lines
         val declarations = event.locals.map { "var ${it.name} = ${BlockCodeGenerator.initialValueLiteral(it)}" }
         return listOf("run {") + (declarations + lines).map { if (it.isEmpty()) it else INDENT + it } + "}"

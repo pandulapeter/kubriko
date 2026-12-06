@@ -97,6 +97,14 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
     }
 
     /**
+     * The groups of rules of [name]'s Decide the state Events ([EventDefinition.group]), in the order its Actors read them:
+     * its ancestors', the topmost one's first, then each type's new ones in the order of its Events.
+     */
+    public fun ruleGroupsOf(name: String): List<String?> = (ancestorsOf(name).reversed() + name).fold(emptyList()) { groups, type ->
+        groups + byName[type]?.events.orEmpty().filter { it.type == EventType.DECIDE_STATE }.map { it.trigger.group }.distinct().filter { it !in groups }
+    }
+
+    /**
      * How the Actors of [name] look: each part as the nearest type of its family line that sets it says, going by
      * [definitionOf], for a family kept while only what its types look like changes.
      */

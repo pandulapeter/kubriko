@@ -189,6 +189,11 @@ public data class BlockScope(
     public fun wouldRecurse(called: CustomBlockCalls.Key): Boolean = customBlock != null && customBlockCalls?.reaches(called, customBlock) == true
 
     /**
+     * Whether the type has a parent or children, so its Events are hooks its family's classes override.
+     */
+    internal val isInFamily: Boolean get() = family?.let { it.parentOf(typeName) != null || it.hasChildren(typeName) } == true
+
+    /**
      * The class Actors of [actorType] are instances of, its children's too: its base class if it has children.
      */
     internal fun classOf(actorType: String) = if (actorType in baseClassNames) actorType + BlockTypeNaming.BASE_SUFFIX else actorType

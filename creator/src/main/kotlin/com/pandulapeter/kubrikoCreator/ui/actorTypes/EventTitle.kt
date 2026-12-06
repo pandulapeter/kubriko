@@ -27,8 +27,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun EventDefinition.titleIn(scope: BlockScope): String = scope.kotlinEventOf(this)?.title ?: stringResource(type.title)
 
 /**
- * What tells apart Events of the same type: the key, the other Actor type, the Timer, the state, or the custom Event
- * received, which a hand-written parent's title already says, and the state an Event is limited to.
+ * What tells apart Events of the same type: the key, the other Actor type, the Timer, the state, the group of rules, or
+ * the custom Event received, which a hand-written parent's title already says, and the state an Event is limited to.
  */
 @Composable
 internal fun EventDefinition.detailIn(scope: BlockScope): String? {
@@ -42,6 +42,7 @@ private fun EventDefinition.subjectIn(scope: BlockScope): String? = when (type) 
     EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> otherActorType ?: stringResource(Res.string.event_collision_choose)
     EventType.TIMER_FINISHED -> timer
     EventType.STATE_STARTED, EventType.STATE_ENDED -> state ?: stringResource(Res.string.state_choose)
+    EventType.DECIDE_STATE -> group
     EventType.CUSTOM_EVENT -> if (scope.kotlinEventOf(this) != null) null else customEvent ?: stringResource(Res.string.custom_event_choose)
     EventType.CUSTOM_BLOCK -> name?.let { name -> parameters.joinToString(prefix = "$name(", postfix = ")") { it.name } }
     else -> null

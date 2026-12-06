@@ -61,7 +61,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   (`isRemoved`) switches back to the first state, so such a type is Dynamic.
 - Rules run after the carried checks and before the everyFrame Events, in one function returning at the first rule reached
   (`RuleCode`), numbered across the type's Decide the state Events in each type's own scope, counting only switches that
-  aren't comments. A switch records how far up they hold (`_heldAt`, from a `when` per final class), so deciding
+  aren't comments. In a family each group of rules is a hook taking where its rules start (`_first`, `RuleGroupCode`),
+  since a parent's rules sit at another place in each child's, and the groups are called in turn until one decides
+  (`_isDecided`), so a Kotlin Block's `return` there ends only its group. A switch records how far up they hold (`_heldAt`, from a `when` per final class), so deciding
   allocates nothing; a rule's own (`byRule`) clears it before the state's Events run, so a switch in those holds.
 - A rule's minimum time starts only when its switch entered the state (`_hasEnteredState`, never the time passed, which a
   frame may not advance), so a rule keeping the Actor where it is never extends it; any state change ends it, and while it runs only the rules above it may switch (`_keptAt`).

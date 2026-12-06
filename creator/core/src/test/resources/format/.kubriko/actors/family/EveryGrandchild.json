@@ -18,6 +18,7 @@
       "state": "resting",
       "blocks": [{"type": "if", "condition": {"type": "inState", "state": "chasing", "isIn": true}}, {"type": "log", "message": "Odd"}]
     },
-    {"type": "decideState", "blocks": []}
+    {"type": "decideState", "group": "danger", "blocks": []},
+    {"type": "decideState", "group": "tired", "blocks": [{"type": "switchState", "state": "wandering"}]}
   ]
 }

@@ -82,12 +82,13 @@ public object BlockCodeGenerator {
         eventType: EventType,
         scope: BlockScope,
         checks: Map<Int, Int> = emptyMap(),
-        firstRule: Int = 0,
+        numbering: RuleCode.Numbering = RuleCode.Numbering(),
         keepStates: Boolean = false,
     ): BlockCode {
         val (nesting, openSections) = BlockNesting.of(blocks)
         val scopes = scope.scopesOf(blocks)
-        val rules = if (eventType != EventType.DECIDE_STATE) emptyMap() else blocks.indices.filter { RuleCode.isRule(blocks[it], scopes[it]) }.withIndex().associate { (position, index) -> index to firstRule + position }
+        val positions = RuleCode.positionsOf(blocks, scopes, eventType, numbering, scope.parentEventCall)
+        val rules = positions.rules
         return blocks.indices.fold(BlockCode.NONE) { code, index ->
             val depth = nesting[index].depth
             code + when (nesting[index].role) {
@@ -96,8 +97,10 @@ public object BlockCodeGenerator {
                 BlockNesting.Role.STRAY -> BlockCode(listOf(if (blocks[index] == BlockDefinition.Else) "// Else only works once, after an if Block." else "// End only works after a Block that starts a section.")).indented(depth)
                 BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> rules[index]?.let { position ->
                     (blocks[index] as BlockDefinition.SwitchState).let { switch ->
-                        RuleCode.ruleOf(StateCode.switchOf(switch, scopes[index], byRule = true), position, switch.state, RuleCode.minimumTimeLinesOf(switch, scopes[index], position), keepStates)
+                        RuleCode.ruleOf(StateCode.switchOf(switch, scopes[index], byRule = true), position, switch.state, RuleCode.minimumTimeLinesOf(switch, scopes[index], position), keepStates, numbering.isGrouped)
                     }.indented(depth)
+                } ?: positions.parentRules[index]?.let { position ->
+                    BlockCode(RuleGroupCode.parentRulesLinesOf(checkNotNull(scope.parentEventCall), position)).indented(depth)
                 } ?: blockCode(blocks[index], eventType, scopes[index]).let { blockCode ->
                     checks[index]?.let { blockCode.copy(lines = CheckCadenceCode.linesOf(blocks[index] as BlockDefinition.If, it, scopes[index])) } ?: blockCode
                 }.indented(depth)

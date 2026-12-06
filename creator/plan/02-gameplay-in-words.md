@@ -28,12 +28,9 @@ as a sealed interface and a first-match ladder resolved once a frame; GameMaker 
 An Actor type already has an ordered list of states (the first is the starting one), Events about a state starting and
 ending, any Event of what happens to its Actors limited to a state, a Switch to Block, an "it is {state}" condition, and
 states carrying an Actor that their Events reach as the other Actor, and rules deciding the state in a Decide the state
-Event (each with an optional minimum time), generated as an `Int` per state (the actors and codegen packages'
-`CLAUDE.md`). What is left:
+Event (each with an optional minimum time, in groups a child puts its own rules before, after, or in place of), generated
+as an `Int` per state (the actors and codegen packages' `CLAUDE.md`). What is left:
 
-- **Families:** a child puts rules before, after, or in place of its parent's named groups (its rules now replace them all,
-  and Run the parent's Event is refused among them), which is how Tesselar's dog adds
-  its own calm behavior to what every animal does.
 - **The editor:** the rules as a list of sentences that reorders by dragging, each state opening its Events, and the state
   shown on each Actor while the game plays (`09-debugger.md` shows why a rule won).
 - **Conditions and values:** "{actor} is {state}", and the time spent in the state.

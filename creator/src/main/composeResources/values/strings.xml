@@ -1922,6 +1922,8 @@
     <string name="game_map_uses_state">Uses %1$s</string>
     <string name="error_state_name_first_character">A state's name starts with a lowercase letter, like fleeing.</string>
     <string name="error_state_name_characters">A state's name uses only letters and numbers, with no spaces or other signs.</string>
+    <string name="error_rule_group_name_first_character">A group of rules is named starting with a lowercase letter, like danger.</string>
+    <string name="error_rule_group_name_characters">A group of rules is named with only letters and numbers, with no spaces or other signs.</string>
     <string name="error_state_name_taken">This Actor type's family already has a state with that name, or one differing only in capital letters.</string>
     <string name="error_carried_actor_name_first_character">What a state calls the Actor it carries starts with a lowercase letter, like scarer.</string>
     <string name="error_carried_actor_name_characters">What a state calls the Actor it carries uses only letters and numbers, with no spaces or other signs.</string>
@@ -1930,8 +1932,8 @@
     <string name="error_placement_event_state_started_in_manager_type">Only Actor types have states, so a Manager type can't have a When a state starts Event.</string>
     <string name="error_placement_event_state_ended_in_manager_type">Only Actor types have states, so a Manager type can't have a When a state ends Event.</string>
     <string name="error_placement_event_decide_state_in_manager_type">Only Actor types have states, so a Manager type can't have a Decide the state Event.</string>
-    <string name="error_placement_block_run_parent_event_in_decide_state">A child's Decide the state Event replaces its parent's rules, so Run the parent's Event can't be in one.</string>
     <string name="error_placement_state_not_allowed">Only the Events of an Actor type about what happens to its Actors in a Scene, or to a Timer, can be limited to a state.</string>
+    <string name="error_placement_rule_group_not_allowed">Only a Decide the state Event holds a group of rules.</string>
     <string name="error_placement_state_missing">A When a state starts or When a state ends Event needs one of its Actor type's states.</string>
     <string name="error_placement_block_switch_state_in_manager_type">Only Actor types have states, so a Manager type can't have a Switch to Block.</string>
     <string name="error_placement_block_switch_state_without_carried">%1$s carries an Actor of %2$s, which a Switch to Block hands it, and there is no other Actor here that can be one: there is one only in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
@@ -1946,6 +1948,9 @@
     <string name="command_rename_state">Rename state</string>
     <string name="command_delete_state">Delete state</string>
     <string name="command_set_event_state">Set Event state</string>
+    <string name="command_set_rule_group">Set group of rules</string>
+    <string name="rule_group_name">Group of rules</string>
+    <string name="rule_group_help">Empty for the rules without a group. A child type's Decide the state Events of the same group take these rules' place, and Run the parent's Event among them runs these where it stands.</string>
     <string name="command_set_carried_actor">Set the Actor a state carries</string>
     <string name="error_command_carried_actor_used">An Event of %2$s about or limited to %1$s reaches %3$s, the Actor of %4$s it carries, which it wouldn't after this. Change that Event first.</string>
     <string name="error_command_state_carrying_first">%1$s would be the state the Actors of %2$s start in, carrying nothing, so it can't carry an Actor. Put another state before it first.</string>

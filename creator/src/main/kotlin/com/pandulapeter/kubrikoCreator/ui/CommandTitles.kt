@@ -53,6 +53,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -254,6 +255,7 @@ import kubriko.creator.generated.resources.command_set_palette
 import kubriko.creator.generated.resources.command_set_parent
 import kubriko.creator.generated.resources.command_set_plan
 import kubriko.creator.generated.resources.command_set_project_settings
+import kubriko.creator.generated.resources.command_set_rule_group
 import kubriko.creator.generated.resources.command_set_scene_settings
 import kubriko.creator.generated.resources.command_set_scene_values
 import kubriko.creator.generated.resources.command_set_screenplay_reminders
@@ -337,6 +339,7 @@ private val commandTitles = mapOf(
     SetEventCustomEvent.name to Res.string.command_set_event_custom_event,
     SetEventTimer.name to Res.string.command_set_event_timer,
     SetEventState.name to Res.string.command_set_event_state,
+    SetRuleGroup.name to Res.string.command_set_rule_group,
     SetCarriedActor.name to Res.string.command_set_carried_actor,
     SetOnlyParent.name to Res.string.command_set_only_parent,
     SetParent.name to Res.string.command_set_parent,

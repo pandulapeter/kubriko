@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
@@ -53,6 +54,7 @@ internal object ActorFamilyCodeGenerator {
         val role = ActorClassEmitter.Role.FAMILY_ROOT
         val hookOf = { event: EventDefinition -> EventFunctions.of(event, rootScope) }
         val ownScope = generatedFamily.scopeOf(name)
+        val ruleGroups = RuleGroupCode(family) { generatedFamily.scopeOf(it) }
         val imports = definition.events.filter { hookOf(it) != null }
             .fold(BlockCode.NONE) { code, event -> code + eventCode(event.blocks, event.type, ownScope.forEvent(event)) }
             .imports.toMutableSet()
@@ -61,10 +63,10 @@ internal object ActorFamilyCodeGenerator {
                 with(ActorClassEmitter(features, role, rootScope, family, imports) { generatedFamily.scopeOf(it) }) { appendClass(definition, family.propertiesOf(name), packageName, sheet = null) }
                 appendLine()
             } else if (family.hasChildren(name)) {
-                appendBase(definition, family, features, hookOf, imports) { generatedFamily.scopeOf(name, it) }
+                appendBase(definition, family, features, hookOf, imports, ruleGroups) { generatedFamily.scopeOf(name, it) }
                 appendLine()
             }
-            appendConcrete(definition, family, features, MaskBody.of(definition, families.actedOn.actsOn(name), family), families.spriteSheets.sheetOf(family.appearanceOf(name)), hookOf, packageName, imports) { generatedFamily.scopeOf(name, it) }
+            appendConcrete(definition, family, features, MaskBody.of(definition, families.actedOn.actsOn(name), family), families.spriteSheets.sheetOf(family.appearanceOf(name)), hookOf, packageName, imports, ruleGroups) { generatedFamily.scopeOf(name, it) }
         }
         return GeneratedFile.withHeader(" from ${DefinitionPaths.definitionPath(definition)}", buildString {
             appendLine("package $packageName.$GENERATED_PACKAGE")
@@ -84,6 +86,7 @@ internal object ActorFamilyCodeGenerator {
         features: ActorTypeFeatures,
         hookOf: (EventDefinition) -> EventFunctions.Function?,
         imports: MutableSet<String>,
+        ruleGroups: RuleGroupCode,
         scopeOf: (parentEventCall: String?) -> BlockScope,
     ) {
         val inherited = family.propertiesOf(checkNotNull(family.parentOf(definition.name)))
@@ -106,7 +109,7 @@ internal object ActorFamilyCodeGenerator {
         if (features.hasMask) appendLine("    collisionMask = collisionMask,")
         appendLine(") {")
         appendPropertyFields(newProperties)
-        appendOverrides(definition, family, hookOf, imports, scopeOf)
+        appendOverrides(definition, family, hookOf, imports, ruleGroups, scopeOf)
         appendLine("}")
     }
 
@@ -123,6 +126,7 @@ internal object ActorFamilyCodeGenerator {
         hookOf: (EventDefinition) -> EventFunctions.Function?,
         packageName: String,
         imports: MutableSet<String>,
+        ruleGroups: RuleGroupCode,
         scopeOf: (parentEventCall: String?) -> BlockScope,
     ) {
         val name = definition.name
@@ -143,7 +147,7 @@ internal object ActorFamilyCodeGenerator {
         if (features.containment == SceneContainment.SOME && definition.staysInsideScene) appendLine("    override val ${SceneBoundsCode.STAYS_INSIDE_FIELD} = true")
         if (!hasChildren) {
             appendPropertyFields(newProperties, source = "state.")
-            appendOverrides(definition, family, hookOf, imports, scopeOf)
+            appendOverrides(definition, family, hookOf, imports, ruleGroups, scopeOf)
         }
         if (!features.isDrawnByParent) appendLook(family.appearanceOf(name), imports, sheet, isFamilyMember = true, usesSetFrame = features.usesSetFrame)
         appendSavedState(definition, family.appearanceOf(name), family.propertiesOf(name), packageName, imports)
@@ -155,12 +159,16 @@ internal object ActorFamilyCodeGenerator {
         family: ActorTypeFamily,
         hookOf: (EventDefinition) -> EventFunctions.Function?,
         imports: MutableSet<String>,
+        ruleGroups: RuleGroupCode,
         scopeOf: (parentEventCall: String?) -> BlockScope,
     ) {
+        if (ruleGroups.decidesOwnWay(definition.name)) with(ruleGroups) { appendDecider(definition.name, "override", isRoot = false) }
         // An Event about a state its family doesn't have has no hook in the base to override.
         val states = family.familyStatesOf(definition.name).filter(StateNaming::isValid).toSet()
         definition.events.filter { it.trigger.state.let { state -> state == null || state in states } }.groupBy(hookOf).forEach { (hook, events) ->
-            if (hook != null) appendFunction("override", hook, events, scopeOf("super.${hook.call}"), imports)
+            if (hook == null) return@forEach
+            val parentRules = if (events.first().type == EventType.DECIDE_STATE) ruleGroups.parentRulesOf(definition.name, events.first().trigger.group).size else 0
+            appendFunction("override", hook, events, scopeOf("super.${hook.call}"), imports, parentRules)
         }
     }
 

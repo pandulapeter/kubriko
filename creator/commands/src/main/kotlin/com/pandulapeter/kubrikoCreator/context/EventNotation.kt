@@ -47,7 +47,7 @@ internal object EventNotation {
         EventType.CUSTOM_EVENT -> "When it receives ${event.customEvent?.let(::name) ?: NONE}"
         EventType.STATE_STARTED -> "When ${event.state ?: NONE} starts"
         EventType.STATE_ENDED -> "When ${event.state ?: NONE} ends"
-        EventType.DECIDE_STATE -> "Decide the state"
+        EventType.DECIDE_STATE -> "Decide the state" + (event.trigger.group?.let { ", group $it" } ?: "")
     }
 
     /**

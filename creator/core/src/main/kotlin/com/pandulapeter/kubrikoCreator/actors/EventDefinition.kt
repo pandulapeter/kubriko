@@ -35,6 +35,8 @@ import kotlinx.serialization.Serializable
  *   ([com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies]).
  * @param customEvent The name of the project's custom Event a [EventType.CUSTOM_EVENT] Event reacts to ([CustomEvents]); null
  *   for every other type, and until one is chosen.
+ * @param group The group of rules a [EventType.DECIDE_STATE] Event holds ([RuleGroupNaming]), which a child's Event of the
+ *   group replaces; null for the group without a name, and for every other type.
  * @param locals The Event's local values ([LocalValues]): numbers, texts, and toggles its Blocks read and change as they do
  *   the type's Properties, starting from their initial values each time the Event runs. Left out of the file while empty.
  */
@@ -53,6 +55,8 @@ public data class EventDefinition(
     @SerialName("timer") val timer: String? = null,
     @Description("The state of its Actor type a stateStarted or stateEnded Event is about, or the one any other Event of an Actor type but addedToScene, decideState, customBlock, and customEvent is limited to, running only while the Actor is in it; none for every state. An Event limited to a state takes the place of a parent's only when that one is limited to the same state.")
     @SerialName("state") val state: String? = null,
+    @Description("The group of rules a decideState Event holds, like danger: a child's decideState Events of a group take the place of its parent's of that group, and a runParentEvent Block among them runs the parent's rules of the group where it stands, so the child's rules go before, after, or around them. A family's groups are read in the order its topmost type has them, each child's new ones after its parent's. None is a group too. Only decideState Events have one.")
+    @SerialName("group") val group: String? = null,
     @Description("A customBlock's name, like explode, which callBlock Blocks call it by.")
     @SerialName("name") val name: String? = null,
     @Description("What a customBlock does, in one short line.")
@@ -91,5 +95,6 @@ public data class EventDefinition(
             customBlock = name.takeIf { type.isCustomBlock },
             customEvent = customEvent.takeIf { type.isCustomEvent },
             state = state.takeIf { type.takesState },
+            group = group.takeIf { type == EventType.DECIDE_STATE },
         )
 }

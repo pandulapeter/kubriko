@@ -371,6 +371,10 @@
     {"type": "stateStarted", "state": "chasing", "blocks": [{"type": "log", "message": "Chasing {EveryBlock.title}"}]},
     {"type": "everyFrame", "state": "chasing", "blocks": []},
     {"type": "collision", "otherActorType": "EveryBlock", "state": "chasing", "blocks": [{"type": "switchState", "state": "chasing"}]},
-    {"type": "decideState", "blocks": [{"type": "switchState", "state": "chasing", "minimumSeconds": {"type": "property", "property": "score"}}]}
+    {
+      "type": "decideState",
+      "group": "danger",
+      "blocks": [{"type": "switchState", "state": "chasing", "minimumSeconds": {"type": "property", "property": "score"}}]
+    }
   ]
 }

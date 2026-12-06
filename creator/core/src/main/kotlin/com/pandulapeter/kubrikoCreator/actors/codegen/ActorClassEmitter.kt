@@ -184,8 +184,9 @@ internal class ActorClassEmitter(
         appendInputOverrides(features.kotlinParent, written = appendKeyDispatches())
         appendCollisionDispatch()
         features.kotlinEvents.forEach { appendOverride(it, scope.kind, imports) }
+        if (role.isFamily && features.decideStateEvents.isNotEmpty()) with(RuleGroupCode(family, scopeOf)) { appendDecider(scope.typeName, role.functionModifiers, isRoot = true) }
         functions.forEach { function ->
-            appendFunction(if (function.isCustomEvent) role.publicFunctionModifiers else role.functionModifiers, function, definition.events.filter { EventFunctions.of(it, scope) == function }, scope, imports)
+            appendFunction(if (function.isCustomEvent) role.publicFunctionModifiers else role.functionModifiers, function, RuleCode.inGroupOrder(definition.events.filter { EventFunctions.of(it, scope) == function }), scope, imports)
         }
         if (features.usesBounceOff) {
             imports += BOUNCE_OFF_IMPORTS
@@ -434,7 +435,7 @@ internal class ActorClassEmitter(
                 }
             }
         }
-        callOf(features.decideStateEvents)?.let { call ->
+        (if (role.isFamily) RuleGroupCode.DECIDER.takeIf { features.decideStateEvents.isNotEmpty() } else callOf(features.decideStateEvents))?.let { call ->
             (stateCode?.decideLinesOf(call) ?: listOf(call)).forEach { appendLine("        $it") }
             appendLine(REMOVED_GUARD)
         }

@@ -15,18 +15,15 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param managerTypeProblem Why a Manager type can't have the Block, if it moves or removes the Actor (or runs its parent's
  *   Event), which a Manager type doesn't have; set exactly when the Block [needsActor].
  * @param onlyIn The only Event the Block works in, if it needs what only that Event knows: which edge was touched.
- * @param notIn The Event the Block doesn't work in, if there is one.
  * @param needsOther Whether the Block works only where there is another Actor ([BlockScope.otherActor]), which the Event or
  *   a With Actors section around the Block gives it.
- * @param misplacedComment The comment the Block's code becomes where it doesn't work; set exactly when [onlyIn], [notIn], or
- *   [needsOther] is.
- * @param otherEventProblem Why the Block can't be there; set exactly when [onlyIn], [notIn], or [needsOther] is.
+ * @param misplacedComment The comment the Block's code becomes anywhere else; set exactly when [onlyIn] or [needsOther] is.
+ * @param otherEventProblem Why the Block can't be anywhere else; set exactly when [onlyIn] or [needsOther] is.
  */
 public enum class BlockKind(
     public val createDefault: () -> BlockDefinition,
     public val managerTypeProblem: PlacementProblem? = null,
     public val onlyIn: EventType? = null,
-    public val notIn: EventType? = null,
     public val needsOther: Boolean = false,
     internal val misplacedComment: String? = null,
     public val otherEventProblem: PlacementProblem? = null,
@@ -37,13 +34,7 @@ public enum class BlockKind(
     MOVE_IN_DIRECTION({ BlockDefinition.MoveInDirection() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     MOVE_WITH_KEYS({ BlockDefinition.MoveWithKeys() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, onlyIn = EventType.EVERY_FRAME, misplacedComment = "// Move with keys only works in an every frame Event.", otherEventProblem = PlacementProblem.BLOCK_MOVE_WITH_KEYS_OUTSIDE_EVERY_FRAME),
     STOP({ BlockDefinition.Stop() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
-    RUN_PARENT_EVENT(
-        { BlockDefinition.RunParentEvent },
-        managerTypeProblem = PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE,
-        notIn = EventType.DECIDE_STATE,
-        misplacedComment = "// A child's rules replace its parent's, so Run the parent's Event doesn't work in a Decide the state Event.",
-        otherEventProblem = PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_DECIDE_STATE,
-    ),
+    RUN_PARENT_EVENT({ BlockDefinition.RunParentEvent }, managerTypeProblem = PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_MANAGER_TYPE),
     JUMP_TO({ BlockDefinition.JumpTo() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     BOUNCE_OFF_EDGE({ BlockDefinition.BounceOffEdge }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, onlyIn = EventType.EDGE_TOUCHED, misplacedComment = "// Bounce off the edge only works in an edge Event.", otherEventProblem = PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED),
     REMOVE_SELF({ BlockDefinition.RemoveSelf }, managerTypeProblem = PlacementProblem.BLOCK_REMOVE_SELF_IN_MANAGER_TYPE),
@@ -106,20 +97,20 @@ public enum class BlockKind(
     public val canActOnOther: Boolean = createDefault() is ActingBlock
 
     init {
-        val worksEverywhere = onlyIn == null && notIn == null && !needsOther
+        val worksEverywhere = onlyIn == null && !needsOther
         require(worksEverywhere == (misplacedComment == null) && worksEverywhere == (otherEventProblem == null)) {
-            "$name needs misplacedComment and otherEventProblem with onlyIn, notIn, or needsOther, or none of them."
+            "$name needs misplacedComment and otherEventProblem with onlyIn or needsOther, or none of them."
         }
     }
 
     /**
      * Whether an Event of [eventType] of a type of [kind] can have this Block, one that [needsOther] only where the Event
      * [hasOther]: an Event without another Actor has one only in its With Actors sections. Some Blocks need what only one
-     * Event knows: which edge was touched, and Run the parent's Event can't be among the rules deciding the state. Those that move or remove the Actor need one, so a Manager
+     * Event knows: which edge was touched. Those that move or remove the Actor need one, so a Manager
      * has only those that [canActOnOther], where there is one.
      */
     public fun isAvailableIn(eventType: EventType, kind: BlockTypeKind, hasOther: Boolean): Boolean =
-        (!needsActor || kind == BlockTypeKind.ACTOR || (canActOnOther && hasOther)) && (onlyIn == null || onlyIn == eventType) && notIn != eventType && (!needsOther || hasOther)
+        (!needsActor || kind == BlockTypeKind.ACTOR || (canActOnOther && hasOther)) && (onlyIn == null || onlyIn == eventType) && (!needsOther || hasOther)
 
     /**
      * A new Block of this kind for a type of [kind]: one that only [canActOnOther] there does.

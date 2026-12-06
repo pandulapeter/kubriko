@@ -14,7 +14,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * same moment, and a child's replaces its parent's. Not an identity: a type may have several Events with one trigger,
  * which run in order. A custom Block's trigger is its name, so a child's custom Block of that name replaces its parent's,
  * and a custom Event's receiving Event's is the custom Event's name. The state an Event is limited to is part of it, so
- * Events that differ only in theirs never replace each other.
+ * Events that differ only in theirs never replace each other, and so is the group of rules of a Decide the state Event.
  */
 public data class EventTrigger(
     val type: EventType,
@@ -24,4 +24,5 @@ public data class EventTrigger(
     val customBlock: String?,
     val customEvent: String? = null,
     val state: String? = null,
+    val group: String? = null,
 )

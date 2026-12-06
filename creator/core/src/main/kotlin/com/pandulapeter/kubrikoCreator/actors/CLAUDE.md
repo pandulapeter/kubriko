@@ -92,8 +92,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - **Rules** are the Switch to Blocks of Decide the state Events (`EventType.DECIDE_STATE`), ordinary Blocks so every if,
   withActors, and condition works in them: read in order, the first reached decides. A state switched to elsewhere holds
   until a rule above its first rule fires (one no rule names, above the first rule outside every section) or a rule
-  naming it is reached, so a Block's switch isn't undone on the next frame. A child's rules replace its parent's, so Run
-  the parent's Event isn't among them. A rule's minimum time (`minimumSeconds`) means nothing outside one, where the editor
+  naming it is reached, so a Block's switch isn't undone on the next frame. A child's Events of a group of rules replace
+  its parent's of that group, Run the parent's Event among them standing for the parent's rules of the group, and a
+  family's groups are read in the order of `ActorTypeFamily.ruleGroupsOf`, which deleting a parent keeps. A rule's minimum time (`minimumSeconds`) means nothing outside one, where the editor
   doesn't show it.
 
 ## Custom Blocks and custom Events

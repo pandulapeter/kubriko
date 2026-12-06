@@ -51,6 +51,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -247,6 +248,7 @@ public class CommandRegistry(
                 RenameState,
                 DeleteState,
                 SetEventState,
+                SetRuleGroup,
                 SetCarriedActor,
                 RenameCustomBlock,
                 SetCustomBlockDetails,

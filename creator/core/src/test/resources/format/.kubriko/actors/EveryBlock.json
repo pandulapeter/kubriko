@@ -1326,6 +1326,8 @@
         {"type": "if", "condition": {"type": "chance", "percent": 1.0}}
       ]
     },
-    {"type": "decideState", "blocks": [{"type": "switchState", "state": "idle", "minimumSeconds": 0.5}]}
+    {"type": "decideState", "group": "calm", "blocks": [{"type": "switchState", "state": "idle", "minimumSeconds": 0.5}]},
+    {"type": "decideState", "blocks": []},
+    {"type": "decideState", "group": "Not a group", "blocks": []}
   ]
 }

@@ -31,6 +31,8 @@ class EventNotationTest {
         assertEquals("When Spacebar is released", EventNotation.of(EventDefinition(EventType.KEY_RELEASED, key = KeyChoice.SPACE)))
         assertEquals("When an Actor of (none) is added", EventNotation.of(EventDefinition(EventType.ACTOR_ADDED)))
         assertEquals("When Timer (none) finishes", EventNotation.of(EventDefinition(EventType.TIMER_FINISHED)))
+        assertEquals("Decide the state, group danger", EventNotation.of(EventDefinition(EventType.DECIDE_STATE, group = "danger")))
+        assertEquals("Every frame", EventNotation.of(EventDefinition(EventType.EVERY_FRAME, group = "danger")))
         assertEquals(
             "Custom Block explode taking strength (number, 2.5 if left out), label (text, \"a \\\"b\\\"\" if left out)",
             EventNotation.of(

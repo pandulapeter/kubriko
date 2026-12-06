@@ -70,3 +70,8 @@ public fun BlockTypeDefinition.withStateRenamed(oldName: String, newName: String
  * The Event at [eventIndex] about or limited to [state], or, for null, to none.
  */
 public fun BlockTypeDefinition.withEventState(eventIndex: Int, state: String?): BlockTypeDefinition = withEvent(eventIndex) { it.copy(state = state) }
+
+/**
+ * This type with the group of rules ([EventDefinition.group]) of its Event at [eventIndex] set to [group].
+ */
+public fun BlockTypeDefinition.withRuleGroup(eventIndex: Int, group: String?): BlockTypeDefinition = withEvent(eventIndex) { it.copy(group = group) }

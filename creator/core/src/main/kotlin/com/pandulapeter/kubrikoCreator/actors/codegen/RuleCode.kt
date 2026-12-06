@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -25,7 +24,8 @@ import kotlin.math.roundToLong
  * in the order they are read. A rule switches only if it is above where the state the Actor is in holds (`_heldAt`), and
  * releases the hold if it names that state, then ends the Events, so the first rule reached decides. A Switch to Block anywhere else, even one a
  * rule's switch runs, holds its state at the first rule switching to it ([rankOf]), and a rule switching, or naming the
- * state the Actor is in, hands the state back to the rules.
+ * state the Actor is in, hands the state back to the rules. In a family, the rules of each group are a function of their own
+ * ([RuleGroupCode]).
  */
 internal object RuleCode {
 
@@ -51,16 +51,59 @@ internal object RuleCode {
     fun isRule(block: BlockDefinition, scope: BlockScope): Boolean = block is BlockDefinition.SwitchState && StateCode.switches(block, scope)
 
     /**
-     * The rules of the Actors of [typeName]: those of the Decide the state Events of the type, or of its nearest
-     * ancestor in [family] that has any, since a child's replace its parent's, each in the scope of the type declaring it
-     * ([scopeOf]).
+     * The rules of the Actors of [typeName], every group's in order ([RuleGroupCode]), each in the scope of the type
+     * declaring it ([scopeOf]).
      */
-    fun rulesOf(typeName: String, family: ActorTypeFamily, scopeOf: (String) -> BlockScope): List<Rule> = (listOf(typeName) + family.ancestorsOf(typeName)).firstNotNullOfOrNull { type ->
-        family.definitionOf(type)?.events?.filter { it.type == EventType.DECIDE_STATE }?.takeIf { it.isNotEmpty() }?.flatMap { event ->
-            val nesting = BlockNesting.of(event.blocks).first
-            ruleIndexesOf(event, scopeOf(type)).map { index -> Rule((event.blocks[index] as BlockDefinition.SwitchState).state, nesting[index].depth == 0) }
+    fun rulesOf(typeName: String, family: ActorTypeFamily, scopeOf: (String) -> BlockScope): List<Rule> = RuleGroupCode(family, scopeOf).rulesOf(typeName)
+
+    /**
+     * How the rules of an Event are numbered: from [first], as `_first` plus it where [isGrouped] (a family's group of rules,
+     * [RuleGroupCode]), with [parentRules] rules where a Run the parent's Event Block stands.
+     */
+    data class Numbering(val first: Int = 0, val isGrouped: Boolean = false, val parentRules: Int = 0) {
+        fun positionOf(index: Int): String = when {
+            !isGrouped -> index.toString()
+            index == 0 -> RuleGroupCode.FIRST_PARAMETER
+            else -> "${RuleGroupCode.FIRST_PARAMETER} + $index"
         }
-    }.orEmpty()
+    }
+
+    /**
+     * Where the rules of [blocks] of an Event of [eventType], in their [scopes], are among the Actor's: those of the rules
+     * themselves, and those of the parent's rules that a Run the parent's Event Block of a group runs, which [parentEventCall]
+     * calls, by their indexes, and how many rules they make.
+     */
+    fun positionsOf(blocks: List<BlockDefinition>, scopes: List<BlockScope>, eventType: EventType, numbering: Numbering, parentEventCall: String?): Positions {
+        if (eventType != EventType.DECIDE_STATE) return Positions(emptyMap(), emptyMap(), 0)
+        var count = numbering.first
+        val rules = HashMap<Int, String>()
+        val parents = HashMap<Int, String>()
+        blocks.indices.forEach { index ->
+            when {
+                isRule(blocks[index], scopes[index]) -> rules[index] = numbering.positionOf(count++)
+                numbering.isGrouped && parentEventCall != null && blocks[index] == BlockDefinition.RunParentEvent -> {
+                    parents[index] = numbering.positionOf(count)
+                    count += numbering.parentRules
+                }
+            }
+        }
+        return Positions(rules, parents, count - numbering.first)
+    }
+
+    /**
+     * What [positionsOf] tells: the positions of the rules and of the parent's rules by the indexes of their Blocks, and
+     * how many rules they make.
+     */
+    class Positions(val rules: Map<Int, String>, val parentRules: Map<Int, String>, val count: Int)
+
+    /**
+     * [events], all of one function, with a Decide the state Event's of one group together, in the order the groups first
+     * appear, as a type without a family reads them ([RuleGroupCode.groupsOf]).
+     */
+    fun inGroupOrder(events: List<EventDefinition>): List<EventDefinition> {
+        val groups = events.map { it.trigger.group }.distinct()
+        return if (groups.size < 2) events else events.sortedBy { groups.indexOf(it.trigger.group) }
+    }
 
     /**
      * The types inheriting from [typeName] in [family] whose rules ([rulesOf]) differ from [rules], with theirs.
@@ -93,7 +136,7 @@ internal object RuleCode {
      * minimum time, if it has one, from every rule from it down: only when its switch entered the state, so a rule keeping
      * the Actor where it is doesn't start the time again, however little time the frame took.
      */
-    fun minimumTimeLinesOf(switch: BlockDefinition.SwitchState, scope: BlockScope, position: Int): List<String> {
+    fun minimumTimeLinesOf(switch: BlockDefinition.SwitchState, scope: BlockScope, position: String): List<String> {
         val seconds = switch.minimumSeconds?.takeIf { switch.keepsState } ?: return emptyList()
         val milliseconds = if (seconds is NumberValue.Fixed) {
             (seconds.value * 1000).roundToLong().coerceAtLeast(0).toString()
@@ -144,17 +187,16 @@ internal object RuleCode {
      * The rule at [position], switching to [state] through [switch], followed by [minimumTimeLines]: it switches unless the
      * state the Actor is in is held at or above it, or, among rules that [keepStates], kept there by a rule at or above it,
      * hands a held [state] back to the rules without switching, so it keeps the Actor it carries, and ends the Events either
-     * way.
+     * way, telling the groups of rules after it that it decided where it [isGrouped].
      */
-    fun ruleOf(switch: BlockCode, position: Int, state: String, minimumTimeLines: List<String>, keepStates: Boolean): BlockCode = switch.copy(
+    fun ruleOf(switch: BlockCode, position: String, state: String, minimumTimeLines: List<String>, keepStates: Boolean, isGrouped: Boolean): BlockCode = switch.copy(
         lines = listOf(if (keepStates) "if ($position < $HELD_FIELD && $position < $KEPT_FIELD) {" else "if ($position < $HELD_FIELD) {") +
             (switch.lines + minimumTimeLines).map { "$INDENT$it" } +
             listOf(
                 "} else if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) {",
                 "$INDENT$RELEASE_LINE",
                 "}",
-                "return",
-            ),
+            ) + listOfNotNull(RuleGroupCode.DECIDED_LINE.takeIf { isGrouped }, "return"),
     )
 
     /**

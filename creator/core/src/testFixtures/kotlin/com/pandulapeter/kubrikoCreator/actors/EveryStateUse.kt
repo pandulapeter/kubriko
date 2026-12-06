@@ -14,8 +14,10 @@ package com.pandulapeter.kubrikoCreator.actors
  * of its own, whose first state starts as it is added, and in the family, whose topmost type has none and whose
  * generations add their own, so its Actors start in different ones. A state of each carries an Actor: the family's, of a
  * type of its own, and the other's, of a family, whose Events reach it as their other Actor. Rules decide the states of
- * both: the type's in two Events, one grouped by a state and handing the carried Actor the nearest, and the family's in
- * the child, which the grandchild replaces, each with one keeping its state for a minimum time.
+ * both: the type's in Events of two groups, read group by group, one grouped by a state and handing the carried Actor the
+ * nearest, and one of a group no function can be named after, and the family's in a group of the child, which the
+ * grandchild puts its own rule before, and a group of the grandchild's own after it, running its parent's rules of a group
+ * it has none of, each with one keeping its state for a minimum time.
  */
 object EveryStateUse {
 
@@ -82,7 +84,9 @@ object EveryStateUse {
                 BlockDefinition.SwitchState("missing"),
             ),
         ),
-        EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), BlockDefinition.SwitchState("idle", minimumSeconds = NumberValue.Fixed(0.5f)), BlockDefinition.End)),
+        EventDefinition(EventType.DECIDE_STATE, group = "calm", blocks = listOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), BlockDefinition.SwitchState("idle", minimumSeconds = NumberValue.Fixed(0.5f)), BlockDefinition.End)),
+        EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.SwitchState("isAsleep2"), BlockDefinition.End)),
+        EventDefinition(EventType.DECIDE_STATE, group = "Not a group", blocks = listOf(BlockDefinition.SwitchState("idle"))),
     )
 
     /**
@@ -94,6 +98,7 @@ object EveryStateUse {
         EventDefinition(EventType.COLLISION, otherActorType = "EveryBlock", state = "chasing", blocks = listOf(BlockDefinition.SwitchState("chasing"))),
         EventDefinition(
             EventType.DECIDE_STATE,
+            group = "danger",
             blocks = listOf(
                 BlockDefinition.WithActors("EveryBlock", which = WhichActors.NEAREST),
                 BlockDefinition.SwitchState("chasing", minimumSeconds = NumberValue.Property("score")),
@@ -109,7 +114,8 @@ object EveryStateUse {
     val grandchildEvents: List<EventDefinition> = listOf(
         EventDefinition(EventType.EVERY_FRAME, state = "chasing", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.SwitchState("resting"))),
         EventDefinition(EventType.STATE_ENDED, state = "resting", blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("chasing")), BlockDefinition.Log("Odd"), BlockDefinition.End)),
-        EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.SwitchState("resting"), BlockDefinition.End)),
+        EventDefinition(EventType.DECIDE_STATE, group = "danger", blocks = listOf(BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.SwitchState("resting"), BlockDefinition.End, BlockDefinition.RunParentEvent)),
+        EventDefinition(EventType.DECIDE_STATE, group = "tired", blocks = listOf(BlockDefinition.If(ConditionDefinition.Chance()), BlockDefinition.RunParentEvent, BlockDefinition.End, BlockDefinition.SwitchState("wandering"))),
     )
 
     /**
