@@ -45,7 +45,7 @@ internal class StateCode(
     private val scope: BlockScope,
     private val rules: List<RuleCode.Rule> = emptyList(),
     private val otherRules: List<Pair<String, List<RuleCode.Rule>>> = emptyList(),
-    private val keepsStates: Boolean = false,
+    val keepsStates: Boolean = false,
 ) {
     /**
      * Whether rules decide the state, so a switch holds the state it switches to.

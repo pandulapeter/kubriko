@@ -161,7 +161,8 @@ internal object EventFunctions {
     /**
      * Writes [function] with [modifiers] (such as `private`), running the code of [events] in order, each in [scope],
      * until one of them removes the Actor, and adds what its parameters use to [imports]. A Run the parent's Event Block
-     * among the rules of a family's group runs [parentRules] of its parent's ([RuleGroupCode]).
+     * among the rules of a family's group runs [parentRules] of its parent's ([RuleGroupCode]). Its rules check the minimum
+     * time a rule keeps the state for where one of them does, or where one of the class's other rules does ([keepsStates]).
      */
     fun StringBuilder.appendFunction(
         modifiers: String,
@@ -170,10 +171,11 @@ internal object EventFunctions {
         scope: BlockScope,
         imports: MutableSet<String>,
         parentRules: Int = 0,
+        keepsStates: Boolean = false,
     ) {
         imports += function.imports
         val checks = CheckCadenceCode.numbersIn(events, scope)
-        val keepStates = RuleCode.keepsStatesIn(events, scope)
+        val keepStates = keepsStates || RuleCode.keepsStatesIn(events, scope)
         appendAnswerFields(checks.flatMap { it.values })
         appendLine()
         appendLine("    ${if (modifiers.isEmpty()) "" else "$modifiers "}fun ${function.signature} {")

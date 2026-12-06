@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -114,5 +115,14 @@ class RuleGroupCodeTest {
         assertFalse("STATE_FLEEING, byRule" in code)
         assertContains(code, "            if (1 < _heldAt) {\n                switchState(STATE_PLAYING, byRule = true)\n")
         assertContains(code, "        if (2 < _heldAt) {\n            switchState(STATE_IDLE, byRule = true)\n")
+    }
+
+    @Test
+    fun aChildsRulesCheckTheMinimumTimeOfAParentsRuleInAnotherGroup() {
+        val keeping = animal.copy(
+            events = listOf(EventDefinition(EventType.DECIDE_STATE, group = "danger", blocks = listOf(BlockDefinition.SwitchState("fleeing", minimumSeconds = NumberValue.Fixed(2f))))),
+        )
+        val dog = child("Dog", EventDefinition(EventType.DECIDE_STATE, group = "calm", blocks = listOf(BlockDefinition.SwitchState("playing"))))
+        assertContains(generate(dog, listOf(keeping)), "        if (_first < _heldAt && _first < _keptAt) {\n            switchState(STATE_PLAYING, byRule = true)\n")
     }
 }

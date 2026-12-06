@@ -165,10 +165,11 @@ internal object ActorFamilyCodeGenerator {
         if (ruleGroups.decidesOwnWay(definition.name)) with(ruleGroups) { appendDecider(definition.name, "override", isRoot = false) }
         // An Event about a state its family doesn't have has no hook in the base to override.
         val states = family.familyStatesOf(definition.name).filter(StateNaming::isValid).toSet()
+        val keepsStates = ruleGroups.keepsStates(definition.name)
         definition.events.filter { it.trigger.state.let { state -> state == null || state in states } }.groupBy(hookOf).forEach { (hook, events) ->
             if (hook == null) return@forEach
             val parentRules = if (events.first().type == EventType.DECIDE_STATE) ruleGroups.parentRulesOf(definition.name, events.first().trigger.group).size else 0
-            appendFunction("override", hook, events, scopeOf("super.${hook.call}"), imports, parentRules)
+            appendFunction("override", hook, events, scopeOf("super.${hook.call}"), imports, parentRules, keepsStates)
         }
     }
 

@@ -77,6 +77,11 @@ internal class RuleGroupCode(
      */
     fun decidesOwnWay(typeName: String): Boolean = ownEventsOf(typeName).isNotEmpty()
 
+    /**
+     * Whether a rule of [typeName]'s family keeps the Actor in its state for a minimum time, so every group's rules check it.
+     */
+    fun keepsStates(typeName: String): Boolean = RuleCode.keepsStates(family.rootOf(typeName), family, scopeOf, isFamily = true)
+
     private fun ownEventsOf(typeName: String) = family.definitionOf(typeName)?.events.orEmpty().filter(::isGenerated)
 
     /**
