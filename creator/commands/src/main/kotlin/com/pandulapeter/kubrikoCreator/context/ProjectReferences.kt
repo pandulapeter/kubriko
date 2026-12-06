@@ -12,9 +12,9 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
@@ -22,7 +22,9 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.actors.checkedCondition
 import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
+import com.pandulapeter.kubrikoCreator.actors.extentOf
 import com.pandulapeter.kubrikoCreator.actors.otherActorTypesOf
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
@@ -144,7 +146,7 @@ internal class ProjectReferences(
             RelationKind.MENTIONS -> usage(UsageEffect.MENTION_TO_TEXT)
             RelationKind.DRAWN_AS, RelationKind.WRITES_IN, RelationKind.PLAYS, RelationKind.SHOWS, RelationKind.USES_TIMER, RelationKind.USES_STATE, RelationKind.DECLARES, RelationKind.IS_IN, RelationKind.SAVES_REFERENCE_TO -> error("${relation.kind} is found apart from the relations, never among them.")
             RelationKind.READS -> when (val block = blockAt(relation.place)) {
-                is BlockDefinition.If -> conditionUsage(relation.place, relation.subject, ::usage)
+                is ConditionBlock -> conditionUsage(relation.place, relation.subject, ::usage)
                 null, is BlockDefinition.Log -> if ((relation.place as? RelationPlace.Text)?.isCondition == true) conditionUsage(relation.place, relation.subject, ::usage) else usage(UsageEffect.PLACEHOLDER_TO_TEXT)
                 else -> error("${block::class.simpleName} doesn't read a Property.")
             }
@@ -164,7 +166,7 @@ internal class ProjectReferences(
         val deletedTypes = setOfNotNull((subject as? RelationSubject.Type)?.name)
         val deletedCustomBlocks = setOfNotNull(subject as? RelationSubject.CustomBlock)
         return when (place) {
-            is RelationPlace.Type -> if (relations.conditionWithout((blockAt(place) as BlockDefinition.If).condition, place.name, deletedProperties, deletedTypes, deletedCustomBlocks) != null) {
+            is RelationPlace.Type -> if (relations.conditionWithout((blockAt(place) as ConditionBlock).condition, place.name, deletedProperties, deletedTypes, deletedCustomBlocks) != null) {
                 usage(UsageEffect.CONDITION_DROPPED, 0)
             } else {
                 usage(UsageEffect.SECTION_REMOVED, sectionOf(place).count() - 1)
@@ -197,8 +199,8 @@ internal class ProjectReferences(
             type.events.forEachIndexed { eventIndex, event ->
                 event.blocks.forEachIndexed { blockIndex, block ->
                     val place = RelationPlace.Type(type.name, eventIndex, blockIndex)
-                    addChoiceUsages(place, (block as? BlockDefinition.If)?.condition?.propertyReferences ?: listOfNotNull(block.propertyReference), block.valuePropertyReferences) {
-                        if (block is BlockDefinition.If) {
+                    addChoiceUsages(place, block.checkedCondition?.propertyReferences ?: listOfNotNull(block.propertyReference), block.valuePropertyReferences) {
+                        if (block is ConditionBlock) {
                             conditionUsage(place, subject) { effect, blocksInside -> Usage(UsagePlace.InModel(place), RelationKind.READS, subject, effect, blocksInside = blocksInside) }
                         } else {
                             Usage(UsagePlace.InModel(place), RelationKind.CHANGES, subject, UsageEffect.BLOCK_REMOVED)
@@ -303,7 +305,7 @@ internal class ProjectReferences(
 
     private fun sectionOf(place: RelationPlace.Type): IntRange {
         val blocks = types.first { it.name == place.name }.events[checkNotNull(place.eventIndex)].blocks
-        return BlockNesting.sectionOf(blocks, checkNotNull(place.blockIndex))
+        return extentOf(blocks, checkNotNull(place.blockIndex))
     }
 
     companion object {

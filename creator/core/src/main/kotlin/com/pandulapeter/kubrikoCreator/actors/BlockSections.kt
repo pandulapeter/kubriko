@@ -65,7 +65,7 @@ public fun outsideWithActors(blocks: List<BlockDefinition>): List<BlockDefinitio
  */
 public fun BlockDefinition.reachesOther(actorTypeNames: Collection<String>): Boolean = needsOther ||
     (this is BlockDefinition.SendEvent && to == EventReceivers.OTHER) ||
-    (listOfNotNull(propertyReference) + (this as? BlockDefinition.If)?.condition?.propertyReferences.orEmpty() + valuePropertyReferences).any { it.manager in actorTypeNames } ||
+    (listOfNotNull(propertyReference) + checkedCondition?.propertyReferences.orEmpty() + valuePropertyReferences).any { it.manager in actorTypeNames } ||
     (this is BlockDefinition.Log && PropertyPlaceholders.find(message).any { it.manager in actorTypeNames })
 
 /**

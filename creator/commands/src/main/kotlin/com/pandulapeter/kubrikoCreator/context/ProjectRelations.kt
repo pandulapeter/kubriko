@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
+import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockCall
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
@@ -202,7 +203,7 @@ internal class ProjectRelations(
             }
             is BlockDefinition.MoveTowardsNearest -> block.actorType.fixedName?.let { add(Relation(place, RelationKind.MOVES_TOWARDS, RelationSubject.Type(it))) }
             is BlockDefinition.WithActors -> block.actorType.ifEmpty { null }?.let { add(Relation(place, RelationKind.RUNS_FOR, RelationSubject.Type(it))) }
-            is BlockDefinition.If -> addCheckedBy(typeName, place, block.condition)
+            is ConditionBlock -> addCheckedBy(typeName, place, block.condition)
             is BlockDefinition.GoToScene -> block.scene.fixedName?.let { add(Relation(place, RelationKind.GOES_TO, RelationSubject.Scene(it))) }
             is BlockDefinition.Log -> addPlaceholders(typeName, place, block.message)
             is BlockDefinition.Kotlin -> addKotlinNames(place, block.code)

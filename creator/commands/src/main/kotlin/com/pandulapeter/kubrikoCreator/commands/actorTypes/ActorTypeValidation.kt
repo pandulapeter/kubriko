@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeNaming
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
+import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
@@ -44,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
+import com.pandulapeter.kubrikoCreator.actors.checkedCondition
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedArgb
 import com.pandulapeter.kubrikoCreator.actors.fixedKey
@@ -230,7 +232,7 @@ private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope:
     ?: validateSendsOffTheFrame(block, event.type, scope)
 
 private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Rejection? = when {
-    block is BlockDefinition.If && block.condition.leaves.any { !ConditionKind.of(it).isAvailableIn(scope.kind) } -> Rejection(PlacementProblem.CONDITION_NOT_ALLOWED)
+    block is ConditionBlock && block.condition.leaves.any { !ConditionKind.of(it).isAvailableIn(scope.kind) } -> Rejection(PlacementProblem.CONDITION_NOT_ALLOWED)
     block is BlockDefinition.WithActors && block.which == WhichActors.NEAREST && scope.kind == BlockTypeKind.MANAGER -> Rejection(PlacementProblem.WITH_NEAREST_IN_MANAGER_TYPE)
     !block.areNumbersValid -> Rejection(CommandProblem.NUMBER_INVALID)
     !block.areEdgesAlongTheirAxes -> Rejection(CommandProblem.NUMBER_EDGE_ACROSS)
@@ -252,7 +254,7 @@ private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Reje
         Rejection(CommandProblem.SCALE_NEGATIVE)
     ((block as? BlockDefinition.Animate)?.value as? AnimatedValue.Color)?.let { listOf(it.from, it.to).all { color -> color.fixedArgb?.let(ColorHex::isOpaque) != false } } == false ->
         Rejection(CommandProblem.ANIMATED_COLOR_NOT_OPAQUE)
-    block is BlockDefinition.If && block.condition.unknownKey != null -> unknownKey(checkNotNull(block.condition.unknownKey))
+    block is ConditionBlock && block.condition.unknownKey != null -> unknownKey(checkNotNull(block.condition.unknownKey))
     block.resultGiven?.let { it != scope.customBlockResult } == true -> Rejection(PlacementProblem.BLOCK_RESULT_OUTSIDE_CUSTOM_BLOCK)
     else -> block.timerName?.let(TimerNaming::validate)?.let(::Rejection) ?: validateBlockReferences(block, scope)
 }
@@ -272,7 +274,7 @@ private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): 
 }
 
 private fun validateValueReferences(block: BlockDefinition, scope: BlockScope) =
-    (((block as? BlockDefinition.If)?.condition?.propertyReferences ?: listOfNotNull(block.propertyReference)) + block.valuePropertyReferences)
+    ((block.checkedCondition?.propertyReferences ?: listOfNotNull(block.propertyReference)) + block.valuePropertyReferences)
         .firstNotNullOfOrNull { reference -> validatePropertyReference(reference, scope) }
         ?: block.fixedSoundPaths.firstNotNullOfOrNull { scope.audioFiles?.missingSound(it) }
         ?: block.fixedMusicPaths.firstNotNullOfOrNull { scope.audioFiles?.missingMusic(it) }

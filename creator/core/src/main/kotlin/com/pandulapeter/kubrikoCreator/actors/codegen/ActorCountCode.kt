@@ -11,10 +11,10 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
+import com.pandulapeter.kubrikoCreator.actors.checkedCondition
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
 
 /**
@@ -43,7 +43,7 @@ internal object ActorCountCode {
         family: ActorTypeFamily = ActorTypeFamily(definitions.filterIsInstance<ActorTypeDefinition>()),
     ) = definitions.flatMap { definition ->
         definition.events.filter { GeneratedCode.isGenerated(it, definition.kind, actorTypeNames, GeneratedCode.stateNamesOf(definition, family)) }.flatMap { event ->
-            event.blocks.flatMap { block -> (block as? BlockDefinition.If)?.condition?.actorTypeReferences.orEmpty() }.filter { it in actorTypeNames }
+            event.blocks.flatMap { block -> block.checkedCondition?.actorTypeReferences.orEmpty() }.filter { it in actorTypeNames }
         }
     }.distinct().sorted()
 

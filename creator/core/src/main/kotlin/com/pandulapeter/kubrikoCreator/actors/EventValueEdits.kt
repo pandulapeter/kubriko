@@ -29,7 +29,7 @@ internal fun EventDefinition.withOwnValueRemoved(removed: PropertyDefinition): E
     return copy(
         blocks = blocks.mapNotNull { block ->
             when {
-                block !is BlockDefinition.If && block.propertyReference?.let { it.manager == null && it.name == removed.name } == true -> null
+                block !is ConditionBlock && block.propertyReference?.let { it.manager == null && it.name == removed.name } == true -> null
                 block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message) { it.manager == null && it.name == removed.name })
                 else -> block.withValues(fixed)
             }
@@ -42,7 +42,7 @@ internal fun EventDefinition.withOwnValueRemoved(removed: PropertyDefinition): E
  */
 internal fun EventDefinition.changesOwnValue(name: String): Boolean = blocks.any { block ->
     when (block) {
-        is BlockDefinition.If -> false
+        is ConditionBlock -> false
         is BlockDefinition.Kotlin -> KotlinIdentifiers.find(block.code).any { it.name == name && KotlinIdentifiers.isReachedThrough(it, receiver = null) }
         else -> block.propertyReference?.let { it.manager == null && it.name == name } == true
     }
@@ -54,7 +54,7 @@ internal fun EventDefinition.changesOwnValue(name: String): Boolean = blocks.any
  */
 public fun isOwnValueCheckedOrNamedInKotlin(event: EventDefinition, name: String): Boolean = event.blocks.any { block ->
     when (block) {
-        is BlockDefinition.If -> block.condition.propertyReferences.any { it.manager == null && it.name == name }
+        is ConditionBlock -> block.condition.propertyReferences.any { it.manager == null && it.name == name }
         is BlockDefinition.Kotlin -> KotlinIdentifiers.find(block.code).any { it.name == name && (it.receiver == null || it.receiver == "this") }
         else -> false
     }

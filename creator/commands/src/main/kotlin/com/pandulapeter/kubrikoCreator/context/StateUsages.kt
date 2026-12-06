@@ -12,11 +12,12 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.StateNaming
+import com.pandulapeter.kubrikoCreator.actors.checkedCondition
+import com.pandulapeter.kubrikoCreator.actors.extentOf
 import com.pandulapeter.kubrikoCreator.actors.without
 
 /**
@@ -38,12 +39,12 @@ internal fun stateUsagesOf(subject: RelationSubject.State, types: List<BlockType
             }
             event.blocks.forEachIndexed { blockIndex, block ->
                 val place = UsagePlace.InModel(RelationPlace.Type(type.name, eventIndex, blockIndex))
-                val checked = (block as? BlockDefinition.If)?.condition
+                val checked = block.checkedCondition
                 val left = checked?.withoutState(subject.name, type.name, members)
                 when {
                     isMember && block is BlockDefinition.SwitchState && block.state == subject.name -> add(Usage(place, RelationKind.USES_STATE, state, UsageEffect.BLOCK_REMOVED))
                     checked != null && left != checked -> if (left == null) {
-                        add(Usage(place, RelationKind.USES_STATE, state, UsageEffect.SECTION_REMOVED, blocksInside = BlockNesting.sectionOf(event.blocks, blockIndex).count() - 1))
+                        add(Usage(place, RelationKind.USES_STATE, state, UsageEffect.SECTION_REMOVED, blocksInside = extentOf(event.blocks, blockIndex).count() - 1))
                     } else {
                         add(Usage(place, RelationKind.USES_STATE, state, UsageEffect.CONDITION_DROPPED))
                     }

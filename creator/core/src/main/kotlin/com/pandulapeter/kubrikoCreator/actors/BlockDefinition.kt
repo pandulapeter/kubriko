@@ -392,10 +392,10 @@ public sealed interface BlockDefinition {
     @Description("Runs the Blocks after it, up to the matching else or end Block, only when its condition is true. An if Block without an end runs to the end of the Event.")
     public data class If(
         @Description("What it checks.")
-        @SerialName("condition") val condition: ConditionDefinition = ConditionDefinition.Chance(),
+        @SerialName("condition") override val condition: ConditionDefinition = ConditionDefinition.Chance(),
         @Description("In everyFrame, the seconds between checks; 0 for every frame. Left out, 0.25 if it uses a @BlockSentence with isExpensive = true.")
         @SerialName("checkedEvery") val checkedEvery: NumberValue? = null,
-    ) : BlockDefinition
+    ) : ConditionBlock
 
     @Serializable
     @SerialName("else")

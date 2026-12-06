@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 import com.pandulapeter.kubrikoCreator.actors.AnimatedValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
+import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -26,8 +27,8 @@ import com.pandulapeter.kubrikoCreator.actors.numberValues
  */
 internal val BlockDefinition.areNumbersValid
     get() = numberValues.all { it.isFinite } && when (this) {
-        is BlockDefinition.If -> condition.leaves.all { (it as? ConditionDefinition.Chance)?.percent?.let(NumberLimits.PERCENT::contains) ?: true } &&
-            checkedEvery?.let(NumberLimits.NON_NEGATIVE::contains) != false
+        is ConditionBlock -> condition.leaves.all { (it as? ConditionDefinition.Chance)?.percent?.let(NumberLimits.PERCENT::contains) ?: true } &&
+            (this as? BlockDefinition.If)?.checkedEvery?.let(NumberLimits.NON_NEGATIVE::contains) != false
         is BlockDefinition.Repeat -> times in NumberLimits.NON_NEGATIVE && times.isWholeWhenFixed
         is BlockDefinition.StartTimer -> seconds in NumberLimits.NON_NEGATIVE
         is BlockDefinition.SwitchState -> minimumSeconds?.let(NumberLimits.NON_NEGATIVE::contains) != false
@@ -78,7 +79,8 @@ internal val BlockDefinition.edgelessNumberValues
         is CameraBlock.ZoomCamera -> listOf(zoom)
         is BlockDefinition.Animate -> if (value is AnimatedValue.Position) listOf(seconds) else value.numberValues + seconds
         is BlockDefinition.SwitchState -> listOfNotNull(minimumSeconds)
-        is BlockDefinition.If -> condition.leaves.mapNotNull { (it as? ConditionDefinition.ActorCount)?.value ?: (it as? ConditionDefinition.Distance)?.value ?: (it as? ConditionDefinition.ListCount)?.value } + listOfNotNull(checkedEvery)
+        is ConditionBlock -> condition.leaves.mapNotNull { (it as? ConditionDefinition.ActorCount)?.value ?: (it as? ConditionDefinition.Distance)?.value ?: (it as? ConditionDefinition.ListCount)?.value } +
+            listOfNotNull((this as? BlockDefinition.If)?.checkedEvery)
         else -> emptyList()
     }
 

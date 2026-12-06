@@ -12,10 +12,10 @@ package com.pandulapeter.kubrikoCreator.context
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CallsCustomBlock
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
+import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -30,11 +30,13 @@ import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.ValueTransform
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReference
 import com.pandulapeter.kubrikoCreator.actors.call
+import com.pandulapeter.kubrikoCreator.actors.extentOf
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.stateCheckedActorTypes
+import com.pandulapeter.kubrikoCreator.actors.withCondition
 import com.pandulapeter.kubrikoCreator.actors.withFixedNumbersWithinLimits
 import com.pandulapeter.kubrikoCreator.actors.withValues
 import com.pandulapeter.kubrikoCreator.actors.without
@@ -113,7 +115,7 @@ internal class ReferenceCleanup(
                         UsageEffect.SECTION_REMOVED -> removal.removeSection(place.name, eventIndex, checkNotNull(blockIndex))
                         UsageEffect.CONDITION_DROPPED -> {
                             // What is left of the or with everything deleted, which one subject's usage can't know.
-                            val block = types.first { it.name == place.name }.events[eventIndex].blocks[checkNotNull(blockIndex)] as BlockDefinition.If
+                            val block = types.first { it.name == place.name }.events[eventIndex].blocks[checkNotNull(blockIndex)] as ConditionBlock
                             val condition = relations.conditionWithout(block.condition, place.name, deleted.properties, deleted.types, deleted.customBlocks)
                                 ?.let { left ->
                                     deleted.states.fold<RelationSubject.State, ConditionDefinition?>(left) { rest, state ->
@@ -156,8 +158,8 @@ internal class ReferenceCleanup(
                 blocks = event.blocks.mapIndexedNotNull { blockIndex, block ->
                     when {
                         blockIndex in removed -> null
-                        block is BlockDefinition.If && (eventIndex to blockIndex) in removal.conditions ->
-                            block.copy(condition = removal.conditions.getValue(eventIndex to blockIndex)).withValues(fixing).withFixedNumbersWithinLimits()
+                        block is ConditionBlock && (eventIndex to blockIndex) in removal.conditions ->
+                            block.withCondition(removal.conditions.getValue(eventIndex to blockIndex)).withValues(fixing).withFixedNumbersWithinLimits()
                         block is BlockDefinition.Log -> block.copy(message = PropertyPlaceholders.withPlaceholdersAsText(block.message, ::isDeleted))
                         else -> withoutDeletedNewActorValues(type.name, block, deleted).withValues(if (block.takesOnlyOpaqueColors) fixingOpaque else fixing).let { if (it == block) it else it.withFixedNumbersWithinLimits() }
                     }
@@ -315,7 +317,7 @@ internal class ReferenceCleanup(
 
     private fun Removal.removeSection(typeName: String, eventIndex: Int, blockIndex: Int) {
         val blocks = types.first { it.name == typeName }.events[eventIndex].blocks
-        this.blocks.getOrPut(eventIndex, ::HashSet) += BlockNesting.sectionOf(blocks, blockIndex)
+        this.blocks.getOrPut(eventIndex, ::HashSet) += extentOf(blocks, blockIndex)
     }
 
     private class Removal {

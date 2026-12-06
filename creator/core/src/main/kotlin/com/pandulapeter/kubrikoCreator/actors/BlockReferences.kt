@@ -10,12 +10,12 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * The Property [this] Block changes (or checks, in an if Block), if it uses one.
+ * The Property [this] Block changes (or checks, in its condition), if it uses one.
  */
 public val BlockDefinition.propertyReference: PropertyReference?
     get() = when (this) {
         is PropertyBlock -> PropertyReference(property, propertyKind, manager)
-        is BlockDefinition.If -> condition.propertyReference
+        is ConditionBlock -> condition.propertyReference
         else -> null
     }
 
@@ -26,7 +26,7 @@ public val BlockDefinition.propertyReference: PropertyReference?
  */
 public val BlockDefinition.actorTypeReferences: List<String>
     get() = when (this) {
-        is BlockDefinition.If -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.measuredActorTypes + condition.stateCheckedActorTypes
+        is ConditionBlock -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.measuredActorTypes + condition.stateCheckedActorTypes
         is BlockDefinition.WithActors -> listOfNotNull(actorType.ifEmpty { null })
         is BlockDefinition.SendEvent -> listOfNotNull(actorType?.takeIf { to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }) + values.actorTypes.mapNotNull { it.fixedName }
         else -> values.actorTypes.mapNotNull { it.fixedName }
@@ -37,7 +37,7 @@ public val BlockDefinition.actorTypeReferences: List<String>
  * reads the time in the state of renamed from [oldName] to [newName], if it is that one.
  */
 internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: String): BlockDefinition = when (this) {
-    is BlockDefinition.If -> copy(condition = condition.withActorTypeRenamed(oldName, newName)).withCheckedEvery(actorTypeRenaming(oldName, newName))
+    is ConditionBlock -> withCondition(condition.withActorTypeRenamed(oldName, newName)).withCheckedEvery(actorTypeRenaming(oldName, newName))
     is BlockDefinition.WithActors -> if (actorType == oldName) copy(actorType = newName) else this
     is BlockDefinition.SendEvent -> (if (actorType == oldName) copy(actorType = newName) else this).withValues(actorTypeRenaming(oldName, newName))
     else -> withValues(actorTypeRenaming(oldName, newName))
@@ -82,7 +82,7 @@ public fun BlockDefinition.withTimerRenamed(oldName: String, newName: String): B
  */
 internal fun BlockDefinition.withPropertyRenamed(oldName: String, newName: String, manager: String? = null): BlockDefinition = when {
     // The condition renames its own values, so the Block doesn't walk it again.
-    this is BlockDefinition.If -> copy(condition = condition.withPropertyRenamed(oldName, newName, manager)).withCheckedEvery(propertyRenaming(oldName, newName, manager))
+    this is ConditionBlock -> withCondition(condition.withPropertyRenamed(oldName, newName, manager)).withCheckedEvery(propertyRenaming(oldName, newName, manager))
     propertyReference?.let { it.manager == manager && it.name == oldName } == true -> withPropertyReference(manager, newName).withValues(propertyRenaming(oldName, newName, manager))
     this is BlockDefinition.Log -> copy(message = PropertyPlaceholders.withPropertyRenamed(message, manager, oldName, newName))
     this is BlockDefinition.AddActor && manager != null && actorType.fixedName == manager ->
@@ -95,7 +95,7 @@ internal fun BlockDefinition.withPropertyRenamed(oldName: String, newName: Strin
  * Block) taken from [newName] instead.
  */
 internal fun BlockDefinition.withManagerRenamed(oldName: String, newName: String): BlockDefinition = when {
-    this is BlockDefinition.If -> copy(condition = condition.withManagerRenamed(oldName, newName)).withCheckedEvery(managerRenaming(oldName, newName))
+    this is ConditionBlock -> withCondition(condition.withManagerRenamed(oldName, newName)).withCheckedEvery(managerRenaming(oldName, newName))
     propertyReference?.manager == oldName -> withPropertyReference(newName, propertyReference!!.name).withValues(managerRenaming(oldName, newName))
     this is BlockDefinition.CallBlock && manager == oldName -> copy(manager = newName).withValues(managerRenaming(oldName, newName))
     this is BlockDefinition.Log -> copy(message = PropertyPlaceholders.withManagerRenamed(message, oldName, newName))
@@ -108,11 +108,14 @@ internal fun BlockDefinition.withManagerRenamed(oldName: String, newName: String
  */
 public fun BlockDefinition.withPropertyReference(manager: String?, name: String): BlockDefinition = when (this) {
     is PropertyBlock -> changing(manager, name)
-    is BlockDefinition.If -> copy(condition = condition.withPropertyReference(manager, name))
+    is ConditionBlock -> withCondition(condition.withPropertyReference(manager, name))
     else -> this
 }
 
-private fun BlockDefinition.If.withCheckedEvery(transform: ValueTransform) = copy(checkedEvery = checkedEvery?.let(transform::numberOf))
+/**
+ * [this] Block with the time between an if Block's checks changed by [transform], which only an if Block has.
+ */
+private fun ConditionBlock.withCheckedEvery(transform: ValueTransform): ConditionBlock = if (this is BlockDefinition.If) copy(checkedEvery = checkedEvery?.let(transform::numberOf)) else this
 
 /**
  * The sound or music file [this] Block plays by its path, if it is one of those and one is chosen (not the one a

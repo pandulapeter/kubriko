@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.audioFile
+import com.pandulapeter.kubrikoCreator.actors.checkedCondition
 import com.pandulapeter.kubrikoCreator.actors.leaves
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
@@ -65,7 +66,7 @@ public data class PluginUse(
                     event.blocks.forEachIndexed { blockIndex, block ->
                         if (GeneratedCode.isGenerated(block, event.type, definition.kind)) {
                             useOf(block, definition.name) { scopes[blockIndex] }?.let(uses::add)
-                            (block as? BlockDefinition.If)?.condition?.leaves?.forEach { condition -> useOf(condition, definition.name)?.let(uses::add) }
+                            block.checkedCondition?.leaves?.forEach { condition -> useOf(condition, definition.name)?.let(uses::add) }
                         }
                     }
                 }
