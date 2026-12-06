@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.NUMBER_
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STEERING_FUNCTION
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
+import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_CHANGES_WHEN_ADDED_FIELD
 
 /**
  * The parts of a generated Actor class that a type of its own ([ActorTypeCodeGenerator]) and the base class of a family
@@ -185,4 +186,22 @@ internal object ActorClassCode {
      * too, so the more specific Event has to be asked first.
      */
     fun collisionTargetOrder(family: ActorTypeFamily) = compareByDescending<String> { family.ancestorsOf(it).size }.thenBy { it }
+
+    /**
+     * The field of how many times the Scene had changed when the Actor was added, which the camera reads too where the
+     * Actor [usesCamera].
+     */
+    fun StringBuilder.appendSceneChangesField(usesCamera: Boolean) {
+        appendLine()
+        appendLine("    /**")
+        appendLine("     * How many times the Scene had changed when the Actor was added, which tells whether it belongs to the Scene shown.")
+        appendLine("     */")
+        if (usesCamera) {
+            appendLine("    @kotlin.concurrent.Volatile")
+            appendLine("    final override var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
+            appendLine("        private set")
+        } else {
+            appendLine("    private var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
+        }
+    }
 }

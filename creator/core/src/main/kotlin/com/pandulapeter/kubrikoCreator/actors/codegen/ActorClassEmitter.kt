@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendDirec
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendNumberTextFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendPropertyFields
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendRemovedField
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendSceneChangesField
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendSteeringFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerCountdown
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendTimerFields
@@ -166,7 +167,7 @@ internal class ActorClassEmitter(
         if (features.hasMaskOfParent && features.isDynamic) appendMaskedPosition()
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
-        if (features.keepsSceneChanges) appendSceneChangesField()
+        if (features.keepsSceneChanges) appendSceneChangesField(features.usesCamera)
         if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)
@@ -401,20 +402,6 @@ internal class ActorClassEmitter(
         if (features.countedTypes.isNotEmpty()) appendLine("            if (value) ${ActorCountCode.STOP_CALL}")
         if (removedCall != null) appendLine("            if (value && !wasRemoved) $removedCall")
         appendLine("        }")
-    }
-
-    private fun StringBuilder.appendSceneChangesField() {
-        appendLine()
-        appendLine("    /**")
-        appendLine("     * How many times the Scene had changed when the Actor was added, which tells whether it belongs to the Scene shown.")
-        appendLine("     */")
-        if (features.usesCamera) {
-            appendLine("    @kotlin.concurrent.Volatile")
-            appendLine("    final override var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
-            appendLine("        private set")
-        } else {
-            appendLine("    private var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
-        }
     }
 
     private fun StringBuilder.appendUpdate() {
