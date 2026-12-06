@@ -136,7 +136,7 @@ internal object ConditionCode {
 
     /**
      * [condition] on the Actor itself, or on the other Actor, which is in none of the states of [ConditionDefinition.InState.actorType]
-     * while it is of another type; `false` for a state the type checked doesn't have, or another Actor that can't be of it.
+     * while it is of another type, as it always is where it can't be of it; `false` for a state the type checked doesn't have.
      */
     private fun stateCheckOf(condition: ConditionDefinition.InState, scope: BlockScope): String {
         val operator = if (condition.isIn) "==" else "!="
@@ -146,7 +146,8 @@ internal object ConditionCode {
             "false"
         }
         val family = scope.family
-        if (family == null || !scope.canOtherBe(actorType) || condition.state !in family.statesOf(actorType)) return "false"
+        if (family == null || !scope.canOtherBe(actorType)) return (!condition.isIn).toString()
+        if (condition.state !in family.statesOf(actorType)) return "false"
         val state = "${OtherActorCode.OTHER}.${StateNaming.CURRENT_STATE_FIELD}"
         val constant = "${scope.classOf(family.rootOf(actorType))}.${StateNaming.constantOf(condition.state)}"
         return if (scope.isOtherAlways(actorType)) {

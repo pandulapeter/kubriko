@@ -133,7 +133,17 @@ class StateCodeTest {
                         BlockDefinition.End,
                     ),
                 ),
-                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.InState("idle", actorType = "Animal")), log, BlockDefinition.End)),
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = listOf(
+                        BlockDefinition.If(ConditionDefinition.InState("idle", actorType = "Animal")),
+                        log,
+                        BlockDefinition.End,
+                        BlockDefinition.If(ConditionDefinition.InState("idle", isIn = false, actorType = "Animal")),
+                        log,
+                        BlockDefinition.End,
+                    ),
+                ),
             ),
         )
         val code = generate(hunter, listOf(animal, dog))
@@ -141,6 +151,7 @@ class StateCodeTest {
         assertContains(code, "if (!(other is Dog && other.currentState == AnimalBase.STATE_SITTING)) {")
         assertContains(code, "if (other.currentState != AnimalBase.STATE_IDLE) {")
         assertEquals(2, code.split("if (false) {").size - 1, "A state the type checked lacks, or no other Actor, is never true.")
+        assertEquals(1, code.split("if (true) {").size - 1, "Without another Actor, none is in any state.")
     }
 
     @Test
