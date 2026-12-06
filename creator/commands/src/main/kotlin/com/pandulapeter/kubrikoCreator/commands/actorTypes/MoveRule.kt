@@ -74,6 +74,7 @@ public object MoveRule : WriteCommand<MoveRule.Input> {
         RuleList.MoveProblem.OTHER_SECTIONS -> CommandProblem.RULE_OTHER_SECTIONS
         RuleList.MoveProblem.UNENDED_NOT_LAST -> CommandProblem.RULE_SECTION_UNENDED_NOT_LAST
         RuleList.MoveProblem.ALREADY_THERE -> CommandProblem.RULE_ALREADY_THERE
+        RuleList.MoveProblem.OTHER_GROUP -> CommandProblem.RULE_OTHER_GROUP
     }
 
     /**

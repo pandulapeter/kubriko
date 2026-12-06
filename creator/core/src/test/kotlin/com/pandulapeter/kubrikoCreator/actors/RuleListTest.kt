@@ -106,7 +106,8 @@ class RuleListTest {
         val definition = villager(
             deciding(night, BlockDefinition.SwitchState("sleeping"), BlockDefinition.End),
             EventDefinition(EventType.EVERY_FRAME),
-            deciding(BlockDefinition.SwitchState("wandering"), group = "Calm"),
+            deciding(BlockDefinition.SwitchState("wandering")),
+            deciding(BlockDefinition.SwitchState("fleeing"), group = "danger"),
         )
         val moved = assertIs<RuleList.Move.Moved>(RuleList.moved(definition, null, 0, 1, 2, 0))
         assertEquals(emptyList(), moved.definition.events[0].blocks)
@@ -115,6 +116,7 @@ class RuleListTest {
         assertEquals(RuleList.Move.Refused(RuleList.MoveProblem.TARGET_NOT_DECIDING), RuleList.moved(definition, null, 0, 1, 1, null))
         assertEquals(RuleList.Move.Refused(RuleList.MoveProblem.TARGET_NOT_A_RULE), RuleList.moved(definition, null, 0, 1, 2, 1))
         assertEquals(RuleList.Move.Refused(RuleList.MoveProblem.NOT_A_RULE), RuleList.moved(definition, null, 0, 0, 2, null))
+        assertEquals(RuleList.Move.Refused(RuleList.MoveProblem.OTHER_GROUP), RuleList.moved(definition, null, 0, 1, 3, 0), "Another group's Event.")
     }
 
     @Test

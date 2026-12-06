@@ -40,7 +40,6 @@ class MoveRuleTest {
             EventDefinition(EventType.EVERY_FRAME),
             EventDefinition(
                 EventType.DECIDE_STATE,
-                group = "danger",
                 locals = listOf(PropertyDefinition.Number("fear")),
                 blocks = listOf(BlockDefinition.SetNumber("fear", NumberValue.Fixed(1f)), BlockDefinition.SwitchState("fleeing")),
             ),

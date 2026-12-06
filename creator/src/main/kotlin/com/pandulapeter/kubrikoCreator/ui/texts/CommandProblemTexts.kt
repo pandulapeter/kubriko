@@ -149,6 +149,7 @@ import kubriko.creator.generated.resources.error_command_result_not_given
 import kubriko.creator.generated.resources.error_command_result_returned_in_kotlin
 import kubriko.creator.generated.resources.error_command_result_still_read
 import kubriko.creator.generated.resources.error_command_rule_already_there
+import kubriko.creator.generated.resources.error_command_rule_other_group
 import kubriko.creator.generated.resources.error_command_rule_other_sections
 import kubriko.creator.generated.resources.error_command_rule_section_unended_not_last
 import kubriko.creator.generated.resources.error_command_rule_target_not_deciding
@@ -317,6 +318,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.RULE_TARGET_NOT_DECIDING -> Res.string.error_command_rule_target_not_deciding
     CommandProblem.RULE_OTHER_SECTIONS -> Res.string.error_command_rule_other_sections
     CommandProblem.RULE_ALREADY_THERE -> Res.string.error_command_rule_already_there
+    CommandProblem.RULE_OTHER_GROUP -> Res.string.error_command_rule_other_group
     CommandProblem.RULE_SECTION_UNENDED_NOT_LAST -> Res.string.error_command_rule_section_unended_not_last
     CommandProblem.UPGRADE_BY_HAND -> Res.string.error_command_upgrade_by_hand
     CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed

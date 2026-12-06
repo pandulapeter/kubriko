@@ -134,6 +134,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     RULE_TARGET_NOT_DECIDING("A rule goes only into one of its type's Decide the state Events."),
     RULE_OTHER_SECTIONS("There the rule would be in other sections than its own, which would change what it checks. Move it beside the rules of its sections, before the first or after the last rule a section holds, or move the section holding it."),
     RULE_ALREADY_THERE("The rule is there already."),
+    RULE_OTHER_GROUP("A rule stays in its group of rules, since a child's Events of a group take the place of its parent's. Change the group of its Decide the state Event instead."),
     RULE_SECTION_UNENDED_NOT_LAST("A section without an end Block runs to the end of its Event, so nothing can come after it. Give it an end Block first."),
     CUSTOM_BLOCK_RECURSION("Calling %1\$s here would run this custom Block again from inside itself, which never ends. Use a Repeat Block to run Blocks several times."),
     CUSTOM_BLOCK_RECURSION_IN_FAMILY("With this parent, the custom Block %1\$s would run itself again through what it calls, which never ends. Change its calls first."),

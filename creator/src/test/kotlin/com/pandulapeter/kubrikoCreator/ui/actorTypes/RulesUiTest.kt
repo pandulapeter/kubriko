@@ -95,4 +95,19 @@ class RulesUiTest {
         assertNull(ruleDropOf(rules, 1, 0, villager, family), "Sleeping stays in the night's section.")
         assertNull(ruleDropOf(rules, 1, 3, villager, family), "Sleeping stays in the if part of the night's section.")
     }
+
+    @Test
+    fun aRuleDroppedAtTheEndOfItsGroupStaysInIt() {
+        val dog = ActorTypeDefinition(
+            name = "Dog",
+            states = listOf("wandering", "sleeping", "fleeing"),
+            events = listOf(
+                EventDefinition(EventType.DECIDE_STATE, blocks = listOf(BlockDefinition.SwitchState("sleeping"), BlockDefinition.SwitchState("wandering"))),
+                EventDefinition(EventType.DECIDE_STATE, group = "danger", blocks = listOf(BlockDefinition.SwitchState("fleeing"))),
+            ),
+        )
+        val rules = RuleList.of(dog, null).flatMap { it.rules }
+        assertEquals(RuleDrop(0, 1, isAfter = true), ruleDropOf(rules, 0, 2, dog, null))
+        assertNull(ruleDropOf(rules, 2, 0, dog, null), "The danger group's rule stays in it.")
+    }
 }

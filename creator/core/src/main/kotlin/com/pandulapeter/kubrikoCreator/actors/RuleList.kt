@@ -14,7 +14,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * parent's Event Blocks standing for its parent's rules, by group in the order its Actors read them
  * ([ActorTypeFamily.ruleGroupsOf]). A rule moves with the sections around it that hold no other rule, which are its
  * conditions, so moving it keeps what it checks: it stays in the sections it doesn't move with, which for a rule outside
- * every section lets it go into any of the type's Decide the state Events.
+ * every section lets it go into any of the type's Decide the state Events of its group, never another group's, which a
+ * child's Events of the group replace its parent's by.
  */
 public object RuleList {
 
@@ -53,6 +54,7 @@ public object RuleList {
         val rules = of(definition, family).flatMap(RuleGroup::rules)
         val rule = rules.firstOrNull { it.eventIndex == eventIndex && it.blockIndex == blockIndex } ?: return Move.Refused(MoveProblem.NOT_A_RULE)
         if (definition.events.getOrNull(targetEventIndex)?.type != EventType.DECIDE_STATE) return Move.Refused(MoveProblem.TARGET_NOT_DECIDING)
+        if (definition.events[targetEventIndex].trigger.group != definition.events[eventIndex].trigger.group) return Move.Refused(MoveProblem.OTHER_GROUP)
         val targetBlocks = definition.events[targetEventIndex].blocks
         val insertAt = if (targetBlockIndex != null) {
             val target = rules.firstOrNull { it.eventIndex == targetEventIndex && it.blockIndex == targetBlockIndex } ?: return Move.Refused(MoveProblem.TARGET_NOT_A_RULE)
@@ -185,6 +187,11 @@ public object RuleList {
          * The rule would stay where it is.
          */
         ALREADY_THERE,
+
+        /**
+         * The place is in an Event of another group of rules, which a child's Events replace its parent's by.
+         */
+        OTHER_GROUP,
     }
 }
 
