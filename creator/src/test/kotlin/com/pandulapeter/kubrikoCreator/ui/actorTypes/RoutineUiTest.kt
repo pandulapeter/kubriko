@@ -97,4 +97,15 @@ class RoutineUiTest {
         assertNull(routineNameError("patrol", "patrol", listOf("patrol", "nap")), "Keeping its name is no clash.")
         assertEquals(NameProblem.ROUTINE_CHARACTERS, routineNameError("pa trol", "patrol", listOf("patrol")))
     }
+
+    @Test
+    fun aRoutineEventNamingNoneIsGivenAName() = uiTest(width = 520, height = 120) {
+        val renamed = mutableListOf<String>()
+        showing { RoutineName("", listOf("nap"), "Guard", onRename = { renamed += it }) }
+        onNodeWithText("Unnamed routine").performClick()
+        onNodeWithText("Rename this routine…").performClick()
+        onNode(hasSetTextAction()).performTextReplacement("patrol")
+        onNodeWithContentDescription("Rename").performClick()
+        assertEquals(listOf("patrol"), renamed)
+    }
 }

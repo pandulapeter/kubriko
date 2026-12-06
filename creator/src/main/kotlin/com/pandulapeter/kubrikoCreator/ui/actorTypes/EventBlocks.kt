@@ -132,7 +132,7 @@ internal fun EventBlocks(
             )
             EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), scope.kotlinEvents, onCustomEventChange)
             EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> StateChoice(event.state.orEmpty(), scope.stateNames, onStateChange)
-            EventType.ROUTINE -> event.routine?.let { routine -> RoutineName(routine, scope.routineNames, scope.typeName, onRename = { onRoutineRename(routine, it) }) }
+            EventType.ROUTINE -> event.routine.orEmpty().let { routine -> RoutineName(routine, scope.routineNames, scope.typeName, onRename = { onRoutineRename(routine, it) }) }
             else -> Unit
         }
         if (event.type.canBeLimitedToState && (scope.stateNames.isNotEmpty() || event.state != null)) {

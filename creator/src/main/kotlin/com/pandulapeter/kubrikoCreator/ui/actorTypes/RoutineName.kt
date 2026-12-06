@@ -28,11 +28,12 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.routine_name_placeholder
 import kubriko.creator.generated.resources.routine_rename
+import kubriko.creator.generated.resources.routine_unnamed
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The name of a routine Event, whose menu renames [routine] wherever it is named, among [routineNames] (the routines of
- * the family of [typeName]).
+ * the family of [typeName]); one that isn't a name ("" for none) is given one.
  */
 @Composable
 internal fun RoutineName(
@@ -64,7 +65,7 @@ internal fun RoutineName(
         }
     } else {
         MenuButton(
-            label = routine,
+            label = routine.ifEmpty { stringResource(Res.string.routine_unnamed) },
             options = listOf(Unit),
             optionText = { stringResource(Res.string.routine_rename) },
             onSelected = { isRenaming = true },

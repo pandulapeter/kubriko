@@ -383,6 +383,7 @@
     <string name="routine_choose">Choose a routine</string>
     <string name="routine_rename">Rename this routine…</string>
     <string name="routine_name_placeholder">Routine name, like patrol</string>
+    <string name="routine_unnamed">Unnamed routine</string>
     <string name="event_timer_finished">When a Timer finishes</string>
     <string name="command_set_event_timer">Change Timer</string>
     <string name="error_placement_timer_not_allowed">Only a When a Timer finishes Event has a Timer.</string>

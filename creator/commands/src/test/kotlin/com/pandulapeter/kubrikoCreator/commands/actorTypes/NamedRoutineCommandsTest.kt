@@ -135,4 +135,15 @@ class NamedRoutineCommandsTest {
         val moving = commandContext(startsScout, scout, ActorTypeDefinition("Plant"))
         assertEquals(Rejection(LookupProblem.ROUTINE_UNKNOWN, "Animal", "scout"), Invocation(SetParent, SetParent.Input("Cat", "Plant")).validate(moving))
     }
+
+    @Test
+    fun aRoutineEventWhoseNameIsntOneOrIsMissingIsGivenOneWithoutTouchingTheBlocksNamingNone() = runTest {
+        listOf("Not a name", null).forEach { stored ->
+            val unchosen = RoutineBlock.StopRoutine()
+            val context = commandContext(ActorTypeDefinition("Guard", events = listOf(EventDefinition(EventType.ROUTINE, routine = stored), EventDefinition(EventType.EVERY_FRAME, blocks = listOf(unchosen)))))
+            context.assertRoundTrip(Invocation(RenameRoutine, RenameRoutine.Input("Guard", stored.orEmpty(), "patrol"))) { context.blockTypes!!.types.value }
+            assertEquals("patrol", context.blockTypes!!["Guard"]!!.events[0].routine)
+            assertEquals(listOf(unchosen), context.blocksOf("Guard"), "A Block naming none stays so.")
+        }
+    }
 }
