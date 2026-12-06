@@ -88,8 +88,12 @@ groups, and the Actor they hand a carrying state (`RuleCode`). A switch elsewher
 Event is refused among them until the family groups. Two medium reviews ran: the first's six findings are fixed but one,
 a Decide the state Event with an unknown state, which can't happen (the trigger drops it, pinned by a test); the second's
 four are fixed, each in its own commit. The integration project builds with rules in a type of its own and in a family.
-What is left of States is in `02-gameplay-in-words.md` → States: the rules' minimum time, the family groups, the editor's
-rules list and the state shown while playing, "{actor} is {state}", and the time in a state. The minimum time comes next.
+A rule's minimum time landed the same day (`minimumSeconds` on the Switch to Block, edited only in a Decide the state
+Event): once its switch entered the state, it and the rules below it leave the state alone for that long, while the rules
+above still decide. A medium review ran over it, and all three findings are fixed, each in its own commit. What is left of
+States is in `02-gameplay-in-words.md` → States: the family groups, the editor's rules list and the state shown while
+playing, "{actor} is {state}", and the time in a state (`_timeInState` already counts it where a rule keeps a state). The
+family groups come next.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
