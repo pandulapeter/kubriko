@@ -11,7 +11,8 @@ package com.pandulapeter.kubrikoCreator.actors
 
 /**
  * The local values of an Event ([EventDefinition.locals]): temporary numbers, texts, and toggles for calculations that
- * don't belong in a Property, generated as local `var`s that start over each time the Event runs.
+ * don't belong in a Property, generated as locals that start over each time the Event runs, or, in a routine or a custom
+ * Block that takes time, each time it starts, keeping what its Blocks set them to across the frames it runs over.
  */
 public object LocalValues {
 
