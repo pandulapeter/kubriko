@@ -27,18 +27,19 @@ import kotlin.math.roundToInt
 /**
  * A routine's Blocks as a step counter its function advances ([EventType.isRoutine]): each Block that takes time
  * ([TimeBlock]) ends a step, and the sections holding one become steps of their own, jumping to each other, while every
- * other run of Blocks is generated as an Event's are. The function runs steps until one has to wait, so the Blocks after
- * a wait that is over run on the frame it ends, and each step it reaches on a frame allocates nothing.
+ * other run of Blocks is generated as an Event's are. The function runs steps until one has to wait, so the Blocks
+ * after a wait that is over run on the frame it ends, and each step it reaches on a frame allocates nothing.
  *
- * The routine is started by setting its step field to 0 and stopped by setting it to [ENDED], each counting its run field up,
- * so a run that something stopped or started again while its Blocks ran returns at its next step instead of going on.
- * A Repeat forever goes round at most once a frame, so it never keeps a frame from ending.
+ * The routine is started by setting its step field to 0 and stopped by setting it to [ENDED], each counting its run
+ * field up, so a run that something stopped or started again while its Blocks ran returns at its next step instead of
+ * going on. A Repeat forever goes round at most once a frame, so it never keeps a frame from ending.
  *
- * A state's routine keeps its step in [STEP_FIELD] and its run in [RUN_FIELD], which every state's shares, since an Actor
- * is in one state at a time; a named routine ([EventType.ROUTINE]) and a custom Block that takes time keep their own
- * ([RoutineNaming.stepFieldOf], [CustomBlockRoutineCode.stepFieldOf]). A call of a custom Block that takes time ends a
- * step as a Wait does, the next running the custom Block until it ends, and so does a call of a hand-written function that
- * takes time, the next, from the following frame on, calling its step until that says it is done ([CustomBlockCallCode.stepConditionOf]).
+ * A state's routine keeps its step in [STEP_FIELD] and its run in [RUN_FIELD], which every state's shares, since an
+ * Actor is in one state at a time; a named routine ([EventType.ROUTINE]) and a custom Block that takes time keep their
+ * own ([RoutineNaming.stepFieldOf], [CustomBlockRoutineCode.stepFieldOf]). A call of a custom Block that takes time
+ * ends a step as a Wait does, the next running the custom Block until it ends, and so does a call of a hand-written
+ * function that takes time, the next, from the following frame on, calling its step until that says it is done
+ * ([CustomBlockCallCode.stepConditionOf]).
  *
  * @param prefix What the fields only this routine's function uses start with: its function's name after an underscore.
  */

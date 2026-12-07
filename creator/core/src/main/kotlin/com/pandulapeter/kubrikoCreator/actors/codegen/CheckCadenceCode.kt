@@ -21,8 +21,9 @@ import kotlin.math.roundToLong
 
 /**
  * The if Blocks that check their condition only every so often ([checkCadenceOf]), or run only as it becomes true
- * ([watchesForChange]), each keeping its answer in fields of the class next to the function it runs in. A Manager type outlives its Scenes, so it checks on every frame while a Scene is new,
- * rather than acting on what it found in the last one.
+ * ([watchesForChange]), each keeping its answer in fields of the class next to the function it runs in. A Manager type
+ * outlives its Scenes, so it checks on every frame while a Scene is new, rather than acting on what it found in the
+ * last one.
  */
 internal object CheckCadenceCode {
     private const val CLOCK = "_checkClock"

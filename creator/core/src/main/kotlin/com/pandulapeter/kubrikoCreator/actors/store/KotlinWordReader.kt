@@ -136,9 +136,10 @@ internal object KotlinWordReader {
     }
 
     /**
-     * Whether [code] declares the function [step] where the word [at] it does is (in the same class, or at the top level),
-     * extending [receiver] as the word does (empty for none), that a routine can call every frame: taking the frame's
-     * milliseconds, an `Int`, and returning a `Boolean`, and reachable wherever the word is: protected only where it [mayBeProtected].
+     * Whether [code] declares the function [step] where the word [at] it does is (in the same class, or at the top
+     * level), extending [receiver] as the word does (empty for none), that a routine can call every frame: taking the
+     * frame's milliseconds, an `Int`, and returning a `Boolean`, and reachable wherever the word is: protected only
+     * where it [mayBeProtected].
      */
     private fun hasStep(code: String, step: String, receiver: String, at: Int, mayBeProtected: Boolean): Boolean {
         val extension = if (receiver.isEmpty()) "" else Regex.escape(receiver) + "\\s*\\.\\s*"
