@@ -193,8 +193,13 @@ doesn't create), keeps each class's Actors behind one generic function (`of<Wall
 `allActors` is a new list. Its text names nothing of the project's, so it lives among core's resources as real Kotlin,
 which scene-runtime's tests compile and run (`GeneratedActorListsTest`: order, reuse without allocating, instances apart,
 threads). With Actors, Move towards the nearest, the distance condition, the registry's lookups by name, and custom
-Events sent to a type's Actors all go through it. A medium review ran over it and found nothing, and the integration project
-builds with it.
+Events sent to a type's Actors all go through it. A medium review found five problems; four are fixed, each in its own
+commit with a test: a registry changed by hand stopped compiling (lookups by name now narrow through each class's own
+`_actorsOfType`, and the registry kept its signatures), a game wired by hand without the Manager crashed (it is looked up
+through `GeneratedActorLists.of`, which stands in for it), a list was made again whenever any Actor came or went (now only
+when its own class's did), and a list from a Scene that changed meanwhile could replace a newer one. The fifth, the
+registry checking each Actor's class again, no longer holds, since a name a class doesn't know hands it the whole Scene.
+The integration project builds with all of it.
 
 Next by the Order is sensing itself (`02-gameplay-in-words.md` → Sensing): its conditions and values read those lists.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
