@@ -169,6 +169,9 @@ class HealthChecksTest {
             findingsOf(listOf(door, gate, sign)),
         )
         assertEquals(listOf(HealthFinding(HealthFinding.Kind.INTERACTION_NEVER_OFFERED, RelationSubject.Type("Sign"))), findingsOf(listOf(player, door, gate, sign)))
+        val chest = ActorTypeDefinition(name = "Chest", events = listOf(opened))
+        val goldenChest = ActorTypeDefinition(name = "GoldenChest", parent = "Chest", events = listOf(offering))
+        assertEquals(emptyList(), findingsOf(listOf(player, chest, goldenChest)), "A child's offer reaches its parent's Events.")
     }
 
     @Test

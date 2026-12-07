@@ -17,7 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 
 /**
  * Interaction Events that never run: any, while no Actor type interacts, and those hearing about reach or being interacted
- * with, of a type whose Actors (with what they inherit) never offer an interaction.
+ * with, of a type none of whose Actors, its children's included, ever offer an interaction.
  */
 internal object InteractionChecks {
 
@@ -32,7 +32,10 @@ internal object InteractionChecks {
         }
     }
 
-    private fun offers(typeName: String, family: ActorTypeFamily) = family.eventsOf(typeName).any { event ->
-        event.type == EventType.OFFER_INTERACTION && event.blocks.any { it is OfferInteraction }
+    /**
+     * Whether the Actors [typeName]'s Events run for, its own and its descendants', may offer an interaction.
+     */
+    private fun offers(typeName: String, family: ActorTypeFamily) = (listOf(typeName) + family.descendantsOf(typeName)).any { name ->
+        family.eventsOf(name).any { event -> event.type == EventType.OFFER_INTERACTION && event.blocks.any { it is OfferInteraction } }
     }
 }
