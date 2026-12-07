@@ -39,6 +39,7 @@ import kubriko.creator.generated.resources.block_move_in_direction
 import kubriko.creator.generated.resources.block_move_towards_nearest
 import kubriko.creator.generated.resources.block_move_towards_other
 import kubriko.creator.generated.resources.block_move_with_keys
+import kubriko.creator.generated.resources.block_patrol
 import kubriko.creator.generated.resources.block_pause_game
 import kubriko.creator.generated.resources.block_play_music
 import kubriko.creator.generated.resources.block_play_sound
@@ -165,6 +166,7 @@ internal val BlockKind.title: StringResource
         BlockKind.FOLLOW -> Res.string.block_follow
         BlockKind.KEEP_AWAY -> Res.string.block_keep_away
         BlockKind.WANDER -> Res.string.block_wander
+        BlockKind.PATROL -> Res.string.block_patrol
         BlockKind.TURN_TOWARDS -> Res.string.block_turn_towards
         BlockKind.WAIT_UNTIL -> Res.string.block_wait_until
         BlockKind.WITH_ACTORS -> Res.string.block_with_actors

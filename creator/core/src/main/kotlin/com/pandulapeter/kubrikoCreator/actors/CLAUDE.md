@@ -39,8 +39,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   type in the field that otherwise names a Manager type, since the two never share a name.
 - **The Blocks moving the Actor in relation to a place** (`MovingBlock`) take time, so they work only in routines, and only
   an Actor type has them: they share one movement step, so a new one costs one emission. Those keeping a distance
-  (`KeepingDistance`) and wandering are behaviors, not trips: they never end on their own, only once the Actor their place
-  is gets removed.
+  (`KeepingDistance`), wandering, and patrolling are behaviors, not trips: they never end on their own, the first two only
+  once the Actor their place is gets removed. A patrol takes several places (`Patrol`), the rest one (`ToPlace`).
 - The Blocks that move or draw an Actor (`ActingBlock`) may take the other Actor instead (`onOther`), a Manager type
   only that, so where one may be depends on the Block (`BlockDefinition.isAvailableIn`), not its kind alone.
 

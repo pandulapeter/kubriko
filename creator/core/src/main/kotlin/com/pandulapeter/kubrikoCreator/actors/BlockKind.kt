@@ -87,6 +87,13 @@ public enum class BlockKind(
         misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE,
         otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE,
     ),
+    PATROL(
+        { MovingBlock.Patrol() },
+        managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE,
+        routines = RoutinePlacement.ONLY_IN_ROUTINES,
+        misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE,
+        otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE,
+    ),
     TURN_TOWARDS(
         { MovingBlock.TurnTowards() },
         managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE,
@@ -224,6 +231,7 @@ public enum class BlockKind(
             is MovingBlock.Follow -> FOLLOW
             is MovingBlock.KeepAway -> KEEP_AWAY
             is MovingBlock.Wander -> WANDER
+            is MovingBlock.Patrol -> PATROL
             is MovingBlock.TurnTowards -> TURN_TOWARDS
             is TimeBlock.WaitUntil -> WAIT_UNTIL
             is BlockDefinition.WithActors -> WITH_ACTORS

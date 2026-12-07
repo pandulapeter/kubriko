@@ -51,10 +51,10 @@ class BlockKindTest {
     fun theBlocksThatTakeTimeAreOfferedOnlyInRoutinesAndCustomBlocksAndRunningTheParentsEventOnlyOutsideRoutines() {
         val routines = EventType.entries.filter { it.isRoutine }
         assertEquals(listOf(EventType.STATE_ROUTINE, EventType.ROUTINE), routines)
-        assertEquals(setOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.TURN_TOWARDS), BlockKind.entries.filter { it.routines == RoutinePlacement.ONLY_IN_ROUTINES }.toSet())
+        assertEquals(setOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.TURN_TOWARDS, BlockKind.PATROL), BlockKind.entries.filter { it.routines == RoutinePlacement.ONLY_IN_ROUTINES }.toSet())
         assertEquals(setOf(BlockKind.RUN_PARENT_EVENT), BlockKind.entries.filter { it.routines == RoutinePlacement.OUTSIDE_ROUTINES }.toSet())
         EventType.entries.forEach { type ->
-            listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.TURN_TOWARDS).forEach { assertEquals(type.isRoutine || type.isCustomBlock, it.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "$it in $type") }
+            listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.TURN_TOWARDS, BlockKind.PATROL).forEach { assertEquals(type.isRoutine || type.isCustomBlock, it.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "$it in $type") }
             assertEquals(!type.isRoutine, BlockKind.RUN_PARENT_EVENT.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "RUN_PARENT_EVENT in $type")
         }
     }
@@ -79,6 +79,7 @@ class BlockKindTest {
             BlockKind.KEEP_AWAY to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.WANDER to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.TURN_TOWARDS to (null to "// This Block takes time, so it only works in a routine."),
+            BlockKind.PATROL to (null to "// This Block takes time, so it only works in a routine."),
         )
         BlockKind.entries.forEach { kind ->
             assertEquals(expected[kind]?.first, kind.onlyIn, kind.name)

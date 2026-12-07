@@ -39,7 +39,7 @@ import kubriko.creator.generated.resources.block_wander_pause
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MovingBlockParameters(
-    block: MovingBlock,
+    block: MovingBlock.ToPlace,
     scope: BlockScope,
     onBlockChange: (BlockDefinition) -> Unit,
 ) = FlowRow(
@@ -85,14 +85,14 @@ internal fun MovingBlockParameters(
     }
 }
 
-private val MovingBlock.distance
+private val MovingBlock.ToPlace.distance
     get() = when (this) {
         is MovingBlock.KeepingDistance -> distance
         is MovingBlock.Wander -> distance
         is MovingBlock.WalkTo, is MovingBlock.TurnTowards -> null
     }
 
-private fun MovingBlock.withPlace(place: PlaceValue) = when (this) {
+private fun MovingBlock.ToPlace.withPlace(place: PlaceValue) = when (this) {
     is MovingBlock.WalkTo -> copy(place = place)
     is MovingBlock.Follow -> copy(place = place)
     is MovingBlock.KeepAway -> copy(place = place)
@@ -100,7 +100,7 @@ private fun MovingBlock.withPlace(place: PlaceValue) = when (this) {
     is MovingBlock.TurnTowards -> copy(place = place)
 }
 
-private fun MovingBlock.withSpeed(speed: NumberValue) = when (this) {
+private fun MovingBlock.ToPlace.withSpeed(speed: NumberValue) = when (this) {
     is MovingBlock.WalkTo -> copy(speed = speed)
     is MovingBlock.Follow -> copy(speed = speed)
     is MovingBlock.KeepAway -> copy(speed = speed)
@@ -108,7 +108,7 @@ private fun MovingBlock.withSpeed(speed: NumberValue) = when (this) {
     is MovingBlock.TurnTowards -> copy(speed = speed)
 }
 
-private fun MovingBlock.withDistance(distance: NumberValue) = when (this) {
+private fun MovingBlock.ToPlace.withDistance(distance: NumberValue) = when (this) {
     is MovingBlock.Follow -> copy(distance = distance)
     is MovingBlock.KeepAway -> copy(distance = distance)
     is MovingBlock.Wander -> copy(distance = distance)

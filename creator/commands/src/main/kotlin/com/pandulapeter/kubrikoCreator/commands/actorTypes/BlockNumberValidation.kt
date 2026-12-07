@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.areEdgesAlong
 import com.pandulapeter.kubrikoCreator.actors.isFinite
 import com.pandulapeter.kubrikoCreator.actors.leaves
 import com.pandulapeter.kubrikoCreator.actors.numberValues
+import com.pandulapeter.kubrikoCreator.actors.placeValues
 
 /**
  * Whether every number [this] Block takes is finite and, where a field allows only some, within them. A Property's value
@@ -63,7 +64,7 @@ internal val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.AddActor -> areEdgesAlong(x, y) && numberValues.none { it.isBetweenAcross }
         is CameraBlock.MoveCamera -> areEdgesAlong(x, y)
         is BlockDefinition.Animate -> (value as? AnimatedValue.Position)?.let { areEdgesAlong(it.x, it.y) } ?: true
-        is MovingBlock -> (place as? PlaceValue.Point)?.let { areEdgesAlong(it.x, it.y) } ?: true
+        is MovingBlock -> placeValues.all { (it as? PlaceValue.Point)?.let { point -> areEdgesAlong(point.x, point.y) } ?: true }
         else -> numberValues.none { it.isBetweenAcross }
     }
 

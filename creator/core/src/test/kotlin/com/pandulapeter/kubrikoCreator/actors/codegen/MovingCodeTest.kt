@@ -104,4 +104,44 @@ class MovingCodeTest {
         assertContains(code, "        body.rotation = GeneratedMovement.rotationTowards(body.rotation, body.position, x, y, speed, deltaTimeInMilliseconds)\n")
         assertFalse("_hasWalked" in code, "Turning leaves the velocity alone.")
     }
+
+    @Test
+    fun aPatrolWalksToEachPlaceInTurnPassingOverOnesThatAreNowhereAndNeverEnds() {
+        val code = routineOf(MovingBlock.Patrol(listOf(PlaceValue.Start, PlaceValue.Nearest(), PlaceValue.Nearest("Goblin"))), BlockDefinition.Log("After"))
+        assertContains(
+            code,
+            """
+                0 -> {
+                    _routineWhileIdleWalk0Leg = 0
+                    _routineWhileIdleWalk0Place0X = _start.x.raw
+                    _routineWhileIdleWalk0Place0Y = _start.y.raw
+                    if (_run != _routineRun || isRemoved) return
+                    _routineStep = 1
+                    continue
+                }
+                1 -> {
+                    val _hasArrived = when (_routineWhileIdleWalk0Leg) {
+                        0 -> _walkTowards(_routineWhileIdleWalk0Place0X, _routineWhileIdleWalk0Place0Y, 100f, deltaTimeInMilliseconds)
+                        1 -> true
+                        2 -> _routineWhileIdleWalk0Place2Target.let { it == null || it.isRemoved || _walkTowards(it.body.position.x.raw, it.body.position.y.raw, 100f, deltaTimeInMilliseconds) }
+                        else -> true
+                    }
+                    if (!_hasArrived) return
+                    _routineWhileIdleWalk0Leg = (_routineWhileIdleWalk0Leg + 1) % 3
+                    when (_routineWhileIdleWalk0Leg) {
+                        0 -> {
+                            _routineWhileIdleWalk0Place0X = _start.x.raw
+                            _routineWhileIdleWalk0Place0Y = _start.y.raw
+                        }
+                        2 -> {
+                            _routineWhileIdleWalk0Place2Target = GeneratedActorTypes.nearestActiveOf(_actorsOfType("Goblin"), "Goblin", this) as? Goblin
+                        }
+                    }
+                    return
+                }
+                2 -> {
+            """.trimIndent().prependIndent("                "),
+        )
+        assertContains(routineOf(MovingBlock.Patrol(emptyList()), BlockDefinition.Log("After")), "// Add places for this Block to patrol through.")
+    }
 }

@@ -17,13 +17,20 @@ import kotlinx.serialization.Serializable
  * A Block that moves the Actor in relation to a place ([PlaceValue]) at a speed, taking time as it goes, through the one
  * movement step every such Block shares. It moves the Actor through its velocity, which it sets on every frame it moves and
  * clears once it stops, or once its routine stopped running it, except for turning ([TurnTowards]), which turns its body.
- * One that keeps a distance ([KeepingDistance]) or wanders ([Wander]) never ends on its own, unless the Actor its place is
- * gets removed.
+ * One that keeps a distance ([KeepingDistance]), wanders ([Wander]), or patrols ([Patrol]) never ends on its own, unless
+ * the Actor its place is gets removed.
  */
 @Serializable
 public sealed interface MovingBlock : TimeBlock {
-    public val place: PlaceValue
     public val speed: NumberValue
+
+    /**
+     * A moving Block in relation to one place.
+     */
+    @Serializable
+    public sealed interface ToPlace : MovingBlock {
+        public val place: PlaceValue
+    }
 
     @Serializable
     @SerialName("walkTo")
@@ -33,14 +40,14 @@ public sealed interface MovingBlock : TimeBlock {
         @SerialName("place") override val place: PlaceValue = PlaceValue.Point(),
         @Description("The speed, in scene units per second, worked out on each frame; with 0 or less it stands still until it rises. Not an edge.")
         @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(150f),
-    ) : MovingBlock
+    ) : ToPlace
 
     /**
      * A Block that keeps the Actor at a distance from a place, which only a state switching or a routine stopping ends,
      * unless the place is an Actor that is removed.
      */
     @Serializable
-    public sealed interface KeepingDistance : MovingBlock {
+    public sealed interface KeepingDistance : ToPlace {
         public val distance: NumberValue
     }
 
@@ -80,7 +87,7 @@ public sealed interface MovingBlock : TimeBlock {
         @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(100f),
         @Description("How long it pauses at each point, in seconds, worked out at each. Not an edge.")
         @SerialName("pauseSeconds") val pauseSeconds: NumberValue = NumberValue.Fixed(1f),
-    ) : MovingBlock
+    ) : ToPlace
 
     @Serializable
     @SerialName("turnTowards")
@@ -90,5 +97,15 @@ public sealed interface MovingBlock : TimeBlock {
         @SerialName("place") override val place: PlaceValue = PlaceValue.Nearest(),
         @Description("The speed, in degrees per second, worked out on each frame; with 0 or less it stays as it is until it rises. Not an edge.")
         @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(180f),
+    ) : ToPlace
+
+    @Serializable
+    @SerialName("patrol")
+    @Description("Takes time: walks the Actor at a speed to each of its places in turn, then from the first again, and so on: it never ends on its own, until the routine stops. Each place is worked out as the Actor sets off for it, so a random point is another on each round; a place that is an Actor is followed as it moves, and one that is removed, or where there is none, is passed over. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    public data class Patrol(
+        @Description("The places, in the order it walks to them. With none, it takes no time.")
+        @SerialName("places") val places: List<PlaceValue> = listOf(PlaceValue.Point(), PlaceValue.Start),
+        @Description("The speed, in scene units per second, worked out on each frame; with 0 or less it stands still until it rises. Not an edge.")
+        @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(100f),
     ) : MovingBlock
 }

@@ -13,8 +13,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -68,7 +70,7 @@ class WalkToUiTest {
     }
 
     @Test
-    fun eachMovingBlockTakesItsOwnNumbersBesideItsPlaceAndSpeed() = uiTest(width = 900, height = 300) {
+    fun eachMovingBlockTakesItsOwnNumbersBesideItsPlaceAndSpeed() = uiTest(width = 1100, height = 300) {
         var block by mutableStateOf<BlockDefinition>(MovingBlock.Follow(PlaceValue.Nearest("Goblin")))
         showing {
             BlockRow(
@@ -107,6 +109,16 @@ class WalkToUiTest {
         waitForIdle()
         assertEquals(MovingBlock.TurnTowards(PlaceValue.Start, speed = NumberValue.Fixed(45f)), block)
         saveSnapshot("turn-towards")
+        block = MovingBlock.Patrol(listOf(PlaceValue.Start))
+        waitForIdle()
+        onNodeWithContentDescription("Add a place to patrol through").performClick()
+        waitForIdle()
+        assertEquals(MovingBlock.Patrol(listOf(PlaceValue.Start, PlaceValue.Point())), block)
+        saveSnapshot("patrol")
+        onAllNodesWithContentDescription("Remove this place")[0].performClick()
+        waitForIdle()
+        assertEquals(MovingBlock.Patrol(listOf(PlaceValue.Point())), block)
+        onNodeWithContentDescription("Remove this place").assertDoesNotExist()
     }
 
     @Test

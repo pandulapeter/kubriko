@@ -31,7 +31,7 @@ import com.pandulapeter.kubrikoCreator.actors.values
  * there, ends the Block at once.
  */
 internal object MovingCode {
-    private const val WALK_FUNCTION = "_walkTowards"
+    const val WALK_FUNCTION = "_walkTowards"
     private const val KEEP_DISTANCE_FUNCTION = "_keepDistance"
     private const val TURN_FUNCTION = "_turnTowards"
     private const val HAS_WALKED_FIELD = "_hasWalked"
@@ -62,11 +62,21 @@ internal object MovingCode {
      * The fields the routine keeps [block], at [index] of its Blocks, in between frames: the point it goes to, or the Actor
      * it follows, and for a wander, the point it walks to (NaN until one is chosen) and how long it still pauses there.
      */
-    fun fieldsOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope): List<String> = when (val place = block.place) {
-        is PlaceValue.Point, PlaceValue.Start -> listOf("private var ${xField(prefix, index)} = 0f", "private var ${yField(prefix, index)} = 0f")
-        PlaceValue.Other, is PlaceValue.Nearest -> listOfNotNull(targetClassOf(place, scope)?.let { "private var ${targetField(prefix, index)}: $it? = null" })
-    } + if (block is MovingBlock.Wander) {
-        listOf("private var ${toXField(prefix, index)} = Float.NaN", "private var ${toYField(prefix, index)} = Float.NaN", "private var ${pauseField(prefix, index)} = 0")
+    fun fieldsOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope): List<String> = when (block) {
+        is MovingBlock.Patrol -> PatrolCode.fieldsOf(block, prefix, index, scope)
+        is MovingBlock.ToPlace -> placeFieldsOf(block.place, prefix, "$index", scope) + wanderFieldsOf(block, prefix, index)
+    }
+
+    /**
+     * The fields keeping [place], under [key]: the point, or the Actor followed, if there is one to follow.
+     */
+    fun placeFieldsOf(place: PlaceValue, prefix: String, key: String, scope: BlockScope): List<String> = when (place) {
+        is PlaceValue.Point, PlaceValue.Start -> listOf("private var ${xField(prefix, key)} = 0f", "private var ${yField(prefix, key)} = 0f")
+        PlaceValue.Other, is PlaceValue.Nearest -> listOfNotNull(targetClassOf(place, scope)?.let { "private var ${targetField(prefix, key)}: $it? = null" })
+    }
+
+    private fun wanderFieldsOf(block: MovingBlock, prefix: String, index: Int) = if (block is MovingBlock.Wander) {
+        listOf("private var ${toXField(prefix, "$index")} = Float.NaN", "private var ${toYField(prefix, "$index")} = Float.NaN", "private var ${pauseField(prefix, "$index")} = 0")
     } else {
         emptyList()
     }
@@ -75,7 +85,12 @@ internal object MovingCode {
      * The comment [block] is where it has nowhere to go, so it takes no time: outside an Actor type, where there is no
      * other Actor, and for a type that doesn't exist or isn't chosen. Null where it has somewhere.
      */
-    fun nowhereCommentOf(block: MovingBlock, scope: BlockScope): String? = when (val place = block.place) {
+    fun nowhereCommentOf(block: MovingBlock, scope: BlockScope): String? = when (block) {
+        is MovingBlock.Patrol -> PatrolCode.nowhereCommentOf(block)
+        is MovingBlock.ToPlace -> nowhereCommentOf(block.place, scope)
+    }
+
+    private fun nowhereCommentOf(place: PlaceValue, scope: BlockScope): String? = when (place) {
         is PlaceValue.Point, PlaceValue.Start -> null
         PlaceValue.Other, is PlaceValue.Nearest -> when {
             targetClassOf(place, scope) != null -> null
@@ -88,30 +103,41 @@ internal object MovingCode {
      * The lines starting [block], at [index] of the routine's Blocks, before its first frame of moving: where it goes. It
      * has somewhere to go ([nowhereCommentOf]).
      */
-    fun startOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope): BlockCode = placeStartOf(block.place, prefix, index, scope).let { start ->
-        if (block is MovingBlock.Wander) start.copy(lines = start.lines + "${toXField(prefix, index)} = Float.NaN" + "${pauseField(prefix, index)} = 0") else start
+    fun startOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope): BlockCode = when (block) {
+        is MovingBlock.Patrol -> PatrolCode.startOf(block, prefix, index, scope)
+        is MovingBlock.ToPlace -> placeStartOf(block.place, prefix, "$index", scope).let { start ->
+            if (block is MovingBlock.Wander) start.copy(lines = start.lines + "${toXField(prefix, "$index")} = Float.NaN" + "${pauseField(prefix, "$index")} = 0") else start
+        }
     }
 
-    private fun placeStartOf(place: PlaceValue, prefix: String, index: Int, scope: BlockScope): BlockCode = when (place) {
+    /**
+     * The lines working [place] out under [key] as the Actor sets off for it: none where it is nowhere ([nowhereCommentOf]).
+     */
+    fun placeStartOf(place: PlaceValue, prefix: String, key: String, scope: BlockScope): BlockCode = if (nowhereCommentOf(place, scope) != null) BlockCode.NONE else when (place) {
         is PlaceValue.Point -> BlockCode(
-            lines = listOf("${xField(prefix, index)} = ${NumberValueCode.float(place.x, scope)}", "${yField(prefix, index)} = ${NumberValueCode.float(place.y, scope)}"),
+            lines = listOf("${xField(prefix, key)} = ${NumberValueCode.float(place.x, scope)}", "${yField(prefix, key)} = ${NumberValueCode.float(place.y, scope)}"),
         )
         PlaceValue.Start -> BlockCode(
-            lines = listOf("${xField(prefix, index)} = $START_FIELD.x.raw", "${yField(prefix, index)} = $START_FIELD.y.raw"),
+            lines = listOf("${xField(prefix, key)} = $START_FIELD.x.raw", "${yField(prefix, key)} = $START_FIELD.y.raw"),
             needs = setOf(BlockNeed.START_PLACE),
         )
-        PlaceValue.Other -> BlockCode(listOf("${targetField(prefix, index)} = ${OtherActorCode.OTHER}"))
+        PlaceValue.Other -> BlockCode(listOf("${targetField(prefix, key)} = ${OtherActorCode.OTHER}"))
         is PlaceValue.Nearest -> BlockCode(
-            lines = listOf("${targetField(prefix, index)} = ${ActorTypeValueCode.nearestCall(stringLiteral(place.actorType), "this")} as? ${checkNotNull(targetClassOf(place, scope))}"),
+            lines = listOf("${targetField(prefix, key)} = ${ActorTypeValueCode.nearestCall(stringLiteral(place.actorType), "this")} as? ${checkNotNull(targetClassOf(place, scope))}"),
             needs = ActorTypeValueCode.needs,
         )
     }
 
     /**
      * Whether [block], which has somewhere to go ([nowhereCommentOf]), may end, so the Blocks after it run: one walking to
-     * a place ends there, one turning once it faces it, and one keeping a distance or wandering only once the Actor its place is gets removed.
+     * a place ends there, one turning once it faces it, one keeping a distance or wandering only once the Actor its place
+     * is gets removed, and a patrol never.
      */
-    fun endsOf(block: MovingBlock): Boolean = block is MovingBlock.WalkTo || block is MovingBlock.TurnTowards || block.place == PlaceValue.Other || block.place is PlaceValue.Nearest
+    fun endsOf(block: MovingBlock): Boolean = when (block) {
+        is MovingBlock.WalkTo, is MovingBlock.TurnTowards -> true
+        is MovingBlock.Patrol -> false
+        is MovingBlock.KeepingDistance, is MovingBlock.Wander -> block.place == PlaceValue.Other || block.place is PlaceValue.Nearest
+    }
 
     /**
      * The lines of [block], which has somewhere to go ([nowhereCommentOf]), moving the Actor on each frame and returning
@@ -123,6 +149,7 @@ internal object MovingCode {
         is MovingBlock.TurnTowards -> arrivingOf(block, TURN_FUNCTION, setOf(BlockNeed.TURNING), prefix, index, scope, deltaTime)
         is MovingBlock.KeepingDistance -> keepingDistanceOf(block, prefix, index, scope, deltaTime)
         is MovingBlock.Wander -> wanderingOf(block, prefix, index, scope, deltaTime)
+        is MovingBlock.Patrol -> PatrolCode.waitingOf(block, prefix, index, scope, deltaTime)
     }
 
     /**
@@ -130,9 +157,9 @@ internal object MovingCode {
      * once it is there: on the frame a pause ends, it walks on at once.
      */
     private fun wanderingOf(block: MovingBlock.Wander, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
-        val toX = toXField(prefix, index)
-        val toY = toYField(prefix, index)
-        val pause = pauseField(prefix, index)
+        val toX = toXField(prefix, "$index")
+        val toY = toYField(prefix, "$index")
+        val pause = pauseField(prefix, "$index")
         fun lines(x: String, y: String) = listOf(
             "if ($pause > 0) {",
             "$INDENT$pause -= $deltaTime",
@@ -152,9 +179,9 @@ internal object MovingCode {
         )
         val needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.WALKING + BlockNeed.MOVEMENT
         return when (block.place) {
-            is PlaceValue.Point, PlaceValue.Start -> BlockCode(lines(xField(prefix, index), yField(prefix, index)), needs)
+            is PlaceValue.Point, PlaceValue.Start -> BlockCode(lines(xField(prefix, "$index"), yField(prefix, "$index")), needs)
             PlaceValue.Other, is PlaceValue.Nearest -> {
-                val field = targetField(prefix, index)
+                val field = targetField(prefix, "$index")
                 BlockCode(
                     lines = listOf("$field?.takeUnless { it.$REMOVED_FIELD }?.let {") +
                         lines("it.body.position.x.raw", "it.body.position.y.raw").map { INDENT + it } +
@@ -170,11 +197,11 @@ internal object MovingCode {
         val needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.KEEPING_DISTANCE + BlockNeed.MOVEMENT
         return when (block.place) {
             is PlaceValue.Point, PlaceValue.Start -> BlockCode(
-                lines = listOf("$KEEP_DISTANCE_FUNCTION(${xField(prefix, index)}, ${yField(prefix, index)}, $arguments)", "return"),
+                lines = listOf("$KEEP_DISTANCE_FUNCTION(${xField(prefix, "$index")}, ${yField(prefix, "$index")}, $arguments)", "return"),
                 needs = needs,
             )
             PlaceValue.Other, is PlaceValue.Nearest -> {
-                val field = targetField(prefix, index)
+                val field = targetField(prefix, "$index")
                 BlockCode(
                     lines = listOf(
                         "$field?.takeUnless { it.$REMOVED_FIELD }?.let {",
@@ -192,25 +219,22 @@ internal object MovingCode {
     /**
      * The lines of [block], which ends once [function] says the Actor got where it goes.
      */
-    private fun arrivingOf(block: MovingBlock, function: String, functionNeeds: Set<BlockNeed>, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
-        val speed = NumberValueCode.float(block.speed, scope)
-        val needs = NumberValueCode.needsOf(block.values.numbers, scope) + functionNeeds
-        return when (val place = block.place) {
-            is PlaceValue.Point, PlaceValue.Start -> BlockCode(
-                lines = listOf("if (!$function(${xField(prefix, index)}, ${yField(prefix, index)}, $speed, $deltaTime)) return"),
-                needs = needs,
-            )
-            PlaceValue.Other, is PlaceValue.Nearest -> {
-                val field = targetField(prefix, index)
-                BlockCode(
-                    lines = listOf(
-                        "if (!$field.let { it == null || it.$REMOVED_FIELD || $function(it.body.position.x.raw, it.body.position.y.raw, $speed, $deltaTime) }) return",
-                        "$field = null",
-                    ),
-                    needs = needs,
-                )
-            }
-        }
+    private fun arrivingOf(block: MovingBlock.ToPlace, function: String, functionNeeds: Set<BlockNeed>, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
+        val arrival = arrivalOf(block.place, function, prefix, "$index", NumberValueCode.float(block.speed, scope), deltaTime)
+        return BlockCode(
+            lines = listOf("if (!$arrival) return") + listOfNotNull(if (block.place is PlaceValue.Point || block.place == PlaceValue.Start) null else "${targetField(prefix, "$index")} = null"),
+            needs = NumberValueCode.needsOf(block.values.numbers, scope) + functionNeeds,
+        )
+    }
+
+    /**
+     * Whether the Actor got to [place], kept under [key], once [function] moved it there at [speed] on this frame: at once for
+     * an Actor that is removed, or that isn't there.
+     */
+    fun arrivalOf(place: PlaceValue, function: String, prefix: String, key: String, speed: String, deltaTime: String): String = when (place) {
+        is PlaceValue.Point, PlaceValue.Start -> "$function(${xField(prefix, key)}, ${yField(prefix, key)}, $speed, $deltaTime)"
+        PlaceValue.Other, is PlaceValue.Nearest ->
+            "${targetField(prefix, key)}.let { it == null || it.$REMOVED_FIELD || $function(it.body.position.x.raw, it.body.position.y.raw, $speed, $deltaTime) }"
     }
 
     /**
@@ -218,24 +242,24 @@ internal object MovingCode {
      * outside an Actor type, for the other Actor where there is none, and for a type that doesn't exist or isn't chosen,
      * whose Actors could never be told removed.
      */
-    private fun targetClassOf(place: PlaceValue, scope: BlockScope): String? = when {
+    fun targetClassOf(place: PlaceValue, scope: BlockScope): String? = when {
         scope.kind != BlockTypeKind.ACTOR -> null
         place == PlaceValue.Other -> scope.otherActor?.actorType
         place is PlaceValue.Nearest -> place.actorType
         else -> null
     }?.takeIf { it in scope.actorTypeNames }?.let(scope::classOf)
 
-    private fun xField(prefix: String, index: Int) = "${prefix}Walk${index}X"
+    private fun xField(prefix: String, key: String) = "${prefix}Walk${key}X"
 
-    private fun yField(prefix: String, index: Int) = "${prefix}Walk${index}Y"
+    private fun yField(prefix: String, key: String) = "${prefix}Walk${key}Y"
 
-    private fun targetField(prefix: String, index: Int) = "${prefix}Walk${index}Target"
+    private fun targetField(prefix: String, key: String) = "${prefix}Walk${key}Target"
 
-    private fun toXField(prefix: String, index: Int) = "${prefix}Walk${index}ToX"
+    private fun toXField(prefix: String, key: String) = "${prefix}Walk${key}ToX"
 
-    private fun toYField(prefix: String, index: Int) = "${prefix}Walk${index}ToY"
+    private fun toYField(prefix: String, key: String) = "${prefix}Walk${key}ToY"
 
-    private fun pauseField(prefix: String, index: Int) = "${prefix}Walk${index}Pause"
+    private fun pauseField(prefix: String, key: String) = "${prefix}Walk${key}Pause"
 
     /**
      * The class's movement steps, walking if [walks], keeping a distance if [keepsDistance], and turning if [turns], and what

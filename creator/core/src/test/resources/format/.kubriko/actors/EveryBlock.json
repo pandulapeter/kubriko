@@ -61,6 +61,16 @@
           "pauseSeconds": {"type": "property", "property": "score"}
         },
         {"type": "turnTowards", "place": {"type": "nearest", "actorType": "EveryParent"}, "speed": {"type": "property", "property": "score"}},
+        {
+          "type": "patrol",
+          "places": [
+            {"type": "point", "x": {"type": "random", "from": -50.0, "to": 50.0, "isWhole": false}, "y": 0.0},
+            {"type": "nearest", "actorType": "EveryParent"},
+            {"type": "nearest", "actorType": ""},
+            {"type": "start"}
+          ],
+          "speed": 100.0
+        },
         {"type": "kotlin", "code": "val speed = velocity.x\nif (speed > 0f.sceneUnit) velocity = SceneOffset.Zero"},
         {"type": "setNumber", "property": "score", "value": -1.0},
         {"type": "changeNumber", "property": "score", "by": 0.5},
