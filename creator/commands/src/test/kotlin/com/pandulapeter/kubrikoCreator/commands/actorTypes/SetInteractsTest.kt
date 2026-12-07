@@ -85,6 +85,18 @@ class SetInteractsTest {
     }
 
     @Test
+    fun aTypeReadingWhatItIsOfferedKeepsInteractingThroughParentsAndDeletes() = runTest {
+        val showing = hero.copy(properties = listOf(PropertyDefinition.Text("prompt")), events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetText("prompt", TextValue.Offered)))))
+        val context = commandContext(player.copy(interacts = Interactor()), showing, door)
+        assertEquals(Rejection(CommandProblem.INTERACTOR_OFFER_READ, "Hero", "Player"), context.rejection(SetParent, SetParent.Input("Hero", parent = "Door")))
+        assertEquals(Rejection(CommandProblem.INTERACTOR_OFFER_READ, "Hero", "Player"), context.rejection(SetParent, SetParent.Input("Hero")))
+        assertEquals(Rejection(CommandProblem.INTERACTOR_OFFER_READ, "Hero", "Player"), context.rejection(DeleteActorType, DeleteActorType.Input("Player")))
+        val reaching = door.copy(events = door.events + EventDefinition(EventType.INTERACTED_WITH, blocks = listOf(BlockDefinition.RemoveOther)))
+        assertEquals(Rejection(CommandProblem.INTERACTOR_USED, "Door", "Player"), commandContext(player.copy(interacts = Interactor()), reaching).rejection(DeleteActorType, DeleteActorType.Input("Player")))
+        assertNull(commandContext(player.copy(interacts = Interactor()), hero, door).rejection(DeleteActorType, DeleteActorType.Input("Player")))
+    }
+
+    @Test
     fun onlyTheTypesThatInteractReadWhatTheyAreOffered() = runTest {
         val reading = BlockDefinition.SetText("prompt", TextValue.Offered)
         val everyFrame = listOf(EventDefinition(EventType.EVERY_FRAME))

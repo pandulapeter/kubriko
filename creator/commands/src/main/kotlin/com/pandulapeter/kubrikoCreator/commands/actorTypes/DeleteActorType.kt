@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.withoutParent
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -53,6 +54,7 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
             ActorTypeFamily(context.requireBlockTypes.actorTypes.value).childrenOf(input.actorType).firstOrNull()?.let { Rejection(CommandProblem.ACTOR_TYPE_HAS_CHILDREN, input.actorType, it) }
         } else {
             context.inheritanceAfterDeleting(listOf(subject(input))).refused?.let { (parent, child) -> Rejection(CommandProblem.PARENT_EVENT_NOT_COPIED, parent, child) }
+                ?: context.validateInteractionKept(context.actorTypesWithout(input.actorType))
         }
     }
 
@@ -84,4 +86,13 @@ public object DeleteActorType : DeletingCommand<DeleteActorType.Input> {
         @SerialName("actorType") val actorType: String,
         @Transient val keepsUsages: Boolean = false,
     )
+}
+
+/**
+ * The Actor types as deleting [name] would leave them, its children given what it gave them.
+ */
+private fun CommandContext.actorTypesWithout(name: String): List<ActorTypeDefinition> {
+    val family = actorTypeFamily()
+    val children = family.childrenOf(name).mapNotNull { family.withoutParent(it, receivableEvents()) }.associateBy { it.name }
+    return requireBlockTypes.actorTypes.value.filter { it.name != name }.map { children[it.name] ?: it }
 }

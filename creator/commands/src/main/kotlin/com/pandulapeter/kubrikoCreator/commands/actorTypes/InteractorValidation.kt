@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.reachesItsOther
 import com.pandulapeter.kubrikoCreator.actors.readsOffered
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -27,19 +28,27 @@ internal fun validateInteractor(definition: ActorTypeDefinition, actorTypes: Lis
 }
 
 /**
- * Why [typeName] can't stop interacting: an interaction Event of an Actor type (named first) reaches the Actor that
- * interacts, which it would no longer have, or a Block of one of the types that interact reads what it is offered.
+ * Why [typeName] can't stop interacting ([validateInteractionKept]).
  */
-internal fun CommandContext.validateInteractorUnused(typeName: String): Rejection? {
-    val family = actorTypeFamily()
-    if (family.interactorType != typeName) return null
-    val actorTypes = requireBlockTypes.actorTypes.value
-    val actorTypeNames = actorTypes.map { it.name }
-    actorTypes.firstOrNull { type -> family.interacts(type.name) && type.events.any { event -> event.blocks.any { it.readsOffered } } }
-        ?.let { return Rejection(CommandProblem.INTERACTOR_OFFER_READ, it.name, typeName) }
-    return actorTypes.firstNotNullOfOrNull { type ->
+internal fun CommandContext.validateInteractorUnused(typeName: String): Rejection? =
+    validateInteractionKept(requireBlockTypes.actorTypes.value.map { if (it.name == typeName) it.copy(interacts = null) else it })
+
+/**
+ * Why the Actor types can't become [after] (a change of who interacts, a parent, or a type deleted, with the Events of each
+ * type that stays as they would be): a Block of a type that interacts now and wouldn't then reads what it is offered, or, with
+ * no type interacting any more, an interaction Event of a type (named first) reaches the Actor that interacts.
+ */
+internal fun CommandContext.validateInteractionKept(after: List<ActorTypeDefinition>): Rejection? {
+    val before = actorTypeFamily()
+    val interactor = before.interactorType ?: return null
+    val familyAfter = ActorTypeFamily(after)
+    after.firstOrNull { type -> before.interacts(type.name) && !familyAfter.interacts(type.name) && type.events.any { event -> event.blocks.any { it.readsOffered } } }
+        ?.let { return Rejection(CommandProblem.INTERACTOR_OFFER_READ, it.name, interactor) }
+    if (familyAfter.interactorType != null) return null
+    val actorTypeNames = requireBlockTypes.actorTypes.value.map { it.name }
+    return after.firstNotNullOfOrNull { type ->
         val scope = scopeOf(type)
         type.events.firstOrNull { it.type.isAboutInteraction && it.reachesItsOther(actorTypeNames, scope.forEvent(it)) }
-            ?.let { Rejection(CommandProblem.INTERACTOR_USED, type.name, typeName) }
+            ?.let { Rejection(CommandProblem.INTERACTOR_USED, type.name, interactor) }
     }
 }
