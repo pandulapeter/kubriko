@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.takesTime
 import com.pandulapeter.kubrikoCreator.actors.values
+import com.pandulapeter.kubrikoCreator.actors.waitsIn
 import kotlin.math.roundToInt
 
 /**
@@ -275,7 +276,7 @@ internal class RoutineCode(
      * its Actors in one frame, so one that takes time there is a comment.
      */
     private fun takesTime(node: Node): Boolean = when (node) {
-        is Node.Plain -> blocks[node.index].let { (it is TimeBlock && (it !is MovingBlock || scope.kind == BlockTypeKind.ACTOR)) || (it is BlockDefinition.CallBlock && it.takesTime(scope) && scope.isOwn(it.manager)) }
+        is Node.Plain -> blocks[node.index].let { it.waitsIn(scope.kind) || (it is BlockDefinition.CallBlock && it.takesTime(scope) && scope.isOwn(it.manager)) }
         is Node.Section -> when (blocks[node.opening]) {
             TimeBlock.RepeatForever -> true
             is BlockDefinition.WithActors -> false

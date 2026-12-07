@@ -19,11 +19,17 @@ internal fun customBlocksTakingTime(definitions: List<BlockTypeDefinition>, time
     val events = definitions.flatMap { definition -> definition.customBlocks.filter { canTakeTime(it, definition.name) }.map { definition to it } }
     val taking = HashSet<String>()
     do {
-        val added = events.filter { (definition, event) -> event.name !in taking && event.blocks.any { it is TimeBlock || (it is BlockDefinition.CallBlock && ((it.isOwnIn(definition) && it.block in taking) || it.block in timeWords)) } }
+        val added = events.filter { (definition, event) -> event.name !in taking && event.blocks.any { it.waitsIn(definition.kind) || (it is BlockDefinition.CallBlock && ((it.isOwnIn(definition) && it.block in taking) || it.block in timeWords)) } }
         added.mapNotNullTo(taking) { (_, event) -> event.name }
     } while (added.isNotEmpty())
     return taking
 }
+
+/**
+ * Whether [this] Block waits ([TimeBlock]) in a type of [kind]: one moving the Actor only in an Actor type, being a comment
+ * elsewhere.
+ */
+internal fun BlockDefinition.waitsIn(kind: BlockTypeKind) = this is TimeBlock && (this !is MovingBlock || kind == BlockTypeKind.ACTOR)
 
 /**
  * Whether [this] call is of a custom Block of [definition], whose Blocks it is among: one naming no Manager type, or, in
@@ -52,11 +58,11 @@ private fun BlockScope.customBlocksTakingTimeOf(typeName: String): Set<String> =
 public val BlockScope.customBlocksTakingTime: Set<String> get() = customBlocksTakingTimeOf(typeName)
 
 /**
- * Whether [this] Block takes time where [scope] is: one that waits ([TimeBlock]), or a call of a custom Block or a
+ * Whether [this] Block takes time where [scope] is: one that waits ([waitsIn]), or a call of a custom Block or a
  * hand-written function that takes time.
  */
 public fun BlockDefinition.takesTime(scope: BlockScope): Boolean =
-    this is TimeBlock || (this is BlockDefinition.CallBlock && (block in scope.timeWords || block in scope.customBlocksTakingTimeOf(manager ?: scope.typeName)))
+    waitsIn(scope.kind) || (this is BlockDefinition.CallBlock && (block in scope.timeWords || block in scope.customBlocksTakingTimeOf(manager ?: scope.typeName)))
 
 /**
  * Whether the custom Block whose Event [scope] is about takes time, so it runs as a routine its callers wait for.

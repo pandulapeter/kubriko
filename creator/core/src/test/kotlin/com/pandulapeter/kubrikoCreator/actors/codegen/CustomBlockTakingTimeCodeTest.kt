@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
@@ -66,6 +67,15 @@ class CustomBlockTakingTimeCodeTest {
         val reading = guard(walk.copy(blocks = listOf(TimeBlock.Wait())), patrol)
         assertContains(reading, "        val speed = _walkBlock_speed\n        val _run = _walkBlockRun\n")
         assertFalse("finally" in reading)
+    }
+
+    @Test
+    fun aManagerTypesCustomBlockMovingNoActorTakesNoTime() {
+        val hud = ManagerTypeDefinition("Hud", events = listOf(walk.copy(blocks = listOf(MovingBlock.WalkTo(), log)), patrol))
+        val code = ManagerTypeCodeGenerator.generateManagerType(hud, "com.example.game")
+        assertContains(code, "    fun walk(speed: Float) {\n")
+        assertFalse("_walkBlock" in code)
+        assertFalse("_frame" in code)
     }
 
     @Test
