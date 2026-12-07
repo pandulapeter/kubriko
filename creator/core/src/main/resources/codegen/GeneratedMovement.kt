@@ -64,7 +64,7 @@ object GeneratedMovement {
      * The velocity that brings an Actor at [position] to [distance] from [x] and [y] at [speed] over a frame of
      * [deltaTimeInMilliseconds]: straight towards the place while it is farther, or, if [isAway], straight away from it
      * while it is nearer, landing at the distance rather than passing it. None otherwise, and none for a distance that is
-     * no number or endless. An Actor right on the place goes away from it to the right.
+     * no number or endless; one less than none is none. An Actor right on the place goes away from it to the right.
      */
     fun velocityToDistance(
         position: com.pandulapeter.kubriko.types.SceneOffset,
@@ -75,17 +75,18 @@ object GeneratedMovement {
         deltaTimeInMilliseconds: Int,
         isAway: Boolean,
     ): com.pandulapeter.kubriko.types.SceneOffset {
+        val kept = if (distance < 0f) 0f else distance
         var offsetX = x - position.x.raw
         var offsetY = y - position.y.raw
         var current = kotlin.math.sqrt(offsetX * offsetX + offsetY * offsetY)
-        val isMoving = if (isAway) current < distance - ARRIVAL_DISTANCE else current > distance + ARRIVAL_DISTANCE
-        if (!isMoving || !current.isFinite() || !distance.isFinite()) return com.pandulapeter.kubriko.types.SceneOffset.Zero
+        val isMoving = if (isAway) current < kept - ARRIVAL_DISTANCE else current > kept + ARRIVAL_DISTANCE
+        if (!isMoving || !current.isFinite() || !kept.isFinite()) return com.pandulapeter.kubriko.types.SceneOffset.Zero
         if (!(current > 0f)) {
             offsetX = -1f
             offsetY = 0f
             current = 1f
         }
-        return velocityTowards(position, x - offsetX / current * distance, y - offsetY / current * distance, speed, deltaTimeInMilliseconds)
+        return velocityTowards(position, x - offsetX / current * kept, y - offsetY / current * kept, speed, deltaTimeInMilliseconds)
     }
 
     /**

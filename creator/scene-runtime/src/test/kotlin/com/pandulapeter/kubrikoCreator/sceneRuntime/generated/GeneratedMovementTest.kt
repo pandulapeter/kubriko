@@ -123,6 +123,14 @@ class GeneratedMovementTest {
     }
 
     @Test
+    fun aDistanceLessThanNoneIsNoneSoTheActorSettlesOnThePlace() {
+        framesToKeep(100f, 0f, distance = -50f, isAway = false)
+        assertEquals(100f, position.x.raw, 0.01f)
+        assertFalse(keep(100f, 0f, distance = -50f, isAway = false), "It stays rather than swinging past.")
+        assertFalse(keep(100f, 0f, distance = -50f, isAway = true))
+    }
+
+    @Test
     fun keepingAwayLeavesStraightAwayUntilTheDistanceAndOnlyWhileNearer() {
         position = SceneOffset(-30f.sceneUnit, -40f.sceneUnit)
         framesToKeep(0f, 0f, distance = 100f, isAway = true)
