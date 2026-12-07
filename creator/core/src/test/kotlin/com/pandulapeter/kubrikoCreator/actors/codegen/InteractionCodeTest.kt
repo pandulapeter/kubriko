@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
 import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
@@ -88,6 +89,23 @@ class InteractionCodeTest {
         assertContains(code, "            Key.Spacebar -> _interaction.interact(this)")
         assertContains(code, "            if (value && !wasRemoved) _interaction.end(this)")
         assertFalse("Interactable {" in code, "It offers nothing itself.")
+    }
+
+    @Test
+    fun aGamepadButtonInteractsAsTheKeyDoesWhileTheGameRuns() {
+        val code = generate(player.copy(interacts = Interactor(button = GamepadButtonChoice.SOUTH)))
+        assertContains(code, ", KeyboardInputAware, GamepadInputAware")
+        assertContains(
+            code,
+            """
+            |    override fun onGamepadButtonPressed(gamepad: com.pandulapeter.kubriko.gamepadInput.GamepadState, button: com.pandulapeter.kubriko.gamepadInput.GamepadButton) {
+            |        if (isRemoved) return
+            |        if (!stateManager.isRunning.value) return
+            |        if (button == com.pandulapeter.kubriko.gamepadInput.GamepadButton.SOUTH) _interaction.interact(this)
+            |    }
+            """.trimMargin(),
+        )
+        assertFalse("GamepadInputAware" in generate(player), "Without a button, the game needs no gamepad.")
     }
 
     @Test

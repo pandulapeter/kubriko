@@ -11,7 +11,7 @@
   ],
   "states": ["wandering", "chasing"],
   "carriedActors": [{"state": "chasing", "name": "target", "actorType": "EveryBlock"}],
-  "interacts": {"key": "E"},
+  "interacts": {"key": "E", "button": "south"},
   "events": [
     {"type": "gameStarted", "blocks": [{"type": "runParentEvent"}, {"type": "moveTowardsNearest", "actorType": "EveryParent", "speed": 10.0}]},
     {"type": "addedToScene", "blocks": []},

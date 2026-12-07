@@ -911,7 +911,7 @@ public object EveryBlockTypes {
         ActorTypeDefinition(
             name = "EveryChild",
             parent = "EveryParent",
-            interacts = Interactor(),
+            interacts = Interactor(button = GamepadButtonChoice.SOUTH),
             shape = ActorShape.RECTANGLE,
             staysInsideScene = true,
             properties = listOf(properties.first(), PropertyDefinition.Number("extra", initialValue = 2f), EveryListUse.changedProperty),

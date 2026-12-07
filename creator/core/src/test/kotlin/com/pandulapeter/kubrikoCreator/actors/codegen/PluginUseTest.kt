@@ -15,6 +15,8 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
+import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
+import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
@@ -79,6 +81,16 @@ class PluginUseTest {
     }
 
     @Test
+    fun theActorTypeThatInteractsUsesTheKeyboardByItsKeyAndGamepadsByItsButton() {
+        val player = ActorTypeDefinition(name = "Player", interacts = Interactor())
+        assertEquals(listOf(PluginUse(KubrikoArtifact.KEYBOARD_INPUT, PluginReason.INTERACTS_BY_KEY, "Player", "E")), PluginUse.of(listOf(player)))
+        val withButton = player.copy(interacts = Interactor(KeyChoice("Nope"), button = GamepadButtonChoice.SOUTH))
+        assertEquals(listOf(PluginUse(KubrikoArtifact.GAMEPAD_INPUT, PluginReason.INTERACTS_BY_BUTTON, "Player", "SOUTH")), PluginUse.of(listOf(withButton)))
+        assertEquals(true, PluginManagers.of(listOf(withButton)).usesGamepad)
+        assertEquals(false, PluginManagers.of(listOf(player)).usesGamepad)
+    }
+
+    @Test
     fun movingWithKeysUsesTheKeyboardOnlyWhereItsCodeIsGenerated() {
         val hero = ActorTypeDefinition(
             name = "Hero",
@@ -95,7 +107,7 @@ class PluginUseTest {
     @Test
     fun theIntegrationProjectUsesEveryPluginTheGeneratedCodeCanNeed() {
         assertEquals(
-            setOf(KubrikoArtifact.AUDIO_PLAYBACK, KubrikoArtifact.COLLISION, KubrikoArtifact.KEYBOARD_INPUT, KubrikoArtifact.SPRITES),
+            setOf(KubrikoArtifact.AUDIO_PLAYBACK, KubrikoArtifact.COLLISION, KubrikoArtifact.GAMEPAD_INPUT, KubrikoArtifact.KEYBOARD_INPUT, KubrikoArtifact.SPRITES),
             PluginUse.of(EveryBlockTypes.all).mapTo(HashSet()) { it.artifact },
         )
     }

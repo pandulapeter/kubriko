@@ -34,6 +34,16 @@ public enum class PluginReason {
     MOVES_WITH_KEYS,
 
     /**
+     * The Actor type that interacts, by its key.
+     */
+    INTERACTS_BY_KEY,
+
+    /**
+     * The Actor type that interacts, by a gamepad button.
+     */
+    INTERACTS_BY_BUTTON,
+
+    /**
      * A Block playing a sound.
      */
     PLAYS_SOUND,

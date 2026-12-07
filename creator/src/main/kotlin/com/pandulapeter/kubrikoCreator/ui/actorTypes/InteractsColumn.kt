@@ -11,7 +11,8 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,13 +22,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetInteracts
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
+import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.actor_type_interaction
 import kubriko.creator.generated.resources.actor_type_interacts
+import kubriko.creator.generated.resources.actor_type_interacts_and_by
 import kubriko.creator.generated.resources.actor_type_interacts_by
 import kubriko.creator.generated.resources.actor_type_interacts_inherited
 import kubriko.creator.generated.resources.actor_type_interacts_off
@@ -37,9 +41,10 @@ import kubriko.creator.generated.resources.ic_select
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Whether an Actor type's Actors interact with what other Actors offer, as a player does, and by which key: only one
+ * Whether an Actor type's Actors interact with what other Actors offer, as a player does, and by which key and gamepad button: only one
  * type of a game does, so it is switched off while another does, and a child of that type interacts as its parent does.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun InteractsColumn(
     definition: ActorTypeDefinition,
@@ -67,9 +72,10 @@ internal fun InteractsColumn(
             enabled = interactor == null || interactor == definition.name,
         )
         definition.interacts?.let { interacts ->
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(Res.string.actor_type_interacts_by),
@@ -78,6 +84,16 @@ internal fun InteractsColumn(
                 KeyChoiceButton(
                     key = interacts.key,
                     onSelected = { onChange(SetInteracts.Input(definition.name, key = it)) },
+                )
+                Text(
+                    text = stringResource(Res.string.actor_type_interacts_and_by),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                MenuButton(
+                    label = stringResource(interacts.button.title),
+                    options = listOf(null) + GamepadButtonChoice.entries,
+                    optionText = { stringResource(it.title) },
+                    onSelected = { onChange(SetInteracts.Input(definition.name, button = it, removesButton = it == null)) },
                 )
             }
         }

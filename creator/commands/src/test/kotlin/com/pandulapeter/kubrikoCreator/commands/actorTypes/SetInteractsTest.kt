@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
 import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
@@ -50,6 +51,11 @@ class SetInteractsTest {
         context.blockTypes!!.put(player.copy(interacts = Interactor()))
         val rebound = context.assertRoundTrip(Invocation(SetInteracts, SetInteracts.Input("Player", key = KeyChoice.SPACE))) { context.blockTypes!!.actorType("Player") }
         assertEquals(Interactor(KeyChoice.SPACE), rebound?.interacts)
+        val withButton = context.assertRoundTrip(Invocation(SetInteracts, SetInteracts.Input("Player", button = GamepadButtonChoice.SOUTH))) { context.blockTypes!!.actorType("Player") }
+        assertEquals(Interactor(KeyChoice.SPACE, GamepadButtonChoice.SOUTH), withButton?.interacts)
+        context.blockTypes!!.put(player.copy(interacts = Interactor(KeyChoice.SPACE, GamepadButtonChoice.SOUTH)))
+        val withoutButton = context.assertRoundTrip(Invocation(SetInteracts, SetInteracts.Input("Player", removesButton = true))) { context.blockTypes!!.actorType("Player") }
+        assertEquals(Interactor(KeyChoice.SPACE), withoutButton?.interacts)
         val stopped = context.assertRoundTrip(Invocation(SetInteracts, SetInteracts.Input("Player", interacts = false))) { context.blockTypes!!.actorType("Player") }
         assertNull(stopped?.interacts)
     }

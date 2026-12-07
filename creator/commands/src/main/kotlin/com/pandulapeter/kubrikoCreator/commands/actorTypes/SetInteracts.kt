@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
 import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -24,7 +25,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * Makes an Actor type the one that interacts, or no longer, and sets the key it interacts by.
+ * Makes an Actor type the one that interacts, or no longer, and sets the key and the gamepad button it interacts by: what
+ * the input leaves out stays as it is, and [Input.removesButton] takes the button away.
  */
 @OptIn(EditorMutation::class)
 public object SetInteracts : WriteCommand<SetInteracts.Input> {
@@ -43,11 +45,15 @@ public object SetInteracts : WriteCommand<SetInteracts.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireActorType(input.actorType)
         context.requireBlockTypes.put(definition.copy(interacts = changed(definition, input)))
-        return Applied(inverse = Invocation(SetInteracts, Input(input.actorType, interacts = definition.interacts != null, key = definition.interacts?.key)))
+        val previous = definition.interacts
+        return Applied(inverse = Invocation(SetInteracts, Input(input.actorType, interacts = previous != null, key = previous?.key, button = previous?.button, removesButton = previous?.button == null)))
     }
 
     private fun changed(definition: ActorTypeDefinition, input: Input): Interactor? = when (input.interacts ?: (definition.interacts != null)) {
-        true -> Interactor(input.key ?: definition.interacts?.key ?: Interactor.DEFAULT_KEY)
+        true -> Interactor(
+            key = input.key ?: definition.interacts?.key ?: Interactor.DEFAULT_KEY,
+            button = if (input.removesButton) null else input.button ?: definition.interacts?.button,
+        )
         false -> null
     }
 
@@ -56,5 +62,7 @@ public object SetInteracts : WriteCommand<SetInteracts.Input> {
         @SerialName("actorType") val actorType: String,
         @SerialName("interacts") val interacts: Boolean? = null,
         @SerialName("key") val key: KeyChoice? = null,
+        @SerialName("button") val button: GamepadButtonChoice? = null,
+        @SerialName("removesButton") val removesButton: Boolean = false,
     )
 }

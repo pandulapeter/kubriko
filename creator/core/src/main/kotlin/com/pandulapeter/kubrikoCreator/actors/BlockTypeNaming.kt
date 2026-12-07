@@ -24,7 +24,7 @@ public object BlockTypeNaming {
         "State", "Color", "Key", "Kubriko", "SceneOffset", "SceneSize", "Manager", "ActorManager", "ViewportManager", "StateManager", "Logger", "Random",
         "Box", "BasicText", "Composable", "Modifier", "Alignment", "TextStyle", "WindowInsets",
         "Actor", "Dynamic", "Unique", "Visible", "Batched", "EllipseLook", "RectangleLook", "SpriteLook", "BoxBody", "PointBody", "DrawScope", "SceneUnit", "Collidable", "CollisionDetector", "CollisionManager",
-        "BoxCollisionMask", "CircleCollisionMask", "CollisionMask", "KeyboardInputAware", "KeyboardInputManager", "Editable", "EditableMetadata", "Exposed",
+        "BoxCollisionMask", "CircleCollisionMask", "CollisionMask", "KeyboardInputAware", "KeyboardInputManager", "GamepadInputAware", "Editable", "EditableMetadata", "Exposed",
         "Serializable", "SerializationManager", "SerializableBoxBody", "SerializablePointBody", "SerializableColor", "SerializableSceneOffset", "SerialName", "Json",
         "KClass", "Volatile", "Job", "CancellationException",
         "Any", "Nothing", "Unit", "Boolean", "Byte", "Short", "Int", "Long", "Float", "Double", "Char", "String", "Array", "List", "Map",

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
@@ -149,6 +150,22 @@ internal object InteractionCode {
      * The line interacting with what the Actor is offered.
      */
     fun interactLineOf(guard: String?) = "${guardOf(guard)}$FIELD.interact(this)"
+
+    const val GAMEPAD_PRESSED = "onGamepadButtonPressed"
+
+    /**
+     * Interacts when [button] is pressed, after [guards]; the gamepad's types are written in full, since a type of the
+     * project may share their names.
+     */
+    fun StringBuilder.appendButtonDispatch(button: GamepadButtonChoice, guard: String?, guards: List<String>) {
+        appendLine()
+        appendLine("    override fun $GAMEPAD_PRESSED(gamepad: $GAMEPAD_PACKAGE.GamepadState, button: $GAMEPAD_PACKAGE.GamepadButton) {")
+        guards.forEach(::appendLine)
+        appendLine("        if (button == $GAMEPAD_PACKAGE.GamepadButton.${button.name}${guard?.let { " && this is $it" }.orEmpty()}) $FIELD.interact(this)")
+        appendLine("    }")
+    }
+
+    private const val GAMEPAD_PACKAGE = "com.pandulapeter.kubriko.gamepadInput"
 
     /**
      * The line telling what the Actor is offered that it is going.

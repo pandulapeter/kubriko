@@ -33,6 +33,7 @@ internal object ActorClassImports {
         "Collidable" to COLLIDABLE_IMPORT,
         "Editable" to "com.pandulapeter.kubriko.sceneEditor.Editable",
         "KeyboardInputAware" to "com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware",
+        "GamepadInputAware" to "com.pandulapeter.kubriko.gamepadInput.GamepadInputAware",
     )
     val BOUNCE_OFF_IMPORTS = listOf(
         ABSOLUTE_VALUE_IMPORT,

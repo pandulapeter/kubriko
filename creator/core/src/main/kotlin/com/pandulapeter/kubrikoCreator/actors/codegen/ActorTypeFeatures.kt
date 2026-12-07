@@ -78,6 +78,7 @@ internal class ActorTypeFeatures(
      */
     val interactor = project.family.interactorType?.takeIf { name -> eventScopes.any { it.second.typeName == name } }
     private val interactionKey = interactor?.let { project.family.definitionOf(it)?.interacts?.key }?.takeIf { it.isKnown }
+    val interactionButton = interactor?.let { project.family.definitionOf(it)?.interacts?.button }
     val keys = KeyEventCode.KeyEvents(events.filter { it.type.takesKey && isGenerated(it) }, isFamily, interactionKey)
     val removedEvents = events.filter { it.type == EventType.REMOVED_FROM_SCENE && isGenerated(it) }
     val edgeEvents = events.filter { it.type == EventType.EDGE_TOUCHED && isGenerated(it) }
@@ -197,7 +198,7 @@ internal class ActorTypeFeatures(
         if (timers.isNotEmpty() || (everyFrameEvents + decideStateEvents).any { it.blocks.isNotEmpty() } || keys.holdsKeys) add(BlockNeed.MOVEMENT)
         if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         if (interactor != null) addAll(listOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_LISTS))
-        if (keys.isKeyboardInputAware) add(BlockNeed.STATE_MANAGER)
+        if (keys.isKeyboardInputAware || interactionButton != null) add(BlockNeed.STATE_MANAGER)
         // The update ends a state once what it carries is removed, and counts the time in it.
         if (isAnimated || kotlinParent?.overrides?.contains("update") == true || states.any { it in scope.carriedActors } || readsTimeInState) add(BlockNeed.MOVEMENT)
         // The collision mask follows the size and the scale in the update, wherever the Blocks change them, and the

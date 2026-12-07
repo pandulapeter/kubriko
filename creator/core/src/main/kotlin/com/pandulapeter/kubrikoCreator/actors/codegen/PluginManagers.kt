@@ -36,7 +36,8 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  * @param usesKeyboard Whether any type has an Event reacting to a key, checks whether a key is held, or has a hand-written parent
  *   hearing keys.
  * @param usesPointer Whether any type has a hand-written parent hearing the pointer.
- * @param usesGamepad Whether any type has a hand-written parent hearing gamepads.
+ * @param usesGamepad Whether the Actor type that interacts does so by a gamepad button too, or any type has a hand-written
+ *   parent hearing gamepads.
  * @param usesAudio Whether any type plays a sound or music, or stops the music, or any Scene has music.
  * @param sounds The sound files the Blocks play, by their path from `composeResources`.
  * @param usesSoundVolume Whether a Block plays a sound at less than full volume ([AudioCodeGenerator.generate]).
@@ -111,7 +112,7 @@ internal data class PluginManagers(
                 collidableActorTypeNames = collidableActorTypeNames,
                 usesKeyboard = KubrikoArtifact.KEYBOARD_INPUT in pluginsInUse || InputTrait.KEYBOARD.trait in inputTraits,
                 usesPointer = InputTrait.POINTER.trait in inputTraits,
-                usesGamepad = InputTrait.GAMEPAD.trait in inputTraits,
+                usesGamepad = KubrikoArtifact.GAMEPAD_INPUT in pluginsInUse || InputTrait.GAMEPAD.trait in inputTraits,
                 usesAudio = sceneMusic.isNotEmpty() || KubrikoArtifact.AUDIO_PLAYBACK in pluginsInUse,
                 // A Property's and a parameter's starting file is preloaded too; one set later loads as it first plays.
                 sounds = blocks.flatMapTo(sortedSetOf()) { block -> block.values.sounds.mapNotNull { it.fixedPath } } +

@@ -40,6 +40,8 @@ import kubriko.creator.generated.resources.project_settings_aspect_ratio_fixed_d
 import kubriko.creator.generated.resources.project_settings_aspect_ratio_stretched
 import kubriko.creator.generated.resources.project_settings_aspect_ratio_stretched_description
 import kubriko.creator.generated.resources.project_settings_use_collision
+import kubriko.creator.generated.resources.project_settings_use_interacts_by_button
+import kubriko.creator.generated.resources.project_settings_use_interacts_by_key
 import kubriko.creator.generated.resources.project_settings_use_key
 import kubriko.creator.generated.resources.project_settings_use_key_held
 import kubriko.creator.generated.resources.project_settings_use_moves_with_keys
@@ -100,6 +102,8 @@ internal val PluginUse.text: StringResource
         PluginReason.KEY_EVENT -> Res.string.project_settings_use_key
         PluginReason.KEY_HELD_CONDITION -> Res.string.project_settings_use_key_held
         PluginReason.MOVES_WITH_KEYS -> Res.string.project_settings_use_moves_with_keys
+        PluginReason.INTERACTS_BY_KEY -> Res.string.project_settings_use_interacts_by_key
+        PluginReason.INTERACTS_BY_BUTTON -> Res.string.project_settings_use_interacts_by_button
         PluginReason.PLAYS_SOUND -> Res.string.project_settings_use_plays_sound
         PluginReason.PLAYS_MUSIC -> Res.string.project_settings_use_plays_music
         PluginReason.PLAYS_SOUND_PROPERTY -> Res.string.project_settings_use_plays_sound_property

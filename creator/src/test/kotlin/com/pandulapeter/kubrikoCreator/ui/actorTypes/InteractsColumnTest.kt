@@ -21,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
 import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetInteracts
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -49,6 +50,9 @@ class InteractsColumnTest {
         definition = definition.copy(interacts = Interactor())
         waitForIdle()
         onNodeWithText("E").assertExists()
+        onNodeWithText("No gamepad button").performClick()
+        onNodeWithText("Bottom face button (A, Cross)").performClick()
+        assertEquals(SetInteracts.Input("Player", button = GamepadButtonChoice.SOUTH), changes.last())
         onNodeWithText("Offered the nearest Actor offering an interaction within reach, and interacts with it by its key.").assertExists()
         saveSnapshot("interacts-on")
     }

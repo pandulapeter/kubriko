@@ -60,6 +60,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendClo
 import com.pandulapeter.kubrikoCreator.actors.codegen.CollisionMaskCode.appendCollisionMaskUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.EventFunctions.appendFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.InputTrait.Companion.appendInputOverrides
+import com.pandulapeter.kubrikoCreator.actors.codegen.InteractionCode.appendButtonDispatch
 import com.pandulapeter.kubrikoCreator.actors.codegen.InteractionCode.appendInteractableMembers
 import com.pandulapeter.kubrikoCreator.actors.codegen.InteractionCode.appendInteractorField
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendHeldKeyCalls
@@ -190,7 +191,7 @@ internal class ActorClassEmitter(
             appendOnRemoved(definition.name)
         }
         appendUpdate()
-        appendInputOverrides(features.kotlinParent, written = appendKeyDispatches())
+        appendInputOverrides(features.kotlinParent, written = appendKeyDispatches() + appendGamepadDispatch())
         appendCollisionDispatch()
         features.kotlinEvents.forEach { appendOverride(it, scope.kind, imports) }
         if (role.isFamily && features.decideStateEvents.isNotEmpty()) with(RuleGroupCode(family, scopeOf)) { appendDecider(scope.typeName, role.functionModifiers, isRoot = true) }
@@ -253,6 +254,7 @@ internal class ActorClassEmitter(
             if (features.collisionEvents.isNotEmpty()) "CollisionDetector" else "Collidable".takeIf { features.isCollidable },
             "Editable<${definition.name}>".takeIf { role == Role.STANDALONE },
             "KeyboardInputAware".takeIf { features.keys.isKeyboardInputAware },
+            "GamepadInputAware".takeIf { features.interactionButton != null },
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
         val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
@@ -398,9 +400,19 @@ internal class ActorClassEmitter(
     }
 
     /**
+     * Interacts by the gamepad button of the Actor type that interacts, as a key press does.
+     */
+    private fun StringBuilder.appendGamepadDispatch(): Set<String> {
+        val button = features.interactionButton ?: return emptySet()
+        val guards = listOf(REMOVED_GUARD) + inputOfParent(InteractionCode.GAMEPAD_PRESSED, "gamepad, button") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return"
+        appendButtonDispatch(button, interactorGuard, guards)
+        return setOf(InteractionCode.GAMEPAD_PRESSED)
+    }
+
+    /**
      * The lines running the parent's [function], whose Events may remove the Actor.
      */
-    private fun inputOfParent(function: String) = InputTrait.callOf(features.kotlinParent, function, "key").flatMap { listOf(it, REMOVED_GUARD) }
+    private fun inputOfParent(function: String, arguments: String = "key") = InputTrait.callOf(features.kotlinParent, function, arguments).flatMap { listOf(it, REMOVED_GUARD) }
 
     private fun StringBuilder.appendCollisionDispatch() {
         if (features.collisionEvents.isEmpty()) return
