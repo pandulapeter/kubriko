@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -54,8 +55,23 @@ class ActorListsCodeTest {
                 "        else -> actorManager.allActors.value\n" +
                 "    }\n",
         )
+        assertContains(code, "        _actorLists = GeneratedActorLists.of(kubriko)\n")
         val registry = ActorTypeCodeGenerator.generateRegistry(types.map { it.name }, packageName)
         assertContains(registry, "    fun nearestActiveOf(actors: List<Actor>, name: String, from: com.pandulapeter.kubriko.actor.traits.Positionable)")
         assertContains(registry, "    fun distanceToNearestOf(actors: List<Actor>, name: String, from: com.pandulapeter.kubriko.actor.traits.Positionable): Float {")
+    }
+
+    /**
+     * A game whose Managers were wired by hand may lack the Manager, so it is looked up through what stands in for it then,
+     * never through `manager<T>()`, which throws.
+     */
+    @Test
+    fun managersLookTheListsUpAsTheyStart() {
+        val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.End))))
+        val code = ManagerTypeCodeGenerator.generateManagerType(game, packageName, listOf("Enemy"), listOf(game))
+        assertContains(code, "    private lateinit var _actorLists: GeneratedActorLists\n")
+        assertContains(code, "    override fun onInitialize(kubriko: Kubriko) {\n        if (isInSceneEditor) return\n        _actorLists = GeneratedActorLists.of(kubriko)\n")
+        assertContains(code, "GeneratedActorTypes.withEvery<Enemy>(_actorLists.of<Enemy>(\"Enemy\"), null, { it.isRemoved }) { other ->")
+        assertFalse("manager<GeneratedActorLists>" in code, code)
     }
 }

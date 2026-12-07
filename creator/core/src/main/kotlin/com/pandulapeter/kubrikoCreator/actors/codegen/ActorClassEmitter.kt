@@ -317,7 +317,9 @@ internal class ActorClassEmitter(
         if (features.lookups.isNotEmpty()) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
         appendLine()
         appendLine("    override fun onAdded(kubriko: Kubriko) {")
-        features.lookups.map { it.split(": ") }.forEach { (field, manager) -> appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = kubriko.get()") }
+        features.lookups.map { it.split(": ") }.forEach { (field, manager) ->
+            appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = ${if (manager == ActorListsCode.NAME) ActorListsCode.lookup("kubriko") else "kubriko.get()"}")
+        }
         appendCall(features.kotlinParent, "onAdded", "kubriko")
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)

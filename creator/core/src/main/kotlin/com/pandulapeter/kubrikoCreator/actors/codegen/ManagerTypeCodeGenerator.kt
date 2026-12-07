@@ -121,7 +121,6 @@ public object ManagerTypeCodeGenerator {
         val ui = ManagerUiCode.of(definition, scope, packageName, parent)
         val usedManagers = (blockCode.managers + ui?.managers.orEmpty()).distinct().sorted()
         val gameOnlyManagers = KotlinManagerCode.among(usedManagers, scope)
-        val overridesOnInitialize = keys.isKeyboardInputAware || gameOnlyManagers.isNotEmpty() || startEvents.any { it.blocks.isNotEmpty() }
         val runsEveryFrame = timers.isNotEmpty() || routineEvents.any { it.blocks.isNotEmpty() } || frameEvents.any { it.blocks.isNotEmpty() } || watches.isNotEmpty() || keys.holdsKeys
         // Key Events add the Manager to the Scene as an Actor, and onUpdate returns early while the game is paused.
         val needs = blockCode.needs + ui?.needs.orEmpty() + buildSet {
@@ -129,6 +128,7 @@ public object ManagerTypeCodeGenerator {
             if (runsEveryFrame) add(BlockNeed.STATE_MANAGER)
             if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         }
+        val overridesOnInitialize = keys.isKeyboardInputAware || gameOnlyManagers.isNotEmpty() || BlockNeed.ACTOR_LISTS in needs || startEvents.any { it.blocks.isNotEmpty() }
         val functions = generatedEvents.filter { it.blocks.isNotEmpty() || it.type.isCustomBlock || it.type.isCustomEvent }.mapNotNull { EventFunctions.of(it, scope) }.distinct()
         fun callOf(events: List<EventDefinition>) = events.firstNotNullOfOrNull { event -> EventFunctions.of(event, scope)?.takeIf { it in functions }?.call }
         val functionsCode = StringBuilder()
@@ -171,6 +171,7 @@ public object ManagerTypeCodeGenerator {
             if (definition.properties.isNotEmpty()) appendLine()
             BlockNeed.entries.filter { it in needs }.forEach { need -> fieldOf(need)?.let { appendLine("    private val $it") } }
             gameOnlyManagers.forEach { appendLine("    private lateinit var ${KotlinManagerCode.fieldOf(it, scope)}: $it") }
+            if (BlockNeed.ACTOR_LISTS in needs) appendLine("    private lateinit var ${ActorListsCode.FIELD}: ${ActorListsCode.NAME}")
             (usedManagers - gameOnlyManagers.toSet()).forEach { appendLine("    private val ${scope.managerField(it)} by manager<$it>()") }
             appendTimerFields(timers, "private")
             with(RoutineCode) { appendFields(routines, "private") }
@@ -178,7 +179,7 @@ public object ManagerTypeCodeGenerator {
             with(CustomBlockRoutineCode) { appendMembers(customBlocksTakingTime, "private") }
             if (BlockNeed.CHECK_CLOCK in needs) appendClockMembers("private", scope.kind)
             if (watches.isNotEmpty()) appendCounterFields(watches)
-            if (overridesOnInitialize) appendOnInitialize(parent, gameOnlyManagers, scope, keys.isKeyboardInputAware, callOf(startEvents))
+            if (overridesOnInitialize) appendOnInitialize(parent, gameOnlyManagers, BlockNeed.ACTOR_LISTS in needs, scope, keys.isKeyboardInputAware, callOf(startEvents))
             if (runsEveryFrame) {
                 appendLine()
                 appendLine("    override fun onUpdate(deltaTimeInMilliseconds: Int) {")
@@ -308,14 +309,15 @@ public object ManagerTypeCodeGenerator {
     })
 
     /**
-     * The Manager's `onInitialize`, which looks up [gameOnlyManagers], adds the Manager to the Scene where it [isKeyboardInputAware],
-     * and runs the game started Events through [startCall].
+     * The Manager's `onInitialize`, which looks up [gameOnlyManagers] (and the lists of Actors, if it [looksUpActorLists]),
+     * adds the Manager to the Scene where it [isKeyboardInputAware], and runs the game started Events through [startCall].
      */
-    private fun StringBuilder.appendOnInitialize(parent: KotlinParent?, gameOnlyManagers: List<String>, scope: BlockScope, isKeyboardInputAware: Boolean, startCall: String?) {
+    private fun StringBuilder.appendOnInitialize(parent: KotlinParent?, gameOnlyManagers: List<String>, looksUpActorLists: Boolean, scope: BlockScope, isKeyboardInputAware: Boolean, startCall: String?) {
         appendLine()
         appendLine("    override fun onInitialize(kubriko: Kubriko) {")
         appendLine("        $SCENE_EDITOR_GUARD")
         gameOnlyManagers.forEach { appendLine("        ${KotlinManagerCode.fieldOf(it, scope)} = kubriko.get()") }
+        if (looksUpActorLists) appendLine("        ${ActorListsCode.FIELD} = ${ActorListsCode.lookup("kubriko")}")
         appendCall(parent, "onInitialize", "kubriko")
         // Kubriko tells Actors about key presses, so the Manager is one too (GeneratedScenes keeps it in every Scene).
         if (isKeyboardInputAware) appendLine("        actorManager.add(this)")
@@ -354,10 +356,9 @@ public object ManagerTypeCodeGenerator {
         BlockNeed.KEYBOARD_INPUT_MANAGER -> "$KEYBOARD_INPUT_MANAGER_FIELD by manager<KeyboardInputManager>()"
         BlockNeed.STATE_MANAGER -> "$STATE_MANAGER_FIELD by manager<StateManager>()"
         BlockNeed.SCENES -> "$SCENES_FIELD by manager<${ScenesCodeGenerator.SCENES_NAME}>()"
-        BlockNeed.ACTOR_LISTS -> "${ActorListsCode.FIELD} by manager<${ActorListsCode.NAME}>()"
         BlockNeed.AUDIO -> "$AUDIO_FIELD by manager<${AudioCodeGenerator.AUDIO_NAME}>()"
         BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
-        BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
+        BlockNeed.ACTOR_LISTS, BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
         -> null
     }
 

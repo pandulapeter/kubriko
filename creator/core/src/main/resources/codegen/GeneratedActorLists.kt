@@ -9,7 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime.generated
 
+import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.actor.Actor
+import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.Manager
 
@@ -21,7 +23,7 @@ import com.pandulapeter.kubriko.manager.Manager
  */
 @OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
 class GeneratedActorLists : Manager() {
-    private val actorManager by manager<ActorManager>()
+    private lateinit var actorManager: ActorManager
     private var lists = emptyArray<ActorList>()
 
     /**
@@ -29,6 +31,10 @@ class GeneratedActorLists : Manager() {
      * read and written under this, which never allocates.
      */
     private val lock = kotlin.concurrent.atomics.AtomicInt(0)
+
+    override fun onInitialize(kubriko: Kubriko) {
+        actorManager = kubriko.get()
+    }
 
     /**
      * The Actors of the Scene that are a [T], in the Scene's order, [key] being the name of [T] as the caller writes it.
@@ -120,5 +126,18 @@ class GeneratedActorLists : Manager() {
     private class ActorList(val key: String) {
         var source: List<Actor>? = null
         var actors: List<Actor> = emptyList()
+    }
+
+    companion object {
+
+        /**
+         * The instance [kubriko] has, or one of the caller's own for a game whose Managers were wired by hand without it,
+         * which finds the same Actors.
+         */
+        fun of(kubriko: Kubriko): GeneratedActorLists = try {
+            kubriko.get()
+        } catch (_: IllegalStateException) {
+            GeneratedActorLists().also { it.actorManager = kubriko.get() }
+        }
     }
 }

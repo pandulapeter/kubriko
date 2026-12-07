@@ -31,6 +31,12 @@ internal object ActorListsCode {
     fun of(actorClass: String) = "$FIELD.of<$actorClass>(\"$actorClass\")"
 
     /**
+     * The instance a Kubriko instance ([kubriko], a Kotlin expression) has, or one of the caller's own in a game whose
+     * Managers were wired by hand without it.
+     */
+    fun lookup(kubriko: String) = "$NAME.of($kubriko)"
+
+    /**
      * The Manager's file, in the generated package of [packageName].
      */
     fun generate(packageName: String): String {

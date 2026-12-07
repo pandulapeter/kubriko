@@ -105,6 +105,14 @@ class GeneratedActorListsTest {
     }
 
     @Test
+    fun aGameWhoseManagersWereWiredWithoutItFindsTheSameActors() = newManualKubriko().use { game ->
+        val wall = Wall()
+        game.actorManager.add(wall, Dog())
+        game.actorManager.awaitProcessed()
+        assertEquals(listOf(wall), GeneratedActorLists.of(game.kubriko).of<Wall>("Wall"))
+    }
+
+    @Test
     fun eachInstanceKeepsItsOwnLists() {
         newManualKubriko(GeneratedActorLists()).use { first ->
             newManualKubriko(GeneratedActorLists()).use { second ->

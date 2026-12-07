@@ -101,10 +101,13 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - **Music** starts on the next frame, since the player exists only once the viewport is composed, and is resumed on
   focus, since `MusicManager` doesn't. Its volume is set only when it changes.
 - **Finding Actors of a type** goes through `GeneratedActorLists` (`ActorListsCode`), one per Kubriko instance, which
-  makes a class's list again only once the engine's `allActors` is a new list, so a frame adding or removing no Actor
-  allocates nothing. Its text never names the project's types (each call names its class), so converted types and a
-  copy changed by hand keep working; it lives among core's resources, where scene-runtime's tests compile and run it.
-  Never scan `allActors` for a type; only a send to everyone goes through it.
+  looks through a class's Actors again only once the engine's `allActors` is a new list, and makes a new list only when
+  that class's own Actors changed, so frames where only other classes' Actors come or go allocate nothing for it. Its
+  text never names the project's types (each call names its class), so converted types and a copy changed by hand keep
+  working; it lives among core's resources, where scene-runtime's tests compile and run it. It is looked up through
+  `GeneratedActorLists.of`, never `manager<T>()`, so a game wired by hand without it still runs. A lookup by a type's
+  name narrows through each class's own `_actorsOfType`, since the registry may be changed by hand. Never scan
+  `allActors` for a type; only a send to everyone, and a name a class doesn't know, go through it.
 - **Custom Events** are sent at once, since a game ticks on the thread its input events arrive on; only an Actor's added
   Event, which runs on Kubriko's, queues its send for the next frame.
 - A list Property is a read-only list that a Block replaces with a changed copy, so texts follow it. Its fields leave

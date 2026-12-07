@@ -64,7 +64,7 @@ internal class CustomEventDelivery(
         receivingManagers.forEach { manager ->
             appendLine(if (manager in gameOnlyManagers) "    private lateinit var ${receivingField(manager)}: $manager" else "    private val ${receivingField(manager)} by manager<$manager>()")
         }
-        if (targetedTypes.isNotEmpty()) appendLine("    private val ${ActorListsCode.FIELD} by manager<${ActorListsCode.NAME}>()")
+        if (targetedTypes.isNotEmpty()) appendLine("    private lateinit var ${ActorListsCode.FIELD}: ${ActorListsCode.NAME}")
         if (queuedEvents.isNotEmpty()) appendQueueLock()
         events.forEach { event ->
             appendSend(event)
@@ -74,10 +74,12 @@ internal class CustomEventDelivery(
     }
 
     /**
-     * The lines of `onInitialize` that look up the receivers the Scene editor doesn't have, each after a line break.
+     * The lines of `onInitialize` that look up the receivers the Scene editor doesn't have, and the lists of Actors the sends
+     * to a type's Actors go through, each after a line break.
      */
     val lookups: String
-        get() = receivingManagers.filter { it in gameOnlyManagers }.joinToString("") { "\n        if (!isInSceneEditor) ${receivingField(it)} = kubriko.get($it::class)" }
+        get() = receivingManagers.filter { it in gameOnlyManagers }.joinToString("") { "\n        if (!isInSceneEditor) ${receivingField(it)} = kubriko.get($it::class)" } +
+            if (targetedTypes.isEmpty()) "" else "\n        ${ActorListsCode.FIELD} = ${ActorListsCode.lookup("kubriko")}"
 
     /**
      * The lines of `onUpdate` that send what was queued since the last frame.
