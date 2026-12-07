@@ -176,8 +176,18 @@ as a comment, caches growing with every change of the words, and the step's firs
 several routines wait on is called by each, which `@BlockSentence`'s KDoc now says (it reports a state). The integration
 project builds with such words, top-level and a Manager's, in a routine and a custom Block.
 
-`02-gameplay-in-words.md` → Things that take time now waits only on the moving Blocks, so by its Order next is Watching
-for a change ("When {condition} becomes true"), then sensing with the by-type lists, then the moving Blocks and places.
+`02-gameplay-in-words.md` → Things that take time now waits only on the moving Blocks.
+
+Watching for a change landed on 2026-12-07 too, as a switch of the if Block rather than an Event (`whenBecomesTrue`, "Only
+as it becomes true"), so every rename, delete, and usage reaching conditions reaches it and a section around it says when
+it watches: it keeps its answer as a check cadence does (`CheckCadenceCode`), only in an everyFrame Event outside repeat
+and With Actors sections, comparing with the last time it ran. A medium review found six problems, all fixed in their own
+commits: a Manager type carried its answers into a new Scene (now watched afresh), a change elsewhere in an Event could put
+one where nothing is watched (`validateWatchingKept`), a file edited by hand left one quietly unwatched (its code now says
+so), its description overstated a section's first run, the value-type rule now names switches, and KDoc was rewrapped.
+The integration project builds with watched if Blocks in a family and a Manager type.
+
+Next by the Order is sensing with the by-type lists, then the moving Blocks and places.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 

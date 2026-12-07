@@ -71,8 +71,6 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
   between), the nearest and the number of them, the distance and direction to an Actor, as conditions and values. They read a
   by-type list the generated code keeps per type that something asks about (moved here from `15-later.md`, since rules ask
   every frame), never the whole Scene.
-- **Watching for a change:** "When {condition} becomes true" as an Event ("When hp is 0 or less", "When the Player comes
-  within 200", "When it is night"), generated as one comparison a frame with the last answer kept.
 - **Interacting:** a type can be "something to interact with" (a distance, a prompt text, and whether it is on offer now, a
   condition), and one type is the one who interacts, with a key and a gamepad button. Events: comes into reach, leaves it,
   and is interacted with; the nearest one on offer is the only one offered, and a Manager type's text can show its prompt.
