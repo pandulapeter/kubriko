@@ -32,7 +32,7 @@ internal fun PlaceValueField(
     scope: BlockScope,
     onValueChange: (PlaceValue) -> Unit,
 ) {
-    val isMissing = value == PlaceValue.Other && scope.otherActor == null
+    val isMissing = isPlaceMissing(value, scope)
     MenuButton(
         label = placeText(value, scope).let { if (isMissing) missingChoiceLabel(it) else it },
         options = placesOffered(scope, value),
@@ -45,6 +45,16 @@ internal fun PlaceValueField(
         is PlaceValue.Marker -> TextValueField(value.name, scope, fieldWidth = 140.dp) { onValueChange(value.copy(name = it)) }
         PlaceValue.Start, PlaceValue.Other -> Unit
     }
+}
+
+/**
+ * Whether [value] isn't there in [scope]: the other Actor where there is none, or a place only an Actor type has in a
+ * Manager type.
+ */
+internal fun isPlaceMissing(value: PlaceValue, scope: BlockScope) = when (value) {
+    is PlaceValue.Point -> false
+    PlaceValue.Other -> scope.otherActor == null
+    PlaceValue.Start, is PlaceValue.Nearest, is PlaceValue.Marker -> scope.kind != BlockTypeKind.ACTOR
 }
 
 /**

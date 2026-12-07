@@ -39,6 +39,8 @@ import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class WalkToUiTest {
@@ -148,6 +150,8 @@ class WalkToUiTest {
         val manager = scope.copy(kind = BlockTypeKind.MANAGER)
         assertEquals(listOf(PlaceValue.Point()), placesOffered(manager, PlaceValue.Point()), "A Manager type isn't in a Scene.")
         assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start), placesOffered(manager, PlaceValue.Start))
+        listOf(PlaceValue.Start, PlaceValue.Nearest("Goblin"), PlaceValue.Marker(), PlaceValue.Other).forEach { assertTrue(isPlaceMissing(it, manager), "$it") }
+        listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Marker()).forEach { assertFalse(isPlaceMissing(it, scope), "$it") }
     }
 
     @Test
