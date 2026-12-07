@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -144,5 +145,19 @@ class WalkToUiTest {
         onNodeWithText("was still there").performClick()
         waitForIdle()
         assertEquals(ConditionDefinition.LostActor(isLost = false), condition)
+    }
+
+    @Test
+    fun removingAPlaceLeavesTheOthersAsTheyWereTyped() = uiTest(width = 1100, height = 300) {
+        var block by mutableStateOf<BlockDefinition>(MovingBlock.Patrol(listOf(PlaceValue.Point(NumberValue.Fixed(10f)), PlaceValue.Point(NumberValue.Fixed(200f)))))
+        showing { PatrolParameters(block as MovingBlock.Patrol, scope) { block = it } }
+        onNodeWithText("200").performTextReplacement("250")
+        waitForIdle()
+        onNodeWithText("250").assertIsFocused()
+        onAllNodesWithContentDescription("Remove this place")[0].performClick()
+        waitForIdle()
+        assertEquals(MovingBlock.Patrol(listOf(PlaceValue.Point(NumberValue.Fixed(250f)))), block)
+        onNodeWithText("250").assertExists()
+        onNodeWithText("10").assertDoesNotExist()
     }
 }

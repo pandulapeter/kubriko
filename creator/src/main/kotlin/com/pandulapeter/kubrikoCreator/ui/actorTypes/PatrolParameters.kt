@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
@@ -45,16 +47,17 @@ internal fun PatrolParameters(
     verticalArrangement = Arrangement.spacedBy(4.dp),
     itemVerticalAlignment = Alignment.CenterVertically,
 ) {
+    val itemKeys = remember { ListItemKeys<PlaceValue>() }
+    val keys = remember(itemKeys, block.places) { itemKeys.update(block.places) }
     block.places.forEachIndexed { index, place ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PlaceValueField(place, scope) { changed -> onBlockChange(block.copy(places = block.places.toMutableList().also { it[index] = changed })) }
-            if (block.places.size > 1) {
-                IconActionButton(
-                    icon = Res.drawable.ic_close,
-                    label = Res.string.block_patrol_remove_place,
-                    onClick = { onBlockChange(block.copy(places = block.places.filterIndexed { other, _ -> other != index })) },
-                )
-            }
+        key(keys[index]) {
+            PlaceRow(
+                place = place,
+                scope = scope,
+                isRemovable = block.places.size > 1,
+                onPlaceChange = { changed -> onBlockChange(block.copy(places = block.places.toMutableList().also { it[index] = changed })) },
+                onRemove = { onBlockChange(block.copy(places = block.places.filterIndexed { other, _ -> other != index })) },
+            )
         }
     }
     IconActionButton(
@@ -71,4 +74,22 @@ internal fun PatrolParameters(
         limits = NumberLimits.NON_NEGATIVE,
     )
     UnitText(Res.string.block_velocity_unit)
+}
+
+@Composable
+private fun PlaceRow(
+    place: PlaceValue,
+    scope: BlockScope,
+    isRemovable: Boolean,
+    onPlaceChange: (PlaceValue) -> Unit,
+    onRemove: () -> Unit,
+) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    PlaceValueField(place, scope, onPlaceChange)
+    if (isRemovable) {
+        IconActionButton(
+            icon = Res.drawable.ic_close,
+            label = Res.string.block_patrol_remove_place,
+            onClick = onRemove,
+        )
+    }
 }
