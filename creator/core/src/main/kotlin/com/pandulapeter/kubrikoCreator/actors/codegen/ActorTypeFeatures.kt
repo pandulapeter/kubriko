@@ -221,6 +221,7 @@ internal class ActorTypeFeatures(
     val checksRarely = BlockNeed.CHECK_CLOCK in needs
     val usesSteering = BlockNeed.STEERING in needs
     val usesNumberText = BlockNeed.NUMBER_TEXT in needs
+    val findsActorsOfTypeByName = BlockNeed.ACTORS_OF_TYPE in needs
     val usesSize = BlockNeed.SIZE in needs
     val usesScale = BlockNeed.SCALE in needs
 
@@ -285,7 +286,7 @@ internal class ActorTypeFeatures(
             BlockNeed.ACTOR_LISTS -> "${ActorListsCode.FIELD}: ${ActorListsCode.NAME}"
             BlockNeed.AUDIO -> "$AUDIO_FIELD: ${AudioCodeGenerator.AUDIO_NAME}"
             BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
-            BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
+            BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
             -> null
         }
 
@@ -295,7 +296,7 @@ internal class ActorTypeFeatures(
             BlockNeed.KEYBOARD_INPUT_MANAGER -> "com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager"
             BlockNeed.STATE_MANAGER -> STATE_MANAGER_IMPORT
             BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.AUDIO, BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
-            BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
+            BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
             -> null
         }
     }

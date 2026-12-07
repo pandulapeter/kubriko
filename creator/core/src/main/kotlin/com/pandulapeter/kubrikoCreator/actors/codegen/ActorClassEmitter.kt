@@ -209,6 +209,7 @@ internal class ActorClassEmitter(
         }
         if (role == Role.STANDALONE && !features.isDrawnByParent) appendLook(family.appearanceOf(definition.name), imports, sheet, isFamilyMember = false, usesSetFrame = features.usesSetFrame)
         if (features.usesNumberText) appendNumberTextFunction(visibility)
+        if (features.findsActorsOfTypeByName) with(ActorTypeValueCode) { appendActorsOfType(scope.actorTypeNames, scope::classOf, visibility) }
         if (features.usesSize) {
             imports += BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT
             appendSizeFunction(overrides.trim().ifEmpty { visibility })

@@ -36,7 +36,7 @@ internal object MoveTowardsNearestCode {
                 "    if (_nearest != null) velocity = (_nearest.body.position - body.position).normalized() * _speed",
                 "}",
             ),
-            needs = setOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_LISTS),
+            needs = setOf(BlockNeed.MOVEMENT) + ActorTypeValueCode.needs,
             imports = setOf(NORMALIZED_IMPORT, SCENE_OFFSET_IMPORT),
         )
     }

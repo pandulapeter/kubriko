@@ -51,6 +51,9 @@ internal enum class BlockNeed {
     /** The generated Manager that keeps the Actors of each class Blocks look for ([ActorListsCode]). */
     ACTOR_LISTS,
 
+    /** The function narrowing the Scene's Actors to those of a type called by a name ([ActorTypeValueCode]). */
+    ACTORS_OF_TYPE,
+
     /** The generated Manager that loads Scenes. */
     SCENES,
 

@@ -39,15 +39,36 @@ internal object ActorTypeValueCode {
     fun metadataCall(name: String) = "${ActorTypeCodeGenerator.REGISTRY_NAME}.$METADATA_FUNCTION($name)"
 
     /**
-     * The nearest Actor of the Scene to [from] (a Kotlin expression) other than it, of the type named by [name] (one) or a
-     * type inheriting from it, that no Block has removed, or null if there is none.
+     * The nearest Actor to [from] (a Kotlin expression) other than it, of the type named by [name] (one) or a type
+     * inheriting from it, that no Block has removed, or null if there is none.
      */
-    fun nearestCall(name: String, from: String) = "${ActorTypeCodeGenerator.REGISTRY_NAME}.$NEAREST_FUNCTION(${ActorListsCode.FIELD}, $name, $from)"
+    fun nearestCall(name: String, from: String) = "${ActorTypeCodeGenerator.REGISTRY_NAME}.$NEAREST_FUNCTION($ACTORS_OF_TYPE_FUNCTION($name), $name, $from)"
 
     /**
      * The distance from [from] to the Actor [nearestCall] finds, or `Float.MAX_VALUE` if there is none.
      */
-    fun distanceCall(name: String, from: String) = "${ActorTypeCodeGenerator.REGISTRY_NAME}.$DISTANCE_FUNCTION(${ActorListsCode.FIELD}, $name, $from)"
+    fun distanceCall(name: String, from: String) = "${ActorTypeCodeGenerator.REGISTRY_NAME}.$DISTANCE_FUNCTION($ACTORS_OF_TYPE_FUNCTION($name), $name, $from)"
+
+    /**
+     * What the lookups by name need: the Actor's function narrowing the Scene's Actors to a type's, and what it reads.
+     */
+    val needs = setOf(BlockNeed.ACTORS_OF_TYPE, BlockNeed.ACTOR_LISTS, BlockNeed.ACTOR_MANAGER)
+
+    private const val ACTORS_OF_TYPE_FUNCTION = "_actorsOfType"
+
+    /**
+     * The Actor's function giving the Actors of the type called by a name among [actorTypeNames] through their lists, so
+     * that the registry's lookups (which keep their signature, so a registry changed by hand still compiles) look through
+     * those alone. A name the class doesn't know, such as a type added after it was converted to code, gives every Actor
+     * of the Scene, which the registry still tells apart by their classes.
+     */
+    fun StringBuilder.appendActorsOfType(actorTypeNames: List<String>, classOf: (String) -> String, visibility: String) {
+        appendLine()
+        appendLine("    $visibility fun $ACTORS_OF_TYPE_FUNCTION(name: String): List<com.pandulapeter.kubriko.actor.Actor> = when (name) {")
+        actorTypeNames.sorted().forEach { name -> appendLine("        ${stringLiteral(name)} -> ${ActorListsCode.of(classOf(name))}") }
+        appendLine("        else -> actorManager.allActors.value")
+        appendLine("    }")
+    }
 
     /**
      * The registry's lookups over [actorTypeNames], whose types in [baseClassNames] have children, so their Actors
@@ -66,11 +87,11 @@ internal object ActorTypeValueCode {
         appendLine("    }")
         appendLine()
         appendLine("    /**")
-        appendLine("     * The nearest Actor of [lists] to [from], other than it, of the Actor type called [name] or one inheriting from it, that no")
+        appendLine("     * The nearest of [actors] to [from], other than it, of the Actor type called [name] or one inheriting from it, that no")
         appendLine("     * Block has removed, or null if there is none, for the Blocks moving towards a type an Actor type reference")
         appendLine("     * Property names.")
         appendLine("     */")
-        appendLine("    fun $NEAREST_FUNCTION(lists: ${ActorListsCode.NAME}, name: String, from: $POSITIONABLE): $POSITIONABLE? {")
+        appendLine("    fun $NEAREST_FUNCTION(actors: List<Actor>, name: String, from: $POSITIONABLE): $POSITIONABLE? {")
         appendNearestSearch(keepsActor = true, notFound = "null")
         appendLine("        return nearest")
         appendLine("    }")
@@ -79,7 +100,7 @@ internal object ActorTypeValueCode {
         appendLine("     * The distance from [from] to the Actor [$NEAREST_FUNCTION] finds, between their positions, or Float.MAX_VALUE if there")
         appendLine("     * is none, for the conditions measuring it.")
         appendLine("     */")
-        appendLine("    fun $DISTANCE_FUNCTION(lists: ${ActorListsCode.NAME}, name: String, from: $POSITIONABLE): Float {")
+        appendLine("    fun $DISTANCE_FUNCTION(actors: List<Actor>, name: String, from: $POSITIONABLE): Float {")
         appendNearestSearch(keepsActor = false, notFound = "Float.MAX_VALUE")
         appendLine("        return if (nearestDistanceSquared == Float.MAX_VALUE) Float.MAX_VALUE else kotlin.math.sqrt(nearestDistanceSquared)")
         appendLine("    }")
@@ -89,14 +110,10 @@ internal object ActorTypeValueCode {
         appendLine("        else -> -1")
         appendLine("    }")
         appendLine()
-        appendLine("    private fun actorsOf(lists: ${ActorListsCode.NAME}, type: Int): List<Actor> = when (type) {")
-        names.forEachIndexed { index, name -> appendLine("        $index -> lists.of<${classOf(name, baseClassNames)}>(${stringLiteral(classOf(name, baseClassNames))})") }
-        appendLine("        else -> emptyList()")
-        appendLine("    }")
-        appendLine()
         appendLine("    private fun isActiveOf(actor: Actor, type: Int): Boolean = when (type) {")
         names.forEachIndexed { index, name ->
-            appendLine("        $index -> actor is ${classOf(name, baseClassNames)} && !actor.$REMOVED_FIELD")
+            val actorClass = if (name in baseClassNames) name + BlockTypeNaming.BASE_SUFFIX else name
+            appendLine("        $index -> actor is $actorClass && !actor.$REMOVED_FIELD")
         }
         appendLine("        else -> false")
         appendLine("    }")
@@ -112,7 +129,6 @@ internal object ActorTypeValueCode {
         appendLine("        if (type < 0) return $notFound")
         if (keepsActor) appendLine("        var nearest: $POSITIONABLE? = null")
         appendLine("        var nearestDistanceSquared = Float.MAX_VALUE")
-        appendLine("        val actors = actorsOf(lists, type)")
         appendLine("        for (index in actors.indices) {")
         appendLine("            val candidate = actors[index]")
         appendLine("            if (candidate === from || candidate !is $POSITIONABLE || !isActiveOf(candidate, type)) continue")
@@ -124,8 +140,6 @@ internal object ActorTypeValueCode {
         appendLine("            }")
         appendLine("        }")
     }
-
-    private fun classOf(name: String, baseClassNames: Set<String>) = if (name in baseClassNames) name + BlockTypeNaming.BASE_SUFFIX else name
 
     /**
      * Named in full, since an Actor type may be called like it and its name isn't reserved.

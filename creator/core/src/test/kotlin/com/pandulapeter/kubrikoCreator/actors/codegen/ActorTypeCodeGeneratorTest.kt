@@ -442,9 +442,7 @@ class ActorTypeCodeGeneratorTest {
         assertContains(registry, "    fun metadataOf(name: String): EditableMetadata<*>? = when (name) {\n        \"Ball\" -> Ball.metadata\n        \"Enemy\" -> Enemy.metadata\n        else -> null\n    }\n")
         assertContains(registry, "    private fun typeIndexOf(name: String): Int = when (name) {\n        \"Ball\" -> 0\n        \"Enemy\" -> 1\n        else -> -1\n    }\n")
         assertContains(registry, "        0 -> actor is Ball && !actor.isRemoved\n        1 -> actor is EnemyBase && !actor.isRemoved\n")
-        assertContains(registry, "        0 -> lists.of<Ball>(\"Ball\")\n        1 -> lists.of<EnemyBase>(\"EnemyBase\")\n        else -> emptyList()\n")
-        assertContains(registry, "        val actors = actorsOf(lists, type)\n        for (index in actors.indices) {\n")
-        assertContains(registry, "    fun nearestActiveOf(lists: GeneratedActorLists, name: String, from: com.pandulapeter.kubriko.actor.traits.Positionable): com.pandulapeter.kubriko.actor.traits.Positionable? {\n")
+        assertContains(registry, "    fun nearestActiveOf(actors: List<Actor>, name: String, from: com.pandulapeter.kubriko.actor.traits.Positionable): com.pandulapeter.kubriko.actor.traits.Positionable? {\n")
         assertContains(ActorTypeCodeGenerator.generateRegistry(emptyList(), packageName), "    fun metadataOf(name: String): EditableMetadata<*>? = when (name) {\n        else -> null\n    }\n")
     }
 
@@ -457,7 +455,7 @@ class ActorTypeCodeGeneratorTest {
             lines(BlockDefinition.AddActor(ActorTypeValue.Property("enemyType"))),
         )
         assertEquals(listOf("// Choose an Actor type for this Block."), lines(BlockDefinition.AddActor(ActorTypeValue.Property("missing"))))
-        assertContains(lines(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Property("enemyType"))), "    val _nearest = GeneratedActorTypes.nearestActiveOf(_actorLists, enemyType, this)")
+        assertContains(lines(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Property("enemyType"))), "    val _nearest = GeneratedActorTypes.nearestActiveOf(_actorsOfType(enemyType), enemyType, this)")
         assertEquals(listOf("// Choose an Actor type for this Block."), lines(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Property())))
     }
 
