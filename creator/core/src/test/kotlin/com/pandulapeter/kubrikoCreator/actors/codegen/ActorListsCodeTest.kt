@@ -33,6 +33,14 @@ class ActorListsCodeTest {
         assertFalse("kubrikoCreator" in code || "Copyright" in code, code)
     }
 
+    @Test
+    fun anActorThatOnlyLooksTheListsUpImportsNothingElseToDoIt() {
+        val hunter = ActorTypeDefinition("Hunter", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("Hunter"), BlockDefinition.End))))
+        val code = ActorTypeCodeGenerator.generateActorType(hunter, packageName, listOf("Hunter"), actorTypes = listOf(hunter))
+        assertContains(code, "        _actorLists = GeneratedActorLists.of(kubriko)\n")
+        assertFalse("import com.pandulapeter.kubriko.helpers.extensions.get\n" in code, code)
+    }
+
     /**
      * The registry's lookups keep taking a list, so a registry changed by hand still compiles, and a name a converted class
      * doesn't know (a type added after it) still finds its Actors among the whole Scene.

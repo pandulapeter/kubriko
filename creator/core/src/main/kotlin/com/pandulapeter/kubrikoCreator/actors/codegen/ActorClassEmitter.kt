@@ -314,7 +314,7 @@ internal class ActorClassEmitter(
     private fun StringBuilder.appendOnAdded(name: String) {
         if (!features.overridesOnAdded) return
         imports += "com.pandulapeter.kubriko.Kubriko"
-        if (features.lookups.isNotEmpty()) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
+        if (features.lookups.any { !it.endsWith(": ${ActorListsCode.NAME}") }) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
         appendLine()
         appendLine("    override fun onAdded(kubriko: Kubriko) {")
         features.lookups.map { it.split(": ") }.forEach { (field, manager) ->
