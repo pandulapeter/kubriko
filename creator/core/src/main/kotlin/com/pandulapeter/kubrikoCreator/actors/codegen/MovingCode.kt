@@ -86,11 +86,7 @@ internal object MovingCode {
             lines = listOf("${xField(prefix, index)} = $START_FIELD.x.raw", "${yField(prefix, index)} = $START_FIELD.y.raw"),
             needs = setOf(BlockNeed.START_PLACE),
         )
-        PlaceValue.Other -> {
-            val targetClass = checkNotNull(targetClassOf(place, scope))
-            val other = OtherActorCode.OTHER
-            BlockCode(listOf("${targetField(prefix, index)} = " + if (targetClass == ActorTypeValueCode.POSITIONABLE) "$other as? $targetClass" else other))
-        }
+        PlaceValue.Other -> BlockCode(listOf("${targetField(prefix, index)} = ${OtherActorCode.OTHER}"))
         is PlaceValue.Nearest -> BlockCode(
             lines = listOf("${targetField(prefix, index)} = ${ActorTypeValueCode.nearestCall(stringLiteral(place.actorType), "this")} as? ${checkNotNull(targetClassOf(place, scope))}"),
             needs = ActorTypeValueCode.needs,
@@ -110,12 +106,10 @@ internal object MovingCode {
                 needs = needs,
             )
             PlaceValue.Other, is PlaceValue.Nearest -> {
-                val targetClass = checkNotNull(targetClassOf(place, scope))
                 val field = targetField(prefix, index)
-                val isGone = if (targetClass == ActorTypeValueCode.POSITIONABLE) "it == null" else "it == null || it.$REMOVED_FIELD"
                 BlockCode(
                     lines = listOf(
-                        "if (!$field.let { $isGone || $WALK_FUNCTION(it.body.position.x.raw, it.body.position.y.raw, $speed, $deltaTime) }) return",
+                        "if (!$field.let { it == null || it.$REMOVED_FIELD || $WALK_FUNCTION(it.body.position.x.raw, it.body.position.y.raw, $speed, $deltaTime) }) return",
                         "$field = null",
                     ),
                     needs = needs,
@@ -126,14 +120,15 @@ internal object MovingCode {
 
     /**
      * The class the Actor [place] names is of, as the field following it holds it, or null where there is none to follow:
-     * outside an Actor type, for the other Actor where there is none, and for a type that doesn't exist or isn't chosen.
+     * outside an Actor type, for the other Actor where there is none, and for a type that doesn't exist or isn't chosen,
+     * whose Actors could never be told removed.
      */
     private fun targetClassOf(place: PlaceValue, scope: BlockScope): String? = when {
         scope.kind != BlockTypeKind.ACTOR -> null
-        place == PlaceValue.Other -> scope.otherActor?.let { other -> other.actorType?.takeIf { it in scope.actorTypeNames }?.let(scope::classOf) ?: ActorTypeValueCode.POSITIONABLE }
-        place is PlaceValue.Nearest -> place.actorType.takeIf { it in scope.actorTypeNames }?.let(scope::classOf)
+        place == PlaceValue.Other -> scope.otherActor?.actorType
+        place is PlaceValue.Nearest -> place.actorType
         else -> null
-    }
+    }?.takeIf { it in scope.actorTypeNames }?.let(scope::classOf)
 
     private fun xField(prefix: String, index: Int) = "${prefix}Walk${index}X"
 
