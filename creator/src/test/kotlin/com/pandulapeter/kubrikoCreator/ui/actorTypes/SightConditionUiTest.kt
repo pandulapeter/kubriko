@@ -55,14 +55,22 @@ class SightConditionUiTest {
         waitForIdle()
         onNodeWithContentDescription("Add an Actor type that blocks its sight").performClick()
         waitForIdle()
-        onNodeWithText("Choose an Actor type").performClick()
-        onNodeWithText("Wall").performClick()
-        waitForIdle()
+        assertEquals(BlockDefinition.If(ConditionDefinition.CanSee("Goblin", blockedBy = listOf("Wall"))), block, "A new row starts with a type, never none.")
+        onNodeWithText("Choose an Actor type").assertDoesNotExist()
         assertEquals(BlockDefinition.If(ConditionDefinition.CanSee("Goblin", blockedBy = listOf("Wall"))), block)
         saveSnapshot("sight-condition")
         onNodeWithContentDescription("Remove this Actor type").performClick()
         waitForIdle()
         assertEquals(BlockDefinition.If(ConditionDefinition.CanSee("Goblin")), block)
+    }
+
+    @Test
+    fun aNewBlockingTypeIsOneTheConditionDoesNotNameYetLeavingOutTheActorsOwn() {
+        val names = listOf("Guard", "Goblin", "Wall", "Bush")
+        assertEquals("Wall", newBlockerOf(ConditionDefinition.CanSee("Goblin"), names, ownType = "Guard"))
+        assertEquals("Bush", newBlockerOf(ConditionDefinition.CanSee("Goblin", blockedBy = listOf("Wall")), names, ownType = "Guard"))
+        assertEquals("Guard", newBlockerOf(ConditionDefinition.CanSee("Goblin", blockedBy = listOf("Wall", "Bush")), names, ownType = "Guard"), "With none left, the first.")
+        assertEquals("Guard", newBlockerOf(ConditionDefinition.CanSee("Guard"), listOf("Guard"), ownType = "Guard"))
     }
 
     @Test

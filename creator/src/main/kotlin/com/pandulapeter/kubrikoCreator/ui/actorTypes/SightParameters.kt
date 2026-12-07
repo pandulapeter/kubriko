@@ -68,7 +68,7 @@ internal fun SightParameters(
         modifier = Modifier.fillMaxWidth(),
         label = stringResource(Res.string.condition_can_see_blocked_by),
         items = condition.blockedBy,
-        newItem = "",
+        newItem = newBlockerOf(condition, scope.actorTypeNames, scope.typeName),
         addIcon = Res.drawable.ic_add,
         addLabel = Res.string.action_add_sight_blocker,
         removeLabel = Res.string.action_remove_sight_blocker,
@@ -82,3 +82,11 @@ internal fun SightParameters(
         },
     )
 }
+
+/**
+ * The Actor type a new row of [condition]'s blocking types starts with, so none is ever saved without one: the first of
+ * [actorTypeNames] that isn't the looking Actor's own type ([ownType]), the one it looks for, or already blocking, or,
+ * with none left, the first of them.
+ */
+internal fun newBlockerOf(condition: ConditionDefinition.CanSee, actorTypeNames: List<String>, ownType: String): String =
+    actorTypeNames.firstOrNull { it != ownType && it != condition.actorType && it !in condition.blockedBy } ?: actorTypeNames.firstOrNull().orEmpty()
