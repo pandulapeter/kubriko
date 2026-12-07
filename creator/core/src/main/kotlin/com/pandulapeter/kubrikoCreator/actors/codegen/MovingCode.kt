@@ -246,6 +246,15 @@ internal object MovingCode {
     }
 
     /**
+     * What lets go of the Actor [place], kept under [key], names once the Block reached it or it was gone, so a removed one
+     * isn't held on to.
+     */
+    fun placeEndOf(place: PlaceValue, prefix: String, key: String): List<String> = when (place) {
+        is PlaceValue.Point, PlaceValue.Start -> emptyList()
+        PlaceValue.Other, is PlaceValue.Nearest -> listOf("${targetField(prefix, key)} = null")
+    }
+
+    /**
      * Whether the Actor got to [place], kept under [key], once [function] moved it there at [speed] on this frame: at once for
      * an Actor that is removed, or that isn't there.
      */

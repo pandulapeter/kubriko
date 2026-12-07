@@ -108,7 +108,7 @@ class MovingCodeTest {
     }
 
     @Test
-    fun aPatrolWalksToEachPlaceInTurnPassingOverOnesThatAreNowhereAndNeverEnds() {
+    fun aPatrolWalksToEachPlaceInTurnLettingGoOfEachActorReachedPassingOverOnesThatAreNowhereAndNeverEnds() {
         val code = routineOf(MovingBlock.Patrol(listOf(PlaceValue.Start, PlaceValue.Nearest(), PlaceValue.Nearest("Goblin"))), BlockDefinition.Log("After"))
         assertContains(
             code,
@@ -129,6 +129,9 @@ class MovingCodeTest {
                         else -> true
                     }
                     if (!_hasArrived) return
+                    when (_routineWhileIdleWalk0Leg) {
+                        2 -> _routineWhileIdleWalk0Place2Target = null
+                    }
                     _routineWhileIdleWalk0Leg = (_routineWhileIdleWalk0Leg + 1) % 3
                     when (_routineWhileIdleWalk0Leg) {
                         0 -> {

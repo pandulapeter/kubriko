@@ -44,12 +44,16 @@ internal object PatrolCode {
             if (MovingCode.placeFieldsOf(place, prefix, keyOf(index, number), scope).isEmpty()) "true" else MovingCode.arrivalOf(place, MovingCode.WALK_FUNCTION, prefix, keyOf(index, number), speed, deltaTime)
         }
         val settingOff = starts.withIndex().filter { it.value.lines.isNotEmpty() }
+        val lettingGo = block.places.mapIndexed { number, place ->
+            if (MovingCode.placeFieldsOf(place, prefix, keyOf(index, number), scope).isEmpty()) emptyList() else MovingCode.placeEndOf(place, prefix, keyOf(index, number))
+        }.withIndex().filter { it.value.isNotEmpty() }
         return BlockCode(
             lines = listOf("val _hasArrived = when ($leg) {") +
                 arrivals.mapIndexed { number, arrival -> "$INDENT$number -> $arrival" } +
                 "${INDENT}else -> true" +
                 "}" +
                 "if (!_hasArrived) return" +
+                (if (lettingGo.isEmpty()) emptyList() else listOf("when ($leg) {") + lettingGo.map { (number, lines) -> "$INDENT$number -> ${lines.single()}" } + "}") +
                 "$leg = ($leg + 1) % ${block.places.size}" +
                 (if (settingOff.isEmpty()) emptyList() else listOf("when ($leg) {") + settingOff.flatMap { (number, start) -> listOf("$INDENT$number -> {") + start.lines.map { INDENT + INDENT + it } + "$INDENT}" } + "}") +
                 "return",
