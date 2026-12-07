@@ -178,6 +178,7 @@ class BlockCodeTest {
             BlockDefinition.Animate(AnimatedValue.Position(x = NumberValue.Edge(SceneEdge.LEFT))) to Expected(setOf(MOVEMENT, ACTOR_MANAGER, POSITION_TWEEN, SCENES), setOf(sceneOffset)),
             BlockDefinition.Animate(seconds = NumberValue.Property("score", manager = "Game")) to Expected(setOf(MOVEMENT, ACTOR_MANAGER, SCALE_TWEEN), managers = setOf("Game")),
             BlockDefinition.If(ConditionDefinition.Paused()) to Expected(setOf(STATE_MANAGER)),
+            BlockDefinition.If(ConditionDefinition.LostActor()) to Expected(setOf(BlockNeed.LOST_ACTOR)),
             BlockDefinition.Log("{speed}") to Expected(setOf(NUMBER_TEXT), setOf(logger)),
             BlockDefinition.Log("{Game.score}") to Expected(setOf(NUMBER_TEXT), setOf(logger), setOf("Game")),
             BlockDefinition.Kotlin("velocity = SceneOffset.Zero") to Expected(setOf(MOVEMENT, ACTOR_MANAGER, VIEWPORT_MANAGER), setOf(sceneOffset)),

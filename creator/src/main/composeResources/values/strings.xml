@@ -1997,6 +1997,9 @@
     <string name="event_detail_while_state">while %1$s</string>
     <string name="block_switch_state">Switch to</string>
     <string name="condition_in_state">The state</string>
+    <string name="condition_lost_actor">The Actor the last moving Block went after</string>
+    <string name="condition_was_gone">was gone</string>
+    <string name="condition_was_not_gone">was still there</string>
     <string name="condition_state_of_other">%1$s (%2$s)</string>
     <string name="delete_confirmation_title_state">Delete the state %1$s?</string>
     <string name="game_map_uses_state">Uses %1$s</string>

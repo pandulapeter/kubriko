@@ -119,4 +119,7 @@ internal enum class BlockNeed {
 
     /** Where the Actor was when it was added ([MovingCode]). */
     START_PLACE,
+
+    /** Whether the last moving Block going after an Actor ended because the Actor was gone ([MovingCode]). */
+    LOST_ACTOR,
 }

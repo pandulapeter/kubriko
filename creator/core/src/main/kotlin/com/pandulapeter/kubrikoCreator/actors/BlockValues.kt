@@ -169,7 +169,7 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
     is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withValues(transform) })
     is ConditionDefinition.Result -> withCall(transform.call(call.withArgumentValues(transform), CustomBlockResult.TOGGLE))
     is ConditionDefinition.KeyHeld -> copy(key = transform.key(key))
-    is ConditionDefinition.Paused, is ConditionDefinition.InState -> this
+    is ConditionDefinition.Paused, is ConditionDefinition.LostActor, is ConditionDefinition.InState -> this
     },
 )
 

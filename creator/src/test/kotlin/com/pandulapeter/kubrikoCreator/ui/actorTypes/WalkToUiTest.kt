@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
@@ -132,5 +133,16 @@ class WalkToUiTest {
         assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Nearest()), placesOffered(scope, PlaceValue.Start))
         assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Other, PlaceValue.Nearest()), placesOffered(scope, PlaceValue.Other))
         assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Other, PlaceValue.Nearest()), placesOffered(scope.copy(otherActor = OtherActor("Goblin")), PlaceValue.Start))
+    }
+
+    @Test
+    fun theConditionAboutTheActorWentAfterTellsGoneFromStillThere() = uiTest(width = 900, height = 300) {
+        var condition by mutableStateOf<ConditionDefinition>(ConditionDefinition.LostActor())
+        showing { ConditionParameters(condition, scope) { condition = it } }
+        saveSnapshot("lost-actor-condition")
+        onNodeWithText("was gone").performClick()
+        onNodeWithText("was still there").performClick()
+        waitForIdle()
+        assertEquals(ConditionDefinition.LostActor(isLost = false), condition)
     }
 }

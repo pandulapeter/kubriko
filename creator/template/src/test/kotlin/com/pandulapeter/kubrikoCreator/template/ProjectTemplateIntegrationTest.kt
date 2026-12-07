@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionKind
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
 import com.pandulapeter.kubrikoCreator.actors.EveryKotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerComposables
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
@@ -158,7 +159,8 @@ class ProjectTemplateIntegrationTest {
     fun theIntegrationProjectUsesEveryBlockAndCondition() {
         val blocks = EveryBlockTypes.all.flatMap { it.events }.flatMap { it.blocks }
         assertEquals(BlockKind.entries.toSet(), blocks.mapTo(HashSet(), BlockKind::of))
-        assertEquals(ConditionKind.entries.toSet(), blocks.filterIsInstance<BlockDefinition.If>().mapTo(HashSet()) { ConditionKind.of(it.condition) })
+        val conditions = blocks.filterIsInstance<BlockDefinition.If>().map { it.condition } + blocks.filterIsInstance<TimeBlock.WaitUntil>().map { it.condition }
+        assertEquals(ConditionKind.entries.toSet(), conditions.mapTo(HashSet(), ConditionKind::of))
         assertEquals(PauseAction.entries.toSet(), blocks.filterIsInstance<BlockDefinition.PauseGame>().mapTo(HashSet()) { it.action })
     }
 

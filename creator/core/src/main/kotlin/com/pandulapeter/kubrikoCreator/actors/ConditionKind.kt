@@ -32,6 +32,7 @@ public enum class ConditionKind(
     COMPARE({ ConditionDefinition.Compare() }),
     CHANCE({ ConditionDefinition.Chance() }),
     PAUSED({ ConditionDefinition.Paused() }),
+    LOST_ACTOR({ ConditionDefinition.LostActor() }, needsActor = true),
     RESULT({ ConditionDefinition.Result() }),
     IN_STATE({ ConditionDefinition.InState() }, needsActor = true),
     COMBINED({ ConditionDefinition.Combined() }, isAvailableForTexts = true);
@@ -55,6 +56,7 @@ public enum class ConditionKind(
             is ConditionDefinition.Compare -> COMPARE
             is ConditionDefinition.Chance -> CHANCE
             is ConditionDefinition.Paused -> PAUSED
+            is ConditionDefinition.LostActor -> LOST_ACTOR
             is ConditionDefinition.Result -> RESULT
             is ConditionDefinition.InState -> IN_STATE
             is ConditionDefinition.Combined -> COMBINED

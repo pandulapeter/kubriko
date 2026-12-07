@@ -89,6 +89,7 @@ import kubriko.creator.generated.resources.condition_distance
 import kubriko.creator.generated.resources.condition_in_state
 import kubriko.creator.generated.resources.condition_key_held
 import kubriko.creator.generated.resources.condition_list_count
+import kubriko.creator.generated.resources.condition_lost_actor
 import kubriko.creator.generated.resources.condition_number
 import kubriko.creator.generated.resources.condition_number_list
 import kubriko.creator.generated.resources.condition_paused
@@ -198,6 +199,7 @@ internal val ConditionKind.title: StringResource
         ConditionKind.COMPARE -> Res.string.condition_compare
         ConditionKind.CHANCE -> Res.string.condition_chance
         ConditionKind.PAUSED -> Res.string.condition_paused
+        ConditionKind.LOST_ACTOR -> Res.string.condition_lost_actor
         ConditionKind.IN_STATE -> Res.string.condition_in_state
         ConditionKind.RESULT -> Res.string.condition_result
         ConditionKind.COMBINED -> Res.string.condition_combined

@@ -49,6 +49,7 @@
         },
         {"type": "walkTo", "place": {"type": "start"}, "speed": 150.0},
         {"type": "walkTo", "place": {"type": "nearest", "actorType": "EveryParent"}, "speed": 80.0},
+        {"type": "waitUntil", "condition": {"type": "lostActor", "isLost": false}},
         {"type": "walkTo", "place": {"type": "other"}, "speed": 150.0},
         {"type": "walkTo", "place": {"type": "nearest", "actorType": ""}, "speed": 150.0},
         {"type": "follow", "place": {"type": "nearest", "actorType": "EveryParent"}, "distance": {"type": "property", "property": "score"}, "speed": 150.0},

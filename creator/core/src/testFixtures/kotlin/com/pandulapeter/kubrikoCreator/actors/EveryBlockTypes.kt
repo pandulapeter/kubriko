@@ -68,6 +68,7 @@ public object EveryBlockTypes {
         MovingBlock.WalkTo(PlaceValue.Point(NumberValue.Random(-50f, 50f), NumberValue.Property("score")), speed = NumberValue.Property("score")),
         MovingBlock.WalkTo(PlaceValue.Start),
         MovingBlock.WalkTo(PlaceValue.Nearest("EveryParent"), speed = NumberValue.Fixed(80f)),
+        TimeBlock.WaitUntil(ConditionDefinition.LostActor(isLost = false)),
         MovingBlock.WalkTo(PlaceValue.Other),
         MovingBlock.WalkTo(PlaceValue.Nearest()),
         MovingBlock.Follow(PlaceValue.Nearest("EveryParent"), distance = NumberValue.Property("score")),

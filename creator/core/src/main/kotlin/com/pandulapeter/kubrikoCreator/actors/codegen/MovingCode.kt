@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
@@ -38,6 +39,7 @@ internal object MovingCode {
     private const val IS_WALKING_FIELD = "_isWalking"
     private const val WALK_VELOCITY_FIELD = "_walkVelocity"
     private const val START_FIELD = "_start"
+    private const val LOST_ACTOR_FIELD = "_hasLostActor"
     private const val FULL_TURN = "6.2831855f"
     private const val INDENT = BlockCodeGenerator.INDENT
     const val NAME = GeneratedNames.MOVEMENT
@@ -195,8 +197,8 @@ internal object MovingCode {
                 BlockCode(
                     lines = listOf("$field?.takeUnless { it.$REMOVED_FIELD }?.let {") +
                         lines("it.body.position.x.raw", "it.body.position.y.raw").map { INDENT + it } +
-                        "}" + "$field = null",
-                    needs = needs,
+                        "}" + "$LOST_ACTOR_FIELD = true" + "$field = null",
+                    needs = needs + BlockNeed.LOST_ACTOR,
                 )
             }
         }
@@ -218,9 +220,10 @@ internal object MovingCode {
                         "$INDENT$KEEP_DISTANCE_FUNCTION(it.body.position.x.raw, it.body.position.y.raw, $arguments)",
                         "${INDENT}return",
                         "}",
+                        "$LOST_ACTOR_FIELD = true",
                         "$field = null",
                     ),
-                    needs = needs,
+                    needs = needs + BlockNeed.LOST_ACTOR,
                 )
             }
         }
@@ -231,10 +234,15 @@ internal object MovingCode {
      */
     private fun arrivingOf(block: MovingBlock.ToPlace, function: String, functionNeeds: Set<BlockNeed>, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
         val arrival = arrivalOf(block.place, function, prefix, "$index", NumberValueCode.float(block.speed, scope), deltaTime)
-        return BlockCode(
-            lines = listOf("if (!$arrival) return") + listOfNotNull(if (block.place is PlaceValue.Point || block.place == PlaceValue.Start) null else "${targetField(prefix, "$index")} = null"),
-            needs = NumberValueCode.needsOf(block.values.numbers, scope) + functionNeeds,
-        )
+        val needs = NumberValueCode.needsOf(block.values.numbers, scope) + functionNeeds
+        val target = targetField(prefix, "$index")
+        return when (block.place) {
+            is PlaceValue.Point, PlaceValue.Start -> BlockCode(listOf("if (!$arrival) return"), needs)
+            PlaceValue.Other, is PlaceValue.Nearest -> BlockCode(
+                lines = listOf("if (!$arrival) return", "$LOST_ACTOR_FIELD = $target.let { it == null || it.$REMOVED_FIELD }", "$target = null"),
+                needs = needs + BlockNeed.LOST_ACTOR,
+            )
+        }
     }
 
     /**
@@ -259,6 +267,12 @@ internal object MovingCode {
         else -> null
     }?.takeIf { it in scope.actorTypeNames }?.let(scope::classOf)
 
+    /**
+     * The condition checking whether the last moving Block going after an Actor ended because the Actor was gone.
+     */
+    fun lostActorConditionOf(condition: ConditionDefinition.LostActor): BlockCode =
+        BlockCode(listOf((if (condition.isLost) "" else "!") + LOST_ACTOR_FIELD), needs = setOf(BlockNeed.LOST_ACTOR))
+
     private fun xField(prefix: String, key: String) = "${prefix}Walk${key}X"
 
     private fun yField(prefix: String, key: String) = "${prefix}Walk${key}Y"
@@ -272,11 +286,13 @@ internal object MovingCode {
     private fun pauseField(prefix: String, key: String) = "${prefix}Walk${key}Pause"
 
     /**
-     * The class's movement steps, walking if [walks], keeping a distance if [keepsDistance], and turning if [turns], and what
-     * they keep, with [visibility]: `private` for a type of its own, `protected` for a family's base class, and where the
-     * Actor started, if [keepsStart], adding what they use to [imports].
+     * The class's movement steps and what they keep, as far as [features] need them, with [visibility]: `private` for a type of
+     * its own, `protected` for a family's base class, adding what they use to [imports].
      */
-    fun StringBuilder.appendMembers(visibility: String, walks: Boolean, keepsDistance: Boolean, turns: Boolean, keepsStart: Boolean, imports: MutableSet<String>) {
+    fun StringBuilder.appendMembers(visibility: String, features: ActorTypeFeatures, imports: MutableSet<String>) {
+        val walks = features.walks
+        val keepsDistance = features.keepsDistance
+        val keepsStart = features.keepsStart
         if (walks || keepsDistance || keepsStart) imports += BlockCodeGenerator.SCENE_OFFSET_IMPORT
         if (keepsStart) {
             appendLine()
@@ -294,9 +310,16 @@ internal object MovingCode {
             appendLine("    private var $IS_WALKING_FIELD = false")
             appendLine("    private var $WALK_VELOCITY_FIELD = SceneOffset.Zero")
         }
+        if (features.tracksLostActor) {
+            appendLine()
+            appendLine("    /**")
+            appendLine("     * Whether the last moving Block going after an Actor ended because the Actor was gone.")
+            appendLine("     */")
+            appendLine("    $visibility var $LOST_ACTOR_FIELD = false")
+        }
         if (walks) appendWalkFunction(visibility)
         if (keepsDistance) appendKeepDistanceFunction(visibility)
-        if (turns) appendTurnFunction(visibility)
+        if (features.turns) appendTurnFunction(visibility)
     }
 
     private fun StringBuilder.appendTurnFunction(visibility: String) {

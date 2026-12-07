@@ -12,11 +12,13 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CarriedActor
+import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertFalse
@@ -65,7 +67,7 @@ class MovingCodeTest {
     @Test
     fun keepingAwayFromAnActorEndsOnceItIsRemoved() {
         val code = routineOf(MovingBlock.KeepAway(PlaceValue.Nearest("Goblin")), BlockDefinition.Log("After"))
-        assertContains(code, "Walk0Target?.takeUnless { it.isRemoved }?.let {\n                        _keepDistance(it.body.position.x.raw, it.body.position.y.raw, 200f, 150f, deltaTimeInMilliseconds, true)\n                        return\n                    }\n                    _routineWhileIdleWalk0Target = null\n")
+        assertContains(code, "Walk0Target?.takeUnless { it.isRemoved }?.let {\n                        _keepDistance(it.body.position.x.raw, it.body.position.y.raw, 200f, 150f, deltaTimeInMilliseconds, true)\n                        return\n                    }\n                    _hasLostActor = true\n                    _routineWhileIdleWalk0Target = null\n")
     }
 
     @Test
@@ -150,5 +152,22 @@ class MovingCodeTest {
         val code = routineOf(MovingBlock.SlowToStop(NumberValue.Fixed(50f)), BlockDefinition.Log("After"))
         assertContains(code, "velocity = GeneratedMovement.slowedDown(velocity, 50f, deltaTimeInMilliseconds)\n                    if (!GeneratedMovement.isStill(velocity)) return\n")
         assertFalse("_hasWalked" in code)
+    }
+
+    @Test
+    fun theBlocksGoingAfterAnActorNoteWhetherItWasGoneAsTheyEnd() {
+        val walking = routineOf(MovingBlock.WalkTo(PlaceValue.Nearest("Goblin")), BlockDefinition.Log("After"))
+        assertContains(walking, "_hasLostActor = _routineWhileIdleWalk0Target.let { it == null || it.isRemoved }\n")
+        assertContains(walking, "private var _hasLostActor = false")
+        assertContains(routineOf(MovingBlock.Wander(PlaceValue.Nearest("Goblin")), BlockDefinition.Log("After")), "_hasLostActor = true\n")
+        val toAPoint = routineOf(MovingBlock.WalkTo(PlaceValue.Start), BlockDefinition.Log("After"))
+        assertFalse("_hasLostActor" in toAPoint, "Only an Actor can be gone.")
+    }
+
+    @Test
+    fun theConditionReadsWhatTheLastOneNoted() {
+        val code = routineOf(TimeBlock.WaitUntil(ConditionDefinition.LostActor(isLost = false)), BlockDefinition.Log("After"))
+        assertContains(code, "private var _hasLostActor = false")
+        assertContains(code, "!_hasLostActor")
     }
 }
