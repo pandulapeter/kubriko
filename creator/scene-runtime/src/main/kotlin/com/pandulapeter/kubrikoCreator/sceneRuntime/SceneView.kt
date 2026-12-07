@@ -145,6 +145,8 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     public var layerIndices: List<Int?> = emptyList()
         private set
 
+    private var markerIndices = IntArray(0)
+
     private val _loadRevision = MutableStateFlow(0)
 
     /**
@@ -171,6 +173,7 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         apply(ScenePatch.between(entries, next, drawnRanks) { entry -> this.previews[entry.typeId] != nextPreviews[entry.typeId] }, next, nextPreviews)
         indicesById = entries.withIndex().associate { (index, entry) -> entry.id to index }
         uncreatedIds = uncreatedIdsOf(entries, actors)
+        markerIndices = entries.indices.filter { entries[it].typeId == SceneMarkerCode.NAME }.toIntArray()
         layerIndices = actors.mapNotNull { actor -> actor?.takeUnless(::isSceneValues) as? LayerAware }.map { it.layerIndex }.distinct().sortedWith(nullsFirst(naturalOrder()))
         _loadRevision.update { it + 1 }
     }
@@ -247,8 +250,9 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     }
 
     private fun markerIdAt(screenOffset: Offset): String? {
-        for (index in entries.indices.reversed()) {
-            if (entries[index].typeId != SceneMarkerCode.NAME) continue
+        val markerIndices = markerIndices
+        for (position in markerIndices.indices.reversed()) {
+            val index = markerIndices[position]
             val marker = actors[index] as? Positionable ?: continue
             if ((toScreen(marker.body.position) - screenOffset).getDistance() <= MARKER_PICK_RADIUS) return entries[index].id
         }

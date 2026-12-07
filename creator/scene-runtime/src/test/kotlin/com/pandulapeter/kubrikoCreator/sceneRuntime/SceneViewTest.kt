@@ -110,6 +110,9 @@ class SceneViewTest {
         assertEquals("m", view.actorIdAt(center), "It is picked ahead of the Actor drawn under it.")
         view.setLayerFilter(SceneLayerFilter(hidden = setOf(0), locked = setOf(0)))
         assertEquals("m", view.actorIdAt(center), "A Marker is on no layer.")
+        view.setLayerFilter(SceneLayerFilter())
+        view.load(listOf(box("a", 0f, 0f)))
+        assertEquals("a", view.actorIdAt(center), "A Marker the Scene no longer has is picked no more.")
     }
 
     @Test
