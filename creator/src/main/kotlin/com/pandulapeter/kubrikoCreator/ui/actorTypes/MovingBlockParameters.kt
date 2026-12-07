@@ -26,13 +26,14 @@ import kubriko.creator.generated.resources.block_follow_distance
 import kubriko.creator.generated.resources.block_keep_away_distance
 import kubriko.creator.generated.resources.block_parameter_speed
 import kubriko.creator.generated.resources.block_seconds_unit
+import kubriko.creator.generated.resources.block_turn_speed_unit
 import kubriko.creator.generated.resources.block_units_unit
 import kubriko.creator.generated.resources.block_velocity_unit
 import kubriko.creator.generated.resources.block_wander_distance
 import kubriko.creator.generated.resources.block_wander_pause
 
 /**
- * Where a Block moving the Actor in relation to a place goes, how near it keeps to it or how far from it, at which speed,
+ * Where a Block moving or turning the Actor in relation to a place goes, how near it keeps to it or how far from it, at which speed,
  * and how long a wander pauses at each point.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -70,7 +71,7 @@ internal fun MovingBlockParameters(
         offersEdges = false,
         limits = NumberLimits.NON_NEGATIVE,
     )
-    UnitText(Res.string.block_velocity_unit)
+    UnitText(if (block is MovingBlock.TurnTowards) Res.string.block_turn_speed_unit else Res.string.block_velocity_unit)
     if (block is MovingBlock.Wander) {
         NumberValueField(
             label = Res.string.block_wander_pause,
@@ -88,7 +89,7 @@ private val MovingBlock.distance
     get() = when (this) {
         is MovingBlock.KeepingDistance -> distance
         is MovingBlock.Wander -> distance
-        is MovingBlock.WalkTo -> null
+        is MovingBlock.WalkTo, is MovingBlock.TurnTowards -> null
     }
 
 private fun MovingBlock.withPlace(place: PlaceValue) = when (this) {
@@ -96,6 +97,7 @@ private fun MovingBlock.withPlace(place: PlaceValue) = when (this) {
     is MovingBlock.Follow -> copy(place = place)
     is MovingBlock.KeepAway -> copy(place = place)
     is MovingBlock.Wander -> copy(place = place)
+    is MovingBlock.TurnTowards -> copy(place = place)
 }
 
 private fun MovingBlock.withSpeed(speed: NumberValue) = when (this) {
@@ -103,11 +105,12 @@ private fun MovingBlock.withSpeed(speed: NumberValue) = when (this) {
     is MovingBlock.Follow -> copy(speed = speed)
     is MovingBlock.KeepAway -> copy(speed = speed)
     is MovingBlock.Wander -> copy(speed = speed)
+    is MovingBlock.TurnTowards -> copy(speed = speed)
 }
 
 private fun MovingBlock.withDistance(distance: NumberValue) = when (this) {
     is MovingBlock.Follow -> copy(distance = distance)
     is MovingBlock.KeepAway -> copy(distance = distance)
     is MovingBlock.Wander -> copy(distance = distance)
-    is MovingBlock.WalkTo -> this
+    is MovingBlock.WalkTo, is MovingBlock.TurnTowards -> this
 }

@@ -96,4 +96,12 @@ class MovingCodeTest {
         )
         assertContains(code, "_routineWhileIdleWalk0ToX = Float.NaN\n                    _routineWhileIdleWalk0Pause = 0\n")
     }
+
+    @Test
+    fun turningTowardsAPlaceEndsOnceTheActorFacesItWithoutWalkingOrItsVelocity() {
+        val code = routineOf(MovingBlock.TurnTowards(PlaceValue.Point(), speed = NumberValue.Fixed(90f)), BlockDefinition.Log("After"))
+        assertContains(code, "if (!_turnTowards(_routineWhileIdleWalk0X, _routineWhileIdleWalk0Y, 90f, deltaTimeInMilliseconds)) return\n")
+        assertContains(code, "        body.rotation = GeneratedMovement.rotationTowards(body.rotation, body.position, x, y, speed, deltaTimeInMilliseconds)\n")
+        assertFalse("_hasWalked" in code, "Turning leaves the velocity alone.")
+    }
 }

@@ -60,6 +60,7 @@
           "speed": 100.0,
           "pauseSeconds": {"type": "property", "property": "score"}
         },
+        {"type": "turnTowards", "place": {"type": "nearest", "actorType": "EveryParent"}, "speed": {"type": "property", "property": "score"}},
         {"type": "kotlin", "code": "val speed = velocity.x\nif (speed > 0f.sceneUnit) velocity = SceneOffset.Zero"},
         {"type": "setNumber", "property": "score", "value": -1.0},
         {"type": "changeNumber", "property": "score", "by": 0.5},

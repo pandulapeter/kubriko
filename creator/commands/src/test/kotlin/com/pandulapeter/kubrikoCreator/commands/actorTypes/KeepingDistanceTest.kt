@@ -30,8 +30,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The Follow, Keep away, and Wander Blocks: where they can be, the distance (and a wander's pause) they take beside their
- * place and speed, and what renaming or deleting the Actor type their place is does to them.
+ * The Follow, Keep away, Wander, and Turn towards Blocks: where they can be, the distance (and a wander's pause) they
+ * take beside their place and speed, and what renaming or deleting the Actor type their place is does to them.
  */
 class KeepingDistanceTest {
     private val goblin = ActorTypeDefinition(name = "Goblin")
@@ -49,10 +49,12 @@ class KeepingDistanceTest {
 
     @Test
     fun theyKeepADistanceOnlyInARoutineAndFromTheOtherActorOnlyWhereThereIsOne() = runTest {
-        listOf(MovingBlock.Follow(), MovingBlock.KeepAway(PlaceValue.Start), MovingBlock.Follow(PlaceValue.Point()), MovingBlock.Wander()).forEach { assertNull(validate(it), "$it") }
+        listOf(MovingBlock.Follow(), MovingBlock.KeepAway(PlaceValue.Start), MovingBlock.Follow(PlaceValue.Point()), MovingBlock.Wander(), MovingBlock.TurnTowards()).forEach { assertNull(validate(it), "$it") }
         assertEquals(Rejection(PlacementProblem.PLACE_OTHER_WITHOUT_OTHER), validate(MovingBlock.KeepAway(PlaceValue.Other)))
         assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE), validate(MovingBlock.Follow(), eventIndex = 1))
         assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE), validate(MovingBlock.Wander(), eventIndex = 1))
+        assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE), validate(MovingBlock.TurnTowards(), eventIndex = 1))
+        assertEquals(Rejection(PlacementProblem.PLACE_OTHER_WITHOUT_OTHER), validate(MovingBlock.TurnTowards(PlaceValue.Other)))
     }
 
     @Test
@@ -65,6 +67,7 @@ class KeepingDistanceTest {
         assertEquals(Rejection(CommandProblem.NUMBER_INVALID), validate(MovingBlock.Wander(distance = NumberValue.Fixed(-1f))))
         assertEquals(Rejection(CommandProblem.NUMBER_INVALID), validate(MovingBlock.Wander(pauseSeconds = NumberValue.Fixed(-1f))))
         assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), validate(MovingBlock.Wander(pauseSeconds = NumberValue.Edge(SceneEdge.TOP))))
+        assertEquals(Rejection(CommandProblem.NUMBER_INVALID), validate(MovingBlock.TurnTowards(speed = NumberValue.Fixed(-1f))))
     }
 
     @Test

@@ -114,6 +114,9 @@ internal enum class BlockNeed {
     /** The movement step the Blocks keeping the Actor at a distance from a place share ([MovingCode]). */
     KEEPING_DISTANCE,
 
+    /** The step turning the Actor towards a place ([MovingCode]). */
+    TURNING,
+
     /** Where the Actor was when it was added ([MovingCode]). */
     START_PLACE,
 }

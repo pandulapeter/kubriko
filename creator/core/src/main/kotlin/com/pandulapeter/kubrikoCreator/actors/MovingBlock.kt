@@ -16,8 +16,9 @@ import kotlinx.serialization.Serializable
 /**
  * A Block that moves the Actor in relation to a place ([PlaceValue]) at a speed, taking time as it goes, through the one
  * movement step every such Block shares. It moves the Actor through its velocity, which it sets on every frame it moves and
- * clears once it stops, or once its routine stopped running it. One that keeps a distance ([KeepingDistance]) or wanders
- * ([Wander]) never ends on its own, unless the Actor its place is gets removed.
+ * clears once it stops, or once its routine stopped running it, except for turning ([TurnTowards]), which turns its body.
+ * One that keeps a distance ([KeepingDistance]) or wanders ([Wander]) never ends on its own, unless the Actor its place is
+ * gets removed.
  */
 @Serializable
 public sealed interface MovingBlock : TimeBlock {
@@ -79,5 +80,15 @@ public sealed interface MovingBlock : TimeBlock {
         @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(100f),
         @Description("How long it pauses at each point, in seconds, worked out at each. Not an edge.")
         @SerialName("pauseSeconds") val pauseSeconds: NumberValue = NumberValue.Fixed(1f),
+    ) : MovingBlock
+
+    @Serializable
+    @SerialName("turnTowards")
+    @Description("Takes time: turns the Actor towards a place at a speed, the shorter way round, until it faces it, when the routine goes on with the Blocks after it on the next frame. It turns the Actor's body, so its drawing and its box or ellipse collision mask turn with it; 0 degrees faces right, and the Actor turns clockwise towards 90, down. A place that is an Actor is followed as it moves; once it is removed, or where there is none, or where the place is right on the Actor, the routine goes on at once. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    public data class TurnTowards(
+        @Description("What it turns towards.")
+        @SerialName("place") override val place: PlaceValue = PlaceValue.Nearest(),
+        @Description("The speed, in degrees per second, worked out on each frame; with 0 or less it stays as it is until it rises. Not an edge.")
+        @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(180f),
     ) : MovingBlock
 }

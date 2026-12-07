@@ -83,7 +83,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   it, and cleared by the update on a frame none ran, so an Actor whose routine stopped mid-way never drifts on. A point is
   worked out as the Block starts, so a random one holds still, and an Actor is found then and followed until it is removed.
   Keeping a distance leaves the velocity alone while the Actor is at it, so other Blocks steer it then, and one that
-  can't end returns on every frame, the Blocks after it going into a step nothing reaches (`MovingCode.endsOf`).
+  can't end returns on every frame, the Blocks after it going into a step nothing reaches (`MovingCode.endsOf`). Turn towards turns the body instead, leaving the velocity
+  alone.
 - **A custom Block that takes time** is a routine of its own (`CustomBlockRoutineCode`): its call stores the arguments in
   fields and starts it over, and the calling routine steps it, at most once a frame (`_frame`), until it ends, so two
   callers on one frame never step it twice. Its steps function is an `open` hook in a family, so a child's replaces it.

@@ -20,7 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.values
 
 /**
  * The Blocks that move the Actor in relation to a place ([MovingBlock]) in a routine, through the movement steps of its
- * class ([BlockNeed.WALKING], [BlockNeed.KEEPING_DISTANCE]) and `GeneratedMovement` (`codegen/GeneratedMovement.kt` among the
+ * class ([BlockNeed.WALKING], [BlockNeed.KEEPING_DISTANCE], [BlockNeed.TURNING]) and `GeneratedMovement` (`codegen/GeneratedMovement.kt` among the
  * resources, which Creator's own tests compile and run): a step sets the velocity for the frame, landing on the place, or at
  * the distance from it, rather than passing it. Walking clears it once the Actor is there, and keeping a distance leaves it
  * alone while the Actor is at it. The update clears it on a frame no moving Block moved the Actor on, so an Actor whose
@@ -33,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.actors.values
 internal object MovingCode {
     private const val WALK_FUNCTION = "_walkTowards"
     private const val KEEP_DISTANCE_FUNCTION = "_keepDistance"
+    private const val TURN_FUNCTION = "_turnTowards"
     private const val HAS_WALKED_FIELD = "_hasWalked"
     private const val IS_WALKING_FIELD = "_isWalking"
     private const val WALK_VELOCITY_FIELD = "_walkVelocity"
@@ -108,9 +109,9 @@ internal object MovingCode {
 
     /**
      * Whether [block], which has somewhere to go ([nowhereCommentOf]), may end, so the Blocks after it run: one walking to
-     * a place ends there, and one keeping a distance or wandering only once the Actor its place is gets removed.
+     * a place ends there, one turning once it faces it, and one keeping a distance or wandering only once the Actor its place is gets removed.
      */
-    fun endsOf(block: MovingBlock): Boolean = block is MovingBlock.WalkTo || block.place == PlaceValue.Other || block.place is PlaceValue.Nearest
+    fun endsOf(block: MovingBlock): Boolean = block is MovingBlock.WalkTo || block is MovingBlock.TurnTowards || block.place == PlaceValue.Other || block.place is PlaceValue.Nearest
 
     /**
      * The lines of [block], which has somewhere to go ([nowhereCommentOf]), moving the Actor on each frame and returning
@@ -118,7 +119,8 @@ internal object MovingCode {
      * worked out on each frame.
      */
     fun waitingOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode = when (block) {
-        is MovingBlock.WalkTo -> walkingOf(block, prefix, index, scope, deltaTime)
+        is MovingBlock.WalkTo -> arrivingOf(block, WALK_FUNCTION, setOf(BlockNeed.WALKING, BlockNeed.MOVEMENT), prefix, index, scope, deltaTime)
+        is MovingBlock.TurnTowards -> arrivingOf(block, TURN_FUNCTION, setOf(BlockNeed.TURNING), prefix, index, scope, deltaTime)
         is MovingBlock.KeepingDistance -> keepingDistanceOf(block, prefix, index, scope, deltaTime)
         is MovingBlock.Wander -> wanderingOf(block, prefix, index, scope, deltaTime)
     }
@@ -187,19 +189,22 @@ internal object MovingCode {
         }
     }
 
-    private fun walkingOf(block: MovingBlock.WalkTo, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
+    /**
+     * The lines of [block], which ends once [function] says the Actor got where it goes.
+     */
+    private fun arrivingOf(block: MovingBlock, function: String, functionNeeds: Set<BlockNeed>, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
         val speed = NumberValueCode.float(block.speed, scope)
-        val needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.WALKING + BlockNeed.MOVEMENT
+        val needs = NumberValueCode.needsOf(block.values.numbers, scope) + functionNeeds
         return when (val place = block.place) {
             is PlaceValue.Point, PlaceValue.Start -> BlockCode(
-                lines = listOf("if (!$WALK_FUNCTION(${xField(prefix, index)}, ${yField(prefix, index)}, $speed, $deltaTime)) return"),
+                lines = listOf("if (!$function(${xField(prefix, index)}, ${yField(prefix, index)}, $speed, $deltaTime)) return"),
                 needs = needs,
             )
             PlaceValue.Other, is PlaceValue.Nearest -> {
                 val field = targetField(prefix, index)
                 BlockCode(
                     lines = listOf(
-                        "if (!$field.let { it == null || it.$REMOVED_FIELD || $WALK_FUNCTION(it.body.position.x.raw, it.body.position.y.raw, $speed, $deltaTime) }) return",
+                        "if (!$field.let { it == null || it.$REMOVED_FIELD || $function(it.body.position.x.raw, it.body.position.y.raw, $speed, $deltaTime) }) return",
                         "$field = null",
                     ),
                     needs = needs,
@@ -233,12 +238,12 @@ internal object MovingCode {
     private fun pauseField(prefix: String, index: Int) = "${prefix}Walk${index}Pause"
 
     /**
-     * The class's movement steps, walking if [walks] and keeping a distance if [keepsDistance], and what they keep, with
-     * [visibility]: `private` for a type of its own, `protected` for a family's base class, and where the Actor started, if
-     * [keepsStart], adding what they use to [imports].
+     * The class's movement steps, walking if [walks], keeping a distance if [keepsDistance], and turning if [turns], and what
+     * they keep, with [visibility]: `private` for a type of its own, `protected` for a family's base class, and where the
+     * Actor started, if [keepsStart], adding what they use to [imports].
      */
-    fun StringBuilder.appendMembers(visibility: String, walks: Boolean, keepsDistance: Boolean, keepsStart: Boolean, imports: MutableSet<String>) {
-        imports += BlockCodeGenerator.SCENE_OFFSET_IMPORT
+    fun StringBuilder.appendMembers(visibility: String, walks: Boolean, keepsDistance: Boolean, turns: Boolean, keepsStart: Boolean, imports: MutableSet<String>) {
+        if (walks || keepsDistance || keepsStart) imports += BlockCodeGenerator.SCENE_OFFSET_IMPORT
         if (keepsStart) {
             appendLine()
             appendLine("    /**")
@@ -246,15 +251,30 @@ internal object MovingCode {
             appendLine("     */")
             appendLine("    $visibility var $START_FIELD = SceneOffset.Zero")
         }
-        appendLine()
-        appendLine("    /**")
-        appendLine("     * Whether a moving Block moved the Actor on this frame, whether one is moving it, and the velocity it set.")
-        appendLine("     */")
-        appendLine("    private var $HAS_WALKED_FIELD = false")
-        appendLine("    private var $IS_WALKING_FIELD = false")
-        appendLine("    private var $WALK_VELOCITY_FIELD = SceneOffset.Zero")
+        if (walks || keepsDistance) {
+            appendLine()
+            appendLine("    /**")
+            appendLine("     * Whether a moving Block moved the Actor on this frame, whether one is moving it, and the velocity it set.")
+            appendLine("     */")
+            appendLine("    private var $HAS_WALKED_FIELD = false")
+            appendLine("    private var $IS_WALKING_FIELD = false")
+            appendLine("    private var $WALK_VELOCITY_FIELD = SceneOffset.Zero")
+        }
         if (walks) appendWalkFunction(visibility)
         if (keepsDistance) appendKeepDistanceFunction(visibility)
+        if (turns) appendTurnFunction(visibility)
+    }
+
+    private fun StringBuilder.appendTurnFunction(visibility: String) {
+        appendLine()
+        appendLine("    /**")
+        appendLine("     * Turns the Actor towards [x] and [y] at [speed] degrees per second on this frame, the shorter way round, landing on")
+        appendLine("     * the direction rather than passing it: whether it faces it.")
+        appendLine("     */")
+        appendLine("    $visibility fun $TURN_FUNCTION(x: Float, y: Float, speed: Float, deltaTimeInMilliseconds: Int): Boolean {")
+        appendLine("        body.rotation = $NAME.rotationTowards(body.rotation, body.position, x, y, speed, deltaTimeInMilliseconds)")
+        appendLine("        return $NAME.isFacing(body.rotation, body.position, x, y)")
+        appendLine("    }")
     }
 
     private fun StringBuilder.appendWalkFunction(visibility: String) {

@@ -9,8 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime.generated
 
+import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
+import com.pandulapeter.kubriko.types.AngleRadians
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -152,6 +154,51 @@ class GeneratedMovementTest {
         listOf(0f, -10f, Float.NaN, Float.POSITIVE_INFINITY).forEach { assertEquals(0f, GeneratedMovement.reachWithin(it, 0.5f), "Distance $it") }
     }
 
+    private var rotation = 0f.rad
+
+    /**
+     * One frame of turning towards [x] and [y]: whether the Actor faces it after turning, as a turning Block asks.
+     */
+    private fun turn(x: Float, y: Float, degreesPerSecond: Float = 90f, deltaTimeInMilliseconds: Int = 20): Boolean {
+        rotation = GeneratedMovement.rotationTowards(rotation, position, x, y, degreesPerSecond, deltaTimeInMilliseconds)
+        return GeneratedMovement.isFacing(rotation, position, x, y)
+    }
+
+    private fun framesToFace(x: Float, y: Float, degreesPerSecond: Float = 90f): Int {
+        var frames = 1
+        while (!turn(x, y, degreesPerSecond)) {
+            frames++
+            check(frames < 10_000) { "Never faced it." }
+        }
+        return frames
+    }
+
+    private fun degreesOf(angle: AngleRadians) = Math.toDegrees(angle.raw.toDouble()).toFloat()
+
+    @Test
+    fun anActorTurnsAtItsSpeedTheShorterWayAndLandsOnTheDirection() {
+        assertEquals(50, framesToFace(0f, 100f), "90 degrees at 1.8 a frame.")
+        assertEquals(90f, degreesOf(rotation), 0.01f)
+        assertFalse(turn(100f, -1f))
+        assertTrue(degreesOf(rotation) < 90f, "From down to just above right, it turns back, not round.")
+        rotation = 170f.let { Math.toRadians(it.toDouble()).toFloat() }.rad
+        assertFalse(turn(-100f, 10f, degreesPerSecond = 1f))
+        assertTrue(degreesOf(rotation) > 170f, "From 170 to 174 degrees, it turns on.")
+        rotation = 179f.let { Math.toRadians(it.toDouble()).toFloat() }.rad
+        assertEquals(2, framesToFace(-100f, -3.5f), "From 179 degrees past 180 to -178: 3 degrees, across the wrap.")
+        assertTrue(kotlin.math.abs(degreesOf(rotation)) <= 180f)
+    }
+
+    @Test
+    fun noSpeedAndNoDirectionKeepItAsItIs() {
+        rotation = 1f.rad
+        listOf(0f, -10f, Float.NaN).forEach { assertFalse(turn(-100f, 0f, degreesPerSecond = it), "Speed $it") }
+        assertFalse(turn(-100f, 0f, deltaTimeInMilliseconds = 0))
+        assertEquals(1f, rotation.raw)
+        listOf(0f to 0f, Float.NaN to 0f, 0f to Float.POSITIVE_INFINITY).forEach { (x, y) -> assertTrue(turn(x, y), "Facing $x, $y") }
+        assertEquals(1f, rotation.raw)
+    }
+
     @Test
     fun walkingAllocatesNothing() {
         val bytes = measureAllocatedBytesPerRun {
@@ -159,6 +206,8 @@ class GeneratedMovementTest {
             walk(100f, 50f, speed = 120f)
             keep(100f, 50f, distance = 30f, isAway = false)
             keep(0f, 0f, distance = 30f, isAway = true)
+            rotation = 0f.rad
+            turn(-50f, 50f)
         }
         assertEquals(0.0, bytes, 0.01)
     }

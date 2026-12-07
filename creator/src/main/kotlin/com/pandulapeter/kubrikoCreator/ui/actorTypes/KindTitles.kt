@@ -71,6 +71,7 @@ import kubriko.creator.generated.resources.block_stop_music
 import kubriko.creator.generated.resources.block_stop_routine
 import kubriko.creator.generated.resources.block_stop_timer
 import kubriko.creator.generated.resources.block_switch_state
+import kubriko.creator.generated.resources.block_turn_towards
 import kubriko.creator.generated.resources.block_wait
 import kubriko.creator.generated.resources.block_wait_until
 import kubriko.creator.generated.resources.block_walk_to
@@ -164,6 +165,7 @@ internal val BlockKind.title: StringResource
         BlockKind.FOLLOW -> Res.string.block_follow
         BlockKind.KEEP_AWAY -> Res.string.block_keep_away
         BlockKind.WANDER -> Res.string.block_wander
+        BlockKind.TURN_TOWARDS -> Res.string.block_turn_towards
         BlockKind.WAIT_UNTIL -> Res.string.block_wait_until
         BlockKind.WITH_ACTORS -> Res.string.block_with_actors
         BlockKind.END -> Res.string.block_end

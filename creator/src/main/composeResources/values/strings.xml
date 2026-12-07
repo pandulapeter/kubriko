@@ -354,6 +354,8 @@
     <string name="block_wander">Wander around</string>
     <string name="block_wander_distance">Within</string>
     <string name="block_wander_pause">Pausing</string>
+    <string name="block_turn_towards">Turn towards</string>
+    <string name="block_turn_speed_unit">degrees per second</string>
     <string name="place_point">A point</string>
     <string name="place_start">Where it started</string>
     <string name="place_nearest">The nearest</string>
