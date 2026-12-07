@@ -45,10 +45,10 @@ a drag or a menu without changing what they check, and opens each state's Events
 
 States have routines ("While Patrolling: …", restarted when the state starts and ended with it), and types have named
 ones that Start and Stop routine Blocks run, all built from Wait, Wait until, Repeat forever, and if and repeat sections
-around them; a Block that takes time anywhere else names the fix. What is left:
+around them, custom Blocks holding those, and the project's own words naming a step; a Block that takes time anywhere else
+names the fix. What is left:
 
-- **More Blocks that take time:** every moving Block below, and the project's own, as a word whose function says when it
-  is done (a start and a per-frame step returning whether to go on, so nothing allocates).
+- **More Blocks that take time:** every moving Block below.
 - **Waiting on another Actor that is removed** carries on with the next Block, and a condition tells whether that
   happened (with the moving Blocks).
 

@@ -26,7 +26,7 @@ review (`README.md`) ran and what it fixed; one that stopped before the review s
   (`AudioCodeGenerator.takesSoundVolume`), and `BoxCollisionMask.size` resizing a box in place with a physics body's mass
   following any mask's `shapeRevision` (b437b5956, c254ebb80), and `EllipseCollisionMask` (10a7eb60e, b9752253b), which round
   Actors that may not stay round collide as, which the size and scale Blocks need and Animate's scale uses
-  where the Kubriko has it (`SizeCode.hasResizableBoxMasks`). 0.9.1 also adds `@BlockSentence` and `@EventSentence` to `tool-creator-api`. Kubriko has to be on
+  where the Kubriko has it (`SizeCode.hasResizableBoxMasks`). 0.9.1 also adds `@BlockSentence` (with `isExpensive` and `step`) and `@EventSentence` to `tool-creator-api`. Kubriko has to be on
   Maven Central before a Creator release relies on any of them.
 - `README.md` → Roadmap is in dependency order as of 2026-11-09: every file depends only on the ones before it, so work goes
   file by file from `01`. What waits on something outside this repository is under its file's Waiting on others.
@@ -164,7 +164,20 @@ change are fields of the function's own, starting over whenever its run counter 
 constants. A medium review found no bug; its two notes (the `LocalValues` KDoc and this plan) are done. The integration
 project builds with local values in a state routine and in a custom Block that takes time. What is left of Things that take
 time is listed there: the moving Blocks belong with Moving, sensing, and reacting, so next is the project's own words that
-take time (a start and a per-frame step returning whether to go on), which needs no library change.
+take time.
+
+The project's own words that take time landed the same day (`@BlockSentence(step = …)`, a 0.9.1 change to
+`tool-creator-api`; `KotlinWord.step`, `BlockScope.timeWords`, `CustomBlockCallCode.stepConditionOf`): a routine calls the
+function, then from the next frame on its step, a `(deltaTimeInMilliseconds: Int): Boolean` function beside it, until it
+returns false, and a custom Block calling one takes time. The reader offers no word whose step is missing, of another shape
+or class, private, or (for a public word) protected, nor a property naming one. A medium review found seven problems, all
+fixed in their own commits: a nullable step, a protected step of a Manager, a property naming a step, imports of a call left
+as a comment, caches growing with every change of the words, and the step's first frame, which now follows Wait's; a step
+several routines wait on is called by each, which `@BlockSentence`'s KDoc now says (it reports a state). The integration
+project builds with such words, top-level and a Manager's, in a routine and a custom Block.
+
+`02-gameplay-in-words.md` → Things that take time now waits only on the moving Blocks, so by its Order next is Watching
+for a change ("When {condition} becomes true"), then sensing with the by-type lists, then the moving Blocks and places.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
