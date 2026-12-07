@@ -10,9 +10,9 @@
 # Story
 
 Who is in the game, what they say to each other, and how the story moves on, written the way a writer would write them and
-generated into ordinary Kotlin like everything else. It builds on `02-gameplay-in-words.md` (states, routines, interacting,
-the page) and on custom Events (`01-reuse-and-traits.md`), and is proven on the Village fixture before Tesselar gets its
-first storyline (`07-tesselar-gameplay.md`). A game without a story never sees any of it.
+generated into ordinary Kotlin like everything else. It builds on `03-gameplay-in-words.md` (states, routines, interacting,
+the page) and on custom Events (`02-reuse-and-traits.md`), and is proven on the Village fixture before Tesselar gets its
+first storyline (`08-tesselar-gameplay.md`). A game without a story never sees any of it.
 
 Each part lands with its commands, AI tools, generator tests, golden code, and a line in the digest.
 
@@ -70,7 +70,7 @@ A character the story names is more than an Actor type: "the smith" is one parti
   player has talked to the smith. Finishes when: ore collected is 3 or more. Then: The sword is forged."), with a map of
   the beats and their branches beside it, each beat opening the conversations and types that name it (find usages).
 - **Generated code:** an `Int` per storyline in the Story Manager, its conditions checked with the watches of
-  `02-gameplay-in-words.md` (once a frame, or at a cadence), and its Events as calls to the types that have them, as custom
+  `03-gameplay-in-words.md` (once a frame, or at a cadence), and its Events as calls to the types that have them, as custom
   Events are sent.
 - **The screenplay:** a beat can name the screenplay page that describes it, the page shows the beats written from it,
   and the writers' room offers to turn a page's story into beats, cast members, and conversation drafts as one change the
@@ -84,7 +84,7 @@ A character the story names is more than an Actor type: "the smith" is one parti
 - **Saves outlive changes to the story:** facts, beats, and cast members are saved under IDs that a rename keeps, a deleted
   one is dropped on load, and a new one starts at its starting value, pinned by tests that load a save written before each
   kind of change.
-- This is where "Saving the game" of the bigger-games list (`01-reuse-and-traits.md`) is done.
+- This is where "Saving the game" of the bigger-games list (`02-reuse-and-traits.md`) is done.
 
 ## Trying a story out
 
@@ -93,7 +93,7 @@ A character the story names is more than an Actor type: "the smith" is one parti
   without playing nine.
 - **Seeing it while playing:** the facts, the current beats, and the conversation line in a panel beside the console, with
   the story's Events in the console as they happen.
-- **Rehearsing it** (`06-rehearsals.md`): the test kit gains "start at a beat", "choose", and "the story reaches", so a
+- **Rehearsing it** (`07-rehearsals.md`): the test kit gains "start at a beat", "choose", and "the story reaches", so a
   storyline's path is a test the assistant writes with it.
 
 ## The AI

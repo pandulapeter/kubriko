@@ -11,8 +11,9 @@
 
 What a game's mechanics take beyond Events and Blocks so that they read, and are edited, close to how a person would say them:
 "While it is night, sleep at home. If a goblin comes within 300, run away from it. Otherwise wander near the well." Tesselar is
-the measure (`07-tesselar-gameplay.md` moves its NPCs, companions, and enemies onto what this file adds), and nothing here is
-specific to it: every part is first proven on the Village fixture below, a small game made from the template.
+the measure (`08-tesselar-gameplay.md` moves its NPCs, companions, and enemies onto what this file adds), and nothing here is
+specific to it: every part is first proven on the Village fixture, a small game made from the template
+(`01-proof-and-foundations.md`).
 
 Everything is generated into ordinary Kotlin, as now: no interpreter, no event bus, and no allocation per frame. The words are
 a way of showing and entering the Block model, never a language of their own: the files stay the JSON they are, and a sentence
@@ -33,7 +34,7 @@ Event (each with an optional minimum time, in groups a child puts its own rules 
 as an `Int` per state (the actors and codegen packages' `CLAUDE.md`). The type editor lists the rules by group, moved by
 a drag or a menu without changing what they check, and opens each state's Events from under it. What is left:
 
-- **The state while playing:** the state each Actor is in, shown on it while the game plays (`09-debugger.md` shows why a
+- **The state while playing:** the state each Actor is in, shown on it while the game plays (`10-debugger.md` shows why a
   rule won). The game runs in its own process, so this needs the session to read the states (a published change to
   `tool-creator-session`, and the generated classes telling their state through an interface the session knows) and
   draws nothing in a game played outside Creator.
@@ -59,9 +60,6 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
   grid search over the solid Actors of a Scene fits the engine's rules, it becomes a published plugin of its own
   (navigation: a clearance grid rebuilt when the solid Actors change, one budgeted search a frame, and steering along the
   route), so the moving Blocks go around walls; until then they go straight and stop at what blocks them, and say so.
-- **Interacting:** a type can be "something to interact with" (a distance, a prompt text, and whether it is on offer now, a
-  condition), and one type is the one who interacts, with a key and a gamepad button. Events: comes into reach, leaves it,
-  and is interacted with; the nearest one on offer is the only one offered, and a Manager type's text can show its prompt.
 
 ## Reading and writing in words
 
@@ -83,9 +81,6 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
 
 ## At Tesselar's scale
 
-- **Hundreds of Actors with states and rules** stay within the engine's rules: a benchmark (`CreatorBenchmarkTest`'s kind)
-  generates a type with states, rules, and a routine, runs 500 of them on a manual tick, and fails on any allocation per
-  frame or on a time per frame above its recorded budget.
 - **Sleeping while far off screen** ("Sleep while far off screen", moved here from the Traits): generated Actors are always
   active today, which a streamed world can't afford.
 - **Actors made by the game itself.** A game that spawns its Actors from its own records (Tesselar's chunks) creates a
@@ -94,14 +89,10 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
 
 ## The Village fixture
 
-A small top-down game made from the template and kept beside the Breakout fixture: a player, villagers with states, rules,
-and routines, a guard that patrols and chases, an animal that flees, and a door to interact with. Each part of this file
-adds to it, the integration test builds it, an end-to-end scenario plays it and checks by the Actors' positions that a
-villager went home at night and the animal fled, and `03-story.md` adds its conversations and its storyline. It becomes
-the fifth demo game's starting point (`14-demo-games.md`).
+The fixture and its checks are `01-proof-and-foundations.md` → The Village, played. Each part of this file adds to it as
+it lands, with a behavior test of what it added, and `04-story.md` adds its conversations and its storyline.
 
 ## Order
 
-States first, then things that take time, watching for a change, sensing, the moving Blocks and places, then
-interacting, and the navigation plugin's question. The page, typing a line, and the sentence pass come once States and routines
-exist to show, and the benchmark and the far-off sleep before `07-tesselar-gameplay.md` starts.
+The navigation plugin's question first, then the page, typing a line, and the sentence pass, and the far-off sleep and
+Actors made by the game itself before `08-tesselar-gameplay.md` starts.

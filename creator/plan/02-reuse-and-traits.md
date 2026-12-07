@@ -11,13 +11,13 @@
 
 What GameMaker had for games past a few objects: parent objects and scripts. Without them, 20 enemy types are 20 copies of the
 same Blocks, and a growing game leaves Creator for Kotlin. It comes first because everything that lets gameplay be written in
-words (`02-gameplay-in-words.md`, `03-story.md`) is built from it; Kubriko's Traits and the templates built on them are
-`13-traits-and-templates.md`.
+words (`03-gameplay-in-words.md`, `04-story.md`) is built from it; Kubriko's Traits and the templates built on them are
+`14-traits-and-templates.md`.
 Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
 **Order:** what is left here (turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes)
-comes after `03-story.md`, since no gameplay waits for it. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
+comes after `04-story.md`, since no gameplay waits for it. Each is generated into ordinary Kotlin, as now: no runtime interpreter. Both
 build on how code is generated (`:creator:core`'s `actors.codegen`): a Block is one descriptor (`BlockKind`), its code a structured
 `BlockCode` that names its imports and features, one emitter writes every Actor class, standalone or in a family
 (`ActorClassEmitter`), and each kind of Event is a function of its own (`EventFunctions`). A custom Block is then one more member the
@@ -56,7 +56,7 @@ settings folder, which every project's Palette offers in a My Blocks category; u
 never depends on anything outside its folder and builds in IntelliJ as before. Only a custom Block that names nothing of its project
 (no type, Manager, sound, sprite, or Scene of its own, which become parameters first) can be added, and each copy remembers the
 version it came from, so a newer one in the library is offered as a diff, never applied silently. A shared collection beyond the
-user's own (bundled with Creator, or from others) waits for demand (`15-later.md`).
+user's own (bundled with Creator, or from others) waits for demand (`16-later.md`).
 
 ## Custom Events
 
@@ -67,7 +67,7 @@ still asks of them:
 - **Folders:** custom Events sit in no folder; once a project has more than a handful, the editor's list wants folders like a
   type's, with a move tool for the AI.
 - **Delivering to a type:** a Send to the Actors of a type walks every Actor with a type check; once the by-type lists exist
-  (`02-gameplay-in-words.md` → Moving, sensing, and reacting), it walks only those.
+  (`03-gameplay-in-words.md` → Moving, sensing, and reacting), it walks only those.
 
 ## More for bigger games
 

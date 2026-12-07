@@ -30,8 +30,8 @@ Keep and Undo for a turn's changes (`TurnChangesCard`), the AI activity settings
 `TickSource.manual()` and what `:tools:test-fixtures` already does for this repository's own tests (a manual-tick instance,
 `awaitProcessed`).
 
-It comes before Tesselar's gameplay moves into Creator (`07-tesselar-gameplay.md`), since each behavior moved is pinned by a
-rehearsal first; the kit grows the story's steps with `03-story.md` → Trying a story out.
+It comes before Tesselar's gameplay moves into Creator (`08-tesselar-gameplay.md`), since each behavior moved is pinned by a
+rehearsal first; the kit grows the story's steps with `04-story.md` → Trying a story out.
 
 ## Finding the tests a project has
 
@@ -74,7 +74,7 @@ yet, and come later (below).
   writes land first, as before a build.
 - **One run at a time:** asking for another while one runs queues a single run of both sets after it, rather than cancelling the first,
   as the Scene editor's builds do. Stop cancels through the launcher's token and returns once Gradle has stopped. Tests that never end
-  are the user's to stop, but the game test kit (below) gives each game test a timeout of its own.
+  are the user's to stop, but the game test kit gives each game test a timeout of its own.
 - **Rehearsals that don't compile** are a result of their own ("The rehearsals don't compile"), with the compiler's messages at their
   file and line, never mistaken for failing ones, and a game that doesn't compile says so before any rehearsal runs.
 - **Results** (`RehearsalResults`) are kept per test in `.kubriko/local/rehearsal-results.json` (`JsonFileStore`), so the last run shows
@@ -97,7 +97,7 @@ yet, and come later (below).
   failure has them, the rehearsal's own lines around the failing one, highlighted, and the stack trace shortened to the project's
   frames, each a link to its file and line. What the rehearsal printed is a fold away.
 - **A test file in the center** opens read-only with Kotlin highlighting, its rehearsals' results in the gutter, until the code editor
-  (`05-kotlin-in-creator.md`) makes it editable; "Open in IntelliJ" is in its header.
+  (`06-kotlin-in-creator.md`) makes it editable; "Open in IntelliJ" is in its header.
 - **Next to what they rehearse:** an Actor type's, Manager type's, or Scene's header lists the rehearsals that touch it and their state,
   and its right-click menu offers "Write a rehearsal with the assistant".
 - **Committing** (`ui/git`): when rehearsals are failing, or game code changed since the last run, the commit form says so with
@@ -105,13 +105,12 @@ yet, and come later (below).
 - **Offscreen snapshots** (`WorkspaceScreenTest`) of the sidebar group in every state, the panel with a passing run, a failing one, and
   one that doesn't compile, the toolbar button, and a test file with its gutter.
 
-## A test kit for games
+## The project's rehearsals
 
-What a game's rehearsal needs that Kubriko doesn't offer yet: a game instance without a window, time that moves only when told, and
-input without a keyboard. A new published library module, `tools/game-testing` (`tool-game-testing`, desktop only, since it is only
-for tests), so it is a library change, released before Creator relies on it (Principle 4: opt-in, never the engine bending for the
-editor). The library keeps the usual test names, since games written without Creator use it too; the project's own helper is where
-the word rehearsal comes in.
+A rehearsal is written with the game test kit (`tool-game-testing`: a game instance without a window, time that moves only
+when told, and input without a keyboard), which `01-proof-and-foundations.md` adds, since Creator's own tests of generated
+code need it first. The library keeps the usual test names, since games written without Creator use it too; the project's
+own helper is where the word rehearsal comes in.
 
 ```kotlin
 class BallRehearsal {
@@ -132,31 +131,14 @@ class BallRehearsal {
 }
 ```
 
-- **The kit's API** (`GameTest`, `gameTest(…)`): an instance from the Managers the test passes, on `TickSource.manual()`, with a viewport
-  size of its own (default 1920 by 1080), since the camera's edges are zero without a viewport and games use them;
-  `advanceBy(milliseconds = …)` and `advanceFrames(count)` in fixed ticks, `advanceUntil(timeout) { condition }` in game time;
-  `actor<T>()` (exactly one), `actors<T>()`, `manager<T>()`, `add`, and `remove`, which wait for the batched operation to be applied,
-  so a test reads what it just did; `loadScene(name)`; `press`, `release`, `hold(key, milliseconds)`, pointer presses at a
-  `SceneOffset`, and gamepad buttons; and a wall-clock timeout per test (ten seconds by default), so a test stuck in a loop fails
-  rather than hangs. Audio plays nothing, sprites load as they do in the game (the game's test classpath has Skia through
-  `compose.desktop.currentOs`), and nothing is drawn.
-- **Library hooks it needs:** input from somewhere other than Compose's key, pointer, and gamepad events, and a viewport size without a
-  viewport. Both are additions to the public API of the input plugins and `ViewportManager`, so their shape is confirmed before they land
-  (the root `CLAUDE.md` → Public API stability). The kit's own tests use `:tools:test-fixtures`; whether that module then builds on the
-  kit is decided once both exist.
-- **Deterministic randomness:** the random Blocks draw from `KubrikoWiring.random`, which `rehearse` replaces with a seeded one, so
-  a rehearsal of a random spawn fails the same way every time.
 - **The project's side** (a `TemplateStep`, so existing projects get it as an upgrade, and the starter from the start): `Game.kt`'s
   Manager list moves into `createGameManagers(firstScene)`, which `Game()` and the user-owned
   `src/desktopTest/kotlin/<package>/Rehearsal.kt` (`rehearse { }`, over the kit's `gameTest`) both call, so a rehearsal plays the same
   game the window shows; `kotlin-test` and the kit in `desktopTest`'s dependencies; and one example rehearsal of the Ball. The Kubriko
   dependency sync (`KubrikoBuildFiles`) learns test source sets, so the kit comes and goes with what the tests name, in the test
   dependencies, never the game's.
-- **The kit's documentation** is a heading of the root `CLAUDE.md`'s Common patterns, so `get_kubriko_api` hands it to the AI
-  (`KubrikoApiTest` checks its headings), and a page in the library's README.
-- **Tested:** the kit's own unit tests in `tools/game-testing` (time, input, timeouts, Scenes, and a test that fails reporting why), and
-  the starter's example rehearsal passing in `ProjectTemplateIntegrationTest`, which also proves Scenes load from Compose resources on
-  the test classpath before anything else builds on it.
+- **Tested:** the starter's example rehearsal passing in `ProjectTemplateIntegrationTest`, which also proves Scenes load from
+  Compose resources on the test classpath of a real project before anything else builds on it.
 
 ## Writing them
 
@@ -215,7 +197,7 @@ Test files are Kotlin the user may also write by hand, so Creator writes them on
 
 ## Custom Blocks' tests
 
-Custom Blocks (`01-reuse-and-traits.md`) are where a project's reusable logic lives, so each can have rehearsals of its own, shown
+Custom Blocks (`02-reuse-and-traits.md`) are where a project's reusable logic lives, so each can have rehearsals of its own, shown
 on its editor's header as a type's are.
 
 - **A Kotlin body comes with a test:** its creation command writes a test file beside it (`src/desktopTest/kotlin/<package>/blocks/
@@ -241,5 +223,5 @@ on its editor's header as a type's are.
 ## Order
 
 Finding the tests first, then running them with the panel, the sidebar group, and the read and run tools, which together serve every
-project that already has tests. Then the kit and its template step (a library release), then writing rehearsals, the setting, and the
+project that already has tests. Then the project's rehearsals (the template step), then writing rehearsals, the setting, and the
 AI's side of them, then custom Blocks' tests, then the writers' room's and the screenplay's part.

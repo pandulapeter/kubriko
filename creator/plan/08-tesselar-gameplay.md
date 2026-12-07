@@ -13,9 +13,9 @@ Making Creator the editor Tesselar's gameplay is written in (`~/Projects/Tessela
 and story do becomes states, rules, routines, conversations, and beats, read and changed in words, while what makes them
 possible (steering, pathfinding, collision, gaits, the cuboid drawing, debris, the car's handling) stays hand-written
 Kotlin that those words call. The rest of working on Tesselar in Creator (its editors, every target, its rendering) is
-`10-tesselar.md`.
+`11-tesselar.md`.
 
-**How it is done** is the demo games' way (`14-demo-games.md`): through Creator and its assistant's tools, never by
+**How it is done** is the demo games' way (`15-demo-games.md`): through Creator and its assistant's tools, never by
 editing Tesselar's `.kubriko/` files by hand. The moment something can't be said in Creator without losing behavior,
 speed, or clarity, the work on Tesselar stops, Creator gains what is missing (as a plan item of the file it belongs to,
 with its tests and review), and the work carries on through the improved Creator. What Creator gains is for every game:
@@ -27,12 +27,12 @@ and the measurements below hold.
 
 ## Opening it as a Creator project
 
-- **Opted in** (`04-project-upkeep.md` → Existing projects): `.kubriko/project.json` naming `:gameplay` as the module that
+- **Opted in** (`05-project-upkeep.md` → Existing projects): `.kubriko/project.json` naming `:gameplay` as the module that
   holds the types, a `CreatorEntryPoint`, and the generated package beside `gameplay`'s own.
 - **Its own Kubriko instances.** Tesselar builds its instances itself (`LogicWorld`, `GameSession`), so the generated code
   doesn't make one: it hands `LogicWorld` its Manager types and its registry, which that file adds, shown as a diff.
 - **No Scenes.** Its world is a region, so Creator's Scene list stays empty and Play starts the game as it is.
-- **Its notes.** Its `CLAUDE.md` files are what the assistant reads there (`05-kotlin-in-creator.md`); its screenplay
+- **Its notes.** Its `CLAUDE.md` files are what the assistant reads there (`06-kotlin-in-creator.md`); its screenplay
   starts from what they and the game already say (Write the screenplay).
 
 ## Its words
@@ -79,13 +79,13 @@ back to Creator's generator first, and to a word only when the generator can't c
 
 - **Regions place Creator's types.** A region instance names an Actor type or a cast member with its Property values,
   beside the kinds it has today, and the region editor's instance list offers the project's types from the generated
-  registry. Run as a tool until Creator hosts it (`10-tesselar.md`).
+  registry. Run as a tool until Creator hosts it (`11-tesselar.md`).
 - **Streaming them.** `EntityRecord` gains the same generic kind, created and written back through the registry
-  (`02-gameplay-in-words.md` → Actors made by the game itself), with the cast's states told to it (`03-story.md`).
+  (`03-gameplay-in-words.md` → Actors made by the game itself), with the cast's states told to it (`04-story.md`).
 
 ## Its story
 
-Tesselar has no story yet, so this proves `03-story.md` on a streamed world rather than moving anything over.
+Tesselar has no story yet, so this proves `04-story.md` on a streamed world rather than moving anything over.
 
 - **The cast and conversations:** named villagers placed in a region, the passing chat's place taken by lines they say,
   and a conversation with choices shown by a Composable in Tesselar's `ui`, in its own style.

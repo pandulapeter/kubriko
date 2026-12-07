@@ -9,7 +9,7 @@
 -->
 # Kotlin in Creator
 
-A game's graphics, its UI, and the mechanics behind its own words (`02-gameplay-in-words.md`) are Kotlin, and a project like
+A game's graphics, its UI, and the mechanics behind its own words (`03-gameplay-in-words.md`) are Kotlin, and a project like
 Tesselar is mostly that: its renderer alone is tens of thousands of lines. Working on such a game entirely in Creator means
 reading, changing, and understanding that Kotlin there, for the user and for the AI. The project stays a plain Gradle
 project that opens in IntelliJ, and Creator doesn't try to be a general Kotlin IDE: it covers what working on a Kubriko
@@ -23,7 +23,7 @@ game takes.
 - **What the compiler says:** the errors and warnings of the last build at their lines and in the file's tab, and from the
   console to the line.
 - **Understanding code:** go to a declaration, find usages, rename, completion, and errors while typing, through a Kotlin
-  language server (`kotlin-lsp`) downloaded on first use like the other tools (`11-installing-creator.md` makes it part of
+  language server (`kotlin-lsp`) downloaded on first use like the other tools (`12-installing-creator.md` makes it part of
   the first-run setup), running against the Gradle model Creator already fetches. Find out first how it holds up on
   Tesselar's module graph and what it costs in memory beside a build; where it falls short, the editor still edits,
   highlights, and shows the compiler's errors.
@@ -57,7 +57,7 @@ Today the assistant is told to write only Composable files. In a project with Ko
 - **Tools** to read a file or a range, search, and change Kotlin and the other text files, each change a diff the turn's
   Keep and Undo cover (`TurnChangesCard`), confirmed as Principle 3 asks, with the read-only mode refusing them.
 - **After a change** the assistant builds, reads the compiler's errors, and runs the rehearsals that touch what it changed
-  (`06-rehearsals.md`), before it says it is done.
+  (`07-rehearsals.md`), before it says it is done.
 - **The project's rules:** every `CLAUDE.md` and `AGENTS.md` on the way from a file to the project's root is given to the
   assistant with that file, so a module's own rules (Tesselar's renderer and gameplay notes) reach it when it works there,
   and it is told to keep them in step with what it changes.

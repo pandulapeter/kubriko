@@ -10,7 +10,7 @@
 # Traits and templates
 
 Kubriko's own Traits as settings of an Actor type, and the templates built on them. What gameplay in words needed of them is
-done by then: sleeping while far off screen (`02-gameplay-in-words.md`) and the named Actor (`01-reuse-and-traits.md`). A Trait
+done by then: sleeping while far off screen (`03-gameplay-in-words.md`) and the named Actor (`02-reuse-and-traits.md`). A Trait
 is one more feature `BlockCode` reports, and every addition lands with its command, AI tool, generator tests, and a case in
 the integration test's every-Block types.
 
@@ -42,4 +42,4 @@ types. `Overlay` HUD pieces draw onto the screen, outside the runs.
 ## Templates
 
 **Platformer** and **top-down** starters (physics or collision, keyboard and gamepad input), built on the Traits above, and a **village** starter from the Village fixture
-(`02-gameplay-in-words.md`): characters with states and routines, a conversation, and a short storyline.
+(`01-proof-and-foundations.md`): characters with states and routines, a conversation, and a short storyline.
