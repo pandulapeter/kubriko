@@ -62,7 +62,7 @@ internal class RoutineCode(
     }
 
     private val stepField = if (eventType == EventType.STATE_ROUTINE) STEP_FIELD else prefix + RoutineNaming.STEP_SUFFIX
-    private val runField = if (eventType == EventType.STATE_ROUTINE) RUN_FIELD else prefix + RoutineNaming.RUN_SUFFIX
+    private val runField = runFieldOf(eventType, prefix)
     private val nodes: List<Node> = parse()
     private val steps = mutableListOf<MutableList<String>>()
     private var current = newStep().let { steps[it] }
@@ -288,6 +288,11 @@ internal class RoutineCode(
         const val STEP_FIELD = "_routineStep"
         const val RUN_FIELD = "_routineRun"
         const val ENDED = -1
+
+        /**
+         * The field counting the runs of the routine of [eventType] whose function [prefix] names.
+         */
+        fun runFieldOf(eventType: EventType, prefix: String) = if (eventType == EventType.STATE_ROUTINE) RUN_FIELD else prefix + RoutineNaming.RUN_SUFFIX
 
         /**
          * What starts the routine of the state the Actor switched to from its first Block.

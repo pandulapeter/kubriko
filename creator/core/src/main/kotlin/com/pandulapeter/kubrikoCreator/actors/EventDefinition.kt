@@ -40,7 +40,8 @@ import kotlinx.serialization.Serializable
  * @param routine The name of a [EventType.ROUTINE] ([RoutineNaming]), which Start and Stop routine Blocks name; null for
  *   every other type.
  * @param locals The Event's local values ([LocalValues]): numbers, texts, and toggles its Blocks read and change as they do
- *   the type's Properties, starting from their initial values each time the Event runs. Left out of the file while empty.
+ *   the type's Properties, starting from their initial values each time the Event runs, or, in a routine or a custom Block
+ *   that takes time, each time it starts. Left out of the file while empty.
  */
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable

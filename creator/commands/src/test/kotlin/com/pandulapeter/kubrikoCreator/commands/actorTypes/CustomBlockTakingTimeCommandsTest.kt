@@ -74,14 +74,14 @@ class CustomBlockTakingTimeCommandsTest {
     }
 
     @Test
-    fun oneThatTakesTimeHasNoLocalValuesAndNeverRunsItsParents() = runTest {
+    fun oneThatTakesTimeHasLocalValuesButNeverRunsItsParents() = runTest {
         val withLocal = stroll.copy(locals = listOf(PropertyDefinition.Number("steps")))
         val context = commandContext(guard(walk, withLocal))
-        assertEquals(Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, "walk"), Invocation(SetLocalValue, SetLocalValue.Input("Guard", 0, value = PropertyDefinition.Number("steps"))).validate(context))
-        assertEquals(Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, "stroll"), context.add(1, TimeBlock.Wait()))
+        assertNull(Invocation(SetLocalValue, SetLocalValue.Input("Guard", 0, value = PropertyDefinition.Number("steps"))).validate(context))
+        assertNull(context.add(1, TimeBlock.Wait()))
         val parent = ActorTypeDefinition("Animal", events = listOf(walk))
         val child = ActorTypeDefinition("Cat", parent = "Animal", events = listOf(walk))
-        assertEquals(Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, "walk"), commandContext(parent, child).add(0, BlockDefinition.RunParentEvent, type = "Cat"))
+        assertEquals(Rejection(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_CUSTOM_BLOCK_TAKING_TIME, "walk"), commandContext(parent, child).add(0, BlockDefinition.RunParentEvent, type = "Cat"))
     }
 
     @Test
@@ -91,12 +91,13 @@ class CustomBlockTakingTimeCommandsTest {
     }
 
     @Test
-    fun whatStartsTakingTimeWithItCantHaveLocalValuesOrRunItsParents() = runTest {
+    fun whatStartsTakingTimeWithItCantRunItsParents() = runTest {
         val parent = ActorTypeDefinition("Animal", events = listOf(stroll))
         val child = ActorTypeDefinition("Cat", parent = "Animal", events = listOf(stroll.copy(blocks = listOf(BlockDefinition.RunParentEvent))))
-        assertEquals(Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, "stroll"), commandContext(parent, child).add(0, TimeBlock.Wait(), type = "Animal"))
-        val amble = EventDefinition(EventType.CUSTOM_BLOCK, name = "amble", locals = listOf(PropertyDefinition.Number("steps")), blocks = listOf(BlockDefinition.CallBlock("stroll")))
-        assertEquals(Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, "amble"), commandContext(guard(stroll, amble)).add(0, TimeBlock.Wait()))
+        assertEquals(Rejection(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_CUSTOM_BLOCK_TAKING_TIME, "stroll"), commandContext(parent, child).add(0, TimeBlock.Wait(), type = "Animal"))
+        val amble = EventDefinition(EventType.CUSTOM_BLOCK, name = "amble", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.CallBlock("stroll")))
+        val ambling = ActorTypeDefinition("Cat", parent = "Animal", events = listOf(amble))
+        assertEquals(Rejection(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_CUSTOM_BLOCK_TAKING_TIME, "amble"), commandContext(parent.copy(events = listOf(stroll, amble.copy(blocks = emptyList()))), ambling).add(0, TimeBlock.Wait(), type = "Animal"))
     }
 
     @Test

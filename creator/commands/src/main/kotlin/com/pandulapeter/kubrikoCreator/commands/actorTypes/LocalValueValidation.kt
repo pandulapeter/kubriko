@@ -14,12 +14,10 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.LocalValues
-import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
-import com.pandulapeter.kubrikoCreator.actors.isInCustomBlockTakingTime
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -31,12 +29,7 @@ import com.pandulapeter.kubrikoCreator.commands.SimilarNames
  * number that isn't finite, one named as no Property may be, twice, like one of the custom Block's parameters, or like a
  * Property of the type (its family's too), which it would hide.
  */
-internal fun validateLocalValues(event: EventDefinition, scope: BlockScope): Rejection? = when {
-    event.locals.isEmpty() -> null
-    event.type.isRoutine -> Rejection(PlacementProblem.LOCALS_IN_ROUTINE)
-    scope.forEvent(event).isInCustomBlockTakingTime -> Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, event.name.orEmpty())
-    else -> null
-} ?: event.locals.indices.firstNotNullOfOrNull { index ->
+internal fun validateLocalValues(event: EventDefinition, scope: BlockScope): Rejection? = event.locals.indices.firstNotNullOfOrNull { index ->
     val local = event.locals[index]
     when {
         PropertyKind.of(local) !in LocalValues.KINDS -> Rejection(CommandProblem.LOCAL_KIND_NOT_ALLOWED)

@@ -419,8 +419,8 @@ public object EveryBlockTypes {
     ) + resultCustomBlocks + takingTime
 
     /**
-     * The custom Blocks that take time: one taking a parameter its Blocks change across frames, waiting, and calling the
-     * other, which waits until something holds.
+     * The custom Blocks that take time: one taking a parameter and having a local value its Blocks change across frames,
+     * waiting, and calling the other, which waits until something holds.
      */
     val takingTime: List<EventDefinition>
         get() = listOf(
@@ -428,11 +428,13 @@ public object EveryBlockTypes {
                 type = EventType.CUSTOM_BLOCK,
                 name = "stroll",
                 parameters = listOf(PropertyDefinition.Number("pace", initialValue = 1f)),
+                locals = listOf(PropertyDefinition.Number("strides", initialValue = 1f)),
                 blocks = listOf(
                     BlockDefinition.ChangeNumber("pace", by = NumberValue.Fixed(0.5f)),
+                    BlockDefinition.ChangeNumber("strides", by = NumberValue.Property("pace")),
                     TimeBlock.Wait(NumberValue.Property("pace")),
                     BlockDefinition.CallBlock("amble"),
-                    BlockDefinition.Log("{pace}"),
+                    BlockDefinition.Log("{pace} {strides}"),
                 ),
             ),
             EventDefinition(type = EventType.CUSTOM_BLOCK, name = "amble", blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Toggle("isShielded")))),
@@ -598,7 +600,7 @@ public object EveryBlockTypes {
             EventType.CUSTOM_BLOCK -> customBlocks(blocks)
             // Format version 35's are in customEventEvents, which the types that receive them add.
             EventType.CUSTOM_EVENT -> emptyList()
-            EventType.STATE_ROUTINE -> listOf(EventDefinition(type = type, state = routineState, blocks = blocks))
+            EventType.STATE_ROUTINE -> listOf(EventDefinition(type = type, state = routineState, locals = localValues, blocks = blocks + localValueBlocks))
             // One waiting for a custom Block, then running every Block, and one with none, whose fields its Start and Stop Blocks still reach.
             EventType.ROUTINE -> listOf(
                 EventDefinition(type = type, routine = "patrol", blocks = listOf(BlockDefinition.CallBlock("stroll", arguments = listOf(BlockArgument.Number("pace", NumberValue.Fixed(2f))))) + blocks),

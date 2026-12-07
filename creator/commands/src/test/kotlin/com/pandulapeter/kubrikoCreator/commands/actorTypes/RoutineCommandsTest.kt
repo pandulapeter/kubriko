@@ -100,12 +100,9 @@ class RoutineCommandsTest {
     }
 
     @Test
-    fun aRoutineHasNoLocalValues() = runTest {
+    fun aRoutineHasLocalValues() = runTest {
         val context = commandContext(guard)
-        assertEquals(
-            Rejection(PlacementProblem.LOCALS_IN_ROUTINE),
-            Invocation(SetLocalValue, SetLocalValue.Input("Guard", 0, value = PropertyDefinition.Number("count"))).validate(context),
-        )
+        assertNull(Invocation(SetLocalValue, SetLocalValue.Input("Guard", 0, value = PropertyDefinition.Number("count"))).validate(context))
         assertNull(Invocation(SetLocalValue, SetLocalValue.Input("Guard", 1, value = PropertyDefinition.Number("count"))).validate(context))
     }
 

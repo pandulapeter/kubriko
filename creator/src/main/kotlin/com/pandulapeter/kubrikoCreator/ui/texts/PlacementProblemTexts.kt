@@ -20,7 +20,6 @@ import kubriko.creator.generated.resources.error_placement_block_appearance_in_m
 import kubriko.creator.generated.resources.error_placement_block_bounce_off_edge_outside_edge_touched
 import kubriko.creator.generated.resources.error_placement_block_bounce_off_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_follow_with_camera_in_manager_type
-import kubriko.creator.generated.resources.error_placement_block_in_custom_block_taking_time
 import kubriko.creator.generated.resources.error_placement_block_move_towards_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_move_with_keys_outside_every_frame
 import kubriko.creator.generated.resources.error_placement_block_movement_in_manager_type
@@ -28,6 +27,7 @@ import kubriko.creator.generated.resources.error_placement_block_on_other_withou
 import kubriko.creator.generated.resources.error_placement_block_remove_other_without_other
 import kubriko.creator.generated.resources.error_placement_block_remove_self_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_result_outside_custom_block
+import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_custom_block_taking_time
 import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_run_parent_event_in_routine
 import kubriko.creator.generated.resources.error_placement_block_size_in_manager_type
@@ -66,7 +66,6 @@ import kubriko.creator.generated.resources.error_placement_key_property_of_other
 import kubriko.creator.generated.resources.error_placement_list_property_missing
 import kubriko.creator.generated.resources.error_placement_list_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_list_property_of_other_kind
-import kubriko.creator.generated.resources.error_placement_locals_in_routine
 import kubriko.creator.generated.resources.error_placement_music_property_missing
 import kubriko.creator.generated.resources.error_placement_music_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_music_property_of_other_kind
@@ -151,9 +150,8 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS -> Res.string.error_placement_custom_block_called_where_nothing_waits
     PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_BY_OTHER_TYPE -> Res.string.error_placement_custom_block_taking_time_called_by_other_type
     PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN -> Res.string.error_placement_custom_block_taking_time_called_in_kotlin
-    PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME -> Res.string.error_placement_block_in_custom_block_taking_time
+    PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_CUSTOM_BLOCK_TAKING_TIME -> Res.string.error_placement_block_run_parent_event_in_custom_block_taking_time
     PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_ROUTINE -> Res.string.error_placement_block_run_parent_event_in_routine
-    PlacementProblem.LOCALS_IN_ROUTINE -> Res.string.error_placement_locals_in_routine
     PlacementProblem.STATE_NOT_ALLOWED -> Res.string.error_placement_state_not_allowed
     PlacementProblem.RULE_GROUP_NOT_ALLOWED -> Res.string.error_placement_rule_group_not_allowed
     PlacementProblem.STATE_MISSING -> Res.string.error_placement_state_missing

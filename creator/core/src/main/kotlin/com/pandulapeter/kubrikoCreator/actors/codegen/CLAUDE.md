@@ -73,8 +73,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   rest is generated as an Event's. It runs after the every-frame Events, so a state switched to there starts its routine
   on that frame, and one switched to inside a routine on the next. Every jump checks the run (`_routineRun`), so the
   Blocks of a routine that its own Blocks stopped or started again end at the next step rather than going on. Its fields
-  live between frames, so it has no local values, and Repeat forever's round flag is a local, so it goes round at most
-  once per call. A named routine keeps its own step and run fields (`RoutineNaming`), declared for every routine Event
+  live between frames, and so do the local values its Blocks change (`RoutineLocalsCode`), read into locals of their names
+  and starting over whenever its run counter shows a new run, so whatever starts it needs to know none of them. Repeat
+  forever's round flag is a local, so it goes round at most once per call. A named routine keeps its own step and run fields (`RoutineNaming`), declared for every routine Event
   even one without Blocks, so its Blocks always compile, and runs after the state's routine while its step isn't -1 and
   its run is the one noted before any routine ran, so one a routine starts begins on the next frame whatever the names.
 - **A custom Block that takes time** is a routine of its own (`CustomBlockRoutineCode`): its call stores the arguments in

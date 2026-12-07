@@ -32,7 +32,7 @@ import com.pandulapeter.kubrikoCreator.context.customBlockUsagesOf
  * in take time ([whyNotTakingTime]), or a Run the parent's Event Block in one that does.
  */
 internal fun validateTakingTime(block: BlockDefinition, event: EventDefinition, scope: BlockScope): Rejection? {
-    if (block == BlockDefinition.RunParentEvent && scope.isInCustomBlockTakingTime) return Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, event.name.orEmpty())
+    if (block == BlockDefinition.RunParentEvent && scope.isInCustomBlockTakingTime) return Rejection(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_CUSTOM_BLOCK_TAKING_TIME, event.name.orEmpty())
     if (!block.takesTime(scope)) return null
     if (block is BlockDefinition.CallBlock && !scope.isOwn(block.manager)) return Rejection(PlacementProblem.CUSTOM_BLOCK_TAKES_TIME_ELSEWHERE)
     scope.waitProblem?.let { return Rejection(it) }
@@ -42,14 +42,13 @@ internal fun validateTakingTime(block: BlockDefinition, event: EventDefinition, 
 
 /**
  * Why the custom Block [name] of the type [this] scope is about can't start taking time, which every custom Block of its
- * name and each calling one of them as its own then does too: one of them has what a custom Block that takes time can't
- * (local values, or a Run the parent's Event Block, which can't be in one either), Kotlin calls one, or a call of one
- * can't wait for it, which no other type's can.
+ * name and each calling one of them as its own then does too: one of them runs its parent's (a Run the parent's Event
+ * Block, which can't be in one either), Kotlin calls one, or a call of one can't wait for it, which no other type's can.
  */
 private fun BlockScope.whyNotTakingTime(name: String): Rejection? {
     val taking = customBlocksTakingTimeWith(name)
-    taking.firstOrNull { (_, event) -> event.locals.isNotEmpty() || BlockDefinition.RunParentEvent in event.blocks }
-        ?.let { (_, event) -> return Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, event.name.orEmpty()) }
+    taking.firstOrNull { (_, event) -> BlockDefinition.RunParentEvent in event.blocks }
+        ?.let { (_, event) -> return Rejection(PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_CUSTOM_BLOCK_TAKING_TIME, event.name.orEmpty()) }
     val family = family ?: ActorTypeFamily(emptyList())
     val types = actorTypeNames.mapNotNull(family::definitionOf) + managerTypes
     taking.distinctBy { (_, event) -> event.name }.firstNotNullOfOrNull { (owner, event) ->

@@ -870,18 +870,29 @@
       "type": "customBlock",
       "name": "stroll",
       "parameters": [{"type": "number", "name": "pace", "initialValue": 1.0}],
+      "locals": [{"type": "number", "name": "strides", "initialValue": 1.0}],
       "blocks": [
         {"type": "changeNumber", "property": "pace", "by": 0.5},
+        {"type": "changeNumber", "property": "strides", "by": {"type": "property", "property": "pace"}},
         {"type": "wait", "seconds": {"type": "property", "property": "pace"}},
         {"type": "callBlock", "block": "amble", "arguments": []},
-        {"type": "log", "message": "{pace}"}
+        {"type": "log", "message": "{pace} {strides}"}
       ]
     },
     {"type": "customBlock", "name": "amble", "blocks": []},
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},
-    {"type": "stateRoutine", "state": "isAsleep2", "blocks": []},
+    {
+      "type": "stateRoutine",
+      "state": "isAsleep2",
+      "locals": [
+        {"type": "number", "name": "count", "initialValue": 2.0},
+        {"type": "text", "name": "message", "initialValue": "Bye \"$you\""},
+        {"type": "toggle", "name": "isDone", "initialValue": false}
+      ],
+      "blocks": []
+    },
     {
       "type": "routine",
       "routine": "patrol",

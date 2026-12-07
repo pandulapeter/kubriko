@@ -97,7 +97,6 @@ class PlacementsTest {
             PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE to listOf(BlockKind.WAIT.serialName, BlockKind.WAIT_UNTIL.serialName, BlockKind.REPEAT_FOREVER.serialName, EventType.STATE_ROUTINE.serialName),
             PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS to listOf(BlockKind.WITH_ACTORS.serialName, BlockKind.WAIT.serialName, BlockKind.WAIT_UNTIL.serialName, BlockKind.REPEAT_FOREVER.serialName),
             PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_ROUTINE to listOf(BlockKind.RUN_PARENT_EVENT.serialName, EventType.STATE_ROUTINE.serialName),
-            PlacementProblem.LOCALS_IN_ROUTINE to listOf(EventType.STATE_ROUTINE.serialName),
             PlacementProblem.STATE_MISSING to EventType.entries.filter { it.isAboutState }.map { it.serialName },
             PlacementProblem.BLOCK_BOUNCE_OFF_EDGE_OUTSIDE_EDGE_TOUCHED to listOf(BlockKind.BOUNCE_OFF_EDGE.serialName, EventType.EDGE_TOUCHED.serialName),
             PlacementProblem.BLOCK_BOUNCE_OFF_OTHER_WITHOUT_OTHER to listOf(BlockKind.BOUNCE_OFF_OTHER.serialName, EventType.COLLISION.serialName),

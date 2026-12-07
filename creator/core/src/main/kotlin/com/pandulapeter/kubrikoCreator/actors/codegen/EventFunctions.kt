@@ -202,7 +202,9 @@ internal object EventFunctions {
         val keepStates = keepsStates || RuleCode.keepsStatesIn(generated, scope)
         val routinePrefix = "_" + function.signature.substringBefore('(').removePrefix("_")
         appendAnswerFields(checks.flatMap { it.values })
-        generated.filter { isSteps || it.type.isRoutine }.flatMap { event -> RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields }.takeIf { it.isNotEmpty() }?.let { fields ->
+        generated.filter { isSteps || it.type.isRoutine }.flatMap { event ->
+            RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields + RoutineLocalsCode.fieldsOf(routinePrefix, event)
+        }.takeIf { it.isNotEmpty() }?.let { fields ->
             appendLine()
             fields.forEach { appendLine("    $it") }
         }
@@ -223,7 +225,7 @@ internal object EventFunctions {
             val numbering = RuleCode.Numbering(firstRule, isGrouped = event.type == EventType.DECIDE_STATE && scope.isInFamily, parentRules)
             val eventScope = scope.forEvent(event)
             firstRule += RuleCode.positionsOf(event.blocks, eventScope.scopesOf(event.blocks), event.type, numbering, eventScope.parentEventCall).count
-            val lines = codeOf(event, eventScope, checks[index], numbering, keepStates, routinePrefix)
+            val lines = codeOf(event, eventScope, checks[index], numbering, keepStates, routinePrefix, isRoutine = isSteps || event.type.isRoutine)
             val withParameters = if (steps == null) lines else CustomBlockRoutineCode.withParameters(checkNotNull(steps.name), steps.parameters, changedParametersOf(event, scope).toSet(), lines)
             withParameters.forEach { appendLine(INDENT.repeat(2) + it) }
         }
@@ -235,12 +237,14 @@ internal object EventFunctions {
 
     /**
      * The lines of [event]'s Blocks, in its [scope], in a scope of their own that declares its local values first, if it has
-     * any, so two Events of one function may have local values of one name. The rules of a Decide the state Event are
+     * any, so two Events of one function may have local values of one name, unless it is a routine, whose function is its
+     * own and whose local values live between frames ([RoutineLocalsCode]). The rules of a Decide the state Event are
      * numbered by [numbering], after those of the Events before it in the function ([RuleCode]), checking the minimum time
      * where one of them [keepStates].
      */
-    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>, numbering: RuleCode.Numbering, keepStates: Boolean, routinePrefix: String): List<String> {
+    private fun codeOf(event: EventDefinition, scope: BlockScope, checks: Map<Int, Int>, numbering: RuleCode.Numbering, keepStates: Boolean, routinePrefix: String, isRoutine: Boolean): List<String> {
         val lines = eventCode(event.blocks, event.type, scope, checks, numbering, keepStates, routinePrefix).lines
+        if (isRoutine) return RoutineLocalsCode.withLocals(routinePrefix, event, event.type, lines)
         if (event.locals.isEmpty()) return lines
         val declarations = event.locals.map { "var ${it.name} = ${BlockCodeGenerator.initialValueLiteral(it)}" }
         return listOf("run {") + (declarations + lines).map { if (it.isEmpty()) it else INDENT + it } + "}"

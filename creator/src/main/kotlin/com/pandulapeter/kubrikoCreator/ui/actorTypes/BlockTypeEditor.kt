@@ -176,7 +176,7 @@ internal fun BlockTypeEditor(
                         eventSection = { shown ->
                             if (shown.type.isCustomBlock) CustomBlockSection(shown, definition.customBlocks.mapNotNull { other -> other.name }.filter { other -> other != shown.name }, scope, actions, ownCategories)
                             if (shown.type == EventType.DECIDE_STATE) eventIndex?.let { RuleGroupSection(shown, onGroupChange = { group -> actions.setRuleGroup(it, group) }) }
-                            if (!shown.type.isRoutine || shown.locals.isNotEmpty()) eventIndex?.let { LocalValuesSection(shown, it, scope, actions) }
+                            eventIndex?.let { LocalValuesSection(shown, it, scope, actions) }
                         },
                     )
                 },

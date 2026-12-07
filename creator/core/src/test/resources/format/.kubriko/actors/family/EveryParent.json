@@ -368,12 +368,26 @@
     {"type": "customBlock", "name": "measure", "parameters": [{"type": "number", "name": "by", "initialValue": 2.0}], "result": "number", "blocks": []},
     {"type": "customBlock", "name": "label", "result": "text", "blocks": []},
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
-    {"type": "customBlock", "name": "stroll", "parameters": [{"type": "number", "name": "pace", "initialValue": 1.0}], "blocks": []},
+    {
+      "type": "customBlock",
+      "name": "stroll",
+      "parameters": [{"type": "number", "name": "pace", "initialValue": 1.0}],
+      "locals": [{"type": "number", "name": "strides", "initialValue": 1.0}],
+      "blocks": []
+    },
     {"type": "customBlock", "name": "amble", "blocks": []},
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},
-    {"type": "stateRoutine", "blocks": []},
+    {
+      "type": "stateRoutine",
+      "locals": [
+        {"type": "number", "name": "count", "initialValue": 2.0},
+        {"type": "text", "name": "message", "initialValue": "Bye \"$you\""},
+        {"type": "toggle", "name": "isDone", "initialValue": false}
+      ],
+      "blocks": []
+    },
     {"type": "routine", "routine": "patrol", "blocks": []},
     {"type": "routine", "routine": "idle", "blocks": []},
     {"type": "customEvent", "customEvent": "com.example.integration.words.Creature.onStruck", "blocks": []},
