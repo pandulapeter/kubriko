@@ -57,6 +57,11 @@ Creator is split into Gradle modules, lowest first:
 - `:creator:workspace` (`workspace`): the open project, `WorkspaceController` and its collaborators.
 - `:creator`, the app (the root package, `ui`, `settings`, `recent`, `window`): the UI, settings, and window.
 
+Beside them, `:creator:fixture-every-block` compiles the code generated for `EveryBlockTypes` (core's test fixtures,
+written by `FixtureProjectWriter`) against this repository's engine and plugins, so every `:creator:allTests` builds
+every Block's code, which `ProjectTemplateIntegrationTest` otherwise does only nightly. Its types put every Block into
+every Event, so they are compiled, never played. Nothing depends on it.
+
 A module depends only on lower ones, and `PackageLayeringTest` keeps each file in its module's layer, gives every new
 package a layer, and catches an upward import inside one module. What another module uses is `public` under the explicit
 API mode of `kubriko-creator-module`, the rest `internal`. Each module with resources has its own `strings.xml`,

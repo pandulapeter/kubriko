@@ -14,12 +14,10 @@ package com.pandulapeter.kubrikoCreator.template
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
+import com.pandulapeter.kubrikoCreator.actors.EveryBlockProject
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockTypes
-import com.pandulapeter.kubrikoCreator.actors.EveryKotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
-import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBodies
-import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerComposables
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -29,16 +27,12 @@ import com.pandulapeter.kubrikoCreator.gradle.GradleProjectConnection
 import com.pandulapeter.kubrikoCreator.project.AspectRatio
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
-import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
-import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
-import java.awt.image.BufferedImage
 import java.io.File
 import java.util.zip.ZipFile
-import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -76,23 +70,9 @@ class ProjectTemplateIntegrationTest {
                     assertEquals(listOf(":"), runBlocking { DesktopModules.pathsOf(connection) }, template.id)
                     assertCompiles(connection, directory, "${template.id} as created")
                     BlockTypeStore.open(directory)?.let { store ->
-                        directory.resolve("src/commonMain/composeResources/drawable/every-block.png").apply { parentFile.mkdirs() }.let { image ->
-                            ImageIO.write(BufferedImage(32, 16, BufferedImage.TYPE_INT_ARGB), "png", image)
-                        }
-                        // Only built, never drawn, so the font file needs only to be one by its name and signature.
-                        directory.resolve("src/commonMain/composeResources/${EveryBlockTypes.FONT_FILE}").apply { parentFile.mkdirs() }.writeBytes(byteArrayOf(0, 1, 0, 0))
                         val code = checkNotNull(store.codeLocation)
-                        val composable = EveryBlockTypes.COMPOSABLE.substringAfterLast('.')
-                        directory.resolve(ManagerComposables.pathOf(code, composable)).apply { parentFile.mkdirs() }.writeText(ManagerComposables.textOf(code, "Hud", composable))
-                        val shout = EveryBlockTypes.kotlinBodyEvents.first()
-                        directory.resolve(KotlinBodies.pathOf(code, "Hud", checkNotNull(shout.name))).apply { parentFile.mkdirs() }
-                            .writeText(KotlinBodies.textOf(code, "Hud", checkNotNull(shout.name), shout.parameters, shout.result, shout.description))
-                        directory.resolve(EveryKotlinWord.PATH).apply { parentFile.mkdirs() }.writeText(EveryKotlinWord.text)
-                        val sprites = SpriteFolderStore(directory, OwnWrites())
-                        EveryBlockTypes.spriteSheets.forEach { (name, sheet) -> sprites.setSheet(name, sheet) }
-                        EveryBlockTypes.all.forEach(store::save)
-                        EveryBlockTypes.projectBlocks.forEach(store::saveProjectBlock)
-                        EveryBlockTypes.customEvents.forEach(store::saveCustomEvent)
+                        EveryBlockProject.writeHandWrittenFiles(directory, code)
+                        EveryBlockProject.save(directory, store)
                         // A type converted to code is built too, its class now the user's, leaning on the generated code.
                         val converted = EveryBlockTypes.everyBlockInEveryEvent.copy(name = CONVERTED_TYPE)
                         store.save(converted)

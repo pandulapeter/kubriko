@@ -59,6 +59,7 @@ include(
     ":creator",
     ":creator:foundation",
     ":creator:core",
+    ":creator:fixture-every-block",
     ":creator:gradle-session",
     ":creator:git",
     ":creator:template",

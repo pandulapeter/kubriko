@@ -1,0 +1,35 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors
+
+import java.io.File
+
+/**
+ * Writes a fixture project and generates its code, for the Gradle modules that compile it (`creator/fixture-<fixture>`):
+ * `<fixture> <directory>`, the directory emptied first. The fixtures are `every-block` ([EveryBlockProject]).
+ */
+object FixtureProjectWriter {
+
+    @JvmStatic
+    fun main(arguments: Array<String>) {
+        require(arguments.size == 2) { "Expected a fixture and a directory, got ${arguments.toList()}." }
+        val (fixture, path) = arguments
+        val directory = File(path).apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        when (fixture) {
+            EVERY_BLOCK -> EveryBlockProject.create(directory)
+            else -> throw IllegalArgumentException("There is no fixture called $fixture.")
+        }
+    }
+
+    const val EVERY_BLOCK = "every-block"
+}

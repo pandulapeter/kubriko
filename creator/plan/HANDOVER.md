@@ -36,14 +36,15 @@ generated code is run by a test, the Village fixture they were to be proven on w
 findings were a rename, a delete, an undo, or a usage missing something. No other plan file's item starts before it is
 done, and until its last part is done no plan item adds an AI tool (`README.md` → Roadmap).
 
-1. **Generated code that runs:** the Gradle task that compiles the fixtures' generated code into
-   `:creator:scene-runtime`'s tests, then the behavior tests subject by subject, on the game test kit
-   (`tools/game-testing`, `gameTest { }`). Expect them to find bugs: each is fixed in its own commit with the test that
-   found it, before the next subject. What `GeneratedCodeGoldenTest` does (a project folder from `EveryBlockTypes`,
-   `EveryKotlinWord`, and a sprite, then `BlockTypeStore.regenerateAll`) is what the task has to run; the generated code
-   imports the project's `resources.Res` and the Scene editor API, which the tests have to be given. The kit's
-   `loadScene` takes a Scene's JSON through the `SerializationManager`, since the kit knows nothing of Creator: Creator's
-   tests load Scenes through the generated `GeneratedScenes`, as the game does.
+1. **Generated code that runs:** a playable fixture project of types made for the behavior tests' subjects, compiled
+   by a module of its own as `:creator:fixture-every-block` compiles `EveryBlockTypes` (copy its build file; add the
+   fixture to `FixtureProjectWriter`), then the behavior tests subject by subject in `:creator:scene-runtime`'s tests
+   (`testImplementation` of that module and of `projects.tools.gameTesting`), on `gameTest` with the Managers
+   `Game.kt` makes. Expect them to find bugs: each is fixed in its own commit with the test that found it, before the
+   next subject. Never play `EveryBlockTypes`: it spawns without end and runs the JVM out of memory. The kit's
+   `loadScene` takes a Scene's JSON through the `SerializationManager`, since the kit knows nothing of Creator:
+   Creator's tests load Scenes through the generated `GeneratedScenes`, which reads them from the fixture's
+   `composeResources/files/scenes`, so a fixture with Scenes writes them there.
 2. **The Village, played,** then **the benchmark** (At scale).
 3. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
    `:creator:allTests` green: the traversal first, beside the functions it replaces, then one kind of name at a time moved

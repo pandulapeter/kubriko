@@ -26,13 +26,13 @@ Today the only generated code a test runs is what is written word for word from 
 (`GeneratedCodeGoldenTest`) and compiled once a night (`ProjectTemplateIntegrationTest`), so a routine starting a frame
 late, or a rule that never lets a state go, is found only by someone reading the code.
 
-- **Fixture games compiled into the tests.** A Gradle task of `:creator:scene-runtime` runs core's generator over fixture
-  projects kept as model code (`EveryBlockTypes`, and the Village below) and adds what it writes, the whole `generated`
-  package with its wiring, to the test source set, as the resources' folder is added now, with the fixtures' own
-  hand-written Kotlin (`EveryKotlinWord`'s kind) beside it. So every push compiles every Block's code against the engine,
-  on all three systems, which today waits for the night. Find out first what the fixtures need that only a real project has
-  (Compose resources for Scenes, sprites, and sounds), and give the tests those through the kit rather than leaving the
-  Blocks that need them out.
+- **Fixture games played in the tests.** `EveryBlockTypes` is compiled against the engine on every push
+  (`:creator:fixture-every-block`), but it can't be played: its types put every Block into every Event, so its game
+  spawns Actors without end from its first frame. The behavior tests need a fixture project built to be played, with
+  types made for each subject, compiled the same way (a module of its own, since each project's `Res` is one package),
+  written by `FixtureProjectWriter`, and given to `:creator:scene-runtime`'s tests, with the Managers its `Game.kt` would
+  make (`KubrikoWiring.createManagers()` and the `SerializationManager` of `GeneratedActorTypes.metadata`). The project
+  writer already gives a fixture the files only a real project has (the sprite, the font, the sounds, and the music).
 - **Behavior tests** on the game test kit (`tools/game-testing`), in `scene-runtime`'s tests, one file per subject, each ticking the generated classes and
   checking what the Actors did. What every one of these says in the actors and codegen packages' `CLAUDE.md` is what is
   tested, the cases reviews found by reading first:
