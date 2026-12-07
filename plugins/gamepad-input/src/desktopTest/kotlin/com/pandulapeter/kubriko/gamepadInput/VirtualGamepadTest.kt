@@ -57,6 +57,31 @@ class VirtualGamepadTest {
     }
 
     @Test
+    fun pressingATriggerPullsItFully() = withGamepads { kubriko, manager, actor ->
+        val gamepad = manager.connectVirtualGamepad(0)
+        gamepad.press(GamepadButton.LEFT_TRIGGER)
+        kubriko.tick()
+
+        assertEquals(1f, gamepad.leftTrigger)
+        assertTrue(gamepad.isPressed(GamepadButton.LEFT_TRIGGER))
+        assertTrue(manager.isButtonPressed(0, GamepadButton.LEFT_TRIGGER))
+
+        gamepad.release(GamepadButton.LEFT_TRIGGER)
+        kubriko.tick()
+
+        assertFalse(gamepad.isPressed(GamepadButton.LEFT_TRIGGER))
+        assertEquals(listOf("connected 0", "pressed 0 LEFT_TRIGGER", "released 0 LEFT_TRIGGER"), actor.events)
+    }
+
+    @Test
+    fun aTriggerPulledByItsValueReadsAsPressed() = withGamepads { _, manager, _ ->
+        val gamepad = manager.connectVirtualGamepad(0)
+        gamepad.rightTrigger = 0.3f
+
+        assertTrue(gamepad.isPressed(GamepadButton.RIGHT_TRIGGER))
+    }
+
+    @Test
     fun theDeadZoneAppliesToAVirtualStick() = withGamepads { kubriko, manager, _ ->
         manager.connectVirtualGamepad(0).leftStickY = 0.1f
         kubriko.tick()

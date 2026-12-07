@@ -299,9 +299,10 @@ internal class GamepadInputManagerImpl(
     }
 
     /**
-     * Drops the platform handler and resets every slot the platform fills, leaving virtual gamepads connected. With
-     * [shouldNotifyActors], every controller that was connected is also reported disconnected, so that the connection the
-     * next handler reports is paired with it.
+     * Drops the platform handler and resets the slots. With [shouldNotifyActors] (a replaced handler), only the slots the
+     * platform fills are reset, every controller that was connected is reported disconnected, so that the connection the
+     * next handler reports is paired with it, and virtual gamepads stay connected. Without it (disposal), every slot is
+     * reset, held buttons reported released, virtual ones too, and nothing reported disconnected.
      */
     private fun stopListening(shouldNotifyActors: Boolean) {
         gamepadEventHandler?.stopListening()

@@ -94,20 +94,36 @@ class VirtualGamepad internal constructor(
         }
 
     /**
-     * Holds [button] down until [release] lets it go. [GamepadButton.LEFT_TRIGGER] and [GamepadButton.RIGHT_TRIGGER]
-     * follow [leftTrigger] and [rightTrigger] instead, as they do for a controller.
+     * Holds [button] down until [release] lets it go. [GamepadButton.LEFT_TRIGGER] and [GamepadButton.RIGHT_TRIGGER] are
+     * pulled fully instead, setting [leftTrigger] or [rightTrigger] to 1, since a trigger counts as pressed by how far it
+     * is pulled, as for a controller.
      */
-    fun press(button: GamepadButton) = state.setButton(button, true)
+    fun press(button: GamepadButton) = setPressed(button, true)
 
     /**
-     * Lets go of [button].
+     * Lets go of [button], letting a trigger go to 0.
      */
-    fun release(button: GamepadButton) = state.setButton(button, false)
+    fun release(button: GamepadButton) = setPressed(button, false)
 
     /**
-     * Returns true if [button] is held down by [press].
+     * Returns true if [button] is held down, or for [GamepadButton.LEFT_TRIGGER] and [GamepadButton.RIGHT_TRIGGER], if
+     * the trigger is pulled at all. Whether the game counts a trigger pulled that little as pressed is the
+     * [GamepadInputManager]'s trigger threshold.
      */
-    fun isPressed(button: GamepadButton) = state.pressedButtons and button.bitMask != 0
+    fun isPressed(button: GamepadButton) = when (button) {
+        GamepadButton.LEFT_TRIGGER -> leftTrigger > 0f
+        GamepadButton.RIGHT_TRIGGER -> rightTrigger > 0f
+        else -> state.pressedButtons and button.bitMask != 0
+    }
+
+    private fun setPressed(button: GamepadButton, isPressed: Boolean) {
+        val triggerValue = if (isPressed) 1f else 0f
+        when (button) {
+            GamepadButton.LEFT_TRIGGER -> leftTrigger = triggerValue
+            GamepadButton.RIGHT_TRIGGER -> rightTrigger = triggerValue
+            else -> state.setButton(button, isPressed)
+        }
+    }
 
     private companion object {
         const val DEFAULT_NAME = "Virtual gamepad"
