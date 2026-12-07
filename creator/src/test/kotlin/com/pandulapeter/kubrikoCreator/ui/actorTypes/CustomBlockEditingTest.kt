@@ -39,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
+import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
@@ -132,6 +133,19 @@ class CustomBlockEditingTest {
         onNodeWithText("This Actor").performClick()
         waitForIdle()
         assertEquals(listOf<BlockArgument>(BlockArgument.Actor("who", ActorValue.THIS)), block.arguments)
+    }
+
+    @Test
+    fun aPlaceParameterTakesAnyPlaceAnActorTypeHas() = uiTest(width = 900) {
+        val at = KotlinWord.Parameter(PropertyDefinition.Place("at"), "SceneOffset")
+        val look = KotlinWord("game.look", null, "Words.kt", listOf(at), "Look at {at}")
+        var block by mutableStateOf(BlockDefinition.CallBlock("game.look"))
+        showing { CallBlockParameters(block, BlockScope.of(enemy, listOf(enemy, game), words = listOf(look))) { block = it as BlockDefinition.CallBlock } }
+        saveSnapshot("placeParameter")
+        onNodeWithText("A point").performClick()
+        onNodeWithText("Where it started").performClick()
+        waitForIdle()
+        assertEquals(listOf<BlockArgument>(BlockArgument.Place("at", PlaceValue.Start)), block.arguments)
     }
 
     @Test

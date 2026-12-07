@@ -57,6 +57,7 @@ object EveryKotlinWord {
         import com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware
         import com.pandulapeter.kubriko.manager.Manager
         import com.pandulapeter.kubriko.pointerInput.PointerInputAware
+        import com.pandulapeter.kubriko.types.SceneOffset
         import com.pandulapeter.kubriko.types.SceneUnit
         import kotlinx.collections.immutable.ImmutableSet
         import kotlinx.collections.immutable.PersistentMap
@@ -101,6 +102,9 @@ object EveryKotlinWord {
 
         @BlockSentence("Follow {leader}")
         fun Positionable.follow(leader: Positionable, closely: EveryBlock? = null) = println("${'$'}this ${'$'}leader ${'$'}closely")
+
+        @BlockSentence("Look at {place}")
+        fun lookAt(place: SceneOffset, from: SceneOffset = SceneOffset.Zero) = println("${'$'}place ${'$'}from")
 
         @BlockSentence("Adopt {who}")
         fun adopt(who: EveryGrandchild, from: EveryParentBase) = println("${'$'}who ${'$'}from")
@@ -261,7 +265,7 @@ object EveryKotlinWord {
     """.trimIndent() + "\n"
 
     /**
-     * Calls of the functions taking an Actor, which the Event or section they are in may not have.
+     * Calls of the functions taking an Actor, or a place that may be one, which the Event or section they are in may not have.
      */
     val actorBlocks: List<BlockDefinition>
         get() = listOf(
@@ -272,6 +276,10 @@ object EveryKotlinWord {
             BlockDefinition.End,
             BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.isTired", isOn = false)),
             BlockDefinition.End,
+            BlockDefinition.CallBlock("$PACKAGE.lookAt"),
+            BlockDefinition.CallBlock("$PACKAGE.lookAt", arguments = listOf(BlockArgument.Place("place", PlaceValue.Point(NumberValue.Edge(SceneEdge.LEFT), NumberValue.Property("score"))))),
+            BlockDefinition.CallBlock("$PACKAGE.lookAt", arguments = listOf(BlockArgument.Place("place", PlaceValue.Start), BlockArgument.Place("from", PlaceValue.Other))),
+            BlockDefinition.CallBlock("$PACKAGE.lookAt", arguments = listOf(BlockArgument.Place("place", PlaceValue.Nearest("EveryParent")), BlockArgument.Place("from", PlaceValue.Nearest()))),
         )
 
     /**

@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -134,6 +135,9 @@ class WalkToUiTest {
         assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Nearest()), placesOffered(scope, PlaceValue.Start))
         assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Other, PlaceValue.Nearest()), placesOffered(scope, PlaceValue.Other))
         assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Other, PlaceValue.Nearest()), placesOffered(scope.copy(otherActor = OtherActor("Goblin")), PlaceValue.Start))
+        val manager = scope.copy(kind = BlockTypeKind.MANAGER)
+        assertEquals(listOf(PlaceValue.Point()), placesOffered(manager, PlaceValue.Point()), "A Manager type isn't in a Scene.")
+        assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start), placesOffered(manager, PlaceValue.Start))
     }
 
     @Test

@@ -57,7 +57,7 @@ internal val PropertyKind.missingProblem: PlacementProblem
         PropertyKind.SCENE -> PlacementProblem.SCENE_PROPERTY_MISSING
         PropertyKind.KEY -> PlacementProblem.KEY_PROPERTY_MISSING
         PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST -> PlacementProblem.LIST_PROPERTY_MISSING
-        PropertyKind.ACTOR -> noActorProperty()
+        PropertyKind.ACTOR, PropertyKind.PLACE -> noActorProperty()
     }
 
 /**
@@ -76,7 +76,7 @@ internal val PropertyKind.missingSimilarProblem: PlacementProblem
         PropertyKind.SCENE -> PlacementProblem.SCENE_PROPERTY_MISSING_SIMILAR
         PropertyKind.KEY -> PlacementProblem.KEY_PROPERTY_MISSING_SIMILAR
         PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST -> PlacementProblem.LIST_PROPERTY_MISSING_SIMILAR
-        PropertyKind.ACTOR -> noActorProperty()
+        PropertyKind.ACTOR, PropertyKind.PLACE -> noActorProperty()
     }
 
 /**
@@ -95,7 +95,7 @@ internal val PropertyReference.otherKindProblem: PlacementProblem
         PropertyKind.KEY -> PlacementProblem.KEY_PROPERTY_OF_OTHER_KIND
         PropertyKind.NUMBER_LIST -> PlacementProblem.NUMBER_LIST_PROPERTY_OF_OTHER_KIND
         PropertyKind.TEXT_LIST -> PlacementProblem.TEXT_LIST_PROPERTY_OF_OTHER_KIND
-        PropertyKind.ACTOR -> noActorProperty()
+        PropertyKind.ACTOR, PropertyKind.PLACE -> noActorProperty()
     }
 
-private fun noActorProperty(): Nothing = throw IllegalArgumentException("No Property is an Actor.")
+private fun noActorProperty(): Nothing = throw IllegalArgumentException("No Property is an Actor or a place.")

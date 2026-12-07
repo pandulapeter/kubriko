@@ -64,9 +64,14 @@ internal val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.AddActor -> areEdgesAlong(x, y) && numberValues.none { it.isBetweenAcross }
         is CameraBlock.MoveCamera -> areEdgesAlong(x, y)
         is BlockDefinition.Animate -> (value as? AnimatedValue.Position)?.let { areEdgesAlong(it.x, it.y) } ?: true
-        is MovingBlock -> placeValues.all { (it as? PlaceValue.Point)?.let { point -> areEdgesAlong(point.x, point.y) } ?: true }
-        else -> numberValues.none { it.isBetweenAcross }
+        is MovingBlock -> arePointsAlongTheirAxes
+        else -> numberValues.none { it.isBetweenAcross } && arePointsAlongTheirAxes
     }
+
+/**
+ * Whether each place of [this] Block that is a point, a call's too, takes only the edges along its axes.
+ */
+private val BlockDefinition.arePointsAlongTheirAxes get() = placeValues.all { (it as? PlaceValue.Point)?.let { point -> areEdgesAlong(point.x, point.y) } ?: true }
 
 /**
  * Whether [this] is between two edges that don't face each other.

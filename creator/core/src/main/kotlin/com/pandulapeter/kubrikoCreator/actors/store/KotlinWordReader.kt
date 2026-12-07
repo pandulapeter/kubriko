@@ -48,7 +48,7 @@ internal object KotlinWordReader {
     private val returnType = Regex("(?U)\\s*:\\s*([\\w.]+)\\s*[={]")
     private val argumentName = Regex("\\s*(\\w+)\\s*=")
     private val uncallable = Regex("\\b(?:private|suspend|Composable)\\b")
-    private val plainTypes = setOf("Float", "Int", "String", "Boolean", "SceneUnit", "Color", "Key")
+    private val plainTypes = setOf("Float", "Int", "String", "Boolean", "SceneUnit", "SceneOffset", "Color", "Key")
     private val modifiers = setOf("public", "internal", "private", "suspend", "inline", "tailrec", "operator", "infix", "external", "expect", "actual", "const", "lateinit", "protected", "open", "override", "final", "abstract")
 
     /**
@@ -59,6 +59,7 @@ internal object KotlinWordReader {
         "Color" to "androidx.compose.ui.graphics",
         "Key" to "androidx.compose.ui.input.key",
         "SceneUnit" to "com.pandulapeter.kubriko.types",
+        "SceneOffset" to "com.pandulapeter.kubriko.types",
         "Actor" to "com.pandulapeter.kubriko.actor",
         "Positionable" to "com.pandulapeter.kubriko.actor.traits",
         "Visible" to "com.pandulapeter.kubriko.actor.traits",
@@ -157,11 +158,12 @@ internal object KotlinWordReader {
     private fun ownerAt(code: String, index: Int) = if (depthAt(code, index) == 1) enclosing.findAll(code.substring(0, index)).lastOrNull()?.groupValues?.get(1)?.ifEmpty { null } else null
 
     /**
-     * Whether the Blocks of an Event can read all its [parameters]: one Actor at most, and values named as their own are.
+     * Whether the Blocks of an Event can read all its [parameters]: one Actor at most, no place, which no Block reads, and
+     * values named as their own are.
      */
     private fun areGivenToBlocks(parameters: List<KotlinWord.Parameter>): Boolean {
         val (actors, values) = parameters.map { it.definition }.partition { it is PropertyDefinition.Actor }
-        return actors.size <= 1 && values.indices.all { index -> PropertyNaming.validateLocal(values[index].name, values.take(index).map { it.name }, BlockTypeKind.ACTOR) == null }
+        return actors.size <= 1 && values.none { it is PropertyDefinition.Place } && values.indices.all { index -> PropertyNaming.validateLocal(values[index].name, values.take(index).map { it.name }, BlockTypeKind.ACTOR) == null }
     }
 
     /**
@@ -258,6 +260,7 @@ internal object KotlinWordReader {
         "Boolean" -> (if (default == null) false else default.toBooleanStrictOrNull())?.let { PropertyDefinition.Toggle(name, it) }
         "Color" -> PropertyDefinition.Color(name).takeIf { default == null }
         "Key" -> PropertyDefinition.Key(name).takeIf { default == null }
+        "SceneOffset" -> PropertyDefinition.Place(name).takeIf { default == null }
         else -> null
     }
 

@@ -173,6 +173,20 @@ public sealed interface BlockArgument {
         override fun withParameter(parameter: String): Actor = copy(parameter = parameter)
     }
 
+    @Serializable
+    @SerialName("place")
+    @Description("A place parameter's value, which only a hand-written Kotlin function taking a SceneOffset has: worked out each time the call runs, where the Actor is for a nearest Actor of a type that isn't there.")
+    public data class Place(
+        @Description(PARAMETER_DESCRIPTION)
+        @SerialName("parameter") override val parameter: String,
+        @Description("The place.")
+        @SerialName("value") val value: PlaceValue = PlaceValue.Point(),
+    ) : BlockArgument {
+        override val kind: PropertyKind get() = PropertyKind.PLACE
+
+        override fun withParameter(parameter: String): Place = copy(parameter = parameter)
+    }
+
     public companion object {
 
         /**
@@ -204,6 +218,7 @@ public sealed interface BlockArgument {
             is PropertyDefinition.Music -> Music(parameter.name, MusicValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Scene -> Scene(parameter.name, SceneValue.Fixed(parameter.initialValue))
             is PropertyDefinition.Key -> Key(parameter.name, KeyValue.Fixed(parameter.initialValue))
+            is PropertyDefinition.Place -> Place(parameter.name)
             is PropertyDefinition.NumberList, is PropertyDefinition.TextList, is PropertyDefinition.Actor -> null
         }
     }

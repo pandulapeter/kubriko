@@ -82,7 +82,7 @@ internal object OtherActorCode {
         PropertyKind.COLOR -> "Color.White"
         PropertyKind.KEY -> "Key.Unknown"
         PropertyKind.TEXT, PropertyKind.ACTOR_TYPE, PropertyKind.SOUND, PropertyKind.MUSIC, PropertyKind.SCENE -> "\"\""
-        PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST, PropertyKind.ACTOR -> throw IllegalArgumentException("$kind has no default.")
+        PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST, PropertyKind.ACTOR, PropertyKind.PLACE -> throw IllegalArgumentException("$kind has no default.")
     }
 
     /**

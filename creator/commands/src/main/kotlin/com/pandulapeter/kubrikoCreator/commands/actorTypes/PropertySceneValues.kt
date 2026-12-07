@@ -60,5 +60,5 @@ private fun JsonPrimitive.fitsOne(kind: PropertyKind) = when (kind) {
     PropertyKind.TOGGLE -> !isString && booleanOrNull != null
     PropertyKind.ACTOR_TYPE -> isString && (content.isEmpty() || BlockTypeNaming.isWellFormed(content))
     PropertyKind.COLOR -> !isString && longOrNull.let { it != null && (it == 0L || it !in Int.MIN_VALUE..Int.MAX_VALUE) }
-    PropertyKind.SCENE, PropertyKind.KEY, PropertyKind.ACTOR, PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST -> false
+    PropertyKind.SCENE, PropertyKind.KEY, PropertyKind.ACTOR, PropertyKind.PLACE, PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST -> false
 }

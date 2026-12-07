@@ -348,7 +348,7 @@ public object ManagerTypeCodeGenerator {
         -> appendLine("    ${modifiers}var ${property.name} by mutableStateOf(${initialValueLiteral(property)})")
         // Named in full, since the functions making a list may be called like one of the Manager's own custom Blocks.
         is PropertyDefinition.NumberList, is PropertyDefinition.TextList -> appendLine("    var ${property.name} by mutableStateOf(kotlin.collections.${initialValueLiteral(property)})")
-        is PropertyDefinition.Actor -> throw IllegalArgumentException("Only a hand-written function takes an Actor.")
+        is PropertyDefinition.Actor, is PropertyDefinition.Place -> throw IllegalArgumentException("Only a hand-written function takes an Actor or a place.")
     }
 
     private fun fieldOf(need: BlockNeed) = when (need) {

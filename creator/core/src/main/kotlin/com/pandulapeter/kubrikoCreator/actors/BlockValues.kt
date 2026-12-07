@@ -184,6 +184,7 @@ internal fun BlockArgument.withValues(transform: ValueTransform) = when (this) {
     is BlockArgument.Scene -> copy(value = transform.scene(value))
     is BlockArgument.Key -> copy(value = transform.key(value))
     is BlockArgument.Actor -> this
+    is BlockArgument.Place -> copy(value = transform.placeOf(value))
 }
 
 private fun AnimatedValue.withValues(transform: ValueTransform) = when (this) {

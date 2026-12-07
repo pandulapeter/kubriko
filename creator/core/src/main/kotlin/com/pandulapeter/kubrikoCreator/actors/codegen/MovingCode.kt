@@ -38,7 +38,7 @@ internal object MovingCode {
     private const val HAS_WALKED_FIELD = "_hasWalked"
     private const val IS_WALKING_FIELD = "_isWalking"
     private const val WALK_VELOCITY_FIELD = "_walkVelocity"
-    private const val START_FIELD = "_start"
+    const val START_FIELD = "_start"
     private const val LOST_ACTOR_FIELD = "_hasLostActor"
     private const val FULL_TURN = "6.2831855f"
     private const val INDENT = BlockCodeGenerator.INDENT

@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import kubriko.creator.generated.resources.Res
@@ -44,15 +45,19 @@ internal fun PlaceValueField(
 }
 
 /**
- * The kinds of place a field in [scope] offers, each as a new one: the other Actor only where there is one, though
- * [current] stays offered, so a misplaced choice still shows as chosen.
+ * The kinds of place a field in [scope] offers, each as a new one: the other Actor only where there is one, and where the
+ * Actor started and the nearest Actor of a type only in an Actor type, though [current] stays offered, so a misplaced choice
+ * still shows as chosen.
  */
-internal fun placesOffered(scope: BlockScope, current: PlaceValue): List<PlaceValue> = listOfNotNull(
-    PlaceValue.Point(),
-    PlaceValue.Start,
-    PlaceValue.Other.takeIf { scope.otherActor != null || current == PlaceValue.Other },
-    PlaceValue.Nearest(),
-)
+internal fun placesOffered(scope: BlockScope, current: PlaceValue): List<PlaceValue> {
+    val isActor = scope.kind == BlockTypeKind.ACTOR
+    return listOfNotNull(
+        PlaceValue.Point(),
+        PlaceValue.Start.takeIf { isActor || current == PlaceValue.Start },
+        PlaceValue.Other.takeIf { scope.otherActor != null || current == PlaceValue.Other },
+        PlaceValue.Nearest().takeIf { isActor || current is PlaceValue.Nearest },
+    )
+}
 
 @Composable
 private fun placeText(value: PlaceValue, scope: BlockScope) = when (value) {

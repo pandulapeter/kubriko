@@ -842,7 +842,32 @@
             "arguments": [{"type": "actor", "parameter": "second", "value": "other"}]
           }
         },
-        {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.isTired", "arguments": [], "isOn": false}}
+        {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.isTired", "arguments": [], "isOn": false}},
+        {"type": "callBlock", "block": "com.example.integration.words.lookAt", "arguments": []},
+        {
+          "type": "callBlock",
+          "block": "com.example.integration.words.lookAt",
+          "arguments": [
+            {
+              "type": "place",
+              "parameter": "place",
+              "value": {"type": "point", "x": {"type": "edge", "edge": "left", "offset": 0.0}, "y": {"type": "property", "property": "score"}}
+            }
+          ]
+        },
+        {
+          "type": "callBlock",
+          "block": "com.example.integration.words.lookAt",
+          "arguments": [{"type": "place", "parameter": "place", "value": {"type": "start"}}, {"type": "place", "parameter": "from", "value": {"type": "other"}}]
+        },
+        {
+          "type": "callBlock",
+          "block": "com.example.integration.words.lookAt",
+          "arguments": [
+            {"type": "place", "parameter": "place", "value": {"type": "nearest", "actorType": "EveryParent"}},
+            {"type": "place", "parameter": "from", "value": {"type": "nearest", "actorType": ""}}
+          ]
+        }
       ]
     },
     {"type": "keyReleased", "key": "A", "blocks": []},

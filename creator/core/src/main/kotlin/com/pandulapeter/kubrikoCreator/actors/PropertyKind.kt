@@ -33,12 +33,13 @@ public enum class PropertyKind(
     KEY("Key", "hotkey", { PropertyDefinition.Key(it) }),
     NUMBER_LIST("List<Float>", "numbers", { PropertyDefinition.NumberList(it) }),
     TEXT_LIST("List<String>", "texts", { PropertyDefinition.TextList(it) }),
-    ACTOR("Actor", "actor", { PropertyDefinition.Actor(it) });
+    ACTOR("Actor", "actor", { PropertyDefinition.Actor(it) }),
+    PLACE("SceneOffset", "place", { PropertyDefinition.Place(it) });
 
     /**
      * Whether a type's Property can be of this kind, rather than only a parameter.
      */
-    public val isPropertyKind: Boolean get() = this != SCENE && this != KEY && this != ACTOR
+    public val isPropertyKind: Boolean get() = this != SCENE && this != KEY && this != ACTOR && this != PLACE
 
     /**
      * Whether a Property of this kind holds several values.
@@ -60,6 +61,7 @@ public enum class PropertyKind(
             is PropertyDefinition.NumberList -> NUMBER_LIST
             is PropertyDefinition.TextList -> TEXT_LIST
             is PropertyDefinition.Actor -> ACTOR
+            is PropertyDefinition.Place -> PLACE
         }
     }
 }

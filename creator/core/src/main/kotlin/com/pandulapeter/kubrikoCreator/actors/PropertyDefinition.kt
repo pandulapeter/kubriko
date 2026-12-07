@@ -183,6 +183,16 @@ public sealed interface PropertyDefinition {
     }
 
     /**
+     * A place a hand-written function takes as a `SceneOffset` ([KotlinWord]), which no Property or parameter in a file is.
+     */
+    @Serializable(with = PlaceParameterSerializer::class)
+    public data class Place(
+        override val name: String,
+    ) : PropertyDefinition {
+        override fun withName(name: String): Place = copy(name = name)
+    }
+
+    /**
      * A [Sound] or [Music] Property, which starts as the file at [initialValue] (from `composeResources`), or as none
      * when it is empty.
      */

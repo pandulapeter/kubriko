@@ -240,7 +240,7 @@ internal class CustomEventDelivery(
         PropertyKind.COLOR -> Column("Color", "LongArray", "Color.Unspecified", isReference = false, store = { "$it.value.toLong()" }, load = { "Color($it.toULong())" })
         PropertyKind.KEY -> Column("Key", "LongArray", "Key.Unknown", isReference = false, store = { "$it.keyCode" }, load = { "Key($it)" })
         PropertyKind.TEXT, PropertyKind.ACTOR_TYPE, PropertyKind.SOUND, PropertyKind.MUSIC, PropertyKind.SCENE -> Column("String?", "arrayOfNulls<String>", "null", isReference = true)
-        PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST, PropertyKind.ACTOR -> throw IllegalArgumentException("${parameter.name} is of a kind no custom Event's parameter can be.")
+        PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST, PropertyKind.ACTOR, PropertyKind.PLACE -> throw IllegalArgumentException("${parameter.name} is of a kind no custom Event's parameter can be.")
     }
 
     private fun parametersOf(event: CustomEventDefinition) = "$RECEIVERS: Int, $ACTOR: Actor?" + typedParametersOf(event)

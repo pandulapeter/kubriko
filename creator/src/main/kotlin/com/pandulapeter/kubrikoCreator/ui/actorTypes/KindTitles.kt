@@ -105,6 +105,7 @@ import kubriko.creator.generated.resources.property_kind_key
 import kubriko.creator.generated.resources.property_kind_music
 import kubriko.creator.generated.resources.property_kind_number
 import kubriko.creator.generated.resources.property_kind_number_list
+import kubriko.creator.generated.resources.property_kind_place
 import kubriko.creator.generated.resources.property_kind_scene
 import kubriko.creator.generated.resources.property_kind_sound
 import kubriko.creator.generated.resources.property_kind_text
@@ -219,4 +220,5 @@ internal val PropertyKind.title: StringResource
         PropertyKind.SCENE -> Res.string.property_kind_scene
         PropertyKind.KEY -> Res.string.property_kind_key
         PropertyKind.ACTOR -> Res.string.property_kind_actor
+        PropertyKind.PLACE -> Res.string.property_kind_place
     }

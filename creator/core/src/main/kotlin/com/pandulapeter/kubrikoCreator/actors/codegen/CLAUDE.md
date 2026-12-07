@@ -86,7 +86,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   can't end returns on every frame, the Blocks after it going into a step nothing reaches (`MovingCode.endsOf`). Turn towards turns the body instead, leaving the velocity
   alone. A patrol (`PatrolCode`) sets off for its next place on the frame after reaching one, so places that are all
   nowhere never keep a frame from ending. Whether the Actor a Block went after was gone is one field
-  (`_hasLostActor`) every such Block sets as it ends, a patrol never, since it doesn't end.
+  (`_hasLostActor`) every such Block sets as it ends, a patrol never, since it doesn't end. A place a call gives a word
+  is worked out where the call runs (`PlaceValueCode`), and one that is nowhere is where the Actor is, so the word always
+  gets a point.
 - **A custom Block that takes time** is a routine of its own (`CustomBlockRoutineCode`): its call stores the arguments in
   fields and starts it over, and the calling routine steps it, at most once a frame (`_frame`), until it ends, so two
   callers on one frame never step it twice. Its steps function is an `open` hook in a family, so a child's replaces it.

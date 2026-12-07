@@ -115,7 +115,7 @@ internal fun PropertyValueField(
         onItemsChange = { onChange(ActorValueChanges.PropertyValue(property.name, textList = it)) },
     )
     // Only a parameter can be a Scene, a key, or an Actor, never a Property a Scene keeps.
-    is PropertyDefinition.Scene, is PropertyDefinition.Key, is PropertyDefinition.Actor -> Unit
+    is PropertyDefinition.Scene, is PropertyDefinition.Key, is PropertyDefinition.Actor, is PropertyDefinition.Place -> Unit
 }
 
 @Composable

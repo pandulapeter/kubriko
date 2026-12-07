@@ -79,6 +79,7 @@ import kubriko.creator.generated.resources.error_placement_other_property_of_oth
 import kubriko.creator.generated.resources.error_placement_other_property_without_other
 import kubriko.creator.generated.resources.error_placement_other_state_of_other_type
 import kubriko.creator.generated.resources.error_placement_other_state_without_other
+import kubriko.creator.generated.resources.error_placement_place_in_manager_type
 import kubriko.creator.generated.resources.error_placement_place_other_without_other
 import kubriko.creator.generated.resources.error_placement_routine_missing
 import kubriko.creator.generated.resources.error_placement_routine_not_allowed
@@ -206,6 +207,7 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.SENSING_IN_MANAGER_TYPE -> Res.string.error_placement_sensing_in_manager_type
     PlacementProblem.SENSING_OTHER_WITHOUT_OTHER -> Res.string.error_placement_sensing_other_without_other
     PlacementProblem.PLACE_OTHER_WITHOUT_OTHER -> Res.string.error_placement_place_other_without_other
+    PlacementProblem.PLACE_IN_MANAGER_TYPE -> Res.string.error_placement_place_in_manager_type
     PlacementProblem.TIME_IN_STATE_IN_MANAGER_TYPE -> Res.string.error_placement_time_in_state_in_manager_type
     PlacementProblem.SEND_ACTOR_TYPE_NOT_ALLOWED -> Res.string.error_placement_send_actor_type_not_allowed
     PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED -> Res.string.error_placement_custom_event_not_allowed

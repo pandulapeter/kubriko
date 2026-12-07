@@ -148,7 +148,7 @@ public object BlockCodeGenerator {
                 val values = block.values
                 val calls = block.customBlockCalls
                 code.copy(
-                    needs = code.needs + NumberValueCode.needsOf(values.numbers, scope),
+                    needs = code.needs + NumberValueCode.needsOf(values.numbers, scope) + PlaceValueCode.needsOf(values.places, scope),
                     imports = (if (values.colors.isEmpty()) code.imports else code.imports + ColorValueCode.IMPORT) + calls.flatMap { CustomBlockCallCode.importsOf(it, scope) },
                     managers = code.managers + scope.managersReading(values.propertyReferences) + CustomBlockCallCode.managersOf(calls, scope),
                 )
@@ -437,7 +437,7 @@ public object BlockCodeGenerator {
         is PropertyDefinition.Key -> KeyValueCode.literalOf(property.initialValue) ?: "Key.Unknown"
         is PropertyDefinition.NumberList -> ListCode.literal(property.initialValue.map(::floatLiteral), "Float")
         is PropertyDefinition.TextList -> ListCode.literal(property.initialValue.map(::stringLiteral), "String")
-        is PropertyDefinition.Actor -> throw IllegalArgumentException("Only a hand-written function takes an Actor.")
+        is PropertyDefinition.Actor, is PropertyDefinition.Place -> throw IllegalArgumentException("Only a hand-written function takes an Actor or a place.")
     }
 
     internal fun offsetCode(x: NumberValue, y: NumberValue, scope: BlockScope) = "SceneOffset(${NumberValueCode.sceneUnit(x, scope)}, ${NumberValueCode.sceneUnit(y, scope)})"

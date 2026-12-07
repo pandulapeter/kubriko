@@ -313,4 +313,5 @@ private fun ArgumentValueField(
     is BlockArgument.Scene -> SceneValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
     is BlockArgument.Key -> KeyValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
     is BlockArgument.Actor -> ActorValueField(argument.value, actors, scope) { onArgumentChange(argument.copy(value = it)) }
+    is BlockArgument.Place -> PlaceValueField(argument.value, scope) { onArgumentChange(argument.copy(value = it)) }
 }

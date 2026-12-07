@@ -72,7 +72,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   takes the check with it as for a distance, while a type whose Actors block its sight is only dropped from the list.
 - **A place** (`PlaceValue`: a point, where the Actor started, the other Actor, or the nearest Actor of a type) is one value
   type every place field shares, its point's numbers reached through `withValues` as any number is. Its nearest names its
-  type by a plain name, as sensing does, and a deleted type leaves it unchosen, since no point stands in for an Actor.
+  type by a plain name, as sensing does, and a deleted type leaves it unchosen, since no point stands in for an Actor. A
+  word's `SceneOffset` parameter takes one (`PropertyKind.PLACE`, which no Property or file parameter is), so a call has
+  every place a moving Block has, and a Manager type, which isn't in a Scene, only a point and the other Actor.
 - Only Properties are lists, never parameters or local values. What counts items takes either kind
   (`PropertyReference.otherKind`).
 - Only an addActor naming a type gives the new Actor's Properties values, since a type read from a Property isn't known

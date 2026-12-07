@@ -18,7 +18,8 @@ package com.pandulapeter.kubriko.creator
  * to those types as long as overrides keep its parameters' names. An extension of an engine type every Actor is
  * (`Positionable`, `Visible`) or of `Manager` is offered to the types it fits, one of a generated class to that type,
  * and any other function to every type. Its parameters can be numbers (`Float`, `Int`, or `SceneUnit`), a `String`, a
- * `Boolean`, a `Color`, a `Key`, a top-level enum of the same source folder, or an Actor (`Actor`, `Positionable`,
+ * `Boolean`, a `Color`, a `Key`, a place (`SceneOffset`: a point, where the Actor started, the other Actor, or the
+ * nearest Actor of a type), a top-level enum of the same source folder, or an Actor (`Actor`, `Positionable`,
  * `Visible`, `Batched`, or the generated class of an Actor type), which Blocks give their own or the other one; others
  * need a default, which Blocks then always use. A field starts as its parameter's default when that is a plain number,
  * text, Boolean, or enum entry. One returning a `Float`, a `String`, or a `Boolean` is also a value or a condition.

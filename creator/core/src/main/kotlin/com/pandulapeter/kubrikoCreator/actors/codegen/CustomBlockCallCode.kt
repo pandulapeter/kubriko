@@ -199,7 +199,7 @@ internal object CustomBlockCallCode {
     }
 
     /**
-     * What a call of [call]'s custom Block imports: a color or key parameter's type, which its starting value names, and
+     * What a call of [call]'s custom Block imports: a color, key, or place parameter's type, which its value names, and
      * its function, when it is written in Kotlin.
      */
     fun importsOf(call: CallsCustomBlock, scope: BlockScope) = generatedCustomBlockOf(call, scope)?.takeUnless { it.word != null && lacksActor(it.word, call, scope) }?.let { signature ->
@@ -207,7 +207,8 @@ internal object CustomBlockCallCode {
             ColorValueCode.IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Color } },
             BlockCodeGenerator.KEY_IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Key } },
             KotlinBodies.importOf(signature.name).takeIf { signature.kotlinBody },
-            BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT.takeIf { signature.word?.parameters.orEmpty().any { it.kotlinType == "SceneUnit" } },
+            BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT.takeIf { signature.word?.parameters.orEmpty().any { it.kotlinType == "SceneUnit" || it.definition is PropertyDefinition.Place } },
+            BlockCodeGenerator.SCENE_OFFSET_IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Place } },
         ).toSet() + signature.word?.let(::namesImportedBy).orEmpty().map { "$it as ${aliasOf(it, scope)}" }
     }.orEmpty()
 
@@ -241,6 +242,7 @@ internal object CustomBlockCallCode {
         is BlockArgument.Scene -> KeyValueCode.scene(argument.value, scope) ?: "\"\""
         is BlockArgument.Key -> KeyValueCode.key(argument.value, scope) ?: "Key.Unknown"
         is BlockArgument.Actor -> throw IllegalArgumentException("Only a hand-written function takes an Actor.")
+        is BlockArgument.Place -> PlaceValueCode.offset(argument.value, scope)
     }
 
     /**

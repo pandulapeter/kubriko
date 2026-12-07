@@ -252,6 +252,7 @@ internal val PropertyKind.icon: DrawableResource
         PropertyKind.SCENE -> Res.drawable.ic_scene
         PropertyKind.KEY -> Res.drawable.ic_keyboard
         PropertyKind.ACTOR -> Res.drawable.ic_actor_type
+        PropertyKind.PLACE -> Res.drawable.ic_move_towards
         PropertyKind.NUMBER_LIST, PropertyKind.TEXT_LIST -> Res.drawable.ic_list
     }
 
