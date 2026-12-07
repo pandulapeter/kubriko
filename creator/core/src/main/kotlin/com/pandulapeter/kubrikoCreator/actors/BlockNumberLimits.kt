@@ -35,16 +35,17 @@ public fun BlockDefinition.withFixedNumbersWithinLimits(): BlockDefinition = whe
             is AnimatedValue.Position, is AnimatedValue.Color -> value
         },
     )
-    is BlockDefinition.If -> copy(condition = condition.withChancesWithinLimits(), checkedEvery = checkedEvery?.within(NumberLimits.NON_NEGATIVE))
+    is BlockDefinition.If -> copy(condition = condition.withConditionNumbersWithinLimits(), checkedEvery = checkedEvery?.within(NumberLimits.NON_NEGATIVE))
     is BlockDefinition.SwitchState -> copy(minimumSeconds = minimumSeconds?.within(NumberLimits.NON_NEGATIVE))
     is TimeBlock.Wait -> copy(seconds = seconds.within(NumberLimits.NON_NEGATIVE))
-    is TimeBlock.WaitUntil -> copy(condition = condition.withChancesWithinLimits())
+    is TimeBlock.WaitUntil -> copy(condition = condition.withConditionNumbersWithinLimits())
     else -> this
 }
 
-private fun ConditionDefinition.withChancesWithinLimits(): ConditionDefinition = when (this) {
+private fun ConditionDefinition.withConditionNumbersWithinLimits(): ConditionDefinition = when (this) {
     is ConditionDefinition.Chance -> copy(percent = percent.within(NumberLimits.PERCENT))
-    is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withChancesWithinLimits() })
+    is ConditionDefinition.CanSee -> copy(distance = distance.within(NumberLimits.NON_NEGATIVE), angle = angle.within(NumberLimits.NON_NEGATIVE))
+    is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withConditionNumbersWithinLimits() })
     else -> this
 }
 

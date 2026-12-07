@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -65,6 +66,23 @@ class SightConditionTest {
         assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), validate("Guard", ConditionDefinition.CanSee("Goblin", distance = NumberValue.Edge(SceneEdge.LEFT))))
         assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), validate("Guard", ConditionDefinition.CanSee("Goblin", facing = NumberValue.Edge(SceneEdge.TOP))))
         assertEquals(Rejection(PlacementProblem.CONDITION_NOT_ALLOWED), validate("Game", ConditionDefinition.CanSee("Goblin")))
+        assertEquals(Rejection(CommandProblem.NUMBER_INVALID), validate("Guard", ConditionDefinition.CanSee("Goblin", distance = NumberValue.Fixed(-10f))))
+        assertEquals(Rejection(CommandProblem.NUMBER_INVALID), validate("Guard", ConditionDefinition.CanSee("Goblin", angle = NumberValue.Fixed(-90f))))
+        assertNull(validate("Guard", ConditionDefinition.CanSee("Goblin", facing = NumberValue.Fixed(-90f))), "Facing may turn either way.")
+        val counting = Invocation(AddBlock, AddBlock.Input("Guard", 0, BlockDefinition.SetVelocity(x = NumberValue.ActorsWithin("Goblin", NumberValue.Fixed(-1f))), 0))
+        assertEquals(Rejection(CommandProblem.NUMBER_INVALID), counting.validate(context), "Nor is a negative distance counted within.")
+    }
+
+    @Test
+    fun aDeletedPropertysNegativeStartingValueBecomesTheNearestOneTheConditionTakes() = runTest {
+        val looking = ConditionDefinition.CanSee("Goblin", distance = NumberValue.Property("range"), angle = NumberValue.Property("range"))
+        val watcher = guard.copy(
+            properties = listOf(PropertyDefinition.Number("range", -50f)),
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(looking), BlockDefinition.End))),
+        )
+        val context = commandContext(goblin, wall, bush, watcher)
+        val removed = context.assertRoundTrip(Invocation(RemoveProperty, RemoveProperty.Input("Guard", "range"))) { blocks(context).first() }
+        assertEquals(BlockDefinition.If(looking.copy(distance = NumberValue.Fixed(0f), angle = NumberValue.Fixed(0f))), removed)
     }
 
     @Test

@@ -27,8 +27,14 @@ import com.pandulapeter.kubrikoCreator.actors.numberValues
  * or an edge can't be checked before the game runs, so the generated code keeps it within them instead.
  */
 internal val BlockDefinition.areNumbersValid
-    get() = numberValues.all { it.isFinite } && when (this) {
-        is ConditionBlock -> condition.leaves.all { (it as? ConditionDefinition.Chance)?.percent?.let(NumberLimits.PERCENT::contains) ?: true } &&
+    get() = numberValues.all { it.isFinite && (it as? NumberValue.ActorsWithin)?.distance?.let(NumberLimits.NON_NEGATIVE::contains) != false } && when (this) {
+        is ConditionBlock -> condition.leaves.all { leaf ->
+            when (leaf) {
+                is ConditionDefinition.Chance -> leaf.percent in NumberLimits.PERCENT
+                is ConditionDefinition.CanSee -> leaf.distance in NumberLimits.NON_NEGATIVE && leaf.angle in NumberLimits.NON_NEGATIVE
+                else -> true
+            }
+        } &&
             (this as? BlockDefinition.If)?.checkedEvery?.let(NumberLimits.NON_NEGATIVE::contains) != false
         is BlockDefinition.Repeat -> times in NumberLimits.NON_NEGATIVE && times.isWholeWhenFixed
         is BlockDefinition.StartTimer -> seconds in NumberLimits.NON_NEGATIVE
