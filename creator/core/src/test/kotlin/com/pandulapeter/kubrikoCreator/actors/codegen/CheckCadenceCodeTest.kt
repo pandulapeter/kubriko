@@ -87,9 +87,9 @@ class CheckCadenceCodeTest {
     fun aConditionWatchedForBecomingTrueRunsItsBlocksOnlyOnTheFrameItTurnsTrue() {
         val paused = BlockDefinition.If(ConditionDefinition.Paused(), whenBecomesTrue = true)
         val code = codeOf(paused, BlockDefinition.Log("Paused"), BlockDefinition.End)
-        assertContains(code, "    private var _check1Answer = false\n\n")
+        assertContains(code, "    private var _check1Answer = false\n    private var _check1Scene = -1\n\n")
         assertFalse("_check1Time" in code)
-        assertContains(code, "        val _check1Was = _check1Answer\n        _check1Answer = ")
+        assertContains(code, "        _check1Scene = generatedScenes.sceneChanges\n        _check1Answer = ")
         assertContains(code, "\n        if (_check1Answer && !_check1Was) {\n            if (KubrikoWiring.isLoggingEnabled) \"Paused\"")
     }
 
@@ -99,7 +99,8 @@ class CheckCadenceCodeTest {
         assertContains(
             code,
             """
-            |        val _check1Was = _check1Answer
+            |        val _check1Was = _check1Answer && _check1Scene == generatedScenes.sceneChanges
+            |        _check1Scene = generatedScenes.sceneChanges
             |        if (_checkClock >= _check1Time || _checkClock < _sceneSettles) {
             |            _check1Time = _nextCheck(_check1Time, 250f)
             |            _check1Answer = sees_()
@@ -114,5 +115,12 @@ class CheckCadenceCodeTest {
         val watched = BlockDefinition.If(ConditionDefinition.Paused(), whenBecomesTrue = true)
         assertFalse("_check" in codeOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), watched, BlockDefinition.End, BlockDefinition.End))
         assertFalse("_check" in codeOf(watched, BlockDefinition.End, type = EventType.GAME_STARTED))
+    }
+
+    @Test
+    fun aManagerTypeWatchesForBecomingTrueAfreshInEachScene() {
+        val code = codeOf(BlockDefinition.If(ConditionDefinition.Paused(), whenBecomesTrue = true), BlockDefinition.End)
+        assertContains(code, "    private var _check1Scene = -1\n")
+        assertContains(code, "        val _check1Was = _check1Answer && _check1Scene == generatedScenes.sceneChanges\n        _check1Scene = generatedScenes.sceneChanges\n")
     }
 }

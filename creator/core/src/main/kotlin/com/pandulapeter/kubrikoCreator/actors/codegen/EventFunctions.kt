@@ -201,7 +201,7 @@ internal object EventFunctions {
         val checks = CheckCadenceCode.numbersIn(generated, scope)
         val keepStates = keepsStates || RuleCode.keepsStatesIn(generated, scope)
         val routinePrefix = "_" + function.signature.substringBefore('(').removePrefix("_")
-        appendAnswerFields(checks.flatMap { it.values }, CheckCadenceCode.timedIn(generated, scope, checks))
+        appendAnswerFields(checks.flatMap { it.values }, CheckCadenceCode.timedIn(generated, scope, checks), CheckCadenceCode.watchedAcrossScenesIn(generated, scope, checks))
         generated.filter { isSteps || it.type.isRoutine }.flatMap { event ->
             RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields + RoutineLocalsCode.fieldsOf(routinePrefix, event)
         }.takeIf { it.isNotEmpty() }?.let { fields ->

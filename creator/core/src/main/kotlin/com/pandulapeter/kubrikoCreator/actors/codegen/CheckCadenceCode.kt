@@ -37,10 +37,16 @@ internal object CheckCadenceCode {
     private const val SCENE_CHANGES = "${BlockCodeGenerator.SCENES_FIELD}.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}"
 
     fun needsOf(block: BlockDefinition.If, scope: BlockScope): Set<BlockNeed> = when {
-        !isTimed(block, scope) -> emptySet()
+        !isTimed(block, scope) -> if (isWatchedAcrossScenes(block, scope)) setOf(BlockNeed.SCENES) else emptySet()
         scope.kind == BlockTypeKind.MANAGER -> setOf(BlockNeed.CHECK_CLOCK, BlockNeed.SCENES)
         else -> setOf(BlockNeed.CHECK_CLOCK)
     }
+
+    /**
+     * Whether [block] is watched for becoming true by a Manager type, which outlives its Scenes, so a new Scene watches it
+     * from the start, as if it had never run.
+     */
+    private fun isWatchedAcrossScenes(block: BlockDefinition.If, scope: BlockScope) = scope.kind == BlockTypeKind.MANAGER && scope.watchesForChange(block)
 
     private fun isTimed(block: BlockDefinition.If, scope: BlockScope) = scope.checkCadenceOf(block).let { it != null && it != NumberValue.Fixed(0f) }
 
@@ -61,18 +67,29 @@ internal object CheckCadenceCode {
      * The numbers of those of them, numbered as by [numbersIn], that check only every so often, rather than keeping their
      * answer to tell when it becomes true.
      */
-    fun timedIn(events: List<EventDefinition>, scope: BlockScope, numbers: List<Map<Int, Int>>): Set<Int> = events.flatMapIndexed { eventIndex, event ->
-        val scopes = scope.forEvent(event).scopesOf(event.blocks)
-        numbers[eventIndex].filterKeys { index -> isTimed(event.blocks[index] as BlockDefinition.If, scopes[index]) }.values
-    }.toSet()
+    fun timedIn(events: List<EventDefinition>, scope: BlockScope, numbers: List<Map<Int, Int>>): Set<Int> = numbersWhere(events, scope, numbers, ::isTimed)
 
-    fun StringBuilder.appendAnswerFields(numbers: Collection<Int>, timed: Set<Int>) = numbers.forEach { number ->
+    /**
+     * The numbers of those of them, numbered as by [numbersIn], that a Manager type watches across Scenes.
+     */
+    fun watchedAcrossScenesIn(events: List<EventDefinition>, scope: BlockScope, numbers: List<Map<Int, Int>>): Set<Int> =
+        numbersWhere(events, scope, numbers, ::isWatchedAcrossScenes)
+
+    private fun numbersWhere(events: List<EventDefinition>, scope: BlockScope, numbers: List<Map<Int, Int>>, isOne: (BlockDefinition.If, BlockScope) -> Boolean) =
+        events.flatMapIndexed { eventIndex, event ->
+            val scopes = scope.forEvent(event).scopesOf(event.blocks)
+            numbers[eventIndex].filterKeys { index -> isOne(event.blocks[index] as BlockDefinition.If, scopes[index]) }.values
+        }.toSet()
+
+    fun StringBuilder.appendAnswerFields(numbers: Collection<Int>, timed: Set<Int>, acrossScenes: Set<Int>) = numbers.forEach { number ->
         appendLine()
         appendLine("    /**")
-        appendLine(if (number in timed) "     * What an if Block found when it last checked its condition, and when it checks it again." else "     * What an if Block found when it last checked its condition.")
+        appendLine("     * What an if Block found when it last checked its condition" + if (number in timed) ", and when it checks it again." else ".")
+        if (number in acrossScenes) appendLine("     * In a new Scene it counts as never having checked.")
         appendLine("     */")
         appendLine("    private var ${answer(number)} = false")
         if (number in timed) appendLine("    private var ${time(number)} = Long.MIN_VALUE")
+        if (number in acrossScenes) appendLine("    private var ${scene(number)} = -1")
     }
 
     /**
@@ -136,13 +153,20 @@ internal object CheckCadenceCode {
         } else {
             listOf("${answer(number)} = $condition")
         }
-        return listOfNotNull("val ${was(number)} = ${answer(number)}".takeIf { watches }) + checking +
+        val remembering = when {
+            isWatchedAcrossScenes(block, scope) -> listOf("val ${was(number)} = ${answer(number)} && ${scene(number)} == $SCENE_CHANGES", "${scene(number)} = $SCENE_CHANGES")
+            watches -> listOf("val ${was(number)} = ${answer(number)}")
+            else -> emptyList()
+        }
+        return remembering + checking +
             if (watches) "if (${answer(number)} && !${was(number)}) {" else "if (${answer(number)}) {"
     }
 
     private fun answer(number: Int) = "_check${number}Answer"
 
     private fun was(number: Int) = "_check${number}Was"
+
+    private fun scene(number: Int) = "_check${number}Scene"
 
     private fun time(number: Int) = "_check${number}Time"
 }
