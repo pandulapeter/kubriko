@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -33,12 +34,17 @@ class PlaceValueCodeTest {
             PlaceValueCode.offset(PlaceValue.Nearest("Goblin"), actor),
         )
         assertEquals(setOf(BlockNeed.START_PLACE) + ActorTypeValueCode.needs, PlaceValueCode.needsOf(listOf(PlaceValue.Start, PlaceValue.Nearest("Goblin")), actor))
+        assertEquals(
+            "SceneMarker.nearest(_actorLists.of<SceneMarker>(\"SceneMarker\"), \"exit\", body.position.x.raw, body.position.y.raw).let { if (it == null) body.position else it.body.position }",
+            PlaceValueCode.offset(PlaceValue.Marker(TextValue.Fixed("exit")), actor),
+        )
+        assertEquals(setOf(BlockNeed.ACTOR_LISTS), PlaceValueCode.needsOf(listOf(PlaceValue.Marker(TextValue.Fixed("exit"))), actor))
     }
 
     @Test
     fun aPlaceThatIsNowhereIsWhereTheActorIsOrTheOriginInAManagerType() {
-        listOf(PlaceValue.Nearest(), PlaceValue.Nearest("Orc"), PlaceValue.Other).forEach { assertEquals("body.position", PlaceValueCode.offset(it, actor), "$it") }
-        listOf(PlaceValue.Start, PlaceValue.Nearest("Goblin"), PlaceValue.Other).forEach { assertEquals("SceneOffset.Zero", PlaceValueCode.offset(it, manager), "$it") }
+        listOf(PlaceValue.Nearest(), PlaceValue.Nearest("Orc"), PlaceValue.Other, PlaceValue.Marker()).forEach { assertEquals("body.position", PlaceValueCode.offset(it, actor), "$it") }
+        listOf(PlaceValue.Start, PlaceValue.Nearest("Goblin"), PlaceValue.Other, PlaceValue.Marker(TextValue.Fixed("exit"))).forEach { assertEquals("SceneOffset.Zero", PlaceValueCode.offset(it, manager), "$it") }
         assertEquals(emptySet(), PlaceValueCode.needsOf(listOf(PlaceValue.Start, PlaceValue.Nearest("Goblin"), PlaceValue.Nearest("Orc")), manager))
         assertEquals(emptySet(), PlaceValueCode.needsOf(listOf(PlaceValue.Nearest("Orc")), actor))
         assertEquals("other.body.position", PlaceValueCode.offset(PlaceValue.Other, actor.copy(otherActor = OtherActor("Goblin"))))

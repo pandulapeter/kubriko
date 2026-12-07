@@ -19,13 +19,13 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 
 /**
  * Why a place [block] takes, a moving Block's or a call's, isn't there in [scope]: the other Actor where there is none, or
- * where the Actor started or the nearest Actor of a type in a Manager type, which isn't in a Scene.
+ * where the Actor started, the nearest Actor of a type, or a Marker in a Manager type, which isn't in a Scene.
  */
 internal fun validatePlaces(block: BlockDefinition, scope: BlockScope): Rejection? {
     val places = block.placeValues
     return when {
         scope.otherActor == null && PlaceValue.Other in places -> Rejection(PlacementProblem.PLACE_OTHER_WITHOUT_OTHER)
-        scope.kind != BlockTypeKind.ACTOR && places.any { it == PlaceValue.Start || it is PlaceValue.Nearest } -> Rejection(PlacementProblem.PLACE_IN_MANAGER_TYPE)
+        scope.kind != BlockTypeKind.ACTOR && places.any { it == PlaceValue.Start || it is PlaceValue.Nearest || it is PlaceValue.Marker } -> Rejection(PlacementProblem.PLACE_IN_MANAGER_TYPE)
         else -> null
     }
 }

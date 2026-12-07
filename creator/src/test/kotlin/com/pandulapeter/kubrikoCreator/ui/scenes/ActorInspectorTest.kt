@@ -14,6 +14,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubriko.actor.body.BoxBody
+import com.pandulapeter.kubriko.actor.body.PointBody
 import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
@@ -28,12 +29,13 @@ import kotlin.test.assertEquals
 class ActorInspectorTest {
     private val changes = mutableListOf<SetActorValues.Input>()
 
-    private fun inspecting(state: String, definition: ActorTypeDefinition?, checks: ComposeUiTest.() -> Unit) = uiTest(width = 280, height = 500) {
+    private fun inspecting(state: String, definition: ActorTypeDefinition?, isMarker: Boolean = false, checks: ComposeUiTest.() -> Unit) = uiTest(width = 280, height = 500) {
         showing {
             ActorInspector(
-                body = ActorBodyValues.of(BoxBody()),
+                body = ActorBodyValues.of(if (isMarker) PointBody() else BoxBody()),
                 state = state,
                 definition = definition,
+                isMarker = isMarker,
                 appearance = ActorAppearance(),
                 onChange = { changes += SetActorValues.Input("main", "a1").it() },
                 onStateValueChange = { _, _, _ -> },
@@ -53,6 +55,16 @@ class ActorInspectorTest {
     @Test
     fun anUnnamedOneSaysWhatItsNameIsFor() = inspecting("{}", ActorTypeDefinition("Door")) {
         onNodeWithText("For Blocks to find it by", substring = true).assertExists()
+    }
+
+    @Test
+    fun aMarkerHasOnlyItsNameAndPosition() = inspecting("""{"body":{"position":{"x":0,"y":0}},"actorName":"exit"}""", definition = null, isMarker = true) {
+        saveSnapshot("actor-inspector-marker")
+        onNodeWithText("actorName").assertDoesNotExist()
+        onNodeWithText("Width").assertDoesNotExist()
+        onNodeWithText("exit").performTextReplacement("door")
+        waitForIdle()
+        assertEquals(listOf(SetActorValues.Input("main", "a1", name = "door")), changes)
     }
 
     @Test

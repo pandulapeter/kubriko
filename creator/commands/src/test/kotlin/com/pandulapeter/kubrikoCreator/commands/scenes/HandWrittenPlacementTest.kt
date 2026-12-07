@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
@@ -20,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.HandWrittenActorTypes
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.test.TestScope
@@ -55,6 +57,23 @@ class HandWrittenPlacementTest {
         val actors = context.assertRoundTrip(Invocation(PlaceActor, input)) { context.scenes.read("main")?.let(SceneDocument::parse) }!!
         assertEquals("""{"body":{"position":{"x":3.0,"y":4.0}},"rate":2.0}""", actors.single().state)
         assertEquals(3f to 4f, SceneDocument.positionOf(actors.single().state))
+    }
+
+    @Test
+    fun aMarkerIsPlacedAsAPointAndOnlyItsPositionAndNameChange() = runTest {
+        val context = context()
+        val input = PlaceActor.Input("main", SceneMarkerCode.NAME, 3f, 4f, actorId = "m")
+        assertNull(PlaceActor.validate(context, input))
+        val actors = context.assertRoundTrip(Invocation(PlaceActor, input)) { context.scenes.read("main")?.let(SceneDocument::parse) }!!
+        assertEquals(SceneDocument.markerState(3f, 4f), actors.single().state)
+        assertNull(SetActorValues.validate(context, SetActorValues.Input("main", "m", x = 1f, name = "exit")))
+        listOf(
+            SetActorValues.Input("main", "m", width = 2f),
+            SetActorValues.Input("main", "m", rotation = 2f),
+            SetActorValues.Input("main", "m", color = 0xFF000000),
+        ).forEach { assertEquals(Rejection(CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME), SetActorValues.validate(context, it), "$it") }
+        SetActorValues.apply(context, SetActorValues.Input("main", "m", name = "exit"))
+        assertEquals("exit", ActorStateEdits.nameOf(context.scenes.read("main")!!.let(SceneDocument::parse).single().state))
     }
 
     @Test

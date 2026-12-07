@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
 import com.pandulapeter.kubrikoCreator.actors.call
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
@@ -96,7 +97,7 @@ internal class ProjectRelations(
         scenes.forEach { (scene, counts) ->
             counts.forEach { (typeId, count) ->
                 when (typeId) {
-                    SceneSettingsCodeGenerator.SETTINGS_NAME -> Unit
+                    SceneSettingsCodeGenerator.SETTINGS_NAME, SceneMarkerCode.NAME -> Unit
                     in managerTypeNames -> add(Relation(RelationPlace.Scene(scene), RelationKind.GIVES_VALUES_TO, RelationSubject.Type(typeId)))
                     else -> add(Relation(RelationPlace.Scene(scene), RelationKind.PLACES, RelationSubject.Type(typeId), count))
                 }

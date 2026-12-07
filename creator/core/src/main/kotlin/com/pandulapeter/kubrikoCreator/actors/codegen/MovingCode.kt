@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
 import com.pandulapeter.kubrikoCreator.actors.values
@@ -75,7 +76,7 @@ internal object MovingCode {
      */
     fun placeFieldsOf(place: PlaceValue, prefix: String, key: String, scope: BlockScope): List<String> = when (place) {
         is PlaceValue.Point, PlaceValue.Start -> listOf("private var ${xField(prefix, key)} = 0f", "private var ${yField(prefix, key)} = 0f")
-        PlaceValue.Other, is PlaceValue.Nearest -> listOfNotNull(targetClassOf(place, scope)?.let { "private var ${targetField(prefix, key)}: $it? = null" })
+        PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker -> listOfNotNull(targetClassOf(place, scope)?.let { "private var ${targetField(prefix, key)}: $it? = null" })
     }
 
     private fun wanderFieldsOf(block: MovingBlock, prefix: String, index: Int) = if (block is MovingBlock.Wander) {
@@ -96,9 +97,10 @@ internal object MovingCode {
 
     private fun nowhereCommentOf(place: PlaceValue, scope: BlockScope): String? = when (place) {
         is PlaceValue.Point, PlaceValue.Start -> null
-        PlaceValue.Other, is PlaceValue.Nearest -> when {
+        PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker -> when {
             targetClassOf(place, scope) != null -> null
             place is PlaceValue.Nearest -> "// Choose an Actor type for this Block."
+            place is PlaceValue.Marker -> "// Name a Marker for this Block."
             else -> "// There is no other Actor here, so this Block has nowhere to go."
         }
     }
@@ -131,6 +133,10 @@ internal object MovingCode {
             lines = listOf("${targetField(prefix, key)} = ${ActorTypeValueCode.nearestCall(stringLiteral(place.actorType), "this")} as? ${checkNotNull(targetClassOf(place, scope))}"),
             needs = ActorTypeValueCode.needs,
         )
+        is PlaceValue.Marker -> BlockCode(
+            lines = listOf("${targetField(prefix, key)} = ${SceneMarkerCode.nearestCall(TextAndToggleValueCode.text(place.name, scope), "body.position.x.raw", "body.position.y.raw")}"),
+            needs = SceneMarkerCode.needs,
+        )
     }
 
     /**
@@ -141,7 +147,7 @@ internal object MovingCode {
     fun endsOf(block: MovingBlock): Boolean = when (block) {
         is MovingBlock.WalkTo, is MovingBlock.TurnTowards, is MovingBlock.SlowToStop -> true
         is MovingBlock.Patrol -> false
-        is MovingBlock.KeepingDistance, is MovingBlock.Wander -> block.place == PlaceValue.Other || block.place is PlaceValue.Nearest
+        is MovingBlock.KeepingDistance, is MovingBlock.Wander -> block.place.let { it == PlaceValue.Other || it is PlaceValue.Nearest || it is PlaceValue.Marker }
     }
 
     /**
@@ -192,7 +198,7 @@ internal object MovingCode {
         val needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.WALKING + BlockNeed.MOVEMENT
         return when (block.place) {
             is PlaceValue.Point, PlaceValue.Start -> BlockCode(lines(xField(prefix, "$index"), yField(prefix, "$index")), needs)
-            PlaceValue.Other, is PlaceValue.Nearest -> {
+            PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker -> {
                 val field = targetField(prefix, "$index")
                 BlockCode(
                     lines = listOf("$field?.takeUnless { it.$REMOVED_FIELD }?.let {") +
@@ -212,7 +218,7 @@ internal object MovingCode {
                 lines = listOf("$KEEP_DISTANCE_FUNCTION(${xField(prefix, "$index")}, ${yField(prefix, "$index")}, $arguments)", "return"),
                 needs = needs,
             )
-            PlaceValue.Other, is PlaceValue.Nearest -> {
+            PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker -> {
                 val field = targetField(prefix, "$index")
                 BlockCode(
                     lines = listOf(
@@ -238,7 +244,7 @@ internal object MovingCode {
         val target = targetField(prefix, "$index")
         return when (block.place) {
             is PlaceValue.Point, PlaceValue.Start -> BlockCode(listOf("if (!$arrival) return"), needs)
-            PlaceValue.Other, is PlaceValue.Nearest -> BlockCode(
+            PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker -> BlockCode(
                 lines = listOf("if (!$arrival) return", "$LOST_ACTOR_FIELD = $target.let { it == null || it.$REMOVED_FIELD }", "$target = null"),
                 needs = needs + BlockNeed.LOST_ACTOR,
             )
@@ -251,7 +257,7 @@ internal object MovingCode {
      */
     fun placeEndOf(place: PlaceValue, prefix: String, key: String): List<String> = when (place) {
         is PlaceValue.Point, PlaceValue.Start -> emptyList()
-        PlaceValue.Other, is PlaceValue.Nearest -> listOf("${targetField(prefix, key)} = null")
+        PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker -> listOf("${targetField(prefix, key)} = null")
     }
 
     /**
@@ -260,7 +266,7 @@ internal object MovingCode {
      */
     fun arrivalOf(place: PlaceValue, function: String, prefix: String, key: String, speed: String, deltaTime: String): String = when (place) {
         is PlaceValue.Point, PlaceValue.Start -> "$function(${xField(prefix, key)}, ${yField(prefix, key)}, $speed, $deltaTime)"
-        PlaceValue.Other, is PlaceValue.Nearest ->
+        PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker ->
             "${targetField(prefix, key)}.let { it == null || it.$REMOVED_FIELD || $function(it.body.position.x.raw, it.body.position.y.raw, $speed, $deltaTime) }"
     }
 
@@ -274,7 +280,9 @@ internal object MovingCode {
         place == PlaceValue.Other -> scope.otherActor?.actorType
         place is PlaceValue.Nearest -> place.actorType
         else -> null
-    }?.takeIf { it in scope.actorTypeNames }?.let(scope::classOf)
+    }?.takeIf { it in scope.actorTypeNames }?.let(scope::classOf) ?: SceneMarkerCode.NAME.takeIf {
+        scope.kind == BlockTypeKind.ACTOR && place is PlaceValue.Marker && place.name != TextValue.Fixed("")
+    }
 
     /**
      * The condition checking whether the last moving Block going after an Actor ended because the Actor was gone.

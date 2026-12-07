@@ -18,6 +18,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -165,6 +167,29 @@ class MovingCodeTest {
         assertContains(routineOf(MovingBlock.Wander(PlaceValue.Nearest("Goblin")), BlockDefinition.Log("After")), "_hasLostActor = true\n")
         val toAPoint = routineOf(MovingBlock.WalkTo(PlaceValue.Start), BlockDefinition.Log("After"))
         assertFalse("_hasLostActor" in toAPoint, "Only an Actor can be gone.")
+    }
+
+    @Test
+    fun aMarkerIsFoundByItsNameAsTheBlockStartsAndFollowedUntilItIsGone() {
+        val code = routineOf(MovingBlock.Follow(PlaceValue.Marker(TextValue.Fixed("exit"))), BlockDefinition.Log("After"))
+        assertContains(code, "private var _routineWhileIdleWalk0Target: SceneMarker? = null")
+        assertContains(code, "_routineWhileIdleWalk0Target = SceneMarker.nearest(_actorLists.of<SceneMarker>(\"SceneMarker\"), \"exit\", body.position.x.raw, body.position.y.raw)")
+        assertContains(code, "Walk0Target?.takeUnless { it.isRemoved }?.let {")
+        assertContains(code, "_hasLostActor = true\n", message = "Following a Marker ends, as one of another name, or none, is nowhere.")
+    }
+
+    @Test
+    fun aMarkerNamedByAPropertyReadsItAndOneWithoutANameIsNowhere() {
+        val named = ActorTypeDefinition(
+            "Villager",
+            states = listOf("idle"),
+            properties = listOf(PropertyDefinition.Text("home")),
+            events = listOf(EventDefinition(EventType.STATE_ROUTINE, state = "idle", blocks = listOf(MovingBlock.WalkTo(PlaceValue.Marker(TextValue.Property("home")))))),
+        )
+        assertContains(generate(named), "SceneMarker.nearest(_actorLists.of<SceneMarker>(\"SceneMarker\"), home, ")
+        val unnamed = routineOf(MovingBlock.WalkTo(PlaceValue.Marker()))
+        assertContains(unnamed, "// Name a Marker for this Block.")
+        assertFalse("SceneMarker" in unnamed.substringAfter("class Villager"), "Nothing looks for a Marker.")
     }
 
     @Test

@@ -79,6 +79,8 @@ internal object FileGuideTexts {
 
         - `SceneSettings` holds the Scene's own settings: its `body` is the bounds (the `pivot` half the `size`), and it has `music` (a path
           from composeResources), `cameraStart` (`x` and `y`), and `fitsView` (true to show the whole bounds).
+        - `SceneMarker` is a named point the game draws nothing for: its `body` has only a `position`, and its `actorName` is the name
+          the `marker` places of Blocks look for.
         - A Manager type's name as `typeId`, first in the list, sets its Properties as the Scene starts, with no `body`.
         - A color here is a signed 64-bit number, its 0xAARRGGBB shifted left by 32 bits. Leave it out for the type's own.
 

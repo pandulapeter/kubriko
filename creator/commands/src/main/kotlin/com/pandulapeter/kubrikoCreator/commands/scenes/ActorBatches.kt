@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -30,7 +31,7 @@ internal fun CommandContext.validatePlacements(scene: String, placements: List<P
         val ids = readScene(scene).mapTo(HashSet()) { it.id }
         val handWritten = handWrittenActorTypeIds()
         placements.firstNotNullOfOrNull { placement ->
-            (if (placement.actorType in handWritten) null else validateActorType(placement.actorType))
+            (if (placement.actorType in handWritten || placement.actorType == SceneMarkerCode.NAME) null else validateActorType(placement.actorType))
                 ?: validateHasActors(placement.actorType)
                 ?: (if (placement.x.isFinite() && placement.y.isFinite()) null else Rejection(CommandProblem.NUMBER_INVALID))
                 ?: placement.actorId?.let { id -> validateNewActorId(id) { it in ids } }
@@ -42,18 +43,19 @@ private fun CommandContext.validateHasActors(actorType: String) =
 
 /**
  * The Actor types written by hand that the project's loaded classes register, which can be placed like block-built ones,
- * without any that share a block-built type's name or the Scene settings'.
+ * without any that share a block-built type's name or the Scene settings' or Markers'.
  */
 internal fun CommandContext.handWrittenActorTypeIds(): Set<String> {
     val registered = handWrittenActorTypes.typeIds
     if (registered.isEmpty()) return registered
     val blockBuilt = blockTypes?.let { types -> (types.actorTypes.value + types.managerTypes.value).mapTo(HashSet()) { it.name } }.orEmpty()
-    return registered.filterTo(HashSet()) { it !in blockBuilt && it != SceneSettingsCodeGenerator.SETTINGS_NAME }
+    return registered.filterTo(HashSet()) { it !in blockBuilt && it != SceneSettingsCodeGenerator.SETTINGS_NAME && it != SceneMarkerCode.NAME }
 }
 
 /**
  * Adds the Actors of [placements], which [validatePlacements] accepted, to the end of the Scene [scene]: those of
- * block-built types at the size their types give them, and those of types written by hand as their metadata creates them.
+ * block-built types at the size their types give them, Markers where they are, and those of types written by hand as their
+ * metadata creates them.
  *
  * @return The placed Actors, each with its ID (the one given, or a new one), or why they weren't placed: a class written by
  *   hand that couldn't create one, which leaves the Scene as it was.
@@ -68,6 +70,8 @@ internal suspend fun CommandContext.placeActors(scene: String, placements: List<
         val state = if (definition != null) {
             val appearance = appearanceOf(definition.name)
             SceneDocument.blockBuiltState(placement.x, placement.y, appearance.width, appearance.height)
+        } else if (placement.actorType == SceneMarkerCode.NAME) {
+            SceneDocument.markerState(placement.x, placement.y)
         } else {
             withContext(ioDispatcher) { handWrittenActorTypes.newState(placement.actorType, placement.x, placement.y) }
                 ?.takeIf { SceneDocument.stateObject(it) != null }

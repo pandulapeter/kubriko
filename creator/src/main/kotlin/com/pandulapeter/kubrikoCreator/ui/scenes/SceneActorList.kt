@@ -34,6 +34,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
@@ -45,6 +46,8 @@ import kubriko.creator.generated.resources.scene_actor_count_filtered
 import kubriko.creator.generated.resources.scene_actor_named
 import kubriko.creator.generated.resources.scene_actor_not_created
 import kubriko.creator.generated.resources.scene_actor_search
+import kubriko.creator.generated.resources.scene_marker
+import kubriko.creator.generated.resources.scene_marker_named
 import kubriko.creator.generated.resources.scene_settings_title
 import kubriko.creator.generated.resources.scene_values_actor
 import org.jetbrains.compose.resources.stringResource
@@ -106,6 +109,7 @@ internal fun SceneActorList(
             SceneActorRow(
                 title = when (entry.typeId) {
                     SceneSettingsCodeGenerator.SETTINGS_NAME -> settingsTitle
+                    SceneMarkerCode.NAME -> ActorStateEdits.nameOf(entry.state)?.let { stringResource(Res.string.scene_marker_named, it) } ?: stringResource(Res.string.scene_marker)
                     in managerTypeNames -> stringResource(Res.string.scene_values_actor, entry.typeId)
                     else -> ActorStateEdits.nameOf(entry.state)?.let { stringResource(Res.string.scene_actor_named, entry.typeId, it) } ?: entry.typeId
                 },

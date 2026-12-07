@@ -22,6 +22,8 @@ import com.pandulapeter.kubriko.serialization.Serializable
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
+import com.pandulapeter.kubrikoCreator.sceneRuntime.generated.SceneMarker
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,6 +59,7 @@ class SceneViewTest {
                     deserializeState = { BoxState(it) },
                     instantiate = { BoxState(SceneDocument.blockBuiltState(it.x.raw, it.y.raw, SIZE, SIZE)) },
                 ),
+                SceneMarker.metadata,
             )
         },
     )
@@ -90,6 +93,22 @@ class SceneViewTest {
         assertEquals(false, view.isPickable("c"))
         view.setLayerFilter(SceneLayerFilter())
         assertEquals(listOf("a", "b", "c", "d"), view.drawnActorIds())
+    }
+
+    @Test
+    fun aMarkerIsPickedWithinAFewPixelsOfItWhateverTheZoomAndAheadOfWhatIsDrawnUnderIt() = runTest {
+        val marker = SceneActorEntry(SceneMarkerCode.NAME, SceneDocument.markerState(0f, 0f), "m")
+        view.load(listOf(box("a", 0f, 0f), marker))
+        assertTrue(view.isMarker("m"))
+        assertEquals(false, view.isMarker("a"))
+        assertEquals(null, view.frameOf("m"), "A Marker has no handles.")
+        view.camera = SceneCamera(SceneOffset.Zero, 0.2f)
+        val center = view.toScreen(SceneOffset.Zero)
+        assertEquals("m", view.actorIdAt(center + Offset(SceneView.MARKER_PICK_RADIUS - 1f, 0f)))
+        assertNull(view.actorIdAt(center + Offset(SceneView.MARKER_PICK_RADIUS + 2f, 0f)), "Further away, it is far outside the point it is in the Scene.")
+        assertEquals("m", view.actorIdAt(center), "It is picked ahead of the Actor drawn under it.")
+        view.setLayerFilter(SceneLayerFilter(hidden = setOf(0), locked = setOf(0)))
+        assertEquals("m", view.actorIdAt(center), "A Marker is on no layer.")
     }
 
     @Test

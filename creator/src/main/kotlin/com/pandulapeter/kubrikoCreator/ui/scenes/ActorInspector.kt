@@ -40,11 +40,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The values of one Actor of a Scene: where it is, its size, rotation, and scale, and for a block-built Actor type, its
- * name, its color, and its Property values (with the Actor type's for those it doesn't keep itself), or for one written by
- * hand, the other values its state keeps ([HandWrittenStateFields]).
+ * name, its color, and its Property values (with the Actor type's for those it doesn't keep itself), for a Marker, its
+ * name, or for one written by hand, the other values its state keeps ([HandWrittenStateFields]).
  *
  * @param state The Actor's saved state.
  * @param definition Its Actor type, if it is block-built.
+ * @param isMarker Whether it is a Marker, a named point.
  * @param appearance How Actors of its type look.
  * @param onChange Called with the values to change, as `set_actor_values` takes them (without the Scene and the index).
  */
@@ -53,6 +54,7 @@ internal fun ActorInspector(
     body: ActorBodyValues,
     state: String,
     definition: ActorTypeDefinition?,
+    isMarker: Boolean,
     appearance: ActorAppearance,
     onChange: (SetActorValues.Input.() -> SetActorValues.Input) -> Unit,
     onStateValueChange: (key: String, value: JsonElement, isTyped: Boolean) -> Unit,
@@ -62,7 +64,7 @@ internal fun ActorInspector(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    if (definition != null) {
+    if (definition != null || isMarker) {
         BufferedTextField(
             modifier = Modifier.fillMaxWidth(),
             value = ActorStateEdits.nameOf(state).orEmpty(),
@@ -118,7 +120,7 @@ internal fun ActorInspector(
                 choices = choices,
             )
         }
-    } else {
+    } else if (!isMarker) {
         HandWrittenStateFields(state = state, onValueChange = onStateValueChange)
     }
 }

@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.types.SceneOffset
@@ -182,7 +183,7 @@ internal fun SceneCanvas(
 }
 
 /**
- * What the canvas draws over the Scene: the grid, the Actors [flash] lights up, the selected Actors' outlines (with
+ * What the canvas draws over the Scene: the grid, the Markers, the Actors [flash] lights up, the selected Actors' outlines (with
  * handles while only one is selected), and the box a drag selects in, following the camera, a drag ([dragRevision]),
  * and the Actors created from the Scene's content.
  */
@@ -207,6 +208,9 @@ private fun SceneOverlay(
     val minimumGridSpacing = with(LocalDensity.current) { MINIMUM_GRID_SPACING.toPx() }
     val selectionStrokeWidth = with(LocalDensity.current) { SELECTION_STROKE_WIDTH.toPx() }
     val selectionStroke = remember(selectionStrokeWidth) { Stroke(width = selectionStrokeWidth) }
+    val markers = remember(loadRevision) { markersOf(view.entries) }
+    val markerStyle = rememberMarkerStyle()
+    val textMeasurer = rememberTextMeasurer()
     Canvas(
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -217,6 +221,7 @@ private fun SceneOverlay(
         dragRevision
         loadRevision
         grid?.let { drawSceneGrid(it, gridColor, minimumGridSpacing, gestures::toScene, gestures::toScreen) }
+        drawSceneMarkers(markers, view.actors, selectedIds, markerStyle, textMeasurer, view::toScreen)
         val strength = flash?.strength?.value ?: 0f
         if (strength > 0f) {
             val color = flashColor.copy(alpha = FLASH_MAXIMUM_ALPHA * strength)
@@ -251,6 +256,18 @@ private fun DrawScope.drawActorOutline(gestures: SceneCanvasGestures, view: Scen
 internal fun canDragActor(entry: SceneActorEntry?, isSceneReadable: Boolean) = isSceneReadable && entry != null && SceneDocument.positionOf(entry.state) != null
 
 @Composable
+private fun rememberMarkerStyle(): MarkerStyle {
+    val density = LocalDensity.current
+    val color = MaterialTheme.colorScheme.tertiary
+    val selectedColor = MaterialTheme.colorScheme.primary
+    val fill = MaterialTheme.colorScheme.surface
+    val text = MaterialTheme.typography.labelSmall
+    return remember(density, color, selectedColor, fill, text) {
+        with(density) { MarkerStyle(MARKER_RADIUS.toPx(), MARKER_STROKE_WIDTH.toPx(), MARKER_LABEL_GAP.toPx(), color, selectedColor, fill, text) }
+    }
+}
+
+@Composable
 private fun rememberHandleMetrics(): HandleMetrics {
     val density = LocalDensity.current
     return remember(density) {
@@ -268,3 +285,6 @@ private const val MARQUEE_ALPHA = 0.12f
 private val HANDLE_REACH = 8.dp
 private val ROTATE_HANDLE_DISTANCE = 24.dp
 private val HANDLE_STROKE_WIDTH = 1.5.dp
+private val MARKER_RADIUS = 7.dp
+private val MARKER_STROKE_WIDTH = 2.dp
+private val MARKER_LABEL_GAP = 4.dp

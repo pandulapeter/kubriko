@@ -67,6 +67,7 @@ internal fun ValueTransform.numberOf(value: NumberValue): NumberValue = number(
 private fun ValueTransform.placeOf(value: PlaceValue): PlaceValue = place(
     when (value) {
         is PlaceValue.Point -> value.copy(x = numberOf(value.x), y = numberOf(value.y))
+        is PlaceValue.Marker -> value.copy(name = textOf(value.name))
         PlaceValue.Start, PlaceValue.Other, is PlaceValue.Nearest -> value
     },
 )

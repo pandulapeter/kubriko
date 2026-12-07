@@ -280,6 +280,7 @@ object EveryKotlinWord {
             BlockDefinition.CallBlock("$PACKAGE.lookAt", arguments = listOf(BlockArgument.Place("place", PlaceValue.Point(NumberValue.Edge(SceneEdge.LEFT), NumberValue.Property("score"))))),
             BlockDefinition.CallBlock("$PACKAGE.lookAt", arguments = listOf(BlockArgument.Place("place", PlaceValue.Start), BlockArgument.Place("from", PlaceValue.Other))),
             BlockDefinition.CallBlock("$PACKAGE.lookAt", arguments = listOf(BlockArgument.Place("place", PlaceValue.Nearest("EveryParent")), BlockArgument.Place("from", PlaceValue.Nearest()))),
+            BlockDefinition.CallBlock("$PACKAGE.lookAt", arguments = listOf(BlockArgument.Place("place", PlaceValue.Marker(TextValue.Fixed("exit"))), BlockArgument.Place("from", PlaceValue.Marker()))),
         )
 
     /**

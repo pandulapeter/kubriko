@@ -11,10 +11,7 @@ package com.pandulapeter.kubrikoCreator.git
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
-import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
-import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
-import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 
 /**
@@ -24,12 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 internal object ChangeGrouping {
 
     private val definitionPaths = BlockTypeKind.entries.map { "${DefinitionPaths.CREATOR_DIRECTORY}/${DefinitionPaths.definitionsFolder(it)}/" }
-    private val generatedFilesOfNoType = setOf(
-        ActorTypeCodeGenerator.REGISTRY_NAME,
-        ManagerTypeCodeGenerator.WIRING_NAME,
-        ScenesCodeGenerator.SCENES_NAME,
-        SceneSettingsCodeGenerator.SETTINGS_NAME,
-    )
+    private val generatedFilesOfNoType = GeneratedNames.ALL
 
     /**
      * @param generatedPath Where the project's generated code lives, or null for a project without block-built types.

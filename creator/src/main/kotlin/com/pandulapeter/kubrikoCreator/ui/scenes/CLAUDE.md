@@ -33,6 +33,9 @@ The Scene editor's panel, canvas, and inspector. Every edit is a command.
   (`HandWrittenStateFields`), each changed through `SetActorStateValue`, which merges what is typed into one field into
   one undo step; it is internal rather than a tool, since `set_actor_state` already gives the AI the same reach and the
   tool list has a token budget.
+- A Marker draws nothing in the game, so the canvas's overlay draws it (`drawSceneMarkers`) at one size with its name,
+  over every layer, and a click picks it within a few pixels whatever the zoom (`SceneView.actorIdAt`). It is offered
+  last among what can be placed, and its inspector shows only its name and position.
 - What replaces a live Scene preview fades in (`fadeInOnChange`) rather than crossfading, which would keep two previews
   running.
 - A picture of the Scene is recorded only for the frame after one is asked for, on the thread that draws, since a layer

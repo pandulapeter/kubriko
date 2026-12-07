@@ -418,14 +418,14 @@ class ActorTypeCodeGeneratorTest {
         val registry = ActorTypeCodeGenerator.generateRegistry(listOf("Wall", "Ball"), packageName)
         assertContains(registry, "package com.example.game.generated\n")
         assertContains(registry, "object GeneratedActorTypes {")
-        assertContains(registry, "        Ball.metadata,\n        SceneSettings.metadata,\n        Wall.metadata,\n")
+        assertContains(registry, "        Ball.metadata,\n        SceneMarker.metadata,\n        SceneSettings.metadata,\n        Wall.metadata,\n")
     }
 
     @Test
     fun theRegistryHasWhatScenesGiveEachManagerTypeWithPropertiesNamedSoThatPropertiesCantClashWithItsMembers() {
         val game = ManagerTypeDefinition("Game", properties = listOf(PropertyDefinition.Number("restore"), PropertyDefinition.Toggle("isOver")))
         val registry = ActorTypeCodeGenerator.generateRegistry(listOf("Ball"), packageName, listOf(game, ManagerTypeDefinition("Empty")))
-        assertContains(registry, "        Ball.metadata,\n        Game.metadata,\n        SceneSettings.metadata,\n")
+        assertContains(registry, "        Ball.metadata,\n        Game.metadata,\n        SceneMarker.metadata,\n        SceneSettings.metadata,\n")
         assertFalse("class Empty" in registry)
         assertContains(registry, "    class Game private constructor(private val state: State) : Actor, Unique, Editable<Game> {\n")
         assertContains(registry, "            if (kubriko.get<GeneratedScenes>().isInSceneEditor) return\n")
@@ -461,7 +461,7 @@ class ActorTypeCodeGeneratorTest {
 
     @Test
     fun aProjectWithoutActorTypesStillHasSceneSettings() {
-        assertContains(ActorTypeCodeGenerator.generateRegistry(emptyList(), packageName), "    val metadata: List<EditableMetadata<*>> = listOf(\n        SceneSettings.metadata,\n    )\n")
+        assertContains(ActorTypeCodeGenerator.generateRegistry(emptyList(), packageName), "    val metadata: List<EditableMetadata<*>> = listOf(\n        SceneMarker.metadata,\n        SceneSettings.metadata,\n    )\n")
     }
 
     @Test

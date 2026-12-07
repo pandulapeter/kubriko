@@ -24,8 +24,10 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
@@ -34,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.scenes.writeScene
 import kotlinx.coroutines.test.runTest
@@ -483,6 +486,18 @@ class HealthChecksTest {
         val types = listOf(ActorTypeDefinition("Ball", events = listOf(hit)), enemy, boss)
         val findings = HealthChecks.of(types, ProjectRelations(types, mapOf("main" to mapOf("Ball" to 1, "Enemy" to 1))), listOf("main"))
         assertEquals(listOf(HealthFinding.Kind.UNUSED_ACTOR_TYPE, HealthFinding.Kind.COLLISION_WITH_ABSENT_TYPE), findings.map { it.kind })
+    }
+
+    @Test
+    fun aMarkerNameNoSceneGivesAMarkerIsReportedWhereABlockGoesToIt() {
+        val walks = listOf(MovingBlock.WalkTo(PlaceValue.Marker(TextValue.Fixed("exit"))), MovingBlock.WalkTo(PlaceValue.Marker(TextValue.Fixed("door"))), MovingBlock.WalkTo(PlaceValue.Marker()))
+        val types = listOf(ActorTypeDefinition("Hunter", states = listOf("idle"), events = listOf(EventDefinition(EventType.STATE_ROUTINE, state = "idle", blocks = walks))))
+        val sceneCounts = mapOf("main" to mapOf("Hunter" to 1, SceneMarkerCode.NAME to 1))
+        val relations = ProjectRelations(types, sceneCounts)
+        assertEquals(emptyList(), relations.all.filter { (it.subject as? RelationSubject.Type)?.name == SceneMarkerCode.NAME }, "A Marker is no Actor type.")
+        val findings = HealthChecks.of(types, relations, sceneCounts.keys, actorNames = mapOf(SceneMarkerCode.NAME to setOf("exit"), "Hunter" to setOf("door")))
+        val expected = HealthFinding(HealthFinding.Kind.MARKER_NAME_UNUSED, RelationSubject.Type("Hunter"), "Hunter#0.1", "door")
+        assertEquals(listOf(expected), findings.filter { it.kind == HealthFinding.Kind.MARKER_NAME_UNUSED })
     }
 
     @Test

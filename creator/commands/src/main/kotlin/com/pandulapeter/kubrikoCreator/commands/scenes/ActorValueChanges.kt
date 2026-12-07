@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -107,10 +108,14 @@ internal fun CommandContext.validateActorValues(actor: SceneActorEntry, changes:
         SceneDocument.stateObject(actor.state) == null -> Rejection(CommandProblem.SCENE_CONTENT_INVALID)
         numbers.any { !it.isFinite() } || changes.properties.any { !it.areNumbersFinite } -> Rejection(CommandProblem.NUMBER_INVALID)
         listOfNotNull(changes.width, changes.height).any { it <= 0f } -> Rejection(CommandProblem.SIZE_INVALID)
+        actor.typeId == SceneMarkerCode.NAME -> if (changes.hasOnlyPositionAndName) null else Rejection(CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME)
         (changes.color != null || changes.name != null || changes.properties.isNotEmpty()) && definition == null -> Rejection(CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, actor.typeId)
         else -> validatePropertyValues(changes.properties, ActorTypeFamily(blockTypes?.actorTypes?.value.orEmpty()).propertiesOf(actor.typeId), actor.typeId)
     }
 }
+
+private val ActorValueChanges.hasOnlyPositionAndName
+    get() = listOfNotNull(width, height, rotation, scaleHorizontal, scaleVertical, color).isEmpty() && properties.isEmpty()
 
 /**
  * Why [values] can't be given to the Properties of [owner] ([properties]): one names a Property it doesn't have, doesn't

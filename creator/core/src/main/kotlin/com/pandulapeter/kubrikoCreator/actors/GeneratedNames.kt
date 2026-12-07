@@ -12,18 +12,19 @@ package com.pandulapeter.kubrikoCreator.actors
 /**
  * The names of the files Kubriko Creator generates besides one per type, which no type may take.
  */
-internal object GeneratedNames {
-    const val ACTOR_TYPES = "GeneratedActorTypes"
-    const val WIRING = "KubrikoWiring"
-    const val SCENES = "GeneratedScenes"
-    const val SCENE_SETTINGS = "SceneSettings"
-    const val AUDIO = "GeneratedAudio"
-    const val SPRITES = "GeneratedSprites"
-    const val NAMED_ACTOR = "GeneratedNamedActor"
-    const val OTHER_ACTOR = "GeneratedOtherActor"
-    const val ACTOR_LISTS = "GeneratedActorLists"
-    const val SIGHT = "GeneratedSight"
-    const val MOVEMENT = "GeneratedMovement"
+public object GeneratedNames {
+    public const val ACTOR_TYPES: String = "GeneratedActorTypes"
+    public const val WIRING: String = "KubrikoWiring"
+    public const val SCENES: String = "GeneratedScenes"
+    public const val SCENE_SETTINGS: String = "SceneSettings"
+    public const val AUDIO: String = "GeneratedAudio"
+    public const val SPRITES: String = "GeneratedSprites"
+    public const val NAMED_ACTOR: String = "GeneratedNamedActor"
+    public const val OTHER_ACTOR: String = "GeneratedOtherActor"
+    public const val ACTOR_LISTS: String = "GeneratedActorLists"
+    public const val SIGHT: String = "GeneratedSight"
+    public const val MOVEMENT: String = "GeneratedMovement"
+    public const val MARKER: String = "SceneMarker"
 
-    val ALL = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT)
+    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER)
 }

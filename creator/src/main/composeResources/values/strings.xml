@@ -365,6 +365,7 @@
     <string name="place_point">A point</string>
     <string name="place_start">Where it started</string>
     <string name="place_nearest">The nearest</string>
+    <string name="place_marker">The Marker named</string>
     <string name="block_wait_until">Wait until</string>
     <string name="block_start_timer">Start a Timer</string>
     <string name="block_stop_timer">Stop a Timer</string>
@@ -772,6 +773,8 @@
     <string name="scene_settings_title">Scene settings</string>
     <string name="action_restore_scene_settings">Restore the defaults</string>
     <string name="scene_actor_named">%1$s: %2$s</string>
+    <string name="scene_marker">Marker</string>
+    <string name="scene_marker_named">Marker: %1$s</string>
     <string name="scene_actor_search">Filter by type, name, or ID</string>
     <string name="scene_actor_count">Actors: %1$d</string>
     <string name="scene_actor_count_filtered">Actors: %1$d of %2$d</string>
@@ -1060,6 +1063,7 @@
     <string name="error_command_scene_actor_without_position">The Actor %1$s has no position.</string>
     <string name="error_command_scene_actor_not_created">%1$s couldn't create a new Actor: its class threw, or changed since the project's classes were loaded.</string>
     <string name="error_command_scene_actor_not_block_built">%1$s isn't a block-built Actor type, so it has no color or Properties to set.</string>
+    <string name="error_command_scene_marker_only_position_and_name">A Marker is a named point, so only its position and its name can be set.</string>
     <string name="error_command_actor_property_missing">%1$s has no Property called %2$s.</string>
     <string name="error_command_actor_property_missing_similar">%1$s has no Property called %2$s. Close matches: %3$s.</string>
     <string name="error_command_property_value_invalid">Give %1$s one value, of the kind the Property is.</string>
@@ -1389,6 +1393,7 @@
     <string name="health_sensing_of_absent_type">%1$s: %2$s is never in a Scene, so no Actor of it is ever near: its distance is endlessly far and its count 0.</string>
     <string name="health_state_of_absent_type">%1$s: %2$s is never in a Scene, so the other Actor is never one in any of its states.</string>
     <string name="health_actor_name_unused">%1$s: a With Actors Block runs for no Actor, since no Scene has one of its type called %2$s.</string>
+    <string name="health_marker_name_unused">%1$s: a Block goes nowhere, since no Scene has a Marker called %2$s.</string>
     <string name="health_manager_not_in_scene_editor">%1$s: %2$s looks it up in the Scene editor too, which doesn't have it, since its parent is written in Kotlin. Look it up only where GeneratedScenes.isInSceneEditor is false.</string>
     <string name="health_kotlin_sentence_taken">%3$s: %1$s has the same sentence, so Blocks can't tell them apart. Change one of them in %2$s.</string>
     <string name="kotlin_word_actions">What else this function offers</string>
@@ -1649,6 +1654,7 @@
     <string name="scene_inspector_other_values">What its class keeps</string>
     <string name="action_add_actor_to_scene">Add an Actor</string>
     <string name="scene_add_actor_none">The project has no Actor types yet. Make one in the sidebar, or write one in Kotlin.</string>
+    <string name="scene_add_marker">Marker (a named point, shown only here)</string>
     <string name="action_show_every_layer">Show and unlock every layer</string>
     <string name="scene_layer">Layer %1$d</string>
     <string name="scene_layer_none">Without a layer</string>
@@ -1938,7 +1944,7 @@
     <string name="error_placement_time_in_state_in_manager_type">Only Actor types have states, so a Manager type has no time in a state of its own. Choose the other Actor's.</string>
     <string name="error_placement_sensing_in_manager_type">A Manager type isn't in a Scene, so it has no distance or direction to an Actor and no Actors near it: only Actor types sense them.</string>
     <string name="error_placement_place_other_without_other">The other Actor as a place is there only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one, which is the only one a routine has. Choose the nearest Actor of a type instead.</string>
-    <string name="error_placement_place_in_manager_type">A Manager type isn't in a Scene, so it has no place it started and no Actor nearest to it. Give a point, or the other Actor where there is one.</string>
+    <string name="error_placement_place_in_manager_type">A Manager type isn't in a Scene, so it has no place it started, no Actor nearest to it, and no Marker nearest to it. Give a point, or the other Actor where there is one.</string>
     <string name="error_placement_sensing_other_without_other">The distance or direction to the other Actor works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one. Choose the nearest Actor of a type instead.</string>
     <string name="error_placement_other_state_of_other_type">The other Actor here is of the type %2$s, which never is a %1$s, so it is never in one of its states.</string>
     <string name="error_placement_send_actor_type_not_allowed">Only a Send to the Actors of a type names an Actor type.</string>

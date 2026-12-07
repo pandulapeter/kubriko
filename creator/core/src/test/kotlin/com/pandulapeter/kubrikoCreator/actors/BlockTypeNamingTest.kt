@@ -30,7 +30,7 @@ class BlockTypeNamingTest {
 
     @Test
     fun namesTheGeneratedCodeAlreadyUsesAreReserved() {
-        listOf("GeneratedActorTypes", "KubrikoWiring", "GeneratedScenes", "SceneSettings", "GeneratedAudio", "StateManager", "State", "Color").forEach {
+        listOf("GeneratedActorTypes", "KubrikoWiring", "GeneratedScenes", "SceneSettings", "SceneMarker", "GeneratedAudio", "StateManager", "State", "Color").forEach {
             assertEquals(NameProblem.TYPE_RESERVED, BlockTypeNaming.validate(it, emptyList()), it)
         }
     }

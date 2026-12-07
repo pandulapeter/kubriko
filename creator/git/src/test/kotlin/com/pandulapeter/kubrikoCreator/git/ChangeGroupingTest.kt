@@ -44,10 +44,10 @@ class ChangeGroupingTest {
     @Test
     fun generatedCodeOfNoTypeIsAPlainFile() {
         val entries = ChangeGrouping.group(
-            listOf("GeneratedActorTypes", "KubrikoWiring", "GeneratedScenes", "SceneSettings").map { FileChange("$generated/$it.kt", ChangeKind.MODIFIED) },
+            listOf("GeneratedActorTypes", "KubrikoWiring", "GeneratedScenes", "SceneSettings", "SceneMarker", "GeneratedActorLists", "GeneratedMovement", "GeneratedSight", "GeneratedAudio").map { FileChange("$generated/$it.kt", ChangeKind.MODIFIED) },
             generated,
         )
-        assertEquals(listOf(false, false, false, false), entries.map { it.isBlockType })
+        assertEquals(List(9) { false }, entries.map { it.isBlockType })
     }
 
     @Test

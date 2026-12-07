@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -25,10 +26,23 @@ import kotlin.test.assertEquals
 class SceneAddActorButtonTest {
 
     @Test
-    fun blockBuiltTypesComeFirstThenThoseWrittenByHandWithoutManagerTypesOrTheSceneSettings() {
-        val registered = setOf("Wall", "Ball", "Spawner", "Clouds", "Game", SceneSettingsCodeGenerator.SETTINGS_NAME)
-        assertEquals(listOf("Ball", "Wall", "Clouds", "Spawner"), placeableActorTypesOf(registered, listOf(ActorTypeDefinition("Wall"), ActorTypeDefinition("Ball"), ActorTypeDefinition("Enemy", isOnlyParent = true)), setOf("Game")))
-        assertEquals(listOf("Ball"), placeableActorTypesOf(emptySet(), listOf(ActorTypeDefinition("Ball")), emptySet()))
+    fun blockBuiltTypesComeFirstThenThoseWrittenByHandWithoutManagerTypesOrTheSceneSettingsThenAMarker() {
+        val registered = setOf("Wall", "Ball", "Spawner", "Clouds", "Game", SceneSettingsCodeGenerator.SETTINGS_NAME, SceneMarkerCode.NAME)
+        assertEquals(listOf("Ball", "Wall", "Clouds", "Spawner", SceneMarkerCode.NAME), placeableActorTypesOf(registered, listOf(ActorTypeDefinition("Wall"), ActorTypeDefinition("Ball"), ActorTypeDefinition("Enemy", isOnlyParent = true)), setOf("Game")))
+        assertEquals(listOf("Ball", SceneMarkerCode.NAME), placeableActorTypesOf(emptySet(), listOf(ActorTypeDefinition("Ball")), emptySet()))
+    }
+
+    @Test
+    fun aMarkerIsOfferedByWhatItIsAndTheHintStaysWhileThereIsNoActorType() = uiTest(width = 480, height = 360) {
+        val placed = mutableListOf<String>()
+        showing { SceneAddActorButton(listOf(SceneMarkerCode.NAME), onPlace = { placed += it }) }
+        onNodeWithContentDescription("Add an Actor").performClick()
+        waitForIdle()
+        saveSnapshot("scene-add-marker")
+        onNodeWithText("no Actor types yet", substring = true).assertExists()
+        onNodeWithText("Marker", substring = true).performClick()
+        waitForIdle()
+        assertEquals(listOf(SceneMarkerCode.NAME), placed)
     }
 
     @Test

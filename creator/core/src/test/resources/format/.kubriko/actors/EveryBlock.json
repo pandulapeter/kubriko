@@ -52,6 +52,8 @@
         {"type": "waitUntil", "condition": {"type": "lostActor", "isLost": false}},
         {"type": "walkTo", "place": {"type": "other"}, "speed": 150.0},
         {"type": "walkTo", "place": {"type": "nearest", "actorType": ""}, "speed": 150.0},
+        {"type": "walkTo", "place": {"type": "marker", "name": "exit"}, "speed": 150.0},
+        {"type": "walkTo", "place": {"type": "marker", "name": ""}, "speed": 150.0},
         {"type": "follow", "place": {"type": "nearest", "actorType": "EveryParent"}, "distance": {"type": "property", "property": "score"}, "speed": 150.0},
         {"type": "keepAway", "place": {"type": "other"}, "distance": 200.0, "speed": 300.0},
         {
@@ -69,7 +71,8 @@
             {"type": "point", "x": {"type": "random", "from": -50.0, "to": 50.0, "isWhole": false}, "y": 0.0},
             {"type": "nearest", "actorType": "EveryParent"},
             {"type": "nearest", "actorType": ""},
-            {"type": "start"}
+            {"type": "start"},
+            {"type": "marker", "name": {"type": "property", "property": "title"}}
           ],
           "speed": 100.0
         },
@@ -866,6 +869,14 @@
           "arguments": [
             {"type": "place", "parameter": "place", "value": {"type": "nearest", "actorType": "EveryParent"}},
             {"type": "place", "parameter": "from", "value": {"type": "nearest", "actorType": ""}}
+          ]
+        },
+        {
+          "type": "callBlock",
+          "block": "com.example.integration.words.lookAt",
+          "arguments": [
+            {"type": "place", "parameter": "place", "value": {"type": "marker", "name": "exit"}},
+            {"type": "place", "parameter": "from", "value": {"type": "marker", "name": ""}}
           ]
         }
       ]

@@ -14,7 +14,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * A place in the Scene a Block takes: a point, where the Actor started, or an Actor, which the Block follows as it moves.
+ * A place in the Scene a Block takes: a point, where the Actor started, or an Actor or a Marker, which the Block follows as
+ * it moves.
  * Every place field of every Block is one, so any of them can be any of these. Where a place measures from the Actor, only
  * Actor types have it.
  */
@@ -48,6 +49,14 @@ public sealed interface PlaceValue {
     public data class Nearest(
         @Description("The name of the Actor type. Always give one: left out or empty, it is nowhere.")
         @SerialName("actorType") val actorType: String = "",
+    ) : PlaceValue
+
+    @Serializable
+    @SerialName("marker")
+    @Description("The nearest Marker of a name (a point Scenes place, which only the editor shows) as the Block starts; nowhere while there is none, or once it is removed with its Scene.")
+    public data class Marker(
+        @Description("The Marker's name, a text value. Always give one: left out or empty, it is nowhere.")
+        @SerialName("name") val name: TextValue = TextValue.Fixed(""),
     ) : PlaceValue
 }
 

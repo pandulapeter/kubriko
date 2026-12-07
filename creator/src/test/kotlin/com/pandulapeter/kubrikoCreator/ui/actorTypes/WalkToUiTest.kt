@@ -14,8 +14,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -31,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -70,6 +73,13 @@ class WalkToUiTest {
         onAllNodesWithText("The nearest").onLast().performClick()
         waitForIdle()
         assertEquals(MovingBlock.WalkTo(PlaceValue.Nearest("Goblin")), block, "Choosing the same kind keeps what it holds.")
+        onNodeWithText("The nearest").performClick()
+        onNodeWithText("The Marker named").performClick()
+        waitForIdle()
+        onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("exit")
+        waitForIdle()
+        assertEquals(MovingBlock.WalkTo(PlaceValue.Marker(TextValue.Fixed("exit"))), block)
+        saveSnapshot("walk-to-marker")
     }
 
     @Test
@@ -132,9 +142,9 @@ class WalkToUiTest {
 
     @Test
     fun theOtherActorIsOfferedOnlyWhereThereIsOneUnlessChosenAlready() {
-        assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Nearest()), placesOffered(scope, PlaceValue.Start))
-        assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Other, PlaceValue.Nearest()), placesOffered(scope, PlaceValue.Other))
-        assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Other, PlaceValue.Nearest()), placesOffered(scope.copy(otherActor = OtherActor("Goblin")), PlaceValue.Start))
+        assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Nearest(), PlaceValue.Marker()), placesOffered(scope, PlaceValue.Start))
+        assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Other, PlaceValue.Nearest(), PlaceValue.Marker()), placesOffered(scope, PlaceValue.Other))
+        assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start, PlaceValue.Other, PlaceValue.Nearest(), PlaceValue.Marker()), placesOffered(scope.copy(otherActor = OtherActor("Goblin")), PlaceValue.Start))
         val manager = scope.copy(kind = BlockTypeKind.MANAGER)
         assertEquals(listOf(PlaceValue.Point()), placesOffered(manager, PlaceValue.Point()), "A Manager type isn't in a Scene.")
         assertEquals(listOf(PlaceValue.Point(), PlaceValue.Start), placesOffered(manager, PlaceValue.Start))

@@ -19,13 +19,16 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.placeValues
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.routineNames
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
@@ -111,7 +114,10 @@ internal object HealthChecks {
             }
             addAll(KotlinBlockScopeChecks.of(types, family))
             // Kotlin may name any Actor while the game runs.
-            if (kotlin.none { ActorNames.PROPERTY in it }) addAll(unusedActorNames(types, actorTypeNames, family, actorNames))
+            if (kotlin.none { ActorNames.PROPERTY in it }) {
+                addAll(unusedActorNames(types, actorTypeNames, family, actorNames))
+                addAll(unusedMarkerNames(types, actorNames[SceneMarkerCode.NAME].orEmpty()))
+            }
             addAll(CustomEventChecks.of(types, customEvents, kotlin))
             addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio))
         }
@@ -139,6 +145,21 @@ internal object HealthChecks {
                     if (!name.isNullOrEmpty() && family.familyOf(block.actorType).none { actorNames[it]?.contains(name) == true }) {
                         add(HealthFinding(HealthFinding.Kind.ACTOR_NAME_UNUSED, RelationSubject.Type(type.name), RelationPlace.Type(type.name, eventIndex, blockIndex).toString(), name))
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * The places of the Blocks of [types] that are the Marker of a name no Marker of the Scenes has ([markerNames]).
+     */
+    private fun unusedMarkerNames(types: List<BlockTypeDefinition>, markerNames: Set<String>) = buildList {
+        types.forEach { type ->
+            type.events.forEachIndexed { eventIndex, event ->
+                event.blocks.forEachIndexed { blockIndex, block ->
+                    block.placeValues.mapNotNullTo(LinkedHashSet()) { ((it as? PlaceValue.Marker)?.name as? TextValue.Fixed)?.text?.ifEmpty { null } }
+                        .filterNot { it in markerNames }
+                        .forEach { add(HealthFinding(HealthFinding.Kind.MARKER_NAME_UNUSED, RelationSubject.Type(type.name), RelationPlace.Type(type.name, eventIndex, blockIndex).toString(), it)) }
                 }
             }
         }

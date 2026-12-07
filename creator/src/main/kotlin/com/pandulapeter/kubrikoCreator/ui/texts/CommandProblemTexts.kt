@@ -165,6 +165,7 @@ import kubriko.creator.generated.resources.error_command_scene_actor_without_pos
 import kubriko.creator.generated.resources.error_command_scene_content_invalid
 import kubriko.creator.generated.resources.error_command_scene_invalid
 import kubriko.creator.generated.resources.error_command_scene_is_first
+import kubriko.creator.generated.resources.error_command_scene_marker_only_position_and_name
 import kubriko.creator.generated.resources.error_command_scene_value_named_twice
 import kubriko.creator.generated.resources.error_command_scene_values_nothing_to_change
 import kubriko.creator.generated.resources.error_command_screenplay_settings_unreadable
@@ -296,6 +297,8 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.RESOURCE_NAMED_IN_CODE -> Res.string.warning_resource_named_in_code
     CommandProblem.RESOURCE_FOLDER_NOT_MOVED -> Res.string.error_command_resource_folder_not_moved
     CommandProblem.RESOURCE_NOT_MOVED_BACK -> Res.string.error_command_resource_not_moved_back
+    CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME, CommandProblem.SCENE_ACTOR_WITHOUT_POSITION, CommandProblem.SCENE_ACTOR_NOT_CREATED, CommandProblem.SCENE_CONTENT_INVALID, CommandProblem.SCENE_INVALID, CommandProblem.SCENE_IS_FIRST, CommandProblem.SCENE_VALUE_NAMED_TWICE, CommandProblem.SCENE_VALUES_NOTHING_TO_CHANGE, CommandProblem.SCENE_FOLDER_RESERVED, CommandProblem.SCENE_NAME_TAKEN, CommandProblem.SCENE_NOT_MOVED, CommandProblem.SCENE_NAMED_IN_CODE,
+    -> sceneResource()
     CommandProblem.RESOURCE_NOT_DELETED -> Res.string.error_command_resource_not_deleted
     CommandProblem.RESOURCE_NOT_MOVED -> Res.string.error_command_resource_not_moved
     CommandProblem.RESOURCE_PATH_INVALID -> Res.string.error_command_resource_path_invalid
@@ -303,17 +306,9 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.RESOURCE_SOURCE_UNREADABLE -> Res.string.error_command_resource_source_unreadable
     CommandProblem.RESOURCE_TAKEN -> Res.string.error_command_resource_taken
     CommandProblem.RESOURCE_UNCHANGED -> Res.string.error_command_resource_unchanged
-    CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT -> Res.string.error_command_scene_actor_not_block_built
-    CommandProblem.SCENE_ACTOR_WITHOUT_POSITION -> Res.string.error_command_scene_actor_without_position
-    CommandProblem.SCENE_ACTOR_NOT_CREATED -> Res.string.error_command_scene_actor_not_created
-    CommandProblem.SCENE_CONTENT_INVALID -> Res.string.error_command_scene_content_invalid
-    CommandProblem.SCENE_INVALID -> Res.string.error_command_scene_invalid
-    CommandProblem.SCENE_IS_FIRST -> Res.string.error_command_scene_is_first
     CommandProblem.SIZE_INVALID -> Res.string.error_command_size_invalid
     CommandProblem.TEXT_SIZE_INVALID -> Res.string.error_command_text_size_invalid
     CommandProblem.TEXT_CONDITION_NOT_ALLOWED -> Res.string.error_command_text_condition_not_allowed
-    CommandProblem.SCENE_VALUE_NAMED_TWICE -> Res.string.error_command_scene_value_named_twice
-    CommandProblem.SCENE_VALUES_NOTHING_TO_CHANGE -> Res.string.error_command_scene_values_nothing_to_change
     CommandProblem.TIMER_TAKEN -> Res.string.error_command_timer_taken
     CommandProblem.STATE_SPELLED_TWICE -> Res.string.error_command_state_spelled_twice
     CommandProblem.CARRIED_ACTOR_USED -> Res.string.error_command_carried_actor_used
@@ -329,10 +324,6 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.UPGRADE_BY_HAND -> Res.string.error_command_upgrade_by_hand
     CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed
     CommandProblem.INTERNAL -> Res.string.error_mcp_internal
-    CommandProblem.SCENE_FOLDER_RESERVED -> Res.string.error_scene_folder_reserved
-    CommandProblem.SCENE_NAME_TAKEN -> Res.string.error_scene_name_taken
-    CommandProblem.SCENE_NOT_MOVED -> Res.string.error_scene_not_moved
-    CommandProblem.SCENE_NAMED_IN_CODE -> Res.string.warning_scene_named_in_code
 }
 
 /**
@@ -481,4 +472,24 @@ private fun CommandProblem.customBlockResource(): StringResource = when (this) {
     CommandProblem.SENTENCE_PARAMETER_REPEATED -> Res.string.error_command_sentence_parameter_repeated
     CommandProblem.CATEGORY_INVALID -> Res.string.error_command_category_invalid
     else -> error("$this isn't about custom Blocks.")
+}
+
+/**
+ * Why a Scene or one of its Actors can't be changed, which [toResource] hands here.
+ */
+private fun CommandProblem.sceneResource(): StringResource = when (this) {
+    CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT -> Res.string.error_command_scene_actor_not_block_built
+    CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME -> Res.string.error_command_scene_marker_only_position_and_name
+    CommandProblem.SCENE_ACTOR_WITHOUT_POSITION -> Res.string.error_command_scene_actor_without_position
+    CommandProblem.SCENE_ACTOR_NOT_CREATED -> Res.string.error_command_scene_actor_not_created
+    CommandProblem.SCENE_CONTENT_INVALID -> Res.string.error_command_scene_content_invalid
+    CommandProblem.SCENE_INVALID -> Res.string.error_command_scene_invalid
+    CommandProblem.SCENE_IS_FIRST -> Res.string.error_command_scene_is_first
+    CommandProblem.SCENE_VALUE_NAMED_TWICE -> Res.string.error_command_scene_value_named_twice
+    CommandProblem.SCENE_VALUES_NOTHING_TO_CHANGE -> Res.string.error_command_scene_values_nothing_to_change
+    CommandProblem.SCENE_FOLDER_RESERVED -> Res.string.error_scene_folder_reserved
+    CommandProblem.SCENE_NAME_TAKEN -> Res.string.error_scene_name_taken
+    CommandProblem.SCENE_NOT_MOVED -> Res.string.error_scene_not_moved
+    CommandProblem.SCENE_NAMED_IN_CODE -> Res.string.warning_scene_named_in_code
+    else -> error("$this isn't about a Scene.")
 }

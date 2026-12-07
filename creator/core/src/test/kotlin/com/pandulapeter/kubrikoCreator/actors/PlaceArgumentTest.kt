@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.actors.store.KotlinWordReader
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -37,6 +38,15 @@ class PlaceArgumentTest {
         assertEquals(emptyList(), KotlinWordReader.read(ownClass, "Words.kt"))
         val event = "package game\n\nimport com.pandulapeter.kubriko.types.SceneOffset\n\nopen class Guard {\n    @EventSentence(\"When it hears a sound at {at}\")\n    open fun onHeard(at: SceneOffset) {}\n}"
         assertEquals(emptyList(), KotlinWordReader.read(event, "Words.kt").filter { it.isEvent })
+    }
+
+    @Test
+    fun aMarkerIsNamedByATextValueWhichPropertyRenamesAndDeletesReach() {
+        val walk = MovingBlock.WalkTo(PlaceValue.Marker(TextValue.Property("home")))
+        assertEquals("""{"type":"marker","name":"exit"}""", Json.encodeToString<PlaceValue>(PlaceValue.Marker(TextValue.Fixed("exit"))))
+        assertEquals(PlaceValue.Marker(TextValue.Fixed("exit")), Json.decodeFromString<PlaceValue>("""{"type":"marker","name":"exit"}"""))
+        assertEquals(listOf("home"), walk.values.propertyReferences.map { it.name })
+        assertEquals(MovingBlock.WalkTo(PlaceValue.Marker(TextValue.Property("house"))), walk.withPropertyRenamed("home", "house"))
     }
 
     @Test

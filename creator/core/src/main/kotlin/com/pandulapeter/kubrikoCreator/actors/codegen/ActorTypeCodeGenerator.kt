@@ -270,12 +270,12 @@ public object ActorTypeCodeGenerator {
         }.sorted().forEach { appendLine("import $it") }
         appendLine()
         appendLine("/**")
-        appendLine(" * The Scene metadata of every Actor type built in Kubriko Creator, of the Scene settings, and of what Scenes give the")
-        appendLine(" * Properties of its Manager types.")
+        appendLine(" * The Scene metadata of every Actor type built in Kubriko Creator, of the Scene settings and Markers, and of what")
+        appendLine(" * Scenes give the Properties of its Manager types.")
         appendLine(" */")
         appendLine("object $REGISTRY_NAME {")
         appendLine("    val metadata: List<EditableMetadata<*>> = listOf(")
-        (actorTypeNames + SceneSettingsCodeGenerator.SETTINGS_NAME + sceneValues.map { it.name }).sorted().forEach { appendLine("        $it.metadata,") }
+        (actorTypeNames + SceneSettingsCodeGenerator.SETTINGS_NAME + SceneMarkerCode.NAME + sceneValues.map { it.name }).sorted().forEach { appendLine("        $it.metadata,") }
         appendLine("    )")
         // Even without Actor types, since a Manager type's Blocks can take their type from a Property that names none.
         with(ActorTypeValueCode) { appendLookups(actorTypeNames, baseClassNames) }

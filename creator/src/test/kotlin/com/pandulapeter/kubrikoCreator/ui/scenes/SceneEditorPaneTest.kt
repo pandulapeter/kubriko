@@ -34,14 +34,19 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
+import com.pandulapeter.kubriko.actor.body.PointBody
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
+import com.pandulapeter.kubriko.serialization.Serializable
 import com.pandulapeter.kubriko.serialization.SerializationManager
+import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -72,6 +77,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -409,6 +416,15 @@ class SceneEditorPaneTest {
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(REMOVE)).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Test
+    fun aMarkerIsDrawnByTheEditorWithItsName() = uiTest(width = 900, height = 600) {
+        val marker = SceneActorEntry(SceneMarkerCode.NAME, SceneDocument.withStateChanged(SceneDocument.markerState(0f, 0f)) { JsonObject(it + ("actorName" to JsonPrimitive("exit"))) }!!, "m")
+        showPane(MutableSharedFlow(), entryPoint = MarkerEntryPoint, actors = { listOf(marker) })
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(INSPECTOR_HINT)).fetchSemanticsNodes().isNotEmpty() }
+        mainClock.advanceTimeBy(1_000)
+        saveSnapshot("scene-editor-marker")
+    }
+
     private fun ComposeUiTest.showPane(
         broughtBack: Flow<ActorsBroughtBack>,
         entryPoint: CreatorEntryPoint = PlainEntryPoint,
@@ -468,6 +484,25 @@ class SceneEditorPaneTest {
             runBlocking { isReady.await() }
             return EditableMetadata.newSerializationManagerInstance()
         }
+    }
+
+    private object MarkerEntryPoint : CreatorEntryPoint {
+        override fun createSerializationManager(): SerializationManager<EditableMetadata<*>, Editable<*>> = EditableMetadata.newSerializationManagerInstance(
+            EditableMetadata(typeId = SceneMarkerCode.NAME, deserializeState = { MarkerState(it) }, instantiate = { MarkerState(SceneDocument.markerState(it.x.raw, it.y.raw)) }),
+        )
+    }
+
+    /**
+     * Stands in for the generated Marker, which only a project has.
+     */
+    private class Marker(override val body: PointBody, private val json: String) : Editable<Marker> {
+        override fun save() = MarkerState(json)
+    }
+
+    private class MarkerState(private val json: String) : Serializable.State<Marker> {
+        override fun restore() = Marker(PointBody(SceneDocument.positionOf(json)!!.let { (x, y) -> SceneOffset(x.sceneUnit, y.sceneUnit) }), json)
+
+        override fun serialize() = json
     }
 
     private object PlainEntryPoint : CreatorEntryPoint {

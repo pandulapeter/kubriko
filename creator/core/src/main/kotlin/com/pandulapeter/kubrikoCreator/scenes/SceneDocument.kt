@@ -128,6 +128,13 @@ public object SceneDocument {
     }.toString()
 
     /**
+     * The state of a newly placed Marker, a point without a name.
+     */
+    public fun markerState(x: Float, y: Float): String = buildJsonObject {
+        put("body", buildJsonObject { put("position", position(x, y)) })
+    }.toString()
+
+    /**
      * The Actor types the Actor type reference values of [state] name, one for each of [names] that saves one.
      */
     public fun referencedTypes(state: JsonObject, names: Collection<String>): List<String> = names.mapNotNull { name -> stringAt(state, name)?.ifEmpty { null } }

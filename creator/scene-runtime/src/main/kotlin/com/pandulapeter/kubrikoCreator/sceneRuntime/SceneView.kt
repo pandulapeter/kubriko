@@ -16,6 +16,7 @@ import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.body.BoxBody
 import com.pandulapeter.kubriko.actor.traits.Disposable
 import com.pandulapeter.kubriko.actor.traits.LayerAware
+import com.pandulapeter.kubriko.actor.traits.Positionable
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 import com.pandulapeter.kubriko.helpers.TickSource
@@ -30,6 +31,7 @@ import com.pandulapeter.kubriko.pointerInput.PointerInputManager
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -230,12 +232,28 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     }
 
     /**
-     * The ID of the Actor drawn on top at [screenOffset], in the viewport's pixels, of those the layer filter lets be picked.
+     * The ID of the Actor drawn on top at [screenOffset], in the viewport's pixels, of those the layer filter lets be picked: a
+     * Marker first, within [MARKER_PICK_RADIUS] pixels whatever the zoom, since the editor draws it on top at one size.
      */
     public fun actorIdAt(screenOffset: Offset): String? {
+        markerIdAt(screenOffset)?.let { return it }
         val position = toScene(screenOffset)
         return currentBoundsGrid().pick(position.x.raw, position.y.raw, ::isPickable)?.let { entries[it].id }
     }
+
+    private fun markerIdAt(screenOffset: Offset): String? {
+        for (index in entries.indices.reversed()) {
+            if (entries[index].typeId != SceneMarkerCode.NAME) continue
+            val marker = actors[index] as? Positionable ?: continue
+            if ((toScreen(marker.body.position) - screenOffset).getDistance() <= MARKER_PICK_RADIUS) return entries[index].id
+        }
+        return null
+    }
+
+    /**
+     * Whether the Actor [id] is a Marker, which draws nothing, so the editor draws it.
+     */
+    public fun isMarker(id: String): Boolean = entryOf(id)?.typeId == SceneMarkerCode.NAME
 
     /**
      * Whether the layer filter lets the Actor [id] be picked, moved, and changed on the canvas: one that isn't drawn
@@ -391,6 +409,11 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         }
 
         private const val POINT_SIZE = 8f
+
+        /**
+         * How far from a Marker, in the viewport's pixels, a click picks it.
+         */
+        public const val MARKER_PICK_RADIUS: Float = 12f
         /**
          * Whether [actor] holds the values its Scene gives a Manager type, which is nowhere in the Scene, so it is neither
          * drawn, hit, nor framed: the only classes generated inside the registry of Actor types are those

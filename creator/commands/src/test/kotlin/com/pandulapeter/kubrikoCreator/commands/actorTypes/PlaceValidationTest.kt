@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import kotlin.test.Test
@@ -53,6 +54,8 @@ class PlaceValidationTest {
         assertNull(validate(PlaceValue.Point(), game))
         assertEquals(Rejection(PlacementProblem.PLACE_IN_MANAGER_TYPE), validate(PlaceValue.Start, game))
         assertEquals(Rejection(PlacementProblem.PLACE_IN_MANAGER_TYPE), validate(PlaceValue.Nearest("Goblin"), game))
+        assertEquals(Rejection(PlacementProblem.PLACE_IN_MANAGER_TYPE), validate(PlaceValue.Marker(TextValue.Fixed("exit")), game))
+        assertNull(validate(PlaceValue.Marker(TextValue.Fixed("exit"))))
     }
 
     @Test

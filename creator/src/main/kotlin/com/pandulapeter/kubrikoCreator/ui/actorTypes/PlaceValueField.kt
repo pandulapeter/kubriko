@@ -10,19 +10,21 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.place_marker
 import kubriko.creator.generated.resources.place_nearest
 import kubriko.creator.generated.resources.place_point
 import kubriko.creator.generated.resources.place_start
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A place a Block takes ([PlaceValue]): which kind it is, then what that kind needs, a point's numbers or the Actor type
- * whose nearest Actor it is. Its children go straight into the caller's row.
+ * A place a Block takes ([PlaceValue]): which kind it is, then what that kind needs, a point's numbers, the Actor type
+ * whose nearest Actor it is, or a Marker's name. Its children go straight into the caller's row.
  */
 @Composable
 internal fun PlaceValueField(
@@ -40,13 +42,14 @@ internal fun PlaceValueField(
     when (value) {
         is PlaceValue.Point -> OffsetParameters(value.x, value.y, scope, isVelocity = false) { x, y -> onValueChange(value.copy(x = x, y = y)) }
         is PlaceValue.Nearest -> ActorTypeChoice(value.actorType, scope.actorTypeNames) { onValueChange(value.copy(actorType = it)) }
+        is PlaceValue.Marker -> TextValueField(value.name, scope, fieldWidth = 140.dp) { onValueChange(value.copy(name = it)) }
         PlaceValue.Start, PlaceValue.Other -> Unit
     }
 }
 
 /**
  * The kinds of place a field in [scope] offers, each as a new one: the other Actor only where there is one, and where the
- * Actor started and the nearest Actor of a type only in an Actor type, though [current] stays offered, so a misplaced choice
+ * Actor started, the nearest Actor of a type, and a Marker only in an Actor type, though [current] stays offered, so a misplaced choice
  * still shows as chosen.
  */
 internal fun placesOffered(scope: BlockScope, current: PlaceValue): List<PlaceValue> {
@@ -56,6 +59,7 @@ internal fun placesOffered(scope: BlockScope, current: PlaceValue): List<PlaceVa
         PlaceValue.Start.takeIf { isActor || current == PlaceValue.Start },
         PlaceValue.Other.takeIf { scope.otherActor != null || current == PlaceValue.Other },
         PlaceValue.Nearest().takeIf { isActor || current is PlaceValue.Nearest },
+        PlaceValue.Marker().takeIf { isActor || current is PlaceValue.Marker },
     )
 }
 
@@ -65,4 +69,5 @@ private fun placeText(value: PlaceValue, scope: BlockScope) = when (value) {
     PlaceValue.Start -> stringResource(Res.string.place_start)
     PlaceValue.Other -> otherActorText(scope)
     is PlaceValue.Nearest -> stringResource(Res.string.place_nearest)
+    is PlaceValue.Marker -> stringResource(Res.string.place_marker)
 }

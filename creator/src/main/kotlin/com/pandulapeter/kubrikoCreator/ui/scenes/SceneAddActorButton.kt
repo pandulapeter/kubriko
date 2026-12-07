@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui.scenes
 
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
@@ -18,11 +19,12 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_actor_to_scene
 import kubriko.creator.generated.resources.ic_add_actor
 import kubriko.creator.generated.resources.scene_add_actor_none
+import kubriko.creator.generated.resources.scene_add_marker
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Places an Actor of one of [actorTypeNames], chosen from a list that filters once it is long, in the middle of what the
- * Scene shows ([onPlace]).
+ * Places an Actor of one of [actorTypeNames], or a Marker, chosen from a list that filters once it is long, in the middle
+ * of what the Scene shows ([onPlace]).
  */
 @Composable
 internal fun SceneAddActorButton(
@@ -31,19 +33,19 @@ internal fun SceneAddActorButton(
 ) = SearchableChoiceButton(
     label = stringResource(Res.string.action_add_actor_to_scene),
     options = actorTypeNames,
-    optionText = { it },
+    optionText = { if (it == SceneMarkerCode.NAME) stringResource(Res.string.scene_add_marker) else it },
     onSelected = onPlace,
-    hint = if (actorTypeNames.isEmpty()) stringResource(Res.string.scene_add_actor_none) else null,
+    hint = if (actorTypeNames.none { it != SceneMarkerCode.NAME }) stringResource(Res.string.scene_add_actor_none) else null,
     face = { onClick -> IconActionButton(icon = Res.drawable.ic_add_actor, label = Res.string.action_add_actor_to_scene, onClick = onClick) },
 )
 
 /**
  * The Actor types an Actor can be placed of: [blockBuiltActorTypes] that aren't only parents, then those written by
  * hand ([handWrittenTypeIds]) that aren't block-built Actor types or Manager types ([managerTypes]) or the Scene settings
- * by name, each group in alphabetical order.
+ * or Markers by name, each group in alphabetical order, and last a Marker.
  */
 internal fun placeableActorTypesOf(handWrittenTypeIds: Set<String>, blockBuiltActorTypes: List<ActorTypeDefinition>, managerTypes: Collection<String>): List<String> {
     val blockBuilt = blockBuiltActorTypes.mapTo(HashSet()) { it.name }
-    val handWritten = handWrittenTypeIds.filter { it !in blockBuilt && it !in managerTypes && it != SceneSettingsCodeGenerator.SETTINGS_NAME }
-    return blockBuiltActorTypes.filterNot { it.isOnlyParent }.map { it.name }.sorted() + handWritten.sorted()
+    val handWritten = handWrittenTypeIds.filter { it !in blockBuilt && it !in managerTypes && it != SceneSettingsCodeGenerator.SETTINGS_NAME && it != SceneMarkerCode.NAME }
+    return blockBuiltActorTypes.filterNot { it.isOnlyParent }.map { it.name }.sorted() + handWritten.sorted() + SceneMarkerCode.NAME
 }

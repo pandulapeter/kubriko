@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
@@ -147,6 +148,7 @@ internal fun SceneInspector(
                         body = ActorBodyValues.of(actor.body),
                         state = entry.state,
                         definition = family.definitionOf(entry.typeId)?.withProperties(family.propertiesOf(entry.typeId)),
+                        isMarker = entry.typeId == SceneMarkerCode.NAME,
                         appearance = family.appearanceOf(entry.typeId),
                         choices = ReferenceChoices(actorTypes.map { it.name }, audioFiles),
                         onChange = { change -> onCommand(Invocation(SetActorValues, SetActorValues.Input(sceneName, selectedId).change())) },

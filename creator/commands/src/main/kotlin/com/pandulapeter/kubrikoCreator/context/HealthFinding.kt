@@ -110,6 +110,11 @@ public data class HealthFinding(
         ACTOR_NAME_UNUSED,
 
         /**
+         * A Block at [detail] going to the Marker named [usage], a name no Scene gives a Marker.
+         */
+        MARKER_NAME_UNUSED,
+
+        /**
          * A Manager type's text, the one at [detail] counting from 1, shown only while a condition whose Property isn't
          * chosen yet, so it never shows.
          */
@@ -223,6 +228,7 @@ public data class HealthFinding(
         Kind.TIME_IN_STATE_OF_ABSENT_TYPE -> "$subject: the time the other Actor has been in its state as a $detail is always 0, since no Scene places $detail and no Block adds it."
         Kind.STATE_OF_ABSENT_TYPE -> "$subject: the other Actor is never a $detail in any of its states, since no Scene places $detail and no Block adds it."
         Kind.ACTOR_NAME_UNUSED -> "$detail: runs for no Actor, since no Scene has one of its type named \"$usage\"; name one with set_actor_values."
+        Kind.MARKER_NAME_UNUSED -> "$detail: goes nowhere, since no Scene has a Marker named \"$usage\"; place one with place_actor (actorType SceneMarker) and name it with set_actor_values."
         Kind.MANAGER_NOT_IN_SCENE_EDITOR -> "$subject: $detail looks it up in the Scene editor too, which doesn't have it, since its parent is written in Kotlin; look it up only where GeneratedScenes.isInSceneEditor is false."
         Kind.KOTLIN_SENTENCE_TAKEN -> "$subject: $usage has the same sentence, so Blocks can't tell them apart; change one of them in $detail."
         Kind.TEXT_NEVER_SHOWN -> "$subject: text $detail never shows, since the condition it is shown while has no Property chosen."
