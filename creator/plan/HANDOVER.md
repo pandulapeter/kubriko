@@ -148,8 +148,17 @@ generated members, deleting a type left Blocks naming a routine that no longer e
 restarting backwards, the health check missed hand-written Kotlin and matched partial names, a routine started by another
 began on the same frame or the next depending on their names (each routine's run is now noted before any runs), the same
 routine was reported once per overriding type, and an Event with a missing or invalid name couldn't be renamed. The
-integration project builds with named routines in a type of its own, a family, and a Manager type. What is left of Things
-that take time is listed there; next is a custom Block that takes time, which needs no library change.
+integration project builds with named routines in a type of its own, a family, and a Manager type.
+
+A custom Block that takes time landed on 2026-12-07 too (`customBlocksTakingTime`, `CustomBlockRoutineCode`): one holding a
+Block that takes time, or calling one of its own type that does, is a routine its calling routine steps at most once a frame
+(`_frame`) and waits for; only its own type's routines and such custom Blocks may call it, a call while it runs starts it
+over, and it has no result, local values, or Run the parent's Event. A medium review found six problems, all fixed in their
+own commits: a Manager type's call of its own custom Block by its name didn't count, other types' and Kotlin's calls of one
+that started taking time went unnoticed, the custom Blocks taking time with it weren't checked for local values and Run the
+parent's Event, a Manager type worked its set out on every question, and the first routine of a function was found only
+when it came first. The integration project builds with it in a type of its own, a family, and a Manager type. What is left
+of Things that take time is listed there; next is local values in routines, which needs no library change.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
