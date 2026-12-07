@@ -23,7 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.values
  * ([BlockNeed.WALKING]) and `GeneratedMovement` (`codegen/GeneratedMovement.kt` among the resources, which Creator's own
  * tests compile and run): it sets the velocity towards the place for the frame, landing on it rather than passing it, and
  * clears it once the Actor is there. The update clears it too on a frame no moving Block ran on, so an Actor whose routine
- * ended mid-way never drifts on.
+ * ended mid-way never drifts on, unless something else set the velocity since, which then holds.
  *
  * A point is worked out as the Block starts, so a random one doesn't change while the Actor goes there, and an Actor is
  * found then and followed as it moves, each kept in fields of the routine ([fieldsOf]); one that is removed, or that isn't
@@ -33,6 +33,7 @@ internal object MovingCode {
     private const val WALK_FUNCTION = "_walkTowards"
     private const val HAS_WALKED_FIELD = "_hasWalked"
     private const val IS_WALKING_FIELD = "_isWalking"
+    private const val WALK_VELOCITY_FIELD = "_walkVelocity"
     private const val START_FIELD = "_start"
     const val NAME = GeneratedNames.MOVEMENT
 
@@ -47,7 +48,7 @@ internal object MovingCode {
     val UPDATE_LINES = listOf(
         "        if (!$HAS_WALKED_FIELD && $IS_WALKING_FIELD) {",
         "            $IS_WALKING_FIELD = false",
-        "            velocity = SceneOffset.Zero",
+        "            if (velocity == $WALK_VELOCITY_FIELD) velocity = SceneOffset.Zero",
         "        }",
         "        $HAS_WALKED_FIELD = false",
     )
@@ -151,10 +152,11 @@ internal object MovingCode {
         }
         appendLine()
         appendLine("    /**")
-        appendLine("     * Whether a Block moved the Actor towards a place on this frame, and whether one is moving it.")
+        appendLine("     * Whether a Block moved the Actor towards a place on this frame, whether one is moving it, and the velocity it set.")
         appendLine("     */")
         appendLine("    private var $HAS_WALKED_FIELD = false")
         appendLine("    private var $IS_WALKING_FIELD = false")
+        appendLine("    private var $WALK_VELOCITY_FIELD = SceneOffset.Zero")
         appendLine()
         appendLine("    /**")
         appendLine("     * Moves the Actor towards [x] and [y] at [speed] on this frame, landing there rather than passing it, and stops it")
@@ -163,7 +165,8 @@ internal object MovingCode {
         appendLine("    $visibility fun $WALK_FUNCTION(x: Float, y: Float, speed: Float, deltaTimeInMilliseconds: Int): Boolean {")
         appendLine("        $HAS_WALKED_FIELD = true")
         appendLine("        $IS_WALKING_FIELD = !$NAME.isThere(body.position, x, y)")
-        appendLine("        velocity = if ($IS_WALKING_FIELD) $NAME.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds) else SceneOffset.Zero")
+        appendLine("        $WALK_VELOCITY_FIELD = if ($IS_WALKING_FIELD) $NAME.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds) else SceneOffset.Zero")
+        appendLine("        velocity = $WALK_VELOCITY_FIELD")
         appendLine("        return !$IS_WALKING_FIELD")
         appendLine("    }")
     }

@@ -40,4 +40,11 @@ class MovingCodeTest {
         assertContains(generate(fleeingFrom("Goblin")), "Target.let { it == null || it.isRemoved || _walkTowards(")
         assertContains(generate(fleeingFrom("Wolf")), "// There is no other Actor here, so this Block has nowhere to go.")
     }
+
+    @Test
+    fun anActorAWalkNoLongerMovesStopsUnlessSomethingElseSetItsVelocitySince() {
+        val code = generate(fleeingFrom("Goblin"))
+        assertContains(code, "        _walkVelocity = if (_isWalking) GeneratedMovement.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds) else SceneOffset.Zero\n        velocity = _walkVelocity\n")
+        assertContains(code, "        if (!_hasWalked && _isWalking) {\n            _isWalking = false\n            if (velocity == _walkVelocity) velocity = SceneOffset.Zero\n        }\n")
+    }
 }
