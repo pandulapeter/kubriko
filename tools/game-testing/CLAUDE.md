@@ -13,8 +13,9 @@ The game test kit (`GameTest`, `gameTest`): a published library for games' own t
 README; the rules here are what keeps it deterministic.
 
 - **Every call waits for the Actor queue** (`ActorQueue`): a marker Actor is added and removed after whatever the test or
-  the frame queued, and once its `onRemoved` has run, a task on the main dispatcher runs after the plugins' list updates
-  queued before it. The marker is briefly an Actor of the scene, which only code reading `allActors` off the test's thread
+  the frame queued, again until a round leaves `allActors` the same list (what Actors' callbacks add or remove during a
+  batch queues behind the marker), and then a task on the main dispatcher runs after the plugins' list updates queued
+  before it. The marker is briefly an Actor of the scene, which only code reading `allActors` off the test's thread
   could see. Anything new that reaches the game asynchronously needs the same wait, or a test reads stale state.
 - **Input goes through the plugins' public hooks** (`pressKey`, `pressPointer`, `connectVirtualGamepad`) and the viewport
   through `setHeadlessSize`, never through anything internal, so the kit works with any engine of its version.

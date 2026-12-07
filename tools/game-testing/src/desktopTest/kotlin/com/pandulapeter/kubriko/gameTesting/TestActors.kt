@@ -78,6 +78,20 @@ internal class Spawner : Dynamic {
 internal class Coin : Actor
 
 /**
+ * Adds a [Coin] as it is added, and another as it is removed, from the Actor queue's own thread.
+ */
+internal class CoinDropper : Actor {
+    private lateinit var actorManager: ActorManager
+
+    override fun onAdded(kubriko: Kubriko) {
+        actorManager = kubriko.get()
+        actorManager.add(Coin())
+    }
+
+    override fun onRemoved() = actorManager.add(Coin())
+}
+
+/**
  * Remembers whether the game disposed it.
  */
 internal class Resource : Disposable {

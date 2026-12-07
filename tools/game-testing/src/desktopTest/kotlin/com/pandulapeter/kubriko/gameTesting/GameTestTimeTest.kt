@@ -81,6 +81,19 @@ class GameTestTimeTest {
     }
 
     @Test
+    fun actorsTheGameAddsAsAnActorComesAndGoesAreReadRightAway() = gameTest {
+        repeat(REPEATS) {
+            val dropper = CoinDropper()
+            add(dropper)
+            assertEquals(1, actors<Coin>().size)
+
+            remove(dropper)
+            assertEquals(2, actors<Coin>().size)
+            remove(*actors<Coin>().toTypedArray())
+        }
+    }
+
+    @Test
     fun actorsAddedAndRemovedByTheTestAreReadRightAway() = gameTest {
         val first = Coin()
         val second = Coin()
@@ -136,6 +149,10 @@ class GameTestTimeTest {
         val allocatedBytes = measureAllocatedBytesPerFrame()
 
         assertTrue(allocatedBytes >= 64.0, "A frame allocated $allocatedBytes bytes.")
+    }
+
+    private companion object {
+        const val REPEATS = 200
     }
 
     private class AllocatingActor : Dynamic {
