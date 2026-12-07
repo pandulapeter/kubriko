@@ -67,6 +67,11 @@ public enum class UsageEffect(
     SENSED_TYPE_UNCHOSEN("the number names no Actor type, so it senses nothing"),
 
     /**
+     * A condition looking for Actors past those of a deleted Actor type, which then no longer block its sight.
+     */
+    SIGHT_BLOCKER_DROPPED("the condition no longer has its sight blocked by the type"),
+
+    /**
      * A Block adding an Actor and giving its deleted Property a value.
      */
     NEW_ACTOR_VALUE_DROPPED("the new Actor gets no value for it"),

@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
+import com.pandulapeter.kubrikoCreator.actors.seenActorTypes
 import com.pandulapeter.kubrikoCreator.actors.stateCheckedActorTypes
 import com.pandulapeter.kubrikoCreator.actors.withCondition
 import com.pandulapeter.kubrikoCreator.actors.withFixedNumbersWithinLimits
@@ -125,7 +126,7 @@ internal class ReferenceCleanup(
                                 }
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
-                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.SENSED_TYPE_UNCHOSEN, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
+                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.SENSED_TYPE_UNCHOSEN, UsageEffect.SIGHT_BLOCKER_DROPPED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
                         UsageEffect.SPRITE_CLEARED, UsageEffect.FONT_CLEARED, UsageEffect.MUSIC_CLEARED, UsageEffect.IMAGE_COPIED, UsageEffect.DELETED_WITH_FOLDER,
                         -> Unit
                     }
@@ -217,6 +218,9 @@ internal class ReferenceCleanup(
             value is NumberValue.Sensing && value.sensedType in deleted.types -> value.withSensedTypeRenamed(checkNotNull(value.sensedType), "")
             else -> value.propertyReference?.let { definitionRead(it.manager, it.name) }?.let { NumberValue.Fixed(startingNumberOf(value, it.definition)) } ?: value
         }
+
+        override fun condition(condition: ConditionDefinition) =
+            if (condition is ConditionDefinition.CanSee && condition.blockedBy.any { it in deleted.types }) condition.copy(blockedBy = condition.blockedBy.filter { it !in deleted.types }) else condition
 
         override fun color(value: ColorValue) = (value as? ColorValue.Property)?.let { definitionRead(it.manager, it.property) }
             ?.let { (it.definition as? PropertyDefinition.Color)?.initialValue ?: PropertyDefinition.Color(value.property).initialValue }
@@ -346,7 +350,7 @@ internal class ReferenceCleanup(
 
 /**
  * [condition] of the type [typeName] without the conditions that check what is deleted ([ConditionDefinition.without]): a
- * Property of [properties] or of a Manager type of [types], the count of, the distance to, or the state of an Actor type of [types],
+ * Property of [properties] or of a Manager type of [types], the count of, the distance to, the sight of, or the state of an Actor type of [types],
  * or the result of a custom Block of [customBlocks] (or of a Manager type of [types]).
  */
 internal fun ProjectRelations.conditionWithout(
@@ -358,6 +362,6 @@ internal fun ProjectRelations.conditionWithout(
 ) = condition.without { part ->
     val reference = part.propertyReference
     (reference != null && (reference.manager in types || propertyOf(typeName, reference.manager, reference.name) in properties)) || part.actorTypeReference in types ||
-        part.measuredActorTypes.any { it in types } || part.stateCheckedActorTypes.any { it in types } ||
+        part.measuredActorTypes.any { it in types } || part.seenActorTypes.any { it in types } || part.stateCheckedActorTypes.any { it in types } ||
         (part is ConditionDefinition.Result && (part.manager in types || customBlockOf(typeName, part.call) in customBlocks))
 }

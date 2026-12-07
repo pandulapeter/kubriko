@@ -107,6 +107,7 @@ internal fun ConditionParameters(
             YesNoChoice(condition.isHeld, Res.string.condition_is_held, Res.string.condition_is_not_held) { onConditionChange(condition.copy(isHeld = it)) }
         }
         is ConditionDefinition.Velocity, is ConditionDefinition.Distance, is ConditionDefinition.ActorCount -> ActorConditionParameters(condition, scope, onConditionChange)
+        is ConditionDefinition.CanSee -> SightParameters(condition, scope, onConditionChange)
         is ConditionDefinition.Compare -> {
             NumberValueField(
                 label = Res.string.block_parameter_value,

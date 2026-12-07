@@ -20,7 +20,7 @@ public val ConditionDefinition.propertyReference: PropertyReference?
         is ConditionDefinition.NumberList -> PropertyReference(property, PropertyKind.NUMBER_LIST, manager)
         is ConditionDefinition.TextList -> PropertyReference(property, PropertyKind.TEXT_LIST, manager)
         is ConditionDefinition.ListCount -> PropertyReference.ofAnyList(property, manager)
-        is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.Compare, is ConditionDefinition.Chance,
+        is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.CanSee, is ConditionDefinition.Compare, is ConditionDefinition.Chance,
         is ConditionDefinition.Paused, is ConditionDefinition.Combined, is ConditionDefinition.Result, is ConditionDefinition.InState,
         -> null
     }
@@ -63,7 +63,7 @@ public fun ConditionDefinition.withPropertyReference(manager: String?, name: Str
     is ConditionDefinition.NumberList -> copy(manager = manager, property = name)
     is ConditionDefinition.TextList -> copy(manager = manager, property = name)
     is ConditionDefinition.ListCount -> copy(manager = manager, property = name)
-    is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.Compare, is ConditionDefinition.Chance,
+    is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.CanSee, is ConditionDefinition.Compare, is ConditionDefinition.Chance,
     is ConditionDefinition.Paused, is ConditionDefinition.Combined, is ConditionDefinition.Result, is ConditionDefinition.InState,
     -> this
 }
@@ -87,6 +87,19 @@ public val ConditionDefinition.measuredActorTypes: List<String>
     get() = leaves.mapNotNull { (it as? ConditionDefinition.Distance)?.actorType?.fixedName }
 
 /**
+ * Every Actor type whose Actors [this] condition, or a condition it combines, looks for ([ConditionDefinition.CanSee]),
+ * of those chosen.
+ */
+public val ConditionDefinition.seenActorTypes: List<String>
+    get() = leaves.mapNotNull { (it as? ConditionDefinition.CanSee)?.actorType?.ifEmpty { null } }
+
+/**
+ * Every Actor type whose Actors block the sight of [this] condition, or of a condition it combines ([ConditionDefinition.CanSee]).
+ */
+public val ConditionDefinition.sightBlockingActorTypes: List<String>
+    get() = leaves.flatMap { (it as? ConditionDefinition.CanSee)?.blockedBy.orEmpty() }.filter { it.isNotEmpty() }
+
+/**
  * Every Actor type the other Actor has to be of for [this] condition, or a condition it combines, to check its state, of
  * those chosen.
  */
@@ -108,13 +121,15 @@ public val ConditionDefinition.sensedActorTypes: List<String>
     get() = numberValues.sensedActorTypes
 
 /**
- * [this] condition with the Actor type it counts, measures the distance to, checks the state of, or reads the time in the
- * state of renamed from [oldName] to [newName], wherever it is that one.
+ * [this] condition with the Actor type it counts, measures the distance to, looks for or past, checks the state of, or reads
+ * the time in the state of renamed from [oldName] to [newName], wherever it is that one.
  */
 internal fun ConditionDefinition.withActorTypeRenamed(oldName: String, newName: String): ConditionDefinition = when {
     this is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withActorTypeRenamed(oldName, newName) })
     this is ConditionDefinition.ActorCount && actorType == oldName -> copy(actorType = newName).withValues(actorTypeRenaming(oldName, newName))
     this is ConditionDefinition.InState && actorType == oldName -> copy(actorType = newName)
+    this is ConditionDefinition.CanSee && (actorType == oldName || oldName in blockedBy) ->
+        copy(actorType = if (actorType == oldName) newName else actorType, blockedBy = blockedBy.map { if (it == oldName) newName else it }).withValues(actorTypeRenaming(oldName, newName))
     else -> withValues(actorTypeRenaming(oldName, newName))
 }
 

@@ -83,6 +83,7 @@ internal val BlockDefinition.edgelessNumberValues
         is BlockDefinition.SwitchState -> listOfNotNull(minimumSeconds)
         is TimeBlock.Wait -> listOf(seconds)
         is ConditionBlock -> condition.leaves.mapNotNull { (it as? ConditionDefinition.ActorCount)?.value ?: (it as? ConditionDefinition.Distance)?.value ?: (it as? ConditionDefinition.ListCount)?.value } +
+            condition.leaves.filterIsInstance<ConditionDefinition.CanSee>().flatMap { listOf(it.distance, it.angle, it.facing) } +
             listOfNotNull((this as? BlockDefinition.If)?.checkedEvery)
         else -> emptyList()
     }

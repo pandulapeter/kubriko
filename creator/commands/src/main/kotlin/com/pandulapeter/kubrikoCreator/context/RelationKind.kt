@@ -63,6 +63,17 @@ public enum class RelationKind(
      * near ([com.pandulapeter.kubrikoCreator.actors.NumberValue.Sensing]), naming it.
      */
     SENSES("senses"),
+
+    /**
+     * An If Block looking for the Actors of a type ([com.pandulapeter.kubrikoCreator.actors.ConditionDefinition.CanSee]),
+     * naming it.
+     */
+    LOOKS_FOR("looks for"),
+
+    /**
+     * An If Block looking for Actors whose sight the Actors of a type block, naming it.
+     */
+    LOOKS_PAST("has its sight blocked by"),
     ADDS("adds"),
     MOVES_TOWARDS("moves towards"),
     RUNS_FOR("runs Blocks for"),

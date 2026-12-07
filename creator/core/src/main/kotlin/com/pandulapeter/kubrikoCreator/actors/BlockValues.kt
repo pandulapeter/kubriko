@@ -140,6 +140,7 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
     is ConditionDefinition.ActorCount -> copy(value = transform.numberOf(value))
     is ConditionDefinition.Distance -> copy(actorType = transform.actorType(actorType), value = transform.numberOf(value))
     is ConditionDefinition.Compare -> copy(value = transform.numberOf(value), to = transform.numberOf(to))
+    is ConditionDefinition.CanSee -> copy(distance = transform.numberOf(distance), angle = transform.numberOf(angle), facing = transform.numberOf(facing))
     is ConditionDefinition.Chance -> copy(percent = transform.numberOf(percent))
     is ConditionDefinition.Text -> copy(value = transform.textOf(value))
     is ConditionDefinition.NumberList -> copy(value = transform.numberOf(value))

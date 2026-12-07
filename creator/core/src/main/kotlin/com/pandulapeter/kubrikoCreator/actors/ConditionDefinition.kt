@@ -164,6 +164,22 @@ public sealed interface ConditionDefinition {
     ) : ConditionDefinition
 
     @Serializable
+    @SerialName("canSee")
+    @Description("True while the Actor can see an Actor of an Actor type (inheriting types included, removed ones not): one within a distance and an angle around the direction it faces, between their positions, with no Actor of the types in blockedBy in between. Only Actor types have it.")
+    public data class CanSee(
+        @Description("The name of the Actor type whose Actors it looks for. Always give one: left out or empty, it sees none.")
+        @SerialName("actorType") val actorType: String = "",
+        @Description("How far it sees, in scene units. Not an edge.")
+        @SerialName("distance") val distance: NumberValue = NumberValue.Fixed(300f),
+        @Description("How wide it sees, in degrees: 360 all around, 90 a quarter turn centered on facing. Not an edge.")
+        @SerialName("angle") val angle: NumberValue = NumberValue.Fixed(360f),
+        @Description("The direction it faces, in degrees: 0 is right, 90 is down, 180 is left, and 270 is up, as Move in a direction takes it. Not an edge.")
+        @SerialName("facing") val facing: NumberValue = NumberValue.Fixed(0f),
+        @Description("The names of the Actor types whose Actors block its sight, by the box around each.")
+        @SerialName("blockedBy") val blockedBy: List<String> = emptyList(),
+    ) : ConditionDefinition
+
+    @Serializable
     @SerialName("chance")
     @Description("True by chance, each time it is checked.")
     public data class Chance(

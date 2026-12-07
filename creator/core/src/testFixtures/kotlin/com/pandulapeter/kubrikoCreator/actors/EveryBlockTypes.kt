@@ -288,7 +288,8 @@ public object EveryBlockTypes {
 
     /**
      * Numbers sensing the Actors around: the distance and direction to the nearest of a type (one with children too) and
-     * to the other Actor, how many are near, inside a value and compared, and of a type that is missing or not chosen.
+     * to the other Actor, how many are near, inside a value and compared, and of a type that is missing or not chosen; and
+     * seeing an Actor of a type, within an angle and past Actors of other types, the Actor's own among them.
      */
     val sensingBlocks: List<BlockDefinition>
         get() = listOf(
@@ -300,6 +301,10 @@ public object EveryBlockTypes {
             BlockDefinition.End,
             BlockDefinition.End,
             BlockDefinition.If(ConditionDefinition.Compare(NumberValue.ActorsWithin("Missing"), Comparison.GREATER, NumberValue.DistanceTo(""))),
+            BlockDefinition.End,
+            BlockDefinition.If(ConditionDefinition.CanSee("EveryChild", NumberValue.Property("score"), NumberValue.Fixed(90f), NumberValue.DirectionTo("EveryParent"), blockedBy = listOf("EveryParent", "EveryBlock", "Missing"))),
+            BlockDefinition.End,
+            BlockDefinition.If(ConditionDefinition.CanSee("EveryGrandchild")),
             BlockDefinition.End,
         )
 

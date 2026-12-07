@@ -29,6 +29,8 @@ import kubriko.creator.generated.resources.game_map_goes_to
 import kubriko.creator.generated.resources.game_map_hands_on
 import kubriko.creator.generated.resources.game_map_inherits_from
 import kubriko.creator.generated.resources.game_map_is_in
+import kubriko.creator.generated.resources.game_map_looks_for
+import kubriko.creator.generated.resources.game_map_looks_past
 import kubriko.creator.generated.resources.game_map_measures
 import kubriko.creator.generated.resources.game_map_mentions
 import kubriko.creator.generated.resources.game_map_moves_towards
@@ -74,6 +76,8 @@ internal val RelationKind.label
         RelationKind.CHECKS_STATE_OF -> Res.string.game_map_checks_state_of
         RelationKind.READS_TIME_IN_STATE_OF -> Res.string.game_map_reads_time_in_state_of
         RelationKind.SENSES -> Res.string.game_map_senses
+        RelationKind.LOOKS_FOR -> Res.string.game_map_looks_for
+        RelationKind.LOOKS_PAST -> Res.string.game_map_looks_past
         RelationKind.ADDS -> Res.string.game_map_adds
         RelationKind.MOVES_TOWARDS -> Res.string.game_map_moves_towards
         RelationKind.RUNS_FOR -> Res.string.game_map_runs_for

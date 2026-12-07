@@ -454,6 +454,13 @@
     <string name="condition_actor_count">The number of Actors of</string>
     <string name="condition_distance">The distance to the nearest Actor of</string>
     <string name="condition_compare">Two numbers</string>
+    <string name="condition_can_see">It can see an Actor of</string>
+    <string name="condition_can_see_distance">within</string>
+    <string name="condition_can_see_angle">within an angle of</string>
+    <string name="condition_can_see_facing">facing</string>
+    <string name="condition_can_see_blocked_by">Its sight is blocked by the Actors of</string>
+    <string name="action_add_sight_blocker">Add an Actor type that blocks its sight</string>
+    <string name="action_remove_sight_blocker">Remove this Actor type</string>
     <string name="condition_chance">By chance</string>
     <string name="condition_combined">Several conditions</string>
     <string name="condition_all">all of these hold</string>
@@ -1356,6 +1363,7 @@
     <string name="health_count_of_absent_type">%1$s: %2$s is never in a Scene, so counting its Actors always gives 0.</string>
     <string name="health_distance_to_absent_type">%1$s: %2$s is never in a Scene, so its nearest Actor is always endlessly far.</string>
     <string name="health_time_in_state_of_absent_type">%1$s: %2$s is never in a Scene, so the time the other Actor has been in its state as one is always 0.</string>
+    <string name="health_sight_of_absent_type">%1$s: %2$s is never in a Scene, so no Actor of it is ever seen.</string>
     <string name="health_sensing_of_absent_type">%1$s: %2$s is never in a Scene, so no Actor of it is ever near: its distance is endlessly far and its count 0.</string>
     <string name="health_state_of_absent_type">%1$s: %2$s is never in a Scene, so the other Actor is never one in any of its states.</string>
     <string name="health_actor_name_unused">%1$s: a With Actors Block runs for no Actor, since no Scene has one of its type called %2$s.</string>
@@ -1411,6 +1419,8 @@
     <string name="game_map_checks_state_of">Checks the state of %1$s</string>
     <string name="game_map_reads_time_in_state_of">Reads the time in the state of %1$s</string>
     <string name="game_map_senses">Senses %1$s</string>
+    <string name="game_map_looks_for">Looks for %1$s</string>
+    <string name="game_map_looks_past">Has its sight blocked by %1$s</string>
     <string name="game_map_adds">Adds %1$s</string>
     <string name="game_map_moves_towards">Moves towards %1$s</string>
     <string name="game_map_runs_for">Runs Blocks for the Actors of %1$s</string>
@@ -1464,6 +1474,7 @@
     <string name="usage_effect_text_removed">The text is removed</string>
     <string name="usage_effect_value_to_fixed">The Property's value becomes its starting value, fixed</string>
     <string name="usage_effect_sensed_type_unchosen">The number names no Actor type, so it senses nothing</string>
+    <string name="usage_effect_sight_blocker_dropped">Its Actors no longer block the condition's sight</string>
     <string name="usage_effect_new_actor_value_dropped">The new Actor gets no value for it</string>
     <string name="usage_effect_kotlin_to_change">Left as it is: the build fails until you change it</string>
     <string name="usage_effect_mention_to_text">The mention becomes plain text</string>

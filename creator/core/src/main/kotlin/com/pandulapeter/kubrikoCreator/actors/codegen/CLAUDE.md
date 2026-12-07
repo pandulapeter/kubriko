@@ -110,7 +110,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   `allActors` for a type; only a send to everyone, and a name a class doesn't know, go through it.
 - **Sensing** (`SensingCode`) finds the nearest Actor through the registry, as the distance condition does, and counts
   Actors near from their class's list with an inline function of the Actor class, so nothing allocates; with nothing to
-  sense it is endlessly far (`Float.MAX_VALUE`), towards 0 degrees, or none.
+  sense it is endlessly far (`Float.MAX_VALUE`), towards 0 degrees, or none. Sight goes through `GeneratedSight`, which,
+  like `GeneratedActorLists`, lives word for word among core's resources, so scene-runtime's tests run its geometry
+  against the engine; the generated class only names the lists it reads.
 - **Custom Events** are sent at once, since a game ticks on the thread its input events arrive on; only an Actor's added
   Event, which runs on Kubriko's, queues its send for the next frame.
 - A list Property is a read-only list that a Block replaces with a changed copy, so texts follow it. Its fields leave

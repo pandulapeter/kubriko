@@ -307,6 +307,18 @@
             "to": {"type": "distanceTo", "actorType": ""}
           }
         },
+        {
+          "type": "if",
+          "condition": {
+            "type": "canSee",
+            "actorType": "EveryChild",
+            "distance": {"type": "property", "property": "score"},
+            "angle": 90.0,
+            "facing": {"type": "directionTo", "actorType": "EveryParent"},
+            "blockedBy": ["EveryParent", "EveryBlock", "Missing"]
+          }
+        },
+        {"type": "if", "condition": {"type": "canSee", "actorType": "EveryGrandchild", "distance": 300.0, "angle": 360.0, "facing": 0.0, "blockedBy": []}},
         {"type": "playSound", "sound": "files/sounds/hit.wav", "volume": 50.0},
         {"type": "playSound", "sound": "files/sounds/hit.wav", "volume": {"type": "random", "from": 20.0, "to": 80.0, "isWhole": false}},
         {"type": "playMusic", "music": "files/music/theme.mp3", "isLooping": true, "volume": {"type": "property", "property": "score"}},

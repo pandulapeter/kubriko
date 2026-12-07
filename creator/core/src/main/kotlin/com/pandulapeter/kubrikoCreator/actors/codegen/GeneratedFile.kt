@@ -22,6 +22,16 @@ internal object GeneratedFile {
     private const val CHECKSUM_LABEL = " Checksum: "
 
     /**
+     * The file a resource among `codegen/` holds word for word, [name] (Kotlin that names nothing of the project's, which
+     * Creator's own tests compile and run), moved to the generated package of [packageName].
+     */
+    fun fromResource(name: String, packageName: String): String {
+        val source = checkNotNull(GeneratedFile::class.java.getResource("/codegen/$name.kt")) { "$name.kt isn't among the resources." }.readText()
+        val body = source.replace("\r\n", "\n").substringAfter("\npackage ").substringAfter('\n')
+        return withHeader("", "package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}\n$body")
+    }
+
+    /**
      * [body] with the header naming its [origin] in front of it.
      */
     fun withHeader(origin: String, body: String) =

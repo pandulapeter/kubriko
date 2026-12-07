@@ -48,6 +48,7 @@ import kubriko.creator.generated.resources.usage_effect_saved_reference_cleared
 import kubriko.creator.generated.resources.usage_effect_scene_values_removed
 import kubriko.creator.generated.resources.usage_effect_section_removed
 import kubriko.creator.generated.resources.usage_effect_sensed_type_unchosen
+import kubriko.creator.generated.resources.usage_effect_sight_blocker_dropped
 import kubriko.creator.generated.resources.usage_effect_sprite_cleared
 import kubriko.creator.generated.resources.usage_effect_starting_value_cleared
 import kubriko.creator.generated.resources.usage_effect_text_removed
@@ -136,6 +137,7 @@ internal fun UsageEffect.text() = stringResource(
         UsageEffect.NEW_ACTOR_VALUE_DROPPED -> Res.string.usage_effect_new_actor_value_dropped
         UsageEffect.VALUE_TO_FIXED -> Res.string.usage_effect_value_to_fixed
         UsageEffect.SENSED_TYPE_UNCHOSEN -> Res.string.usage_effect_sensed_type_unchosen
+        UsageEffect.SIGHT_BLOCKER_DROPPED -> Res.string.usage_effect_sight_blocker_dropped
         UsageEffect.KOTLIN_TO_CHANGE -> Res.string.usage_effect_kotlin_to_change
         UsageEffect.MENTION_TO_TEXT -> Res.string.usage_effect_mention_to_text
         UsageEffect.INHERITED_COPIED -> Res.string.usage_effect_inherited_copied

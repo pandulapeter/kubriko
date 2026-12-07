@@ -127,8 +127,8 @@ class BlockKindTest {
     }
 
     @Test
-    fun onlyActorsCheckTheirVelocityTheirDistanceToOthersAndTheirState() {
-        val actorOnly = setOf(ConditionKind.VELOCITY, ConditionKind.DISTANCE, ConditionKind.IN_STATE)
+    fun onlyActorsCheckTheirVelocityTheirDistanceToOthersWhatTheySeeAndTheirState() {
+        val actorOnly = setOf(ConditionKind.VELOCITY, ConditionKind.DISTANCE, ConditionKind.CAN_SEE, ConditionKind.IN_STATE)
         actorOnly.forEach { assertFalse(it.isAvailableIn(BlockTypeKind.MANAGER), it.name) }
         (ConditionKind.entries - actorOnly).forEach { assertTrue(it.isAvailableIn(BlockTypeKind.MANAGER), it.name) }
     }

@@ -39,9 +39,5 @@ internal object ActorListsCode {
     /**
      * The Manager's file, in the generated package of [packageName].
      */
-    fun generate(packageName: String): String {
-        val source = checkNotNull(ActorListsCode::class.java.getResource("/codegen/$NAME.kt")) { "$NAME.kt isn't among the resources." }.readText()
-        val body = source.replace("\r\n", "\n").substringAfter("\npackage ").substringAfter('\n')
-        return GeneratedFile.withHeader("", "package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}\n$body")
-    }
+    fun generate(packageName: String) = GeneratedFile.fromResource(NAME, packageName)
 }

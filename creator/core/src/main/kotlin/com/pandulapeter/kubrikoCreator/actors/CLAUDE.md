@@ -62,7 +62,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   other Actor, and how many of a type are near) is measured from the Actor's position, so only Actor types have it. It
   names its type by a plain name, as a count does, and a deleted type leaves it unchosen rather than fixed, since no
   number stands in for an Actor. Every number is a condition through `Compare`, so a new kind of number needs no
-  condition of its own.
+  condition of its own. What an Actor can see (`CanSee`) is a condition about the type it looks for, which deleting
+  takes the check with it as for a distance, while a type whose Actors block its sight is only dropped from the list.
 - Only Properties are lists, never parameters or local values. What counts items takes either kind
   (`PropertyReference.otherKind`).
 - Only an addActor naming a type gives the new Actor's Properties values, since a type read from a Property isn't known

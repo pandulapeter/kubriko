@@ -22,11 +22,11 @@ public val BlockDefinition.propertyReference: PropertyReference?
 /**
  * Every Actor type [this] Block names by its name, of those chosen: the one it adds, moves towards, sends a custom
  * Event to, or runs a section for, those its condition (and every condition it combines) counts, measures the distance
- * to, or checks the state of, and those whose time in their state it reads or whose Actors it senses.
+ * to, looks for or past, or checks the state of, and those whose time in their state it reads or whose Actors it senses.
  */
 public val BlockDefinition.actorTypeReferences: List<String>
     get() = when (this) {
-        is ConditionBlock -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.measuredActorTypes + condition.stateCheckedActorTypes
+        is ConditionBlock -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.measuredActorTypes + condition.stateCheckedActorTypes + condition.seenActorTypes + condition.sightBlockingActorTypes
         is BlockDefinition.WithActors -> listOfNotNull(actorType.ifEmpty { null })
         is BlockDefinition.SendEvent -> listOfNotNull(actorType?.takeIf { to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }) + values.actorTypes.mapNotNull { it.fixedName }
         else -> values.actorTypes.mapNotNull { it.fixedName }

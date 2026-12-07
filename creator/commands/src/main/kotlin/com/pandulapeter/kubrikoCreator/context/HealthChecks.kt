@@ -166,6 +166,7 @@ internal object HealthChecks {
         RelationKind.CHECKS_STATE_OF to HealthFinding.Kind.STATE_OF_ABSENT_TYPE,
         RelationKind.READS_TIME_IN_STATE_OF to HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE,
         RelationKind.SENSES to HealthFinding.Kind.SENSING_OF_ABSENT_TYPE,
+        RelationKind.LOOKS_FOR to HealthFinding.Kind.SIGHT_OF_ABSENT_TYPE,
     )
 
     /**
