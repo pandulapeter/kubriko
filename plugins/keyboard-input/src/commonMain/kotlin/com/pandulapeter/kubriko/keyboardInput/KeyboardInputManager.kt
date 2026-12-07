@@ -40,7 +40,7 @@ sealed class KeyboardInputManager(
      * is held, for [isKeyPressed] and [KeyboardInputAware.handleActiveKeys], until [releaseKey] releases it. For input
      * that has no keyboard behind it, such as a test, a replay, or an on-screen button. Pressing a held key again does
      * nothing, and nothing is pressed while the instance isn't focused, the same as for the keyboard's own events, which
-     * can also release the key. Call it on the thread the instance ticks on.
+     * can also release the key. Call it on the main thread, where the device's own events arrive, or, for an instance nothing shows, on the thread that ticks it.
      *
      * @param key The key to press.
      */
@@ -48,7 +48,7 @@ sealed class KeyboardInputManager(
 
     /**
      * Releases [key] pressed by [pressKey] or by the keyboard, calling [KeyboardInputAware.onKeyReleased] right away.
-     * Releasing a key that isn't held does nothing. Call it on the thread the instance ticks on.
+     * Releasing a key that isn't held does nothing. Call it on the main thread, where the device's own events arrive, or, for an instance nothing shows, on the thread that ticks it.
      *
      * @param key The key to release.
      */
