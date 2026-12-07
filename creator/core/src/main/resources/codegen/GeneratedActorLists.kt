@@ -33,7 +33,8 @@ class GeneratedActorLists : Manager() {
 
     /**
      * An Actor's added Event runs its Blocks on Kubriko's own thread while the game ticks on another, so the lists are
-     * read and written under this, which never allocates.
+     * read and written under this, which never allocates, and which a lookup never waits for: one that finds it taken
+     * does without the lists that once.
      */
     private val lock = kotlin.concurrent.atomics.AtomicInt(0)
 
@@ -60,7 +61,7 @@ class GeneratedActorLists : Manager() {
     @PublishedApi
     internal fun keptOf(key: String): List<Actor>? {
         val actors = actorManager.allActors.value
-        return withLock {
+        return ifUnlocked {
             val list = listOf(key)
             if (list.source === actors) list.actors else null
         }
@@ -74,9 +75,9 @@ class GeneratedActorLists : Manager() {
     @PublishedApi
     internal fun find(key: String, filter: Filter): List<Actor> {
         val actors = actorManager.allActors.value
-        val previous = withLock { listOf(key).actors }
+        val previous = ifUnlocked { listOf(key).actors } ?: emptyList()
         val found = if (holdsExactly(previous, actors, filter)) previous else collect(actors, filter)
-        withLock {
+        ifUnlocked {
             if (actors === actorManager.allActors.value) {
                 val list = listOf(key)
                 list.actors = found
@@ -113,6 +114,15 @@ class GeneratedActorLists : Manager() {
             if (current[index].key == key) return current[index]
         }
         return ActorList(key).also { lists = current + it }
+    }
+
+    private inline fun <T> ifUnlocked(action: () -> T): T? {
+        if (!lock.compareAndSet(0, 1)) return null
+        try {
+            return action()
+        } finally {
+            lock.store(0)
+        }
     }
 
     private inline fun <T> withLock(action: () -> T): T {
