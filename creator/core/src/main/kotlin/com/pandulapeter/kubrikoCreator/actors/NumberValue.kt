@@ -15,7 +15,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * A number a Block takes: a fixed number, a random number between two, the value of a number Property, an item of a list Property or how many it has, where an edge of
- * the Scene is, a random number between two edges, or what a custom Block works out. Every number field of every Block is one, so any of them can be any
+ * the Scene is, a random number between two edges, what a custom Block works out, how long an Actor has been in its state, or what the Actor senses of
+ * the Actors around it ([Sensing]). Every number field of every Block is one, so any of them can be any
  * of these, worked out each time the Block runs.
  *
  * A fixed number is written as a bare JSON number, as every number field was before it could be anything else, and the
@@ -120,6 +121,48 @@ public sealed interface NumberValue {
         @Description("Leave out for the Actor itself. Otherwise the Actor type the other Actor has to be of (or inherit from), whose time it reads; 0 while it is of another.")
         @SerialName("actorType") val actorType: String? = null,
     ) : NumberValue
+
+    /**
+     * What an Actor senses of the Actors around it: only Actor types have it, since it is measured from where the Actor is.
+     */
+    public sealed interface Sensing : NumberValue {
+        /**
+         * The Actor type whose nearest Actor it measures to, or whose Actors it counts; null for the other Actor.
+         */
+        public val sensedType: String?
+    }
+
+    @Serializable
+    @SerialName("distanceTo")
+    @Description("The distance from the Actor's position to the nearest other Actor's of an Actor type (inheriting types included, removed ones not), or to the other Actor's, as it is when the Block runs; endlessly far (Float.MAX_VALUE) while there is none. Only Actor types have it.")
+    public data class DistanceTo(
+        @Description("The Actor type whose nearest Actor it measures to. Leave out for the other Actor.")
+        @SerialName("actorType") val actorType: String? = null,
+    ) : Sensing {
+        override val sensedType: String? get() = actorType
+    }
+
+    @Serializable
+    @SerialName("directionTo")
+    @Description("The direction from the Actor's position towards the nearest other Actor of an Actor type (inheriting types included, removed ones not), or towards the other Actor, in degrees from 0 up to 360: 0 is right, 90 is down, 180 is left, and 270 is up, as Move in a direction takes it; 0 while there is none. Only Actor types have it.")
+    public data class DirectionTo(
+        @Description("The Actor type whose nearest Actor it is the direction towards. Leave out for the other Actor.")
+        @SerialName("actorType") val actorType: String? = null,
+    ) : Sensing {
+        override val sensedType: String? get() = actorType
+    }
+
+    @Serializable
+    @SerialName("actorsWithin")
+    @Description("How many other Actors of an Actor type (inheriting types included, removed ones not) are within a distance of the Actor, between their positions, as it is when the Block runs. Only Actor types have it.")
+    public data class ActorsWithin(
+        @Description("The Actor type whose Actors it counts.")
+        @SerialName("actorType") val actorType: String = "",
+        @Description("The distance, in scene units. Not an edge.")
+        @SerialName("distance") val distance: NumberValue = Fixed(100f),
+    ) : Sensing {
+        override val sensedType: String get() = actorType
+    }
 }
 
 /**
@@ -141,7 +184,7 @@ private fun NumberValue.withPropertyReference(manager: String?, name: String) = 
     is NumberValue.Property -> copy(property = name, manager = manager)
     is NumberValue.Item -> copy(property = name, manager = manager)
     is NumberValue.Count -> copy(property = name, manager = manager)
-    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState -> this
+    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState, is NumberValue.Sensing -> this
 }
 
 /**
@@ -152,7 +195,7 @@ public val NumberValue.propertyReference: PropertyReference?
         is NumberValue.Property -> PropertyReference(property, PropertyKind.NUMBER, manager)
         is NumberValue.Item -> PropertyReference(property, PropertyKind.NUMBER_LIST, manager)
         is NumberValue.Count -> PropertyReference.ofAnyList(property, manager)
-        is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState -> null
+        is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState, is NumberValue.Sensing -> null
     }
 
 /**
@@ -162,7 +205,8 @@ public val NumberValue.isFinite: Boolean
     get() = when (this) {
         is NumberValue.Fixed -> value.isFinite()
         is NumberValue.Random -> from.isFinite() && to.isFinite()
-        is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result, is NumberValue.TimeInState -> true
+        is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result, is NumberValue.TimeInState, is NumberValue.DistanceTo, is NumberValue.DirectionTo -> true
+        is NumberValue.ActorsWithin -> distance.isFinite
         is NumberValue.Edge -> offset.isFinite()
         is NumberValue.BetweenEdges -> fromOffset.isFinite() && toOffset.isFinite()
     }
@@ -179,7 +223,7 @@ public val NumberValue.readsEdges: Boolean
 public fun NumberValue.readsEdgeAcross(axis: Axis): Boolean = when (this) {
     is NumberValue.Edge -> edge.axis != axis
     is NumberValue.BetweenEdges -> from.axis != axis || to.axis != axis
-    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result, is NumberValue.TimeInState -> false
+    is NumberValue.Fixed, is NumberValue.Random, is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Result, is NumberValue.TimeInState, is NumberValue.Sensing -> false
 }
 
 /**

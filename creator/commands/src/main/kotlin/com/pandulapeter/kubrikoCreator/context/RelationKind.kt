@@ -57,6 +57,12 @@ public enum class RelationKind(
      * A Block or condition reading how long the other Actor has been in its state as one of a type, naming it.
      */
     READS_TIME_IN_STATE_OF("reads the time in the state of"),
+
+    /**
+     * A Block or condition reading the distance or direction to the nearest Actor of a type, or how many of its Actors are
+     * near ([com.pandulapeter.kubrikoCreator.actors.NumberValue.Sensing]), naming it.
+     */
+    SENSES("senses"),
     ADDS("adds"),
     MOVES_TOWARDS("moves towards"),
     RUNS_FOR("runs Blocks for"),

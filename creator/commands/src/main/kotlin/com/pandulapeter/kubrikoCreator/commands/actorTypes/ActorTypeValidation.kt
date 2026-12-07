@@ -270,7 +270,8 @@ private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): 
 } ?: block.fixedKeys.firstOrNull { !it.isKnown }?.let(::unknownKey)
     ?: block.stateNames.firstOrNull { it.isNotEmpty() && it !in scope.stateNames }?.let { unknownState(it, scope) }
     ?: block.otherStateChecks.firstNotNullOfOrNull { validateOtherStateCheck(it, scope) }
-    ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.TimeInState)?.let { validateTimeInState(it, scope) } } ?: when {
+    ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.TimeInState)?.let { validateTimeInState(it, scope) } }
+    ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.Sensing)?.let { validateSensing(it, scope) } } ?: when {
     block is BlockDefinition.PlaySound -> block.sound.fixedPath?.let { scope.audioFiles?.missingSound(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.PlayMusic -> block.music.fixedPath?.let { scope.audioFiles?.missingMusic(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.CallBlock -> validateCall(block, scope) ?: validateValueReferences(block, scope)

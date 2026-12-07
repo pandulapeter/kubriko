@@ -18,6 +18,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class NumberValueKindTest {
+    private val sensing = listOf(NumberValueKind.DISTANCE_TO, NumberValueKind.DIRECTION_TO, NumberValueKind.ACTORS_WITHIN)
+
+    @Test
+    fun aValueSensingAnActorKeepsWhatItSensesAndANewOneSensesWhatTheFieldGives() {
+        assertEquals(NumberValue.DirectionTo("Goblin"), NumberValueKind.DIRECTION_TO.of(NumberValue.DistanceTo("Goblin"), sensedType = null))
+        assertEquals(NumberValue.ActorsWithin("Goblin"), NumberValueKind.ACTORS_WITHIN.of(NumberValue.DirectionTo("Goblin")))
+        assertEquals(NumberValue.DistanceTo(), NumberValueKind.DISTANCE_TO.of(NumberValue.Fixed(3f), sensedType = null), "The other Actor, where there is one.")
+        assertEquals(NumberValue.DistanceTo(""), NumberValueKind.DISTANCE_TO.of(NumberValue.Fixed(3f), sensedType = ""), "Unchosen, where there is none.")
+        assertEquals(NumberValue.ActorsWithin(""), NumberValueKind.ACTORS_WITHIN.of(NumberValue.DistanceTo(), sensedType = null), "Only one of a type is counted.")
+        assertEquals(NumberValue.Fixed(0f), NumberValueKind.FIXED.of(NumberValue.ActorsWithin("Goblin")))
+        assertEquals(sensing, NumberValueKind.offeredBy(isWholeField = true).filter { it in sensing })
+        assertEquals(emptyList(), NumberValueKind.offeredBy(isWholeField = false, offersSensing = false).filter { it in sensing }, "Not in a Manager type.")
+        assertEquals(emptyList(), NumberValueKind.offeredBy(isWholeField = false, offersResults = false).filter { it in sensing }, "Not in a text's condition.")
+    }
 
     @Test
     fun aNumberBecomesARandomOneBetweenZeroAndItAndBack() {
@@ -62,16 +76,16 @@ class NumberValueKindTest {
     fun aWholeFieldShowsAndOffersOneRandomKind() {
         assertEquals(NumberValueKind.RANDOM, NumberValueKind.of(NumberValue.Random(isWhole = true), isWholeField = true))
         assertEquals(NumberValueKind.RANDOM_WHOLE, NumberValueKind.of(NumberValue.Random(isWhole = true), isWholeField = false))
-        assertEquals(listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT, NumberValueKind.TIME_IN_STATE), NumberValueKind.offeredBy(isWholeField = true))
+        assertEquals(listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT, NumberValueKind.TIME_IN_STATE) + sensing, NumberValueKind.offeredBy(isWholeField = true))
         assertEquals(NumberValueKind.entries, NumberValueKind.offeredBy(isWholeField = false))
         assertEquals(
-            listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.RANDOM_WHOLE, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT, NumberValueKind.TIME_IN_STATE),
+            listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.RANDOM_WHOLE, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT, NumberValueKind.TIME_IN_STATE) + sensing,
             NumberValueKind.offeredBy(isWholeField = false, offersEdges = false),
         )
         assertEquals(
             listOf(NumberValueKind.FIXED, NumberValueKind.RANDOM, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT, NumberValueKind.RESULT),
-            NumberValueKind.offeredBy(isWholeField = true, offersTimeInState = false),
-            "Where no Actor's time in its state can be read.",
+            NumberValueKind.offeredBy(isWholeField = true, offersTimeInState = false, offersSensing = false),
+            "Where no Actor's time in its state can be read, and nothing senses.",
         )
         assertEquals(
             listOf(NumberValueKind.FIXED, NumberValueKind.PROPERTY, NumberValueKind.ITEM, NumberValueKind.COUNT),

@@ -41,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.reachesItsOther
+import com.pandulapeter.kubrikoCreator.actors.sensedActorTypes
 import com.pandulapeter.kubrikoCreator.actors.stateCheckedActorTypes
 import com.pandulapeter.kubrikoCreator.actors.timedActorTypes
 import com.pandulapeter.kubrikoCreator.actors.valuePropertyReferences
@@ -225,6 +226,7 @@ internal class ProjectRelations(
             if (reference.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS_VALUE, reference.manager, reference.name)
         }
         block.timedActorTypes.forEach { add(Relation(place, RelationKind.READS_TIME_IN_STATE_OF, RelationSubject.Type(it))) }
+        block.sensedActorTypes.forEach { add(Relation(place, RelationKind.SENSES, RelationSubject.Type(it))) }
         addResultReads(typeName, place, block.customBlockCalls)
         (block.customBlockCalls.flatMap { it.arguments } + (block as? BlockDefinition.SendEvent)?.arguments.orEmpty() + (block as? BlockDefinition.AddActor)?.arguments.orEmpty()).forEach { argument ->
             (argument as? BlockArgument.ActorType)?.value?.fixedName?.ifEmpty { null }?.let { add(Relation(place, RelationKind.HANDS_ON, RelationSubject.Type(it))) }
@@ -263,6 +265,7 @@ internal class ProjectRelations(
             if (reference.name.isNotEmpty()) addProperty(typeName, place, RelationKind.READS_VALUE, reference.manager, reference.name)
         }
         condition.timedActorTypes.forEach { add(Relation(place, RelationKind.READS_TIME_IN_STATE_OF, RelationSubject.Type(it))) }
+        condition.sensedActorTypes.forEach { add(Relation(place, RelationKind.SENSES, RelationSubject.Type(it))) }
         addResultReads(typeName, place, condition.customBlockCalls)
     }
 

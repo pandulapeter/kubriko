@@ -130,7 +130,7 @@ public object EveryBlockTypes {
         BlockDefinition.StopMusic,
         BlockDefinition.SetFrame(frame = NumberValue.Fixed(2f)),
         BlockDefinition.SetAnimation(speed = NumberValue.Fixed(-0.5f), isLooping = false),
-    ) + numberValueBlocks + edgeValueBlocks + directionBlocks + appearanceBlocks + animateBlocks + steeringBlocks + actorCountBlocks + colorPropertyBlocks + actorTypeValueBlocks + combinedConditionBlocks + textAndToggleValueBlocks + distanceBlocks + volumeBlocks + audioValueBlocks + cameraBlocks + sizeBlocks
+    ) + numberValueBlocks + edgeValueBlocks + directionBlocks + appearanceBlocks + animateBlocks + steeringBlocks + actorCountBlocks + colorPropertyBlocks + actorTypeValueBlocks + combinedConditionBlocks + textAndToggleValueBlocks + distanceBlocks + sensingBlocks + volumeBlocks + audioValueBlocks + cameraBlocks + sizeBlocks
 
     /**
      * Blocks taking random numbers and Properties' values.
@@ -283,6 +283,23 @@ public object EveryBlockTypes {
             BlockDefinition.If(ConditionDefinition.Distance()),
             BlockDefinition.End,
             BlockDefinition.End,
+            BlockDefinition.End,
+        )
+
+    /**
+     * Numbers sensing the Actors around: the distance and direction to the nearest of a type (one with children too) and
+     * to the other Actor, how many are near, inside a value and compared, and of a type that is missing or not chosen.
+     */
+    val sensingBlocks: List<BlockDefinition>
+        get() = listOf(
+            BlockDefinition.SetNumber("score", NumberValue.DistanceTo("EveryChild")),
+            BlockDefinition.MoveInDirection(direction = NumberValue.DirectionTo("EveryParent")),
+            BlockDefinition.SetNumber("score", NumberValue.ActorsWithin("EveryBlock", NumberValue.Property("score"))),
+            BlockDefinition.If(ConditionDefinition.Compare(NumberValue.DistanceTo(), Comparison.LESS, NumberValue.DirectionTo())),
+            BlockDefinition.Repeat(NumberValue.ActorsWithin("EveryGrandchild")),
+            BlockDefinition.End,
+            BlockDefinition.End,
+            BlockDefinition.If(ConditionDefinition.Compare(NumberValue.ActorsWithin("Missing"), Comparison.GREATER, NumberValue.DistanceTo(""))),
             BlockDefinition.End,
         )
 

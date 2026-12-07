@@ -62,6 +62,11 @@ public enum class UsageEffect(
     VALUE_TO_FIXED("the Property's value becomes its starting value, fixed"),
 
     /**
+     * A number sensing the Actors of a deleted Actor type, which then names none, so it senses nothing.
+     */
+    SENSED_TYPE_UNCHOSEN("the number names no Actor type, so it senses nothing"),
+
+    /**
      * A Block adding an Actor and giving its deleted Property a value.
      */
     NEW_ACTOR_VALUE_DROPPED("the new Actor gets no value for it"),

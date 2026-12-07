@@ -165,7 +165,7 @@ internal class RoutineCode(
                     start(after)
                 }
                 is TimeBlock.Wait -> {
-                    code += BlockCode(emptyList(), needs = NumberValueCode.needsOf(block.values.numbers))
+                    code += BlockCode(emptyList(), needs = NumberValueCode.needsOf(block.values.numbers, scope))
                     current += "${prefix}Wait = ${millisecondsOf(block.seconds)}"
                     val waiting = newStep()
                     jump(waiting.toString(), yields = true)
@@ -210,7 +210,7 @@ internal class RoutineCode(
             is BlockDefinition.Repeat -> {
                 val counter = "${prefix}Repeat${section.opening}"
                 repeatFields += counter
-                code += BlockCode(emptyList(), needs = NumberValueCode.needsOf(opening.values.numbers))
+                code += BlockCode(emptyList(), needs = NumberValueCode.needsOf(opening.values.numbers, scope))
                 current += "$counter = ${NumberValueCode.whole(opening.times, scope)}"
                 val round = newStep()
                 val after = newStep()

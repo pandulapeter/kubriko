@@ -104,4 +104,7 @@ internal enum class BlockNeed {
 
     /** What tells if Blocks when to check their conditions again ([CheckCadenceCode]). */
     CHECK_CLOCK,
+
+    /** The functions measuring from the Actor to other Actors ([SensingCode]). */
+    SENSING,
 }

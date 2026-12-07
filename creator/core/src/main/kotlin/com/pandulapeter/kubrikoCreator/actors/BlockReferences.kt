@@ -22,7 +22,7 @@ public val BlockDefinition.propertyReference: PropertyReference?
 /**
  * Every Actor type [this] Block names by its name, of those chosen: the one it adds, moves towards, sends a custom
  * Event to, or runs a section for, those its condition (and every condition it combines) counts, measures the distance
- * to, or checks the state of, and those whose time in their state it reads.
+ * to, or checks the state of, and those whose time in their state it reads or whose Actors it senses.
  */
 public val BlockDefinition.actorTypeReferences: List<String>
     get() = when (this) {
@@ -30,7 +30,7 @@ public val BlockDefinition.actorTypeReferences: List<String>
         is BlockDefinition.WithActors -> listOfNotNull(actorType.ifEmpty { null })
         is BlockDefinition.SendEvent -> listOfNotNull(actorType?.takeIf { to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }) + values.actorTypes.mapNotNull { it.fixedName }
         else -> values.actorTypes.mapNotNull { it.fixedName }
-    } + timedActorTypes
+    } + timedActorTypes + sensedActorTypes
 
 /**
  * [this] Block with the Actor type it adds, moves towards, counts, measures the distance to, checks the state of, or
@@ -44,13 +44,24 @@ internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: Stri
 }
 
 /**
- * What renames the Actor type [oldName] to [newName] in the values naming it: an Actor type value, and the time in its
- * state ([NumberValue.TimeInState]).
+ * What renames the Actor type [oldName] to [newName] in the values naming it: an Actor type value, the time in its
+ * state ([NumberValue.TimeInState]), and what an Actor senses of its Actors ([NumberValue.Sensing]).
  */
 internal fun actorTypeRenaming(oldName: String, newName: String): ValueTransform = object : ValueTransform {
     override fun actorType(value: ActorTypeValue) = value.withActorTypeRenamed(oldName, newName)
 
-    override fun number(value: NumberValue) = if (value is NumberValue.TimeInState && value.actorType == oldName) value.copy(actorType = newName) else value
+    override fun number(value: NumberValue) = if (value is NumberValue.TimeInState && value.actorType == oldName) value.copy(actorType = newName) else value.withSensedTypeRenamed(oldName, newName)
+}
+
+/**
+ * [this] value sensing the Actors of [newName] instead, if it senses those of [oldName].
+ */
+public fun NumberValue.withSensedTypeRenamed(oldName: String, newName: String): NumberValue = when {
+    this !is NumberValue.Sensing || sensedType != oldName -> this
+    this is NumberValue.DistanceTo -> copy(actorType = newName)
+    this is NumberValue.DirectionTo -> copy(actorType = newName)
+    this is NumberValue.ActorsWithin -> copy(actorType = newName)
+    else -> this
 }
 
 /**
@@ -59,6 +70,19 @@ internal fun actorTypeRenaming(oldName: String, newName: String): ValueTransform
  */
 public val BlockDefinition.timedActorTypes: List<String>
     get() = numberValues.mapNotNull { (it as? NumberValue.TimeInState)?.actorType?.ifEmpty { null } }
+
+/**
+ * Every Actor type whose Actors [this] Block senses ([NumberValue.Sensing]), in its own values and in those of its
+ * condition, of those chosen.
+ */
+public val BlockDefinition.sensedActorTypes: List<String>
+    get() = numberValues.sensedActorTypes
+
+/**
+ * Every Actor type whose Actors [this] list of values senses, of those chosen.
+ */
+internal val List<NumberValue>.sensedActorTypes: List<String>
+    get() = mapNotNull { (it as? NumberValue.Sensing)?.sensedType?.ifEmpty { null } }
 
 /**
  * The Timer [this] Block starts or stops, if it is one of those.

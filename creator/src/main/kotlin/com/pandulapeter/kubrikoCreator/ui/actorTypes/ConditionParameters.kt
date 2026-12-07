@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionKind
@@ -28,8 +27,6 @@ import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_parameter_value
-import kubriko.creator.generated.resources.condition_axis_horizontal
-import kubriko.creator.generated.resources.condition_axis_vertical
 import kubriko.creator.generated.resources.condition_is
 import kubriko.creator.generated.resources.condition_is_as
 import kubriko.creator.generated.resources.condition_is_held
@@ -109,45 +106,20 @@ internal fun ConditionParameters(
             KeyValueField(condition.key, scope) { onConditionChange(condition.copy(key = it)) }
             YesNoChoice(condition.isHeld, Res.string.condition_is_held, Res.string.condition_is_not_held) { onConditionChange(condition.copy(isHeld = it)) }
         }
-        is ConditionDefinition.Velocity -> {
-            MenuButton(
-                label = stringResource(condition.axis.title),
-                options = Axis.entries,
-                optionText = { stringResource(it.title) },
-                onSelected = { onConditionChange(condition.copy(axis = it)) },
-            )
-            ComparisonChoice(condition.comparison) { onConditionChange(condition.copy(comparison = it)) }
+        is ConditionDefinition.Velocity, is ConditionDefinition.Distance, is ConditionDefinition.ActorCount -> ActorConditionParameters(condition, scope, onConditionChange)
+        is ConditionDefinition.Compare -> {
             NumberValueField(
                 label = Res.string.block_parameter_value,
                 value = condition.value,
                 scope = scope,
                 onValueChange = { onConditionChange(condition.copy(value = it)) },
             )
-        }
-        is ConditionDefinition.Distance -> {
-            ActorTypeValueField(condition.actorType, scope) { onConditionChange(condition.copy(actorType = it)) }
             ComparisonChoice(condition.comparison) { onConditionChange(condition.copy(comparison = it)) }
             NumberValueField(
                 label = Res.string.block_parameter_value,
-                value = condition.value,
+                value = condition.to,
                 scope = scope,
-                onValueChange = { onConditionChange(condition.copy(value = it)) },
-                offersEdges = false,
-            )
-        }
-        is ConditionDefinition.ActorCount -> {
-            ActorTypeChoice(
-                actorType = condition.actorType,
-                actorTypeNames = scope.actorTypeNames,
-                onSelected = { onConditionChange(condition.copy(actorType = it)) },
-            )
-            ComparisonChoice(condition.comparison) { onConditionChange(condition.copy(comparison = it)) }
-            NumberValueField(
-                label = Res.string.block_parameter_value,
-                value = condition.value,
-                scope = scope,
-                onValueChange = { onConditionChange(condition.copy(value = it)) },
-                offersEdges = false,
+                onValueChange = { onConditionChange(condition.copy(to = it)) },
             )
         }
         is ConditionDefinition.Chance -> NumberValueField(
@@ -168,9 +140,3 @@ internal fun ConditionParameters(
         is ConditionDefinition.Paused -> YesNoChoice(condition.isPaused, Res.string.condition_is_paused, Res.string.condition_is_not_paused) { onConditionChange(condition.copy(isPaused = it)) }
     }
 }
-
-private val Axis.title
-    get() = when (this) {
-        Axis.HORIZONTAL -> Res.string.condition_axis_horizontal
-        Axis.VERTICAL -> Res.string.condition_axis_vertical
-    }

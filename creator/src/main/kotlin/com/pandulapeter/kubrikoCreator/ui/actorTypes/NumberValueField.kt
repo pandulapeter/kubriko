@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.Axis
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
@@ -30,15 +31,21 @@ import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.NumberField
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.ic_actor_type
 import kubriko.creator.generated.resources.ic_custom_block
+import kubriko.creator.generated.resources.ic_direction
 import kubriko.creator.generated.resources.ic_edge
 import kubriko.creator.generated.resources.ic_list
+import kubriko.creator.generated.resources.ic_move_towards
 import kubriko.creator.generated.resources.ic_number
 import kubriko.creator.generated.resources.ic_property
 import kubriko.creator.generated.resources.ic_random
 import kubriko.creator.generated.resources.ic_timer
+import kubriko.creator.generated.resources.number_value_actors_within
 import kubriko.creator.generated.resources.number_value_between_edges
 import kubriko.creator.generated.resources.number_value_count
+import kubriko.creator.generated.resources.number_value_direction_to
+import kubriko.creator.generated.resources.number_value_distance_to
 import kubriko.creator.generated.resources.number_value_edge
 import kubriko.creator.generated.resources.number_value_fixed
 import kubriko.creator.generated.resources.number_value_from
@@ -62,7 +69,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * A number a Block takes ([NumberValue]): a button showing its kind, which offers the others, then a number, the two a
  * random number is drawn between, which of the number Properties in [scope] it reads, an edge of the Scene (or two)
- * with what is added to it, or whose time in its state it reads.
+ * with what is added to it, whose time in its state it reads, or what the Actor senses of the Actors around it.
  *
  * @param isWhole Whether the field only takes whole numbers.
  * @param axis Which axis the field is a position (or a velocity) on, if it is one: only that axis's edges are offered.
@@ -96,10 +103,10 @@ internal fun NumberValueField(
     MenuIconButton(
         icon = kind.icon,
         label = Res.string.number_value_kind,
-        options = NumberValueKind.offeredBy(isWhole, offersEdges, offersRandom, offersResults, offersTimeInState = timeOwners.isNotEmpty()),
+        options = NumberValueKind.offeredBy(isWhole, offersEdges, offersRandom, offersResults, offersTimeInState = timeOwners.isNotEmpty(), offersSensing = scope.kind == BlockTypeKind.ACTOR),
         optionText = { stringResource(it.title) },
         optionIcon = { it.icon },
-        onSelected = { if (it != kind) onValueChange(it.of(value, isWhole, axis, limits, timeOwner = timeOwners.firstOrNull())) },
+        onSelected = { if (it != kind) onValueChange(it.of(value, isWhole, axis, limits, timeOwner = timeOwners.firstOrNull(), sensedType = if (scope.otherActor == null) "" else null)) },
     )
     when (value) {
         is NumberValue.Fixed -> NumberField(
@@ -172,6 +179,7 @@ internal fun NumberValueField(
             )
             StateOwnerChoice(value.actorType, scope, timeOwners) { onValueChange(NumberValue.TimeInState(it)) }
         }
+        is NumberValue.Sensing -> SensingValueFields(label, value, scope, onValueChange)
     }
 }
 
@@ -216,6 +224,9 @@ private val NumberValueKind.icon
         NumberValueKind.EDGE, NumberValueKind.BETWEEN_EDGES -> Res.drawable.ic_edge
         NumberValueKind.RESULT -> Res.drawable.ic_custom_block
         NumberValueKind.TIME_IN_STATE -> Res.drawable.ic_timer
+        NumberValueKind.DISTANCE_TO -> Res.drawable.ic_move_towards
+        NumberValueKind.DIRECTION_TO -> Res.drawable.ic_direction
+        NumberValueKind.ACTORS_WITHIN -> Res.drawable.ic_actor_type
     }
 
 private val NumberValueKind.title
@@ -230,6 +241,9 @@ private val NumberValueKind.title
         NumberValueKind.BETWEEN_EDGES -> Res.string.number_value_between_edges
         NumberValueKind.RESULT -> Res.string.value_result
         NumberValueKind.TIME_IN_STATE -> Res.string.number_value_time_in_state
+        NumberValueKind.DISTANCE_TO -> Res.string.number_value_distance_to
+        NumberValueKind.DIRECTION_TO -> Res.string.number_value_direction_to
+        NumberValueKind.ACTORS_WITHIN -> Res.string.number_value_actors_within
     }
 
 private val SceneEdge.title

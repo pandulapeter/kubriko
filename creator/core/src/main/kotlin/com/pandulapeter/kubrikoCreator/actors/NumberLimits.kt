@@ -29,12 +29,12 @@ public data class NumberLimits(
 
     /**
      * Whether the field takes [value]: a fixed number, or both ends of a random one, within the limits. A Property's value,
-     * an edge, a custom Block's result, or a time in a state can't be checked before the game runs, so the generated code keeps it within them instead.
+     * an edge, a custom Block's result, a time in a state, or what an Actor senses can't be checked before the game runs, so the generated code keeps it within them instead.
      */
     public operator fun contains(value: NumberValue): Boolean = when (value) {
         is NumberValue.Fixed -> value.value in this
         is NumberValue.Random -> value.from in this && value.to in this
-        is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState -> true
+        is NumberValue.Property, is NumberValue.Item, is NumberValue.Count, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState, is NumberValue.Sensing -> true
     }
 
     /**

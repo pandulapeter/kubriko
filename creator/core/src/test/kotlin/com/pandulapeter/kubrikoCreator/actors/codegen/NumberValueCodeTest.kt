@@ -120,8 +120,8 @@ class NumberValueCodeTest {
     @Test
     fun aBlockReadingAnEdgeNeedsTheScenesInActorAndManagerTypes() {
         val value = NumberValue.BetweenEdges()
-        assertEquals(setOf(BlockNeed.SCENES), NumberValueCode.needsOf(listOf(NumberValue.Fixed(1f), value)))
-        assertEquals(emptySet(), NumberValueCode.needsOf(listOf(NumberValue.Fixed(1f), NumberValue.Random())))
+        assertEquals(setOf(BlockNeed.SCENES), NumberValueCode.needsOf(listOf(NumberValue.Fixed(1f), value), scope))
+        assertEquals(emptySet(), NumberValueCode.needsOf(listOf(NumberValue.Fixed(1f), NumberValue.Random()), scope))
         val managerScope = BlockScope("Game", BlockTypeKind.MANAGER, game.properties, managerTypes = listOf(game))
         listOf(scope, managerScope).forEach { blockScope ->
             val code = BlockCodeGenerator.blockCode(BlockDefinition.SetNumber("score", NumberValue.Edge(SceneEdge.TOP), manager = "Game"), EventType.EVERY_FRAME, blockScope)

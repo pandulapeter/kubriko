@@ -75,7 +75,7 @@ internal object ListCode {
     private fun indexOf(position: NumberValue, scope: BlockScope) = when (position) {
         is NumberValue.Fixed, is NumberValue.Random -> NumberValueCode.whole(position, scope, minimum = -1)
         is NumberValue.Count -> count(position, scope) ?: "0"
-        is NumberValue.Property, is NumberValue.Item, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState ->
+        is NumberValue.Property, is NumberValue.Item, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState, is NumberValue.Sensing ->
             "${NumberValueCode.float(position, scope)}.toInt()"
     }
 

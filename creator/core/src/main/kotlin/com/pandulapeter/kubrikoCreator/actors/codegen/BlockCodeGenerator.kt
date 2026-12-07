@@ -148,7 +148,7 @@ public object BlockCodeGenerator {
                 val values = block.values
                 val calls = block.customBlockCalls
                 code.copy(
-                    needs = code.needs + NumberValueCode.needsOf(values.numbers),
+                    needs = code.needs + NumberValueCode.needsOf(values.numbers, scope),
                     imports = (if (values.colors.isEmpty()) code.imports else code.imports + ColorValueCode.IMPORT) + calls.flatMap { CustomBlockCallCode.importsOf(it, scope) },
                     managers = code.managers + scope.managersReading(values.propertyReferences) + CustomBlockCallCode.managersOf(calls, scope),
                 )

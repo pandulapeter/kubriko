@@ -56,6 +56,7 @@ internal object NumberValueCode {
         is NumberValue.BetweenEdges -> "$SCENES.randomBetweenEdges(${ScenesCodeGenerator.edgeConstantOf(value.from)}, ${BlockCodeGenerator.floatLiteral(value.fromOffset)}, " +
             "${ScenesCodeGenerator.edgeConstantOf(value.to)}, ${BlockCodeGenerator.floatLiteral(value.toOffset)})"
         is NumberValue.TimeInState -> TimeInStateCode.float(value, scope)
+        is NumberValue.Sensing -> SensingCode.float(value, scope)
     }
 
     /**
@@ -71,7 +72,7 @@ internal object NumberValueCode {
         }
         is NumberValue.Property -> propertyOf(value, scope)?.let { "$it.toInt().coerceAtLeast($minimum)" } ?: minimum.toString()
         is NumberValue.Count -> (ListCode.count(value, scope) ?: "0").let { if (minimum > 0) "$it.coerceAtLeast($minimum)" else it }
-        is NumberValue.Item, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState -> "${float(value, scope)}.toInt().coerceAtLeast($minimum)"
+        is NumberValue.Item, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState, is NumberValue.Sensing -> "${float(value, scope)}.toInt().coerceAtLeast($minimum)"
     }
 
     /**
@@ -80,9 +81,10 @@ internal object NumberValueCode {
     fun sceneUnit(value: NumberValue, scope: BlockScope) = float(value, scope) + ".sceneUnit"
 
     /**
-     * What the class has to declare for [values]: the Manager that knows where the edges are, if any of them reads one.
+     * What the class has to declare for [values] in [scope]: the Manager that knows where the edges are, if any of them reads
+     * one, and what sensing needs ([SensingCode.needsOf]).
      */
-    fun needsOf(values: List<NumberValue>) = if (values.any { it.readsEdges }) setOf(BlockNeed.SCENES) else emptySet()
+    fun needsOf(values: List<NumberValue>, scope: BlockScope) = (if (values.any { it.readsEdges }) setOf(BlockNeed.SCENES) else emptySet()) + SensingCode.needsOf(values, scope)
 
     private fun edgeOf(edge: SceneEdge) = "$SCENES.edge(${ScenesCodeGenerator.edgeConstantOf(edge)})"
 

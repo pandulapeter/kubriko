@@ -108,6 +108,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   `GeneratedActorLists.of`, never `manager<T>()`, so a game wired by hand without it still runs. A lookup by a type's
   name narrows through each class's own `_actorsOfType`, since the registry may be changed by hand. Never scan
   `allActors` for a type; only a send to everyone, and a name a class doesn't know, go through it.
+- **Sensing** (`SensingCode`) finds the nearest Actor through the registry, as the distance condition does, and counts
+  Actors near from their class's list with an inline function of the Actor class, so nothing allocates; with nothing to
+  sense it is endlessly far (`Float.MAX_VALUE`), towards 0 degrees, or none.
 - **Custom Events** are sent at once, since a game ticks on the thread its input events arrive on; only an Actor's added
   Event, which runs on Kubriko's, queues its send for the next frame.
 - A list Property is a read-only list that a Block replaces with a changed copy, so texts follow it. Its fields leave

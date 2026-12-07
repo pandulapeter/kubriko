@@ -36,7 +36,7 @@ class CombinedConditionParametersTest {
     private val scope = BlockScope("Ball", BlockTypeKind.ACTOR, listOf(PropertyDefinition.Toggle("isFast"), PropertyDefinition.Number("speed")))
 
     @Test
-    fun combiningKeepsTheConditionThereIsAndConditionsAreAddedAndRemovedOneByOne() = uiTest(width = 900, height = 400) {
+    fun combiningKeepsTheConditionThereIsAndConditionsAreAddedAndRemovedOneByOne() = uiTest(width = 900, height = 600) {
         var condition by mutableStateOf<ConditionDefinition>(ConditionDefinition.Number("speed"))
         showing { ConditionParameters(condition, scope) { condition = it } }
         onNodeWithText("A number Property").performClick()

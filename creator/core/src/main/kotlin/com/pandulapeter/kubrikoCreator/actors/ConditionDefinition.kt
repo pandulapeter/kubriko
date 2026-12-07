@@ -152,6 +152,18 @@ public sealed interface ConditionDefinition {
     ) : ConditionDefinition
 
     @Serializable
+    @SerialName("compare")
+    @Description("Compares two numbers, each of any kind of number value: what the Actor senses (distanceTo, directionTo, actorsWithin), the time in a state, a Property's value, a custom Block's result, and the rest.")
+    public data class Compare(
+        @Description("The number compared.")
+        @SerialName("value") val value: NumberValue = NumberValue.Fixed(0f),
+        @Description("How value is compared with to.")
+        @SerialName("comparison") val comparison: Comparison = Comparison.GREATER,
+        @Description("The number it is compared with.")
+        @SerialName("to") val to: NumberValue = NumberValue.Fixed(0f),
+    ) : ConditionDefinition
+
+    @Serializable
     @SerialName("chance")
     @Description("True by chance, each time it is checked.")
     public data class Chance(

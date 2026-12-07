@@ -199,6 +199,7 @@ internal class ActorClassEmitter(
             imports += DIRECTION_IMPORTS
             appendDirectionFunction(visibility)
         }
+        if (features.senses) with(SensingCode) { appendFunctions(visibility) }
         if (features.usesSteering) {
             imports += STEERING_IMPORTS
             appendSteeringFunction(visibility)

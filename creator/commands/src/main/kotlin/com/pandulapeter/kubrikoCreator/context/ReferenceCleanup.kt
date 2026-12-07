@@ -38,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.stateCheckedActorTypes
 import com.pandulapeter.kubrikoCreator.actors.withCondition
 import com.pandulapeter.kubrikoCreator.actors.withFixedNumbersWithinLimits
+import com.pandulapeter.kubrikoCreator.actors.withSensedTypeRenamed
 import com.pandulapeter.kubrikoCreator.actors.withValues
 import com.pandulapeter.kubrikoCreator.actors.without
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
@@ -124,7 +125,7 @@ internal class ReferenceCleanup(
                                 }
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
-                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
+                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.SENSED_TYPE_UNCHOSEN, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
                         UsageEffect.SPRITE_CLEARED, UsageEffect.FONT_CLEARED, UsageEffect.MUSIC_CLEARED, UsageEffect.IMAGE_COPIED, UsageEffect.DELETED_WITH_FOLDER,
                         -> Unit
                     }
@@ -213,6 +214,7 @@ internal class ReferenceCleanup(
         override fun number(value: NumberValue) = when {
             value is NumberValue.Result && isDeletedCall(value) -> NumberValue.Fixed(0f)
             value is NumberValue.TimeInState && value.actorType in deleted.types -> NumberValue.Fixed(0f)
+            value is NumberValue.Sensing && value.sensedType in deleted.types -> value.withSensedTypeRenamed(checkNotNull(value.sensedType), "")
             else -> value.propertyReference?.let { definitionRead(it.manager, it.name) }?.let { NumberValue.Fixed(startingNumberOf(value, it.definition)) } ?: value
         }
 

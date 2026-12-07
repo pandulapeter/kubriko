@@ -318,6 +318,14 @@
     <string name="number_value_count">A list's number of items</string>
     <string name="number_value_time_in_state">Seconds in its state</string>
     <string name="number_value_time_in_state_of">%1$s: seconds in the state of</string>
+    <string name="number_value_distance_to">Distance to an Actor</string>
+    <string name="number_value_distance_to_of">%1$s: the distance to</string>
+    <string name="number_value_direction_to">Direction towards an Actor</string>
+    <string name="number_value_direction_to_of">%1$s: the direction in degrees towards</string>
+    <string name="number_value_actors_within">Actors near</string>
+    <string name="number_value_actors_within_of">%1$s: how many are near of</string>
+    <string name="number_value_nearest">The nearest %1$s</string>
+    <string name="number_value_within">Within</string>
     <string name="value_item">An item of a list</string>
     <string name="value_item_position">Item (from 0)</string>
     <string name="number_value_from">From</string>
@@ -445,6 +453,7 @@
     <string name="condition_velocity">The velocity</string>
     <string name="condition_actor_count">The number of Actors of</string>
     <string name="condition_distance">The distance to the nearest Actor of</string>
+    <string name="condition_compare">Two numbers</string>
     <string name="condition_chance">By chance</string>
     <string name="condition_combined">Several conditions</string>
     <string name="condition_all">all of these hold</string>
@@ -1347,6 +1356,7 @@
     <string name="health_count_of_absent_type">%1$s: %2$s is never in a Scene, so counting its Actors always gives 0.</string>
     <string name="health_distance_to_absent_type">%1$s: %2$s is never in a Scene, so its nearest Actor is always endlessly far.</string>
     <string name="health_time_in_state_of_absent_type">%1$s: %2$s is never in a Scene, so the time the other Actor has been in its state as one is always 0.</string>
+    <string name="health_sensing_of_absent_type">%1$s: %2$s is never in a Scene, so no Actor of it is ever near: its distance is endlessly far and its count 0.</string>
     <string name="health_state_of_absent_type">%1$s: %2$s is never in a Scene, so the other Actor is never one in any of its states.</string>
     <string name="health_actor_name_unused">%1$s: a With Actors Block runs for no Actor, since no Scene has one of its type called %2$s.</string>
     <string name="health_manager_not_in_scene_editor">%1$s: %2$s looks it up in the Scene editor too, which doesn't have it, since its parent is written in Kotlin. Look it up only where GeneratedScenes.isInSceneEditor is false.</string>
@@ -1400,6 +1410,7 @@
     <string name="game_map_measures">Measures the distance to %1$s</string>
     <string name="game_map_checks_state_of">Checks the state of %1$s</string>
     <string name="game_map_reads_time_in_state_of">Reads the time in the state of %1$s</string>
+    <string name="game_map_senses">Senses %1$s</string>
     <string name="game_map_adds">Adds %1$s</string>
     <string name="game_map_moves_towards">Moves towards %1$s</string>
     <string name="game_map_runs_for">Runs Blocks for the Actors of %1$s</string>
@@ -1452,6 +1463,7 @@
     <string name="usage_effect_placeholder_to_text">The placeholder becomes plain text</string>
     <string name="usage_effect_text_removed">The text is removed</string>
     <string name="usage_effect_value_to_fixed">The Property's value becomes its starting value, fixed</string>
+    <string name="usage_effect_sensed_type_unchosen">The number names no Actor type, so it senses nothing</string>
     <string name="usage_effect_new_actor_value_dropped">The new Actor gets no value for it</string>
     <string name="usage_effect_kotlin_to_change">Left as it is: the build fails until you change it</string>
     <string name="usage_effect_mention_to_text">The mention becomes plain text</string>
@@ -1889,6 +1901,8 @@
     <string name="error_placement_other_property_of_other_type">The other Actor here is of the type %2$s, which never is a %1$s, so it has none of its Properties.</string>
     <string name="error_placement_other_state_without_other">Checking the state of a %1$s, or reading how long it has been in it, works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
     <string name="error_placement_time_in_state_in_manager_type">Only Actor types have states, so a Manager type has no time in a state of its own. Choose the other Actor's.</string>
+    <string name="error_placement_sensing_in_manager_type">A Manager type isn't in a Scene, so it has no distance or direction to an Actor and no Actors near it: only Actor types sense them.</string>
+    <string name="error_placement_sensing_other_without_other">The distance or direction to the other Actor works only where there is another Actor: in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one. Choose the nearest Actor of a type instead.</string>
     <string name="error_placement_other_state_of_other_type">The other Actor here is of the type %2$s, which never is a %1$s, so it is never in one of its states.</string>
     <string name="error_placement_send_actor_type_not_allowed">Only a Send to the Actors of a type names an Actor type.</string>
     <string name="error_placement_custom_event_not_allowed">Only a When it receives Event has a custom Event.</string>

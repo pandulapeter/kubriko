@@ -76,6 +76,7 @@ import kubriko.creator.generated.resources.block_zoom_camera
 import kubriko.creator.generated.resources.condition_actor_count
 import kubriko.creator.generated.resources.condition_chance
 import kubriko.creator.generated.resources.condition_combined
+import kubriko.creator.generated.resources.condition_compare
 import kubriko.creator.generated.resources.condition_distance
 import kubriko.creator.generated.resources.condition_in_state
 import kubriko.creator.generated.resources.condition_key_held
@@ -178,6 +179,7 @@ internal val ConditionKind.title: StringResource
         ConditionKind.VELOCITY -> Res.string.condition_velocity
         ConditionKind.ACTOR_COUNT -> Res.string.condition_actor_count
         ConditionKind.DISTANCE -> Res.string.condition_distance
+        ConditionKind.COMPARE -> Res.string.condition_compare
         ConditionKind.CHANCE -> Res.string.condition_chance
         ConditionKind.PAUSED -> Res.string.condition_paused
         ConditionKind.IN_STATE -> Res.string.condition_in_state

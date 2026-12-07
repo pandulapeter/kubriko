@@ -289,6 +289,24 @@
           }
         },
         {"type": "if", "condition": {"type": "distance", "actorType": "", "comparison": "less", "value": 100.0}},
+        {"type": "setNumber", "property": "score", "value": {"type": "distanceTo", "actorType": "EveryChild"}},
+        {"type": "moveInDirection", "direction": {"type": "directionTo", "actorType": "EveryParent"}, "speed": 200.0},
+        {
+          "type": "setNumber",
+          "property": "score",
+          "value": {"type": "actorsWithin", "actorType": "EveryBlock", "distance": {"type": "property", "property": "score"}}
+        },
+        {"type": "if", "condition": {"type": "compare", "value": {"type": "distanceTo"}, "comparison": "less", "to": {"type": "directionTo"}}},
+        {"type": "repeat", "times": {"type": "actorsWithin", "actorType": "EveryGrandchild", "distance": 100.0}},
+        {
+          "type": "if",
+          "condition": {
+            "type": "compare",
+            "value": {"type": "actorsWithin", "actorType": "Missing", "distance": 100.0},
+            "comparison": "greater",
+            "to": {"type": "distanceTo", "actorType": ""}
+          }
+        },
         {"type": "playSound", "sound": "files/sounds/hit.wav", "volume": 50.0},
         {"type": "playSound", "sound": "files/sounds/hit.wav", "volume": {"type": "random", "from": 20.0, "to": 80.0, "isWhole": false}},
         {"type": "playMusic", "music": "files/music/theme.mp3", "isLooping": true, "volume": {"type": "property", "property": "score"}},

@@ -58,6 +58,11 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   text's placeholder of one stays as written.
 - A sound or music Property names a file, as an Actor type reference names a type, so renames and deletes reach its
   starting value and the values Scenes save.
+- **What an Actor senses** (`NumberValue.Sensing`: the distance or direction to the nearest Actor of a type or to the
+  other Actor, and how many of a type are near) is measured from the Actor's position, so only Actor types have it. It
+  names its type by a plain name, as a count does, and a deleted type leaves it unchosen rather than fixed, since no
+  number stands in for an Actor. Every number is a condition through `Compare`, so a new kind of number needs no
+  condition of its own.
 - Only Properties are lists, never parameters or local values. What counts items takes either kind
   (`PropertyReference.otherKind`).
 - Only an addActor naming a type gives the new Actor's Properties values, since a type read from a Property isn't known

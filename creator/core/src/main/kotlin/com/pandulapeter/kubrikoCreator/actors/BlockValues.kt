@@ -47,13 +47,14 @@ public interface ValueTransform {
 }
 
 /**
- * [value] transformed by [this], after the values inside it: those its custom Block's call gives the parameters, or the
- * position of the item it reads.
+ * [value] transformed by [this], after the values inside it: those its custom Block's call gives the parameters, the
+ * position of the item it reads, or the distance it counts Actors within.
  */
 internal fun ValueTransform.numberOf(value: NumberValue): NumberValue = number(
     when (value) {
         is NumberValue.Result -> value.withCall(call(value.call.withArgumentValues(this), CustomBlockResult.NUMBER))
         is NumberValue.Item -> value.copy(position = positionOf(value.position))
+        is NumberValue.ActorsWithin -> value.copy(distance = numberOf(value.distance))
         else -> value
     },
 )
@@ -138,6 +139,7 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
     is ConditionDefinition.Velocity -> copy(value = transform.numberOf(value))
     is ConditionDefinition.ActorCount -> copy(value = transform.numberOf(value))
     is ConditionDefinition.Distance -> copy(actorType = transform.actorType(actorType), value = transform.numberOf(value))
+    is ConditionDefinition.Compare -> copy(value = transform.numberOf(value), to = transform.numberOf(to))
     is ConditionDefinition.Chance -> copy(percent = transform.numberOf(percent))
     is ConditionDefinition.Text -> copy(value = transform.textOf(value))
     is ConditionDefinition.NumberList -> copy(value = transform.numberOf(value))

@@ -28,6 +28,7 @@ public enum class ConditionKind(
     VELOCITY({ ConditionDefinition.Velocity() }, needsActor = true),
     ACTOR_COUNT({ ConditionDefinition.ActorCount() }),
     DISTANCE({ ConditionDefinition.Distance() }, needsActor = true),
+    COMPARE({ ConditionDefinition.Compare() }),
     CHANCE({ ConditionDefinition.Chance() }),
     PAUSED({ ConditionDefinition.Paused() }),
     RESULT({ ConditionDefinition.Result() }),
@@ -49,6 +50,7 @@ public enum class ConditionKind(
             is ConditionDefinition.Velocity -> VELOCITY
             is ConditionDefinition.ActorCount -> ACTOR_COUNT
             is ConditionDefinition.Distance -> DISTANCE
+            is ConditionDefinition.Compare -> COMPARE
             is ConditionDefinition.Chance -> CHANCE
             is ConditionDefinition.Paused -> PAUSED
             is ConditionDefinition.Result -> RESULT

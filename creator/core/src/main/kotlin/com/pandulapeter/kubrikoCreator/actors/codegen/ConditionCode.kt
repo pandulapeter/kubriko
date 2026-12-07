@@ -49,7 +49,7 @@ internal object ConditionCode {
         } else {
             val calls = condition.customBlockCalls
             code.copy(
-                needs = code.needs + NumberValueCode.needsOf(values.numbers),
+                needs = code.needs + NumberValueCode.needsOf(values.numbers, scope),
                 imports = code.imports + calls.flatMap { CustomBlockCallCode.importsOf(it, scope) } + (if (values.colors.isEmpty()) emptySet() else setOf(ColorValueCode.IMPORT)),
                 managers = code.managers + scope.managersReading(valueReferences) + CustomBlockCallCode.managersOf(calls, scope),
             )
@@ -127,6 +127,7 @@ internal object ConditionCode {
             } else {
                 BlockCode(listOf("false"))
             }
+            is ConditionDefinition.Compare -> BlockCode(listOf("${NumberValueCode.float(condition.value, scope)} ${condition.comparison.operator} ${NumberValueCode.float(condition.to, scope)}"))
             is ConditionDefinition.Chance -> BlockCode(listOf("${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.RANDOM_FIELD}.nextFloat() * 100f < ${NumberValueCode.float(condition.percent, scope)}"))
             is ConditionDefinition.Paused -> BlockCode(listOf((if (condition.isPaused) "!" else "") + "$STATE_MANAGER_FIELD.isRunning.value"), needs = setOf(BlockNeed.STATE_MANAGER))
             is ConditionDefinition.InState -> BlockCode(listOf(stateCheckOf(condition, scope)))
