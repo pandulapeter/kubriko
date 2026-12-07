@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
@@ -181,5 +182,19 @@ class RoutineCodeTest {
         assertContains(code, "STATE_CHASING -> _carriedChasing?.takeIf { !it.isRemoved }?.let { other -> routineWhileChasing(deltaTimeInMilliseconds, other) }")
         assertContains(code, "private fun routineWhileChasing(deltaTimeInMilliseconds: Int, other: Dog) {")
         assertTrue("velocity = (other.body.position - body.position).normalized() * 200f" in code)
+    }
+
+    @Test
+    fun onlyTheFirstRoutineOfAFunctionIsWrittenWhateverComesBeforeIt() {
+        val first = EventDefinition(EventType.STATE_ROUTINE, state = "patrolling", blocks = listOf(BlockDefinition.Log("first"), TimeBlock.Wait()))
+        val second = first.copy(blocks = listOf(BlockDefinition.Log("second"), TimeBlock.Wait()))
+        val type = ActorTypeDefinition("Guard", states = listOf("patrolling"), events = listOf(first, second))
+        val scope = BlockScope.of(type, listOf(type))
+        val code = buildString {
+            with(EventFunctions) { appendFunction("private", EventFunctions.of(first, scope)!!, listOf(EventDefinition(EventType.EVERY_FRAME), first, second), scope, HashSet()) }
+        }
+        assertContains(code, "\"first\"")
+        assertFalse("\"second\"" in code)
+        assertContains(code, "when (_routineStep)")
     }
 }

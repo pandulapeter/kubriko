@@ -194,14 +194,15 @@ internal object EventFunctions {
         parentRules: Int = 0,
         keepsStates: Boolean = false,
     ) {
-        val isRoutine = events.firstOrNull()?.type?.isRoutine == true || function.customBlockTakingTime != null
-        val generated = if (isRoutine) events.take(1) else events
+        val isSteps = function.customBlockTakingTime != null
+        val firstRoutine = events.indexOfFirst { it.type.isRoutine }
+        val generated = if (isSteps) events.take(1) else events.filterIndexed { index, event -> !event.type.isRoutine || index == firstRoutine }
         imports += function.imports
         val checks = CheckCadenceCode.numbersIn(generated, scope)
         val keepStates = keepsStates || RuleCode.keepsStatesIn(generated, scope)
         val routinePrefix = "_" + function.signature.substringBefore('(').removePrefix("_")
         appendAnswerFields(checks.flatMap { it.values })
-        generated.filter { isRoutine }.flatMap { event -> RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields }.takeIf { it.isNotEmpty() }?.let { fields ->
+        generated.filter { isSteps || it.type.isRoutine }.flatMap { event -> RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields }.takeIf { it.isNotEmpty() }?.let { fields ->
             appendLine()
             fields.forEach { appendLine("    $it") }
         }
