@@ -89,4 +89,13 @@ class CustomBlockTakingTimeCommandsTest {
         val context = commandContext(guard(walk, everyFrame.copy(blocks = listOf(BlockDefinition.CallBlock("walk")))))
         assertEquals(listOf(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE.english), context.projectMistakes().map { it.reason })
     }
+
+    @Test
+    fun whatStartsTakingTimeWithItCantHaveLocalValuesOrRunItsParents() = runTest {
+        val parent = ActorTypeDefinition("Animal", events = listOf(stroll))
+        val child = ActorTypeDefinition("Cat", parent = "Animal", events = listOf(stroll.copy(blocks = listOf(BlockDefinition.RunParentEvent))))
+        assertEquals(Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, "stroll"), commandContext(parent, child).add(0, TimeBlock.Wait(), type = "Animal"))
+        val amble = EventDefinition(EventType.CUSTOM_BLOCK, name = "amble", locals = listOf(PropertyDefinition.Number("steps")), blocks = listOf(BlockDefinition.CallBlock("stroll")))
+        assertEquals(Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, "amble"), commandContext(guard(stroll, amble)).add(0, TimeBlock.Wait()))
+    }
 }

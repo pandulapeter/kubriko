@@ -79,23 +79,47 @@ private fun waitProblemOf(eventType: EventType?, result: CustomBlockResult?, typ
 }
 
 /**
- * A call that can't wait for the custom Block [name] of [typeName] once it takes time: one in an Event that can't wait
- * ([waitProblem]), straight or through custom Blocks that would take time with it, as the type and the Event it is in.
- * Null if every call can wait.
+ * The definitions of [typeName]'s line of custom Blocks: its family's, or the Manager type alone.
  */
-public fun BlockScope.callUnableToWaitFor(name: String, typeName: String = this.typeName): Pair<String, EventDefinition>? {
-    val definitions = managerTypes.filter { it.name == typeName }.ifEmpty { family?.let { family -> family.familyOf(family.rootOf(typeName)).mapNotNull(family::definitionOf) }.orEmpty() }
-    val waiting = ArrayDeque(listOf(name))
-    val reached = HashSet(waiting)
+private fun BlockScope.lineOf(typeName: String): List<BlockTypeDefinition> =
+    managerTypes.filter { it.name == typeName }.ifEmpty { family?.let { family -> family.familyOf(family.rootOf(typeName)).mapNotNull(family::definitionOf) }.orEmpty() }
+
+/**
+ * The custom Blocks of [typeName]'s line that would take time once the custom Block [name] does, as the types declaring
+ * them and their Events: every one of its name, and of each that calls one of them as its own, however deep.
+ */
+public fun BlockScope.customBlocksTakingTimeWith(name: String, typeName: String = this.typeName): List<Pair<String, EventDefinition>> {
+    val line = lineOf(typeName)
+    val reached = linkedSetOf(name)
+    val waiting = ArrayDeque(reached)
     while (waiting.isNotEmpty()) {
         val called = waiting.removeFirst()
-        definitions.forEach { definition ->
-            definition.events.forEach { event ->
-                val isAmong = amongActorsOf(event.blocks)
-                event.blocks.forEachIndexed { index, block ->
-                    if (block !is BlockDefinition.CallBlock || !block.isOwnIn(definition) || block.block != called) return@forEachIndexed
-                    if (waitProblemOf(event.type, event.result, definition.name, isAmong[index]) != null) return definition.name to event
-                    event.name?.takeIf { event.type.isCustomBlock && reached.add(it) }?.let(waiting::addLast)
+        line.forEach { definition ->
+            definition.customBlocks.forEach { event ->
+                val caller = event.name
+                if (caller != null && caller !in reached && event.blocks.any { it is BlockDefinition.CallBlock && it.isOwnIn(definition) && it.block == called }) {
+                    reached.add(caller)
+                    waiting.addLast(caller)
+                }
+            }
+        }
+    }
+    return line.flatMap { definition -> definition.customBlocks.filter { it.name in reached }.map { definition.name to it } }
+}
+
+/**
+ * A call that can't wait for the custom Block [name] of [typeName] once it takes time, straight or through the custom
+ * Blocks that would take time with it ([customBlocksTakingTimeWith]), as the type and the Event it is in. Null if every
+ * call can wait.
+ */
+public fun BlockScope.callUnableToWaitFor(name: String, typeName: String = this.typeName): Pair<String, EventDefinition>? {
+    val reached = customBlocksTakingTimeWith(name, typeName).mapNotNullTo(HashSet()) { (_, event) -> event.name }
+    lineOf(typeName).forEach { definition ->
+        definition.events.forEach { event ->
+            val isAmong = amongActorsOf(event.blocks)
+            event.blocks.forEachIndexed { index, block ->
+                if (block is BlockDefinition.CallBlock && block.isOwnIn(definition) && block.block in reached && waitProblemOf(event.type, event.result, definition.name, isAmong[index]) != null) {
+                    return definition.name to event
                 }
             }
         }
