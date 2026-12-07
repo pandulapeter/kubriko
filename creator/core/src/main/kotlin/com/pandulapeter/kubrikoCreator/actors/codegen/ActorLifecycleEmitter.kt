@@ -86,12 +86,14 @@ internal class ActorLifecycleEmitter(
      */
     fun StringBuilder.appendOnRemoved(name: String) {
         val watches = features.watches.filterNot { it.isAdded }
-        if (watches.isEmpty() && features.countedTypes.isEmpty() && !features.usesCamera && features.kotlinEvents.isEmpty()) return
+        if (watches.isEmpty() && features.countedTypes.isEmpty() && !features.usesCamera && features.kotlinEvents.isEmpty() && features.interactor == null) return
         appendLine()
         appendLine("    override fun onRemoved() {")
         if (features.kotlinEvents.isNotEmpty()) appendLine("        ${KotlinEventCode.IN_GAME_FIELD} = false")
         appendCall(features.kotlinParent, "onRemoved")
         if (features.countedTypes.isNotEmpty()) appendLine("        ${ActorCountCode.STOP_CALL}")
+        // Removed by Kotlin or with its Scene rather than by a Block, so what it was offered hears it left reach here.
+        features.interactor?.let { appendLine("        ${InteractionCode.endLineOf(interactorGuard)}") }
         val leftWithScene = "$SCENE_CHANGES_WHEN_ADDED_FIELD != $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}"
         if (features.usesCamera) {
             // Marked before the camera lets go of it, so that a Block of it still running can't make the camera follow it again.

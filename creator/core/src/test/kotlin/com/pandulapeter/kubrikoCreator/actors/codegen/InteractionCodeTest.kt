@@ -88,6 +88,7 @@ class InteractionCodeTest {
         assertContains(code, "        _interaction.update(this, _actorLists.of<GeneratedInteraction.Interactable>(GeneratedInteraction.KEY))\n        body.position +=")
         assertContains(code, "            Key.Spacebar -> _interaction.interact(this)")
         assertContains(code, "            if (value && !wasRemoved) _interaction.end(this)")
+        assertContains(code, "    override fun onRemoved() {\n        _interaction.end(this)\n")
         assertFalse("Interactable {" in code, "It offers nothing itself.")
     }
 
