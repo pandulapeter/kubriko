@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -102,6 +103,17 @@ class SightConditionTest {
         assertEquals(listOf(RelationKind.LOOKS_FOR), context.usagesOf(RelationSubject.Type("Goblin")).map { it.kind })
         val left = context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Goblin"))) { blocks(context) }
         assertEquals(listOf<BlockDefinition>(BlockDefinition.RemoveSelf), left)
+    }
+
+    @Test
+    fun aConditionLookingForATypeTwiceRelatesToItOnce() {
+        val twice = ConditionDefinition.Combined(
+            listOf(ConditionDefinition.CanSee("Goblin"), ConditionDefinition.CanSee("Goblin", angle = NumberValue.Fixed(90f)), ConditionDefinition.Distance(ActorTypeValue.Fixed("Goblin")), ConditionDefinition.Distance(ActorTypeValue.Fixed("Goblin"))),
+            isAll = false,
+        )
+        val watcher = guard.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(twice), BlockDefinition.End))))
+        val relations = ProjectRelations(listOf(goblin, watcher), emptyMap()).all.filter { it.subject == RelationSubject.Type("Goblin") }
+        assertEquals(listOf(RelationKind.MEASURES, RelationKind.LOOKS_FOR), relations.map { it.kind })
     }
 
     @Test
