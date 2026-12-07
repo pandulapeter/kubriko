@@ -136,7 +136,7 @@ public sealed interface NumberValue {
     @SerialName("distanceTo")
     @Description("The distance from the Actor's position to the nearest other Actor's of an Actor type (inheriting types included, removed ones not), or to the other Actor's, as it is when the Block runs; endlessly far (Float.MAX_VALUE) while there is none. Only Actor types have it.")
     public data class DistanceTo(
-        @Description("The Actor type whose nearest Actor it measures to. Leave out for the other Actor.")
+        @Description("The Actor type whose nearest Actor it measures to. Leave out for the other Actor; empty, it measures to none.")
         @SerialName("actorType") val actorType: String? = null,
     ) : Sensing {
         override val sensedType: String? get() = actorType
@@ -146,7 +146,7 @@ public sealed interface NumberValue {
     @SerialName("directionTo")
     @Description("The direction from the Actor's position towards the nearest other Actor of an Actor type (inheriting types included, removed ones not), or towards the other Actor, in degrees from 0 up to 360: 0 is right, 90 is down, 180 is left, and 270 is up, as Move in a direction takes it; 0 while there is none. Only Actor types have it.")
     public data class DirectionTo(
-        @Description("The Actor type whose nearest Actor it is the direction towards. Leave out for the other Actor.")
+        @Description("The Actor type whose nearest Actor it is the direction towards. Leave out for the other Actor; empty, it is towards none.")
         @SerialName("actorType") val actorType: String? = null,
     ) : Sensing {
         override val sensedType: String? get() = actorType
@@ -156,7 +156,7 @@ public sealed interface NumberValue {
     @SerialName("actorsWithin")
     @Description("How many other Actors of an Actor type (inheriting types included, removed ones not) are within a distance of the Actor, between their positions, as it is when the Block runs. Only Actor types have it.")
     public data class ActorsWithin(
-        @Description("The Actor type whose Actors it counts.")
+        @Description("The Actor type whose Actors it counts. Always give one: left out or empty, it counts none.")
         @SerialName("actorType") val actorType: String = "",
         @Description("The distance, in scene units. Not an edge.")
         @SerialName("distance") val distance: NumberValue = Fixed(100f),
