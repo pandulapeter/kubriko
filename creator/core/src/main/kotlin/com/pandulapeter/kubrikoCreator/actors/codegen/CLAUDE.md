@@ -81,7 +81,7 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - **A custom Block that takes time** is a routine of its own (`CustomBlockRoutineCode`): its call stores the arguments in
   fields and starts it over, and the calling routine steps it, at most once a frame (`_frame`), until it ends, so two
   callers on one frame never step it twice. Its steps function is an `open` hook in a family, so a child's replaces it.
-  A word that takes time is called, then its step on that frame and each after until it says it is done.
+  A word that takes time is called, then its step on each frame after that until it says it is done.
 
 ## Managers and Scenes
 

@@ -22,7 +22,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param isInManager Whether its [owner] is a hand-written Manager, which every type can reach.
  * @param isProtected Whether only its [owner] and the classes extending that can call it.
  * @param isEvent Whether it is an open member (`@EventSentence`) that the types of its [parents] have an Event for, rather than one Blocks call.
- * @param step The name of the function beside it that a routine calls every frame, from the one it calls this, until it returns
+ * @param step The name of the function beside it that a routine calls every frame after the one it calls this until it returns
  *   false, which makes its Block take time; null for one that is done as soon as it is called.
  */
 public data class KotlinWord(

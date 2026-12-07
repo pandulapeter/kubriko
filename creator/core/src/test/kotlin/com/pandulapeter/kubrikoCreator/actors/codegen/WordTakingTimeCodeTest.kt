@@ -31,12 +31,12 @@ class WordTakingTimeCodeTest {
         ManagerTypeCodeGenerator.generateManagerType(ManagerTypeDefinition("Game", events = events.toList()), "com.example.game", words = listOf(drift))
 
     @Test
-    fun aRoutineCallsTheFunctionThenItsStepEveryFrameFromThatOneUntilItIsDone() {
+    fun aRoutineCallsTheFunctionThenItsStepEveryFrameAfterThatOneUntilItIsDone() {
         val code = codeOf(EventDefinition(EventType.ROUTINE, routine = "float", blocks = listOf(callsDrift, BlockDefinition.Log("Done"))))
         assertContains(code, "import game.drifting as drifting_\n")
         assertContains(
             code,
-            "                    drift_(seconds = 0f)\n                    if (_run != _runFloatRoutineRun) return\n                    _runFloatRoutineStep = 1\n                    continue\n" +
+            "                    drift_(seconds = 0f)\n                    if (_run != _runFloatRoutineRun) return\n                    _runFloatRoutineStep = 1\n                    return\n" +
                 "                }\n                1 -> {\n                    if (drifting_(deltaTimeInMilliseconds)) return\n" +
                 "                    if (_run != _runFloatRoutineRun) return\n                    _runFloatRoutineStep = 2\n                    continue\n",
         )

@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
  * is in one state at a time; a named routine ([EventType.ROUTINE]) and a custom Block that takes time keep their own
  * ([RoutineNaming.stepFieldOf], [CustomBlockRoutineCode.stepFieldOf]). A call of a custom Block that takes time ends a
  * step as a Wait does, the next running the custom Block until it ends, and so does a call of a hand-written function that
- * takes time, the next calling its step until that says it is done ([CustomBlockCallCode.stepConditionOf]).
+ * takes time, the next, from the following frame on, calling its step until that says it is done ([CustomBlockCallCode.stepConditionOf]).
  *
  * @param prefix What the fields only this routine's function uses start with: its function's name after an underscore.
  */
@@ -154,7 +154,8 @@ internal class RoutineCode(
                         CustomBlockRoutineCode.waitingLinesOf(block.block, DELTA_TIME)
                     }
                     val waiting = newStep()
-                    jump(waiting.toString())
+                    // A function's step, as a Wait, counts only the frames after the call, so a timer it keeps is never cut short.
+                    jump(waiting.toString(), yields = block.block in scope.timeWords)
                     start(waiting)
                     current += waitingLines
                     // A step of its own after it checks the run, which the custom Block's Blocks, or the function's step, may have stopped.
