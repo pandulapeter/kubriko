@@ -18,13 +18,18 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
+import com.pandulapeter.kubrikoCreator.actors.becomesTrueProblem
 import com.pandulapeter.kubrikoCreator.actors.checkCadenceOf
+import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_checked_every
 import kubriko.creator.generated.resources.block_parameter_seconds
+import kubriko.creator.generated.resources.block_when_becomes_true
+import org.jetbrains.compose.resources.stringResource
 
 /**
- * What an if Block checks and, where it doesn't on every frame, how often.
+ * What an if Block checks, whether it runs only as that becomes true where it can (or is set to, so it can be turned off),
+ * and, where it doesn't check on every frame, how often.
  */
 @Composable
 internal fun IfParameters(
@@ -33,6 +38,13 @@ internal fun IfParameters(
     onBlockChange: (BlockDefinition) -> Unit,
 ): Unit = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
     ConditionParameters(block.condition, scope) { onBlockChange(block.copy(condition = it)) }
+    if (block.whenBecomesTrue || scope.becomesTrueProblem == null) {
+        LabeledSwitch(
+            label = stringResource(Res.string.block_when_becomes_true),
+            checked = block.whenBecomesTrue,
+            onCheckedChange = { onBlockChange(block.copy(whenBecomesTrue = it)) },
+        )
+    }
     scope.checkCadenceOf(block)?.let { cadence ->
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),

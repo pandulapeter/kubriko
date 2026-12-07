@@ -45,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
 import com.pandulapeter.kubrikoCreator.actors.actorTypeReferences
+import com.pandulapeter.kubrikoCreator.actors.becomesTrueProblem
 import com.pandulapeter.kubrikoCreator.actors.checkedCondition
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedArgb
@@ -227,6 +228,7 @@ private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope:
     ?: Rejection(CommandProblem.PROJECT_BLOCK_TIMER).takeIf { scope.typeName == ProjectCustomBlocks.TYPE_NAME && (block is BlockDefinition.StartTimer || block is BlockDefinition.StopTimer) }
     ?: block.problemIn(event.type, scope.kind, hasOther = scope.otherActor != null)?.let(::Rejection)
     ?: validateTakingTime(block, event, scope)
+    ?: scope.becomesTrueProblem?.takeIf { (block as? BlockDefinition.If)?.whenBecomesTrue == true }?.let(::Rejection)
     ?: validateRoutineBlock(block, scope)
     ?: validateBlockValues(block, scope)
     ?: (block as? BlockDefinition.SwitchState)?.let { validateCarriedHandedOn(it, scope) }

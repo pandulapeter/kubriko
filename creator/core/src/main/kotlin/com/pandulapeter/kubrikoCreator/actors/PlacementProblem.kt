@@ -61,6 +61,7 @@ public enum class PlacementProblem(override val english: String) : DomainText {
     STATE_MISSING("A When a state starts (stateStarted), When a state ends (stateEnded), or While in a state (stateRoutine) Event needs one of its Actor type's states."),
     BLOCK_SWITCH_STATE_IN_MANAGER_TYPE("Only Actor types have states, so a Manager type can't have a Switch to (switchState) Block."),
     BLOCK_SWITCH_STATE_WITHOUT_CARRIED("%1\$s carries an Actor of %2\$s, which a Switch to (switchState) Block hands it, and there is no other Actor here that can be one: there is one only in a When it collides with (collision) Event, one receiving a custom Event that tells who sent it, a With Actors (withActors) section, or an Event of a state carrying one."),
+    BECOMES_TRUE_WHERE_NOTHING_IS_WATCHED("An if Block running when its condition becomes true (whenBecomesTrue) keeps what it found from one frame to the next, so it works only in an Every frame (everyFrame) Event, outside repeat and With Actors (withActors) sections, which run it several times a frame. Turn whenBecomesTrue off, or move it."),
     TIMER_NOT_ALLOWED("Only a When a Timer finishes (timerFinished) Event has a Timer."),
     ROUTINE_NOT_ALLOWED("Only a routine (routine) Event has a routine's name."),
     ROUTINE_MISSING("A routine (routine) Event needs a name, like patrol, which Start a routine (startRoutine) Blocks start it by."),

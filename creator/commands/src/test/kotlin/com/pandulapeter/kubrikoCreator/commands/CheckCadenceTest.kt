@@ -14,7 +14,9 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
@@ -59,5 +61,18 @@ class CheckCadenceTest {
         EditProperty.apply(context, EditProperty.Input("Ball", "speed", PropertyDefinition.Number("pace", 3f)))
         val renamed = context.blockTypes!!.types.value.single().events.single().blocks.first() as BlockDefinition.If
         assertEquals<NumberValue?>(NumberValue.Property("pace"), renamed.checkedEvery)
+    }
+
+    @Test
+    fun anIfBlockRunsAsItsConditionBecomesTrueOnlyWhereItsAnswerIsKeptFromFrameToFrame() = runTest {
+        val watching = BlockDefinition.If(paused, whenBecomesTrue = true)
+        val keyPressed = EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.LEFT)
+        val repeat = EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), BlockDefinition.End))
+        val context = commandContext(ball.copy(events = ball.events + keyPressed + repeat))
+        fun rejection(eventIndex: Int, index: Int = 0) = AddBlock.validate(context, AddBlock.Input("Ball", eventIndex, watching, index))?.reason
+        assertNull(rejection(0))
+        assertEquals(PlacementProblem.BECOMES_TRUE_WHERE_NOTHING_IS_WATCHED, rejection(1))
+        assertEquals(PlacementProblem.BECOMES_TRUE_WHERE_NOTHING_IS_WATCHED, rejection(2, index = 1))
+        assertNull(AddBlock.validate(context, AddBlock.Input("Ball", 1, watching.copy(whenBecomesTrue = false)))?.reason)
     }
 }

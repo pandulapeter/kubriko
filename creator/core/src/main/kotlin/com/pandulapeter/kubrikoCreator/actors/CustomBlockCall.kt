@@ -30,7 +30,7 @@ public interface CallsCustomBlock {
     /**
      * What it reads of the custom Block: its result of this kind, or null for a callBlock Block, which only runs it.
      */
-    public val readsResult: CustomBlockResult?
+    public val readsResult: CustomBlockResult? get() = null
 }
 
 /**

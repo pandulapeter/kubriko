@@ -9,6 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -57,5 +60,25 @@ class IfParametersTest {
     fun aConditionCheckedEachTimeShowsNoTime() = uiTest(width = 700, height = 200) {
         showing { IfParameters(BlockDefinition.If(), scope) {} }
         onNodeWithText("Checked every").assertDoesNotExist()
+    }
+
+    @Test
+    fun anIfBlockEveryFrameCanRunOnlyAsItsConditionBecomesTrue() = uiTest(width = 700, height = 200) {
+        val changes = mutableListOf<BlockDefinition>()
+        showing { IfParameters(BlockDefinition.If(), scope) { changes += it } }
+        saveSnapshot("if-when-becomes-true")
+        onNodeWithText("Only as it becomes true").performClick()
+        waitForIdle()
+        assertEquals<List<BlockDefinition>>(listOf(BlockDefinition.If(whenBecomesTrue = true)), changes)
+    }
+
+    @Test
+    fun whereNothingIsWatchedOnlyAnIfBlockSetToItOffersTurningItOff() = uiTest(width = 700, height = 200) {
+        val keyPressed = scope.copy(eventType = EventType.KEY_PRESSED)
+        var block by mutableStateOf(BlockDefinition.If())
+        showing { IfParameters(block, keyPressed) {} }
+        onNodeWithText("Only as it becomes true").assertDoesNotExist()
+        block = BlockDefinition.If(whenBecomesTrue = true)
+        onNodeWithText("Only as it becomes true").assertIsDisplayed()
     }
 }

@@ -14,6 +14,7 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.error_placement_actor_type_property_missing
 import kubriko.creator.generated.resources.error_placement_actor_type_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_actor_type_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_becomes_true_where_nothing_is_watched
 import kubriko.creator.generated.resources.error_placement_block_animate_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_animation_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_appearance_in_manager_type
@@ -144,6 +145,7 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.EVENT_STATE_ROUTINE_IN_MANAGER_TYPE -> Res.string.error_placement_event_state_routine_in_manager_type
     PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE -> Res.string.error_placement_block_takes_time_outside_routine
     PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS -> Res.string.error_placement_block_takes_time_among_actors
+    PlacementProblem.BECOMES_TRUE_WHERE_NOTHING_IS_WATCHED -> Res.string.error_placement_becomes_true_where_nothing_is_watched
     PlacementProblem.BLOCK_TAKES_TIME_IN_PROJECT_BLOCK -> Res.string.error_placement_block_takes_time_in_project_block
     PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_RESULT -> Res.string.error_placement_block_takes_time_in_custom_block_with_result
     PlacementProblem.CUSTOM_BLOCK_TAKES_TIME_ELSEWHERE -> Res.string.error_placement_custom_block_takes_time_elsewhere

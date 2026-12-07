@@ -82,4 +82,37 @@ class CheckCadenceCodeTest {
         assertContains(code, "if (_check1Answer) {")
         assertContains(code, "if (_check2Answer) {")
     }
+
+    @Test
+    fun aConditionWatchedForBecomingTrueRunsItsBlocksOnlyOnTheFrameItTurnsTrue() {
+        val paused = BlockDefinition.If(ConditionDefinition.Paused(), whenBecomesTrue = true)
+        val code = codeOf(paused, BlockDefinition.Log("Paused"), BlockDefinition.End)
+        assertContains(code, "    private var _check1Answer = false\n\n")
+        assertFalse("_check1Time" in code)
+        assertContains(code, "        val _check1Was = _check1Answer\n        _check1Answer = ")
+        assertContains(code, "\n        if (_check1Answer && !_check1Was) {\n            if (KubrikoWiring.isLoggingEnabled) \"Paused\"")
+    }
+
+    @Test
+    fun aConditionCheckedEverySoOftenIsWatchedForBecomingTrueAtThatCadence() {
+        val code = codeOf(ifSees.copy(whenBecomesTrue = true), BlockDefinition.End)
+        assertContains(
+            code,
+            """
+            |        val _check1Was = _check1Answer
+            |        if (_checkClock >= _check1Time || _checkClock < _sceneSettles) {
+            |            _check1Time = _nextCheck(_check1Time, 250f)
+            |            _check1Answer = sees_()
+            |        }
+            |        if (_check1Answer && !_check1Was) {
+            """.trimMargin(),
+        )
+    }
+
+    @Test
+    fun whereNothingIsWatchedAConditionIsCheckedEachTimeTheBlockRuns() {
+        val watched = BlockDefinition.If(ConditionDefinition.Paused(), whenBecomesTrue = true)
+        assertFalse("_check" in codeOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), watched, BlockDefinition.End, BlockDefinition.End))
+        assertFalse("_check" in codeOf(watched, BlockDefinition.End, type = EventType.GAME_STARTED))
+    }
 }

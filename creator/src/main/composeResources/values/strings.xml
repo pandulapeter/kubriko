@@ -345,6 +345,7 @@
     <string name="block_stop_routine">Stop a routine</string>
     <string name="block_parameter_seconds">Seconds</string>
     <string name="block_checked_every">Checked every</string>
+    <string name="block_when_becomes_true">Only as it becomes true</string>
     <string name="block_minimum_time">for at least</string>
     <string name="block_parameter_repeating">Repeating</string>
     <string name="block_parameter_restarts">From the start if running</string>
@@ -1973,6 +1974,7 @@
     <string name="error_placement_custom_block_taking_time_called_by_other_type">With this Block, %1$s would take time, but %2$s calls it (%3$s), and only its own type's routines can wait for it. Take that call out first.</string>
     <string name="error_placement_custom_block_taking_time_called_in_kotlin">With this Block, %1$s would take time, which Kotlin can't wait for, but Kotlin of %2$s calls it. Take that call out of the Kotlin first.</string>
     <string name="error_placement_block_run_parent_event_in_custom_block_taking_time">A custom Block that takes time, as %1$s does or would with this Block, runs its own Blocks rather than its parent's, so it can't have a Run the parent's Event Block.</string>
+    <string name="error_placement_becomes_true_where_nothing_is_watched">An if Block running only as its condition becomes true remembers what it found on the last frame, so it works only in an Every frame Event, outside repeat and With Actors sections. Turn that off, or move it.</string>
     <string name="error_placement_block_takes_time_among_actors">A With Actors section goes through its Actors in one frame, so a Block that takes time doesn't work in one. Put it before or after the section.</string>
     <string name="error_placement_block_run_parent_event_in_routine">A child's routine replaces its parent's as a whole, so Run the parent's Event doesn't work in one.</string>
     <string name="error_placement_state_not_allowed">Only the Events of an Actor type about what happens to its Actors in a Scene, or to a Timer, can be limited to a state.</string>

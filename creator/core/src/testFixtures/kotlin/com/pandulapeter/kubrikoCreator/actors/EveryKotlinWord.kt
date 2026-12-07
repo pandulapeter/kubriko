@@ -298,11 +298,16 @@ object EveryKotlinWord {
     val inheritingEvent: EventDefinition = EventDefinition(EventType.CUSTOM_EVENT, customEvent = "$PACKAGE.Walker.onMet", blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.BounceOffOther))
 
     /**
-     * Conditions checked only every so often where they are in an Event running every frame.
+     * Conditions checked only every so often, or watched for becoming true, where they are in an Event running every frame.
      */
     private val checkedRarely: List<BlockDefinition> = listOf(
         BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.seesWayOut")),
         BlockDefinition.If(ConditionDefinition.Chance(), checkedEvery = NumberValue.Random(1f, 2f)),
+        BlockDefinition.Else,
+        BlockDefinition.End,
+        BlockDefinition.End,
+        BlockDefinition.If(ConditionDefinition.Paused(), whenBecomesTrue = true),
+        BlockDefinition.If(ConditionDefinition.Result("$PACKAGE.seesWayOut"), whenBecomesTrue = true),
         BlockDefinition.Else,
         BlockDefinition.End,
         BlockDefinition.End,

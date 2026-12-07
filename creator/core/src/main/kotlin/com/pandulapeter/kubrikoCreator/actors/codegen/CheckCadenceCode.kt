@@ -16,11 +16,12 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.checkCadenceOf
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
+import com.pandulapeter.kubrikoCreator.actors.watchesForChange
 import kotlin.math.roundToLong
 
 /**
- * The if Blocks that check their condition only every so often ([checkCadenceOf]), each keeping its answer in fields of the
- * class next to the function it runs in. A Manager type outlives its Scenes, so it checks on every frame while a Scene is new,
+ * The if Blocks that check their condition only every so often ([checkCadenceOf]), or run only as it becomes true
+ * ([watchesForChange]), each keeping its answer in fields of the class next to the function it runs in. A Manager type outlives its Scenes, so it checks on every frame while a Scene is new,
  * rather than acting on what it found in the last one.
  */
 internal object CheckCadenceCode {
@@ -36,12 +37,14 @@ internal object CheckCadenceCode {
     private const val SCENE_CHANGES = "${BlockCodeGenerator.SCENES_FIELD}.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}"
 
     fun needsOf(block: BlockDefinition.If, scope: BlockScope): Set<BlockNeed> = when {
-        !keepsAnswer(block, scope) -> emptySet()
+        !isTimed(block, scope) -> emptySet()
         scope.kind == BlockTypeKind.MANAGER -> setOf(BlockNeed.CHECK_CLOCK, BlockNeed.SCENES)
         else -> setOf(BlockNeed.CHECK_CLOCK)
     }
 
-    private fun keepsAnswer(block: BlockDefinition.If, scope: BlockScope) = scope.checkCadenceOf(block).let { it != null && it != NumberValue.Fixed(0f) }
+    private fun isTimed(block: BlockDefinition.If, scope: BlockScope) = scope.checkCadenceOf(block).let { it != null && it != NumberValue.Fixed(0f) }
+
+    private fun keepsAnswer(block: BlockDefinition.If, scope: BlockScope) = isTimed(block, scope) || scope.watchesForChange(block)
 
     /**
      * The numbers of such Blocks of [events], which run in one function, by their index in each.
@@ -54,13 +57,22 @@ internal object CheckCadenceCode {
         }
     }
 
-    fun StringBuilder.appendAnswerFields(numbers: Collection<Int>) = numbers.forEach { number ->
+    /**
+     * The numbers of those of them, numbered as by [numbersIn], that check only every so often, rather than keeping their
+     * answer to tell when it becomes true.
+     */
+    fun timedIn(events: List<EventDefinition>, scope: BlockScope, numbers: List<Map<Int, Int>>): Set<Int> = events.flatMapIndexed { eventIndex, event ->
+        val scopes = scope.forEvent(event).scopesOf(event.blocks)
+        numbers[eventIndex].filterKeys { index -> isTimed(event.blocks[index] as BlockDefinition.If, scopes[index]) }.values
+    }.toSet()
+
+    fun StringBuilder.appendAnswerFields(numbers: Collection<Int>, timed: Set<Int>) = numbers.forEach { number ->
         appendLine()
         appendLine("    /**")
-        appendLine("     * What an if Block found when it last checked its condition, and when it checks it again.")
+        appendLine(if (number in timed) "     * What an if Block found when it last checked its condition, and when it checks it again." else "     * What an if Block found when it last checked its condition.")
         appendLine("     */")
         appendLine("    private var ${answer(number)} = false")
-        appendLine("    private var ${time(number)} = Long.MIN_VALUE")
+        if (number in timed) appendLine("    private var ${time(number)} = Long.MIN_VALUE")
     }
 
     /**
@@ -104,20 +116,33 @@ internal object CheckCadenceCode {
         }
     }
 
+    /**
+     * The lines opening [block]'s section: checking its condition, at its cadence where it has one, and keeping the answer,
+     * and running the Blocks on its answer, or only as it becomes true ([watchesForChange]).
+     */
     fun linesOf(block: BlockDefinition.If, number: Int, scope: BlockScope): List<String> {
-        val cadence = checkNotNull(scope.checkCadenceOf(block))
-        val milliseconds = if (cadence is NumberValue.Fixed) "${(cadence.value * 1000).roundToLong().coerceAtLeast(1)}f" else "${NumberValueCode.float(cadence, scope)} * 1000f"
-        val isNewScene = if (scope.kind == BlockTypeKind.MANAGER) " || $CLOCK < $SCENE_SETTLES" else ""
-        return listOf(
-            "if ($CLOCK >= ${time(number)}$isNewScene) {",
-            "    ${time(number)} = $NEXT_CHECK(${time(number)}, $milliseconds)",
-            "    ${answer(number)} = ${ConditionCode.of(block.condition, scope).lines.single()}",
-            "}",
-            "if (${answer(number)}) {",
-        )
+        val condition = ConditionCode.of(block.condition, scope).lines.single()
+        val watches = scope.watchesForChange(block)
+        val checking = if (isTimed(block, scope)) {
+            val cadence = checkNotNull(scope.checkCadenceOf(block))
+            val milliseconds = if (cadence is NumberValue.Fixed) "${(cadence.value * 1000).roundToLong().coerceAtLeast(1)}f" else "${NumberValueCode.float(cadence, scope)} * 1000f"
+            val isNewScene = if (scope.kind == BlockTypeKind.MANAGER) " || $CLOCK < $SCENE_SETTLES" else ""
+            listOf(
+                "if ($CLOCK >= ${time(number)}$isNewScene) {",
+                "    ${time(number)} = $NEXT_CHECK(${time(number)}, $milliseconds)",
+                "    ${answer(number)} = $condition",
+                "}",
+            )
+        } else {
+            listOf("${answer(number)} = $condition")
+        }
+        return listOfNotNull("val ${was(number)} = ${answer(number)}".takeIf { watches }) + checking +
+            if (watches) "if (${answer(number)} && !${was(number)}) {" else "if (${answer(number)}) {"
     }
 
     private fun answer(number: Int) = "_check${number}Answer"
+
+    private fun was(number: Int) = "_check${number}Was"
 
     private fun time(number: Int) = "_check${number}Time"
 }

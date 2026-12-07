@@ -10,7 +10,13 @@
       "type": "everyFrame",
       "blocks": [
         {"type": "if", "condition": {"type": "result", "block": "com.example.integration.words.seesWayOut", "arguments": [], "isOn": true}},
-        {"type": "if", "condition": {"type": "chance", "percent": 50.0}, "checkedEvery": {"type": "random", "from": 1.0, "to": 2.0, "isWhole": false}}
+        {"type": "if", "condition": {"type": "chance", "percent": 50.0}, "checkedEvery": {"type": "random", "from": 1.0, "to": 2.0, "isWhole": false}},
+        {"type": "if", "condition": {"type": "paused", "isPaused": true}, "whenBecomesTrue": true},
+        {
+          "type": "if",
+          "condition": {"type": "result", "block": "com.example.integration.words.seesWayOut", "arguments": [], "isOn": true},
+          "whenBecomesTrue": true
+        }
       ]
     }
   ]
