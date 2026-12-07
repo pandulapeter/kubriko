@@ -101,6 +101,7 @@ include(
     ":tools:debug-menu",
     ":tools:debug-menu-api",
     ":tools:debug-menu-noop",
+    ":tools:game-testing",
     ":tools:logger",
     ":tools:scene-editor",
     ":tools:scene-editor-api",

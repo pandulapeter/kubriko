@@ -67,6 +67,7 @@ class KubrikoApiTest {
         assertContains(overview, "ActorManager")
         assertContains(overview, "## Common patterns")
         assertContains(overview, "class MyManager")
+        assertContains(overview, "gameTest(")
         assertFalse("## Tools" in overview)
         assertFalse("## Conventions" in overview)
         assertFalse("## Performance" in overview)

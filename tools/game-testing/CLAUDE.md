@@ -1,0 +1,27 @@
+<!--
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+-->
+# tool-game-testing
+
+The game test kit (`GameTest`, `gameTest`): a published library for games' own tests, desktop only. What it does is in its
+README; the rules here are what keeps it deterministic.
+
+- **Every call waits for the Actor queue** (`ActorQueue`): a marker Actor is added and removed after whatever the test or
+  the frame queued, and once its `onRemoved` has run, a task on the main dispatcher runs after the plugins' list updates
+  queued before it. The marker is briefly an Actor of the scene, which only code reading `allActors` off the test's thread
+  could see. Anything new that reaches the game asynchronously needs the same wait, or a test reads stale state.
+- **Input goes through the plugins' public hooks** (`pressKey`, `pressPointer`, `connectVirtualGamepad`) and the viewport
+  through `setHeadlessSize`, never through anything internal, so the kit works with any engine of its version.
+- **`measureAllocatedBytesPerFrame` takes off the engine's own share**, measured on a bare instance first: the
+  `MetadataManager` boxes a `Long` into its public `StateFlow`s every frame, which no game can avoid.
+- **`:tools:test-fixtures` keeps its own `measureAllocatedBytesPerRun`**: it skips a test where the JVM can't measure
+  (this repository's CI) where the kit fails it, and building it on the kit would put four plugins on every module's
+  test classpath, the engine's included.
+- The block runs on a daemon thread of its own, so a game stuck in a loop fails the test after the timeout instead of hanging
+  it; whatever ran there is left to the interrupt, and the instance is disposed either way.

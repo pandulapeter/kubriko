@@ -278,6 +278,7 @@ Not for production builds. Swapped in/out via `gradle.properties` flags (`isDebu
 - **`ui-components`** — Compose components for the Kubriko visual style, shared by tools and the Showcase app.
 - **`creator-api`** (`tool-creator-api`) — `CreatorEntryPoint`, found through `ServiceLoader`: how an opted-in game hands Kubriko Creator its `SerializationManager`, the Managers its placeable Actors need, and the Kubriko instances it is running. Members are only ever added with default implementations. Its binary API is checked against the committed dump in `tools/creator-api/api/`; `:tools:creator-api:updateKotlinAbi` rewrites it when it changes on purpose, and that diff is reviewed.
 - **`creator-session`** (`tool-creator-session`, Desktop only) — the session process Kubriko Creator starts from a project's own classpath through a Gradle init script, at the project's Kubriko version, to play the game through its own `main`, streaming `Logger` entries back over a localhost line protocol (`SessionProtocol`); since protocol 2, play sessions also take commands from Creator (press keys, capture the window, bring it to the front, since protocol 3, wait until Actors are drawn, and since protocol 4, play several key holds in one command and capture the window with where an Actor type's Actors are in it). The protocol only grows: each side skips what it doesn't know and uses what the lower of the two versions has. Projects never declare it.
+- **`game-testing`** (`tool-game-testing`, Desktop only) — the game test kit (Common patterns → Testing a game), built on the input plugins' and `ViewportManager`'s headless hooks (`pressKey`, `pressPointer`, `connectVirtualGamepad`, `setHeadlessSize`).
 - **`test-fixtures`** (unpublished) — JVM helpers for this repository's own unit tests; every module's `desktopTest` depends on it.
 
 The `Editable` trait from `scene-editor-api` can be combined with `Serializable` for full scene save/load integration.
@@ -337,6 +338,16 @@ class MyManager : Manager() {
     override fun onInitialize(kubriko: Kubriko) { /* setup */ }
     override fun onUpdate(deltaTimeInMilliseconds: Int) { /* per-frame logic */ }
     override fun onDispose() { /* cleanup */ }
+}
+```
+
+**Testing a game** (`tool-game-testing`, in desktop tests): `gameTest(…managers) { }` plays the game without a window, on time the test moves (`advanceFrames`, `advanceBy`, `advanceUntil { }`), with input from the test (`press`/`release`/`hold` for keys, `pressPointer` at a `SceneOffset`, `gamepad()`), Actors readable as soon as they are added (`actor<T>()`, `actors<T>()`), a 1920 × 1080 viewport, and a 10 s timeout; `measureAllocatedBytesPerFrame()` holds a game's frames to zero allocation.
+```kotlin
+@Test
+fun thePlayerWalksRight() = gameTest(KeyboardInputManager.newInstance(), ScoreManager()) {
+    val player = Player().also { add(it) }
+    hold(Key.DirectionRight, milliseconds = 500)
+    assertTrue(player.body.position.x.raw > 0f)
 }
 ```
 
