@@ -128,7 +128,7 @@ jobs:
             printf 'showcase.androidKeystoreFile=release.keystore\n'
             printf 'showcase.androidKeystorePassword=%s\n' "$(escape "$ANDROID_KEYSTORE_PASSWORD")"
           } > local.properties
-          ./gradlew :app:android:bundleRelease \
+          bash .github/scripts/gradlew_retrying.sh :app:android:bundleRelease \
             -Pshowcase.areTestExamplesEnabled=false \
             -Pshowcase.isDebugMenuEnabled=false \
             -Pshowcase.isSceneEditorEnabled=false \

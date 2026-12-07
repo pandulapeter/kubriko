@@ -66,7 +66,7 @@ jobs:
       # --continue reports the failures of every module rather than only the first, and a ktlint violation
       # (spotlessCheck) together with them.
       - name: Run unit tests
-        run: ./gradlew spotlessCheck desktopTest :creator:allTests :tools:creator-api:checkKotlinAbi --continue --no-configuration-cache
+        run: bash .github/scripts/gradlew_retrying.sh spotlessCheck desktopTest :creator:allTests :tools:creator-api:checkKotlinAbi --continue --no-configuration-cache
       - name: Check the web triangle bridge
         run: node engine/src/webMain/checkTriangleBridge.mjs
       - name: Upload test reports
@@ -89,7 +89,7 @@ jobs:
         uses: ./.github/actions/setup-jdk
       - name: Run Kubriko Creator's unit tests
         shell: bash
-        run: ./gradlew :creator:allTests --continue --no-configuration-cache
+        run: bash .github/scripts/gradlew_retrying.sh :creator:allTests --continue --no-configuration-cache
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -109,7 +109,7 @@ jobs:
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
       - name: Run unit tests in stress mode
-        run: ./gradlew desktopTest --continue --no-configuration-cache
+        run: bash .github/scripts/gradlew_retrying.sh desktopTest --continue --no-configuration-cache
         env:
           KUBRIKO_STRESS: '1'
       - name: Upload test reports
@@ -134,14 +134,14 @@ jobs:
         uses: ./.github/actions/setup-jdk
       # Everything publishToMavenCentral does except signing and uploading, under a version no release uses.
       - name: Publish every artifact to Maven Local
-        run: ./gradlew publishToMavenLocal -Plibrary.version=0.0.0-check --no-configuration-cache
+        run: bash .github/scripts/gradlew_retrying.sh publishToMavenLocal -Plibrary.version=0.0.0-check --no-configuration-cache
       # Generates every project template with an Actor type and Manager types using every Event and Block, and
       # compiles it for desktop and web against the libraries just published, which the generator tests' exact text
       # can't prove, and plays the starter's web build in the runner's headless Chrome as Kubriko Creator serves it. It
       # downloads every dependency of a generated project, so it runs nightly, not on every change.
       - name: Compile Kubriko Creator's generated projects
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.unit_tests_only
-        run: ./gradlew :creator:template:test --tests '*ProjectTemplateIntegrationTest*' --tests '*WebGameIntegrationTest*' --rerun --no-configuration-cache
+        run: bash .github/scripts/gradlew_retrying.sh :creator:template:test --tests '*ProjectTemplateIntegrationTest*' --tests '*WebGameIntegrationTest*' --rerun --no-configuration-cache
         env:
           KUBRIKO_CREATOR_INTEGRATION: 'true'
           KUBRIKO_CREATOR_VERSION: '0.0.0-check'
@@ -171,11 +171,11 @@ jobs:
         run: command -v xvfb-run || { sudo apt-get update --quiet && sudo apt-get install --yes --quiet xvfb; }
       # What :creator:run publishes, under the version it gives them, which the fixture project is built against.
       - name: Publish the libraries Kubriko Creator's projects use to Maven Local
-        run: ./gradlew publishDesktopPublicationToMavenLocal publishWasmJsPublicationToMavenLocal publishKotlinMultiplatformPublicationToMavenLocal -Pcreator.localKubriko=true --no-configuration-cache
+        run: bash .github/scripts/gradlew_retrying.sh publishDesktopPublicationToMavenLocal publishWasmJsPublicationToMavenLocal publishKotlinMultiplatformPublicationToMavenLocal -Pcreator.localKubriko=true --no-configuration-cache
       - name: Run the end-to-end checks
         run: |
           export KUBRIKO_CREATOR_VERSION="$(sed -n 's/^library\.version=//p' gradle.properties)-creator"
-          xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :creator:test --tests '*endToEnd*' --rerun --no-configuration-cache
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash .github/scripts/gradlew_retrying.sh :creator:test --tests '*endToEnd*' --rerun --no-configuration-cache
         env:
           KUBRIKO_CREATOR_E2E: 'true'
       # The screenshots every scenario saves, to look at when one fails or draws something unexpected.

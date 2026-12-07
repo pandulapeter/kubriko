@@ -1,0 +1,19 @@
+// This file is part of Kubriko.
+// Copyright (c) Pandula Péter 2025-2026.
+// https://github.com/pandulapeter/kubriko
+//
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at
+// https://mozilla.org/MPL/2.0/.
+
+// Google's mirror of Maven Central in its place, for the builds gradlew_retrying.sh runs again: Central may go on
+// refusing a runner's address for longer than any wait between the attempts.
+settingsEvaluated { settings ->
+    [settings.pluginManagement.repositories, settings.dependencyResolutionManagement.repositories].each { repositories ->
+        repositories.withType(MavenArtifactRepository).configureEach { repository ->
+            if (repository.url.host == 'repo.maven.apache.org') {
+                repository.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+            }
+        }
+    }
+}

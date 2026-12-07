@@ -209,7 +209,7 @@ jobs:
           fi
       - name: Build release distribution
         run: |
-          ./gradlew :app:desktop:createReleaseDistributable \
+          bash .github/scripts/gradlew_retrying.sh :app:desktop:createReleaseDistributable \
             -Pshowcase.areTestExamplesEnabled=false \
             -Pshowcase.isDebugMenuEnabled=false \
             -Pshowcase.isSceneEditorEnabled=false \

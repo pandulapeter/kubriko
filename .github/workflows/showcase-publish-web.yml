@@ -42,7 +42,7 @@ jobs:
           echo "Publishing version $VERSION_NAME"
       - name: Build web distribution
         run: |
-          ./gradlew :app:web:wasmJsBrowserDistribution \
+          bash .github/scripts/gradlew_retrying.sh :app:web:wasmJsBrowserDistribution \
             -Pshowcase.areTestExamplesEnabled=false \
             -Pshowcase.isDebugMenuEnabled=false \
             -Pshowcase.isSceneEditorEnabled=false \
