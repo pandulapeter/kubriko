@@ -58,8 +58,8 @@ internal class PointerInputManagerImpl(
     private val pointerInputAwareActors by autoInitializingLazy {
         actorManager.allActors.map { it.filterIsInstance<PointerInputAware>() }.asStateFlowOnMainThread(emptyList())
     }
-    private val rootOffset = MutableStateFlow(Offset.Zero)
-    private val viewportOffset = MutableStateFlow(Offset.Zero)
+    internal val rootOffset = MutableStateFlow(Offset.Zero)
+    internal val viewportOffset = MutableStateFlow(Offset.Zero)
     private val _pressedPointerPositions = MutableStateFlow(persistentMapOf<PointerId, Offset>())
     /**
      * Move-driven position updates land here (plain, in-place mutated map) instead of going straight
@@ -249,17 +249,23 @@ internal class PointerInputManagerImpl(
 
     override fun pressPointer(id: PointerId, position: Offset) {
         if (!_pressedPointerPositions.value.containsKey(id)) {
-            onPointerPressed(id, position)
+            onPointerPressed(id, position.toRawPosition())
         }
     }
 
     override fun movePointer(id: PointerId, position: Offset) {
         if (_pressedPointerPositions.value.containsKey(id)) {
-            onPressedPointerMoved(id, position)
+            onPressedPointerMoved(id, position.toRawPosition())
         } else {
-            onHoveringPointerMoved(id, position)
+            onHoveringPointerMoved(id, position.toRawPosition())
         }
     }
+
+    /**
+     * Where a position within the viewport is in the space the device's events arrive in: the overlay's, which the
+     * public flows translate back, while [isActiveAboveViewport] is on.
+     */
+    private fun Offset.toRawPosition() = if (isActiveAboveViewport) this + viewportOffset.value - rootOffset.value else this
 
     override fun releasePointer(id: PointerId) {
         val position = pendingPositionUpdates[id] ?: _pressedPointerPositions.value[id] ?: return

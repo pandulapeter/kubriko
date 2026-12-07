@@ -111,6 +111,27 @@ class PointerInputManagerTest {
         assertEquals(mapOf(POINTER to Offset(10f, 20f)), pointerInputManager.pressedPointerPositions.value)
     }
 
+    @Test
+    fun aPointerAboveTheViewportIsPressedWithinTheViewport() {
+        val manager = PointerInputManager.newInstance(isActiveAboveViewport = true) as PointerInputManagerImpl
+        newManualKubriko(manager).use { kubriko ->
+            manager.viewportOffset.value = Offset(0f, 120f)
+            manager.rootOffset.value = Offset(5f, 0f)
+
+            manager.pressPointer(POINTER, Offset(100f, 100f))
+            kubriko.tick()
+            assertEquals(mapOf(POINTER to Offset(100f, 100f)), manager.pressedPointerPositions.value)
+            manager.movePointer(POINTER, Offset(110f, 90f))
+            kubriko.tick()
+            assertEquals(mapOf(POINTER to Offset(110f, 90f)), manager.pressedPointerPositions.value)
+            manager.releasePointer(POINTER)
+            manager.movePointer(POINTER, Offset(20f, 30f))
+            kubriko.tick()
+
+            assertEquals(Offset(20f, 30f), manager.hoveringPointerPosition.value)
+        }
+    }
+
     private fun recordingActor(): RecordingActor {
         val actor = RecordingActor()
         manualKubriko.actorManager.add(actor)
