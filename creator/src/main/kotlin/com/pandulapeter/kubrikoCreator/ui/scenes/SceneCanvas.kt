@@ -211,6 +211,7 @@ private fun SceneOverlay(
     val markers = remember(loadRevision) { markersOf(view.entries) }
     val markerStyle = rememberMarkerStyle()
     val textMeasurer = rememberTextMeasurer()
+    val markerLabels = remember(markers, markerStyle, textMeasurer) { layoutsOf(markers, markerStyle, textMeasurer) }
     Canvas(
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -221,7 +222,7 @@ private fun SceneOverlay(
         dragRevision
         loadRevision
         grid?.let { drawSceneGrid(it, gridColor, minimumGridSpacing, gestures::toScene, gestures::toScreen) }
-        drawSceneMarkers(markers, view.actors, selectedIds, markerStyle, textMeasurer, view::toScreen)
+        drawSceneMarkers(markers, markerLabels, view, selectedIds, markerStyle)
         val strength = flash?.strength?.value ?: 0f
         if (strength > 0f) {
             val color = flashColor.copy(alpha = FLASH_MAXIMUM_ALPHA * strength)

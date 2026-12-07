@@ -13,12 +13,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import com.pandulapeter.kubriko.actor.traits.Positionable
-import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
+import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 
@@ -48,31 +49,50 @@ internal class MarkerStyle(
     val color: Color,
     val selectedColor: Color,
     val fill: Color,
-    val text: TextStyle,
+    text: TextStyle,
+) {
+    val stroke = Stroke(width = strokeWidth)
+    val text = text.copy(color = color)
+    val selectedText = text.copy(color = selectedColor)
+}
+
+/**
+ * A Marker's name laid out in each color it is drawn in, measured once rather than on every frame the canvas draws.
+ */
+internal class MarkerLabelLayouts(
+    val plain: TextLayoutResult,
+    val selected: TextLayoutResult,
 )
 
 /**
- * Draws each of [markers] where [actors] (the Scene's created Actors, by index) has it, as a ring with its name beside it,
- * those among [selectedIds] in the selected color.
+ * The names of [markers] laid out in [style].
+ */
+internal fun layoutsOf(markers: List<SceneMarkerLabel>, style: MarkerStyle, textMeasurer: TextMeasurer): List<MarkerLabelLayouts?> = markers.map { marker ->
+    marker.name?.let { MarkerLabelLayouts(textMeasurer.measure(it, style.text), textMeasurer.measure(it, style.selectedText)) }
+}
+
+/**
+ * Draws each of [markers] where [view] has it, as a ring with its name ([labels],
+ * in the same order) beside it, those among [selectedIds] in the selected color.
  */
 internal fun DrawScope.drawSceneMarkers(
     markers: List<SceneMarkerLabel>,
-    actors: List<Any?>,
+    labels: List<MarkerLabelLayouts?>,
+    view: SceneView,
     selectedIds: List<String>,
     style: MarkerStyle,
-    textMeasurer: TextMeasurer,
-    toScreen: (SceneOffset) -> Offset,
 ) {
-    val stroke = Stroke(width = style.strokeWidth)
-    for (marker in markers) {
-        val actor = actors.getOrNull(marker.index) as? Positionable ?: continue
-        val center = toScreen(actor.body.position)
-        val color = if (marker.id in selectedIds) style.selectedColor else style.color
+    for (index in markers.indices) {
+        val marker = markers[index]
+        val actor = view.actors.getOrNull(marker.index) as? Positionable ?: continue
+        val center = view.toScreen(actor.body.position)
+        val isSelected = marker.id in selectedIds
+        val color = if (isSelected) style.selectedColor else style.color
         drawCircle(color = style.fill, radius = style.radius, center = center)
-        drawCircle(color = color, radius = style.radius, center = center, style = stroke)
+        drawCircle(color = color, radius = style.radius, center = center, style = style.stroke)
         drawCircle(color = color, radius = style.strokeWidth, center = center)
-        marker.name?.let { name ->
-            val layout = textMeasurer.measure(name, style.text.copy(color = color))
+        labels.getOrNull(index)?.let { label ->
+            val layout = if (isSelected) label.selected else label.plain
             drawText(layout, topLeft = Offset(center.x + style.radius + style.labelGap, center.y - layout.size.height / 2f))
         }
     }
