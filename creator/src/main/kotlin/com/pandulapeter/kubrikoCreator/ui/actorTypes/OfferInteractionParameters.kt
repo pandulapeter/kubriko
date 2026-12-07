@@ -20,7 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.block_follow_distance
+import kubriko.creator.generated.resources.block_offer_interaction_reach
 import kubriko.creator.generated.resources.block_units_unit
 
 /**
@@ -39,7 +39,7 @@ internal fun OfferInteractionParameters(
 ) {
     TextValueField(block.prompt, scope, fieldWidth = 180.dp) { onBlockChange(block.copy(prompt = it)) }
     NumberValueField(
-        label = Res.string.block_follow_distance,
+        label = Res.string.block_offer_interaction_reach,
         value = block.reach,
         scope = scope,
         onValueChange = { onBlockChange(block.copy(reach = it)) },

@@ -372,6 +372,7 @@
     <string name="block_stop_timer">Stop a Timer</string>
     <string name="block_start_routine">Start a routine</string>
     <string name="block_offer_interaction">Offer</string>
+    <string name="block_offer_interaction_reach">Reach</string>
     <string name="block_stop_routine">Stop a routine</string>
     <string name="block_parameter_seconds">Seconds</string>
     <string name="block_checked_every">Checked every</string>
