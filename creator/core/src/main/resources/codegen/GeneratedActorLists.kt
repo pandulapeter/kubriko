@@ -141,25 +141,29 @@ class GeneratedActorLists : Manager() {
          * which everything looking it up shares. A stand-in is let go at the first lookup after its instance was disposed,
          * since a Kubriko instance tells no one.
          */
-        fun of(kubriko: Kubriko): GeneratedActorLists = try {
-            kubriko.get()
-        } catch (_: IllegalStateException) {
-            standInFor(kubriko)
+        fun of(kubriko: Kubriko): GeneratedActorLists {
+            // Asked first, so a disposed instance says so rather than seeming to lack the lists.
+            val actorManager = kubriko.get<ActorManager>()
+            return try {
+                kubriko.get()
+            } catch (_: IllegalStateException) {
+                standInFor(kubriko, actorManager)
+            }
         }
 
-        private fun standInFor(kubriko: Kubriko): GeneratedActorLists {
+        private fun standInFor(kubriko: Kubriko, actorManager: ActorManager): GeneratedActorLists {
             while (true) {
                 val current = standIns.load()
                 val live = current.filterNot(::isDisposed)
                 val found = live.firstOrNull { it.owner === kubriko }
                 if (found != null && live.size == current.size) return found
-                val next = if (found != null) live else live + newStandIn(kubriko)
+                val next = if (found != null) live else live + newStandIn(kubriko, actorManager)
                 if (standIns.compareAndSet(current, next.toTypedArray())) return found ?: next.last()
             }
         }
 
-        private fun newStandIn(kubriko: Kubriko) = GeneratedActorLists().also {
-            it.actorManager = kubriko.get()
+        private fun newStandIn(kubriko: Kubriko, actorManager: ActorManager) = GeneratedActorLists().also {
+            it.actorManager = actorManager
             it.owner = kubriko
         }
 

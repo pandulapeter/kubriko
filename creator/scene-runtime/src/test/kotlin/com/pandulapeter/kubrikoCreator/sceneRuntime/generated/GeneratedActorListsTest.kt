@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -110,6 +111,14 @@ class GeneratedActorListsTest {
         game.actorManager.add(wall, Dog())
         game.actorManager.awaitProcessed()
         assertEquals(listOf(wall), GeneratedActorLists.of(game.kubriko).of<Wall>("Wall"))
+    }
+
+    @Test
+    fun aDisposedInstanceSaysSoRatherThanStandingIn() {
+        val game = newManualKubriko()
+        game.dispose()
+        val error = assertFailsWith<IllegalStateException> { GeneratedActorLists.of(game.kubriko) }
+        assertTrue(error.stackTrace.none { "standIn" in it.methodName }, error.stackTraceToString())
     }
 
     @Test
