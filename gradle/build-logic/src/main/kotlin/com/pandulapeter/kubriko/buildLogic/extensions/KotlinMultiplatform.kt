@@ -25,9 +25,7 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinNativeLink
 internal fun Project.configureKotlinMultiplatform(
     extension: KotlinMultiplatformExtension
 ) = extension.apply {
-    jvmToolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
-    }
+    configureDesktopKotlinMultiplatform(this)
     extension.configure<KotlinMultiplatformAndroidLibraryTarget> {
         minSdk = libs.findVersion("android-minSdk").get().toString().toInt()
         compileSdk {
@@ -43,7 +41,6 @@ internal fun Project.configureKotlinMultiplatform(
             }
         }
     }
-    jvm("desktop")
     iosArm64()
     iosSimulatorArm64()
     @OptIn(ExperimentalWasmDsl::class)
@@ -58,15 +55,6 @@ internal fun Project.configureKotlinMultiplatform(
                 group("ios")
                 group("web")
             }
-        }
-    }
-    sourceSets.getByName("commonTest").dependencies {
-        implementation(libs.findLibrary("kotlin-test").get())
-        implementation(libs.findLibrary("kotlinx-coroutines-test").get())
-    }
-    if (path != ":tools:test-fixtures") {
-        sourceSets.getByName("desktopTest").dependencies {
-            implementation(project(":tools:test-fixtures"))
         }
     }
     // Running these needs a browser or an iOS simulator; their compilations still run, so commonTest must compile everywhere.
@@ -90,4 +78,25 @@ internal fun Project.configureKotlinMultiplatform(
     }
     // Libraries declare no Wasm executable, which this Compose check demands only for the browser test runs disabled above.
     tasks.matching { it.name == "checkComposeUiTestConfigurationForWasmJs" }.configureEach { enabled = false }
+}
+
+/**
+ * The desktop (JVM) target alone, with the toolchain and test dependencies every Kubriko library shares.
+ */
+internal fun Project.configureDesktopKotlinMultiplatform(
+    extension: KotlinMultiplatformExtension
+) = extension.apply {
+    jvmToolchain {
+        languageVersion.set(JavaLanguageVersion.of(21))
+    }
+    jvm("desktop")
+    sourceSets.getByName("commonTest").dependencies {
+        implementation(libs.findLibrary("kotlin-test").get())
+        implementation(libs.findLibrary("kotlinx-coroutines-test").get())
+    }
+    if (path != ":tools:test-fixtures") {
+        sourceSets.getByName("desktopTest").dependencies {
+            implementation(project(":tools:test-fixtures"))
+        }
+    }
 }

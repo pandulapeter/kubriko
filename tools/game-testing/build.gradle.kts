@@ -8,7 +8,7 @@
  * https://mozilla.org/MPL/2.0/.
  */
 plugins {
-    id("kubriko-library")
+    id("kubriko-desktop-library")
     id("kubriko-public-artifact")
 }
 
@@ -17,9 +17,6 @@ artifactMetadata {
 }
 
 kotlin {
-    android {
-        namespace = "com.pandulapeter.kubriko.gameTesting"
-    }
     sourceSets {
         getByName("desktopMain") {
             dependencies {

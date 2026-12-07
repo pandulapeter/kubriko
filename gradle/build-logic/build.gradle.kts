@@ -36,6 +36,10 @@ gradlePlugin {
             id = "kubriko-library"
             implementationClass = "com.pandulapeter.kubriko.buildLogic.plugins.LibraryPlugin"
         }
+        register("desktop-library") {
+            id = "kubriko-desktop-library"
+            implementationClass = "com.pandulapeter.kubriko.buildLogic.plugins.DesktopLibraryPlugin"
+        }
         register("compose-library") {
             id = "kubriko-compose-library"
             implementationClass = "com.pandulapeter.kubriko.buildLogic.plugins.ComposeLibraryPlugin"
