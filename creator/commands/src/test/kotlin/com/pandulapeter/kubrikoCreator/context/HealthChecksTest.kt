@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
@@ -20,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
@@ -27,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -150,6 +153,22 @@ class HealthChecksTest {
             listOf(HealthFinding(HealthFinding.Kind.TEXT_NEVER_SHOWN, RelationSubject.Type("Hud"), "2")),
             HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptyList()).filter { it.kind == HealthFinding.Kind.TEXT_NEVER_SHOWN },
         )
+    }
+
+    @Test
+    fun interactionEventsThatNeverRunAreReported() {
+        val offering = EventDefinition(EventType.OFFER_INTERACTION, blocks = listOf(OfferInteraction()))
+        val opened = EventDefinition(EventType.INTERACTED_WITH)
+        val door = ActorTypeDefinition(name = "Door", events = listOf(offering, opened))
+        val gate = ActorTypeDefinition(name = "Gate", parent = "Door", events = listOf(EventDefinition(EventType.IN_REACH)))
+        val sign = ActorTypeDefinition(name = "Sign", events = listOf(EventDefinition(EventType.OFFER_INTERACTION), opened))
+        val player = ActorTypeDefinition(name = "Player", interacts = Interactor())
+        fun findingsOf(types: List<ActorTypeDefinition>) = InteractionChecks.of(types, ActorTypeFamily(types))
+        assertEquals(
+            listOf("Door", "Gate", "Sign").map { HealthFinding(HealthFinding.Kind.INTERACTION_WITHOUT_INTERACTOR, RelationSubject.Type(it)) },
+            findingsOf(listOf(door, gate, sign)),
+        )
+        assertEquals(listOf(HealthFinding(HealthFinding.Kind.INTERACTION_NEVER_OFFERED, RelationSubject.Type("Sign"))), findingsOf(listOf(player, door, gate, sign)))
     }
 
     @Test

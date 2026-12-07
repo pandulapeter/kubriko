@@ -121,6 +121,16 @@ public data class HealthFinding(
         TEXT_NEVER_SHOWN,
 
         /**
+         * An Actor type with interaction Events in a project where no Actor type interacts, so they never run.
+         */
+        INTERACTION_WITHOUT_INTERACTOR,
+
+        /**
+         * An Actor type hearing about reach or being interacted with, whose Actors never offer an interaction.
+         */
+        INTERACTION_NEVER_OFFERED,
+
+        /**
          * A Manager type extending a hand-written one, which the Kotlin file at [detail] looks up for an Actor in the Scene editor
          * too, where there is none ([SceneEditorLookupChecks]).
          */
@@ -232,6 +242,8 @@ public data class HealthFinding(
         Kind.MANAGER_NOT_IN_SCENE_EDITOR -> "$subject: $detail looks it up in the Scene editor too, which doesn't have it, since its parent is written in Kotlin; look it up only where GeneratedScenes.isInSceneEditor is false."
         Kind.KOTLIN_SENTENCE_TAKEN -> "$subject: $usage has the same sentence, so Blocks can't tell them apart; change one of them in $detail."
         Kind.TEXT_NEVER_SHOWN -> "$subject: text $detail never shows, since the condition it is shown while has no Property chosen."
+        Kind.INTERACTION_WITHOUT_INTERACTOR -> "$subject: its interaction Events never run, since no Actor type interacts; make one interact (interacts)."
+        Kind.INTERACTION_NEVER_OFFERED -> "$subject: its inReach, outOfReach, and interactedWith Events never run, since it never offers an interaction; add an offerInteraction Event with an Offer (offerInteraction) Block."
         Kind.REFERENCE_MISSING -> "$detail: names $usage, which no longer exists."
         Kind.UNUSED_PAGE_IMAGE -> "$subject: no page or document shows it."
         Kind.PAGE_IMAGE_MISSING -> "$subject: shows $usage, which is gone."

@@ -1429,6 +1429,8 @@
     <string name="health_manager_not_in_scene_editor">%1$s: %2$s looks it up in the Scene editor too, which doesn't have it, since its parent is written in Kotlin. Look it up only where GeneratedScenes.isInSceneEditor is false.</string>
     <string name="health_kotlin_sentence_taken">%3$s: %1$s has the same sentence, so Blocks can't tell them apart. Change one of them in %2$s.</string>
     <string name="kotlin_word_actions">What else this function offers</string>
+    <string name="health_interaction_without_interactor">%1$s: its interaction Events never run, since no Actor type interacts. Switch on Interacts for the one that does, such as the player.</string>
+    <string name="health_interaction_never_offered">%1$s: its reach and interacted with Events never run, since it never offers an interaction. Add an Offer an interaction Event with an Offer Block.</string>
     <string name="health_text_never_shown">%1$s: text %2$s never shows, since the condition it is shown while has no Property chosen.</string>
     <string name="health_reference_missing">%1$s: names %2$s, which no longer exists.</string>
     <string name="health_kotlin_block_return">%1$s: return in this Kotlin Block now ends only its Event, not the rest of the frame.</string>
