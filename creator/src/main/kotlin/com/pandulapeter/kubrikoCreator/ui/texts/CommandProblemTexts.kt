@@ -166,6 +166,7 @@ import kubriko.creator.generated.resources.error_command_scene_content_invalid
 import kubriko.creator.generated.resources.error_command_scene_invalid
 import kubriko.creator.generated.resources.error_command_scene_is_first
 import kubriko.creator.generated.resources.error_command_scene_marker_only_position_and_name
+import kubriko.creator.generated.resources.error_command_scene_marker_without_generated_code
 import kubriko.creator.generated.resources.error_command_scene_value_named_twice
 import kubriko.creator.generated.resources.error_command_scene_values_nothing_to_change
 import kubriko.creator.generated.resources.error_command_screenplay_settings_unreadable
@@ -297,7 +298,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.RESOURCE_NAMED_IN_CODE -> Res.string.warning_resource_named_in_code
     CommandProblem.RESOURCE_FOLDER_NOT_MOVED -> Res.string.error_command_resource_folder_not_moved
     CommandProblem.RESOURCE_NOT_MOVED_BACK -> Res.string.error_command_resource_not_moved_back
-    CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME, CommandProblem.SCENE_ACTOR_WITHOUT_POSITION, CommandProblem.SCENE_ACTOR_NOT_CREATED, CommandProblem.SCENE_CONTENT_INVALID, CommandProblem.SCENE_INVALID, CommandProblem.SCENE_IS_FIRST, CommandProblem.SCENE_VALUE_NAMED_TWICE, CommandProblem.SCENE_VALUES_NOTHING_TO_CHANGE, CommandProblem.SCENE_FOLDER_RESERVED, CommandProblem.SCENE_NAME_TAKEN, CommandProblem.SCENE_NOT_MOVED, CommandProblem.SCENE_NAMED_IN_CODE,
+    CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT, CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME, CommandProblem.SCENE_MARKER_WITHOUT_GENERATED_CODE, CommandProblem.SCENE_ACTOR_WITHOUT_POSITION, CommandProblem.SCENE_ACTOR_NOT_CREATED, CommandProblem.SCENE_CONTENT_INVALID, CommandProblem.SCENE_INVALID, CommandProblem.SCENE_IS_FIRST, CommandProblem.SCENE_VALUE_NAMED_TWICE, CommandProblem.SCENE_VALUES_NOTHING_TO_CHANGE, CommandProblem.SCENE_FOLDER_RESERVED, CommandProblem.SCENE_NAME_TAKEN, CommandProblem.SCENE_NOT_MOVED, CommandProblem.SCENE_NAMED_IN_CODE,
     -> sceneResource()
     CommandProblem.RESOURCE_NOT_DELETED -> Res.string.error_command_resource_not_deleted
     CommandProblem.RESOURCE_NOT_MOVED -> Res.string.error_command_resource_not_moved
@@ -480,6 +481,7 @@ private fun CommandProblem.customBlockResource(): StringResource = when (this) {
 private fun CommandProblem.sceneResource(): StringResource = when (this) {
     CommandProblem.SCENE_ACTOR_NOT_BLOCK_BUILT -> Res.string.error_command_scene_actor_not_block_built
     CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME -> Res.string.error_command_scene_marker_only_position_and_name
+    CommandProblem.SCENE_MARKER_WITHOUT_GENERATED_CODE -> Res.string.error_command_scene_marker_without_generated_code
     CommandProblem.SCENE_ACTOR_WITHOUT_POSITION -> Res.string.error_command_scene_actor_without_position
     CommandProblem.SCENE_ACTOR_NOT_CREATED -> Res.string.error_command_scene_actor_not_created
     CommandProblem.SCENE_CONTENT_INVALID -> Res.string.error_command_scene_content_invalid

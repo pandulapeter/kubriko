@@ -42,10 +42,11 @@ internal fun SceneAddActorButton(
 /**
  * The Actor types an Actor can be placed of: [blockBuiltActorTypes] that aren't only parents, then those written by
  * hand ([handWrittenTypeIds]) that aren't block-built Actor types or Manager types ([managerTypes]) or the Scene settings
- * or Markers by name, each group in alphabetical order, and last a Marker.
+ * or Markers by name, each group in alphabetical order, and last a Marker, if the project's classes have them
+ * ([hasMarkers]).
  */
-internal fun placeableActorTypesOf(handWrittenTypeIds: Set<String>, blockBuiltActorTypes: List<ActorTypeDefinition>, managerTypes: Collection<String>): List<String> {
+internal fun placeableActorTypesOf(handWrittenTypeIds: Set<String>, blockBuiltActorTypes: List<ActorTypeDefinition>, managerTypes: Collection<String>, hasMarkers: Boolean): List<String> {
     val blockBuilt = blockBuiltActorTypes.mapTo(HashSet()) { it.name }
     val handWritten = handWrittenTypeIds.filter { it !in blockBuilt && it !in managerTypes && it != SceneSettingsCodeGenerator.SETTINGS_NAME && it != SceneMarkerCode.NAME }
-    return blockBuiltActorTypes.filterNot { it.isOnlyParent }.map { it.name }.sorted() + handWritten.sorted() + SceneMarkerCode.NAME
+    return blockBuiltActorTypes.filterNot { it.isOnlyParent }.map { it.name }.sorted() + handWritten.sorted() + listOfNotNull(SceneMarkerCode.NAME.takeIf { hasMarkers })
 }

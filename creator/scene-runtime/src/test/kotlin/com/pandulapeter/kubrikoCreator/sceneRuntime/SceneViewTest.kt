@@ -99,6 +99,7 @@ class SceneViewTest {
     fun aMarkerIsPickedWithinAFewPixelsOfItWhateverTheZoomAndAheadOfWhatIsDrawnUnderIt() = runTest {
         val marker = SceneActorEntry(SceneMarkerCode.NAME, SceneDocument.markerState(0f, 0f), "m")
         view.load(listOf(box("a", 0f, 0f), marker))
+        assertTrue(view.hasMarkers)
         assertTrue(view.isMarker("m"))
         assertEquals(false, view.isMarker("a"))
         assertEquals(null, view.frameOf("m"), "A Marker has no handles.")

@@ -61,6 +61,11 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     public val handWrittenTypeIds: Set<String> = handWrittenTypeIdsOf(serializationManager)
 
     /**
+     * Whether the project's classes have Markers, which only a project with generated code has.
+     */
+    public val hasMarkers: Boolean = SceneMarkerCode.NAME in serializationManager.registeredTypeIds
+
+    /**
      * Which layers are hidden and locked, the editor's own choice.
      */
     public val layerFilter: StateFlow<SceneLayerFilter> = _layerFilter.asStateFlow()

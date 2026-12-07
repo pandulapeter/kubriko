@@ -31,12 +31,22 @@ internal fun CommandContext.validatePlacements(scene: String, placements: List<P
         val ids = readScene(scene).mapTo(HashSet()) { it.id }
         val handWritten = handWrittenActorTypeIds()
         placements.firstNotNullOfOrNull { placement ->
-            (if (placement.actorType in handWritten || placement.actorType == SceneMarkerCode.NAME) null else validateActorType(placement.actorType))
+            validatePlacedType(placement.actorType, handWritten)
                 ?: validateHasActors(placement.actorType)
                 ?: (if (placement.x.isFinite() && placement.y.isFinite()) null else Rejection(CommandProblem.NUMBER_INVALID))
                 ?: placement.actorId?.let { id -> validateNewActorId(id) { it in ids } }
         }
     }
+
+/**
+ * Why an Actor of [actorType] can't be placed: a type that isn't there, or a Marker in a project without generated code,
+ * whose game has no Marker class.
+ */
+private fun CommandContext.validatePlacedType(actorType: String, handWritten: Set<String>) = when {
+    actorType == SceneMarkerCode.NAME -> if (blockTypes == null) Rejection(CommandProblem.SCENE_MARKER_WITHOUT_GENERATED_CODE) else null
+    actorType in handWritten -> null
+    else -> validateActorType(actorType)
+}
 
 private fun CommandContext.validateHasActors(actorType: String) =
     if (blockTypes?.actorType(actorType)?.isOnlyParent == true) Rejection(CommandProblem.ACTOR_TYPE_ONLY_PARENT, actorType) else null

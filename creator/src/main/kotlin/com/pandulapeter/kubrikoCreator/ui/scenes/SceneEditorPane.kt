@@ -279,7 +279,7 @@ private fun SceneToolsOf(
     onPlace: (actorTypeName: String) -> Unit,
 ) {
     view.loadRevision.collectAsState().value
-    val placeable = remember(view, actorTypes, managerTypeNames) { placeableActorTypesOf(view.handWrittenTypeIds, actorTypes, managerTypeNames) }
+    val placeable = remember(view, actorTypes, managerTypeNames) { placeableActorTypesOf(view.handWrittenTypeIds, actorTypes, managerTypeNames, view.hasMarkers) }
     SceneAddActorButton(placeable, onPlace)
     if (view.layerIndices.isNotEmpty()) SceneLayersButton(view.layerIndices, layerFilter, onLayerFilterChange)
 }

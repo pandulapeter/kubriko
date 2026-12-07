@@ -1063,6 +1063,7 @@
     <string name="error_command_scene_actor_without_position">The Actor %1$s has no position.</string>
     <string name="error_command_scene_actor_not_created">%1$s couldn't create a new Actor: its class threw, or changed since the project's classes were loaded.</string>
     <string name="error_command_scene_actor_not_block_built">%1$s isn't a block-built Actor type, so it has no color or Properties to set.</string>
+    <string name="error_command_scene_marker_without_generated_code">Markers come with block-built Actor types, which this project doesn't use, so its game has no Marker to place.</string>
     <string name="error_command_scene_marker_only_position_and_name">A Marker is a named point, so only its position and its name can be set.</string>
     <string name="error_command_actor_property_missing">%1$s has no Property called %2$s.</string>
     <string name="error_command_actor_property_missing_similar">%1$s has no Property called %2$s. Close matches: %3$s.</string>

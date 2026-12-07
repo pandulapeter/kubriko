@@ -28,8 +28,9 @@ class SceneAddActorButtonTest {
     @Test
     fun blockBuiltTypesComeFirstThenThoseWrittenByHandWithoutManagerTypesOrTheSceneSettingsThenAMarker() {
         val registered = setOf("Wall", "Ball", "Spawner", "Clouds", "Game", SceneSettingsCodeGenerator.SETTINGS_NAME, SceneMarkerCode.NAME)
-        assertEquals(listOf("Ball", "Wall", "Clouds", "Spawner", SceneMarkerCode.NAME), placeableActorTypesOf(registered, listOf(ActorTypeDefinition("Wall"), ActorTypeDefinition("Ball"), ActorTypeDefinition("Enemy", isOnlyParent = true)), setOf("Game")))
-        assertEquals(listOf("Ball", SceneMarkerCode.NAME), placeableActorTypesOf(emptySet(), listOf(ActorTypeDefinition("Ball")), emptySet()))
+        assertEquals(listOf("Ball", "Wall", "Clouds", "Spawner", SceneMarkerCode.NAME), placeableActorTypesOf(registered, listOf(ActorTypeDefinition("Wall"), ActorTypeDefinition("Ball"), ActorTypeDefinition("Enemy", isOnlyParent = true)), setOf("Game"), hasMarkers = true))
+        assertEquals(listOf("Ball", SceneMarkerCode.NAME), placeableActorTypesOf(emptySet(), listOf(ActorTypeDefinition("Ball")), emptySet(), hasMarkers = true))
+        assertEquals(listOf("Spawner"), placeableActorTypesOf(setOf("Spawner"), emptyList(), emptySet(), hasMarkers = false), "A project without generated code has no Markers.")
     }
 
     @Test

@@ -72,6 +72,9 @@ class HandWrittenPlacementTest {
             SetActorValues.Input("main", "m", rotation = 2f),
             SetActorValues.Input("main", "m", color = 0xFF000000),
         ).forEach { assertEquals(Rejection(CommandProblem.SCENE_MARKER_ONLY_POSITION_AND_NAME), SetActorValues.validate(context, it), "$it") }
+        @OptIn(EditorMutation::class)
+        val withoutGeneratedCode = commandContext(blockTypes = null, handWrittenActorTypes = loaded).apply { scenes.write("main", "[]") }
+        assertEquals(Rejection(CommandProblem.SCENE_MARKER_WITHOUT_GENERATED_CODE), PlaceActor.validate(withoutGeneratedCode, input), "Its game has no Marker class.")
         SetActorValues.apply(context, SetActorValues.Input("main", "m", name = "exit"))
         assertEquals("exit", ActorStateEdits.nameOf(context.scenes.read("main")!!.let(SceneDocument::parse).single().state))
     }
