@@ -21,7 +21,9 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertSame
 
 class CustomBlockTakingTimeCodeTest {
     private val log = BlockDefinition.Log("Hi")
@@ -126,5 +128,13 @@ class CustomBlockTakingTimeCodeTest {
         val code = ManagerTypeCodeGenerator.generateManagerType(hud, "com.example.game")
         assertContains(code, "    private fun _strollBlock(deltaTimeInMilliseconds: Int) {\n")
         assertContains(code, "                        _walkBlock(deltaTimeInMilliseconds)\n")
+    }
+
+    @Test
+    fun aManagerTypeWorksOutWhichOfItsCustomBlocksTakeTimeOncePerDefinition() {
+        val hud = ManagerTypeDefinition("Hud", events = listOf(walk))
+        assertSame(hud.customBlocksTakingTime, hud.customBlocksTakingTime)
+        assertEquals(setOf("walk"), hud.customBlocksTakingTime)
+        assertEquals(emptySet(), hud.copy(events = listOf(walk.copy(blocks = listOf(log)))).customBlocksTakingTime)
     }
 }

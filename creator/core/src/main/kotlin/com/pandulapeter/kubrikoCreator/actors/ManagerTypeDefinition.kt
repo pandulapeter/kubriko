@@ -41,6 +41,11 @@ public data class ManagerTypeDefinition(
 ) : BlockTypeDefinition {
     override val kind: BlockTypeKind get() = BlockTypeKind.MANAGER
 
+    /**
+     * Its custom Blocks that take time ([customBlocksTakingTime]), worked out once per definition.
+     */
+    internal val customBlocksTakingTime: Set<String> by lazy { customBlocksTakingTime(listOf(this)) }
+
     override fun withName(name: String): ManagerTypeDefinition = copy(name = name)
 
     override fun withDescription(description: String?): ManagerTypeDefinition = copy(description = description)

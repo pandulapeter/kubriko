@@ -41,7 +41,7 @@ private fun canTakeTime(event: EventDefinition, typeName: String) = event.result
  * type's own (null if neither exists here).
  */
 private fun BlockScope.customBlocksTakingTimeOf(typeName: String): Set<String> = when {
-    managerTypes.any { it.name == typeName } -> customBlocksTakingTime(managerTypes.filter { it.name == typeName })
+    managerTypes.any { it.name == typeName } -> managerTypes.first { it.name == typeName }.customBlocksTakingTime
     else -> family?.customBlocksTakingTimeOf(typeName).orEmpty()
 }
 
