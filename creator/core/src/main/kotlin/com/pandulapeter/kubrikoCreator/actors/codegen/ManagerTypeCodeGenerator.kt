@@ -315,9 +315,10 @@ public object ManagerTypeCodeGenerator {
     private fun StringBuilder.appendOnInitialize(parent: KotlinParent?, gameOnlyManagers: List<String>, looksUpActorLists: Boolean, scope: BlockScope, isKeyboardInputAware: Boolean, startCall: String?) {
         appendLine()
         appendLine("    override fun onInitialize(kubriko: Kubriko) {")
+        // Before the guard, since what the Scene editor draws or Actors call there may look through them too.
+        if (looksUpActorLists) appendLine("        ${ActorListsCode.FIELD} = ${ActorListsCode.lookup("kubriko")}")
         appendLine("        $SCENE_EDITOR_GUARD")
         gameOnlyManagers.forEach { appendLine("        ${KotlinManagerCode.fieldOf(it, scope)} = kubriko.get()") }
-        if (looksUpActorLists) appendLine("        ${ActorListsCode.FIELD} = ${ActorListsCode.lookup("kubriko")}")
         appendCall(parent, "onInitialize", "kubriko")
         // Kubriko tells Actors about key presses, so the Manager is one too (GeneratedScenes keeps it in every Scene).
         if (isKeyboardInputAware) appendLine("        actorManager.add(this)")

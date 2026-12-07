@@ -63,14 +63,15 @@ class ActorListsCodeTest {
 
     /**
      * A game whose Managers were wired by hand may lack the Manager, so it is looked up through what stands in for it then,
-     * never through `manager<T>()`, which throws.
+     * never through `manager<T>()`, which throws; in the Scene editor too, where a Manager's text and the Actors placed there
+     * may call its Blocks.
      */
     @Test
     fun managersLookTheListsUpAsTheyStart() {
         val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("Enemy"), BlockDefinition.End))))
         val code = ManagerTypeCodeGenerator.generateManagerType(game, packageName, listOf("Enemy"), listOf(game))
         assertContains(code, "    private lateinit var _actorLists: GeneratedActorLists\n")
-        assertContains(code, "    override fun onInitialize(kubriko: Kubriko) {\n        if (isInSceneEditor) return\n        _actorLists = GeneratedActorLists.of(kubriko)\n")
+        assertContains(code, "    override fun onInitialize(kubriko: Kubriko) {\n        _actorLists = GeneratedActorLists.of(kubriko)\n        if (isInSceneEditor) return\n")
         assertContains(code, "GeneratedActorTypes.withEvery<Enemy>(_actorLists.of<Enemy>(\"Enemy\"), null, { it.isRemoved }) { other ->")
         assertFalse("manager<GeneratedActorLists>" in code, code)
     }
