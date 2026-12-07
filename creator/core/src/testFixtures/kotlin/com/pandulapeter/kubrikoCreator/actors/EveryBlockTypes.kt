@@ -72,6 +72,7 @@ public object EveryBlockTypes {
         MovingBlock.WalkTo(PlaceValue.Nearest()),
         MovingBlock.Follow(PlaceValue.Nearest("EveryParent"), distance = NumberValue.Property("score")),
         MovingBlock.KeepAway(PlaceValue.Other, speed = NumberValue.Fixed(300f)),
+        MovingBlock.Wander(PlaceValue.Nearest("EveryParent"), pauseSeconds = NumberValue.Property("score")),
         BlockDefinition.Kotlin(code = "val speed = velocity.x\nif (speed > 0f.sceneUnit) velocity = SceneOffset.Zero"),
         BlockDefinition.SetNumber(property = "score", value = NumberValue.Fixed(-1f)),
         BlockDefinition.ChangeNumber(property = "score", by = NumberValue.Fixed(0.5f)),

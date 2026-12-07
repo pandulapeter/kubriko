@@ -30,8 +30,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The Follow and Keep away Blocks: where they can be, the distance they take beside their place and speed, and what
- * renaming or deleting the Actor type they keep a distance from does to them.
+ * The Follow, Keep away, and Wander Blocks: where they can be, the distance (and a wander's pause) they take beside their
+ * place and speed, and what renaming or deleting the Actor type their place is does to them.
  */
 class KeepingDistanceTest {
     private val goblin = ActorTypeDefinition(name = "Goblin")
@@ -39,7 +39,7 @@ class KeepingDistanceTest {
         name = "Villager",
         states = listOf("idle"),
         events = listOf(
-            EventDefinition(EventType.STATE_ROUTINE, state = "idle", blocks = listOf(MovingBlock.Follow(PlaceValue.Nearest("Goblin")), MovingBlock.KeepAway(PlaceValue.Nearest("Goblin")))),
+            EventDefinition(EventType.STATE_ROUTINE, state = "idle", blocks = listOf(MovingBlock.Follow(PlaceValue.Nearest("Goblin")), MovingBlock.KeepAway(PlaceValue.Nearest("Goblin")), MovingBlock.Wander(PlaceValue.Nearest("Goblin")))),
             EventDefinition(EventType.EVERY_FRAME),
         ),
     )
@@ -49,9 +49,10 @@ class KeepingDistanceTest {
 
     @Test
     fun theyKeepADistanceOnlyInARoutineAndFromTheOtherActorOnlyWhereThereIsOne() = runTest {
-        listOf(MovingBlock.Follow(), MovingBlock.KeepAway(PlaceValue.Start), MovingBlock.Follow(PlaceValue.Point())).forEach { assertNull(validate(it), "$it") }
+        listOf(MovingBlock.Follow(), MovingBlock.KeepAway(PlaceValue.Start), MovingBlock.Follow(PlaceValue.Point()), MovingBlock.Wander()).forEach { assertNull(validate(it), "$it") }
         assertEquals(Rejection(PlacementProblem.PLACE_OTHER_WITHOUT_OTHER), validate(MovingBlock.KeepAway(PlaceValue.Other)))
         assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE), validate(MovingBlock.Follow(), eventIndex = 1))
+        assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE), validate(MovingBlock.Wander(), eventIndex = 1))
     }
 
     @Test
@@ -61,6 +62,9 @@ class KeepingDistanceTest {
         assertEquals(Rejection(CommandProblem.NUMBER_INVALID), validate(MovingBlock.KeepAway(distance = NumberValue.Fixed(Float.NaN))))
         assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), validate(MovingBlock.KeepAway(distance = NumberValue.Edge(SceneEdge.LEFT))))
         assertEquals(Rejection(CommandProblem.NUMBER_INVALID), validate(MovingBlock.KeepAway(speed = NumberValue.Fixed(-1f))))
+        assertEquals(Rejection(CommandProblem.NUMBER_INVALID), validate(MovingBlock.Wander(distance = NumberValue.Fixed(-1f))))
+        assertEquals(Rejection(CommandProblem.NUMBER_INVALID), validate(MovingBlock.Wander(pauseSeconds = NumberValue.Fixed(-1f))))
+        assertEquals(Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN), validate(MovingBlock.Wander(pauseSeconds = NumberValue.Edge(SceneEdge.TOP))))
     }
 
     @Test
@@ -68,11 +72,11 @@ class KeepingDistanceTest {
         val context = commandContext(goblin, villager)
         fun blocks() = context.blockTypes!!.actorType("Villager")!!.events.first().blocks
         assertEquals(
-            listOf(MovingBlock.Follow(PlaceValue.Nearest("Orc")), MovingBlock.KeepAway(PlaceValue.Nearest("Orc"))),
+            listOf(MovingBlock.Follow(PlaceValue.Nearest("Orc")), MovingBlock.KeepAway(PlaceValue.Nearest("Orc")), MovingBlock.Wander(PlaceValue.Nearest("Orc"))),
             context.assertRoundTrip(Invocation(RenameActorType, RenameActorType.Input("Goblin", "Orc")), ::blocks),
         )
         assertEquals(
-            listOf(MovingBlock.Follow(PlaceValue.Nearest()), MovingBlock.KeepAway(PlaceValue.Nearest())),
+            listOf(MovingBlock.Follow(PlaceValue.Nearest()), MovingBlock.KeepAway(PlaceValue.Nearest()), MovingBlock.Wander(PlaceValue.Nearest())),
             context.assertRoundTrip(Invocation(DeleteActorType, DeleteActorType.Input("Orc")), ::blocks),
         )
     }

@@ -82,6 +82,16 @@ internal object NumberValueCode {
     fun sceneUnit(value: NumberValue, scope: BlockScope) = float(value, scope) + ".sceneUnit"
 
     /**
+     * [seconds] in milliseconds: worked out here when they are fixed, and through `toInt` otherwise, which turns a Property
+     * that became NaN into no time rather than throwing.
+     */
+    fun milliseconds(seconds: NumberValue, scope: BlockScope): String = if (seconds is NumberValue.Fixed) {
+        (if (seconds.value.isFinite()) (seconds.value * 1000).roundToInt() else 0).toString()
+    } else {
+        "(${float(seconds, scope)} * 1000f).toInt()"
+    }
+
+    /**
      * What the class has to declare for [values] in [scope]: the Manager that knows where the edges are, if any of them reads
      * one, and what sensing needs ([SensingCode.needsOf]).
      */

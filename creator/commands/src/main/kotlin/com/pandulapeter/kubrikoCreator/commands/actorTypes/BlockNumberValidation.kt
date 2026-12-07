@@ -42,6 +42,7 @@ internal val BlockDefinition.areNumbersValid
         is BlockDefinition.StartTimer -> seconds in NumberLimits.NON_NEGATIVE
         is TimeBlock.Wait -> seconds in NumberLimits.NON_NEGATIVE
         is MovingBlock.KeepingDistance -> speed in NumberLimits.NON_NEGATIVE && distance in NumberLimits.NON_NEGATIVE
+        is MovingBlock.Wander -> listOf(distance, speed, pauseSeconds).all { it in NumberLimits.NON_NEGATIVE }
         is MovingBlock -> speed in NumberLimits.NON_NEGATIVE
         is BlockDefinition.SwitchState -> minimumSeconds?.let(NumberLimits.NON_NEGATIVE::contains) != false
         is BlockDefinition.Animate -> seconds in NumberLimits.NON_NEGATIVE
@@ -94,6 +95,7 @@ internal val BlockDefinition.edgelessNumberValues
         is BlockDefinition.SwitchState -> listOfNotNull(minimumSeconds)
         is TimeBlock.Wait -> listOf(seconds)
         is MovingBlock.KeepingDistance -> listOf(distance, speed)
+        is MovingBlock.Wander -> listOf(distance, speed, pauseSeconds)
         is MovingBlock -> listOf(speed)
         is ConditionBlock -> condition.leaves.mapNotNull { (it as? ConditionDefinition.ActorCount)?.value ?: (it as? ConditionDefinition.Distance)?.value ?: (it as? ConditionDefinition.ListCount)?.value } +
             condition.leaves.filterIsInstance<ConditionDefinition.CanSee>().flatMap { listOf(it.distance, it.angle, it.facing) } +

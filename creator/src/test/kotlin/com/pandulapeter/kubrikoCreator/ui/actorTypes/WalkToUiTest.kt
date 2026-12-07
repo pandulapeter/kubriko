@@ -68,7 +68,7 @@ class WalkToUiTest {
     }
 
     @Test
-    fun keepingADistanceTakesItsDistanceBesideItsPlaceAndSpeed() = uiTest(width = 900, height = 300) {
+    fun keepingADistanceOrWanderingTakesItsDistanceBesideItsPlaceAndSpeed() = uiTest(width = 900, height = 300) {
         var block by mutableStateOf<BlockDefinition>(MovingBlock.Follow(PlaceValue.Nearest("Goblin")))
         showing {
             BlockRow(
@@ -93,6 +93,13 @@ class WalkToUiTest {
         waitForIdle()
         assertEquals(MovingBlock.KeepAway(PlaceValue.Start, speed = NumberValue.Fixed(90f)), block)
         saveSnapshot("keep-away")
+        block = MovingBlock.Wander()
+        waitForIdle()
+        onNodeWithText("Pausing").assertExists()
+        onNodeWithText("1").performTextReplacement("2.5")
+        waitForIdle()
+        assertEquals(MovingBlock.Wander(pauseSeconds = NumberValue.Fixed(2.5f)), block)
+        saveSnapshot("wander")
     }
 
     @Test

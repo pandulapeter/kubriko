@@ -16,8 +16,8 @@ import kotlinx.serialization.Serializable
 /**
  * A Block that moves the Actor in relation to a place ([PlaceValue]) at a speed, taking time as it goes, through the one
  * movement step every such Block shares. It moves the Actor through its velocity, which it sets on every frame it moves and
- * clears once it stops, or once its routine stopped running it. One that keeps a distance ([KeepingDistance]) never ends on
- * its own, unless the Actor it keeps it from is removed.
+ * clears once it stops, or once its routine stopped running it. One that keeps a distance ([KeepingDistance]) or wanders
+ * ([Wander]) never ends on its own, unless the Actor its place is gets removed.
  */
 @Serializable
 public sealed interface MovingBlock : TimeBlock {
@@ -66,4 +66,18 @@ public sealed interface MovingBlock : TimeBlock {
         @Description("The speed, in scene units per second, worked out on each frame; with 0 or less it stands still until it rises. Not an edge.")
         @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(150f),
     ) : KeepingDistance
+
+    @Serializable
+    @SerialName("wander")
+    @Description("Takes time: walks the Actor at a speed to a random point within a distance of a place, pauses there, then on to another, and so on. It never ends on its own: a place that is an Actor is wandered around as it moves until it is removed, or where there is none, when the routine goes on at once; any other place, until the routine stops. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    public data class Wander(
+        @Description("What it wanders around.")
+        @SerialName("place") override val place: PlaceValue = PlaceValue.Start,
+        @Description("How far from the place a point may be, in scene units, worked out for each point. Not an edge.")
+        @SerialName("distance") val distance: NumberValue = NumberValue.Fixed(100f),
+        @Description("The speed, in scene units per second, worked out on each frame; with 0 or less it stands still until it rises. Not an edge.")
+        @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(100f),
+        @Description("How long it pauses at each point, in seconds, worked out at each. Not an edge.")
+        @SerialName("pauseSeconds") val pauseSeconds: NumberValue = NumberValue.Fixed(1f),
+    ) : MovingBlock
 }

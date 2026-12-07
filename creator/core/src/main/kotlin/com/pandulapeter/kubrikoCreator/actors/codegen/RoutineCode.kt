@@ -15,7 +15,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
-import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
@@ -24,7 +23,6 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED
 import com.pandulapeter.kubrikoCreator.actors.takesTime
 import com.pandulapeter.kubrikoCreator.actors.values
 import com.pandulapeter.kubrikoCreator.actors.waitsIn
-import kotlin.math.roundToInt
 
 /**
  * A routine's Blocks as a step counter its function advances ([EventType.isRoutine]): each Block that takes time
@@ -169,7 +167,7 @@ internal class RoutineCode(
                 }
                 is TimeBlock.Wait -> {
                     code += BlockCode(emptyList(), needs = NumberValueCode.needsOf(block.values.numbers, scope))
-                    current += "${prefix}Wait = ${millisecondsOf(block.seconds)}"
+                    current += "${prefix}Wait = ${NumberValueCode.milliseconds(block.seconds, scope)}"
                     val waiting = newStep()
                     jump(waiting.toString(), yields = true)
                     start(waiting)
@@ -259,16 +257,6 @@ internal class RoutineCode(
             }
             else -> error("${opening::class.simpleName} doesn't take time.")
         }
-    }
-
-    /**
-     * [seconds] in milliseconds: worked out here when they are fixed, and through `toInt` otherwise, which turns a Property
-     * that became NaN into no time rather than throwing.
-     */
-    private fun millisecondsOf(seconds: NumberValue) = if (seconds is NumberValue.Fixed) {
-        (if (seconds.value.isFinite()) (seconds.value * 1000).roundToInt() else 0).toString()
-    } else {
-        "(${NumberValueCode.float(seconds, scope)} * 1000f).toInt()"
     }
 
     /**

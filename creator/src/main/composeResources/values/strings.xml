@@ -351,6 +351,9 @@
     <string name="block_follow_distance">Within</string>
     <string name="block_keep_away">Keep away from</string>
     <string name="block_keep_away_distance">At least</string>
+    <string name="block_wander">Wander around</string>
+    <string name="block_wander_distance">Within</string>
+    <string name="block_wander_pause">Pausing</string>
     <string name="place_point">A point</string>
     <string name="place_start">Where it started</string>
     <string name="place_nearest">The nearest</string>
@@ -384,6 +387,7 @@
     <string name="block_parameter_zoom">Zoom</string>
     <string name="block_units_unit">units</string>
     <string name="block_milliseconds_unit">milliseconds</string>
+    <string name="block_seconds_unit">seconds</string>
     <string name="block_set_frame">Set the frame</string>
     <string name="block_set_animation">Set the animation</string>
     <string name="block_sound_choose">Choose a sound</string>

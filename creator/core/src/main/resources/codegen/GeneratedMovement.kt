@@ -86,4 +86,11 @@ object GeneratedMovement {
         }
         return velocityTowards(position, x - offsetX / current * distance, y - offsetY / current * distance, speed, deltaTimeInMilliseconds)
     }
+
+    /**
+     * How far from a place a random point within [distance] of it lies, for a [random] number from 0 to 1, spread so the
+     * points fill the circle evenly rather than crowding at its center; none for a distance that is no number, endless, or
+     * less than none.
+     */
+    fun reachWithin(distance: Float, random: Float): Float = if (distance > 0f && distance.isFinite()) distance * kotlin.math.sqrt(random) else 0f
 }

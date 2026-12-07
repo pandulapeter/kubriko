@@ -97,6 +97,7 @@ class BlockCodeTest {
             BlockKind.WALK_TO to Expected(),
             BlockKind.FOLLOW to Expected(),
             BlockKind.KEEP_AWAY to Expected(),
+            BlockKind.WANDER to Expected(),
             BlockKind.WAIT_UNTIL to Expected(),
             BlockKind.REPEAT_FOREVER to Expected(),
             BlockKind.START_TIMER to Expected(),

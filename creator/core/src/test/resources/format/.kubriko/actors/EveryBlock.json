@@ -53,6 +53,13 @@
         {"type": "walkTo", "place": {"type": "nearest", "actorType": ""}, "speed": 150.0},
         {"type": "follow", "place": {"type": "nearest", "actorType": "EveryParent"}, "distance": {"type": "property", "property": "score"}, "speed": 150.0},
         {"type": "keepAway", "place": {"type": "other"}, "distance": 200.0, "speed": 300.0},
+        {
+          "type": "wander",
+          "place": {"type": "nearest", "actorType": "EveryParent"},
+          "distance": 100.0,
+          "speed": 100.0,
+          "pauseSeconds": {"type": "property", "property": "score"}
+        },
         {"type": "kotlin", "code": "val speed = velocity.x\nif (speed > 0f.sceneUnit) velocity = SceneOffset.Zero"},
         {"type": "setNumber", "property": "score", "value": -1.0},
         {"type": "changeNumber", "property": "score", "by": 0.5},

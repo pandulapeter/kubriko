@@ -74,6 +74,7 @@ import kubriko.creator.generated.resources.block_switch_state
 import kubriko.creator.generated.resources.block_wait
 import kubriko.creator.generated.resources.block_wait_until
 import kubriko.creator.generated.resources.block_walk_to
+import kubriko.creator.generated.resources.block_wander
 import kubriko.creator.generated.resources.block_with_actors
 import kubriko.creator.generated.resources.block_zoom_camera
 import kubriko.creator.generated.resources.condition_actor_count
@@ -162,6 +163,7 @@ internal val BlockKind.title: StringResource
         BlockKind.WALK_TO -> Res.string.block_walk_to
         BlockKind.FOLLOW -> Res.string.block_follow
         BlockKind.KEEP_AWAY -> Res.string.block_keep_away
+        BlockKind.WANDER -> Res.string.block_wander
         BlockKind.WAIT_UNTIL -> Res.string.block_wait_until
         BlockKind.WITH_ACTORS -> Res.string.block_with_actors
         BlockKind.END -> Res.string.block_end

@@ -65,6 +65,7 @@ internal enum class BlockCategory(
             BlockKind.WALK_TO,
             BlockKind.FOLLOW,
             BlockKind.KEEP_AWAY,
+            BlockKind.WANDER,
             BlockKind.BOUNCE_OFF_EDGE,
             BlockKind.BOUNCE_OFF_OTHER,
         ),

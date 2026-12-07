@@ -41,6 +41,11 @@ public fun BlockDefinition.withFixedNumbersWithinLimits(): BlockDefinition = whe
     is MovingBlock.WalkTo -> copy(speed = speed.within(NumberLimits.NON_NEGATIVE))
     is MovingBlock.Follow -> copy(distance = distance.within(NumberLimits.NON_NEGATIVE), speed = speed.within(NumberLimits.NON_NEGATIVE))
     is MovingBlock.KeepAway -> copy(distance = distance.within(NumberLimits.NON_NEGATIVE), speed = speed.within(NumberLimits.NON_NEGATIVE))
+    is MovingBlock.Wander -> copy(
+        distance = distance.within(NumberLimits.NON_NEGATIVE),
+        speed = speed.within(NumberLimits.NON_NEGATIVE),
+        pauseSeconds = pauseSeconds.within(NumberLimits.NON_NEGATIVE),
+    )
     is TimeBlock.WaitUntil -> copy(condition = condition.withConditionNumbersWithinLimits())
     else -> this
 }

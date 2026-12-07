@@ -145,6 +145,14 @@ class GeneratedMovementTest {
     }
 
     @Test
+    fun aWanderReachesEvenlyWithinItsDistanceAndNowhereWithoutOne() {
+        assertEquals(0f, GeneratedMovement.reachWithin(100f, 0f))
+        assertEquals(50f, GeneratedMovement.reachWithin(100f, 0.25f), 0.001f, "A quarter of the circle's area lies within half its radius.")
+        assertEquals(100f, GeneratedMovement.reachWithin(100f, 1f))
+        listOf(0f, -10f, Float.NaN, Float.POSITIVE_INFINITY).forEach { assertEquals(0f, GeneratedMovement.reachWithin(it, 0.5f), "Distance $it") }
+    }
+
+    @Test
     fun walkingAllocatesNothing() {
         val bytes = measureAllocatedBytesPerRun {
             position = SceneOffset.Zero

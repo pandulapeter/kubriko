@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.CarriedActor
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -65,5 +66,34 @@ class MovingCodeTest {
     fun keepingAwayFromAnActorEndsOnceItIsRemoved() {
         val code = routineOf(MovingBlock.KeepAway(PlaceValue.Nearest("Goblin")), BlockDefinition.Log("After"))
         assertContains(code, "Walk0Target?.takeUnless { it.isRemoved }?.let {\n                        _keepDistance(it.body.position.x.raw, it.body.position.y.raw, 200f, 150f, deltaTimeInMilliseconds, true)\n                        return\n                    }\n                    _routineWhileIdleWalk0Target = null\n")
+    }
+
+    @Test
+    fun aWanderPausesThenChoosesAPointAroundThePlaceAndWalksThereForever() {
+        val code = routineOf(MovingBlock.Wander(distance = NumberValue.Fixed(80f), pauseSeconds = NumberValue.Fixed(2f)), BlockDefinition.Log("After"))
+        assertContains(
+            code,
+            """
+                1 -> {
+                    if (_routineWhileIdleWalk0Pause > 0) {
+                        _routineWhileIdleWalk0Pause -= deltaTimeInMilliseconds
+                        if (_routineWhileIdleWalk0Pause > 0) return
+                    }
+                    if (_routineWhileIdleWalk0ToX.isNaN()) {
+                        val _reach = GeneratedMovement.reachWithin(80f, KubrikoWiring.random.nextFloat())
+                        val _angle = KubrikoWiring.random.nextFloat() * 6.2831855f
+                        _routineWhileIdleWalk0ToX = _routineWhileIdleWalk0X + kotlin.math.cos(_angle) * _reach
+                        _routineWhileIdleWalk0ToY = _routineWhileIdleWalk0Y + kotlin.math.sin(_angle) * _reach
+                    }
+                    if (_walkTowards(_routineWhileIdleWalk0ToX, _routineWhileIdleWalk0ToY, 100f, deltaTimeInMilliseconds)) {
+                        _routineWhileIdleWalk0ToX = Float.NaN
+                        _routineWhileIdleWalk0Pause = 2000
+                    }
+                    return
+                }
+                2 -> {
+            """.trimIndent().prependIndent("                "),
+        )
+        assertContains(code, "_routineWhileIdleWalk0ToX = Float.NaN\n                    _routineWhileIdleWalk0Pause = 0\n")
     }
 }

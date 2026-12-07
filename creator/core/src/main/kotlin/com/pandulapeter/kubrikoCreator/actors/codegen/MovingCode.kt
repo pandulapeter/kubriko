@@ -37,6 +37,8 @@ internal object MovingCode {
     private const val IS_WALKING_FIELD = "_isWalking"
     private const val WALK_VELOCITY_FIELD = "_walkVelocity"
     private const val START_FIELD = "_start"
+    private const val FULL_TURN = "6.2831855f"
+    private const val INDENT = BlockCodeGenerator.INDENT
     const val NAME = GeneratedNames.MOVEMENT
 
     /**
@@ -57,11 +59,15 @@ internal object MovingCode {
 
     /**
      * The fields the routine keeps [block], at [index] of its Blocks, in between frames: the point it goes to, or the Actor
-     * it follows.
+     * it follows, and for a wander, the point it walks to (NaN until one is chosen) and how long it still pauses there.
      */
     fun fieldsOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope): List<String> = when (val place = block.place) {
         is PlaceValue.Point, PlaceValue.Start -> listOf("private var ${xField(prefix, index)} = 0f", "private var ${yField(prefix, index)} = 0f")
         PlaceValue.Other, is PlaceValue.Nearest -> listOfNotNull(targetClassOf(place, scope)?.let { "private var ${targetField(prefix, index)}: $it? = null" })
+    } + if (block is MovingBlock.Wander) {
+        listOf("private var ${toXField(prefix, index)} = Float.NaN", "private var ${toYField(prefix, index)} = Float.NaN", "private var ${pauseField(prefix, index)} = 0")
+    } else {
+        emptyList()
     }
 
     /**
@@ -81,7 +87,11 @@ internal object MovingCode {
      * The lines starting [block], at [index] of the routine's Blocks, before its first frame of moving: where it goes. It
      * has somewhere to go ([nowhereCommentOf]).
      */
-    fun startOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope): BlockCode = when (val place = block.place) {
+    fun startOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope): BlockCode = placeStartOf(block.place, prefix, index, scope).let { start ->
+        if (block is MovingBlock.Wander) start.copy(lines = start.lines + "${toXField(prefix, index)} = Float.NaN" + "${pauseField(prefix, index)} = 0") else start
+    }
+
+    private fun placeStartOf(place: PlaceValue, prefix: String, index: Int, scope: BlockScope): BlockCode = when (place) {
         is PlaceValue.Point -> BlockCode(
             lines = listOf("${xField(prefix, index)} = ${NumberValueCode.float(place.x, scope)}", "${yField(prefix, index)} = ${NumberValueCode.float(place.y, scope)}"),
         )
@@ -98,7 +108,7 @@ internal object MovingCode {
 
     /**
      * Whether [block], which has somewhere to go ([nowhereCommentOf]), may end, so the Blocks after it run: one walking to
-     * a place ends there, and one keeping a distance only once the Actor it keeps it from is removed.
+     * a place ends there, and one keeping a distance or wandering only once the Actor its place is gets removed.
      */
     fun endsOf(block: MovingBlock): Boolean = block is MovingBlock.WalkTo || block.place == PlaceValue.Other || block.place is PlaceValue.Nearest
 
@@ -110,6 +120,47 @@ internal object MovingCode {
     fun waitingOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode = when (block) {
         is MovingBlock.WalkTo -> walkingOf(block, prefix, index, scope, deltaTime)
         is MovingBlock.KeepingDistance -> keepingDistanceOf(block, prefix, index, scope, deltaTime)
+        is MovingBlock.Wander -> wanderingOf(block, prefix, index, scope, deltaTime)
+    }
+
+    /**
+     * Pauses while the pause lasts, then chooses a point around the place unless one is chosen, and walks there, pausing
+     * once it is there: on the frame a pause ends, it walks on at once.
+     */
+    private fun wanderingOf(block: MovingBlock.Wander, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
+        val toX = toXField(prefix, index)
+        val toY = toYField(prefix, index)
+        val pause = pauseField(prefix, index)
+        fun lines(x: String, y: String) = listOf(
+            "if ($pause > 0) {",
+            "$INDENT$pause -= $deltaTime",
+            "${INDENT}if ($pause > 0) return",
+            "}",
+            "if ($toX.isNaN()) {",
+            "${INDENT}val _reach = $NAME.reachWithin(${NumberValueCode.float(block.distance, scope)}, ${NumberValueCode.RANDOM}.nextFloat())",
+            "${INDENT}val _angle = ${NumberValueCode.RANDOM}.nextFloat() * $FULL_TURN",
+            "$INDENT$toX = $x + kotlin.math.cos(_angle) * _reach",
+            "$INDENT$toY = $y + kotlin.math.sin(_angle) * _reach",
+            "}",
+            "if ($WALK_FUNCTION($toX, $toY, ${NumberValueCode.float(block.speed, scope)}, $deltaTime)) {",
+            "$INDENT$toX = Float.NaN",
+            "$INDENT$pause = ${NumberValueCode.milliseconds(block.pauseSeconds, scope)}",
+            "}",
+            "return",
+        )
+        val needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.WALKING + BlockNeed.MOVEMENT
+        return when (block.place) {
+            is PlaceValue.Point, PlaceValue.Start -> BlockCode(lines(xField(prefix, index), yField(prefix, index)), needs)
+            PlaceValue.Other, is PlaceValue.Nearest -> {
+                val field = targetField(prefix, index)
+                BlockCode(
+                    lines = listOf("$field?.takeUnless { it.$REMOVED_FIELD }?.let {") +
+                        lines("it.body.position.x.raw", "it.body.position.y.raw").map { INDENT + it } +
+                        "}" + "$field = null",
+                    needs = needs,
+                )
+            }
+        }
     }
 
     private fun keepingDistanceOf(block: MovingBlock.KeepingDistance, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
@@ -125,8 +176,8 @@ internal object MovingCode {
                 BlockCode(
                     lines = listOf(
                         "$field?.takeUnless { it.$REMOVED_FIELD }?.let {",
-                        "${BlockCodeGenerator.INDENT}$KEEP_DISTANCE_FUNCTION(it.body.position.x.raw, it.body.position.y.raw, $arguments)",
-                        "${BlockCodeGenerator.INDENT}return",
+                        "$INDENT$KEEP_DISTANCE_FUNCTION(it.body.position.x.raw, it.body.position.y.raw, $arguments)",
+                        "${INDENT}return",
                         "}",
                         "$field = null",
                     ),
@@ -174,6 +225,12 @@ internal object MovingCode {
     private fun yField(prefix: String, index: Int) = "${prefix}Walk${index}Y"
 
     private fun targetField(prefix: String, index: Int) = "${prefix}Walk${index}Target"
+
+    private fun toXField(prefix: String, index: Int) = "${prefix}Walk${index}ToX"
+
+    private fun toYField(prefix: String, index: Int) = "${prefix}Walk${index}ToY"
+
+    private fun pauseField(prefix: String, index: Int) = "${prefix}Walk${index}Pause"
 
     /**
      * The class's movement steps, walking if [walks] and keeping a distance if [keepsDistance], and what they keep, with
