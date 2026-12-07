@@ -113,8 +113,10 @@ class CheckCadenceCodeTest {
     @Test
     fun whereNothingIsWatchedAConditionIsCheckedEachTimeTheBlockRuns() {
         val watched = BlockDefinition.If(ConditionDefinition.Paused(), whenBecomesTrue = true)
-        assertFalse("_check" in codeOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), watched, BlockDefinition.End, BlockDefinition.End))
-        assertFalse("_check" in codeOf(watched, BlockDefinition.End, type = EventType.GAME_STARTED))
+        listOf(codeOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), watched, BlockDefinition.End, BlockDefinition.End), codeOf(watched, BlockDefinition.End, type = EventType.GAME_STARTED)).forEach { code ->
+            assertFalse("_check" in code)
+            assertContains(code, "// Only as it becomes true works only every frame, outside repeat and With Actors sections, so this if Block checks each time.\n")
+        }
     }
 
     @Test

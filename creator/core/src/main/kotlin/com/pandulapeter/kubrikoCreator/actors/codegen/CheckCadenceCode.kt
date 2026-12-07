@@ -31,6 +31,12 @@ internal object CheckCadenceCode {
     private const val SCENE_SETTLES = "_sceneSettles"
 
     /**
+     * Above an if Block set to run as its condition becomes true where nothing is watched, which only a file edited by hand
+     * has, since its answer from the last frame would serve several Actors or rounds.
+     */
+    const val UNWATCHED_COMMENT = "// Only as it becomes true works only every frame, outside repeat and With Actors sections, so this if Block checks each time."
+
+    /**
      * How long a Scene is new for a Manager type, which is longer than Kubriko takes to add its Actors.
      */
     private const val NEW_SCENE_IN_MILLISECONDS = 500
