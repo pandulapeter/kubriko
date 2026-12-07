@@ -52,10 +52,17 @@ class GeneratedInteraction {
         private set
 
     /**
+     * How many times [end] ran, so an [update] whose Blocks removed the Actor that interacts stops there.
+     */
+    private var ends = 0
+
+    /**
      * Works out which of [actors] is offered to [interactor] on this frame, telling the one offered before that it left
      * reach and the one offered now that it came into reach, in that order, when they differ.
      */
     fun update(interactor: com.pandulapeter.kubriko.actor.traits.Positionable, actors: List<Interactable>) {
+        // The Blocks run here may remove the Actor that interacts, which ends this ([end]) for good.
+        val endsBefore = ends
         var nearest: Interactable? = null
         var nearestDistance = Float.MAX_VALUE
         var nearestPrompt = ""
@@ -74,13 +81,17 @@ class GeneratedInteraction {
                 nearestPrompt = actor._offeredPrompt
             }
         }
-        prompt = nearestPrompt
+        if (ends != endsBefore) return
         val previous = offered
-        if (previous === nearest) return
-        offered = nearest
-        previous?._onOutOfReach(interactor)
-        // The Blocks of the one leaving reach may have removed the Actor that interacts, which ended this.
-        if (offered === nearest) nearest?._onInReach(interactor)
+        if (previous !== nearest) {
+            offered = null
+            prompt = ""
+            previous?._onOutOfReach(interactor)
+            if (ends != endsBefore) return
+            offered = nearest
+        }
+        prompt = nearestPrompt
+        if (previous !== nearest) nearest?._onInReach(interactor)
     }
 
     /**
@@ -94,6 +105,7 @@ class GeneratedInteraction {
      * Offers nothing any more, telling the Actor offered so far that it left reach: [interactor] is going.
      */
     fun end(interactor: com.pandulapeter.kubriko.actor.Actor) {
+        ends++
         val previous = offered ?: return
         offered = null
         prompt = ""

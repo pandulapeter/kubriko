@@ -38,6 +38,8 @@ class GeneratedInteractionTest {
         var reach: Float = 100f,
         var prompt: String = "Open the $name",
         var isOffering: Boolean = true,
+        val whenOffered: () -> Unit = {},
+        val whenOutOfReach: () -> Unit = {},
     ) : GeneratedInteraction.Interactable {
         override val body = BoxBody(initialPosition = SceneOffset(x.sceneUnit, 0f.sceneUnit))
         override var _offeredPrompt = ""
@@ -45,6 +47,7 @@ class GeneratedInteractionTest {
 
         override fun _offer(interactor: Actor): Boolean {
             if (!isOffering) return false
+            whenOffered()
             _offeredPrompt = prompt
             _offeredReach = reach
             return true
@@ -56,6 +59,7 @@ class GeneratedInteractionTest {
 
         override fun _onOutOfReach(interactor: Actor) {
             heard += "$name out of reach"
+            whenOutOfReach()
         }
 
         override fun _onInteractedWith(interactor: Actor) {
@@ -81,6 +85,26 @@ class GeneratedInteractionTest {
         interaction.update(player, listOf(Door("negative", 0f, reach = -1f), Door("nan", 0f, reach = Float.NaN)))
         assertNull(interaction.offered)
         assertEquals("", interaction.prompt)
+    }
+
+    @Test
+    fun anActorThatInteractsRemovedByTheOneLeavingReachLeavesTheNewOneUntold() {
+        val first = Door("first", 50f, whenOutOfReach = { interaction.end(player) })
+        interaction.update(player, listOf(first))
+        val second = Door("second", 10f)
+        interaction.update(player, listOf(first, second))
+        assertEquals(listOf("first in reach", "first out of reach"), heard)
+        assertNull(interaction.offered)
+        assertEquals("", interaction.prompt)
+    }
+
+    @Test
+    fun anActorThatInteractsRemovedWhileBeingOfferedIsOfferedNothing() {
+        val trap = Door("trap", 10f, whenOffered = { interaction.end(player) })
+        interaction.update(player, listOf(trap))
+        assertNull(interaction.offered)
+        assertEquals("", interaction.prompt)
+        assertEquals(emptyList(), heard)
     }
 
     @Test
