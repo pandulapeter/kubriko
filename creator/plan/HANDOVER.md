@@ -193,7 +193,8 @@ doesn't create), keeps each class's Actors behind one generic function (`of<Wall
 `allActors` is a new list. Its text names nothing of the project's, so it lives among core's resources as real Kotlin,
 which scene-runtime's tests compile and run (`GeneratedActorListsTest`: order, reuse without allocating, instances apart,
 threads). With Actors, Move towards the nearest, the distance condition, the registry's lookups by name, and custom
-Events sent to a type's Actors all go through it.
+Events sent to a type's Actors all go through it. A medium review ran over it and found nothing, and the integration project
+builds with it.
 
 Next by the Order is sensing itself (`02-gameplay-in-words.md` → Sensing): its conditions and values read those lists.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
