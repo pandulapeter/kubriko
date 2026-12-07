@@ -113,6 +113,15 @@ class GeneratedActorListsTest {
     }
 
     @Test
+    fun everyLookupOfAnInstanceWithoutItSharesOneStandIn() = newManualKubriko().use { first ->
+        newManualKubriko().use { second ->
+            val standIn = GeneratedActorLists.of(first.kubriko)
+            assertSame(standIn, GeneratedActorLists.of(first.kubriko))
+            assertNotSame(standIn, GeneratedActorLists.of(second.kubriko))
+        }
+    }
+
+    @Test
     fun eachInstanceKeepsItsOwnLists() {
         newManualKubriko(GeneratedActorLists()).use { first ->
             newManualKubriko(GeneratedActorLists()).use { second ->

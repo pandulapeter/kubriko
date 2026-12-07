@@ -27,6 +27,11 @@ class GeneratedActorLists : Manager() {
     private var lists = emptyArray<ActorList>()
 
     /**
+     * The instance this one stands in for, which has none of its own, or null for one a game registers.
+     */
+    private var owner: Kubriko? = null
+
+    /**
      * An Actor's added Event runs its Blocks on Kubriko's own thread while the game ticks on another, so the lists are
      * read and written under this, which never allocates.
      */
@@ -129,15 +134,41 @@ class GeneratedActorLists : Manager() {
     }
 
     companion object {
+        private val standIns = kotlin.concurrent.atomics.AtomicReference(emptyArray<GeneratedActorLists>())
 
         /**
-         * The instance [kubriko] has, or one of the caller's own for a game whose Managers were wired by hand without it,
-         * which finds the same Actors.
+         * The instance [kubriko] has, or for a game whose Managers were wired by hand without it, one standing in for it,
+         * which everything looking it up shares. A stand-in is let go at the first lookup after its instance was disposed,
+         * since a Kubriko instance tells no one.
          */
         fun of(kubriko: Kubriko): GeneratedActorLists = try {
             kubriko.get()
         } catch (_: IllegalStateException) {
-            GeneratedActorLists().also { it.actorManager = kubriko.get() }
+            standInFor(kubriko)
+        }
+
+        private fun standInFor(kubriko: Kubriko): GeneratedActorLists {
+            while (true) {
+                val current = standIns.load()
+                val live = current.filterNot(::isDisposed)
+                val found = live.firstOrNull { it.owner === kubriko }
+                if (found != null && live.size == current.size) return found
+                val next = if (found != null) live else live + newStandIn(kubriko)
+                if (standIns.compareAndSet(current, next.toTypedArray())) return found ?: next.last()
+            }
+        }
+
+        private fun newStandIn(kubriko: Kubriko) = GeneratedActorLists().also {
+            it.actorManager = kubriko.get()
+            it.owner = kubriko
+        }
+
+        private fun isDisposed(standIn: GeneratedActorLists) = try {
+            standIn.owner?.get<ActorManager>()
+            false
+        } catch (_: IllegalStateException) {
+            standIn.withLock { standIn.lists = emptyArray() }
+            true
         }
     }
 }
