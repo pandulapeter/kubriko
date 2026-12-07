@@ -199,7 +199,12 @@ commit with a test: a registry changed by hand stopped compiling (lookups by nam
 through `GeneratedActorLists.of`, which stands in for it), a list was made again whenever any Actor came or went (now only
 when its own class's did), and a list from a Scene that changed meanwhile could replace a newer one. The fifth, the
 registry checking each Actor's class again, no longer holds, since a name a class doesn't know hands it the whole Scene.
-The integration project builds with all of it.
+A second medium review, over those fixes, found six more; all are fixed in their own commits: a Manager type's lists
+weren't looked up in the Scene editor, each Actor of a game wired by hand got a stand-in of its own (now one per Kubriko
+instance, let go at the first lookup after it is disposed, since a Kubriko instance tells no one), the game's thread could
+spin on the lock (it now does without the lists for that one lookup), a disposed instance's error came from inside the
+stand-in, an Actor class imported `get` it no longer used, and a KDoc claimed more than it should. The one without a test
+is the lock, which nothing outside the class can hold. The integration project builds with all of it.
 
 Next by the Order is sensing itself (`02-gameplay-in-words.md` → Sensing): its conditions and values read those lists.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
