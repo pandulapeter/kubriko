@@ -395,7 +395,7 @@ public sealed interface BlockDefinition {
         @SerialName("condition") override val condition: ConditionDefinition = ConditionDefinition.Chance(),
         @Description("In everyFrame, the seconds between checks; 0 for every frame. Left out, 0.25 if it uses a @BlockSentence with isExpensive = true.")
         @SerialName("checkedEvery") val checkedEvery: NumberValue? = null,
-        @Description("Runs the Blocks only when its condition is true and wasn't the last time the Block ran (the first time counting as false), so once each time it becomes true, like When hp is 0 or less; else runs every other time. Only in everyFrame, outside repeat and withActors sections; inside an if section, or in an Event limited to a state, it compares with the last frame it ran on, so one true as the section starts running fires then.")
+        @Description("Runs the Blocks only when its condition is true and wasn't the last time the Block ran (the first time counting as false), so once each time it becomes true, like When hp is 0 or less; else runs every other time. Only in everyFrame, outside repeat and withActors sections; inside an if section, or in an Event limited to a state, it compares with the last frame it ran on, however long ago, so it fires as the section starts running only if it was false when the section last ran.")
         @EncodeDefault(EncodeDefault.Mode.NEVER) @SerialName("whenBecomesTrue") val whenBecomesTrue: Boolean = false,
     ) : ConditionBlock
 
