@@ -25,4 +25,6 @@ README; the rules here are what keeps it deterministic.
   (this repository's CI) where the kit fails it, and building it on the kit would put four plugins on every module's
   test classpath, the engine's included.
 - The block runs on a daemon thread of its own, so a game stuck in a loop fails the test after the timeout instead of hanging
-  it; whatever ran there is left to the interrupt, and the instance is disposed either way.
+  it. Only that thread disposes the instance, since disposing it from the test's thread could tear it down mid-frame, so
+  one that never gets out of the loop is left to the interrupt. Each call hops onto the main dispatcher, the event
+  dispatch thread, which is why `gameTest` refuses to be called there.

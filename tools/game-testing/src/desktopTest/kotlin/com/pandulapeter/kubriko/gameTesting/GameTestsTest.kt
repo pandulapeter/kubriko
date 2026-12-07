@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubriko.gameTesting
 
+import com.pandulapeter.kubriko.manager.Manager
+import java.awt.EventQueue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -64,6 +66,29 @@ class GameTestsTest {
     }
 
     @Test
+    fun aDisposalThatThrowsFailsTheTest() {
+        val failure = assertFailsWith<IllegalStateException> { gameTest(ThrowingManager()) { } }
+
+        assertEquals("Disposal failed.", failure.message)
+    }
+
+    @Test
+    fun aDisposalThatThrowsAfterAFailureIsSuppressedByIt() {
+        val failure = assertFailsWith<AssertionError> { gameTest(ThrowingManager()) { throw AssertionError("Expected.") } }
+
+        assertEquals(listOf("Disposal failed."), failure.suppressed.map { it.message })
+    }
+
+    @Test
+    fun aGameTestCantRunOnTheEventDispatchThread() {
+        var failure: Throwable? = null
+
+        EventQueue.invokeAndWait { failure = runCatching { gameTest { } }.exceptionOrNull() }
+
+        assertTrue(failure is IllegalStateException, failure.toString())
+    }
+
+    @Test
     fun aFrameHasToLastSomeTime() {
         assertFailsWith<IllegalArgumentException> { gameTest(frameDurationInMilliseconds = 0) { } }
     }
@@ -75,5 +100,9 @@ class GameTestsTest {
         gameTest { threadName = Thread.currentThread().name }
 
         assertEquals("Kubriko game test", threadName)
+    }
+
+    private class ThrowingManager : Manager() {
+        override fun onDispose() = throw IllegalStateException("Disposal failed.")
     }
 }
