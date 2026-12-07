@@ -57,7 +57,7 @@ class CustomBlockTakingTimeCommandsTest {
         val callsStroll = everyFrame.copy(blocks = listOf(BlockDefinition.CallBlock("stroll")))
         val goesThrough = EventDefinition(EventType.CUSTOM_BLOCK, name = "amble", blocks = listOf(BlockDefinition.CallBlock("stroll")))
         val context = commandContext(guard(stroll, goesThrough, everyFrame.copy(blocks = listOf(BlockDefinition.CallBlock("amble")))))
-        assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, "stroll", "Guard", "Every frame"), context.add(0, TimeBlock.Wait()))
+        assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, "amble", "Guard", "Every frame"), context.add(0, TimeBlock.Wait()), "It names the custom Block the call is of.")
         assertNull(commandContext(guard(stroll, patrol.copy(blocks = listOf(BlockDefinition.CallBlock("stroll"))))).add(0, TimeBlock.Wait()), "A routine waits for it.")
         val callingStroll = commandContext(guard(stroll, walk, callsStroll))
         assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, "stroll", "Guard", "Every frame"), callingStroll.add(0, BlockDefinition.CallBlock("walk")), "A call of one that takes time makes it take time too.")
@@ -97,5 +97,16 @@ class CustomBlockTakingTimeCommandsTest {
         assertEquals(Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, "stroll"), commandContext(parent, child).add(0, TimeBlock.Wait(), type = "Animal"))
         val amble = EventDefinition(EventType.CUSTOM_BLOCK, name = "amble", locals = listOf(PropertyDefinition.Number("steps")), blocks = listOf(BlockDefinition.CallBlock("stroll")))
         assertEquals(Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, "amble"), commandContext(guard(stroll, amble)).add(0, TimeBlock.Wait()))
+    }
+
+    @Test
+    fun aManagerTypesCustomBlockCantStartTakingTimeWhileAnotherTypeCallsIt() = runTest {
+        val flash = EventDefinition(EventType.CUSTOM_BLOCK, name = "flash")
+        val callsFlash = patrol.copy(blocks = listOf(BlockDefinition.CallBlock("flash", manager = "Hud")))
+        val context = commandContext(ManagerTypeDefinition("Hud", events = listOf(flash)), guard(callsFlash))
+        assertEquals(
+            Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_BY_OTHER_TYPE, "flash", "Guard", "Routine patrol"),
+            context.add(0, TimeBlock.Wait(), type = "Hud"),
+        )
     }
 }

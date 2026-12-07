@@ -79,6 +79,12 @@ private fun waitProblemOf(eventType: EventType?, result: CustomBlockResult?, typ
 }
 
 /**
+ * A place calling the custom Block [called] that couldn't wait for it once it took time: an Event of [typeName] that can't
+ * wait ([waitProblem]), or one of another type ([isOfOtherType]), which only starts a custom Block of a Manager type.
+ */
+public class UnwaitedCall(public val called: String, public val typeName: String, public val event: EventDefinition, public val isOfOtherType: Boolean)
+
+/**
  * The definitions of [typeName]'s line of custom Blocks: its family's, or the Manager type alone.
  */
 private fun BlockScope.lineOf(typeName: String): List<BlockTypeDefinition> =
@@ -109,19 +115,27 @@ public fun BlockScope.customBlocksTakingTimeWith(name: String, typeName: String 
 
 /**
  * A call that can't wait for the custom Block [name] of [typeName] once it takes time, straight or through the custom
- * Blocks that would take time with it ([customBlocksTakingTimeWith]), as the type and the Event it is in. Null if every
- * call can wait.
+ * Blocks that would take time with it ([customBlocksTakingTimeWith]), or null if every call can.
  */
-public fun BlockScope.callUnableToWaitFor(name: String, typeName: String = this.typeName): Pair<String, EventDefinition>? {
+public fun BlockScope.callUnableToWaitFor(name: String, typeName: String = this.typeName): UnwaitedCall? {
     val reached = customBlocksTakingTimeWith(name, typeName).mapNotNullTo(HashSet()) { (_, event) -> event.name }
-    lineOf(typeName).forEach { definition ->
+    val line = lineOf(typeName)
+    line.forEach { definition ->
         definition.events.forEach { event ->
             val isAmong = amongActorsOf(event.blocks)
             event.blocks.forEachIndexed { index, block ->
                 if (block is BlockDefinition.CallBlock && block.isOwnIn(definition) && block.block in reached && waitProblemOf(event.type, event.result, definition.name, isAmong[index]) != null) {
-                    return definition.name to event
+                    return UnwaitedCall(block.block, definition.name, event, isOfOtherType = false)
                 }
             }
+        }
+    }
+    if (line.none { it is ManagerTypeDefinition }) return null
+    val others = actorTypeNames.mapNotNull { family?.definitionOf(it) } + managerTypes.filter { it.name != typeName }
+    others.forEach { definition ->
+        definition.events.forEach { event ->
+            event.blocks.firstOrNull { it is BlockDefinition.CallBlock && it.manager == typeName && it.block in reached }
+                ?.let { return UnwaitedCall((it as BlockDefinition.CallBlock).block, definition.name, event, isOfOtherType = true) }
         }
     }
     return null

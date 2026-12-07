@@ -38,10 +38,13 @@ internal fun validateTakingTime(block: BlockDefinition, event: EventDefinition, 
 /**
  * Why the custom Block [name] of the type [this] scope is about can't start taking time, which every custom Block of its
  * name and each calling one of them as its own then does too: one of them has what a custom Block that takes time can't
- * (local values, or a Run the parent's Event Block, which can't be in one either), or a call of one can't wait for it.
+ * (local values, or a Run the parent's Event Block, which can't be in one either), or a call of one can't wait for it,
+ * which no other type's can.
  */
 private fun BlockScope.whyNotTakingTime(name: String): Rejection? {
     customBlocksTakingTimeWith(name).firstOrNull { (_, event) -> event.locals.isNotEmpty() || BlockDefinition.RunParentEvent in event.blocks }
         ?.let { (_, event) -> return Rejection(PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME, event.name.orEmpty()) }
-    return callUnableToWaitFor(name)?.let { (caller, callingEvent) -> Rejection(PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, name, caller, EventNotation.of(callingEvent)) }
+    return callUnableToWaitFor(name)?.let { call ->
+        Rejection(if (call.isOfOtherType) PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_BY_OTHER_TYPE else PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, call.called, call.typeName, EventNotation.of(call.event))
+    }
 }
