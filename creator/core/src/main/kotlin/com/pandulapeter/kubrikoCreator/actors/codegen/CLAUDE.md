@@ -95,6 +95,11 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   fields and starts it over, and the calling routine steps it, at most once a frame (`_frame`), until it ends, so two
   callers on one frame never step it twice. Its steps function is an `open` hook in a family, so a child's replaces it.
   A word that takes time is called, then its step on each frame after that until it says it is done.
+- **Interacting** (`InteractionCode`) goes through `GeneratedInteraction`, word for word among core's resources: the
+  Actor that interacts asks every Actor offering one, found through `GeneratedActorLists`, on each frame of its update,
+  and keeps the nearest offering it within reach. A change tells the old one it left reach before the new one hears it
+  came into reach, and only while it still offers, since that Event may stop it. Its removal (`isRemoved`) ends the
+  offer at once. An Offer Block returns, so a child's offer replaces its parent's only where the parent offered nothing.
 
 ## Managers and Scenes
 

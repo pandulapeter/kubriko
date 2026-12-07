@@ -83,6 +83,14 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   before the game runs. Such an argument is a use of the other type's Property: a rename follows, and a delete drops the
   argument alone.
 
+## Interacting
+
+- **One Actor type interacts** (`Interactor`, by a key and optionally a gamepad button), its children inheriting it
+  (`ActorTypeFamily.interactorType`), so the other Actor of every interaction Event is of one known type. What an Actor
+  offers is Offer Blocks in its Offer an interaction Event rather than a type-level condition, so every if, rename, and
+  delete reaching Blocks reaches it; the first Offer reached decides. Only the type that interacts reads the prompt it is
+  offered (`TextValue.Offered`), which a Set text Block hands a Manager type's text, since texts follow only Compose state.
+
 ## Names
 
 - Names reserved only for what Actor classes declare are free in Manager types (`PropertyNaming.validate` takes the
