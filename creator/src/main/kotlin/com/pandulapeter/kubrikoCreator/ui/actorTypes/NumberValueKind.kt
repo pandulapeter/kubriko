@@ -99,7 +99,8 @@ internal enum class NumberValueKind {
          * compares with offers neither a custom Block's result nor a time in a state, which aren't Compose state. One with no
          * Actor whose time in its state it could read ([offersTimeInState] false, in a Manager type without another Actor)
          * doesn't offer that, and one that can't sense ([offersSensing] false: in a Manager type, or a text's condition,
-         * which follows only Compose state) offers no distance, direction, or count of Actors near.
+         * which follows only Compose state) offers no distance, direction, or count of Actors near, and a whole field only the
+         * count, since a distance or a direction makes no count or position.
          */
         fun offeredBy(
             isWholeField: Boolean,
@@ -109,7 +110,7 @@ internal enum class NumberValueKind {
             offersTimeInState: Boolean = true,
             offersSensing: Boolean = true,
         ) = when {
-            isWholeField -> listOf(FIXED, RANDOM, PROPERTY, ITEM, COUNT, RESULT, TIME_IN_STATE) + SENSING
+            isWholeField -> listOf(FIXED, RANDOM, PROPERTY, ITEM, COUNT, RESULT, TIME_IN_STATE, ACTORS_WITHIN)
             offersEdges -> entries
             else -> listOf(FIXED, RANDOM, RANDOM_WHOLE, PROPERTY, ITEM, COUNT, RESULT, TIME_IN_STATE) + SENSING
         }.filter {
