@@ -93,6 +93,6 @@ object EveryBlockProject {
     /**
      * The sounds and the music the Blocks and Properties of [EveryBlockTypes] name.
      */
-    private val SOUNDS = listOf("files/sounds/hit.wav", "files/sounds/say \"\$hi\".wav")
+    private val SOUNDS = listOf("files/sounds/hit.wav", "files/sounds/say \$hi.wav")
     private val MUSIC = listOf("files/music/theme.mp3", "files/music/win.mp3")
 }

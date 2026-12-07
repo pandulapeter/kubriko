@@ -136,7 +136,7 @@ public object EveryBlockTypes {
         BlockDefinition.PauseGame(PauseAction.RESUME),
         BlockDefinition.PauseGame(PauseAction.TOGGLE),
         BlockDefinition.PlaySound(SoundValue.Fixed("files/sounds/hit.wav")),
-        BlockDefinition.PlaySound(SoundValue.Fixed("files/sounds/say \"\$hi\".wav")),
+        BlockDefinition.PlaySound(SoundValue.Fixed("files/sounds/say \$hi.wav")),
         BlockDefinition.PlaySound(),
         BlockDefinition.PlayMusic(MusicValue.Fixed("files/music/theme.mp3")),
         BlockDefinition.PlayMusic(MusicValue.Fixed("files/music/win.mp3"), isLooping = false),

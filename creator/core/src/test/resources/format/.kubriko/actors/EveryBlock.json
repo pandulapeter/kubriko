@@ -129,7 +129,7 @@
         {"type": "pauseGame", "action": "resume"},
         {"type": "pauseGame", "action": "toggle"},
         {"type": "playSound", "sound": "files/sounds/hit.wav", "volume": 100.0},
-        {"type": "playSound", "sound": "files/sounds/say \"$hi\".wav", "volume": 100.0},
+        {"type": "playSound", "sound": "files/sounds/say $hi.wav", "volume": 100.0},
         {"type": "playSound", "sound": "", "volume": 100.0},
         {"type": "playMusic", "music": "files/music/theme.mp3", "isLooping": true, "volume": 100.0},
         {"type": "playMusic", "music": "files/music/win.mp3", "isLooping": false, "volume": 100.0},
