@@ -157,8 +157,14 @@ over, and it has no result, local values, or Run the parent's Event. A medium re
 own commits: a Manager type's call of its own custom Block by its name didn't count, other types' and Kotlin's calls of one
 that started taking time went unnoticed, the custom Blocks taking time with it weren't checked for local values and Run the
 parent's Event, a Manager type worked its set out on every question, and the first routine of a function was found only
-when it came first. The integration project builds with it in a type of its own, a family, and a Manager type. What is left
-of Things that take time is listed there; next is local values in routines, which needs no library change.
+when it came first. The integration project builds with it in a type of its own, a family, and a Manager type.
+
+Local values in routines and in custom Blocks that take time landed the same day (`RoutineLocalsCode`): those their Blocks
+change are fields of the function's own, starting over whenever its run counter shows a new run, and the others stay
+constants. A medium review found no bug; its two notes (the `LocalValues` KDoc and this plan) are done. The integration
+project builds with local values in a state routine and in a custom Block that takes time. What is left of Things that take
+time is listed there: the moving Blocks belong with Moving, sensing, and reacting, so next is the project's own words that
+take time (a start and a per-frame step returning whether to go on), which needs no library change.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
