@@ -53,6 +53,19 @@ internal object SensingCode {
     }
 
     /**
+     * [value] as a whole number of at least [minimum], which is what endlessly far is, so a repeat of the distance to an
+     * Actor that isn't there runs no round rather than [Int.MAX_VALUE] in one frame.
+     */
+    fun whole(value: NumberValue.Sensing, scope: BlockScope, minimum: Int): String {
+        val float = float(value, scope)
+        return when {
+            float == NONE_DISTANCE -> minimum.toString()
+            value is NumberValue.DistanceTo -> "$float.let { if (it == $NONE_DISTANCE) $minimum else it.toInt().coerceAtLeast($minimum) }"
+            else -> "$float.toInt().coerceAtLeast($minimum)"
+        }
+    }
+
+    /**
      * What the class has to declare for [values]: its functions, and the lookups of the nearest Actor and of the Actors of
      * a type, only in an Actor type, which alone senses.
      */

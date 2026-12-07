@@ -72,7 +72,8 @@ internal object NumberValueCode {
         }
         is NumberValue.Property -> propertyOf(value, scope)?.let { "$it.toInt().coerceAtLeast($minimum)" } ?: minimum.toString()
         is NumberValue.Count -> (ListCode.count(value, scope) ?: "0").let { if (minimum > 0) "$it.coerceAtLeast($minimum)" else it }
-        is NumberValue.Item, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState, is NumberValue.Sensing -> "${float(value, scope)}.toInt().coerceAtLeast($minimum)"
+        is NumberValue.Sensing -> SensingCode.whole(value, scope, minimum)
+        is NumberValue.Item, is NumberValue.Edge, is NumberValue.BetweenEdges, is NumberValue.Result, is NumberValue.TimeInState -> "${float(value, scope)}.toInt().coerceAtLeast($minimum)"
     }
 
     /**

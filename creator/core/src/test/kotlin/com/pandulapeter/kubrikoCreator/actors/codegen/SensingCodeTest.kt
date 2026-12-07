@@ -75,6 +75,26 @@ class SensingCodeTest {
     }
 
     @Test
+    fun aWholeNumberOfANearestActorThatIsNotThereIsNoneRatherThanEndless() {
+        val code = generate(
+            dog.copy(
+                events = everyFrame(
+                    BlockDefinition.Repeat(NumberValue.DistanceTo("Animal")),
+                    BlockDefinition.End,
+                    BlockDefinition.Repeat(NumberValue.DistanceTo("Missing")),
+                    BlockDefinition.End,
+                    BlockDefinition.Repeat(NumberValue.DirectionTo("Animal")),
+                    BlockDefinition.End,
+                ),
+            ),
+        )
+        assertContains(code, "repeat(GeneratedActorTypes.distanceToNearestOf(_actorsOfType(\"Animal\"), \"Animal\", this).let { if (it == Float.MAX_VALUE) 0 else it.toInt().coerceAtLeast(0) }) {")
+        assertContains(code, "repeat(0) {")
+        assertContains(code, "repeat(_directionTo(GeneratedActorTypes.nearestActiveOf(_actorsOfType(\"Animal\"), \"Animal\", this)).toInt().coerceAtLeast(0)) {")
+        assertFalse("Float.MAX_VALUE.toInt()" in code)
+    }
+
+    @Test
     fun aComparisonReadsBothNumbers() {
         val code = generate(
             dog.copy(
