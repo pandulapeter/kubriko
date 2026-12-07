@@ -88,6 +88,18 @@ class GeneratedSightTest {
     }
 
     @Test
+    fun aBoxOnlyTouchingTheLineOrHoldingEitherEndOfItBlocksNothing() {
+        val goblin = listOf(Thing(200f, 0f))
+        assertTrue(sees(goblin, blockers = listOf(Thing(200f, 0f, width = 40f, height = 40f))), "The goblin inside a bush.")
+        assertTrue(sees(goblin, blockers = listOf(Thing(195f, 0f))), "A box whose edge is where the goblin stands.")
+        assertFalse(sees(goblin, blockers = listOf(Thing(185f, 0f))), "A wall just before it.")
+        assertTrue(sees(goblin, blockers = listOf(Thing(0f, 0f, width = 40f, height = 40f))), "The guard inside a box.")
+        assertTrue(sees(goblin, blockers = listOf(Thing(5f, 0f))), "A box whose edge is where the guard stands.")
+        assertTrue(sees(goblin, blockers = listOf(Thing(100f, 10f))), "A box whose edge only grazes the line.")
+        assertFalse(sees(goblin, blockers = listOf(Thing(100f, 4f))), "One reaching over it.")
+    }
+
+    @Test
     fun lookingAllocatesNothing() {
         val goblins = listOf(Thing(200f, 0f), Thing(0f, 250f))
         val walls = listOf(Thing(100f, 0f, height = 40f), Thing(50f, 50f))
