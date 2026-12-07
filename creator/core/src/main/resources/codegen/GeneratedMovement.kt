@@ -124,7 +124,7 @@ object GeneratedMovement {
      * The rotation that turns an Actor at [position], rotated by [rotation], towards [x] and [y] at [degreesPerSecond] over
      * a frame of [deltaTimeInMilliseconds], the shorter way round, landing on the direction rather than passing it. A speed
      * of 0 or less, or none, a frame taking no time, and a place right on the Actor, no number, or endlessly far keep it as
-     * it is.
+     * it is. Only the turn is folded into one turn, never the rotation, which goes on from where it was.
      */
     fun rotationTowards(
         rotation: com.pandulapeter.kubriko.types.AngleRadians,
@@ -137,7 +137,7 @@ object GeneratedMovement {
         val turn = turnTo(rotation, position, x, y)
         val step = if (degreesPerSecond > 0f) degreesPerSecond * DEGREES_TO_RADIANS * (deltaTimeInMilliseconds.coerceAtMost(MAXIMUM_STEP_IN_MILLISECONDS) / 1000f) else 0f
         if (!(step > 0f) || turn == 0f) return rotation
-        return wrapped(rotation.raw + if (kotlin.math.abs(turn) <= step) turn else kotlin.math.sign(turn) * step).rad
+        return (rotation.raw + if (kotlin.math.abs(turn) <= step) turn else kotlin.math.sign(turn) * step).rad
     }
 
     /**

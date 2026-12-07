@@ -194,7 +194,17 @@ class GeneratedMovementTest {
         assertTrue(degreesOf(rotation) > 170f, "From 170 to 174 degrees, it turns on.")
         rotation = 179f.let { Math.toRadians(it.toDouble()).toFloat() }.rad
         assertEquals(2, framesToFace(-100f, -3.5f), "From 179 degrees past 180 to -178: 3 degrees, across the wrap.")
-        assertTrue(kotlin.math.abs(degreesOf(rotation)) <= 180f)
+        assertEquals(182f, degreesOf(rotation), 0.01f, "It turns on from where it was rather than jumping a whole turn.")
+    }
+
+    @Test
+    fun aRotationOfMoreThanATurnStaysWhereItWasWhileTurning() {
+        rotation = 6.2f.rad
+        assertFalse(turn(100f, 10f, degreesPerSecond = 1f))
+        assertTrue(rotation.raw > 6.2f, "From 6.2 radians on towards 6.38, not folded back to about -0.08: ${rotation.raw}")
+        rotation = (-7f).rad
+        framesToFace(100f, 0f)
+        assertEquals(-2f * kotlin.math.PI.toFloat(), rotation.raw, 0.001f)
     }
 
     @Test
