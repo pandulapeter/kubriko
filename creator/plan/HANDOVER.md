@@ -190,7 +190,11 @@ The integration project builds with watched if Blocks in a family and a Manager 
 Next by the Order is sensing with the by-type lists, then the moving Blocks and places. A first try at the lists (a global
 cache per type in `GeneratedActorTypes`, 66cb49ccc) was reverted (bd7887496) after its review: `02-gameplay-in-words.md` →
 Sensing now lists what the next one has to hold to, so design it first (where a per-instance cache lives, how converted types
-and a registry changed by hand reach it) before writing code.
+and a registry changed by hand reach it) before writing code. One shape worth checking first: a generated Manager per instance
+holding one cache per type name behind a single generic function (`of(name, actors, isOf)`, `isOf` a non-capturing lambda
+such as `{ it is Wall }`, which is one object, not one per call), so no file needs a function per type, converted code
+keeps working, and a file changed by hand only needs that one function; check which Managers the Scene editor's instance
+has (`CreatorEntryPoint`), since Actors would look it up in `onAdded`.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
