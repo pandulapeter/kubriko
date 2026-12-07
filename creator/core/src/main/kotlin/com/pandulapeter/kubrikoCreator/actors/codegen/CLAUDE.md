@@ -100,9 +100,6 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   unfits the view only while its settings are the current ones.
 - **Music** starts on the next frame, since the player exists only once the viewport is composed, and is resumed on
   focus, since `MusicManager` doesn't. Its volume is set only when it changes.
-- **Finding Actors of a type** goes through the registry's list of the type's Actors (`ActorListsCode`), rebuilt only once
-  the engine's list of the Scene's Actors is a new one, which it makes only when Actors come or go, so frames without
-  either allocate nothing. Never scan `actorManager.allActors` for a type, which costs every Actor of the Scene on every frame.
 - **Custom Events** are sent at once, since a game ticks on the thread its input events arrive on; only an Actor's added
   Event, which runs on Kubriko's, queues its send for the next frame.
 - A list Property is a read-only list that a Block replaces with a changed copy, so texts follow it. Its fields leave
