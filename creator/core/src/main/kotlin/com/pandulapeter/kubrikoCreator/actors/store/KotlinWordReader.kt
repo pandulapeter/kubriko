@@ -130,21 +130,22 @@ internal object KotlinWordReader {
         if (isEvent && (givesResult.matchesAt(code, end + 1) || !areGivenToBlocks(parameters))) return null
         val result = if (isEvent) null else resultOf(returnType.matchAt(code, end + 1)?.groupValues?.get(1))
         val step = arguments["step"]?.ifEmpty { null }?.takeUnless { isEvent }
-        if (step != null && (result != null || !hasStep(code, step, receiver = function.groupValues[2], at = annotation.first))) return null
+        if (step != null && (result != null || !hasStep(code, step, receiver = function.groupValues[2], at = annotation.first, mayBeProtected = isProtected(code, annotation)))) return null
         return wordOf(function, arguments, parameters, result, code, packageName, path, isProperty = false)?.copy(isEvent = isEvent, step = step)
     }
 
     /**
      * Whether [code] declares the function [step] where the word [at] it does is (in the same class, or at the top level),
      * extending [receiver] as the word does (empty for none), that a routine can call every frame: taking the frame's
-     * milliseconds, an `Int`, and returning a `Boolean`.
+     * milliseconds, an `Int`, and returning a `Boolean`, and reachable wherever the word is: protected only where it [mayBeProtected].
      */
-    private fun hasStep(code: String, step: String, receiver: String, at: Int): Boolean {
+    private fun hasStep(code: String, step: String, receiver: String, at: Int, mayBeProtected: Boolean): Boolean {
         val extension = if (receiver.isEmpty()) "" else Regex.escape(receiver) + "\\s*\\.\\s*"
         val declaration = Regex("(?U)\\bfun\\s+$extension${Regex.escape(step)}\\s*\\(\\s*\\w+\\s*:\\s*Int\\s*\\)\\s*:\\s*Boolean\\b(?!\\s*\\?)")
         return declaration.findAll(code).any { match ->
+            val modifiers = code.substring(declarationStart(code, match.range.first), match.range.first)
             depthAt(code, match.range.first) == depthAt(code, at) && ownerAt(code, match.range.first) == ownerAt(code, at) &&
-                !uncallable.containsMatchIn(code.substring(declarationStart(code, match.range.first), match.range.first))
+                !uncallable.containsMatchIn(modifiers) && (mayBeProtected || "protected" !in modifiers.split(whitespace))
         }
     }
 
