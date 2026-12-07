@@ -60,7 +60,7 @@ class RuleCodeTest {
         assertContains(code, "        _carriedFleeing.let { if (it != null && it.isRemoved) switchState(_firstState) }\n        if (isRemoved) return\n        onDecideState()\n        if (isRemoved) return\n        onEveryFrame(deltaTimeInMilliseconds)\n")
         assertContains(
             code,
-            "            GeneratedActorTypes.withNearest<Goblin>(actorManager.allActors.value, this, { it.isRemoved }) { other ->\n" +
+            "            GeneratedActorTypes.withNearest<Goblin>(_actorLists.of<Goblin>(\"Goblin\"), this, { it.isRemoved }) { other ->\n" +
                 "                if (0 < _heldAt) {\n                    switchState(STATE_FLEEING, other, byRule = true)\n                } else if (currentState == STATE_FLEEING) {\n                    _heldAt = Int.MAX_VALUE\n                }\n                return\n            }\n",
         )
         assertContains(code, "            if (1 < _heldAt) {\n                switchState(STATE_SLEEPING, byRule = true)\n            } else if (currentState == STATE_SLEEPING) {\n                _heldAt = Int.MAX_VALUE\n            }\n            return\n")

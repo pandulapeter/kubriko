@@ -32,11 +32,11 @@ internal object MoveTowardsNearestCode {
             lines = listOf(
                 "run {",
                 "    val _speed = ${NumberValueCode.float(block.speed, scope)}",
-                "    val _nearest = ${ActorTypeValueCode.nearestCall("actorManager.allActors.value", name, "this")}",
+                "    val _nearest = ${ActorTypeValueCode.nearestCall(name, "this")}",
                 "    if (_nearest != null) velocity = (_nearest.body.position - body.position).normalized() * _speed",
                 "}",
             ),
-            needs = setOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_MANAGER),
+            needs = setOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_LISTS),
             imports = setOf(NORMALIZED_IMPORT, SCENE_OFFSET_IMPORT),
         )
     }
@@ -55,11 +55,11 @@ internal object MoveTowardsNearestCode {
             lines = listOf(
                 "run {",
                 "    val speed = ${NumberValueCode.float(block.speed, scope)}",
-                "    val actors = actorManager.allActors.value",
+                "    val actors = ${ActorListsCode.of(actorClass)}",
                 "    var nearest: $actorClass? = null",
                 "    var nearestDistanceSquared = Float.MAX_VALUE",
                 "    for (index in actors.indices) {",
-                "        val candidate = actors[index] as? $actorClass ?: continue",
+                "        val candidate = actors[index]",
                 "        if (${if (scope.mayBeThis(actorType)) "candidate === this || " else ""}candidate.$REMOVED_FIELD) continue",
                 "        val offset = candidate.body.position - body.position",
                 "        val distanceSquared = offset.x.raw * offset.x.raw + offset.y.raw * offset.y.raw",
@@ -71,7 +71,7 @@ internal object MoveTowardsNearestCode {
                 "    if (nearest != null) velocity = (nearest.body.position - body.position).normalized() * speed",
                 "}",
             ),
-            needs = setOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_MANAGER),
+            needs = setOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_LISTS),
             imports = setOf(NORMALIZED_IMPORT, SCENE_OFFSET_IMPORT),
         )
     }

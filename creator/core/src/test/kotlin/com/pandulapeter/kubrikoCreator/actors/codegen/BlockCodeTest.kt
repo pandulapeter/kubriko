@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
+import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.ACTOR_LISTS
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.ACTOR_MANAGER
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.AUDIO
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.BOUNCE_OFF
@@ -140,14 +141,14 @@ class BlockCodeTest {
             BlockDefinition.BounceOffEdge to Expected(),
             BlockDefinition.BounceOffOther to Expected(),
             BlockDefinition.RemoveOther to Expected(),
-            BlockDefinition.WithActors("Ball") to Expected(setOf(ACTOR_MANAGER)),
+            BlockDefinition.WithActors("Ball") to Expected(setOf(ACTOR_LISTS)),
             BlockDefinition.WithActors("Missing") to Expected(),
             BlockDefinition.PlaySound(SoundValue.Fixed("hit.wav")) to Expected(setOf(AUDIO)),
             BlockDefinition.PlayMusic(MusicValue.Fixed("level.mp3")) to Expected(setOf(AUDIO)),
             BlockDefinition.GoToScene("Level") to Expected(setOf(SCENES)),
             BlockDefinition.AddActor(ActorTypeValue.Fixed("Ball")) to Expected(setOf(ACTOR_MANAGER), setOf(sceneOffset)),
             BlockDefinition.AddActor(ActorTypeValue.Fixed("Missing")) to Expected(),
-            BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Ball")) to Expected(setOf(MOVEMENT, ACTOR_MANAGER), setOf("com.pandulapeter.kubriko.helpers.extensions.normalized", sceneOffset)),
+            BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Ball")) to Expected(setOf(MOVEMENT, ACTOR_LISTS), setOf("com.pandulapeter.kubriko.helpers.extensions.normalized", sceneOffset)),
             BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Missing")) to Expected(),
             BlockDefinition.SetNumber("speed", NumberValue.Fixed(1f)) to Expected(),
             BlockDefinition.SetNumber("score", NumberValue.Fixed(1f), manager = "Game") to Expected(managers = setOf("Game")),

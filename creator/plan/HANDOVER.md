@@ -187,14 +187,15 @@ one where nothing is watched (`validateWatchingKept`), a file edited by hand lef
 so), its description overstated a section's first run, the value-type rule now names switches, and KDoc was rewrapped.
 The integration project builds with watched if Blocks in a family and a Manager type.
 
-Next by the Order is sensing with the by-type lists, then the moving Blocks and places. A first try at the lists (a global
-cache per type in `GeneratedActorTypes`, 66cb49ccc) was reverted (bd7887496) after its review: `02-gameplay-in-words.md` →
-Sensing now lists what the next one has to hold to, so design it first (where a per-instance cache lives, how converted types
-and a registry changed by hand reach it) before writing code. One shape worth checking first: a generated Manager per instance
-holding one cache per type name behind a single generic function (`of(name, actors, isOf)`, `isOf` a non-capturing lambda
-such as `{ it is Wall }`, which is one object, not one per call), so no file needs a function per type, converted code
-keeps working, and a file changed by hand only needs that one function; check which Managers the Scene editor's instance
-has (`CreatorEntryPoint`), since Actors would look it up in `onAdded`.
+The by-type lists landed on 2026-12-07 (`ActorListsCode`, `GeneratedActorLists`): one generated Manager per Kubriko
+instance, created by the wiring beside `GeneratedScenes` (and reported among the Managers a wiring changed by hand
+doesn't create), keeps each class's Actors behind one generic function (`of<Wall>("Wall")`), made again only once
+`allActors` is a new list. Its text names nothing of the project's, so it lives among core's resources as real Kotlin,
+which scene-runtime's tests compile and run (`GeneratedActorListsTest`: order, reuse without allocating, instances apart,
+threads). With Actors, Move towards the nearest, the distance condition, the registry's lookups by name, and custom
+Events sent to a type's Actors all go through it.
+
+Next by the Order is sensing itself (`02-gameplay-in-words.md` → Sensing): its conditions and values read those lists.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 

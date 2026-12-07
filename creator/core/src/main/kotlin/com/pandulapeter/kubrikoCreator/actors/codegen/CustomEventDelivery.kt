@@ -64,6 +64,7 @@ internal class CustomEventDelivery(
         receivingManagers.forEach { manager ->
             appendLine(if (manager in gameOnlyManagers) "    private lateinit var ${receivingField(manager)}: $manager" else "    private val ${receivingField(manager)} by manager<$manager>()")
         }
+        if (targetedTypes.isNotEmpty()) appendLine("    private val ${ActorListsCode.FIELD} by manager<${ActorListsCode.NAME}>()")
         if (queuedEvents.isNotEmpty()) appendQueueLock()
         events.forEach { event ->
             appendSend(event)
@@ -112,21 +113,20 @@ internal class CustomEventDelivery(
             appendLine("    }")
             return
         }
-        appendLine("        val _actors = actorManager.allActors.value")
-        appendLine("        for (_index in _actors.indices) {")
-        appendLine("            val _receiver = _actors[_index]")
         if (targetedTypes.isEmpty()) {
-            appendLine("            if (_receivers == $TO_EVERYONE) ${deliverFunction(event.name)}(_receiver$arguments)")
+            appendLine("        if (_receivers != $TO_EVERYONE) return")
+            appendLine("        val _actors = actorManager.allActors.value")
         } else {
-            appendLine("            val _isReceiving = when (_receivers) {")
-            appendLine("                $TO_EVERYONE -> true")
+            appendLine("        val _actors = when (_receivers) {")
+            appendLine("            $TO_EVERYONE -> actorManager.allActors.value")
             targetedTypes.keys.sorted().forEach { type ->
-                appendLine("                ${CustomEventCode.toActorsOf(type)} -> _receiver is ${targetedTypes.getValue(type)}")
+                appendLine("            ${CustomEventCode.toActorsOf(type)} -> ${ActorListsCode.of(targetedTypes.getValue(type))}")
             }
-            appendLine("                else -> false")
-            appendLine("            }")
-            appendLine("            if (_isReceiving) ${deliverFunction(event.name)}(_receiver$arguments)")
+            appendLine("            else -> emptyList()")
+            appendLine("        }")
         }
+        appendLine("        for (_index in _actors.indices) {")
+        appendLine("            ${deliverFunction(event.name)}(_actors[_index]$arguments)")
         appendLine("        }")
         appendLine("    }")
     }

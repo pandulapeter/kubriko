@@ -442,7 +442,9 @@ class ActorTypeCodeGeneratorTest {
         assertContains(registry, "    fun metadataOf(name: String): EditableMetadata<*>? = when (name) {\n        \"Ball\" -> Ball.metadata\n        \"Enemy\" -> Enemy.metadata\n        else -> null\n    }\n")
         assertContains(registry, "    private fun typeIndexOf(name: String): Int = when (name) {\n        \"Ball\" -> 0\n        \"Enemy\" -> 1\n        else -> -1\n    }\n")
         assertContains(registry, "        0 -> actor is Ball && !actor.isRemoved\n        1 -> actor is EnemyBase && !actor.isRemoved\n")
-        assertContains(registry, "    fun nearestActiveOf(actors: List<Actor>, name: String, from: com.pandulapeter.kubriko.actor.traits.Positionable): com.pandulapeter.kubriko.actor.traits.Positionable? {\n")
+        assertContains(registry, "        0 -> lists.of<Ball>(\"Ball\")\n        1 -> lists.of<EnemyBase>(\"EnemyBase\")\n        else -> emptyList()\n")
+        assertContains(registry, "        val actors = actorsOf(lists, type)\n        for (index in actors.indices) {\n")
+        assertContains(registry, "    fun nearestActiveOf(lists: GeneratedActorLists, name: String, from: com.pandulapeter.kubriko.actor.traits.Positionable): com.pandulapeter.kubriko.actor.traits.Positionable? {\n")
         assertContains(ActorTypeCodeGenerator.generateRegistry(emptyList(), packageName), "    fun metadataOf(name: String): EditableMetadata<*>? = when (name) {\n        else -> null\n    }\n")
     }
 
@@ -455,7 +457,7 @@ class ActorTypeCodeGeneratorTest {
             lines(BlockDefinition.AddActor(ActorTypeValue.Property("enemyType"))),
         )
         assertEquals(listOf("// Choose an Actor type for this Block."), lines(BlockDefinition.AddActor(ActorTypeValue.Property("missing"))))
-        assertContains(lines(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Property("enemyType"))), "    val _nearest = GeneratedActorTypes.nearestActiveOf(actorManager.allActors.value, enemyType, this)")
+        assertContains(lines(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Property("enemyType"))), "    val _nearest = GeneratedActorTypes.nearestActiveOf(_actorLists, enemyType, this)")
         assertEquals(listOf("// Choose an Actor type for this Block."), lines(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Property())))
     }
 
@@ -752,9 +754,9 @@ class ActorTypeCodeGeneratorTest {
         )
         assertFalse("distanceTo" in code)
         assertContains(code, "import com.pandulapeter.kubriko.helpers.extensions.normalized\n")
-        assertContains(code, "            for (index in actors.indices) {\n                val candidate = actors[index] as? Coin ?: continue\n                if (candidate.isRemoved) continue\n")
+        assertContains(code, "            for (index in actors.indices) {\n                val candidate = actors[index]\n                if (candidate.isRemoved) continue\n")
         assertContains(code, "                val distanceSquared = offset.x.raw * offset.x.raw + offset.y.raw * offset.y.raw\n                if (distanceSquared < nearestDistanceSquared) {\n")
-        assertContains(code, "        run {\n            val speed = 150f\n            val actors = actorManager.allActors.value\n")
+        assertContains(code, "        run {\n            val speed = 150f\n            val actors = _actorLists.of<Coin>(\"Coin\")\n")
         assertContains(code, "            if (nearest != null) velocity = (nearest.body.position - body.position).normalized() * speed\n")
         val towardsItsOwnType = BlockCodeGenerator.blockCode(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Player")), EventType.EVERY_FRAME, BlockScope("Player")).lines
         assertTrue(towardsItsOwnType.any { "if (candidate === this || candidate.isRemoved) continue" in it })
@@ -816,7 +818,7 @@ class ActorTypeCodeGeneratorTest {
     fun aSpeedPropertyNamedLikeALocalOfMovingTowardsTheNearestIsReadBeforeTheLocalsExist() {
         val scope = BlockScope("Player", actorTypeNames = listOf("Player", "Coin"), properties = listOf(PropertyDefinition.Number("nearest")))
         val lines = BlockCodeGenerator.blockCode(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Coin"), NumberValue.Property("nearest")), EventType.EVERY_FRAME, scope).lines
-        assertEquals(listOf("run {", "    val speed = nearest", "    val actors = actorManager.allActors.value"), lines.take(3))
+        assertEquals(listOf("run {", "    val speed = nearest", "    val actors = _actorLists.of<Coin>(\"Coin\")"), lines.take(3))
     }
 
     @Test

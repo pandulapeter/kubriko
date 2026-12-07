@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActedOnCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorListsCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.AudioCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ConvertedCode
@@ -341,6 +342,7 @@ public class BlockTypeStore private constructor(
         }
         writeUnlessChangedByHand(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, settings.packageName, managerTypes, family.namesWithChildren))
         writeUnlessChangedByHand(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(settings.packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
+        writeUnlessChangedByHand(ActorListsCode.NAME, ActorListsCode.generate(settings.packageName))
         writeUnlessChangedByHand(NamedActorCode.INTERFACE, NamedActorCode.generate(settings.packageName))
         writeUnlessChangedByHand(ActedOnCode.INTERFACE, ActedOnCode.generate(settings.packageName))
         writeUnlessChangedByHand(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(settings.packageName))
@@ -357,7 +359,7 @@ public class BlockTypeStore private constructor(
             SpritesCodeGenerator.SPRITES_NAME,
             if (pluginManagers.usesSprites) SpritesCodeGenerator.generate(settings.packageName, pluginManagers.sprites) else null,
         )
-        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers
+        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME
         val removedLeftovers = removeLeftovers(typeNames)
         lastGeneration = generation
         return found(typeNames, removedLeftovers)

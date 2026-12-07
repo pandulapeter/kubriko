@@ -48,6 +48,9 @@ internal enum class BlockNeed {
     KEYBOARD_INPUT_MANAGER,
     STATE_MANAGER,
 
+    /** The generated Manager that keeps the Actors of each class Blocks look for ([ActorListsCode]). */
+    ACTOR_LISTS,
+
     /** The generated Manager that loads Scenes. */
     SCENES,
 

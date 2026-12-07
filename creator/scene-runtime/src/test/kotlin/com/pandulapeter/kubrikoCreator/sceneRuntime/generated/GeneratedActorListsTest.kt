@@ -1,0 +1,117 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.sceneRuntime.generated
+
+import com.pandulapeter.kubriko.actor.Actor
+import com.pandulapeter.kubriko.helpers.extensions.get
+import com.pandulapeter.kubriko.testFixtures.awaitProcessed
+import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
+import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/**
+ * Runs the Manager every generated game finds its Actors of a type through, as `codegen/GeneratedActorLists.kt` among
+ * core's resources has it.
+ */
+class GeneratedActorListsTest {
+    private open class Animal : Actor
+
+    private class Dog : Animal()
+
+    private class Wall : Actor
+
+    @Test
+    fun aClassesActorsAreTheSceneOnesOfItInTheSceneOrder() = newManualKubriko(GeneratedActorLists()).use { game ->
+        val dog = Dog()
+        val wall = Wall()
+        val cat = Animal()
+        game.actorManager.add(dog, wall, cat)
+        game.actorManager.awaitProcessed()
+        val lists = game.kubriko.get<GeneratedActorLists>()
+        assertEquals(listOf(dog, cat), lists.of<Animal>("Animal"))
+        assertEquals(listOf(dog), lists.of<Dog>("Dog"))
+        assertEquals(listOf(wall), lists.of<Wall>("Wall"))
+    }
+
+    @Test
+    fun aListIsMadeAgainOnlyOnceTheScenesActorsChanged() = newManualKubriko(GeneratedActorLists()).use { game ->
+        val first = Wall()
+        game.actorManager.add(first)
+        game.actorManager.awaitProcessed()
+        val lists = game.kubriko.get<GeneratedActorLists>()
+        val kept = lists.of<Wall>("Wall")
+        assertSame(kept, lists.of<Wall>("Wall"))
+        assertTrue(measureAllocatedBytesPerRun { lists.of<Wall>("Wall") } < 1.0, "Asking again for an unchanged list allocates.")
+        val second = Wall()
+        game.actorManager.add(second)
+        game.actorManager.awaitProcessed()
+        val changed = lists.of<Wall>("Wall")
+        assertNotSame(kept, changed)
+        assertEquals(listOf(first, second), changed)
+        game.actorManager.remove(first)
+        game.actorManager.awaitProcessed()
+        assertEquals(listOf(second), lists.of<Wall>("Wall"))
+    }
+
+    @Test
+    fun eachInstanceKeepsItsOwnLists() {
+        newManualKubriko(GeneratedActorLists()).use { first ->
+            newManualKubriko(GeneratedActorLists()).use { second ->
+                val inFirst = Wall()
+                val inSecond = Wall()
+                first.actorManager.add(inFirst)
+                second.actorManager.add(inSecond)
+                first.actorManager.awaitProcessed()
+                second.actorManager.awaitProcessed()
+                repeat(2) {
+                    assertEquals(listOf(inFirst), first.kubriko.get<GeneratedActorLists>().of<Wall>("Wall"))
+                    assertEquals(listOf(inSecond), second.kubriko.get<GeneratedActorLists>().of<Wall>("Wall"))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun threadsAskingForNewClassesAtOnceShareOneListEach() = newManualKubriko(GeneratedActorLists()).use { game ->
+        val walls = List(10) { Wall() }
+        val animals = List(10) { Animal() }
+        game.actorManager.add(walls + animals)
+        game.actorManager.awaitProcessed()
+        val lists = game.kubriko.get<GeneratedActorLists>()
+        val start = CountDownLatch(1)
+        val failures = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
+        val threads = List(8) { index ->
+            thread {
+                start.await(5, TimeUnit.SECONDS)
+                try {
+                    repeat(1_000) { round ->
+                        val key = "Type${(index + round) % 16}"
+                        val found = if (round % 2 == 0) lists.of<Wall>(key + "Wall") else lists.of<Animal>(key + "Animal")
+                        assertEquals(10, found.size)
+                    }
+                } catch (throwable: Throwable) {
+                    failures += throwable
+                }
+            }
+        }
+        start.countDown()
+        threads.forEach { it.join() }
+        assertTrue(failures.isEmpty(), failures.joinToString())
+        val kept = lists.of<Wall>("Type0Wall")
+        assertSame(kept, lists.of<Wall>("Type0Wall"))
+    }
+}

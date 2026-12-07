@@ -126,13 +126,14 @@ internal object OtherActorCode {
             WhichActors.NAMED -> NAMED_FUNCTION
         }
         val from = if (scope.kind == BlockTypeKind.ACTOR) "this" else "null"
+        val actorClass = scope.classOf(block.actorType)
         val named = if (block.which == WhichActors.NAMED) ", ${TextAndToggleValueCode.text(block.name ?: TextValue.Fixed(""), scope)}" else ""
         return BlockCode(
             lines = listOfNotNull(
                 "@Suppress(\"NAME_SHADOWING\")".takeIf { scope.otherActor != null },
-                "$REGISTRY.$function<${scope.classOf(block.actorType)}>(actorManager.allActors.value, $from, { it.$REMOVED_FIELD }$named) { $OTHER ->",
+                "$REGISTRY.$function<$actorClass>(${ActorListsCode.of(actorClass)}, $from, { it.$REMOVED_FIELD }$named) { $OTHER ->",
             ),
-            needs = setOf(BlockNeed.ACTOR_MANAGER),
+            needs = setOf(BlockNeed.ACTOR_LISTS),
         )
     }
 

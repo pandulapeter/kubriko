@@ -115,8 +115,8 @@ internal object ConditionCode {
                 is ActorTypeValue.Property -> ActorTypeValueCode.nameExpression(type, scope)
             }?.let { name ->
                 BlockCode(
-                    lines = listOf("${ActorTypeValueCode.distanceCall("actorManager.allActors.value", name, "this")} ${condition.comparison.operator} ${NumberValueCode.float(condition.value, scope)}"),
-                    needs = setOf(BlockNeed.ACTOR_MANAGER),
+                    lines = listOf("${ActorTypeValueCode.distanceCall(name, "this")} ${condition.comparison.operator} ${NumberValueCode.float(condition.value, scope)}"),
+                    needs = setOf(BlockNeed.ACTOR_LISTS),
                 )
             } ?: BlockCode(listOf("false"))
             is ConditionDefinition.ActorCount -> if (condition.actorType in scope.actorTypeNames) {

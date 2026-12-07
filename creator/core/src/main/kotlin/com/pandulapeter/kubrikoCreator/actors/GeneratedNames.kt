@@ -21,6 +21,7 @@ internal object GeneratedNames {
     const val SPRITES = "GeneratedSprites"
     const val NAMED_ACTOR = "GeneratedNamedActor"
     const val OTHER_ACTOR = "GeneratedOtherActor"
+    const val ACTOR_LISTS = "GeneratedActorLists"
 
-    val ALL = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR)
+    val ALL = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS)
 }

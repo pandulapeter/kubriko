@@ -33,6 +33,12 @@ dependencies {
     implementation(projects.plugins.sprites)
     api(projects.tools.creatorApi)
     testImplementation(testFixtures(projects.creator.foundation))
+    testImplementation(projects.tools.testFixtures)
     // Skia's native library, which decoding a sprite needs; the app brings its own through compose.desktop.currentOs.
     testRuntimeOnly(org.jetbrains.compose.ComposePlugin.DesktopDependencies.currentOs)
+}
+
+// The Managers Kubriko Creator generates word for word into every project, compiled and run against this engine.
+sourceSets.test {
+    kotlin.srcDir(rootProject.layout.projectDirectory.dir("creator/core/src/main/resources/codegen"))
 }

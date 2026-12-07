@@ -29,11 +29,11 @@ class DistanceConditionCodeTest {
     @Test
     fun theDistanceToATypeByItsNameOrAPropertysIsMeasuredThroughTheRegistry() {
         assertEquals(
-            "if (GeneratedActorTypes.distanceToNearestOf(actorManager.allActors.value, \"Dog\", this) < 150f) {",
+            "if (GeneratedActorTypes.distanceToNearestOf(_actorLists, \"Dog\", this) < 150f) {",
             line(ConditionDefinition.Distance(ActorTypeValue.Fixed("Dog"), Comparison.LESS, NumberValue.Fixed(150f))),
         )
         assertEquals(
-            "if (GeneratedActorTypes.distanceToNearestOf(actorManager.allActors.value, predator, this) >= 50f) {",
+            "if (GeneratedActorTypes.distanceToNearestOf(_actorLists, predator, this) >= 50f) {",
             line(ConditionDefinition.Distance(ActorTypeValue.Property("predator"), Comparison.GREATER_OR_EQUAL, NumberValue.Fixed(50f))),
         )
     }

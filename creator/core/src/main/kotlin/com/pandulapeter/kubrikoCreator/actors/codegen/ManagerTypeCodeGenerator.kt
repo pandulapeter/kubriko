@@ -264,9 +264,9 @@ public object ManagerTypeCodeGenerator {
         appendLine("    var $RUNNING_INSTANCES: List<Kubriko> = emptyList()")
         appendLine()
         appendLine("    /**")
-        appendLine("     * Creates the Managers of every Manager type built in Kubriko Creator, the one that loads Scenes (and the ones that play")
-        appendLine("     * sounds and music and load the sprites, if the game has any), and those of the plugins the game uses, for")
-        appendLine("     * Kubriko.newInstance.")
+        appendLine("     * Creates the Managers of every Manager type built in Kubriko Creator, the one that loads Scenes, the one that keeps the")
+        appendLine("     * Actors of each type Blocks look for (and the ones that play sounds and music and load the sprites, if the game has")
+        appendLine("     * any), and those of the plugins the game uses, for Kubriko.newInstance.")
         appendLine("     *")
         appendLine("     * @param isInSceneEditor True in the Scene editor, where their Events don't run, no Scene is loaded, and the plugins'")
         appendLine("     *   Managers are left to the editor (except those it doesn't have).")
@@ -276,7 +276,7 @@ public object ManagerTypeCodeGenerator {
         appendLine("        val managers = ${if (gameOnlyManagers.isEmpty()) "listOf" else "listOfNotNull"}<Manager>(")
         managerTypeNames.sorted().forEach { appendLine(if (it in gameOnlyManagers) "            if (isInSceneEditor) null else $it()," else "            $it(isInSceneEditor),") }
         appendLine("        )")
-        val scenes = "listOf(${ScenesCodeGenerator.SCENES_NAME}($FIRST_SCENE_FLAG ?: firstScene, isInSceneEditor, managers.filterIsInstance<Actor>())" +
+        val scenes = "listOf(${ScenesCodeGenerator.SCENES_NAME}($FIRST_SCENE_FLAG ?: firstScene, isInSceneEditor, managers.filterIsInstance<Actor>()), ${ActorListsCode.NAME}()" +
             (if (pluginManagers.usesAudio) ", ${AudioCodeGenerator.AUDIO_NAME}(isInSceneEditor)" else "") +
             (if (pluginManagers.usesSprites) ", SpriteManager.newInstance(), ${SpritesCodeGenerator.SPRITES_NAME}()" else "") + ")"
         if (kotlinManagers.isNotEmpty()) {
@@ -354,6 +354,7 @@ public object ManagerTypeCodeGenerator {
         BlockNeed.KEYBOARD_INPUT_MANAGER -> "$KEYBOARD_INPUT_MANAGER_FIELD by manager<KeyboardInputManager>()"
         BlockNeed.STATE_MANAGER -> "$STATE_MANAGER_FIELD by manager<StateManager>()"
         BlockNeed.SCENES -> "$SCENES_FIELD by manager<${ScenesCodeGenerator.SCENES_NAME}>()"
+        BlockNeed.ACTOR_LISTS -> "${ActorListsCode.FIELD} by manager<${ActorListsCode.NAME}>()"
         BlockNeed.AUDIO -> "$AUDIO_FIELD by manager<${AudioCodeGenerator.AUDIO_NAME}>()"
         BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
         BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
@@ -365,7 +366,7 @@ public object ManagerTypeCodeGenerator {
         BlockNeed.VIEWPORT_MANAGER -> listOf("com.pandulapeter.kubriko.manager.ViewportManager")
         BlockNeed.KEYBOARD_INPUT_MANAGER -> listOf("androidx.compose.ui.input.key.Key", "com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager")
         BlockNeed.STATE_MANAGER -> listOf(STATE_MANAGER_IMPORT)
-        BlockNeed.MOVEMENT, BlockNeed.SCENES, BlockNeed.AUDIO, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
+        BlockNeed.MOVEMENT, BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.AUDIO, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
         BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK,
         -> emptyList()
     }
