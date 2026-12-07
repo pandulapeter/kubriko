@@ -482,19 +482,3 @@ internal fun validateText(text: ScreenTextDefinition, scope: BlockScope) = when 
 internal fun CommandContext.validateText(managerType: String, text: ScreenTextDefinition, previousFont: String? = null) =
     validateText(text, BlockScope.of(requireManagerType(managerType), requireBlockTypes.types.value, scenes.names(), audioFiles()))
         ?: text.fontFile?.takeIf { it != previousFont }?.let(::validateFont)
-
-/**
- * Why the Actor type [actorType] can't have [property]: one of its ancestors or descendants has a Property of that name
- * of another kind. One of the same kind only gives it another initial value.
- */
-internal fun CommandContext.validateInheritedKind(actorType: String, property: PropertyDefinition): Rejection? {
-    validateAgainstKotlinParent(actorType, property)?.let { return it }
-    val family = ActorTypeFamily(requireBlockTypes.actorTypes.value)
-    val kind = PropertyKind.of(property)
-    val parent = family.parentOf(actorType)
-    val inherited = parent?.let { family.propertiesOf(it).firstOrNull { inherited -> inherited.name == property.name } }
-    if (inherited != null && PropertyKind.of(inherited) != kind) return Rejection(CommandProblem.PARENT_PROPERTY_KIND, property.name, parent)
-    return family.descendantsOf(actorType)
-        .firstOrNull { descendant -> requireActorType(descendant).properties.any { it.name == property.name && PropertyKind.of(it) != kind } }
-        ?.let { Rejection(CommandProblem.PROPERTY_KIND_IN_DESCENDANT, property.name, it) }
-}
