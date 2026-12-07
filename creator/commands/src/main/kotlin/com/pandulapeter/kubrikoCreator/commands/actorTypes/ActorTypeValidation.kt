@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -60,6 +61,7 @@ import com.pandulapeter.kubrikoCreator.actors.isFinite
 import com.pandulapeter.kubrikoCreator.actors.leaves
 import com.pandulapeter.kubrikoCreator.actors.numberValues
 import com.pandulapeter.kubrikoCreator.actors.otherStateChecks
+import com.pandulapeter.kubrikoCreator.actors.placeValues
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
@@ -271,7 +273,8 @@ private fun validateBlockReferences(block: BlockDefinition, scope: BlockScope): 
     ?: block.stateNames.firstOrNull { it.isNotEmpty() && it !in scope.stateNames }?.let { unknownState(it, scope) }
     ?: block.otherStateChecks.firstNotNullOfOrNull { validateOtherStateCheck(it, scope) }
     ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.TimeInState)?.let { validateTimeInState(it, scope) } }
-    ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.Sensing)?.let { validateSensing(it, scope) } } ?: when {
+    ?: block.numberValues.firstNotNullOfOrNull { value -> (value as? NumberValue.Sensing)?.let { validateSensing(it, scope) } }
+    ?: Rejection(PlacementProblem.PLACE_OTHER_WITHOUT_OTHER).takeIf { scope.otherActor == null && PlaceValue.Other in block.placeValues } ?: when {
     block is BlockDefinition.PlaySound -> block.sound.fixedPath?.let { scope.audioFiles?.missingSound(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.PlayMusic -> block.music.fixedPath?.let { scope.audioFiles?.missingMusic(it) } ?: validateValueReferences(block, scope)
     block is BlockDefinition.CallBlock -> validateCall(block, scope) ?: validateValueReferences(block, scope)

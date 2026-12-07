@@ -59,6 +59,13 @@ public enum class BlockKind(
     ADD_ACTOR({ BlockDefinition.AddActor() }),
     MOVE_TOWARDS_NEAREST({ BlockDefinition.MoveTowardsNearest() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE),
     MOVE_TOWARDS_OTHER({ BlockDefinition.MoveTowardsOther() }, managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE, needsOther = true, misplacedComment = "// Move towards it only works where there is another Actor.", otherEventProblem = PlacementProblem.BLOCK_MOVE_TOWARDS_OTHER_WITHOUT_OTHER),
+    WALK_TO(
+        { MovingBlock.WalkTo() },
+        managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE,
+        routines = RoutinePlacement.ONLY_IN_ROUTINES,
+        misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE,
+        otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE,
+    ),
     WAIT({ TimeBlock.Wait() }, routines = RoutinePlacement.ONLY_IN_ROUTINES, misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE, otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE),
     WAIT_UNTIL({ TimeBlock.WaitUntil() }, routines = RoutinePlacement.ONLY_IN_ROUTINES, misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE, otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE),
     START_TIMER({ BlockDefinition.StartTimer() }),
@@ -185,6 +192,7 @@ public enum class BlockKind(
             is BlockDefinition.Repeat -> REPEAT
             TimeBlock.RepeatForever -> REPEAT_FOREVER
             is TimeBlock.Wait -> WAIT
+            is MovingBlock.WalkTo -> WALK_TO
             is TimeBlock.WaitUntil -> WAIT_UNTIL
             is BlockDefinition.WithActors -> WITH_ACTORS
             BlockDefinition.End -> END

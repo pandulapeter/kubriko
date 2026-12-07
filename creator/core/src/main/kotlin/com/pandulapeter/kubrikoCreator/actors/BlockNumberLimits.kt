@@ -38,6 +38,7 @@ public fun BlockDefinition.withFixedNumbersWithinLimits(): BlockDefinition = whe
     is BlockDefinition.If -> copy(condition = condition.withConditionNumbersWithinLimits(), checkedEvery = checkedEvery?.within(NumberLimits.NON_NEGATIVE))
     is BlockDefinition.SwitchState -> copy(minimumSeconds = minimumSeconds?.within(NumberLimits.NON_NEGATIVE))
     is TimeBlock.Wait -> copy(seconds = seconds.within(NumberLimits.NON_NEGATIVE))
+    is MovingBlock.WalkTo -> copy(speed = speed.within(NumberLimits.NON_NEGATIVE))
     is TimeBlock.WaitUntil -> copy(condition = condition.withConditionNumbersWithinLimits())
     else -> this
 }

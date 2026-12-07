@@ -100,6 +100,11 @@ public data class HealthFinding(
         SIGHT_OF_ABSENT_TYPE,
 
         /**
+         * A Block moving the Actor towards the nearest Actor of an Actor type that is never there, so it never moves.
+         */
+        PLACE_OF_ABSENT_TYPE,
+
+        /**
          * A With Actors Block at [detail] running for the Actors named [usage], a name no Scene gives any of its type.
          */
         ACTOR_NAME_UNUSED,
@@ -214,6 +219,7 @@ public data class HealthFinding(
         Kind.DISTANCE_TO_ABSENT_TYPE -> "$subject: the nearest Actor of $detail is always endlessly far, since no Scene places $detail and no Block adds it."
         Kind.SENSING_OF_ABSENT_TYPE -> "$subject: no Actor of $detail is ever near, since no Scene places $detail and no Block adds it, so its distance is endlessly far and its count 0."
         Kind.SIGHT_OF_ABSENT_TYPE -> "$subject: no Actor of $detail is ever seen, since no Scene places $detail and no Block adds it."
+        Kind.PLACE_OF_ABSENT_TYPE -> "$subject: there is never an Actor of $detail to move towards, since no Scene places $detail and no Block adds it, so the Block goes on at once."
         Kind.TIME_IN_STATE_OF_ABSENT_TYPE -> "$subject: the time the other Actor has been in its state as a $detail is always 0, since no Scene places $detail and no Block adds it."
         Kind.STATE_OF_ABSENT_TYPE -> "$subject: the other Actor is never a $detail in any of its states, since no Scene places $detail and no Block adds it."
         Kind.ACTOR_NAME_UNUSED -> "$detail: runs for no Actor, since no Scene has one of its type named \"$usage\"; name one with set_actor_values."

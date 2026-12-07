@@ -225,6 +225,8 @@ internal class ActorTypeFeatures(
     val usesSize = BlockNeed.SIZE in needs
     val usesScale = BlockNeed.SCALE in needs
     val senses = BlockNeed.SENSING in needs
+    val walks = BlockNeed.WALKING in needs
+    val keepsStart = BlockNeed.START_PLACE in needs
 
     /**
      * Whether a camera Block of the Actor moves the camera, which only the Actors of the Scene shown do, and which stops
@@ -264,10 +266,10 @@ internal class ActorTypeFeatures(
     val lookupImports = lookupNeeds.mapNotNull(::importOf) + listOfNotNull("com.pandulapeter.kubriko.sprites.SpriteManager".takeIf { hasSprite })
 
     /**
-     * Whether the Actors override onAdded, to look the Managers up, to tell them they were added, or to run their
+     * Whether the Actors override onAdded, to look the Managers up, to keep where they started, to tell them they were added, or to run their
      * added-to-the-Scene Events and start their first state.
      */
-    val overridesOnAdded = lookups.isNotEmpty() || watches.any { it.isAdded } || countedTypes.isNotEmpty() ||
+    val overridesOnAdded = lookups.isNotEmpty() || keepsStart || watches.any { it.isAdded } || countedTypes.isNotEmpty() ||
         (addedEvents + stateEvents.filter { it.type == EventType.STATE_STARTED }).any { isFamily || it.blocks.isNotEmpty() }
 
     /**
@@ -288,6 +290,7 @@ internal class ActorTypeFeatures(
             BlockNeed.AUDIO -> "$AUDIO_FIELD: ${AudioCodeGenerator.AUDIO_NAME}"
             BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
+        BlockNeed.WALKING, BlockNeed.START_PLACE,
             -> null
         }
 
@@ -298,6 +301,7 @@ internal class ActorTypeFeatures(
             BlockNeed.STATE_MANAGER -> STATE_MANAGER_IMPORT
             BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.AUDIO, BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
+        BlockNeed.WALKING, BlockNeed.START_PLACE,
             -> null
         }
     }

@@ -42,7 +42,6 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.NamedActorCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
-import com.pandulapeter.kubrikoCreator.actors.codegen.SightCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SpritesCodeGenerator
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
@@ -343,8 +342,7 @@ public class BlockTypeStore private constructor(
         }
         writeUnlessChangedByHand(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, settings.packageName, managerTypes, family.namesWithChildren))
         writeUnlessChangedByHand(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(settings.packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
-        writeUnlessChangedByHand(ActorListsCode.NAME, ActorListsCode.generate(settings.packageName))
-        writeUnlessChangedByHand(SightCode.NAME, SightCode.generate(settings.packageName))
+        GeneratedFile.RESOURCES.forEach { writeUnlessChangedByHand(it, GeneratedFile.fromResource(it, settings.packageName)) }
         writeUnlessChangedByHand(NamedActorCode.INTERFACE, NamedActorCode.generate(settings.packageName))
         writeUnlessChangedByHand(ActedOnCode.INTERFACE, ActedOnCode.generate(settings.packageName))
         writeUnlessChangedByHand(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(settings.packageName))

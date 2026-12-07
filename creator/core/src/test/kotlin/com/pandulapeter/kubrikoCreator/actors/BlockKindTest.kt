@@ -51,10 +51,10 @@ class BlockKindTest {
     fun theBlocksThatTakeTimeAreOfferedOnlyInRoutinesAndCustomBlocksAndRunningTheParentsEventOnlyOutsideRoutines() {
         val routines = EventType.entries.filter { it.isRoutine }
         assertEquals(listOf(EventType.STATE_ROUTINE, EventType.ROUTINE), routines)
-        assertEquals(setOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER), BlockKind.entries.filter { it.routines == RoutinePlacement.ONLY_IN_ROUTINES }.toSet())
+        assertEquals(setOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO), BlockKind.entries.filter { it.routines == RoutinePlacement.ONLY_IN_ROUTINES }.toSet())
         assertEquals(setOf(BlockKind.RUN_PARENT_EVENT), BlockKind.entries.filter { it.routines == RoutinePlacement.OUTSIDE_ROUTINES }.toSet())
         EventType.entries.forEach { type ->
-            listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER).forEach { assertEquals(type.isRoutine || type.isCustomBlock, it.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "$it in $type") }
+            listOf(BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.REPEAT_FOREVER, BlockKind.WALK_TO).forEach { assertEquals(type.isRoutine || type.isCustomBlock, it.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "$it in $type") }
             assertEquals(!type.isRoutine, BlockKind.RUN_PARENT_EVENT.isAvailableIn(type, BlockTypeKind.ACTOR, hasOther = true), "RUN_PARENT_EVENT in $type")
         }
     }
@@ -74,6 +74,7 @@ class BlockKindTest {
             BlockKind.WAIT to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.WAIT_UNTIL to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.REPEAT_FOREVER to (null to "// This Block takes time, so it only works in a routine."),
+            BlockKind.WALK_TO to (null to "// This Block takes time, so it only works in a routine."),
         )
         BlockKind.entries.forEach { kind ->
             assertEquals(expected[kind]?.first, kind.onlyIn, kind.name)

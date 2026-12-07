@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
@@ -70,16 +71,17 @@ internal class RoutineCode(
     private var current = newStep().let { steps[it] }
     private var code = BlockCode.NONE
     private val repeatFields = mutableListOf<String>()
+    private val movingFields = mutableListOf<String>()
     private val rounds = mutableListOf<String>()
     private val waits: Boolean = blocks.any { it is TimeBlock.Wait }
 
     /**
-     * The fields the function keeps between frames: how long the wait has left, and how many rounds each Repeat section
-     * that takes time has left.
+     * The fields the function keeps between frames: how long the wait has left, how many rounds each Repeat section
+     * that takes time has left, and where each moving Block goes.
      */
     val fields: List<String> by lazy {
         lines
-        listOfNotNull("private var ${prefix}Wait = 0".takeIf { waits }) + repeatFields.map { "private var $it = 0" }
+        listOfNotNull("private var ${prefix}Wait = 0".takeIf { waits }) + repeatFields.map { "private var $it = 0" } + movingFields
     }
 
     /**
@@ -181,6 +183,21 @@ internal class RoutineCode(
                     start(waiting)
                     current += "if (!(${condition.lines.single()})) return"
                 }
+                is MovingBlock -> {
+                    MovingCode.nowhereCommentOf(block, scope)?.let {
+                        current += it
+                        return
+                    }
+                    movingFields += MovingCode.fieldsOf(block, prefix, node.index, scope)
+                    val start = MovingCode.startOf(block, prefix, node.index, scope)
+                    val waiting = MovingCode.waitingOf(block, prefix, node.index, scope, DELTA_TIME)
+                    code += start.copy(lines = emptyList()) + waiting.copy(lines = emptyList())
+                    current += start.lines
+                    val moving = newStep()
+                    jump(moving.toString())
+                    start(moving)
+                    current += waiting.lines
+                }
                 TimeBlock.RepeatForever -> Unit
                 else -> error("${block::class.simpleName} doesn't take time.")
             }
@@ -252,12 +269,13 @@ internal class RoutineCode(
     }
 
     /**
-     * Whether [node] takes time: a Block that does, a call of the type's own custom Block that does (another type's is a
+     * Whether [node] takes time: a Block that does (one moving the Actor only in an Actor type, the comment it is
+     * elsewhere taking none), a call of the type's own custom Block that does (another type's is a
      * comment), a Repeat forever, or an if or repeat section holding one, never a With Actors section, which goes through
      * its Actors in one frame, so one that takes time there is a comment.
      */
     private fun takesTime(node: Node): Boolean = when (node) {
-        is Node.Plain -> blocks[node.index].let { it is TimeBlock || (it is BlockDefinition.CallBlock && it.takesTime(scope) && scope.isOwn(it.manager)) }
+        is Node.Plain -> blocks[node.index].let { (it is TimeBlock && (it !is MovingBlock || scope.kind == BlockTypeKind.ACTOR)) || (it is BlockDefinition.CallBlock && it.takesTime(scope) && scope.isOwn(it.manager)) }
         is Node.Section -> when (blocks[node.opening]) {
             TimeBlock.RepeatForever -> true
             is BlockDefinition.WithActors -> false

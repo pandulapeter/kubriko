@@ -37,6 +37,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   (`BlockScope.scopesOf`), never the Event's: the other Actor is there in a collision Event, in one receiving a custom
   Event with a sender, and in a withActors section, whose own hides the Event's. Its Properties are named by the Actor
   type in the field that otherwise names a Manager type, since the two never share a name.
+- **The Blocks moving the Actor towards a place** (`MovingBlock`) take time, so they work only in routines, and only an
+  Actor type has them: they share one movement step, so a new one costs one emission.
 - The Blocks that move or draw an Actor (`ActingBlock`) may take the other Actor instead (`onOther`), a Manager type
   only that, so where one may be depends on the Block (`BlockDefinition.isAvailableIn`), not its kind alone.
 
@@ -64,6 +66,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   number stands in for an Actor. Every number is a condition through `Compare`, so a new kind of number needs no
   condition of its own. What an Actor can see (`CanSee`) is a condition about the type it looks for, which deleting
   takes the check with it as for a distance, while a type whose Actors block its sight is only dropped from the list.
+- **A place** (`PlaceValue`: a point, where the Actor started, the other Actor, or the nearest Actor of a type) is one value
+  type every place field shares, its point's numbers reached through `withValues` as any number is. Its nearest names its
+  type by a plain name, as sensing does, and a deleted type leaves it unchosen, since no point stands in for an Actor.
 - Only Properties are lists, never parameters or local values. What counts items takes either kind
   (`PropertyReference.otherKind`).
 - Only an addActor naming a type gives the new Actor's Properties values, since a type read from a Property isn't known

@@ -200,6 +200,7 @@ internal class ActorClassEmitter(
             appendDirectionFunction(visibility)
         }
         if (features.senses) with(SensingCode) { appendFunctions(visibility) }
+        if (features.walks) with(MovingCode) { appendMembers(visibility, features.keepsStart, imports) }
         if (features.usesSteering) {
             imports += STEERING_IMPORTS
             appendSteeringFunction(visibility)
@@ -322,6 +323,7 @@ internal class ActorClassEmitter(
             appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = ${if (manager == ActorListsCode.NAME) ActorListsCode.lookup("kubriko") else "kubriko.get()"}")
         }
         appendCall(features.kotlinParent, "onAdded", "kubriko")
+        if (features.keepsStart) appendLine(MovingCode.START_LINE)
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
         appendNotifications(name, features.watches.filter { it.isAdded })
@@ -437,6 +439,7 @@ internal class ActorClassEmitter(
         if (features.customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
         stateCode?.run { appendRoutines(isAfterEvents = everyFrameCall != null) }
         with(RoutineCode) { appendCalls(features.routines.mapNotNull { routine -> callOf(features.routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }, isActor = true) }
+        if (features.walks) MovingCode.UPDATE_LINES.forEach(::appendLine)
         if (features.keys.holdsKeys) imports += KEY_IMPORT
         // An earlier Event of this frame may have removed the Actor.
         appendHeldKeyCalls(features.keys.held, ::callOf, indent = "        ", condition = "!$REMOVED_FIELD")

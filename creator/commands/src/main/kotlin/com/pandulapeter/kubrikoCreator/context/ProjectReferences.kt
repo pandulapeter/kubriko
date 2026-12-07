@@ -152,6 +152,7 @@ internal class ProjectReferences(
             }
             RelationKind.READS_VALUE, RelationKind.READS_RESULT, RelationKind.HANDS_ON, RelationKind.READS_TIME_IN_STATE_OF -> usage(UsageEffect.VALUE_TO_FIXED)
             RelationKind.SENSES -> usage(UsageEffect.SENSED_TYPE_UNCHOSEN)
+            RelationKind.HEADS_FOR -> usage(UsageEffect.PLACE_TYPE_UNCHOSEN)
             RelationKind.LOOKS_PAST -> usage(UsageEffect.SIGHT_BLOCKER_DROPPED)
             RelationKind.GIVES_NEW_ACTOR -> usage(UsageEffect.NEW_ACTOR_VALUE_DROPPED)
             RelationKind.CHECKS_RESULT -> conditionUsage(relation.place, relation.subject, ::usage)

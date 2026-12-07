@@ -74,6 +74,12 @@ public enum class RelationKind(
      * An If Block looking for Actors whose sight the Actors of a type block, naming it.
      */
     LOOKS_PAST("has its sight blocked by"),
+
+    /**
+     * A Block moving the Actor towards the nearest Actor of a type ([com.pandulapeter.kubrikoCreator.actors.PlaceValue.Nearest]),
+     * naming it.
+     */
+    HEADS_FOR("heads for"),
     ADDS("adds"),
     MOVES_TOWARDS("moves towards"),
     RUNS_FOR("runs Blocks for"),

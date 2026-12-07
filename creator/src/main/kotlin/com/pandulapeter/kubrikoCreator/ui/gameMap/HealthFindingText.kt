@@ -31,6 +31,7 @@ import kubriko.creator.generated.resources.health_mention_missing
 import kubriko.creator.generated.resources.health_page_image_missing
 import kubriko.creator.generated.resources.health_page_no_summary
 import kubriko.creator.generated.resources.health_page_no_title
+import kubriko.creator.generated.resources.health_place_of_absent_type
 import kubriko.creator.generated.resources.health_planned_may_be_built
 import kubriko.creator.generated.resources.health_reaction_to_absent_type
 import kubriko.creator.generated.resources.health_reference_missing
@@ -88,6 +89,7 @@ internal fun HealthFinding.text(): String {
         HealthFinding.Kind.COUNT_OF_ABSENT_TYPE -> stringResource(Res.string.health_count_of_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.DISTANCE_TO_ABSENT_TYPE -> stringResource(Res.string.health_distance_to_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.SENSING_OF_ABSENT_TYPE -> stringResource(Res.string.health_sensing_of_absent_type, subjectText, detail.orEmpty())
+        HealthFinding.Kind.PLACE_OF_ABSENT_TYPE -> stringResource(Res.string.health_place_of_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.SIGHT_OF_ABSENT_TYPE -> stringResource(Res.string.health_sight_of_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.TIME_IN_STATE_OF_ABSENT_TYPE -> stringResource(Res.string.health_time_in_state_of_absent_type, subjectText, detail.orEmpty())
         HealthFinding.Kind.STATE_OF_ABSENT_TYPE -> stringResource(Res.string.health_state_of_absent_type, subjectText, detail.orEmpty())

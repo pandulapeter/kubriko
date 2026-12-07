@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyPlaceholders
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
@@ -126,7 +127,7 @@ internal class ReferenceCleanup(
                                 }
                             if (condition == null) removal.removeSection(place.name, eventIndex, blockIndex) else removal.conditions[eventIndex to blockIndex] = condition
                         }
-                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.SENSED_TYPE_UNCHOSEN, UsageEffect.SIGHT_BLOCKER_DROPPED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
+                        UsageEffect.PLACEHOLDER_TO_TEXT, UsageEffect.VALUE_TO_FIXED, UsageEffect.SENSED_TYPE_UNCHOSEN, UsageEffect.PLACE_TYPE_UNCHOSEN, UsageEffect.SIGHT_BLOCKER_DROPPED, UsageEffect.NEW_ACTOR_VALUE_DROPPED, UsageEffect.ACTORS_REMOVED, UsageEffect.SCENE_VALUES_REMOVED, UsageEffect.STARTING_VALUE_CLEARED, UsageEffect.CARRIED_ACTOR_DROPPED, UsageEffect.SAVED_REFERENCE_CLEARED, UsageEffect.TEXT_REMOVED, UsageEffect.KOTLIN_TO_CHANGE, UsageEffect.PREVENTS_DELETING, UsageEffect.INHERITED_COPIED, UsageEffect.MENTION_TO_TEXT,
                         UsageEffect.SPRITE_CLEARED, UsageEffect.FONT_CLEARED, UsageEffect.MUSIC_CLEARED, UsageEffect.IMAGE_COPIED, UsageEffect.DELETED_WITH_FOLDER,
                         -> Unit
                     }
@@ -218,6 +219,8 @@ internal class ReferenceCleanup(
             value is NumberValue.Sensing && value.sensedType in deleted.types -> value.withSensedTypeRenamed(checkNotNull(value.sensedType), "")
             else -> value.propertyReference?.let { definitionRead(it.manager, it.name) }?.let { NumberValue.Fixed(startingNumberOf(value, it.definition)) } ?: value
         }
+
+        override fun place(value: PlaceValue) = if (value is PlaceValue.Nearest && value.actorType in deleted.types) value.copy(actorType = "") else value
 
         override fun condition(condition: ConditionDefinition) =
             if (condition is ConditionDefinition.CanSee && condition.blockedBy.any { it in deleted.types }) condition.copy(blockedBy = condition.blockedBy.filter { it !in deleted.types }) else condition

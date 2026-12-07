@@ -67,6 +67,11 @@ public enum class UsageEffect(
     SENSED_TYPE_UNCHOSEN("the number names no Actor type, so it senses nothing"),
 
     /**
+     * A place that is the nearest Actor of a deleted Actor type, which then names none, so it is nowhere.
+     */
+    PLACE_TYPE_UNCHOSEN("the place names no Actor type, so it is nowhere"),
+
+    /**
      * A condition looking for Actors past those of a deleted Actor type, which then no longer block its sight.
      */
     SIGHT_BLOCKER_DROPPED("the condition no longer has its sight blocked by the type"),

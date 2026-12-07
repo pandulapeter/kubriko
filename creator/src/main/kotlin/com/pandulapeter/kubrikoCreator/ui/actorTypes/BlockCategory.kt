@@ -62,6 +62,7 @@ internal enum class BlockCategory(
             BlockKind.JUMP_TO,
             BlockKind.MOVE_TOWARDS_NEAREST,
             BlockKind.MOVE_TOWARDS_OTHER,
+            BlockKind.WALK_TO,
             BlockKind.BOUNCE_OFF_EDGE,
             BlockKind.BOUNCE_OFF_OTHER,
         ),

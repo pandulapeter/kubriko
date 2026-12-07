@@ -14,8 +14,10 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberLimits
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.areEdgesAlong
 import com.pandulapeter.kubrikoCreator.actors.isFinite
@@ -39,6 +41,7 @@ internal val BlockDefinition.areNumbersValid
         is BlockDefinition.Repeat -> times in NumberLimits.NON_NEGATIVE && times.isWholeWhenFixed
         is BlockDefinition.StartTimer -> seconds in NumberLimits.NON_NEGATIVE
         is TimeBlock.Wait -> seconds in NumberLimits.NON_NEGATIVE
+        is MovingBlock -> speed in NumberLimits.NON_NEGATIVE
         is BlockDefinition.SwitchState -> minimumSeconds?.let(NumberLimits.NON_NEGATIVE::contains) != false
         is BlockDefinition.Animate -> seconds in NumberLimits.NON_NEGATIVE
         is BlockDefinition.SetFrame -> frame in NumberLimits.NON_NEGATIVE && frame.isWholeWhenFixed
@@ -58,6 +61,7 @@ internal val BlockDefinition.areEdgesAlongTheirAxes
         is BlockDefinition.AddActor -> areEdgesAlong(x, y) && numberValues.none { it.isBetweenAcross }
         is CameraBlock.MoveCamera -> areEdgesAlong(x, y)
         is BlockDefinition.Animate -> (value as? AnimatedValue.Position)?.let { areEdgesAlong(it.x, it.y) } ?: true
+        is MovingBlock -> (place as? PlaceValue.Point)?.let { areEdgesAlong(it.x, it.y) } ?: true
         else -> numberValues.none { it.isBetweenAcross }
     }
 
@@ -88,6 +92,7 @@ internal val BlockDefinition.edgelessNumberValues
         is BlockDefinition.Animate -> if (value is AnimatedValue.Position) listOf(seconds) else value.numberValues + seconds
         is BlockDefinition.SwitchState -> listOfNotNull(minimumSeconds)
         is TimeBlock.Wait -> listOf(seconds)
+        is MovingBlock -> listOf(speed)
         is ConditionBlock -> condition.leaves.mapNotNull { (it as? ConditionDefinition.ActorCount)?.value ?: (it as? ConditionDefinition.Distance)?.value ?: (it as? ConditionDefinition.ListCount)?.value } +
             condition.leaves.filterIsInstance<ConditionDefinition.CanSee>().flatMap { listOf(it.distance, it.angle, it.facing) } +
             listOfNotNull((this as? BlockDefinition.If)?.checkedEvery)

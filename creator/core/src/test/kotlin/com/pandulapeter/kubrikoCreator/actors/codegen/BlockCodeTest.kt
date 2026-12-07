@@ -94,6 +94,7 @@ class BlockCodeTest {
             BlockKind.MOVE_TOWARDS_NEAREST to Expected(),
             BlockKind.MOVE_TOWARDS_OTHER to Expected(setOf(MOVEMENT), setOf("com.pandulapeter.kubriko.helpers.extensions.normalized", sceneOffset)),
             BlockKind.WAIT to Expected(),
+            BlockKind.WALK_TO to Expected(),
             BlockKind.WAIT_UNTIL to Expected(),
             BlockKind.REPEAT_FOREVER to Expected(),
             BlockKind.START_TIMER to Expected(),

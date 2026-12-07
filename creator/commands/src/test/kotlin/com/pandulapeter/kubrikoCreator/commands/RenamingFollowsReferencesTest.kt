@@ -21,8 +21,10 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.MovingBlock
 import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
@@ -70,6 +72,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.SENSES,
         RelationKind.LOOKS_FOR,
         RelationKind.LOOKS_PAST,
+        RelationKind.HEADS_FOR,
         RelationKind.PLACES,
         RelationKind.INHERITS_FROM,
         RelationKind.STARTS_AS,
@@ -150,6 +153,7 @@ class RenamingFollowsReferencesTest {
                         BlockDefinition.SetVelocity(x = NumberValue.TimeInState("Brick")),
                         BlockDefinition.SetVelocity(y = NumberValue.ActorsWithin("Brick")),
                         BlockDefinition.If(ConditionDefinition.CanSee("Brick", blockedBy = listOf("Brick"))),
+                        MovingBlock.WalkTo(PlaceValue.Nearest("Brick")),
                         BlockDefinition.End,
                         BlockDefinition.End,
                         BlockDefinition.End,

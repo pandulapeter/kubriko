@@ -36,6 +36,11 @@ public interface ValueTransform {
     public fun key(value: KeyValue): KeyValue = value
 
     /**
+     * A place, once the numbers inside it are transformed.
+     */
+    public fun place(value: PlaceValue): PlaceValue = value
+
+    /**
      * A call of a custom Block that a value or a condition makes for its [result], with its arguments already transformed.
      */
     public fun call(call: CustomBlockCall, result: CustomBlockResult?): CustomBlockCall = call
@@ -56,6 +61,13 @@ internal fun ValueTransform.numberOf(value: NumberValue): NumberValue = number(
         is NumberValue.Item -> value.copy(position = positionOf(value.position))
         is NumberValue.ActorsWithin -> value.copy(distance = numberOf(value.distance))
         else -> value
+    },
+)
+
+private fun ValueTransform.placeOf(value: PlaceValue): PlaceValue = place(
+    when (value) {
+        is PlaceValue.Point -> value.copy(x = numberOf(value.x), y = numberOf(value.y))
+        PlaceValue.Start, PlaceValue.Other, is PlaceValue.Nearest -> value
     },
 )
 
@@ -107,6 +119,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.Animate -> copy(value = value.withValues(transform), seconds = transform.numberOf(seconds))
     is BlockDefinition.Repeat -> copy(times = transform.numberOf(times))
     is TimeBlock.Wait -> copy(seconds = transform.numberOf(seconds))
+    is MovingBlock.WalkTo -> copy(place = transform.placeOf(place), speed = transform.numberOf(speed))
     is TimeBlock.WaitUntil -> copy(condition = condition.withValues(transform))
     is BlockDefinition.WithActors -> copy(name = name?.let(transform::textOf))
     is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound), volume = transform.numberOf(volume))
@@ -188,6 +201,7 @@ internal class CollectedValues : ValueTransform {
     val music = ArrayList<MusicValue>()
     val scenes = ArrayList<SceneValue>()
     val keys = ArrayList<KeyValue>()
+    val places = ArrayList<PlaceValue>()
 
     override fun number(value: NumberValue) = value.also(numbers::add)
 
@@ -206,6 +220,8 @@ internal class CollectedValues : ValueTransform {
     override fun scene(value: SceneValue) = value.also(scenes::add)
 
     override fun key(value: KeyValue) = value.also(keys::add)
+
+    override fun place(value: PlaceValue) = value.also(places::add)
 
     /**
      * The Properties the values read, of every kind, with or without a name chosen yet, in order by kind.

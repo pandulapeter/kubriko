@@ -107,4 +107,10 @@ internal enum class BlockNeed {
 
     /** The functions measuring from the Actor to other Actors ([SensingCode]). */
     SENSING,
+
+    /** The movement step the Blocks moving the Actor towards a place share ([MovingCode]). */
+    WALKING,
+
+    /** Where the Actor was when it was added ([MovingCode]). */
+    START_PLACE,
 }

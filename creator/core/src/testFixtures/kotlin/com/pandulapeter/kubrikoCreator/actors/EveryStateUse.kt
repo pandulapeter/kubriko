@@ -135,7 +135,7 @@ object EveryStateUse {
                 BlockDefinition.Log("Never reached"),
             ),
         ),
-        EventDefinition(EventType.STATE_ROUTINE, state = "fleeing", blocks = listOf(BlockDefinition.MoveTowardsOther(), TimeBlock.WaitUntil(ConditionDefinition.Distance(ActorTypeValue.Fixed("EveryParent"), Comparison.GREATER, NumberValue.Fixed(500f))), BlockDefinition.SwitchState("idle"))),
+        EventDefinition(EventType.STATE_ROUTINE, state = "fleeing", blocks = listOf(BlockDefinition.MoveTowardsOther(), MovingBlock.WalkTo(PlaceValue.Other), TimeBlock.WaitUntil(ConditionDefinition.Distance(ActorTypeValue.Fixed("EveryParent"), Comparison.GREATER, NumberValue.Fixed(500f))), BlockDefinition.SwitchState("idle"))),
         EventDefinition(EventType.STATE_ROUTINE, state = "missing", blocks = listOf(TimeBlock.Wait())),
     )
 

@@ -38,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.actors.measuredActorTypes
+import com.pandulapeter.kubrikoCreator.actors.placeActorTypes
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.reachesItsOther
@@ -229,6 +230,7 @@ internal class ProjectRelations(
         }
         block.timedActorTypes.forEach { add(Relation(place, RelationKind.READS_TIME_IN_STATE_OF, RelationSubject.Type(it))) }
         block.sensedActorTypes.forEach { add(Relation(place, RelationKind.SENSES, RelationSubject.Type(it))) }
+        block.placeActorTypes.distinct().forEach { add(Relation(place, RelationKind.HEADS_FOR, RelationSubject.Type(it))) }
         addResultReads(typeName, place, block.customBlockCalls)
         (block.customBlockCalls.flatMap { it.arguments } + (block as? BlockDefinition.SendEvent)?.arguments.orEmpty() + (block as? BlockDefinition.AddActor)?.arguments.orEmpty()).forEach { argument ->
             (argument as? BlockArgument.ActorType)?.value?.fixedName?.ifEmpty { null }?.let { add(Relation(place, RelationKind.HANDS_ON, RelationSubject.Type(it))) }

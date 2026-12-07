@@ -22,6 +22,11 @@ internal object GeneratedFile {
     private const val CHECKSUM_LABEL = " Checksum: "
 
     /**
+     * The files written word for word from resources among `codegen/` ([fromResource]), by name.
+     */
+    val RESOURCES = listOf(ActorListsCode.NAME, SightCode.NAME, MovingCode.NAME)
+
+    /**
      * The file a resource among `codegen/` holds word for word, [name] (Kotlin that names nothing of the project's, which
      * Creator's own tests compile and run), moved to the generated package of [packageName].
      */
