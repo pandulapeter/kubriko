@@ -44,7 +44,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 
 - **Every value a Block takes is a value type, never a raw field**: `NumberValue`, `ColorValue`, `TextValue`,
   `ToggleValue`, `ActorTypeValue`, and the like, so a new kind of value reaches every Block at once. A fixed one stays
-  bare JSON, so files only change where a value is something else.
+  bare JSON, so files only change where a value is something else. A switch of how a Block works (`onOther`,
+  `removesActor`, `whenBecomesTrue`) stays a plain Boolean, since it decides what code is generated.
   The Actor type counted, collided with, sent to, or run for (withActors) stays a plain name, since its code is
   generated per type.
 - Every value field is reached through one exhaustive `when` (`withValues`, with a `ValueTransform`), on which every
