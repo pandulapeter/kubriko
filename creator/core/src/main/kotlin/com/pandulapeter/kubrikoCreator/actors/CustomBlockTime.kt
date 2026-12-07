@@ -143,3 +143,17 @@ public fun BlockScope.callUnableToWaitFor(name: String, typeName: String = this.
     }
     return null
 }
+
+/**
+ * Which custom Blocks take time, kept for the latest words that take time alone, since those change only as the
+ * project's Kotlin does, and recognized by identity first, since every Block of one scope asks with the same set.
+ */
+internal class LatestTakingTime {
+    @Volatile
+    private var latest: Pair<Set<String>, Set<String>>? = null
+
+    fun of(timeWords: Set<String>, workOut: () -> Set<String>): Set<String> {
+        latest?.let { (words, taking) -> if (words === timeWords || words == timeWords) return taking }
+        return workOut().also { latest = timeWords to it }
+    }
+}

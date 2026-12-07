@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
@@ -136,5 +137,19 @@ class CustomBlockTakingTimeCodeTest {
         assertSame(hud.customBlocksTakingTime(emptySet()), hud.customBlocksTakingTime(emptySet()))
         assertEquals(setOf("walk"), hud.customBlocksTakingTime(emptySet()))
         assertEquals(emptySet(), hud.copy(events = listOf(walk.copy(blocks = listOf(log)))).customBlocksTakingTime(emptySet()))
+    }
+
+    @Test
+    fun whichCustomBlocksTakeTimeFollowsTheWordsThatDo() {
+        val glide = EventDefinition(EventType.CUSTOM_BLOCK, name = "glide", blocks = listOf(BlockDefinition.CallBlock("game.drift")))
+        val hud = ManagerTypeDefinition("Hud", events = listOf(glide))
+        val bird = ActorTypeDefinition("Bird", events = listOf(glide))
+        val family = ActorTypeFamily(listOf(bird))
+        val drifting = setOf("game.drift")
+        listOf(drifting, emptySet(), HashSet(drifting)).forEach { words ->
+            val expected = if (words.isEmpty()) emptySet() else setOf("glide")
+            assertEquals(expected, hud.customBlocksTakingTime(words))
+            assertEquals(expected, family.customBlocksTakingTimeOf("Bird", words))
+        }
     }
 }

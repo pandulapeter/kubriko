@@ -13,7 +13,6 @@ import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * A block-built Manager type, as stored in `.kubriko/managers/<name>.json`: game-wide state and rules, like the score
@@ -43,12 +42,13 @@ public data class ManagerTypeDefinition(
     override val kind: BlockTypeKind get() = BlockTypeKind.MANAGER
 
     @Transient
-    private val takingTimeCache = ConcurrentHashMap<Set<String>, Set<String>>()
+    private val takingTime = LatestTakingTime()
 
     /**
-     * Its custom Blocks that take time where [timeWords] do ([customBlocksTakingTime]), worked out once per definition.
+     * Its custom Blocks that take time where [timeWords] do ([customBlocksTakingTime]), worked out once per definition and
+     * set of words.
      */
-    internal fun customBlocksTakingTime(timeWords: Set<String>): Set<String> = takingTimeCache.getOrPut(timeWords) { customBlocksTakingTime(listOf(this), timeWords) }
+    internal fun customBlocksTakingTime(timeWords: Set<String>): Set<String> = takingTime.of(timeWords) { customBlocksTakingTime(listOf(this), timeWords) }
 
     override fun withName(name: String): ManagerTypeDefinition = copy(name = name)
 
