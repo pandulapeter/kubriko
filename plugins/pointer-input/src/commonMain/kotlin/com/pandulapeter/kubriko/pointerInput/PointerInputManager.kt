@@ -53,6 +53,39 @@ sealed class PointerInputManager(
      */
     abstract fun tryToMoveHoveringPointer(offset: Offset): Boolean
 
+    /**
+     * Presses the pointer [id] at [position] as if it came from a touch or a mouse button: [PointerInputAware.onPointerPressed]
+     * is called right away, and the pointer is in [pressedPointerPositions] and [PointerInputAware.handleActivePointers]
+     * until [releasePointer] releases it. For input that has no pointer device behind it, such as a test, a replay, or a
+     * guided tutorial. Pressing a pointer that is already pressed does nothing, and nothing is pressed while the instance
+     * isn't focused, the same as for the device's own events, which can also move or release it. Any [id] can be used,
+     * on every platform. Call it on the thread the instance ticks on.
+     *
+     * @param id The pointer to press, to be named again by [movePointer] and [releasePointer].
+     * @param position Where it is pressed, in pixels within the viewport, as the device's events report it.
+     */
+    abstract fun pressPointer(id: PointerId, position: Offset)
+
+    /**
+     * Moves the pointer [id] to [position], calling [PointerInputAware.onPointerOffsetChanged] right away. A pressed pointer is
+     * dragged, its position in [pressedPointerPositions] following on the next tick; one that isn't pressed hovers, becoming
+     * the [hoveringPointerPosition], as a mouse moved without a button does. Nothing moves while the instance isn't focused.
+     * Drags and zooms ([PointerInputAware.onPointerDrag], [PointerInputAware.onPointerZoom]) are only recognized in the
+     * device's own events. Call it on the thread the instance ticks on.
+     *
+     * @param id The pointer to move.
+     * @param position Where it moves, in pixels within the viewport.
+     */
+    abstract fun movePointer(id: PointerId, position: Offset)
+
+    /**
+     * Releases the pointer [id] where it was last moved to, calling [PointerInputAware.onPointerReleased] right away.
+     * Releasing a pointer that isn't pressed does nothing. Call it on the thread the instance ticks on.
+     *
+     * @param id The pointer to release, pressed by [pressPointer] or by the device.
+     */
+    abstract fun releasePointer(id: PointerId)
+
     companion object {
         /**
          * Creates a new [PointerInputManager] instance.

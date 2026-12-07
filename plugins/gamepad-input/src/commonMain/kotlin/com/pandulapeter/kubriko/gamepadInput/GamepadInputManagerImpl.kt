@@ -43,6 +43,8 @@ internal class GamepadInputManagerImpl(
     private val stateManager by manager<StateManager>()
     override val gamepads = List(MAX_GAMEPAD_COUNT) { GamepadState(index = it) }
     private val rawGamepads = Array(MAX_GAMEPAD_COUNT) { RawGamepadState() }
+    private val virtualGamepads = arrayOfNulls<VirtualGamepad>(MAX_GAMEPAD_COUNT)
+    private var virtualGamepadCount = 0
     private val _connectedGamepadCount = MutableStateFlow(0)
     override val connectedGamepadCount = _connectedGamepadCount.asStateFlow()
     private var gamepadEventHandler: GamepadEventHandler? = null
@@ -130,6 +132,20 @@ internal class GamepadInputManagerImpl(
     override fun isButtonPressed(gamepadIndex: Int, button: GamepadButton) =
         gamepadIndex >= 0 && gamepadIndex < MAX_GAMEPAD_COUNT && gamepads[gamepadIndex].isPressed(button)
 
+    override fun connectVirtualGamepad(gamepadIndex: Int): VirtualGamepad {
+        require(gamepadIndex in 0 until MAX_GAMEPAD_COUNT) { "There is no gamepad slot $gamepadIndex." }
+        return virtualGamepads[gamepadIndex] ?: VirtualGamepad(gamepadIndex).also {
+            virtualGamepads[gamepadIndex] = it
+            virtualGamepadCount++
+        }
+    }
+
+    override fun disconnectVirtualGamepad(gamepadIndex: Int) {
+        if (gamepadIndex !in 0 until MAX_GAMEPAD_COUNT || virtualGamepads[gamepadIndex] == null) return
+        virtualGamepads[gamepadIndex] = null
+        virtualGamepadCount--
+    }
+
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
         val isFocused = stateManager.isFocused.value
         if (!isFocused) {
@@ -141,14 +157,16 @@ internal class GamepadInputManagerImpl(
             return
         }
         wasFocused = true
-        val gamepadEventHandler = gamepadEventHandler ?: return
-        gamepadEventHandler.poll()
+        val gamepadEventHandler = gamepadEventHandler
+        if (gamepadEventHandler == null && virtualGamepadCount == 0 && _connectedGamepadCount.value == 0) return
+        gamepadEventHandler?.poll()
         var connectedCount = 0
         for (index in 0 until MAX_GAMEPAD_COUNT) {
-            if (rawGamepads[index].isConnected) {
+            val rawGamepad = virtualGamepads[index]?.state ?: rawGamepads[index]
+            if (rawGamepad.isConnected) {
                 connectedCount++
             }
-            updateGamepad(gamepads[index], rawGamepads[index])
+            updateGamepad(gamepads[index], rawGamepad)
         }
         _connectedGamepadCount.value = connectedCount
         hasFocusNavigationInput.value = isFocusNavigationEnabled && connectedCount > 0 && (focusNavigator.isAnyFocusDirectionHeld() ||
@@ -281,22 +299,30 @@ internal class GamepadInputManagerImpl(
     }
 
     /**
-     * Drops the platform handler and resets every slot. With [shouldNotifyActors], every connected gamepad is also
-     * reported disconnected, so that the connection the next handler reports is paired with it.
+     * Drops the platform handler and resets every slot the platform fills, leaving virtual gamepads connected. With
+     * [shouldNotifyActors], every controller that was connected is also reported disconnected, so that the connection the
+     * next handler reports is paired with it.
      */
     private fun stopListening(shouldNotifyActors: Boolean) {
         gamepadEventHandler?.stopListening()
         gamepadEventHandler = null
+        var connectedCount = 0
         for (index in 0 until MAX_GAMEPAD_COUNT) {
+            rawGamepads[index].reset()
             val gamepad = gamepads[index]
+            if (shouldNotifyActors && virtualGamepads[index] != null) {
+                if (gamepad.isConnected) {
+                    connectedCount++
+                }
+                continue
+            }
             val wasConnected = gamepad.isConnected
             releaseGamepad(gamepad)
             if (shouldNotifyActors && wasConnected) {
                 notifyDisconnected(gamepad)
             }
-            rawGamepads[index].reset()
         }
-        _connectedGamepadCount.value = 0
+        _connectedGamepadCount.value = connectedCount
         hasFocusNavigationInput.value = false
     }
 

@@ -33,6 +33,11 @@ Two arrays of `MAX_GAMEPAD_COUNT` entries, both allocated once and mutated in pl
 - `rawGamepads` — filled by the platform handler with values exactly as the platform reports them
 - `gamepads` — the public `GamepadState` objects, derived from the raw ones each tick
 
+`virtualGamepads` holds what `connectVirtualGamepad` connected: a slot that has one reads its `RawGamepadState` instead
+of the platform's, so it goes through the same dead zone, trigger, and diffing code. With no platform handler (nothing
+composed the manager) the per-tick loop still runs while a virtual pad is connected or a slot has yet to be reported
+disconnected, and a replaced handler leaves the virtual slots connected.
+
 Slots are sticky in every backend: a controller keeps the index it was first given until it disconnects.
 
 The manager, not the platform code, applies the radial dead zone and derives the digital `LEFT_TRIGGER` /

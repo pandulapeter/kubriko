@@ -35,6 +35,25 @@ sealed class KeyboardInputManager(
      */
     abstract fun isKeyPressed(key: Key): Boolean
 
+    /**
+     * Presses [key] as if it came from the keyboard: [KeyboardInputAware.onKeyPressed] is called right away, and the key
+     * is held, for [isKeyPressed] and [KeyboardInputAware.handleActiveKeys], until [releaseKey] releases it. For input
+     * that has no keyboard behind it, such as a test, a replay, or an on-screen button. Pressing a held key again does
+     * nothing, and nothing is pressed while the instance isn't focused, the same as for the keyboard's own events, which
+     * can also release the key. Call it on the thread the instance ticks on.
+     *
+     * @param key The key to press.
+     */
+    abstract fun pressKey(key: Key)
+
+    /**
+     * Releases [key] pressed by [pressKey] or by the keyboard, calling [KeyboardInputAware.onKeyReleased] right away.
+     * Releasing a key that isn't held does nothing. Call it on the thread the instance ticks on.
+     *
+     * @param key The key to release.
+     */
+    abstract fun releaseKey(key: Key)
+
     companion object {
         /**
          * Creates a new [KeyboardInputManager] instance.

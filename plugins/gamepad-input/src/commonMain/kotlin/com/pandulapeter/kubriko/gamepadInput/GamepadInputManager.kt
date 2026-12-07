@@ -65,6 +65,28 @@ sealed class GamepadInputManager(
     abstract fun isButtonPressed(gamepadIndex: Int, button: GamepadButton): Boolean
 
     /**
+     * Connects a [VirtualGamepad] to the [gamepadIndex] slot, for input with no controller behind it, such as a test, a
+     * replay, or on-screen controls. From the next tick on, the slot reports the virtual gamepad's values in place of the
+     * platform's: it is connected ([GamepadInputAware.onGamepadConnected] is called unless a controller already was),
+     * and its sticks, triggers, and buttons are the ones set on what this returns. Works without a viewport too, on every
+     * platform. A slot that already has one returns that one. Call it on the thread the instance ticks on.
+     *
+     * @param gamepadIndex The slot, from 0 to [MAX_GAMEPAD_COUNT] (exclusive).
+     * @return The virtual gamepad of the slot, with nothing pressed when it is new.
+     * @throws IllegalArgumentException If [gamepadIndex] is outside the slots.
+     */
+    abstract fun connectVirtualGamepad(gamepadIndex: Int): VirtualGamepad
+
+    /**
+     * Disconnects the [VirtualGamepad] of the [gamepadIndex] slot, if it has one: from the next tick on, the slot reports
+     * what the platform does again, so it is reported disconnected, with every held button released, unless a controller
+     * is connected to it. Call it on the thread the instance ticks on.
+     *
+     * @param gamepadIndex The slot whose virtual gamepad to disconnect. Indices outside the slots are ignored.
+     */
+    abstract fun disconnectVirtualGamepad(gamepadIndex: Int)
+
+    /**
      * The [onGamepadActivation] targets that are focused, innermost last. One focus system only ever has one of
      * them focused, but a popup brings a focus system of its own, and the control that opened it goes on holding
      * the focus behind it - so this is a stack, and dismissing the popup leaves that control current again

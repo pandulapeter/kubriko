@@ -74,6 +74,10 @@ internal class KeyboardInputManagerImpl(
 
     override fun isKeyPressed(key: Key) = key in heldKeyCodes
 
+    override fun pressKey(key: Key) = onKeyPressed(key)
+
+    override fun releaseKey(key: Key) = onKeyReleased(key)
+
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
         val hasLatchedKeys = keysPressedSinceLastSnapshot.isNotEmpty()
         if (isActiveKeysDirty) {

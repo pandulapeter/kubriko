@@ -63,6 +63,18 @@ val pressedPointers = pointerManager.pressedPointerPositions.value
 val hoveringPosition = pointerManager.hoveringPointerPosition.value
 ```
 
+### 4. Input Without a Pointer Device
+
+`pressPointer`, `movePointer`, and `releasePointer` drive a pointer as a touch or a mouse would, for a test, a replay, or a
+guided tutorial. Positions are in pixels within the viewport; drags and zooms are only recognized in the device's own events.
+
+```kotlin
+val pointerId = PointerId(0L)
+pointerManager.pressPointer(pointerId, Offset(100f, 200f))
+pointerManager.movePointer(pointerId, Offset(150f, 200f))
+pointerManager.releasePointer(pointerId)
+```
+
 ## Technical Details
 
 ### Platform Limitations

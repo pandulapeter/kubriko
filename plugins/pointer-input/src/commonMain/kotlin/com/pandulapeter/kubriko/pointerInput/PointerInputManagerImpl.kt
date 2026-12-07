@@ -191,17 +191,7 @@ internal class PointerInputManagerImpl(
         val wasPressed = _pressedPointerPositions.value.containsKey(id)
         val isPressed = change.pressed
         when {
-            !wasPressed && isPressed -> {
-                if (stateManager.isFocused.value) {
-                    _pressedPointerPositions.update { it.putting(change.id, change.position) }
-                    pointersPressedSinceLastTick[id] = change.position
-                    pointerInputAwareActors.value.forEach { it.onPointerPressed(id, change.position) }
-                    if (mouseId == id) {
-                        _hoveringPointerPosition.value = change.position
-                    }
-                }
-            }
-
+            !wasPressed && isPressed -> onPointerPressed(id, change.position)
             wasPressed && !isPressed -> {
                 if (change.isCancellation) {
                     pointersPendingCancellation[id] = CANCELLATION_GRACE_PERIOD_IN_TICKS
@@ -211,25 +201,8 @@ internal class PointerInputManagerImpl(
                 }
             }
 
-            wasPressed && isPressed -> {
-                if (stateManager.isFocused.value) {
-                    pointersPendingCancellation.remove(id)
-                    pendingPositionUpdates[change.id] = change.position
-                    if (id == mouseId) {
-                        _hoveringPointerPosition.value = change.position
-                    }
-                    pointerInputAwareActors.value.forEach { it.onPointerOffsetChanged(id, change.position) }
-                }
-            }
-
-            eventType == PointerEventType.Move -> {
-                if (stateManager.isFocused.value) {
-                    mouseId = id
-                    _hoveringPointerPosition.value = change.position
-                    pointerInputAwareActors.value.forEach { it.onPointerOffsetChanged(id, change.position) }
-                }
-            }
-
+            wasPressed && isPressed -> onPressedPointerMoved(id, change.position)
+            eventType == PointerEventType.Move -> onHoveringPointerMoved(id, change.position)
             eventType == PointerEventType.Enter -> {
                 if (stateManager.isFocused.value) {
                     pointerInputAwareActors.value.forEach { it.onPointerEnteringTheViewport() }
@@ -242,6 +215,56 @@ internal class PointerInputManagerImpl(
                 }
             }
         }
+    }
+
+    private fun onPointerPressed(id: PointerId, position: Offset) {
+        if (stateManager.isFocused.value) {
+            _pressedPointerPositions.update { it.putting(id, position) }
+            pointersPressedSinceLastTick[id] = position
+            pointerInputAwareActors.value.forEach { it.onPointerPressed(id, position) }
+            if (mouseId == id) {
+                _hoveringPointerPosition.value = position
+            }
+        }
+    }
+
+    private fun onPressedPointerMoved(id: PointerId, position: Offset) {
+        if (stateManager.isFocused.value) {
+            pointersPendingCancellation.remove(id)
+            pendingPositionUpdates[id] = position
+            if (id == mouseId) {
+                _hoveringPointerPosition.value = position
+            }
+            pointerInputAwareActors.value.forEach { it.onPointerOffsetChanged(id, position) }
+        }
+    }
+
+    private fun onHoveringPointerMoved(id: PointerId, position: Offset) {
+        if (stateManager.isFocused.value) {
+            mouseId = id
+            _hoveringPointerPosition.value = position
+            pointerInputAwareActors.value.forEach { it.onPointerOffsetChanged(id, position) }
+        }
+    }
+
+    override fun pressPointer(id: PointerId, position: Offset) {
+        if (!_pressedPointerPositions.value.containsKey(id)) {
+            onPointerPressed(id, position)
+        }
+    }
+
+    override fun movePointer(id: PointerId, position: Offset) {
+        if (_pressedPointerPositions.value.containsKey(id)) {
+            onPressedPointerMoved(id, position)
+        } else {
+            onHoveringPointerMoved(id, position)
+        }
+    }
+
+    override fun releasePointer(id: PointerId) {
+        val position = pendingPositionUpdates[id] ?: _pressedPointerPositions.value[id] ?: return
+        pointersPendingCancellation.remove(id)
+        releasePointer(id, position)
     }
 
     /**

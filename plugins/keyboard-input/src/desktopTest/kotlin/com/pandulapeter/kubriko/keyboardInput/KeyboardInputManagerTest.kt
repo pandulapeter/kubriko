@@ -136,6 +136,31 @@ class KeyboardInputManagerTest {
         assertFalse(manager.isKeyPressed(Key.A))
     }
 
+    @Test
+    fun keysPressedByTheGameAreReportedAsTheKeyboardsAre() = withKeyboard { kubriko, manager, actor ->
+        val keyboardInputManager: KeyboardInputManager = manager
+        keyboardInputManager.pressKey(Key.A)
+        kubriko.tick(count = 2)
+        assertTrue(keyboardInputManager.isKeyPressed(Key.A))
+        keyboardInputManager.releaseKey(Key.A)
+        kubriko.tick()
+
+        assertFalse(keyboardInputManager.isKeyPressed(Key.A))
+        assertEquals(listOf(Key.A), actor.pressedKeys)
+        assertEquals(listOf(Key.A), actor.releasedKeys)
+        assertEquals(listOf(setOf(Key.A), setOf(Key.A), emptySet()), actor.activeKeySets)
+    }
+
+    @Test
+    fun aKeyPressedByTheGameIsReleasedByTheKeyboard() = withKeyboard { _, manager, actor ->
+        manager.pressKey(Key.A)
+        manager.onKeyReleased(Key.A)
+        manager.releaseKey(Key.A)
+
+        assertFalse(manager.isKeyPressed(Key.A))
+        assertEquals(listOf(Key.A), actor.releasedKeys)
+    }
+
     private fun withKeyboard(block: (ManualKubriko, KeyboardInputManagerImpl, RecordingActor) -> Unit) {
         val manager = KeyboardInputManager.newInstance() as KeyboardInputManagerImpl
         val kubriko = newManualKubriko(

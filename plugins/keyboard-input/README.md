@@ -62,6 +62,16 @@ if (keyboardManager.isKeyPressed(Key.W)) {
 }
 ```
 
+### 4. Input Without a Keyboard
+
+`pressKey` and `releaseKey` press and release a key as the keyboard would, for a test, a replay, or an on-screen button:
+
+```kotlin
+keyboardManager.pressKey(Key.Spacebar)
+// ...
+keyboardManager.releaseKey(Key.Spacebar)
+```
+
 ## Platform Notes
 
 Keys typed into a text field reach the game on Desktop, Web and iOS, so a game that mixes text input with keyboard

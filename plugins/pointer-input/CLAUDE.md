@@ -24,6 +24,10 @@ attaches to the overlay layer and positions are adjusted by `rootOffset - viewpo
 consistent with full-window coordinates.
 
 ## Event routing
+`pressPointer`, `movePointer`, and `releasePointer` go through the same press, move, and release steps as Compose's
+changes (minus the desktop multi-touch filter and cancellation, which only device events have), so injected pointers obey
+the latch, the throttled publishing, and the focus gating below. Gestures are only detected in Compose's events.
+
 `PointerInputManagerImpl` filters `ActorManager.allActors` into a `pointerInputAwareActors`
 `StateFlow<List<PointerInputAware>>`. On every tick (`onUpdate`), if there are any pressed pointers
 the manager calls `handleActivePointers` on **every** actor in registration order — there is no

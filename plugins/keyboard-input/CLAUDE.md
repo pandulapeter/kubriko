@@ -60,6 +60,7 @@ On focus loss, all active keys are flushed immediately, on the main thread like 
 - `handleActiveKeys(keys: Set<Key>)` — called every tick with the current held set; use for smooth movement
 - `isKeyPressed(key)` reads the held keys live, not the per-tick snapshot, through `HeldKeyCodes`, a `LongArray` mirror of `activeKeysCache` (a `Set<Key>` boxes the `Key` on every lookup), so polling it every frame allocates nothing
 - `KeyboardInputAware` can be applied to **Managers** as well as Actors
+- `pressKey` / `releaseKey` are the platform events' own path (`onKeyPressed` / `onKeyReleased`), so injected keys obey every rule above, focus gating included
 
 ## `KeyExtensions` Helpers
 

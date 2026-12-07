@@ -99,6 +99,19 @@ if (gamepadManager.isButtonPressed(gamepadIndex = 0, button = GamepadButton.STAR
 The `GamepadState` instances in `GamepadInputManager.gamepads` are reused and overwritten on every tick. Read
 what you need while you have them and copy anything you want to keep.
 
+### 5. Input Without a Controller
+
+`connectVirtualGamepad` connects a `VirtualGamepad` to a slot, which then reports what the game sets on it instead of what
+the platform does, on every platform and without a viewport: for a test, a replay, or on-screen controls.
+
+```kotlin
+val virtualGamepad = gamepadManager.connectVirtualGamepad(gamepadIndex = 0)
+virtualGamepad.leftStickX = 1f
+virtualGamepad.press(GamepadButton.SOUTH)
+// ...
+gamepadManager.disconnectVirtualGamepad(gamepadIndex = 0)
+```
+
 ## Technical Details
 
 ### Platform Backends
