@@ -11,14 +11,15 @@ package com.pandulapeter.kubrikoCreator.actors
 
 /**
  * The custom Blocks among [definitions] (an Actor type's whole family, or one Manager type) that take time: those holding
- * a Block that does, or a call of one that does, by name, since a family's custom Blocks of one name are one function. One
+ * a Block that does, a call of one that does, by name, since a family's custom Blocks of one name are one function, or a
+ * call of one of the project's hand-written functions that does, among [timeWords] by their full names. One
  * with a result, written in Kotlin, or of the project's never does, since nothing could wait for it.
  */
-internal fun customBlocksTakingTime(definitions: List<BlockTypeDefinition>): Set<String> {
+internal fun customBlocksTakingTime(definitions: List<BlockTypeDefinition>, timeWords: Set<String>): Set<String> {
     val events = definitions.flatMap { definition -> definition.customBlocks.filter { canTakeTime(it, definition.name) }.map { definition to it } }
     val taking = HashSet<String>()
     do {
-        val added = events.filter { (definition, event) -> event.name !in taking && event.blocks.any { it is TimeBlock || (it is BlockDefinition.CallBlock && it.isOwnIn(definition) && it.block in taking) } }
+        val added = events.filter { (definition, event) -> event.name !in taking && event.blocks.any { it is TimeBlock || (it is BlockDefinition.CallBlock && ((it.isOwnIn(definition) && it.block in taking) || it.block in timeWords)) } }
         added.mapNotNullTo(taking) { (_, event) -> event.name }
     } while (added.isNotEmpty())
     return taking
@@ -41,8 +42,8 @@ private fun canTakeTime(event: EventDefinition, typeName: String) = event.result
  * type's own (null if neither exists here).
  */
 private fun BlockScope.customBlocksTakingTimeOf(typeName: String): Set<String> = when {
-    managerTypes.any { it.name == typeName } -> managerTypes.first { it.name == typeName }.customBlocksTakingTime
-    else -> family?.customBlocksTakingTimeOf(typeName).orEmpty()
+    managerTypes.any { it.name == typeName } -> managerTypes.first { it.name == typeName }.customBlocksTakingTime(timeWords)
+    else -> family?.customBlocksTakingTimeOf(typeName, timeWords).orEmpty()
 }
 
 /**
@@ -51,9 +52,11 @@ private fun BlockScope.customBlocksTakingTimeOf(typeName: String): Set<String> =
 public val BlockScope.customBlocksTakingTime: Set<String> get() = customBlocksTakingTimeOf(typeName)
 
 /**
- * Whether [this] Block takes time where [scope] is: one that waits ([TimeBlock]), or a call of a custom Block that takes time.
+ * Whether [this] Block takes time where [scope] is: one that waits ([TimeBlock]), or a call of a custom Block or a
+ * hand-written function that takes time.
  */
-public fun BlockDefinition.takesTime(scope: BlockScope): Boolean = this is TimeBlock || (this is BlockDefinition.CallBlock && block in scope.customBlocksTakingTimeOf(manager ?: scope.typeName))
+public fun BlockDefinition.takesTime(scope: BlockScope): Boolean =
+    this is TimeBlock || (this is BlockDefinition.CallBlock && (block in scope.timeWords || block in scope.customBlocksTakingTimeOf(manager ?: scope.typeName)))
 
 /**
  * Whether the custom Block whose Event [scope] is about takes time, so it runs as a routine its callers wait for.

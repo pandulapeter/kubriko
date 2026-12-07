@@ -37,7 +37,8 @@ import kotlin.math.roundToInt
  * A state's routine keeps its step in [STEP_FIELD] and its run in [RUN_FIELD], which every state's shares, since an Actor
  * is in one state at a time; a named routine ([EventType.ROUTINE]) and a custom Block that takes time keep their own
  * ([RoutineNaming.stepFieldOf], [CustomBlockRoutineCode.stepFieldOf]). A call of a custom Block that takes time ends a
- * step as a Wait does, the next running the custom Block until it ends.
+ * step as a Wait does, the next running the custom Block until it ends, and so does a call of a hand-written function that
+ * takes time, the next calling its step until that says it is done ([CustomBlockCallCode.stepConditionOf]).
  *
  * @param prefix What the fields only this routine's function uses start with: its function's name after an underscore.
  */
@@ -147,11 +148,16 @@ internal class RoutineCode(
                     val call = BlockCodeGenerator.blockCode(block, eventType, scope)
                     code += call.copy(lines = emptyList())
                     current += call.lines
+                    val waitingLines = if (block.block in scope.timeWords) {
+                        CustomBlockCallCode.stepConditionOf(block, scope, DELTA_TIME)?.let { listOf("if ($it) return") } ?: return
+                    } else {
+                        CustomBlockRoutineCode.waitingLinesOf(block.block, DELTA_TIME)
+                    }
                     val waiting = newStep()
                     jump(waiting.toString())
                     start(waiting)
-                    current += CustomBlockRoutineCode.waitingLinesOf(block.block, DELTA_TIME)
-                    // A step of its own after it checks the run, which the custom Block's Blocks may have stopped.
+                    current += waitingLines
+                    // A step of its own after it checks the run, which the custom Block's Blocks, or the function's step, may have stopped.
                     val after = newStep()
                     jump(after.toString())
                     start(after)

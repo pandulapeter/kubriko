@@ -22,6 +22,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param isInManager Whether its [owner] is a hand-written Manager, which every type can reach.
  * @param isProtected Whether only its [owner] and the classes extending that can call it.
  * @param isEvent Whether it is an open member (`@EventSentence`) that the types of its [parents] have an Event for, rather than one Blocks call.
+ * @param step The name of the function beside it that a routine calls every frame, from the one it calls this, until it returns
+ *   false, which makes its Block take time; null for one that is done as soon as it is called.
  */
 public data class KotlinWord(
     val qualifiedName: String,
@@ -40,6 +42,7 @@ public data class KotlinWord(
     val isInManager: Boolean = false,
     val isProtected: Boolean = false,
     val isExpensive: Boolean = false,
+    val step: String? = null,
 ) {
     /**
      * @param kotlinType The type the function takes, which the value a Block gives is converted to.
@@ -59,6 +62,11 @@ public data class KotlinWord(
      * What the function is called in code.
      */
     public val functionName: String get() = qualifiedName.substringAfterLast('.')
+
+    /**
+     * The full name of its [step], or null if it has none.
+     */
+    public val stepQualifiedName: String? get() = step?.let { qualifiedName.substringBeforeLast('.') + "." + it }
 
     /**
      * What the parameter called [parameter] can be, or none when it isn't one of a few.
@@ -181,6 +189,12 @@ public data class KotlinWord(
          */
         public fun signaturesCalledBy(type: BlockTypeDefinition, family: ActorTypeFamily, words: List<KotlinWord>): List<CustomBlockSignature> =
             words.filter { !it.isEvent && it.fits(type, family) }.map { it.withoutUnknownActors(family).signature }
+
+        /**
+         * The full names of those of [words] whose Blocks take time ([step]), whichever types they fit, so a family decides
+         * which of its custom Blocks take time ([customBlocksTakingTime]) as one.
+         */
+        public fun takingTime(words: List<KotlinWord>): Set<String> = words.filter { it.step != null }.mapTo(HashSet()) { it.qualifiedName }
 
         /**
          * Those of [words] that are Events, for [type].

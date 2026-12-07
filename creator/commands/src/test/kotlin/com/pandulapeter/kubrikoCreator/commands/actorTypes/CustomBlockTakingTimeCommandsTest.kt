@@ -11,9 +11,11 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -119,5 +121,19 @@ class CustomBlockTakingTimeCommandsTest {
         assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "flash", "Guard"), context.add(0, TimeBlock.Wait(), type = "Hud"))
         val ownKotlin = commandContext(guard(stroll, everyFrame.copy(blocks = listOf(BlockDefinition.Kotlin("stroll()")))))
         assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "stroll", "Guard"), ownKotlin.add(0, TimeBlock.Wait()))
+    }
+
+    @Test
+    fun aHandWrittenFunctionThatTakesTimeIsWaitedForAsACustomBlockThatDoes() {
+        val drift = KotlinWord("game.drift", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "Drift", step = "drifting")
+        val callsDrift = BlockDefinition.CallBlock("game.drift")
+        val glide = EventDefinition(EventType.CUSTOM_BLOCK, name = "glide")
+        val callsGlide = everyFrame.copy(blocks = listOf(BlockDefinition.CallBlock("glide")))
+        val type = guard(glide, patrol, callsGlide)
+        val scope = BlockScope.of(type, listOf(type), words = listOf(drift))
+        fun problem(event: EventDefinition) = validateTakingTime(callsDrift, event, scope.forEvent(event))
+        assertNull(problem(patrol))
+        assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE), problem(everyFrame))
+        assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS, "glide", "Guard", "Every frame"), problem(glide))
     }
 }

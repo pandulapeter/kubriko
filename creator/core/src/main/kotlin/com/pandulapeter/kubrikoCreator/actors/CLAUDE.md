@@ -105,6 +105,8 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   (`customBlocksTakingTime`, by name across the family): it is then a routine its callers wait for, so only routines and
   such custom Blocks of its own type may call it, and it has no result or Run the parent's Event. Adding a Block that would
   make one take time is refused while a call of it couldn't wait (`callUnableToWaitFor`), from another type or Kotlin too.
+  A project's own word takes time when it names a step beside it (`KotlinWord.step`), which the reader requires to be
+  there; which words do is the project's (`BlockScope.timeWords`), not each type's, so a family agrees on its custom Blocks.
 - **Rules** are the Switch to Blocks of Decide the state Events (`EventType.DECIDE_STATE`), ordinary Blocks so every if,
   withActors, and condition works in them: read in order, the first reached decides. A state switched to elsewhere holds
   until a rule above its first rule fires (one no rule names, above the first rule outside every section) or a rule

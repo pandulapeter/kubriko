@@ -43,8 +43,8 @@ class DigestTextTest {
     @Test
     fun anExpensiveFunctionSaysSo() {
         val sees = KotlinWord("game.sees", receiver = null, path = "Words.kt", parameters = emptyList(), sentence = "it sees", isExpensive = true)
-        val digest = ProjectDigest.of("maze", types = emptyList(), sceneCounts = emptyMap(), sceneDescriptions = emptyMap(), words = listOf(sees, sees.copy(isExpensive = false)))
-        assertEquals(listOf("game.sees (): it sees, expensive", "game.sees (): it sees"), digest.words.map { it.notation })
+        val digest = ProjectDigest.of("maze", types = emptyList(), sceneCounts = emptyMap(), sceneDescriptions = emptyMap(), words = listOf(sees, sees.copy(isExpensive = false), sees.copy(isExpensive = false, step = "seeing")))
+        assertEquals(listOf("game.sees (): it sees, expensive", "game.sees (): it sees", "game.sees (): it sees, takes time"), digest.words.map { it.notation })
     }
 
     @Test

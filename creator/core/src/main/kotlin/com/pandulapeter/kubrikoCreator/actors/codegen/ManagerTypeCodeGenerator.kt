@@ -103,6 +103,7 @@ public object ManagerTypeCodeGenerator {
             customBlocks = signaturesOf(definition) + KotlinWord.signaturesCalledBy(definition, family, words), customEvents = customEvents.associateBy { it.name }, family = family,
             kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, words),
             routineNames = definition.routineNames,
+            timeWords = KotlinWord.takingTime(words),
         )
         val events = definition.events.filter { GeneratedCode.isGenerated(it, BlockTypeKind.MANAGER, knownActorTypeNames, stateNames = emptyList()) }
         val keys = KeyEventCode.KeyEvents(events)

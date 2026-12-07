@@ -45,6 +45,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param isRepeated Whether the Blocks are in a section that may run several times each time their Event does ([scopesOf]).
  * @param isAmongActors Whether the Blocks are in a With Actors section, which goes through its Actors in one frame, so no
  *   Block that takes time ([takesTime]) works there.
+ * @param timeWords The full names of the project's hand-written functions whose Blocks take time ([KotlinWord.takingTime]).
  */
 public data class BlockScope(
     val typeName: String,
@@ -76,6 +77,7 @@ public data class BlockScope(
     val kotlinEvents: List<KotlinWord> = emptyList(),
     val isRepeated: Boolean = false,
     val isAmongActors: Boolean = false,
+    val timeWords: Set<String> = emptySet(),
 ) {
     /**
      * The custom Event [event] receives, if it is a customEvent Event naming one of the project's or of the type's hand-written parent.
@@ -313,6 +315,7 @@ public data class BlockScope(
                     customBlockCalls = CustomBlockCalls(types + ProjectCustomBlocks.standIn(projectBlocks), family),
                     customEvents = customEvents.associateBy { it.name },
                     kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, words),
+                    timeWords = KotlinWord.takingTime(words),
                 ).let { scope ->
                     scope.copy(customEventGraph = CustomEventGraph(types + ProjectCustomBlocks.standIn(projectBlocks), checkNotNull(scope.customBlockCalls)))
                 }
@@ -332,11 +335,13 @@ public data class BlockScope(
             val customEventsByName = customEvents.associateBy { it.name }
             val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
             val managerTypes = types.filterIsInstance<ManagerTypeDefinition>()
+            val timeWords = KotlinWord.takingTime(words)
             return members.associate {
                 it.name to scopeOf(it, actorTypeNames, managerTypes, sceneNames = null, audioFiles = null, family, members).copy(
                     customBlocks = customBlocksCalledBy(it, family) + KotlinWord.signaturesCalledBy(it, family, words),
                     customEvents = customEventsByName,
                     kotlinEvents = KotlinWord.eventsReceivedBy(it, family, words),
+                    timeWords = timeWords,
                 )
             }
         }

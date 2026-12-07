@@ -38,6 +38,10 @@ package com.pandulapeter.kubriko.creator
  * @param description What it does, shown where a built-in Block's description is.
  * @param isExpensive Whether it takes long to work out (a path search, a line of sight), so that an if Block using it every frame checks
  *   its condition only every so often, which the Block shows and can change.
+ * @param step The name of a function beside it, of the same receiver or class, that makes the Block take time, as a Wait does: it
+ *   takes the frame's milliseconds (`deltaTimeInMilliseconds: Int`) and returns whether the Block goes on, and is called on the
+ *   frame this one is and every frame after that until it returns `false`. Such a Block works only in a routine, or in a custom
+ *   Block that one calls, and this function returns nothing. Empty for a Block that is done as soon as it is called.
  */
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY)
 @Retention(AnnotationRetention.SOURCE)
@@ -47,4 +51,5 @@ annotation class BlockSentence(
     val icon: String = "",
     val description: String = "",
     val isExpensive: Boolean = false,
+    val step: String = "",
 )

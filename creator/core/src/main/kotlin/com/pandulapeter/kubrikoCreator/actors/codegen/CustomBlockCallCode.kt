@@ -67,10 +67,7 @@ internal object CustomBlockCallCode {
      */
     private fun checkedWordCallOf(word: KotlinWord, call: CallsCustomBlock, scope: BlockScope): String? {
         val actors = scope.actorsGivenTo(word, call.arguments)
-        val checks = word.parameters.filter { it.definition.name in actors }.mapNotNull { parameter ->
-            val actor = actors[parameter.definition.name] ?: return null
-            "${nameOf(actor)} is ${classNameOf(parameter.kotlinType)}".takeIf { scope.fitOf(actor, parameter.kotlinType) == ActorFit.SOMETIMES }
-        }.distinct().joinToString(" && ")
+        val checks = checksOf(word, actors, scope) ?: return null
         val expression = wordCallOf(word, call.arguments, actors, scope)
         val result = call.readsResult
         return when {
@@ -78,6 +75,27 @@ internal object CustomBlockCallCode {
             result == null -> "if ($checks) $expression"
             else -> "(if ($checks) $expression else ${defaultOf(result)})"
         }
+    }
+
+    /**
+     * What has to hold for [word] to be called, given [actors]: each Actor that only the running game knows to be of the class
+     * it takes is one, joined by `&&`, or empty if nothing has to; null if an Actor it takes isn't there.
+     */
+    private fun checksOf(word: KotlinWord, actors: Map<String, ActorValue?>, scope: BlockScope): String? = word.parameters.filter { it.definition.name in actors }.mapNotNull { parameter ->
+        val actor = actors[parameter.definition.name] ?: return null
+        "${nameOf(actor)} is ${classNameOf(parameter.kotlinType)}".takeIf { scope.fitOf(actor, parameter.kotlinType) == ActorFit.SOMETIMES }
+    }.distinct().joinToString(" && ")
+
+    /**
+     * What a routine waiting for [call] of a hand-written function that takes time checks every frame, from the one it called
+     * it: its step, given [deltaTime], which says whether it goes on, made only while each Actor the function takes still is
+     * one. Null if [call] isn't of such a function, or there is no Actor here to give it, so nothing was called.
+     */
+    fun stepConditionOf(call: BlockDefinition.CallBlock, scope: BlockScope, deltaTime: String): String? {
+        val word = generatedCustomBlockOf(call, scope)?.word ?: return null
+        val step = word.stepQualifiedName ?: return null
+        val checks = checksOf(word, scope.actorsGivenTo(word, call.arguments), scope) ?: return null
+        return (if (checks.isEmpty()) "" else "$checks && ") + "${calleeOf(word.copy(qualifiedName = step), scope)}($deltaTime)"
     }
 
     /**
@@ -137,7 +155,8 @@ internal object CustomBlockCallCode {
         return (if (isShared) qualifiedName.replace('.', '_') else name) + "_"
     }
 
-    private fun namesImportedBy(word: KotlinWord) = listOfNotNull(word.qualifiedName.takeIf { word.owner == null }) + word.parameters.filter { it.choices.isNotEmpty() }.map { it.kotlinType }
+    private fun namesImportedBy(word: KotlinWord) =
+        listOfNotNull(word.qualifiedName.takeIf { word.owner == null }, word.stepQualifiedName?.takeIf { word.owner == null }) + word.parameters.filter { it.choices.isNotEmpty() }.map { it.kotlinType }
 
     /**
      * What a call gives each of [parameters], in their order: what [arguments] say for it or, where they say nothing (or

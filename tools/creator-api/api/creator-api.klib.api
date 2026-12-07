@@ -7,7 +7,7 @@
 
 // Library unique name: <Kubriko.tools:creator-api>
 open annotation class com.pandulapeter.kubriko.creator/BlockSentence : kotlin/Annotation { // com.pandulapeter.kubriko.creator/BlockSentence|null[0]
-    constructor <init>(kotlin/String, kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ...) // com.pandulapeter.kubriko.creator/BlockSentence.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean){}[0]
+    constructor <init>(kotlin/String, kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Boolean = ..., kotlin/String = ...) // com.pandulapeter.kubriko.creator/BlockSentence.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlin.Boolean;kotlin.String){}[0]
 
     final val category // com.pandulapeter.kubriko.creator/BlockSentence.category|{}category[0]
         final fun <get-category>(): kotlin/String // com.pandulapeter.kubriko.creator/BlockSentence.category.<get-category>|<get-category>(){}[0]
@@ -19,6 +19,8 @@ open annotation class com.pandulapeter.kubriko.creator/BlockSentence : kotlin/An
         final fun <get-isExpensive>(): kotlin/Boolean // com.pandulapeter.kubriko.creator/BlockSentence.isExpensive.<get-isExpensive>|<get-isExpensive>(){}[0]
     final val sentence // com.pandulapeter.kubriko.creator/BlockSentence.sentence|{}sentence[0]
         final fun <get-sentence>(): kotlin/String // com.pandulapeter.kubriko.creator/BlockSentence.sentence.<get-sentence>|<get-sentence>(){}[0]
+    final val step // com.pandulapeter.kubriko.creator/BlockSentence.step|{}step[0]
+        final fun <get-step>(): kotlin/String // com.pandulapeter.kubriko.creator/BlockSentence.step.<get-step>|<get-step>(){}[0]
 }
 
 open annotation class com.pandulapeter.kubriko.creator/EventSentence : kotlin/Annotation { // com.pandulapeter.kubriko.creator/EventSentence|null[0]

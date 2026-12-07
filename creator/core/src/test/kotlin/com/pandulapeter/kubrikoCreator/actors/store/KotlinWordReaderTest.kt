@@ -22,7 +22,7 @@ class KotlinWordReaderTest {
     @Test
     fun whatAFunctionSaysIsRead() {
         val words = KotlinWordReader.read(EveryKotlinWord.text, EveryKotlinWord.PATH, KotlinSurroundings(KotlinEnum.allIn(EveryKotlinWord.text), "com.example.integration.generated")).associateBy { it.functionName }
-        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired", "seesWayOut", "rain", "isRaining", "pour", "write", "isFull", "onPageFinished", "rest", "onStruck", "isWornOut", "onMet"), words.keys.toList())
+        assertEquals(listOf("walk", "paint", "crowdSize", "townName", "isNight", "greet", "boast", "scold", "moveOn", "WIND", "isHighUp", "follow", "adopt", "distanceBetween", "isTired", "seesWayOut", "rain", "isRaining", "pour", "waitForDryWeather", "watch", "write", "isFull", "onPageFinished", "rest", "onStruck", "isWornOut", "onMet"), words.keys.toList())
         val walk = words.getValue("walk")
         assertEquals("com.example.integration.words.walk", walk.qualifiedName)
         assertEquals("Positionable", walk.receiver)
@@ -38,6 +38,27 @@ class KotlinWordReaderTest {
             listOf(CustomBlockResult.NUMBER, CustomBlockResult.TEXT, CustomBlockResult.TOGGLE),
             listOf("crowdSize", "townName", "isNight").map { words.getValue(it).result },
         )
+    }
+
+    @Test
+    fun aFunctionWithAStepBesideItTakesTime() {
+        fun stepOf(code: String) = read(code).singleOrNull()?.step
+        assertEquals("walking", stepOf("@BlockSentence(\"Walk\", step = \"walking\")\nfun walk() = println()\n\nfun walking(deltaTimeInMilliseconds: Int): Boolean = false"))
+        assertEquals("walking", stepOf("import com.pandulapeter.kubriko.actor.traits.Positionable\n\n@BlockSentence(\"Walk\", step = \"walking\")\nfun Positionable.walk() {}\n\ninternal fun Positionable.walking(delta: Int): Boolean = false"))
+        assertEquals(null, stepOf("@BlockSentence(\"Walk\", step = \"\")\nfun walk() {}"))
+        assertEquals("game.Guard.walking", read("class Guard {\n    @BlockSentence(\"Walk\", step = \"walking\")\n    fun walk() {}\n\n    fun walking(deltaTimeInMilliseconds: Int): Boolean = false\n}").single().stepQualifiedName)
+    }
+
+    @Test
+    fun aFunctionNamingAStepThatIsntThereOrCantBeCalledEveryFrameIsNoWord() {
+        val word = "@BlockSentence(\"Walk\", step = \"walking\")\nfun walk() {}\n\n"
+        assertEquals(emptyList(), read(word))
+        assertEquals(emptyList(), read(word + "private fun walking(deltaTimeInMilliseconds: Int): Boolean = false"))
+        assertEquals(emptyList(), read(word + "fun walking(seconds: Float): Boolean = false"))
+        assertEquals(emptyList(), read(word + "fun walking(deltaTimeInMilliseconds: Int) = Unit"))
+        assertEquals(emptyList(), read("import com.pandulapeter.kubriko.actor.traits.Positionable\n\n" + word.replace("fun walk()", "fun Positionable.walk()") + "fun walking(deltaTimeInMilliseconds: Int): Boolean = false"))
+        assertEquals(emptyList(), read("@BlockSentence(\"Walk\", step = \"walking\")\nfun walk(): Float = 1f\n\nfun walking(deltaTimeInMilliseconds: Int): Boolean = false"))
+        assertEquals(emptyList(), read("class Guard {\n    @BlockSentence(\"Walk\", step = \"walking\")\n    fun walk() {}\n}\n\nclass Dog {\n    fun walking(deltaTimeInMilliseconds: Int): Boolean = false\n}"))
     }
 
     @Test

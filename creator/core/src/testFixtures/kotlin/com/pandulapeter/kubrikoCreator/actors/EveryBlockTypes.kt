@@ -437,7 +437,7 @@ public object EveryBlockTypes {
                     BlockDefinition.Log("{pace} {strides}"),
                 ),
             ),
-            EventDefinition(type = EventType.CUSTOM_BLOCK, name = "amble", blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Toggle("isShielded")))),
+            EventDefinition(type = EventType.CUSTOM_BLOCK, name = "amble", blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Toggle("isShielded")), EveryKotlinWord.timeBlocks.last())),
         )
 
     /**
@@ -603,7 +603,7 @@ public object EveryBlockTypes {
             EventType.STATE_ROUTINE -> listOf(EventDefinition(type = type, state = routineState, locals = localValues, blocks = blocks + localValueBlocks))
             // One waiting for a custom Block, then running every Block, and one with none, whose fields its Start and Stop Blocks still reach.
             EventType.ROUTINE -> listOf(
-                EventDefinition(type = type, routine = "patrol", blocks = listOf(BlockDefinition.CallBlock("stroll", arguments = listOf(BlockArgument.Number("pace", NumberValue.Fixed(2f))))) + blocks),
+                EventDefinition(type = type, routine = "patrol", blocks = listOf(BlockDefinition.CallBlock("stroll", arguments = listOf(BlockArgument.Number("pace", NumberValue.Fixed(2f))))) + EveryKotlinWord.timeBlocks + blocks),
                 EventDefinition(type = type, routine = "idle"),
             )
             else -> listOf(EventDefinition(type = type, blocks = blocks))

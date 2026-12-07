@@ -153,6 +153,7 @@ public data class ProjectDigest(
             append(": ").append(word.sentence)
             word.description?.let { append(" (").append(it).append(')') }
             if (word.isExpensive) append(", expensive")
+            if (word.step != null) append(", takes time")
         }
 
         private fun typeOf(type: BlockTypeDefinition) = Type(

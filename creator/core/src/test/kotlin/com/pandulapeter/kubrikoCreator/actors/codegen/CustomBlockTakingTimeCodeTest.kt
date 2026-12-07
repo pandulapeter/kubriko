@@ -133,8 +133,8 @@ class CustomBlockTakingTimeCodeTest {
     @Test
     fun aManagerTypeWorksOutWhichOfItsCustomBlocksTakeTimeOncePerDefinition() {
         val hud = ManagerTypeDefinition("Hud", events = listOf(walk))
-        assertSame(hud.customBlocksTakingTime, hud.customBlocksTakingTime)
-        assertEquals(setOf("walk"), hud.customBlocksTakingTime)
-        assertEquals(emptySet(), hud.copy(events = listOf(walk.copy(blocks = listOf(log)))).customBlocksTakingTime)
+        assertSame(hud.customBlocksTakingTime(emptySet()), hud.customBlocksTakingTime(emptySet()))
+        assertEquals(setOf("walk"), hud.customBlocksTakingTime(emptySet()))
+        assertEquals(emptySet(), hud.copy(events = listOf(walk.copy(blocks = listOf(log)))).customBlocksTakingTime(emptySet()))
     }
 }

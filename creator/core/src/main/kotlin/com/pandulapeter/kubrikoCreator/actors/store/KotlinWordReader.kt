@@ -39,7 +39,7 @@ internal object KotlinWordReader {
     private val declarationKeyword = Regex("\\b(?:fun|va[lr])\\b")
     private val whitespace = Regex("\\s+")
     private val lineBreaks = Regex("\\s*\\n\\s*")
-    private val annotationParameters = listOf("sentence", "category", "icon", "description", "isExpensive")
+    private val annotationParameters = listOf("sentence", "category", "icon", "description", "isExpensive", "step")
     private val eventAnnotationParameters = listOf("sentence", "description")
     private val declaration = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)fun\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*\\(")
     private val propertyDeclaration = Regex("(?U)\\s*((?:$ANNOTATION_PATTERN\\s+|[a-z]+\\s+)*?)va[lr]\\s+(?:([\\w.]+)\\s*\\.\\s*)?(\\w+)\\s*:\\s*([\\w.]++)(?!\\s*[?<(])")
@@ -129,8 +129,29 @@ internal object KotlinWordReader {
         }
         if (isEvent && (givesResult.matchesAt(code, end + 1) || !areGivenToBlocks(parameters))) return null
         val result = if (isEvent) null else resultOf(returnType.matchAt(code, end + 1)?.groupValues?.get(1))
-        return wordOf(function, arguments, parameters, result, code, packageName, path, isProperty = false)?.copy(isEvent = isEvent)
+        val step = arguments["step"]?.ifEmpty { null }?.takeUnless { isEvent }
+        if (step != null && (result != null || !hasStep(code, step, receiver = function.groupValues[2], at = annotation.first))) return null
+        return wordOf(function, arguments, parameters, result, code, packageName, path, isProperty = false)?.copy(isEvent = isEvent, step = step)
     }
+
+    /**
+     * Whether [code] declares the function [step] where the word [at] it does is (in the same class, or at the top level),
+     * extending [receiver] as the word does (empty for none), that a routine can call every frame: taking the frame's
+     * milliseconds, an `Int`, and returning a `Boolean`.
+     */
+    private fun hasStep(code: String, step: String, receiver: String, at: Int): Boolean {
+        val extension = if (receiver.isEmpty()) "" else Regex.escape(receiver) + "\\s*\\.\\s*"
+        val declaration = Regex("(?U)\\bfun\\s+$extension${Regex.escape(step)}\\s*\\(\\s*\\w+\\s*:\\s*Int\\s*\\)\\s*:\\s*Boolean\\b")
+        return declaration.findAll(code).any { match ->
+            depthAt(code, match.range.first) == depthAt(code, at) && ownerAt(code, match.range.first) == ownerAt(code, at) &&
+                !uncallable.containsMatchIn(code.substring(declarationStart(code, match.range.first), match.range.first))
+        }
+    }
+
+    /**
+     * The class or interface whose member is declared at [index] in [code], or null for a top-level declaration.
+     */
+    private fun ownerAt(code: String, index: Int) = if (depthAt(code, index) == 1) enclosing.findAll(code.substring(0, index)).lastOrNull()?.groupValues?.get(1)?.ifEmpty { null } else null
 
     /**
      * Whether the Blocks of an Event can read all its [parameters]: one Actor at most, and values named as their own are.

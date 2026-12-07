@@ -879,7 +879,11 @@
         {"type": "log", "message": "{pace} {strides}"}
       ]
     },
-    {"type": "customBlock", "name": "amble", "blocks": []},
+    {
+      "type": "customBlock",
+      "name": "amble",
+      "blocks": [{"type": "callBlock", "block": "com.example.integration.words.Weather.waitForDryWeather", "arguments": []}]
+    },
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},
@@ -896,7 +900,10 @@
     {
       "type": "routine",
       "routine": "patrol",
-      "blocks": [{"type": "callBlock", "block": "stroll", "arguments": [{"type": "number", "parameter": "pace", "value": 2.0}]}]
+      "blocks": [
+        {"type": "callBlock", "block": "stroll", "arguments": [{"type": "number", "parameter": "pace", "value": 2.0}]},
+        {"type": "callBlock", "block": "com.example.integration.words.watch", "arguments": [{"type": "actor", "parameter": "who", "value": "this"}]}
+      ]
     },
     {"type": "routine", "routine": "idle", "blocks": []},
     {

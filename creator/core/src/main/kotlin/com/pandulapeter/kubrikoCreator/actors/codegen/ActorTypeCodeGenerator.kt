@@ -88,6 +88,7 @@ public object ActorTypeCodeGenerator {
             customEvents = families.customEvents.associateBy { it.name },
             family = family,
             kotlinEvents = KotlinWord.eventsReceivedBy(definition, family, families.words),
+            timeWords = KotlinWord.takingTime(families.words),
             stateNames = BlockScope.stateNamesOf(definition, family),
             routineNames = definition.routineNames,
             carriedActors = BlockScope.carriedActorsOf(definition, family, knownActorTypeNames),

@@ -127,7 +127,17 @@ object EveryKotlinWord {
                 rain = amount
                 println(who)
             }
+
+            @BlockSentence("Wait for the rain to stop", step = "isStillRaining")
+            fun waitForDryWeather() = Unit
+
+            fun isStillRaining(deltaTimeInMilliseconds: Int): Boolean = rain > 0f && deltaTimeInMilliseconds >= 0
         }
+
+        @BlockSentence("Keep watching {who}", step = "watching")
+        fun watch(who: EveryBlock) = println(who)
+
+        fun watching(deltaTimeInMilliseconds: Int): Boolean = deltaTimeInMilliseconds < 0
 
         abstract class Record : Manager() {
             private val weather by manager<Weather>()
@@ -364,6 +374,14 @@ object EveryKotlinWord {
             name = "EveryReader",
             events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ChangeNumber("pages", by = NumberValue.Fixed(1f), manager = "EveryChronicle")))),
         ),
+    )
+
+    /**
+     * Calls of the functions that take time, which only a routine, or a custom Block that takes time, can wait for.
+     */
+    val timeBlocks: List<BlockDefinition> = listOf(
+        BlockDefinition.CallBlock("$PACKAGE.watch", arguments = listOf(BlockArgument.Actor("who", ActorValue.THIS))),
+        BlockDefinition.CallBlock("$PACKAGE.Weather.waitForDryWeather"),
     )
 
     /**
