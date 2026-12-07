@@ -57,6 +57,7 @@ class WordTakingTimeCodeTest {
         val guard = ActorTypeDefinition("Guard", events = listOf(EventDefinition(EventType.ROUTINE, routine = "look", blocks = listOf(BlockDefinition.CallBlock("game.watch", arguments = listOf(BlockArgument.Actor("who", ActorValue.OTHER)))))))
         val code = ActorTypeCodeGenerator.generateActorType(guard, "com.example.game", families = GeneratedFamilies(listOf(guard), emptyList(), emptySet(), ActorTypeFamily(listOf(guard)), words = listOf(watch)))
         assertContains(code, "// There is no Actor here to give watch.")
-        assertFalse("watching_(" in code)
+        assertFalse("watching_" in code)
+        assertFalse("import game.watch" in code)
     }
 }

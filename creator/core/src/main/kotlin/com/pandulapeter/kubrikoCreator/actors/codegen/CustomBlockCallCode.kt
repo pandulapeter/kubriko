@@ -40,7 +40,7 @@ internal object CustomBlockCallCode {
 
     fun of(block: BlockDefinition.CallBlock, scope: BlockScope): BlockCode {
         generatedCustomBlockOf(block, scope)?.word?.let { word ->
-            if (null in scope.actorsGivenTo(word, block.arguments).values) return BlockCode(listOf("// There is no Actor here to give ${word.functionName}."))
+            if (lacksActor(word, block, scope)) return BlockCode(listOf("// There is no Actor here to give ${word.functionName}."))
         }
         val expression = expressionOf(block, scope)
             ?: return BlockCode(listOf(if (block.block.isEmpty()) "// Choose a custom Block for this Block." else "// There is no custom Block called ${block.block} to call."))
@@ -202,7 +202,7 @@ internal object CustomBlockCallCode {
      * What a call of [call]'s custom Block imports: a color or key parameter's type, which its starting value names, and
      * its function, when it is written in Kotlin.
      */
-    fun importsOf(call: CallsCustomBlock, scope: BlockScope) = generatedCustomBlockOf(call, scope)?.let { signature ->
+    fun importsOf(call: CallsCustomBlock, scope: BlockScope) = generatedCustomBlockOf(call, scope)?.takeUnless { it.word != null && lacksActor(it.word, call, scope) }?.let { signature ->
         listOfNotNull(
             ColorValueCode.IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Color } },
             BlockCodeGenerator.KEY_IMPORT.takeIf { signature.parameters.any { it is PropertyDefinition.Key } },
@@ -210,6 +210,11 @@ internal object CustomBlockCallCode {
             BlockCodeGenerator.SCENE_UNIT_EXTENSION_IMPORT.takeIf { signature.word?.parameters.orEmpty().any { it.kotlinType == "SceneUnit" } },
         ).toSet() + signature.word?.let(::namesImportedBy).orEmpty().map { "$it as ${aliasOf(it, scope)}" }
     }.orEmpty()
+
+    /**
+     * Whether a call of [word] has no Actor here for one of its Actor parameters, so it is a comment.
+     */
+    private fun lacksActor(word: KotlinWord, call: CallsCustomBlock, scope: BlockScope) = null in scope.actorsGivenTo(word, call.arguments).values
 
     /**
      * The custom Block [call] calls, if it gives what the call reads and its function is generated.
