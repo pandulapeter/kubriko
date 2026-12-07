@@ -15,14 +15,20 @@ package com.pandulapeter.kubrikoCreator.actors
  * with a result, written in Kotlin, or of the project's never does, since nothing could wait for it.
  */
 internal fun customBlocksTakingTime(definitions: List<BlockTypeDefinition>): Set<String> {
-    val events = definitions.flatMap { definition -> definition.customBlocks.filter { canTakeTime(it, definition.name) } }
+    val events = definitions.flatMap { definition -> definition.customBlocks.filter { canTakeTime(it, definition.name) }.map { definition to it } }
     val taking = HashSet<String>()
     do {
-        val added = events.filter { event -> event.name !in taking && event.blocks.any { it is TimeBlock || (it is BlockDefinition.CallBlock && it.manager == null && it.block in taking) } }
-        added.mapNotNullTo(taking) { it.name }
+        val added = events.filter { (definition, event) -> event.name !in taking && event.blocks.any { it is TimeBlock || (it is BlockDefinition.CallBlock && it.isOwnIn(definition) && it.block in taking) } }
+        added.mapNotNullTo(taking) { (_, event) -> event.name }
     } while (added.isNotEmpty())
     return taking
 }
+
+/**
+ * Whether [this] call is of a custom Block of [definition], whose Blocks it is among: one naming no Manager type, or, in
+ * a Manager type, one naming it.
+ */
+private fun BlockDefinition.CallBlock.isOwnIn(definition: BlockTypeDefinition) = manager == null || (definition is ManagerTypeDefinition && manager == definition.name)
 
 /**
  * Whether the custom Block [event] of [typeName] can take time: it has no result, its Blocks aren't Kotlin, and it isn't
@@ -87,7 +93,7 @@ public fun BlockScope.callUnableToWaitFor(name: String, typeName: String = this.
             definition.events.forEach { event ->
                 val isAmong = amongActorsOf(event.blocks)
                 event.blocks.forEachIndexed { index, block ->
-                    if (block !is BlockDefinition.CallBlock || block.manager != null || block.block != called) return@forEachIndexed
+                    if (block !is BlockDefinition.CallBlock || !block.isOwnIn(definition) || block.block != called) return@forEachIndexed
                     if (waitProblemOf(event.type, event.result, definition.name, isAmong[index]) != null) return definition.name to event
                     event.name?.takeIf { event.type.isCustomBlock && reached.add(it) }?.let(waiting::addLast)
                 }

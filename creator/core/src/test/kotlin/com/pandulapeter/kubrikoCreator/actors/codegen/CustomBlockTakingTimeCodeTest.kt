@@ -118,4 +118,13 @@ class CustomBlockTakingTimeCodeTest {
         )
         assertFalse("hud.walk(" in caller.lowercase())
     }
+
+    @Test
+    fun aManagerTypesCallOfItsOwnByItsNameMakesTheCustomBlockItIsInTakeTimeToo() {
+        val stroll = EventDefinition(EventType.CUSTOM_BLOCK, name = "stroll", blocks = listOf(BlockDefinition.CallBlock("walk", manager = "Hud"), log))
+        val hud = ManagerTypeDefinition("Hud", events = listOf(walk, stroll, EventDefinition(EventType.ROUTINE, routine = "patrol", blocks = listOf(BlockDefinition.CallBlock("stroll")))))
+        val code = ManagerTypeCodeGenerator.generateManagerType(hud, "com.example.game")
+        assertContains(code, "    private fun _strollBlock(deltaTimeInMilliseconds: Int) {\n")
+        assertContains(code, "                        _walkBlock(deltaTimeInMilliseconds)\n")
+    }
 }
