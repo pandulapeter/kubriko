@@ -67,6 +67,8 @@ class SetInteractsTest {
         assertEquals(Rejection(CommandProblem.INTERACTOR_TAKEN, "Player", "Hero"), context.rejection(SetInteracts, SetInteracts.Input("Hero", interacts = true)))
         assertNull(context.rejection(SetInteracts, SetInteracts.Input("Player", key = KeyChoice.SPACE)))
         assertNull(context.rejection(SetInteracts, SetInteracts.Input("Door", interacts = false)))
+        assertEquals(Rejection(CommandProblem.INTERACTOR_SETTING_WITHOUT_INTERACTING, "Door"), context.rejection(SetInteracts, SetInteracts.Input("Door", key = KeyChoice.SPACE)))
+        assertEquals(Rejection(CommandProblem.INTERACTOR_SETTING_WITHOUT_INTERACTING, "Door"), context.rejection(SetInteracts, SetInteracts.Input("Door", button = GamepadButtonChoice.SOUTH)))
         assertEquals(Rejection(LookupProblem.ACTOR_TYPE_MISSING, "Ghost"), context.rejection(SetInteracts, SetInteracts.Input("Ghost", interacts = true)))
         assertEquals(LookupProblem.GAME_KEY_UNKNOWN, context.rejection(SetInteracts, SetInteracts.Input("Player", key = KeyChoice("Nope")))?.reason)
     }

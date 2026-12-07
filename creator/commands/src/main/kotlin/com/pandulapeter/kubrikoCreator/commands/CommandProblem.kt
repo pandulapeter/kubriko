@@ -131,6 +131,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     TIMER_TAKEN("There is a Timer with that name already."),
     INTERACTOR_USED("An interaction Event of %1\$s reaches the Actor of %2\$s that interacts with it, which it wouldn't have after this. Change that Event first."),
     INTERACTOR_OFFER_READ("A Block of %1\$s reads what its Actors are offered to interact with, which they wouldn't be once %2\$s stops interacting. Change that Block first."),
+    INTERACTOR_SETTING_WITHOUT_INTERACTING("%1\$s doesn't interact, so it has no key or gamepad button to interact by: make it interact (interacts) with them."),
     INTERACTOR_TAKEN("%1\$s is the Actor type that interacts already, and a game has one: make %1\$s stop interacting before %2\$s does."),
     STATE_SPELLED_TWICE("With this parent, its family would have the states %1\$s and %2\$s, which differ only in capital letters. Rename one of them first."),
     CARRIED_ACTOR_USED("An Event of %2\$s about or limited to %1\$s reaches %3\$s, the Actor of %4\$s it carries, which it wouldn't after this. Change that Event first."),

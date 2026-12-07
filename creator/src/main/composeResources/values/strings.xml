@@ -423,6 +423,7 @@
     <string name="error_placement_routine_missing">A routine Event needs a name, which Start a routine Blocks start it by.</string>
     <string name="error_command_interactor_taken">%1$s is the Actor type that interacts already, and a game has one: make %1$s stop interacting before %2$s does.</string>
     <string name="error_command_interactor_offer_read">A Block of %1$s reads what its Actors are offered to interact with, which they wouldn't be once %2$s stops interacting. Change that Block first.</string>
+    <string name="error_command_interactor_setting_without_interacting">%1$s doesn't interact, so it has no key or gamepad button to interact by. Switch on Interacts first.</string>
     <string name="error_command_interactor_used">An interaction Event of %1$s reaches the Actor of %2$s that interacts with it, which it wouldn't have after this. Change that Event first.</string>
     <string name="error_command_timer_taken">There is a Timer with that name already.</string>
     <string name="error_command_timer_unknown">%1$s has no Timer called %2$s.</string>
