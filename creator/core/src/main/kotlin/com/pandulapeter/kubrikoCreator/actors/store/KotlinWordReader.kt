@@ -111,7 +111,8 @@ internal object KotlinWordReader {
         if (uncallable.containsMatchIn(code.substring(declarationStart(code, annotation.first), annotation.first))) return null
         propertyDeclaration.matchAt(code, argumentsEnd + 1)?.takeUnless { isEvent }?.let { property ->
             val getterModifiers = getter.matchAt(code, property.range.last + 1)?.groupValues?.get(1).orEmpty()
-            if (uncallable.containsMatchIn(property.groupValues[1] + getterModifiers)) return null
+            // A property is read, never waited for, so one naming a step would take no time without saying so.
+            if (uncallable.containsMatchIn(property.groupValues[1] + getterModifiers) || !arguments["step"].isNullOrEmpty()) return null
             return wordOf(property, arguments, parameters = emptyList(), result = resultOf(property.groupValues[4]) ?: return null, code, packageName, path, isProperty = true)
         }
         val function = declaration.matchAt(code, argumentsEnd + 1)?.takeIf { !uncallable.containsMatchIn(it.groupValues[1]) } ?: return null
