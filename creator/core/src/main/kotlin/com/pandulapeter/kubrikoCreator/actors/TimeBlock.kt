@@ -22,7 +22,7 @@ public sealed interface TimeBlock : BlockDefinition {
 
     @Serializable
     @SerialName("wait")
-    @Description("Takes time: the routine goes on with the Blocks after it once the seconds passed, on that frame. Only in a routine (stateRoutine), outside withActors sections.")
+    @Description("Takes time: the routine goes on with the Blocks after it once the seconds passed, on that frame. Only in a routine (stateRoutine or routine) or a customBlock without a result, outside withActors sections.")
     public data class Wait(
         @Description("How long, in seconds, worked out as the Block starts waiting; 0 waits for the next frame. Not an edge.")
         @SerialName("seconds") val seconds: NumberValue = NumberValue.Fixed(1f),
@@ -30,7 +30,7 @@ public sealed interface TimeBlock : BlockDefinition {
 
     @Serializable
     @SerialName("waitUntil")
-    @Description("Takes time until its condition is true: checked as the routine reaches it, and on every frame after that until it is, when the routine goes on with the Blocks after it, on that frame. Only in a routine (stateRoutine), outside withActors sections.")
+    @Description("Takes time until its condition is true: checked as the routine reaches it, and on every frame after that until it is, when the routine goes on with the Blocks after it, on that frame. Only in a routine (stateRoutine or routine) or a customBlock without a result, outside withActors sections.")
     public data class WaitUntil(
         @Description("What it waits for.")
         @SerialName("condition") override val condition: ConditionDefinition = ConditionDefinition.Chance(),
@@ -38,6 +38,6 @@ public sealed interface TimeBlock : BlockDefinition {
 
     @Serializable
     @SerialName("repeatForever")
-    @Description("Runs the Blocks after it, up to the matching end Block, again and again until the routine ends, going round at most once a frame, so it never keeps a frame from ending. Only in a routine (stateRoutine), outside withActors sections.")
+    @Description("Runs the Blocks after it, up to the matching end Block, again and again until the routine ends, going round at most once a frame, so it never keeps a frame from ending. Only in a routine (stateRoutine or routine) or a customBlock without a result, outside withActors sections.")
     public data object RepeatForever : TimeBlock
 }

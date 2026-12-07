@@ -361,6 +361,8 @@
     {"type": "customBlock", "name": "measure", "parameters": [{"type": "number", "name": "by", "initialValue": 2.0}], "result": "number", "blocks": []},
     {"type": "customBlock", "name": "label", "result": "text", "blocks": []},
     {"type": "customBlock", "name": "ready", "result": "toggle", "blocks": []},
+    {"type": "customBlock", "name": "stroll", "parameters": [{"type": "number", "name": "pace", "initialValue": 1.0}], "blocks": []},
+    {"type": "customBlock", "name": "amble", "blocks": []},
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},

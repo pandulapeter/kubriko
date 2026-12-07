@@ -41,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.indexWithOther
+import com.pandulapeter.kubrikoCreator.actors.waitProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
@@ -210,11 +211,12 @@ private fun EditorPalette(
     eventType = event?.type,
     result = event?.result,
     typeKind = scope.kind,
-    customBlocks = remember(scope, event) { callableCustomBlocks(scope).filter { it.isBlock && (event == null || !it.isCalledFrom(event)) } },
+    customBlocks = remember(scope, event) { callableCustomBlocks(scope).filter { it.isBlock && (event == null || (!it.isCalledFrom(event) && scope.forEvent(event).canWaitFor(it))) } },
     dragState = dragState,
     onBlockSelected = onBlockSelected,
     takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,
     hasOther = remember(scope, event) { event != null && scope.forEvent(event).indexWithOther(event.blocks) != null },
+    canWait = remember(scope, event) { event != null && scope.forEvent(event).waitProblem == null },
 )
 
 /**

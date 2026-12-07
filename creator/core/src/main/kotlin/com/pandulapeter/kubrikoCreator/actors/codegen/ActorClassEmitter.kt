@@ -172,6 +172,7 @@ internal class ActorClassEmitter(
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)
         with(RoutineCode) { appendFields(features.routines, visibility) }
+        with(CustomBlockRoutineCode) { appendMembers(features.customBlocksTakingTime, visibility) }
         stateCode?.run {
             if (carries) imports += CustomEventCode.ACTOR_IMPORT
             appendField(visibility)
@@ -429,6 +430,7 @@ internal class ActorClassEmitter(
             appendLine(REMOVED_GUARD)
         }
         val everyFrameCall = callOf(features.everyFrameEvents)?.also { appendLine("        $it") }
+        if (features.customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
         stateCode?.run { appendRoutines(isAfterEvents = everyFrameCall != null) }
         with(RoutineCode) { appendCalls(features.routines.mapNotNull { routine -> callOf(features.routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }, isActor = true) }
         if (features.keys.holdsKeys) imports += KEY_IMPORT

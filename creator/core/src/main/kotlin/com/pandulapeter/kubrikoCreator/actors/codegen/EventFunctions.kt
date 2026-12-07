@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.changesOwnValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.eventCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendAnswerFields
+import com.pandulapeter.kubrikoCreator.actors.customBlocksTakingTime
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
 
 /**
@@ -48,6 +49,8 @@ internal object EventFunctions {
      * @param imports What the parameters of [signature] import, for every file that declares or overrides it.
      * @param result What a custom Block's function returns, which it ends with its default unless its last Block does.
      * @param carriesOther Whether it takes the Actor its state carries as `other`, which its caller has to give it.
+     * @param customBlockTakingTime The custom Block that takes time whose steps it runs ([CustomBlockRoutineCode]), if it
+     *   runs one's, which takes its parameters from fields rather than its call.
      */
     data class Function(
         val signature: String,
@@ -57,6 +60,7 @@ internal object EventFunctions {
         val result: CustomBlockResult? = null,
         val isCustomEvent: Boolean = false,
         val carriesOther: Boolean = false,
+        val customBlockTakingTime: EventDefinition? = null,
     ) {
         /**
          * Whether code outside its class calls it, so it is public: a custom Event's, and a Manager type's custom Block's.
@@ -83,7 +87,7 @@ internal object EventFunctions {
             ?.let { function -> limitedState(event)?.let { function.limitedTo(it) } ?: function }
             ?.let { function -> scope.carriedBy(event)?.let { function.carrying(scope.classOf(it.actorType)) } ?: function }
         val isBesideParent = scope.kind == BlockTypeKind.MANAGER && scope.managerTypes.any { it.name == scope.typeName && it.kotlinParent != null }
-        if (function == null || function.isCalledFromOutside || event.type.isCustomEvent || !isBesideParent) return function
+        if (function == null || function.isCalledFromOutside || event.type.isCustomEvent || function.customBlockTakingTime != null || !isBesideParent) return function
         return function.copy(signature = function.signature.replaceFirst("(", "$BESIDE_PARENT_SUFFIX("), call = function.call.replaceFirst("(", "$BESIDE_PARENT_SUFFIX("))
     }
 
@@ -141,7 +145,9 @@ internal object EventFunctions {
         EventType.TIMER_FINISHED -> event.trigger.timer?.takeIf(TimerNaming::isValid)?.let { Function("${timer(it)}($DELTA_TIME_PARAMETER)", "${timer(it)}($DELTA_TIME)") }
         EventType.ACTOR_ADDED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorAdded(it)}()", "${actorAdded(it)}()") }
         EventType.ACTOR_REMOVED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorRemoved(it)}()", "${actorRemoved(it)}()") }
-        EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event, scope.kind) && !event.kotlinBody }?.let { name -> customBlock(name, event.parameters, event.result) }
+        EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event, scope.kind) && !event.kotlinBody }?.let { name ->
+            if (name in scope.customBlocksTakingTime) customBlockSteps(name, event) else customBlock(name, event.parameters, event.result)
+        }
         EventType.STATE_STARTED -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.startedHookOf(it)}()", "${StateNaming.startedHookOf(it)}()") }
         EventType.STATE_ENDED -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.endedHookOf(it)}()", "${StateNaming.endedHookOf(it)}()") }
         EventType.STATE_ROUTINE -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.routineOf(it)}($DELTA_TIME_PARAMETER)", "${StateNaming.routineOf(it)}($DELTA_TIME)") }
@@ -162,6 +168,17 @@ internal object EventFunctions {
     )
 
     /**
+     * The function running the steps of the custom Block [name] that takes time, of which [event] is one, whose call
+     * ([CustomBlockRoutineCode.appendMembers]) only starts it.
+     */
+    private fun customBlockSteps(name: String, event: EventDefinition) = customBlock(name, event.parameters, result = null).copy(
+        signature = "${CustomBlockRoutineCode.functionOf(name)}($DELTA_TIME_PARAMETER)",
+        call = "${CustomBlockRoutineCode.functionOf(name)}($DELTA_TIME)",
+        isCustomBlock = false,
+        customBlockTakingTime = event.copy(blocks = emptyList()),
+    )
+
+    /**
      * Writes [function] with [modifiers] (such as `private`), running the code of [events] in order, each in [scope] (only
      * the first of a state's routines, since a state has one, and a second would never run),
      * until one of them removes the Actor, and adds what its parameters use to [imports]. A Run the parent's Event Block
@@ -177,22 +194,27 @@ internal object EventFunctions {
         parentRules: Int = 0,
         keepsStates: Boolean = false,
     ) {
-        val firstRoutine = events.indexOfFirst { it.type.isRoutine }
-        val generated = events.filterIndexed { index, event -> !event.type.isRoutine || index == firstRoutine }
+        val isRoutine = events.firstOrNull()?.type?.isRoutine == true || function.customBlockTakingTime != null
+        val generated = if (isRoutine) events.take(1) else events
         imports += function.imports
         val checks = CheckCadenceCode.numbersIn(generated, scope)
         val keepStates = keepsStates || RuleCode.keepsStatesIn(generated, scope)
-        val routinePrefix = "_" + function.signature.substringBefore('(')
+        val routinePrefix = "_" + function.signature.substringBefore('(').removePrefix("_")
         appendAnswerFields(checks.flatMap { it.values })
-        generated.filter { it.type.isRoutine }.flatMap { event -> RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields }.takeIf { it.isNotEmpty() }?.let { fields ->
+        generated.filter { isRoutine }.flatMap { event -> RoutineCode(event.blocks, event.type, scope.forEvent(event), routinePrefix).fields }.takeIf { it.isNotEmpty() }?.let { fields ->
             appendLine()
             fields.forEach { appendLine("    $it") }
         }
+        val steps = function.customBlockTakingTime
         appendLine()
+        // Its Blocks may leave some of the parameters it reads out of its fields unread.
+        if (steps?.parameters?.isNotEmpty() == true) appendLine("    @Suppress(\"UNUSED_VARIABLE\")")
         appendLine("    ${if (modifiers.isEmpty()) "" else "$modifiers "}fun ${function.signature} {")
-        generated.flatMap { event -> changedParametersOf(event, scope) }.distinct().forEach { parameter ->
-            appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
-            appendLine("$INDENT${INDENT}var $parameter = $parameter")
+        if (steps == null) {
+            generated.flatMap { event -> changedParametersOf(event, scope) }.distinct().forEach { parameter ->
+                appendLine("$INDENT$INDENT@Suppress(\"NAME_SHADOWING\")")
+                appendLine("$INDENT${INDENT}var $parameter = $parameter")
+            }
         }
         var firstRule = 0
         generated.forEachIndexed { index, event ->
@@ -200,7 +222,9 @@ internal object EventFunctions {
             val numbering = RuleCode.Numbering(firstRule, isGrouped = event.type == EventType.DECIDE_STATE && scope.isInFamily, parentRules)
             val eventScope = scope.forEvent(event)
             firstRule += RuleCode.positionsOf(event.blocks, eventScope.scopesOf(event.blocks), event.type, numbering, eventScope.parentEventCall).count
-            codeOf(event, eventScope, checks[index], numbering, keepStates, routinePrefix).forEach { appendLine(INDENT.repeat(2) + it) }
+            val lines = codeOf(event, eventScope, checks[index], numbering, keepStates, routinePrefix)
+            val withParameters = if (steps == null) lines else CustomBlockRoutineCode.withParameters(checkNotNull(steps.name), steps.parameters, changedParametersOf(event, scope).toSet(), lines)
+            withParameters.forEach { appendLine(INDENT.repeat(2) + it) }
         }
         function.result?.takeUnless { result -> generated.lastOrNull()?.let { endsWithResult(it, result) } == true }?.let { result ->
             appendLine("$INDENT${INDENT}return ${CustomBlockCallCode.defaultOf(result)}")

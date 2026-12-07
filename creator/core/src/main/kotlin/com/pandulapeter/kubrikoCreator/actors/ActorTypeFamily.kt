@@ -60,6 +60,15 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
      */
     public fun rootOf(name: String): String = ancestorsOf(name).lastOrNull() ?: name
 
+    private val customBlocksTakingTime = HashMap<String, Set<String>>()
+
+    /**
+     * The custom Blocks of the family of [name] that take time ([customBlocksTakingTime]), worked out once per family.
+     */
+    internal fun customBlocksTakingTimeOf(name: String): Set<String> = rootOf(name).let { root ->
+        synchronized(customBlocksTakingTime) { customBlocksTakingTime.getOrPut(root) { customBlocksTakingTime(familyOf(root).mapNotNull(byName::get)) } }
+    }
+
     /**
      * The Properties of [name]: its ancestors' (the topmost one's first), with the initial values the nearest one that
      * names them again gives them, then its own new ones.

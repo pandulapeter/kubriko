@@ -77,6 +77,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   once per call. A named routine keeps its own step and run fields (`RoutineNaming`), declared for every routine Event
   even one without Blocks, so its Blocks always compile, and runs after the state's routine while its step isn't -1 and
   its run is the one noted before any routine ran, so one a routine starts begins on the next frame whatever the names.
+- **A custom Block that takes time** is a routine of its own (`CustomBlockRoutineCode`): its call stores the arguments in
+  fields and starts it over, and the calling routine steps it, at most once a frame (`_frame`), until it ends, so two
+  callers on one frame never step it twice. Its steps function is an `open` hook in a family, so a child's replaces it.
 
 ## Managers and Scenes
 

@@ -1,0 +1,98 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors
+
+/**
+ * The custom Blocks among [definitions] (an Actor type's whole family, or one Manager type) that take time: those holding
+ * a Block that does, or a call of one that does, by name, since a family's custom Blocks of one name are one function. One
+ * with a result, written in Kotlin, or of the project's never does, since nothing could wait for it.
+ */
+internal fun customBlocksTakingTime(definitions: List<BlockTypeDefinition>): Set<String> {
+    val events = definitions.flatMap { definition -> definition.customBlocks.filter { canTakeTime(it, definition.name) } }
+    val taking = HashSet<String>()
+    do {
+        val added = events.filter { event -> event.name !in taking && event.blocks.any { it is TimeBlock || (it is BlockDefinition.CallBlock && it.manager == null && it.block in taking) } }
+        added.mapNotNullTo(taking) { it.name }
+    } while (added.isNotEmpty())
+    return taking
+}
+
+/**
+ * Whether the custom Block [event] of [typeName] can take time: it has no result, its Blocks aren't Kotlin, and it isn't
+ * one of the project's, which every Actor type would run in its own way.
+ */
+private fun canTakeTime(event: EventDefinition, typeName: String) = event.result == null && !event.kotlinBody && typeName != ProjectCustomBlocks.TYPE_NAME
+
+/**
+ * The custom Blocks that the Blocks of [typeName] call as their own and that take time: its family's, or a Manager
+ * type's own (null if neither exists here).
+ */
+private fun BlockScope.customBlocksTakingTimeOf(typeName: String): Set<String> = when {
+    managerTypes.any { it.name == typeName } -> customBlocksTakingTime(managerTypes.filter { it.name == typeName })
+    else -> family?.customBlocksTakingTimeOf(typeName).orEmpty()
+}
+
+/**
+ * The custom Blocks the Blocks here call as their own that take time ([customBlocksTakingTime]).
+ */
+public val BlockScope.customBlocksTakingTime: Set<String> get() = customBlocksTakingTimeOf(typeName)
+
+/**
+ * Whether [this] Block takes time where [scope] is: one that waits ([TimeBlock]), or a call of a custom Block that takes time.
+ */
+public fun BlockDefinition.takesTime(scope: BlockScope): Boolean = this is TimeBlock || (this is BlockDefinition.CallBlock && block in scope.customBlocksTakingTimeOf(manager ?: scope.typeName))
+
+/**
+ * Whether the custom Block whose Event [scope] is about takes time, so it runs as a routine its callers wait for.
+ */
+public val BlockScope.isInCustomBlockTakingTime: Boolean get() = eventType == EventType.CUSTOM_BLOCK && customBlockName?.let { it in customBlocksTakingTime } == true
+
+/**
+ * Why a Block that takes time can't be where [scope] is, or null if it can: in a routine, or a custom Block that can wait,
+ * outside a With Actors section.
+ */
+public val BlockScope.waitProblem: PlacementProblem? get() = waitProblemOf(eventType, customBlockResult, typeName, isAmongActors)
+
+/**
+ * Why a Block that takes time can't be in an Event of [eventType] (a custom Block's having [result]) of [typeName], in a With
+ * Actors section or not ([isAmongActors]), or null if it can.
+ */
+private fun waitProblemOf(eventType: EventType?, result: CustomBlockResult?, typeName: String, isAmongActors: Boolean): PlacementProblem? = when {
+    eventType == EventType.CUSTOM_BLOCK && typeName == ProjectCustomBlocks.TYPE_NAME -> PlacementProblem.BLOCK_TAKES_TIME_IN_PROJECT_BLOCK
+    eventType == EventType.CUSTOM_BLOCK && result != null -> PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_RESULT
+    eventType?.isRoutine != true && eventType != EventType.CUSTOM_BLOCK -> PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE
+    isAmongActors -> PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS
+    else -> null
+}
+
+/**
+ * A call that can't wait for the custom Block [name] of [typeName] once it takes time: one in an Event that can't wait
+ * ([waitProblem]), straight or through custom Blocks that would take time with it, as the type and the Event it is in.
+ * Null if every call can wait.
+ */
+public fun BlockScope.callUnableToWaitFor(name: String, typeName: String = this.typeName): Pair<String, EventDefinition>? {
+    val definitions = managerTypes.filter { it.name == typeName }.ifEmpty { family?.let { family -> family.familyOf(family.rootOf(typeName)).mapNotNull(family::definitionOf) }.orEmpty() }
+    val waiting = ArrayDeque(listOf(name))
+    val reached = HashSet(waiting)
+    while (waiting.isNotEmpty()) {
+        val called = waiting.removeFirst()
+        definitions.forEach { definition ->
+            definition.events.forEach { event ->
+                val isAmong = amongActorsOf(event.blocks)
+                event.blocks.forEachIndexed { index, block ->
+                    if (block !is BlockDefinition.CallBlock || block.manager != null || block.block != called) return@forEachIndexed
+                    if (waitProblemOf(event.type, event.result, definition.name, isAmong[index]) != null) return definition.name to event
+                    event.name?.takeIf { event.type.isCustomBlock && reached.add(it) }?.let(waiting::addLast)
+                }
+            }
+        }
+    }
+    return null
+}

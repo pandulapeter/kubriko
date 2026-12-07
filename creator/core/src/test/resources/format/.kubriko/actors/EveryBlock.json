@@ -717,6 +717,8 @@
         },
         {"type": "callBlock", "block": "missing", "arguments": []},
         {"type": "callBlock", "block": "", "arguments": []},
+        {"type": "callBlock", "block": "stroll", "arguments": []},
+        {"type": "callBlock", "block": "stroll", "manager": "EveryManager", "arguments": []},
         {
           "type": "setNumber",
           "property": "score",
@@ -864,11 +866,27 @@
       "result": "toggle",
       "blocks": [{"type": "resultNumber", "value": 1.0}, {"type": "resultToggle", "value": {"type": "property", "property": "isShielded"}}]
     },
+    {
+      "type": "customBlock",
+      "name": "stroll",
+      "parameters": [{"type": "number", "name": "pace", "initialValue": 1.0}],
+      "blocks": [
+        {"type": "changeNumber", "property": "pace", "by": 0.5},
+        {"type": "wait", "seconds": {"type": "property", "property": "pace"}},
+        {"type": "callBlock", "block": "amble", "arguments": []},
+        {"type": "log", "message": "{pace}"}
+      ]
+    },
+    {"type": "customBlock", "name": "amble", "blocks": []},
     {"type": "stateStarted", "blocks": []},
     {"type": "stateEnded", "blocks": []},
     {"type": "decideState", "blocks": []},
     {"type": "stateRoutine", "state": "isAsleep2", "blocks": []},
-    {"type": "routine", "routine": "patrol", "blocks": []},
+    {
+      "type": "routine",
+      "routine": "patrol",
+      "blocks": [{"type": "callBlock", "block": "stroll", "arguments": [{"type": "number", "parameter": "pace", "value": 2.0}]}]
+    },
     {"type": "routine", "routine": "idle", "blocks": []},
     {
       "type": "customEvent",

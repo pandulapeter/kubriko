@@ -388,7 +388,8 @@ public object EveryBlockTypes {
      * The custom Blocks that every type has (an Actor type's child replacing its parent's): one
      * taking a parameter of every kind, which its Blocks read, set, check, and show, and one taking nothing, with no
      * Blocks. Format version 28's reading: a sentence naming two of the parameters, a category of the project's own, and
-     * an icon on the first, and one of the palette's categories on the second.
+     * an icon on the first, and one of the palette's categories on the second. The first leaves out the Blocks that take
+     * time, which [takingTime] have, so it stays an ordinary function.
      */
     fun customBlocks(blocks: List<BlockDefinition>) = listOf(
         EventDefinition(
@@ -404,7 +405,7 @@ public object EveryBlockTypes {
                 PropertyDefinition.Toggle("isLoud", initialValue = true),
                 PropertyDefinition.Color("flash", initialValue = 0xFFFF8000),
             ) + referenceParameters,
-            blocks = blocks + listOf(
+            blocks = blocks.filterNot { it is TimeBlock } + listOf(
                 BlockDefinition.ChangeNumber("strength", by = NumberValue.Property("score")),
                 BlockDefinition.SetText("label", TextValue.Property("title")),
                 BlockDefinition.If(ConditionDefinition.Toggle("isLoud")),
@@ -415,7 +416,27 @@ public object EveryBlockTypes {
             ) + referenceParameterBlocks,
         ),
         EventDefinition(type = EventType.CUSTOM_BLOCK, name = "doNothing", category = "flow"),
-    ) + resultCustomBlocks
+    ) + resultCustomBlocks + takingTime
+
+    /**
+     * The custom Blocks that take time: one taking a parameter its Blocks change across frames, waiting, and calling the
+     * other, which waits until something holds.
+     */
+    val takingTime: List<EventDefinition>
+        get() = listOf(
+            EventDefinition(
+                type = EventType.CUSTOM_BLOCK,
+                name = "stroll",
+                parameters = listOf(PropertyDefinition.Number("pace", initialValue = 1f)),
+                blocks = listOf(
+                    BlockDefinition.ChangeNumber("pace", by = NumberValue.Fixed(0.5f)),
+                    TimeBlock.Wait(NumberValue.Property("pace")),
+                    BlockDefinition.CallBlock("amble"),
+                    BlockDefinition.Log("{pace}"),
+                ),
+            ),
+            EventDefinition(type = EventType.CUSTOM_BLOCK, name = "amble", blocks = listOf(TimeBlock.WaitUntil(ConditionDefinition.Toggle("isShielded")))),
+        )
 
     /**
      * Parameters of the kinds that refer to something (an Actor type, a sound, and music) and those
@@ -529,8 +550,8 @@ public object EveryBlockTypes {
 
     /**
      * Calls of the custom Blocks above: giving every parameter a value (of a Property, too), giving one nothing, one
-     * naming a Manager type's (its own, in that Manager type), one of a custom Block that doesn't exist, and one with
-     * none chosen.
+     * naming a Manager type's (its own, in that Manager type), one of a custom Block that doesn't exist, one with none
+     * chosen, and of one that takes time, where nothing waits for it, its own and a Manager type's.
      */
     val callBlocks: List<BlockDefinition>
         get() = listOf(
@@ -547,6 +568,8 @@ public object EveryBlockTypes {
             BlockDefinition.CallBlock(block = "explode", manager = "EveryManager", arguments = listOf(BlockArgument.Number("strength", NumberValue.Random(1f, 2f)))),
             BlockDefinition.CallBlock(block = "missing"),
             BlockDefinition.CallBlock(),
+            BlockDefinition.CallBlock(block = "stroll"),
+            BlockDefinition.CallBlock(block = "stroll", manager = "EveryManager"),
         )
 
     /**
@@ -576,8 +599,11 @@ public object EveryBlockTypes {
             // Format version 35's are in customEventEvents, which the types that receive them add.
             EventType.CUSTOM_EVENT -> emptyList()
             EventType.STATE_ROUTINE -> listOf(EventDefinition(type = type, state = routineState, blocks = blocks))
-            // One running every Block, and one with none, whose fields its Start and Stop Blocks still reach.
-            EventType.ROUTINE -> listOf(EventDefinition(type = type, routine = "patrol", blocks = blocks), EventDefinition(type = type, routine = "idle"))
+            // One waiting for a custom Block, then running every Block, and one with none, whose fields its Start and Stop Blocks still reach.
+            EventType.ROUTINE -> listOf(
+                EventDefinition(type = type, routine = "patrol", blocks = listOf(BlockDefinition.CallBlock("stroll", arguments = listOf(BlockArgument.Number("pace", NumberValue.Fixed(2f))))) + blocks),
+                EventDefinition(type = type, routine = "idle"),
+            )
             else -> listOf(EventDefinition(type = type, blocks = blocks))
         }
     }

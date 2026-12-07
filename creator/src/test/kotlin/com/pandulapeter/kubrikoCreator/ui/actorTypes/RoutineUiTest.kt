@@ -22,7 +22,9 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
@@ -35,7 +37,9 @@ import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class RoutineUiTest {
@@ -107,5 +111,20 @@ class RoutineUiTest {
         onNode(hasSetTextAction()).performTextReplacement("patrol")
         onNodeWithContentDescription("Rename").performClick()
         assertEquals(listOf("patrol"), renamed)
+    }
+
+    @Test
+    fun whatTakesTimeIsOfferedOnlyWhereSomethingCanWaitForIt() {
+        val walk = EventDefinition(EventType.CUSTOM_BLOCK, name = "walk", blocks = listOf(TimeBlock.Wait()))
+        val everyFrame = EventDefinition(EventType.EVERY_FRAME)
+        val patrol = EventDefinition(EventType.ROUTINE, routine = "patrol")
+        val walking = guard.copy(events = listOf(walk, everyFrame, patrol))
+        val scope = BlockScope.of(walking, listOf(walking))
+        val callable = callableCustomBlocks(scope).single()
+        assertFalse(scope.forEvent(everyFrame).canWaitFor(callable))
+        assertTrue(scope.forEvent(patrol).canWaitFor(callable))
+        val timers = PaletteTab.BuiltIn(BlockCategory.TIMERS)
+        assertTrue(TimeBlock.Wait() in paletteEntriesOf(timers, EventType.CUSTOM_BLOCK, BlockTypeKind.ACTOR, emptyList()))
+        assertFalse(TimeBlock.Wait() in paletteEntriesOf(timers, EventType.CUSTOM_BLOCK, BlockTypeKind.ACTOR, emptyList(), result = CustomBlockResult.NUMBER, canWait = false))
     }
 }

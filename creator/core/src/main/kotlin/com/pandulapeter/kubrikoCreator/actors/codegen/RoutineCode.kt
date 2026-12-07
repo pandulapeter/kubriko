@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
+import com.pandulapeter.kubrikoCreator.actors.takesTime
 import com.pandulapeter.kubrikoCreator.actors.values
 import kotlin.math.roundToInt
 
@@ -34,7 +35,9 @@ import kotlin.math.roundToInt
  * A Repeat forever goes round at most once a frame, so it never keeps a frame from ending.
  *
  * A state's routine keeps its step in [STEP_FIELD] and its run in [RUN_FIELD], which every state's shares, since an Actor
- * is in one state at a time; a named routine ([EventType.ROUTINE]) keeps its own ([RoutineNaming.stepFieldOf]).
+ * is in one state at a time; a named routine ([EventType.ROUTINE]) and a custom Block that takes time keep their own
+ * ([RoutineNaming.stepFieldOf], [CustomBlockRoutineCode.stepFieldOf]). A call of a custom Block that takes time ends a
+ * step as a Wait does, the next running the custom Block until it ends.
  *
  * @param prefix What the fields only this routine's function uses start with: its function's name after an underscore.
  */
@@ -58,8 +61,8 @@ internal class RoutineCode(
         }
     }
 
-    private val stepField = if (eventType == EventType.ROUTINE) prefix + RoutineNaming.STEP_SUFFIX else STEP_FIELD
-    private val runField = if (eventType == EventType.ROUTINE) prefix + RoutineNaming.RUN_SUFFIX else RUN_FIELD
+    private val stepField = if (eventType == EventType.STATE_ROUTINE) STEP_FIELD else prefix + RoutineNaming.STEP_SUFFIX
+    private val runField = if (eventType == EventType.STATE_ROUTINE) RUN_FIELD else prefix + RoutineNaming.RUN_SUFFIX
     private val nodes: List<Node> = parse()
     private val steps = mutableListOf<MutableList<String>>()
     private var current = newStep().let { steps[it] }
@@ -139,7 +142,20 @@ internal class RoutineCode(
 
     private fun emitTimed(node: Node) {
         when (node) {
-            is Node.Plain -> when (val block = blocks[node.index] as TimeBlock) {
+            is Node.Plain -> when (val block = blocks[node.index]) {
+                is BlockDefinition.CallBlock -> {
+                    val call = BlockCodeGenerator.blockCode(block, eventType, scope)
+                    code += call.copy(lines = emptyList())
+                    current += call.lines
+                    val waiting = newStep()
+                    jump(waiting.toString())
+                    start(waiting)
+                    current += CustomBlockRoutineCode.waitingLinesOf(block.block, DELTA_TIME)
+                    // A step of its own after it checks the run, which the custom Block's Blocks may have stopped.
+                    val after = newStep()
+                    jump(after.toString())
+                    start(after)
+                }
                 is TimeBlock.Wait -> {
                     code += BlockCode(emptyList(), needs = NumberValueCode.needsOf(block.values.numbers))
                     current += "${prefix}Wait = ${millisecondsOf(block.seconds)}"
@@ -158,6 +174,7 @@ internal class RoutineCode(
                     current += "if (!(${condition.lines.single()})) return"
                 }
                 TimeBlock.RepeatForever -> Unit
+                else -> error("${block::class.simpleName} doesn't take time.")
             }
             is Node.Section -> emitSection(node)
         }
@@ -227,11 +244,12 @@ internal class RoutineCode(
     }
 
     /**
-     * Whether [node] takes time: a Block that does, a Repeat forever, or an if or repeat section holding one, never a With
-     * Actors section, which goes through its Actors in one frame, so one that takes time there is a comment.
+     * Whether [node] takes time: a Block that does, a call of the type's own custom Block that does (another type's is a
+     * comment), a Repeat forever, or an if or repeat section holding one, never a With Actors section, which goes through
+     * its Actors in one frame, so one that takes time there is a comment.
      */
     private fun takesTime(node: Node): Boolean = when (node) {
-        is Node.Plain -> blocks[node.index] is TimeBlock
+        is Node.Plain -> blocks[node.index].let { it is TimeBlock || (it is BlockDefinition.CallBlock && it.takesTime(scope) && scope.isOwn(it.manager)) }
         is Node.Section -> when (blocks[node.opening]) {
             TimeBlock.RepeatForever -> true
             is BlockDefinition.WithActors -> false

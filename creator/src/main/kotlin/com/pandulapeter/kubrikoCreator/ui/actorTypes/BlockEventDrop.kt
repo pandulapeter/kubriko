@@ -26,7 +26,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
-import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.hasActorsFor
 import com.pandulapeter.kubrikoCreator.actors.indexWhere
 import com.pandulapeter.kubrikoCreator.actors.indexWithOther
@@ -34,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.actors.isAvailableIn
 import com.pandulapeter.kubrikoCreator.actors.needsOther
 import com.pandulapeter.kubrikoCreator.actors.scopeAfter
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
+import com.pandulapeter.kubrikoCreator.actors.takesTime
 
 /**
  * The Blocks dragged in the type editor ([dragState]): dropped into the shown Event's list, or onto a row of the Event
@@ -162,12 +162,12 @@ internal fun blockDropOf(dragged: DraggedBlock, shownIndex: Int?, blocks: List<B
 
 /**
  * Whether [event] of the type [this] scope is about allows every one of [blocks] where they would go: last, or where there
- * is another Actor, if the Block needs one, and outside With Actors sections, if it takes time.
+ * is another Actor, if the Block needs one, and where something can wait for it, if it takes time ([canHoldTakingTime]).
  */
 private fun BlockScope.allows(blocks: List<BlockDefinition>, event: EventDefinition): Boolean {
     val before = event.blocks.take(gapFor(blocks.first(), event) ?: event.blocks.size)
     val scopes = forEvent(event).scopesOf(before + blocks).drop(before.size)
-    return blocks.indices.all { blocks[it].isAvailableIn(event.type, kind, hasOther = scopes[it].otherActor != null) && scopes[it].hasActorsFor(blocks[it]) && !(blocks[it] is TimeBlock && scopes[it].isAmongActors) }
+    return blocks.indices.all { blocks[it].isAvailableIn(event.type, kind, hasOther = scopes[it].otherActor != null) && scopes[it].hasActorsFor(blocks[it]) && scopes[it].canHoldTakingTime(blocks[it]) }
 }
 
 /**
@@ -177,7 +177,7 @@ private fun BlockScope.allows(blocks: List<BlockDefinition>, event: EventDefinit
  */
 internal fun BlockScope.gapFor(block: BlockDefinition, event: EventDefinition): Int? = forEvent(event).let { scope ->
     when {
-        block is TimeBlock -> (event.blocks.size downTo 0).first { !scope.scopeAfter(event.blocks.take(it)).isAmongActors }.takeIf { it < event.blocks.size }
+        block.takesTime(scope) -> (event.blocks.size downTo 0).first { !scope.scopeAfter(event.blocks.take(it)).isAmongActors }.takeIf { it < event.blocks.size }
         block.needsOther -> scope.indexWithOther(event.blocks)
         scope.scopeAfter(event.blocks).hasActorsFor(block) -> null
         else -> scope.indexWhere(event.blocks) { it.hasActorsFor(block) }

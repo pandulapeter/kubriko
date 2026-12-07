@@ -30,6 +30,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param customBlockCalls What the project's custom Blocks call, where calls are validated, or null where they aren't.
  * @param customBlock The custom Block whose Blocks these are ([forEvent]), or null for an Event's.
  * @param customBlockResult What the custom Block whose Blocks these are works out, if it has a result.
+ * @param customBlockName The name of the custom Block whose Blocks these are ([forEvent]), or null for an Event's.
  * @param customEvents The project's custom Events, by name, which Send Blocks send and customEvent Events receive.
  * @param otherActor What the Blocks reach as the other Actor, or null where there is none: the Event's ([forEvent]), or the one
  *   the section around them runs for ([scopesOf]).
@@ -43,7 +44,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param kotlinEvents The functions of the type's hand-written parent it can have Events for.
  * @param isRepeated Whether the Blocks are in a section that may run several times each time their Event does ([scopesOf]).
  * @param isAmongActors Whether the Blocks are in a With Actors section, which goes through its Actors in one frame, so no
- *   Block that takes time ([TimeBlock]) works there.
+ *   Block that takes time ([takesTime]) works there.
  */
 public data class BlockScope(
     val typeName: String,
@@ -65,6 +66,7 @@ public data class BlockScope(
     val customBlockCalls: CustomBlockCalls? = null,
     val customBlock: CustomBlockCalls.Key? = null,
     val customBlockResult: CustomBlockResult? = null,
+    val customBlockName: String? = null,
     val customEvents: Map<String, CustomEventDefinition> = emptyMap(),
     val otherActor: OtherActor? = null,
     val customEventGraph: CustomEventGraph? = null,
@@ -118,6 +120,7 @@ public data class BlockScope(
             properties = event.parameters + event.locals + properties,
             customBlock = event.name?.let { name -> customBlockCalls?.keyOf(typeName, name) },
             customBlockResult = event.result,
+            customBlockName = event.name,
         )
     }
 
@@ -257,7 +260,7 @@ public data class BlockScope(
     /**
      * Whether the Properties of [manager] are the type's own: it is null, or names the Manager type being generated.
      */
-    internal fun isOwn(manager: String?) = manager == null || (kind == BlockTypeKind.MANAGER && manager == typeName)
+    public fun isOwn(manager: String?): Boolean = manager == null || (kind == BlockTypeKind.MANAGER && manager == typeName)
 
     public companion object {
 

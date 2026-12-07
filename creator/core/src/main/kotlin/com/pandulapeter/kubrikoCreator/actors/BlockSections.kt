@@ -24,6 +24,11 @@ public fun BlockScope.scopesOf(blocks: List<BlockDefinition>): List<BlockScope> 
 }
 
 /**
+ * Whether each of [blocks] is in a With Actors section, which goes through its Actors in one frame.
+ */
+public fun amongActorsOf(blocks: List<BlockDefinition>): List<Boolean> = valuesOf(blocks, outside = false) { isAmong, section -> isAmong || section is BlockDefinition.WithActors }
+
+/**
  * A value for each of [blocks]: [outside] for those in no With Actors section, and what [inside] makes of the value around
  * a section for those in it.
  */

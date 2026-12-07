@@ -101,6 +101,10 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   routine Blocks naming it unchosen (`unchoosingGoneRoutines`) rather than naming nothing. A Block reaches the routines
   of its type's line only (`routineHoldersOf`), never a sibling's, which none of its Actors runs. Project custom Blocks
   take neither Block, as they take no Timer.
+- **A custom Block takes time** when it holds a Block that does, or calls one of its own type that does
+  (`customBlocksTakingTime`, by name across the family): it is then a routine its callers wait for, so only routines and
+  such custom Blocks of its own type may call it, and it has no result, local values, or Run the parent's Event. Adding a
+  Block that would make one take time is refused while a call of it couldn't wait (`callUnableToWaitFor`).
 - **Rules** are the Switch to Blocks of Decide the state Events (`EventType.DECIDE_STATE`), ordinary Blocks so every if,
   withActors, and condition works in them: read in order, the first reached decides. A state switched to elsewhere holds
   until a rule above its first rule fires (one no rule names, above the first rule outside every section) or a rule

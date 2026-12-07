@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.customBlockDeclarersOf
 import com.pandulapeter.kubrikoCreator.actors.customBlockOwnerOf
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
+import com.pandulapeter.kubrikoCreator.actors.customBlocksTakingTime
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -121,6 +122,7 @@ internal suspend fun CommandContext.changeCustomBlock(target: CustomBlockTarget,
 internal fun CommandContext.validateResultChange(target: CustomBlockTarget, result: CustomBlockResult?): Rejection? {
     val current = declarationOf(target).result
     if (current == result) return null
+    if (current == null && target.name in scopeOf(requireType(target.owner)).customBlocksTakingTime) return Rejection(CommandProblem.RESULT_OF_CUSTOM_BLOCK_TAKING_TIME, target.name)
     val declarations = target.declarers.flatMap { declarer -> requireType(declarer).customBlocks.filter { it.name == target.name }.map { declarer to it } }
     declarations.firstOrNull { (_, event) -> event.blocks.any { block -> block.givesResult(current) } }
         ?.let { (declarer, _) -> return Rejection(CommandProblem.RESULT_BLOCKS_LEFT, declarer, checkNotNull(current).kind.serialName) }

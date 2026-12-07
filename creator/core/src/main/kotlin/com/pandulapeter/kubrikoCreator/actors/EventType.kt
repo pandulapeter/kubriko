@@ -75,7 +75,7 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
     @SerialName("actorRemoved")
     ACTOR_REMOVED(PlacementProblem.EVENT_ACTOR_REMOVED_IN_ACTOR_TYPE),
 
-    @Description("Not something that happens: the type's own Block, named in name, run wherever a callBlock Block calls it, its Blocks reading its parameters. An Actor type's children inherit it; one of theirs of its name replaces it.")
+    @Description("Not something that happens: the type's own Block, named in name, run wherever a callBlock Block calls it, its Blocks reading its parameters. An Actor type's children inherit it; one of theirs of its name replaces it. One holding a Block that takes time (or a call of one that does) takes time too: only routines and other such customBlocks of its own type call it, waiting until it ends; calling it again while it runs starts it over. It then has no result, local values, or runParentEvent.")
     @SerialName("customBlock")
     CUSTOM_BLOCK,
 

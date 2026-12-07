@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.TimerNaming
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedPath
+import com.pandulapeter.kubrikoCreator.actors.isInCustomBlockTakingTime
 import com.pandulapeter.kubrikoCreator.actors.opensSection
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
@@ -89,7 +90,7 @@ public object BlockCodeGenerator {
         numbering: RuleCode.Numbering = RuleCode.Numbering(),
         keepStates: Boolean = false,
         routinePrefix: String = RoutineCode.PREFIX,
-    ): BlockCode = if (eventType.isRoutine) RoutineCode(blocks, eventType, scope, routinePrefix).lines else sectionsCode(blocks, eventType, scope, checks, numbering, keepStates)
+    ): BlockCode = if (eventType.isRoutine || scope.isInCustomBlockTakingTime) RoutineCode(blocks, eventType, scope, routinePrefix).lines else sectionsCode(blocks, eventType, scope, checks, numbering, keepStates)
 
     /**
      * The statements of [blocks] run one after another in a frame, as [eventCode] describes them.
@@ -136,11 +137,12 @@ public object BlockCodeGenerator {
         scope: BlockScope,
     ): BlockCode {
         val kind = BlockKind.of(block)
+        val misplaced = CustomBlockRoutineCode.misplacedCommentOf(block, scope)
         return when {
             block is ActingBlock && block.onOther && scope.otherActor == null -> BlockCode(listOf("// This Block acts on the other Actor, and there is none here."))
             kind.needsActor && !(block is ActingBlock && block.onOther) && scope.kind != BlockTypeKind.ACTOR -> BlockCode(listOf("// This Block only works in an Actor type."))
             !kind.isAvailableIn(eventType, scope.kind, hasOther = scope.otherActor != null) -> misplacedCode(block, listOfNotNull(kind.misplacedComment))
-            block is TimeBlock && scope.isAmongActors -> misplacedCode(block, listOf("// A With Actors section goes through its Actors in one frame, so this Block, which takes time, doesn't work in it."))
+            misplaced != null -> misplacedCode(block, listOf(misplaced))
             else -> emittedCode(block, eventType, scope).let { code ->
                 val values = block.values
                 val calls = block.customBlockCalls

@@ -173,6 +173,8 @@ public object ManagerTypeCodeGenerator {
             (usedManagers - gameOnlyManagers.toSet()).forEach { appendLine("    private val ${scope.managerField(it)} by manager<$it>()") }
             appendTimerFields(timers, "private")
             with(RoutineCode) { appendFields(routines, "private") }
+            val customBlocksTakingTime = functions.mapNotNull { it.customBlockTakingTime }.distinctBy { it.name }
+            with(CustomBlockRoutineCode) { appendMembers(customBlocksTakingTime, "private") }
             if (BlockNeed.CHECK_CLOCK in needs) appendClockMembers("private", scope.kind)
             if (watches.isNotEmpty()) appendCounterFields(watches)
             if (overridesOnInitialize) appendOnInitialize(parent, gameOnlyManagers, scope, keys.isKeyboardInputAware, callOf(startEvents))
@@ -187,6 +189,7 @@ public object ManagerTypeCodeGenerator {
                     appendTimerCountdown(timer) { callOf(timerEvents.filter { it.trigger.timer == timer })?.let { appendLine("                $it") } }
                 }
                 callOf(frameEvents)?.let { appendLine("        $it") }
+                if (customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
                 with(RoutineCode) { appendCalls(routines.mapNotNull { routine -> callOf(routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }, isActor = false) }
                 appendHeldKeyCalls(keys.held, ::callOf, indent = "        ")
                 appendLine("    }")

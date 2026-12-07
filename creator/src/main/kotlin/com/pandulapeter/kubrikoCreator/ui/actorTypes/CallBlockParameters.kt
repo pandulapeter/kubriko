@@ -46,6 +46,8 @@ import com.pandulapeter.kubrikoCreator.actors.actorsGivenTo
 import com.pandulapeter.kubrikoCreator.actors.call
 import com.pandulapeter.kubrikoCreator.actors.fixedText
 import com.pandulapeter.kubrikoCreator.actors.signaturesOf
+import com.pandulapeter.kubrikoCreator.actors.takesTime
+import com.pandulapeter.kubrikoCreator.actors.waitProblem
 import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordHistory
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
@@ -97,6 +99,17 @@ internal data class CallableCustomBlock(
 internal fun callableCustomBlocks(scope: BlockScope): List<CallableCustomBlock> =
     scope.customBlocks.map { CallableCustomBlock(it, manager = null) } +
         scope.managerTypes.filter { it.name != scope.typeName }.flatMap { manager -> signaturesOf(manager).map { CallableCustomBlock(it, manager.name) } }
+
+/**
+ * Whether [block] can be where [this] scope is, as far as taking time goes: one that doesn't, or one in a place that can
+ * wait for it, which only the type's own custom Blocks that take time can be called from.
+ */
+internal fun BlockScope.canHoldTakingTime(block: BlockDefinition) = !block.takesTime(this) || (waitProblem == null && (block !is BlockDefinition.CallBlock || isOwn(block.manager)))
+
+/**
+ * Whether a call of [customBlock] can be where [this] scope is ([canHoldTakingTime]).
+ */
+internal fun BlockScope.canWaitFor(customBlock: CallableCustomBlock) = canHoldTakingTime(customBlock.toCall())
 
 /**
  * The accent [block] is drawn with: a call's is the custom Block's among [customBlocks] it calls, every other Block's

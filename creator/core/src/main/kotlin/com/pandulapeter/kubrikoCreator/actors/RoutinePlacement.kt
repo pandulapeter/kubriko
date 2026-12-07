@@ -10,7 +10,8 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 /**
- * Whether a kind of Block works in routines ([EventType.isRoutine]), elsewhere, or both.
+ * Whether a kind of Block works in routines ([EventType.isRoutine]), elsewhere, or both. A custom Block is either: it takes
+ * time once it holds a Block that does, so whether one works in it is up to its scope ([waitProblem]).
  */
 public enum class RoutinePlacement {
     ANYWHERE,
@@ -27,7 +28,7 @@ public enum class RoutinePlacement {
      */
     public fun allows(eventType: EventType): Boolean = when (this) {
         ANYWHERE -> true
-        ONLY_IN_ROUTINES -> eventType.isRoutine
+        ONLY_IN_ROUTINES -> eventType.isRoutine || eventType.isCustomBlock
         OUTSIDE_ROUTINES -> !eventType.isRoutine
     }
 }

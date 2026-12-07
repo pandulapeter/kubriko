@@ -76,7 +76,8 @@ import org.jetbrains.compose.resources.stringResource
  * [result]); clicking one adds it to the end of the Event. Each of
  * [customBlocks] is offered as a call in its category, and in the Custom Blocks one, which lists them all. The timer
  * Blocks are offered only where Blocks [takesTimers], which the project's own custom Blocks don't, and
- * the Blocks about the other Actor only if a place in the Event [hasOther].
+ * the Blocks about the other Actor only if a place in the Event [hasOther], and those that take time only where something
+ * [canWait] for them.
  */
 @Composable
 internal fun BlockPalette(
@@ -89,6 +90,7 @@ internal fun BlockPalette(
     modifier: Modifier = Modifier,
     takesTimers: Boolean = true,
     hasOther: Boolean = false,
+    canWait: Boolean = true,
 ) = Column(
     modifier = modifier,
 ) {
@@ -119,7 +121,7 @@ internal fun BlockPalette(
         style = MaterialTheme.typography.labelLarge,
         color = tab.accent.color,
     )
-    val entries = remember(tab, eventType, result, typeKind, customBlocks, hasOther) { paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther) }
+    val entries = remember(tab, eventType, result, typeKind, customBlocks, hasOther, canWait) { paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther, canWait) }
     if (entries.isEmpty()) {
         Text(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),

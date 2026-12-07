@@ -180,6 +180,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     PROPERTY_CALLED("%1\$s is a Kotlin property, which Blocks can only read in a value or a condition, not call."),
     RESULT_NOT_GIVEN("%1\$s works out no %2\$s, so a value or a condition can't read one from it. Give it a %2\$s result first, or call another custom Block."),
     RESULT_STILL_READ("%1\$s reads what %2\$s works out. Change it first, or keep the result."),
+    RESULT_OF_CUSTOM_BLOCK_TAKING_TIME("%1\$s takes time, and a value reading a result can't wait for it. Take out its Blocks that take time first (Wait, Wait until, Repeat forever, and calls of custom Blocks that take time)."),
     RESULT_RETURNED_IN_KOTLIN("A Kotlin Block of %1\$s's %2\$s returns, which would stop compiling once it works out something else. Change it first."),
     RESULT_CALLED_IN_KOTLIN("Kotlin in %1\$s calls %2\$s and may use what it works out. Change it first, or keep the result."),
     RESULT_BLOCKS_LEFT("%1\$s still has Result Blocks of a %2\$s. Remove them first, or keep the result."),

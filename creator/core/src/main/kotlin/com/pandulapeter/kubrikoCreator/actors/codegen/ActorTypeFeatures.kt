@@ -123,6 +123,12 @@ internal class ActorTypeFeatures(
     val generatedEvents = addedEvents + decideStateEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + routineEvents + customBlockEvents
 
     /**
+     * The custom Blocks of their family that take time, one Event of each, whose members the class declares
+     * ([CustomBlockRoutineCode]).
+     */
+    val customBlocksTakingTime = customBlockEvents.filter { EventFunctions.of(it, scope)?.customBlockTakingTime != null }.distinctBy { it.name }
+
+    /**
      * The functions of their hand-written parent they have Events for.
      */
     val kotlinEvents = customBlockEvents.mapNotNull(scope::kotlinEventOf).distinct()
