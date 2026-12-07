@@ -58,8 +58,8 @@ internal object ActorTypeValueCode {
 
     /**
      * The Actor's function giving the Actors of the type called by a name among [actorTypeNames] through their lists, so
-     * that the registry's lookups (which keep their signature, so a registry changed by hand still compiles) look through
-     * those alone. A name the class doesn't know, such as a type added after it was converted to code, gives every Actor
+     * that the registry's lookups look through those alone while taking a list of Actors, as every released registry's
+     * do, so one changed by hand still compiles. A name the class doesn't know, such as a type added after it was converted to code, gives every Actor
      * of the Scene, which the registry still tells apart by their classes.
      */
     fun StringBuilder.appendActorsOfType(actorTypeNames: List<String>, classOf: (String) -> String, visibility: String) {
