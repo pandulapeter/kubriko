@@ -187,7 +187,10 @@ one where nothing is watched (`validateWatchingKept`), a file edited by hand lef
 so), its description overstated a section's first run, the value-type rule now names switches, and KDoc was rewrapped.
 The integration project builds with watched if Blocks in a family and a Manager type.
 
-Next by the Order is sensing with the by-type lists, then the moving Blocks and places.
+Next by the Order is sensing with the by-type lists, then the moving Blocks and places. A first try at the lists (a global
+cache per type in `GeneratedActorTypes`, 66cb49ccc) was reverted (bd7887496) after its review: `02-gameplay-in-words.md` →
+Sensing now lists what the next one has to hold to, so design it first (where a per-instance cache lives, how converted types
+and a registry changed by hand reach it) before writing code.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 

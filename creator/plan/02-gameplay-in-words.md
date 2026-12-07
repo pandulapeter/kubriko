@@ -70,7 +70,11 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
 - **Sensing:** "an Actor of a type is within a distance", "it can see an Actor" (within a distance and an angle, nothing solid
   between), the nearest and the number of them, the distance and direction to an Actor, as conditions and values. They read a
   by-type list the generated code keeps per type that something asks about (moved here from `15-later.md`, since rules ask
-  every frame), never the whole Scene.
+  every frame), never the whole Scene. Kept per Kubriko instance, not in the registry object, since a global cache per type
+  alternates (and allocates) between two instances and keeps a disposed Scene's Actors alive; with a list for each class
+  generated code reaches, a type converted to code included; and without breaking a project whose file holding the lists
+  was changed by hand. Rebuilt only when the engine's `allActors` is a new list (only when Actors come or go), and every
+  search for a type goes through them, a custom Event's send to a type's Actors too. A test runs the cache, not only its text.
 - **Interacting:** a type can be "something to interact with" (a distance, a prompt text, and whether it is on offer now, a
   condition), and one type is the one who interacts, with a key and a gamepad button. Events: comes into reach, leaves it,
   and is interacted with; the nearest one on offer is the only one offered, and a Manager type's text can show its prompt.
