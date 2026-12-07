@@ -223,7 +223,17 @@ Property's starting value passed (refused and clamped, the count's distance too)
 looked for; a condition naming a type twice related to it twice (every kind of condition now once); and a new blocking
 row was saved without a type. The integration project builds with all of it.
 
-Next by the Order are the moving Blocks and places (`02-gameplay-in-words.md` → Moving, Places), then interacting.
+Walk to landed on 2026-12-07 (`MovingBlock.WalkTo`, `PlaceValue`, `MovingCode`, and `GeneratedMovement` among core's
+resources, run by scene-runtime's `GeneratedMovementTest`): in a routine of an Actor type, it moves the Actor through its
+velocity to a point, where it started, the other Actor, or the nearest Actor of a type, landing on it rather than passing
+it, and carries on at once when an Actor it follows is removed. The update clears the walk's velocity on a frame none ran,
+unless something else set the velocity since. A medium review found five problems, all fixed in their own commits with
+tests: a velocity set after the walk stopped was cleared (both of the first two findings), a frame taking no time gave a
+huge velocity, an other Actor of unknown type had a fallback no routine reaches (removed; it is a comment), and a Manager
+type's custom Block holding only Walk to counted as taking time. The integration project builds with it.
+
+Next is the rest of `02-gameplay-in-words.md` → Moving and Places (Follow, Keep away, Wander, Patrol, Turn towards, Stop,
+the removed-Actor condition, Markers, and words taking a place), then interacting.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 

@@ -48,21 +48,21 @@ ones that Start and Stop routine Blocks run, all built from Wait, Wait until, Re
 around them, custom Blocks holding those, and the project's own words naming a step; a Block that takes time anywhere else
 names the fix. What is left:
 
-- **More Blocks that take time:** every moving Block below.
-- **Waiting on another Actor that is removed** carries on with the next Block, and a condition tells whether that
-  happened (with the moving Blocks).
+- **More Blocks that take time:** the moving Blocks below.
+- **Waiting on another Actor that is removed** carries on with the next Block, as Walk to does: a condition tells whether
+  that happened (with the moving Blocks).
 
 ## Moving, sensing, and reacting
 
 Built-in Blocks for what characters do in most games, working without any Kotlin in a game made from the template; a project
 with mechanics of its own (Tesselar) uses its words for the same things instead.
 
-- **Moving:** Walk to a place, Follow an Actor at a distance, Keep away from an Actor, Wander within a distance of a place,
-  Patrol through places, Turn towards, and Stop, each at a speed and each taking time. They share one generated movement
-  step, so a new one costs one emission.
-- **Places:** a point with a name placed in a Scene (a built-in Marker type, shown only in the editor), an Actor, the place
-  the Actor started, or a pair of numbers, as one value type every field shares, as `NumberValue` is for numbers.
-  A word's `SceneOffset` parameter takes one.
+- **Moving:** Walk to (`MovingBlock`, `MovingCode`) is there. Still to add: Follow an Actor at a distance, Keep away from an
+  Actor, Wander within a distance of a place, Patrol through places, Turn towards, and Stop, each at a speed and each taking
+  time, through the same movement step (`GeneratedMovement`).
+- **Places:** a point, where the Actor started, the other Actor, and the nearest Actor of a type are there (`PlaceValue`).
+  Still to add: a point with a name placed in a Scene (a built-in Marker type, shown only in the editor), and a word's
+  `SceneOffset` parameter taking a place.
 - **Getting around obstacles:** find out first what the collision plugin's masks give a path search and a steering step. If a
   grid search over the solid Actors of a Scene fits the engine's rules, it becomes a published plugin of its own
   (navigation: a clearance grid rebuilt when the solid Actors change, one budgeted search a frame, and steering along the
