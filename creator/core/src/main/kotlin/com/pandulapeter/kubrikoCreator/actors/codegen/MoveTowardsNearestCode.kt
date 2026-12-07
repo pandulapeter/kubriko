@@ -55,11 +55,11 @@ internal object MoveTowardsNearestCode {
             lines = listOf(
                 "run {",
                 "    val speed = ${NumberValueCode.float(block.speed, scope)}",
-                "    val actors = actorManager.allActors.value",
+                "    val actors = ${ActorListsCode.callOf(actorType, "actorManager.allActors.value")}",
                 "    var nearest: $actorClass? = null",
                 "    var nearestDistanceSquared = Float.MAX_VALUE",
                 "    for (index in actors.indices) {",
-                "        val candidate = actors[index] as? $actorClass ?: continue",
+                "        val candidate = actors[index]",
                 "        if (${if (scope.mayBeThis(actorType)) "candidate === this || " else ""}candidate.$REMOVED_FIELD) continue",
                 "        val offset = candidate.body.position - body.position",
                 "        val distanceSquared = offset.x.raw * offset.x.raw + offset.y.raw * offset.y.raw",

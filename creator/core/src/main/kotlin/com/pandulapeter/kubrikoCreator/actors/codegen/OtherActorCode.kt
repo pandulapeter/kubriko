@@ -130,7 +130,7 @@ internal object OtherActorCode {
         return BlockCode(
             lines = listOfNotNull(
                 "@Suppress(\"NAME_SHADOWING\")".takeIf { scope.otherActor != null },
-                "$REGISTRY.$function<${scope.classOf(block.actorType)}>(actorManager.allActors.value, $from, { it.$REMOVED_FIELD }$named) { $OTHER ->",
+                "$REGISTRY.$function<${scope.classOf(block.actorType)}>(${ActorListsCode.callOf(block.actorType, "actorManager.allActors.value")}, $from, { it.$REMOVED_FIELD }$named) { $OTHER ->",
             ),
             needs = setOf(BlockNeed.ACTOR_MANAGER),
         )
