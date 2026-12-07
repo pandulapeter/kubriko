@@ -67,10 +67,6 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
   grid search over the solid Actors of a Scene fits the engine's rules, it becomes a published plugin of its own
   (navigation: a clearance grid rebuilt when the solid Actors change, one budgeted search a frame, and steering along the
   route), so the moving Blocks go around walls; until then they go straight and stop at what blocks them, and say so.
-- **Sensing:** "an Actor of a type is within a distance", "it can see an Actor" (within a distance and an angle, nothing solid
-  between), the nearest and the number of them, the distance and direction to an Actor, as conditions and values. They read
-  the by-type lists every search for a type already goes through (`GeneratedActorLists`, per Kubriko instance), never the
-  whole Scene.
 - **Interacting:** a type can be "something to interact with" (a distance, a prompt text, and whether it is on offer now, a
   condition), and one type is the one who interacts, with a key and a gamepad button. Events: comes into reach, leaves it,
   and is interacted with; the nearest one on offer is the only one offered, and a Manager type's text can show its prompt.

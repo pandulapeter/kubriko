@@ -206,7 +206,24 @@ spin on the lock (it now does without the lists for that one lookup), a disposed
 stand-in, an Actor class imported `get` it no longer used, and a KDoc claimed more than it should. The one without a test
 is the lock, which nothing outside the class can hold. The integration project builds with all of it.
 
-Next by the Order is sensing itself (`02-gameplay-in-words.md` → Sensing): its conditions and values read those lists.
+Sensing landed on 2026-12-07 too. Numbers an Actor senses (`NumberValue.Sensing`: `distanceTo` and `directionTo` the
+nearest Actor of a type or the other Actor, and `actorsWithin`, how many of a type are near; `SensingCode`), a condition
+comparing any two numbers (`Compare`), so "within a distance" and "the nearest" need no conditions of their own, and a
+condition telling whether an Actor can see one of a type (`CanSee`: a distance, an angle around the direction it faces,
+and the types whose Actors' boxes block its sight). Sight goes through `GeneratedSight`, written word for word from core's
+resources as `GeneratedActorLists` is, so scene-runtime's tests run its geometry against the engine (`GeneratedSightTest`);
+everything reads the by-type lists and allocates nothing. Only Actor types sense; deleting a sensed type leaves its numbers
+unchosen, deleting the type sight looks for takes the check with it, and deleting a blocking type drops only it. A medium
+review ran over each part. The first's three findings are fixed, each in its own commit: a whole number taken from the
+distance to an Actor that isn't there repeated without end (it counts none now), whole fields offered the distance and
+the direction (only the count now), and an unchosen sensed type, which every choice in Creator allows, is now described to
+the AI as sensing nothing. The second's five are all fixed with tests, each in its own commit: a box only touching the
+line of sight, or holding where either Actor stands, blocked it; a negative distance or angle from a file or a deleted
+Property's starting value passed (refused and clamped, the count's distance too); the Rules section didn't name the type
+looked for; a condition naming a type twice related to it twice (every kind of condition now once); and a new blocking
+row was saved without a type. The integration project builds with all of it.
+
+Next by the Order are the moving Blocks and places (`02-gameplay-in-words.md` → Moving, Places), then interacting.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
