@@ -44,25 +44,17 @@ a drag or a menu without changing what they check, and opens each state's Events
 "Walk to the well, wait two seconds, look around, then walk home" is four lines to say and a state machine to write.
 
 States have routines ("While Patrolling: …", restarted when the state starts and ended with it), and types have named
-ones that Start and Stop routine Blocks run, all built from Wait, Wait until, Repeat forever, and if and repeat sections
-around them, custom Blocks holding those, and the project's own words naming a step; a Block that takes time anywhere else
-names the fix. What is left:
-
-- **More Blocks that take time:** the moving Blocks below.
-- **Waiting on another Actor that is removed** carries on with the next Block, as Walk to does: a condition tells whether
-  that happened (with the moving Blocks).
+ones that Start and Stop routine Blocks run, all built from Wait, Wait until, Repeat forever, the moving Blocks, and if and
+repeat sections around them, custom Blocks holding those, and the project's own words naming a step; a Block that takes
+time anywhere else names the fix.
 
 ## Moving, sensing, and reacting
 
 Built-in Blocks for what characters do in most games, working without any Kotlin in a game made from the template; a project
 with mechanics of its own (Tesselar) uses its words for the same things instead.
 
-- **Moving:** Walk to (`MovingBlock`, `MovingCode`) is there. Still to add: Follow an Actor at a distance, Keep away from an
-  Actor, Wander within a distance of a place, Patrol through places, Turn towards, and Stop, each at a speed and each taking
-  time, through the same movement step (`GeneratedMovement`).
-- **Places:** a point, where the Actor started, the other Actor, and the nearest Actor of a type are there (`PlaceValue`).
-  Still to add: a point with a name placed in a Scene (a built-in Marker type, shown only in the editor), and a word's
-  `SceneOffset` parameter taking a place.
+- **Facing for sight:** Turn towards turns the Actor's body. Sight that looks only ahead (a guard's cone) would want a
+  facing number of its own, apart from how the Actor is drawn, once a game asks for one.
 - **Getting around obstacles:** find out first what the collision plugin's masks give a path search and a steering step. If a
   grid search over the solid Actors of a Scene fits the engine's rules, it becomes a published plugin of its own
   (navigation: a clearance grid rebuilt when the solid Actors change, one budgeted search a frame, and steering along the
@@ -110,6 +102,6 @@ the fifth demo game's starting point (`14-demo-games.md`).
 
 ## Order
 
-States first, then things that take time, watching for a change, sensing, the moving Blocks and places,
+States first, then things that take time, watching for a change, sensing, the moving Blocks and places, then
 interacting, and the navigation plugin's question. The page, typing a line, and the sentence pass come once States and routines
 exist to show, and the benchmark and the far-off sleep before `07-tesselar-gameplay.md` starts.

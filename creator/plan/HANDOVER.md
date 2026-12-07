@@ -232,8 +232,18 @@ tests: a velocity set after the walk stopped was cleared (both of the first two 
 huge velocity, an other Actor of unknown type had a fallback no routine reaches (removed; it is a comment), and a Manager
 type's custom Block holding only Walk to counted as taking time. The integration project builds with it.
 
-Next is the rest of `02-gameplay-in-words.md` → Moving and Places (Follow, Keep away, Wander, Patrol, Turn towards, Stop,
-the removed-Actor condition, Markers, and words taking a place), then interacting.
+The rest of Moving and Places landed on 2026-12-07: Follow, Keep away, Wander, Patrol (`PatrolCode`), Turn towards (which
+turns the body), and Slow to a stop, the condition telling whether the Actor the last moving Block went after was gone
+(`LostActor`, `_hasLostActor`), a word's `SceneOffset` parameter taking any place (`PropertyKind.PLACE`, `PlaceValueCode`), and
+Markers (`PlaceValue.Marker`, `SceneMarker` among core's resources, placed through `place_actor` with `SceneMarker`, drawn by the
+Scene editor's overlay, with a health finding for a name no Scene has). A medium review ran over the moving Blocks, and all its
+findings are fixed. A second ran over the place parameter and Markers and found six problems; five are fixed in their own commits
+(a Marker offered and placed in a project without generated code, a Manager type's place field not marking a place only Actor
+types have, the overlay measuring names on every frame, picking going through every Actor, and an unused `isMarker`), and one
+didn't hold: an existing type named `SceneMarker` needs no migration, since there is one project format until the first release.
+The integration project builds with all of it.
+
+Next is `02-gameplay-in-words.md` → Interacting, then the navigation plugin's question.
 No eval request asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a list, or states yet; add them when a live
 run (`EvalSetLiveTest`) is spent on the next items.
 
