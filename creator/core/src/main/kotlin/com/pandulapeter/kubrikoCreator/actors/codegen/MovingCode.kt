@@ -19,11 +19,12 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringL
 import com.pandulapeter.kubrikoCreator.actors.values
 
 /**
- * The Blocks that move the Actor towards a place ([MovingBlock]) in a routine, through one movement step of its class
- * ([BlockNeed.WALKING]) and `GeneratedMovement` (`codegen/GeneratedMovement.kt` among the resources, which Creator's own
- * tests compile and run): it sets the velocity towards the place for the frame, landing on it rather than passing it, and
- * clears it once the Actor is there. The update clears it too on a frame no moving Block ran on, so an Actor whose routine
- * ended mid-way never drifts on, unless something else set the velocity since, which then holds.
+ * The Blocks that move the Actor in relation to a place ([MovingBlock]) in a routine, through the movement steps of its
+ * class ([BlockNeed.WALKING], [BlockNeed.KEEPING_DISTANCE]) and `GeneratedMovement` (`codegen/GeneratedMovement.kt` among the
+ * resources, which Creator's own tests compile and run): a step sets the velocity for the frame, landing on the place, or at
+ * the distance from it, rather than passing it. Walking clears it once the Actor is there, and keeping a distance leaves it
+ * alone while the Actor is at it. The update clears it on a frame no moving Block moved the Actor on, so an Actor whose
+ * routine ended mid-way never drifts on, unless something else set the velocity since, which then holds.
  *
  * A point is worked out as the Block starts, so a random one doesn't change while the Actor goes there, and an Actor is
  * found then and followed as it moves, each kept in fields of the routine ([fieldsOf]); one that is removed, or that isn't
@@ -31,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.actors.values
  */
 internal object MovingCode {
     private const val WALK_FUNCTION = "_walkTowards"
+    private const val KEEP_DISTANCE_FUNCTION = "_keepDistance"
     private const val HAS_WALKED_FIELD = "_hasWalked"
     private const val IS_WALKING_FIELD = "_isWalking"
     private const val WALK_VELOCITY_FIELD = "_walkVelocity"
@@ -95,10 +97,46 @@ internal object MovingCode {
     }
 
     /**
-     * The lines of [block], which has somewhere to go ([nowhereCommentOf]), waiting until the Actor is there, returning until the next frame while it isn't, then letting go
-     * of the Actor it followed. Its speed is worked out on each frame.
+     * Whether [block], which has somewhere to go ([nowhereCommentOf]), may end, so the Blocks after it run: one walking to
+     * a place ends there, and one keeping a distance only once the Actor it keeps it from is removed.
      */
-    fun waitingOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
+    fun endsOf(block: MovingBlock): Boolean = block is MovingBlock.WalkTo || block.place == PlaceValue.Other || block.place is PlaceValue.Nearest
+
+    /**
+     * The lines of [block], which has somewhere to go ([nowhereCommentOf]), moving the Actor on each frame and returning
+     * until the next while it goes on, then letting go of the Actor it followed, where it ends ([endsOf]). Its numbers are
+     * worked out on each frame.
+     */
+    fun waitingOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode = when (block) {
+        is MovingBlock.WalkTo -> walkingOf(block, prefix, index, scope, deltaTime)
+        is MovingBlock.KeepingDistance -> keepingDistanceOf(block, prefix, index, scope, deltaTime)
+    }
+
+    private fun keepingDistanceOf(block: MovingBlock.KeepingDistance, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
+        val arguments = "${NumberValueCode.float(block.distance, scope)}, ${NumberValueCode.float(block.speed, scope)}, $deltaTime, ${block is MovingBlock.KeepAway}"
+        val needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.KEEPING_DISTANCE + BlockNeed.MOVEMENT
+        return when (block.place) {
+            is PlaceValue.Point, PlaceValue.Start -> BlockCode(
+                lines = listOf("$KEEP_DISTANCE_FUNCTION(${xField(prefix, index)}, ${yField(prefix, index)}, $arguments)", "return"),
+                needs = needs,
+            )
+            PlaceValue.Other, is PlaceValue.Nearest -> {
+                val field = targetField(prefix, index)
+                BlockCode(
+                    lines = listOf(
+                        "$field?.takeUnless { it.$REMOVED_FIELD }?.let {",
+                        "${BlockCodeGenerator.INDENT}$KEEP_DISTANCE_FUNCTION(it.body.position.x.raw, it.body.position.y.raw, $arguments)",
+                        "${BlockCodeGenerator.INDENT}return",
+                        "}",
+                        "$field = null",
+                    ),
+                    needs = needs,
+                )
+            }
+        }
+    }
+
+    private fun walkingOf(block: MovingBlock.WalkTo, prefix: String, index: Int, scope: BlockScope, deltaTime: String): BlockCode {
         val speed = NumberValueCode.float(block.speed, scope)
         val needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.WALKING + BlockNeed.MOVEMENT
         return when (val place = block.place) {
@@ -138,10 +176,11 @@ internal object MovingCode {
     private fun targetField(prefix: String, index: Int) = "${prefix}Walk${index}Target"
 
     /**
-     * The class's movement step and what it keeps, with [visibility]: `private` for a type of its own, `protected` for a
-     * family's base class, and where the Actor started, if [keepsStart], adding what they use to [imports].
+     * The class's movement steps, walking if [walks] and keeping a distance if [keepsDistance], and what they keep, with
+     * [visibility]: `private` for a type of its own, `protected` for a family's base class, and where the Actor started, if
+     * [keepsStart], adding what they use to [imports].
      */
-    fun StringBuilder.appendMembers(visibility: String, keepsStart: Boolean, imports: MutableSet<String>) {
+    fun StringBuilder.appendMembers(visibility: String, walks: Boolean, keepsDistance: Boolean, keepsStart: Boolean, imports: MutableSet<String>) {
         imports += BlockCodeGenerator.SCENE_OFFSET_IMPORT
         if (keepsStart) {
             appendLine()
@@ -152,11 +191,16 @@ internal object MovingCode {
         }
         appendLine()
         appendLine("    /**")
-        appendLine("     * Whether a Block moved the Actor towards a place on this frame, whether one is moving it, and the velocity it set.")
+        appendLine("     * Whether a moving Block moved the Actor on this frame, whether one is moving it, and the velocity it set.")
         appendLine("     */")
         appendLine("    private var $HAS_WALKED_FIELD = false")
         appendLine("    private var $IS_WALKING_FIELD = false")
         appendLine("    private var $WALK_VELOCITY_FIELD = SceneOffset.Zero")
+        if (walks) appendWalkFunction(visibility)
+        if (keepsDistance) appendKeepDistanceFunction(visibility)
+    }
+
+    private fun StringBuilder.appendWalkFunction(visibility: String) {
         appendLine()
         appendLine("    /**")
         appendLine("     * Moves the Actor towards [x] and [y] at [speed] on this frame, landing there rather than passing it, and stops it")
@@ -168,6 +212,22 @@ internal object MovingCode {
         appendLine("        $WALK_VELOCITY_FIELD = if ($IS_WALKING_FIELD) $NAME.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds) else SceneOffset.Zero")
         appendLine("        velocity = $WALK_VELOCITY_FIELD")
         appendLine("        return !$IS_WALKING_FIELD")
+        appendLine("    }")
+    }
+
+    private fun StringBuilder.appendKeepDistanceFunction(visibility: String) {
+        appendLine()
+        appendLine("    /**")
+        appendLine("     * Moves the Actor to [distance] from [x] and [y] at [speed] on this frame, towards the place while it is farther, or")
+        appendLine("     * away from it while it is nearer if [isAway], and leaves its velocity alone while it is there.")
+        appendLine("     */")
+        appendLine("    $visibility fun $KEEP_DISTANCE_FUNCTION(x: Float, y: Float, distance: Float, speed: Float, deltaTimeInMilliseconds: Int, isAway: Boolean) {")
+        appendLine("        val walkVelocity = $NAME.velocityToDistance(body.position, x, y, distance, speed, deltaTimeInMilliseconds, isAway)")
+        appendLine("        if (walkVelocity == SceneOffset.Zero) return")
+        appendLine("        $HAS_WALKED_FIELD = true")
+        appendLine("        $IS_WALKING_FIELD = true")
+        appendLine("        $WALK_VELOCITY_FIELD = walkVelocity")
+        appendLine("        velocity = walkVelocity")
         appendLine("    }")
     }
 

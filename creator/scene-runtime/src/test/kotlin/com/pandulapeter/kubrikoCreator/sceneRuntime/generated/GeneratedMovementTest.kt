@@ -88,11 +88,69 @@ class GeneratedMovementTest {
         assertEquals(SceneOffset.Zero, GeneratedMovement.velocityTowards(SceneOffset.Zero, 0.5f, 0f, speed = 100f, deltaTimeInMilliseconds = -16))
     }
 
+    /**
+     * One frame of keeping [distance] from [x] and [y], away from it if [isAway]: whether the Actor moved.
+     */
+    private fun keep(x: Float, y: Float, distance: Float, isAway: Boolean, speed: Float = 100f, deltaTimeInMilliseconds: Int = 16): Boolean {
+        val velocity = GeneratedMovement.velocityToDistance(position, x, y, distance, speed, deltaTimeInMilliseconds, isAway)
+        position += velocity * (deltaTimeInMilliseconds.coerceAtMost(33) / 1000f)
+        return velocity != SceneOffset.Zero
+    }
+
+    private fun framesToKeep(x: Float, y: Float, distance: Float, isAway: Boolean): Int {
+        var frames = 0
+        while (keep(x, y, distance, isAway)) {
+            frames++
+            check(frames < 10_000) { "Never got there." }
+        }
+        return frames
+    }
+
+    @Test
+    fun followingStopsAtTheDistanceAndOnlyMovesWhileFarther() {
+        assertEquals(32, framesToKeep(100f, 0f, distance = 50f, isAway = false), "50 units at 1.6 a frame, the last frame shorter.")
+        assertEquals(50f, position.x.raw, 0.01f)
+        assertFalse(keep(60f, 0f, distance = 50f, isAway = false), "Near enough already.")
+        assertFalse(keep(50f, 0f, distance = 0f, isAway = false), "Right on the place.")
+        position = SceneOffset.Zero
+        framesToKeep(0f, 0f, distance = 0f, isAway = false)
+        assertEquals(SceneOffset.Zero, position)
+        framesToKeep(-30f, 40f, distance = 0f, isAway = false)
+        assertEquals(-30f, position.x.raw, 0.01f)
+        assertEquals(40f, position.y.raw, 0.01f)
+    }
+
+    @Test
+    fun keepingAwayLeavesStraightAwayUntilTheDistanceAndOnlyWhileNearer() {
+        position = SceneOffset(-30f.sceneUnit, -40f.sceneUnit)
+        framesToKeep(0f, 0f, distance = 100f, isAway = true)
+        assertEquals(-60f, position.x.raw, 0.01f)
+        assertEquals(-80f, position.y.raw, 0.01f)
+        assertFalse(keep(0f, 0f, distance = 50f, isAway = true), "Far enough already.")
+        position = SceneOffset.Zero
+        assertTrue(keep(0f, 0f, distance = 10f, isAway = true), "Right on the place, it goes to the right.")
+        assertTrue(position.x.raw > 0f && position.y.raw == 0f)
+    }
+
+    @Test
+    fun noDistanceThatIsANumberAndNoPlaceStandStill() {
+        listOf(Float.NaN, Float.POSITIVE_INFINITY).forEach { distance ->
+            assertFalse(keep(100f, 0f, distance, isAway = false), "Following at $distance")
+            assertFalse(keep(100f, 0f, distance, isAway = true), "Keeping away at $distance")
+        }
+        assertFalse(keep(Float.NaN, 0f, distance = 10f, isAway = true))
+        assertFalse(keep(Float.POSITIVE_INFINITY, 0f, distance = 10f, isAway = false))
+        assertFalse(keep(100f, 0f, distance = 10f, isAway = false, speed = 0f))
+        assertEquals(SceneOffset.Zero, position)
+    }
+
     @Test
     fun walkingAllocatesNothing() {
         val bytes = measureAllocatedBytesPerRun {
             position = SceneOffset.Zero
             walk(100f, 50f, speed = 120f)
+            keep(100f, 50f, distance = 30f, isAway = false)
+            keep(0f, 0f, distance = 30f, isAway = true)
         }
         assertEquals(0.0, bytes, 0.01)
     }

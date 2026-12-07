@@ -120,6 +120,8 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.Repeat -> copy(times = transform.numberOf(times))
     is TimeBlock.Wait -> copy(seconds = transform.numberOf(seconds))
     is MovingBlock.WalkTo -> copy(place = transform.placeOf(place), speed = transform.numberOf(speed))
+    is MovingBlock.Follow -> copy(place = transform.placeOf(place), distance = transform.numberOf(distance), speed = transform.numberOf(speed))
+    is MovingBlock.KeepAway -> copy(place = transform.placeOf(place), distance = transform.numberOf(distance), speed = transform.numberOf(speed))
     is TimeBlock.WaitUntil -> copy(condition = condition.withValues(transform))
     is BlockDefinition.WithActors -> copy(name = name?.let(transform::textOf))
     is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound), volume = transform.numberOf(volume))

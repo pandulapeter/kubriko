@@ -198,6 +198,8 @@ internal class RoutineCode(
                     jump(moving.toString())
                     start(moving)
                     current += waiting.lines
+                    // One that never ends returns on every frame, so the Blocks after it go into a step nothing reaches.
+                    if (!MovingCode.endsOf(block)) start(newStep())
                 }
                 TimeBlock.RepeatForever -> Unit
                 else -> error("${block::class.simpleName} doesn't take time.")

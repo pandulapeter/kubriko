@@ -66,6 +66,20 @@ public enum class BlockKind(
         misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE,
         otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE,
     ),
+    FOLLOW(
+        { MovingBlock.Follow() },
+        managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE,
+        routines = RoutinePlacement.ONLY_IN_ROUTINES,
+        misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE,
+        otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE,
+    ),
+    KEEP_AWAY(
+        { MovingBlock.KeepAway() },
+        managerTypeProblem = PlacementProblem.BLOCK_MOVEMENT_IN_MANAGER_TYPE,
+        routines = RoutinePlacement.ONLY_IN_ROUTINES,
+        misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE,
+        otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE,
+    ),
     WAIT({ TimeBlock.Wait() }, routines = RoutinePlacement.ONLY_IN_ROUTINES, misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE, otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE),
     WAIT_UNTIL({ TimeBlock.WaitUntil() }, routines = RoutinePlacement.ONLY_IN_ROUTINES, misplacedComment = TAKES_TIME_OUTSIDE_ROUTINE, otherEventProblem = PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE),
     START_TIMER({ BlockDefinition.StartTimer() }),
@@ -193,6 +207,8 @@ public enum class BlockKind(
             TimeBlock.RepeatForever -> REPEAT_FOREVER
             is TimeBlock.Wait -> WAIT
             is MovingBlock.WalkTo -> WALK_TO
+            is MovingBlock.Follow -> FOLLOW
+            is MovingBlock.KeepAway -> KEEP_AWAY
             is TimeBlock.WaitUntil -> WAIT_UNTIL
             is BlockDefinition.WithActors -> WITH_ACTORS
             BlockDefinition.End -> END

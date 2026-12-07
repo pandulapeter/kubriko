@@ -200,7 +200,7 @@ internal class ActorClassEmitter(
             appendDirectionFunction(visibility)
         }
         if (features.senses) with(SensingCode) { appendFunctions(visibility) }
-        if (features.walks) with(MovingCode) { appendMembers(visibility, features.keepsStart, imports) }
+        if (features.walks || features.keepsDistance) with(MovingCode) { appendMembers(visibility, features.walks, features.keepsDistance, features.keepsStart, imports) }
         if (features.usesSteering) {
             imports += STEERING_IMPORTS
             appendSteeringFunction(visibility)
@@ -439,7 +439,7 @@ internal class ActorClassEmitter(
         if (features.customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
         stateCode?.run { appendRoutines(isAfterEvents = everyFrameCall != null) }
         with(RoutineCode) { appendCalls(features.routines.mapNotNull { routine -> callOf(features.routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }, isActor = true) }
-        if (features.walks) MovingCode.UPDATE_LINES.forEach(::appendLine)
+        if (features.walks || features.keepsDistance) MovingCode.UPDATE_LINES.forEach(::appendLine)
         if (features.keys.holdsKeys) imports += KEY_IMPORT
         // An earlier Event of this frame may have removed the Actor.
         appendHeldKeyCalls(features.keys.held, ::callOf, indent = "        ", condition = "!$REMOVED_FIELD")

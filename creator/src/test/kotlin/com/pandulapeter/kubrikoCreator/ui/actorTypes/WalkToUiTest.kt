@@ -17,11 +17,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -63,6 +65,34 @@ class WalkToUiTest {
         onAllNodesWithText("The nearest").onLast().performClick()
         waitForIdle()
         assertEquals(MovingBlock.WalkTo(PlaceValue.Nearest("Goblin")), block, "Choosing the same kind keeps what it holds.")
+    }
+
+    @Test
+    fun keepingADistanceTakesItsDistanceBesideItsPlaceAndSpeed() = uiTest(width = 900, height = 300) {
+        var block by mutableStateOf<BlockDefinition>(MovingBlock.Follow(PlaceValue.Nearest("Goblin")))
+        showing {
+            BlockRow(
+                block = block,
+                nesting = BlockNesting(0, BlockNesting.Role.PLAIN),
+                scope = scope,
+                index = 0,
+                dragState = BlockDragState(onDrop = { _, _ -> }),
+                onBlockChange = { block = it },
+                onRemove = {},
+            )
+        }
+        onNodeWithText("Within").assertExists()
+        onNodeWithText("50").performTextReplacement("80")
+        waitForIdle()
+        assertEquals(MovingBlock.Follow(PlaceValue.Nearest("Goblin"), distance = NumberValue.Fixed(80f)), block)
+        saveSnapshot("follow")
+        block = MovingBlock.KeepAway(PlaceValue.Start)
+        waitForIdle()
+        onNodeWithText("At least").assertExists()
+        onNodeWithText("150").performTextReplacement("90")
+        waitForIdle()
+        assertEquals(MovingBlock.KeepAway(PlaceValue.Start, speed = NumberValue.Fixed(90f)), block)
+        saveSnapshot("keep-away")
     }
 
     @Test

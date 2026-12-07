@@ -14,9 +14,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * A Block that moves the Actor towards a place ([PlaceValue]) at a speed, taking time as it goes, through the one movement
- * step every such Block shares. It moves the Actor through its velocity, which it sets on every frame it moves and clears once
- * it stops, or once its routine stopped running it.
+ * A Block that moves the Actor in relation to a place ([PlaceValue]) at a speed, taking time as it goes, through the one
+ * movement step every such Block shares. It moves the Actor through its velocity, which it sets on every frame it moves and
+ * clears once it stops, or once its routine stopped running it. One that keeps a distance ([KeepingDistance]) never ends on
+ * its own, unless the Actor it keeps it from is removed.
  */
 @Serializable
 public sealed interface MovingBlock : TimeBlock {
@@ -32,4 +33,37 @@ public sealed interface MovingBlock : TimeBlock {
         @Description("The speed, in scene units per second, worked out on each frame; with 0 or less it stands still until it rises. Not an edge.")
         @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(150f),
     ) : MovingBlock
+
+    /**
+     * A Block that keeps the Actor at a distance from a place, which only a state switching or a routine stopping ends,
+     * unless the place is an Actor that is removed.
+     */
+    @Serializable
+    public sealed interface KeepingDistance : MovingBlock {
+        public val distance: NumberValue
+    }
+
+    @Serializable
+    @SerialName("follow")
+    @Description("Takes time: keeps the Actor within a distance of a place, moving it straight towards the place at a speed whenever it is farther, and leaving its velocity alone while it is near enough. It never ends on its own: a place that is an Actor is followed as it moves until it is removed, or where there is none, when the routine goes on at once; any other place, until the routine stops. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    public data class Follow(
+        @Description("What it follows.")
+        @SerialName("place") override val place: PlaceValue = PlaceValue.Nearest(),
+        @Description("How near it stays, in scene units, worked out on each frame; 0 goes all the way. Not an edge.")
+        @SerialName("distance") override val distance: NumberValue = NumberValue.Fixed(50f),
+        @Description("The speed, in scene units per second, worked out on each frame; with 0 or less it stands still until it rises. Not an edge.")
+        @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(150f),
+    ) : KeepingDistance
+
+    @Serializable
+    @SerialName("keepAway")
+    @Description("Takes time: keeps the Actor at least a distance away from a place, moving it straight away from the place at a speed whenever it is nearer, and leaving its velocity alone while it is far enough. It never ends on its own: a place that is an Actor is avoided as it moves until it is removed, or where there is none, when the routine goes on at once; any other place, until the routine stops. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    public data class KeepAway(
+        @Description("What it keeps away from.")
+        @SerialName("place") override val place: PlaceValue = PlaceValue.Nearest(),
+        @Description("How far it keeps, in scene units, worked out on each frame. Not an edge.")
+        @SerialName("distance") override val distance: NumberValue = NumberValue.Fixed(200f),
+        @Description("The speed, in scene units per second, worked out on each frame; with 0 or less it stands still until it rises. Not an edge.")
+        @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(150f),
+    ) : KeepingDistance
 }

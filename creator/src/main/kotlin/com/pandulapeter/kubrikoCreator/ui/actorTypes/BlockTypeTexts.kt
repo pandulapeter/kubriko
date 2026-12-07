@@ -181,7 +181,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.SET_COLOR_PROPERTY -> Res.drawable.ic_palette
         BlockKind.CHANGE_NUMBER_LIST, BlockKind.CHANGE_TEXT_LIST -> Res.drawable.ic_list
         BlockKind.ADD_ACTOR -> Res.drawable.ic_add_actor
-        BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.MOVE_TOWARDS_OTHER, BlockKind.WALK_TO -> Res.drawable.ic_move_towards
+        BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.MOVE_TOWARDS_OTHER, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY -> Res.drawable.ic_move_towards
         BlockKind.START_TIMER -> Res.drawable.ic_timer
         BlockKind.STOP_TIMER -> Res.drawable.ic_timer_off
         BlockKind.SWITCH_STATE -> Res.drawable.ic_toggle

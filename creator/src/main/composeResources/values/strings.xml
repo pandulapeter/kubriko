@@ -347,6 +347,10 @@
     <string name="block_parameter_speed">Speed</string>
     <string name="block_wait">Wait</string>
     <string name="block_walk_to">Walk to</string>
+    <string name="block_follow">Follow</string>
+    <string name="block_follow_distance">Within</string>
+    <string name="block_keep_away">Keep away from</string>
+    <string name="block_keep_away_distance">At least</string>
     <string name="place_point">A point</string>
     <string name="place_start">Where it started</string>
     <string name="place_nearest">The nearest</string>

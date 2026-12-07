@@ -26,10 +26,12 @@ import kubriko.creator.generated.resources.block_change_scale
 import kubriko.creator.generated.resources.block_change_text_list
 import kubriko.creator.generated.resources.block_else
 import kubriko.creator.generated.resources.block_end
+import kubriko.creator.generated.resources.block_follow
 import kubriko.creator.generated.resources.block_follow_with_camera
 import kubriko.creator.generated.resources.block_go_to_scene
 import kubriko.creator.generated.resources.block_if
 import kubriko.creator.generated.resources.block_jump_to
+import kubriko.creator.generated.resources.block_keep_away
 import kubriko.creator.generated.resources.block_kotlin
 import kubriko.creator.generated.resources.block_log
 import kubriko.creator.generated.resources.block_move_camera
@@ -158,6 +160,8 @@ internal val BlockKind.title: StringResource
         BlockKind.REPEAT_FOREVER -> Res.string.block_repeat_forever
         BlockKind.WAIT -> Res.string.block_wait
         BlockKind.WALK_TO -> Res.string.block_walk_to
+        BlockKind.FOLLOW -> Res.string.block_follow
+        BlockKind.KEEP_AWAY -> Res.string.block_keep_away
         BlockKind.WAIT_UNTIL -> Res.string.block_wait_until
         BlockKind.WITH_ACTORS -> Res.string.block_with_actors
         BlockKind.END -> Res.string.block_end
