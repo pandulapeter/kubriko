@@ -60,6 +60,7 @@ public enum class PlacementProblem(override val english: String) : DomainText {
     EVENT_IN_REACH_IN_MANAGER_TYPE("A Manager type isn't in a Scene, so it is never in reach: it can't have a When it comes into reach (inReach) Event."),
     EVENT_OUT_OF_REACH_IN_MANAGER_TYPE("A Manager type isn't in a Scene, so it is never in reach: it can't have a When it leaves reach (outOfReach) Event."),
     EVENT_INTERACTED_WITH_IN_MANAGER_TYPE("A Manager type isn't in a Scene, so nothing interacts with it: it can't have a When it is interacted with (interactedWith) Event."),
+    OFFERED_OUTSIDE_INTERACTOR("Only the Actor type that interacts (interacts) and its children are offered something to interact with, so only their Blocks read what they are offered."),
     BLOCK_OFFER_INTERACTION_OUTSIDE_OFFER("An Offer (offerInteraction) Block only works in an Offer an interaction (offerInteraction) Event, which works out what the Actor offers."),
     STATE_NOT_ALLOWED("Only the Events of an Actor type about what happens to its Actors in a Scene, or to a Timer, can be limited to a state."),
     RULE_GROUP_NOT_ALLOWED("Only a Decide the state (decideState) Event holds a group of rules."),

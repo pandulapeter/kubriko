@@ -15,6 +15,9 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -68,6 +71,21 @@ class SetInteractsTest {
         val context = commandContext(player.copy(interacts = Interactor()), reaching)
         assertEquals(Rejection(CommandProblem.INTERACTOR_USED, "Door", "Player"), context.rejection(SetInteracts, SetInteracts.Input("Player", interacts = false)))
         assertNull(commandContext(player.copy(interacts = Interactor()), door).rejection(SetInteracts, SetInteracts.Input("Player", interacts = false)))
+        val showing = hero.copy(properties = listOf(PropertyDefinition.Text("prompt")), events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetText("prompt", TextValue.Offered)))))
+        assertEquals(
+            Rejection(CommandProblem.INTERACTOR_OFFER_READ, "Hero", "Player"),
+            commandContext(player.copy(interacts = Interactor()), showing, door).rejection(SetInteracts, SetInteracts.Input("Player", interacts = false)),
+        )
+    }
+
+    @Test
+    fun onlyTheTypesThatInteractReadWhatTheyAreOffered() = runTest {
+        val reading = BlockDefinition.SetText("prompt", TextValue.Offered)
+        val everyFrame = listOf(EventDefinition(EventType.EVERY_FRAME))
+        val withPrompt = listOf(PropertyDefinition.Text("prompt"))
+        val context = commandContext(player.copy(interacts = Interactor()), hero.copy(properties = withPrompt, events = everyFrame), door.copy(properties = withPrompt, events = everyFrame))
+        assertNull(context.rejection(AddBlock, AddBlock.Input("Hero", 0, reading)))
+        assertEquals(Rejection(PlacementProblem.OFFERED_OUTSIDE_INTERACTOR), context.rejection(AddBlock, AddBlock.Input("Door", 0, reading)))
     }
 
     @Test

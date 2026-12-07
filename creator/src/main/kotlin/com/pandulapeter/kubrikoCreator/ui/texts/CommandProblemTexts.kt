@@ -71,6 +71,7 @@ import kubriko.creator.generated.resources.error_command_first_scene_not_followe
 import kubriko.creator.generated.resources.error_command_game_settings_unavailable
 import kubriko.creator.generated.resources.error_command_generated_code_not_written
 import kubriko.creator.generated.resources.error_command_input_invalid
+import kubriko.creator.generated.resources.error_command_interactor_offer_read
 import kubriko.creator.generated.resources.error_command_interactor_taken
 import kubriko.creator.generated.resources.error_command_interactor_used
 import kubriko.creator.generated.resources.error_command_kotlin_body_file_taken
@@ -301,6 +302,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.TIMER_TAKEN -> Res.string.error_command_timer_taken
     CommandProblem.INTERACTOR_TAKEN -> Res.string.error_command_interactor_taken
     CommandProblem.INTERACTOR_USED -> Res.string.error_command_interactor_used
+    CommandProblem.INTERACTOR_OFFER_READ -> Res.string.error_command_interactor_offer_read
     CommandProblem.STATE_SPELLED_TWICE -> Res.string.error_command_state_spelled_twice
     CommandProblem.CARRIED_ACTOR_USED -> Res.string.error_command_carried_actor_used
     CommandProblem.STATE_CARRYING_FIRST -> Res.string.error_command_state_carrying_first

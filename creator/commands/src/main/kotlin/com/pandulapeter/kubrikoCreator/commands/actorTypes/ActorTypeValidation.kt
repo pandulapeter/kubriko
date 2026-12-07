@@ -65,6 +65,7 @@ import com.pandulapeter.kubrikoCreator.actors.placeValues
 import com.pandulapeter.kubrikoCreator.actors.propertyReference
 import com.pandulapeter.kubrikoCreator.actors.propertyReferences
 import com.pandulapeter.kubrikoCreator.actors.readsEdges
+import com.pandulapeter.kubrikoCreator.actors.readsOffered
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
 import com.pandulapeter.kubrikoCreator.actors.stateNames
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
@@ -241,6 +242,7 @@ private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope:
 private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Rejection? = when {
     block is ConditionBlock && block.condition.leaves.any { !ConditionKind.of(it).isAvailableIn(scope.kind) } -> Rejection(PlacementProblem.CONDITION_NOT_ALLOWED)
     block is BlockDefinition.WithActors && block.which == WhichActors.NEAREST && scope.kind == BlockTypeKind.MANAGER -> Rejection(PlacementProblem.WITH_NEAREST_IN_MANAGER_TYPE)
+    !scope.interacts && block.readsOffered -> Rejection(PlacementProblem.OFFERED_OUTSIDE_INTERACTOR)
     !block.areNumbersValid -> Rejection(CommandProblem.NUMBER_INVALID)
     !block.areEdgesAlongTheirAxes -> Rejection(CommandProblem.NUMBER_EDGE_ACROSS)
     block.edgelessNumberValues.any { it.readsEdges } -> Rejection(CommandProblem.NUMBER_EDGE_NOT_TAKEN)

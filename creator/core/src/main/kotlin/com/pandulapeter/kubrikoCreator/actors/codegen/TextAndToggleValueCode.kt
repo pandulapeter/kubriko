@@ -27,6 +27,7 @@ internal object TextAndToggleValueCode {
         is TextValue.Property -> value.propertyReference?.takeIf { scope.hasProperty(it) }?.let { BlockCodeGenerator.propertyExpression(it, scope) } ?: "\"\""
         is TextValue.Item -> ListCode.item(value, scope)
         is TextValue.Result -> CustomBlockCallCode.expressionOf(value, scope) ?: CustomBlockCallCode.defaultOf(CustomBlockResult.TEXT)
+        TextValue.Offered -> if (scope.interacts) InteractionCode.OFFERED_PROMPT else "\"\""
     }
 
     fun toggle(value: ToggleValue, scope: BlockScope): String = when (value) {

@@ -65,7 +65,30 @@ public sealed interface TextValue {
 
         public fun withCall(call: CustomBlockCall): Result = Result(call.block, call.manager, call.arguments)
     }
+
+    /**
+     * The prompt of what the Actor that interacts ([Interactor]) is offered, as an empty text while it is offered nothing:
+     * only that Actor type and its children have it, so a Set text Block of theirs can show it in a Manager type's text.
+     */
+    @Serializable
+    @SerialName("offered")
+    @Description("The prompt of what the Actor is offered to interact with (offerInteraction), or an empty text while it is offered nothing. Only the Actor type that interacts (interacts) and its children have it.")
+    public data object Offered : TextValue
 }
+
+/**
+ * Whether [this] Block reads what the Actor that interacts is offered ([TextValue.Offered]).
+ */
+public val BlockDefinition.readsOffered: Boolean
+    get() {
+        var reads = false
+        withValues(
+            object : ValueTransform {
+                override fun text(value: TextValue) = value.also { if (it == TextValue.Offered) reads = true }
+            },
+        )
+        return reads
+    }
 
 /**
  * The text Property, or the text list one, [this] value reads, if it reads one.
@@ -74,7 +97,7 @@ public val TextValue.propertyReference: PropertyReference?
     get() = when (this) {
         is TextValue.Property -> PropertyReference(property, PropertyKind.TEXT, manager)
         is TextValue.Item -> PropertyReference(property, PropertyKind.TEXT_LIST, manager)
-        is TextValue.Fixed, is TextValue.Result -> null
+        is TextValue.Fixed, is TextValue.Result, TextValue.Offered -> null
     }
 
 /**
@@ -95,5 +118,5 @@ internal fun TextValue.withManagerRenamed(oldName: String, newName: String) =
 private fun TextValue.withPropertyReference(manager: String?, name: String) = when (this) {
     is TextValue.Property -> copy(property = name, manager = manager)
     is TextValue.Item -> copy(property = name, manager = manager)
-    is TextValue.Fixed, is TextValue.Result -> this
+    is TextValue.Fixed, is TextValue.Result, TextValue.Offered -> this
 }

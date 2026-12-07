@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.Interactor
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -111,6 +112,14 @@ class InteractionCodeTest {
         val code = generate(removing, listOf(removing))
         assertFalse("other." in code)
         assertContains(code, "    private fun onInReach() {\n        //")
+    }
+
+    @Test
+    fun theActorThatInteractsReadsThePromptItIsOfferedWhichOthersReadAsNothing() {
+        val showing = EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetText("prompt", TextValue.Offered)))
+        val withPrompt = listOf(PropertyDefinition.Text("prompt"))
+        assertContains(generate(player.copy(properties = withPrompt, events = listOf(showing))), "        prompt = _interaction.prompt\n")
+        assertContains(generate(door.copy(properties = withPrompt, events = listOf(showing))), "        prompt = \"\"\n")
     }
 
     @Test

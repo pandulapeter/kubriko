@@ -30,9 +30,11 @@ import kubriko.creator.generated.resources.block_parameter_text
 import kubriko.creator.generated.resources.ic_custom_block
 import kubriko.creator.generated.resources.ic_list
 import kubriko.creator.generated.resources.ic_property
+import kubriko.creator.generated.resources.ic_select
 import kubriko.creator.generated.resources.ic_text
 import kubriko.creator.generated.resources.text_value_fixed
 import kubriko.creator.generated.resources.text_value_kind
+import kubriko.creator.generated.resources.text_value_offered
 import kubriko.creator.generated.resources.text_value_property
 import kubriko.creator.generated.resources.value_item
 import kubriko.creator.generated.resources.value_result
@@ -58,7 +60,9 @@ internal fun TextValueField(
     MenuIconButton(
         icon = kind.icon,
         label = Res.string.text_value_kind,
-        options = TextValueKind.entries.filter { offersResults || it != TextValueKind.RESULT || kind == TextValueKind.RESULT },
+        options = TextValueKind.entries.filter {
+            it == kind || ((offersResults || it != TextValueKind.RESULT) && (scope.interacts || it != TextValueKind.OFFERED))
+        },
         optionText = { stringResource(it.title) },
         optionIcon = { it.icon },
         onSelected = { if (it != kind) onValueChange(it.create()) },
@@ -83,6 +87,7 @@ internal fun TextValueField(
             onPositionChange = { onValueChange(value.copy(position = it)) },
         )
         is TextValue.Result -> CustomBlockCallFields(value.call, CustomBlockResult.TEXT, scope) { onValueChange(value.withCall(it)) }
+        TextValue.Offered -> Unit
     }
 }
 
@@ -94,6 +99,7 @@ internal enum class TextValueKind {
     PROPERTY,
     ITEM,
     RESULT,
+    OFFERED,
     ;
 
     fun create(): TextValue = when (this) {
@@ -101,6 +107,7 @@ internal enum class TextValueKind {
         PROPERTY -> TextValue.Property()
         ITEM -> TextValue.Item()
         RESULT -> TextValue.Result()
+        OFFERED -> TextValue.Offered
     }
 
     val icon
@@ -109,6 +116,7 @@ internal enum class TextValueKind {
             PROPERTY -> Res.drawable.ic_property
             ITEM -> Res.drawable.ic_list
             RESULT -> Res.drawable.ic_custom_block
+            OFFERED -> Res.drawable.ic_select
         }
 
     val title
@@ -117,6 +125,7 @@ internal enum class TextValueKind {
             PROPERTY -> Res.string.text_value_property
             ITEM -> Res.string.value_item
             RESULT -> Res.string.value_result
+            OFFERED -> Res.string.text_value_offered
         }
 
     companion object {
@@ -125,6 +134,7 @@ internal enum class TextValueKind {
             is TextValue.Property -> PROPERTY
             is TextValue.Item -> ITEM
             is TextValue.Result -> RESULT
+            TextValue.Offered -> OFFERED
         }
     }
 }

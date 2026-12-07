@@ -301,6 +301,7 @@
     <string name="key_value_fixed">A key</string>
     <string name="key_value_property">A key parameter's value</string>
     <string name="text_value_fixed">A text</string>
+    <string name="text_value_offered">What it is offered</string>
     <string name="text_value_property">A text Property's value</string>
     <string name="toggle_value_kind">Kind of on or off</string>
     <string name="toggle_value_fixed">On or off</string>
@@ -421,6 +422,7 @@
     <string name="error_placement_routine_not_allowed">Only a routine Event has a routine's name.</string>
     <string name="error_placement_routine_missing">A routine Event needs a name, which Start a routine Blocks start it by.</string>
     <string name="error_command_interactor_taken">%1$s is the Actor type that interacts already, and a game has one: make %1$s stop interacting before %2$s does.</string>
+    <string name="error_command_interactor_offer_read">A Block of %1$s reads what its Actors are offered to interact with, which they wouldn't be once %2$s stops interacting. Change that Block first.</string>
     <string name="error_command_interactor_used">An interaction Event of %1$s reaches the Actor of %2$s that interacts with it, which it wouldn't have after this. Change that Event first.</string>
     <string name="error_command_timer_taken">There is a Timer with that name already.</string>
     <string name="error_command_timer_unknown">%1$s has no Timer called %2$s.</string>
@@ -2044,6 +2046,7 @@
     <string name="error_placement_event_in_reach_in_manager_type">A Manager type isn't in a Scene, so it is never in reach: it can't have a When it comes into reach Event.</string>
     <string name="error_placement_event_out_of_reach_in_manager_type">A Manager type isn't in a Scene, so it is never in reach: it can't have a When it leaves reach Event.</string>
     <string name="error_placement_event_interacted_with_in_manager_type">A Manager type isn't in a Scene, so nothing interacts with it: it can't have a When it is interacted with Event.</string>
+    <string name="error_placement_offered_outside_interactor">Only the Actor type that interacts and its children are offered something to interact with, so only their Blocks read what they are offered.</string>
     <string name="error_placement_block_offer_interaction_outside_offer">An Offer Block only works in an Offer an interaction Event, which works out what the Actor offers.</string>
     <string name="error_placement_event_decide_state_in_manager_type">Only Actor types have states, so a Manager type can't have a Decide the state Event.</string>
     <string name="error_placement_event_state_routine_in_manager_type">Only Actor types have states, so a Manager type can't have a While in a state Event.</string>

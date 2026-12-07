@@ -24,7 +24,11 @@ internal object TextValueSerializer : FixedOrPropertySerializer<TextValue, TextV
     propertySerializer = TextValue.Property.serializer(),
     noun = "a text value",
     fixedForm = "a text in quotes",
-    objectVariants = listOf(ObjectVariant("item", TextValue.Item::class, TextValue.Item.serializer()), ObjectVariant("result", TextValue.Result::class, TextValue.Result.serializer())),
+    objectVariants = listOf(
+        ObjectVariant("item", TextValue.Item::class, TextValue.Item.serializer()),
+        ObjectVariant("result", TextValue.Result::class, TextValue.Result.serializer()),
+        ObjectVariant("offered", TextValue.Offered::class, TextValue.Offered.serializer()),
+    ),
 ) {
     override fun encodeFixed(json: Json, value: TextValue) = JsonPrimitive((value as TextValue.Fixed).text)
 

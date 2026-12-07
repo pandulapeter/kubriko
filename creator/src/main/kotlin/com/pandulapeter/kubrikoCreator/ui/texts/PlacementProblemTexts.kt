@@ -79,6 +79,7 @@ import kubriko.creator.generated.resources.error_placement_number_list_property_
 import kubriko.creator.generated.resources.error_placement_number_property_missing
 import kubriko.creator.generated.resources.error_placement_number_property_missing_similar
 import kubriko.creator.generated.resources.error_placement_number_property_of_other_kind
+import kubriko.creator.generated.resources.error_placement_offered_outside_interactor
 import kubriko.creator.generated.resources.error_placement_other_actor_type_not_allowed
 import kubriko.creator.generated.resources.error_placement_other_property_of_other_type
 import kubriko.creator.generated.resources.error_placement_other_property_without_other
@@ -155,6 +156,7 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.EVENT_IN_REACH_IN_MANAGER_TYPE -> Res.string.error_placement_event_in_reach_in_manager_type
     PlacementProblem.EVENT_OUT_OF_REACH_IN_MANAGER_TYPE -> Res.string.error_placement_event_out_of_reach_in_manager_type
     PlacementProblem.EVENT_INTERACTED_WITH_IN_MANAGER_TYPE -> Res.string.error_placement_event_interacted_with_in_manager_type
+    PlacementProblem.OFFERED_OUTSIDE_INTERACTOR -> Res.string.error_placement_offered_outside_interactor
     PlacementProblem.BLOCK_OFFER_INTERACTION_OUTSIDE_OFFER -> Res.string.error_placement_block_offer_interaction_outside_offer
     PlacementProblem.EVENT_STATE_ROUTINE_IN_MANAGER_TYPE -> Res.string.error_placement_event_state_routine_in_manager_type
     PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE -> Res.string.error_placement_block_takes_time_outside_routine

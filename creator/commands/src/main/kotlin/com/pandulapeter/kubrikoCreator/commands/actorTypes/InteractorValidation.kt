@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.reachesItsOther
+import com.pandulapeter.kubrikoCreator.actors.readsOffered
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -27,12 +28,15 @@ internal fun validateInteractor(definition: ActorTypeDefinition, actorTypes: Lis
 
 /**
  * Why [typeName] can't stop interacting: an interaction Event of an Actor type (named first) reaches the Actor that
- * interacts, which it would no longer have.
+ * interacts, which it would no longer have, or a Block of one of the types that interact reads what it is offered.
  */
 internal fun CommandContext.validateInteractorUnused(typeName: String): Rejection? {
-    if (actorTypeFamily().interactorType != typeName) return null
+    val family = actorTypeFamily()
+    if (family.interactorType != typeName) return null
     val actorTypes = requireBlockTypes.actorTypes.value
     val actorTypeNames = actorTypes.map { it.name }
+    actorTypes.firstOrNull { type -> family.interacts(type.name) && type.events.any { event -> event.blocks.any { it.readsOffered } } }
+        ?.let { return Rejection(CommandProblem.INTERACTOR_OFFER_READ, it.name, typeName) }
     return actorTypes.firstNotNullOfOrNull { type ->
         val scope = scopeOf(type)
         type.events.firstOrNull { it.type.isAboutInteraction && it.reachesItsOther(actorTypeNames, scope.forEvent(it)) }

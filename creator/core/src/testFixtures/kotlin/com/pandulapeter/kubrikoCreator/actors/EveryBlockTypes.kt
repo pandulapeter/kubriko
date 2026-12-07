@@ -928,7 +928,7 @@ public object EveryBlockTypes {
             properties = listOf(PropertyDefinition.Toggle("isLast")),
             states = EveryStateUse.grandchildStates,
             events = listOf(
-                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop(), BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)))),
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent, BlockDefinition.Stop(), BlockDefinition.SetToggle("isLast", value = ToggleValue.Fixed(true)), BlockDefinition.SetText("title", TextValue.Offered))),
                 projectBlockCallEvents.getValue("EveryGrandchild"),
             ) + EveryKotlinWord.inheritingEvent + customEventEvents.getValue("EveryGrandchild") + EveryListUse.events.getValue("EveryGrandchild") + EveryStateUse.grandchildEvents,
         ),

@@ -141,6 +141,11 @@ public data class BlockScope(
     public val interactorType: String? get() = family?.interactorType?.takeIf { it in actorTypeNames }
 
     /**
+     * Whether this type's Actors interact ([Interactor]), so its Blocks may read what they are offered ([TextValue.Offered]).
+     */
+    public val interacts: Boolean get() = kind == BlockTypeKind.ACTOR && family?.interacts(typeName) == true
+
+    /**
      * The scope of the Blocks in the section of [block], which runs for no Actor, so they have no other one, while its type
      * isn't chosen or it can't run where it is.
      */

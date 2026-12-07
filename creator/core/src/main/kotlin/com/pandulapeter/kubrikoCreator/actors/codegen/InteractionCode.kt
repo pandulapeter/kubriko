@@ -50,6 +50,7 @@ internal object InteractionCode {
      * What a Run the parent's Event Block in an Offer an interaction Event adds after the parent's call: the parent's
      * offer ends the Event as the Actor's own would.
      */
+    const val OFFERED_PROMPT = "_interaction.prompt"
     const val RETURN_IF_OFFERED = "if ($OFFERED_FIELD) return"
 
     /**
