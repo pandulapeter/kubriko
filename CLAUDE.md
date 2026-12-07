@@ -145,6 +145,7 @@ ViewportManager.newInstance(
 - `AspectRatioMode` variants: `Dynamic` (matches screen), `FitHorizontal(width)`, `FitVertical(height)`, `Fixed(ratio, width, alignment)`, `Stretched(size)`. `aspectRatioMode: StateFlow<AspectRatioMode>` / `setAspectRatioMode(AspectRatioMode)` change it at runtime.
 - `cameraPosition`, `size` (pixels), `scaleFactor`, `topLeft`, `bottomRight` — observable state.
 - `setCameraPosition(SceneOffset)`, `addToCameraPosition(Offset)`, `setScaleFactor(Float)`, `multiplyScaleFactor(Float)` — camera control.
+- `setHeadlessSize(Size)` — a viewport size for an instance no `KubrikoViewport` shows (one a test ticks by hand), whose size is otherwise zero.
 - `targetFrameRate: StateFlow<TargetFrameRate>` / `setTargetFrameRate(TargetFrameRate)` — runtime update-rate control. `TargetFrameRate.Limit(fps)` (default `Limit(60)`) caps to an absolute, refresh-rate-independent rate; `TargetFrameRate.DisplayDefault` ticks every display frame (device maximum); `TargetFrameRate.DisplayDivider(divisor)` ticks every `divisor`-th display frame (the classic frame-divider behavior, so the rate scales with the panel's refresh rate). A throttled target sleeps through the display frames between its ticks rather than awaiting each one, so a low `Limit` no longer costs a redraw per vsync on the Skia-backed platforms (see `engine/CLAUDE.md` → Tick Dispatch).
 - Coordinate conversion (scene ↔ screen) is handled internally; use `topLeft`/`bottomRight` for world-space bounds.
 

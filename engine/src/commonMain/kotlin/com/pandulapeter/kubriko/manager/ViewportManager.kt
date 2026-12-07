@@ -136,6 +136,17 @@ sealed class ViewportManager(
     abstract fun setAspectRatioMode(aspectRatioMode: AspectRatioMode)
 
     /**
+     * Gives the instance a viewport [size] in pixels without a `KubrikoViewport` showing it, as a viewport of that size
+     * would once laid out: [scaleFactor], [topLeft] and [bottomRight] follow it, and so do the Actors that sleep or draw
+     * depending on what is visible. For an instance nothing shows, such as one a test ticks by hand, whose viewport is
+     * otherwise zero by zero. A composed viewport replaces it with its own size whenever it is laid out.
+     * Sizes that are negative or not finite are ignored.
+     *
+     * @param size The viewport's size in pixels.
+     */
+    abstract fun setHeadlessSize(size: Size)
+
+    /**
      * Defines how the viewport should handle different screen aspect ratios.
      */
     sealed class AspectRatioMode {

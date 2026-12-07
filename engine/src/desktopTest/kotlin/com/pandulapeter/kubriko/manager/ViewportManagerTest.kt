@@ -250,6 +250,31 @@ class ViewportManagerTest {
     }
 
     @Test
+    fun aHeadlessSizeActsAsALaidOutViewportOfThatSize() = withViewport(
+        ViewportManager.newInstance(aspectRatioMode = ViewportManager.AspectRatioMode.FitHorizontal(400f.sceneUnit)),
+    ) { viewportManager ->
+        viewportManager.setCameraPosition(offset(100f, 50f))
+
+        viewportManager.setHeadlessSize(Size(800f, 600f))
+
+        assertEquals(Size(800f, 600f), viewportManager.size.value)
+        assertEquals(Scale(2f, 2f), viewportManager.scaleFactor.value)
+        assertClose(offset(-100f, -100f), viewportManager.topLeft.value)
+        assertClose(offset(300f, 200f), viewportManager.bottomRight.value)
+    }
+
+    @Test
+    fun aHeadlessSizeThatIsNegativeOrNotFiniteIsIgnored() = withViewport { viewportManager ->
+        viewportManager.setHeadlessSize(Size(800f, 600f))
+
+        listOf(Size(-1f, 600f), Size(800f, -1f), Size(Float.NaN, 600f), Size(800f, Float.POSITIVE_INFINITY)).forEach { size ->
+            viewportManager.setHeadlessSize(size)
+
+            assertEquals(Size(800f, 600f), viewportManager.size.value, "after $size")
+        }
+    }
+
+    @Test
     fun zoomComposesWithTheAspectRatioMode() = withViewport(
         ViewportManager.newInstance(aspectRatioMode = ViewportManager.AspectRatioMode.FitHorizontal(400f.sceneUnit)),
     ) { viewportManager ->

@@ -143,6 +143,11 @@ internal class ViewportManagerImpl(
         updateScaleFactorMultiplier(currentSize.width, currentSize.height)
     }
 
+    override fun setHeadlessSize(size: Size) {
+        if (!size.width.isFinite() || !size.height.isFinite() || size.width < 0f || size.height < 0f) return
+        onViewportSizeChanged(size.width, size.height)
+    }
+
     fun updateSize(size: Size) = _size.update { size }
 
     fun onViewportSizeChanged(widthPx: Float, heightPx: Float) {
