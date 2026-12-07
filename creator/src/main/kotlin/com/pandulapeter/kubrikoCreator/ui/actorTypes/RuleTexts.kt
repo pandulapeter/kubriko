@@ -77,6 +77,7 @@ private fun ConditionDefinition.subject(): String? = when (this) {
     is ConditionDefinition.ListCount -> property
     is ConditionDefinition.ActorCount -> actorType
     is ConditionDefinition.Distance -> (actorType as? ActorTypeValue.Fixed)?.name
+    is ConditionDefinition.CanSee -> actorType
     is ConditionDefinition.InState -> state.ifEmpty { null }?.let { state -> actorType?.let { stringResource(Res.string.condition_state_of_other, state, it) } ?: state }
     is ConditionDefinition.Result -> block
     else -> null

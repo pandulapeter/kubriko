@@ -122,6 +122,32 @@ class RulesUiTest {
     }
 
     @Test
+    fun aRuleCheckingWhatTheActorCanSeeNamesTheTypeItLooksFor() = uiTest(width = 420, height = 200) {
+        val goblin = ActorTypeDefinition(name = "Goblin")
+        val guard = ActorTypeDefinition(
+            name = "Guard",
+            states = listOf("idle", "chasing"),
+            events = listOf(
+                EventDefinition(
+                    EventType.DECIDE_STATE,
+                    blocks = listOf(BlockDefinition.If(ConditionDefinition.CanSee("Goblin")), BlockDefinition.SwitchState("chasing"), BlockDefinition.End),
+                ),
+            ),
+        )
+        showing {
+            RulesSection(
+                groups = RuleList.of(guard, ActorTypeFamily(listOf(goblin, guard))),
+                definition = guard,
+                parent = null,
+                selectedEventIndex = null,
+                onRuleSelected = {},
+                onMoved = { _, _ -> },
+            )
+        }
+        onNodeWithText("If it can see an Actor of Goblin", substring = true, ignoreCase = true).assertExists()
+    }
+
+    @Test
     fun aRuleDropsOnlyWhereItKeepsWhatItChecks() {
         val rules = RuleList.of(villager, family).flatMap { it.rules }
         assertEquals(RuleDrop(0, 6, isAfter = true), RuleDrops(rules, villager).of(0, 3), "After the night's section, which the parent's rules end.")
