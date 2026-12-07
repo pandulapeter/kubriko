@@ -33,7 +33,8 @@ public object AddBlock : WriteCommand<AddBlock.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
         ?: context.requireType(input.actorType).let { type ->
             val blockIndex = blockIndexOf(type, input)
-            validateBlocks(type.withBlockInserted(input.eventIndex, blockIndex, input.block).events[input.eventIndex], listOf(blockIndex), context.scopeOf(type))
+            val changed = type.withBlockInserted(input.eventIndex, blockIndex, input.block)
+            validateBlocks(changed.events[input.eventIndex], listOf(blockIndex), context.scopeOf(type)) ?: validateWatchingKept(type, changed, context.scopeOf(type))
         }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)

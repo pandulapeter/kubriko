@@ -29,6 +29,9 @@ public object RemoveBlock : WriteCommand<RemoveBlock.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.eventIndex)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateBlock(input.actorType, input.eventIndex, input.blockIndex)
+        ?: context.requireType(input.actorType).let { type -> validateWatchingKept(type, type.withBlockRemoved(input.eventIndex, input.blockIndex), context.scopeOf(type)) }
+
+    override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateBlock(input.actorType, input.eventIndex, input.blockIndex)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireType(input.actorType)

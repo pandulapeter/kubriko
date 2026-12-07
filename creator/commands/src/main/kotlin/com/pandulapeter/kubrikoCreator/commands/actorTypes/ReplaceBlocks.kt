@@ -36,8 +36,8 @@ public object ReplaceBlocks : WriteCommand<ReplaceBlocks.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.eventIndex, blockIndex = input.index)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = validateRange(context, input) ?: context.requireType(input.actorType).let { type ->
-        val event = type.withBlocksReplaced(input.eventIndex, input.index, input.count, input.blocks).events[input.eventIndex]
-        validateBlocks(event, input.index until input.index + input.blocks.size, context.scopeOf(type))
+        val changed = type.withBlocksReplaced(input.eventIndex, input.index, input.count, input.blocks)
+        validateBlocks(changed.events[input.eventIndex], input.index until input.index + input.blocks.size, context.scopeOf(type)) ?: validateWatchingKept(type, changed, context.scopeOf(type))
     }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = validateRange(context, input)

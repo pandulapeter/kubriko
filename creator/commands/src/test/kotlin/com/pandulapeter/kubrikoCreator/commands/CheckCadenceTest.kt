@@ -21,6 +21,8 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -74,5 +76,26 @@ class CheckCadenceTest {
         assertEquals(PlacementProblem.BECOMES_TRUE_WHERE_NOTHING_IS_WATCHED, rejection(1))
         assertEquals(PlacementProblem.BECOMES_TRUE_WHERE_NOTHING_IS_WATCHED, rejection(2, index = 1))
         assertNull(AddBlock.validate(context, AddBlock.Input("Ball", 1, watching.copy(whenBecomesTrue = false)))?.reason)
+    }
+
+    @Test
+    fun noChangeMayPutAnIfBlockRunningAsItsConditionBecomesTrueWhereNothingIsWatched() = runTest {
+        val watching = BlockDefinition.If(paused, whenBecomesTrue = true)
+        val repeat = BlockDefinition.Repeat(NumberValue.Fixed(2f))
+        val events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(repeat, BlockDefinition.End, watching, BlockDefinition.End)))
+        val context = commandContext(ball.copy(events = events))
+        val unwatched = PlacementProblem.BECOMES_TRUE_WHERE_NOTHING_IS_WATCHED
+        assertEquals(unwatched, AddBlock.validate(context, AddBlock.Input("Ball", 0, repeat, index = 2))?.reason)
+        assertEquals(unwatched, RemoveBlock.validate(context, RemoveBlock.Input("Ball", 0, 1))?.reason)
+        assertEquals(unwatched, MoveBlock.validate(context, MoveBlock.Input("Ball", 0, 1, 3))?.reason)
+        assertNull(AddBlock.validate(context, AddBlock.Input("Ball", 0, BlockDefinition.Log("Hi"), index = 2)))
+    }
+
+    @Test
+    fun anIfBlockAlreadyWhereNothingIsWatchedKeepsNoOtherChangeFromBeingMade() = runTest {
+        val unwatched = listOf(BlockDefinition.Repeat(NumberValue.Fixed(2f)), BlockDefinition.If(paused, whenBecomesTrue = true), BlockDefinition.End, BlockDefinition.End)
+        val context = commandContext(ball.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = unwatched))))
+        assertNull(AddBlock.validate(context, AddBlock.Input("Ball", 0, BlockDefinition.Log("Hi"), index = 0)))
+        assertNull(RemoveBlock.validate(context, RemoveBlock.Input("Ball", 0, 3)))
     }
 }

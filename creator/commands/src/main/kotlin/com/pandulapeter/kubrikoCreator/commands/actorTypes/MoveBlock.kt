@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.withBlockMoved
 import com.pandulapeter.kubrikoCreator.actors.withBlocksMovedToEvent
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -32,7 +33,9 @@ public object MoveBlock : WriteCommand<MoveBlock.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, input.targetEvent, input.targetIndex)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = validateStructure(context, input) ?: if (input.isBetweenEvents) validateBetweenEvents(context, input) else null
+    override fun validate(context: CommandContext, input: Input): Rejection? = validateStructure(context, input)
+        ?: (if (input.isBetweenEvents) validateBetweenEvents(context, input) else null)
+        ?: context.requireType(input.actorType).let { type -> validateWatchingKept(type, movedIn(type, input), context.scopeOf(type)) }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = validateStructure(context, input)
 
@@ -50,15 +53,18 @@ public object MoveBlock : WriteCommand<MoveBlock.Input> {
         return validateBlocks(moved, input.targetIndex until input.targetIndex + moving.indexes.count(), context.scopeOf(definition))
     }
 
+    /**
+     * [definition] with the move done, which [validate] has to have accepted.
+     */
+    private fun movedIn(definition: BlockTypeDefinition, input: Input) = if (input.isBetweenEvents) {
+        val moving = checkNotNull(BlockNesting.movingBetweenEvents(definition.events[input.eventIndex].blocks, input.blockIndex))
+        definition.withBlocksMovedToEvent(input.eventIndex, moving.indexes, input.targetEvent, input.targetIndex)
+    } else {
+        definition.withBlockMoved(input.eventIndex, input.blockIndex, input.targetIndex)
+    }
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val definition = context.requireType(input.actorType)
-        val moved = if (input.isBetweenEvents) {
-            val moving = checkNotNull(BlockNesting.movingBetweenEvents(definition.events[input.eventIndex].blocks, input.blockIndex))
-            definition.withBlocksMovedToEvent(input.eventIndex, moving.indexes, input.targetEvent, input.targetIndex)
-        } else {
-            definition.withBlockMoved(input.eventIndex, input.blockIndex, input.targetIndex)
-        }
-        context.requireBlockTypes.put(moved)
+        context.requireBlockTypes.put(movedIn(context.requireType(input.actorType), input))
         val inverse = Input(input.actorType, input.targetEvent, input.targetIndex, input.blockIndex, targetEventIndex = input.eventIndex.takeIf { input.isBetweenEvents })
         return Applied(inverse = Invocation(MoveBlock, inverse))
     }
