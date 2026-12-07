@@ -56,6 +56,7 @@ class KotlinWordReaderTest {
         assertEquals(emptyList(), read(word + "private fun walking(deltaTimeInMilliseconds: Int): Boolean = false"))
         assertEquals(emptyList(), read(word + "fun walking(seconds: Float): Boolean = false"))
         assertEquals(emptyList(), read(word + "fun walking(deltaTimeInMilliseconds: Int) = Unit"))
+        assertEquals(emptyList(), read(word + "fun walking(deltaTimeInMilliseconds: Int): Boolean? = null"))
         assertEquals(emptyList(), read("import com.pandulapeter.kubriko.actor.traits.Positionable\n\n" + word.replace("fun walk()", "fun Positionable.walk()") + "fun walking(deltaTimeInMilliseconds: Int): Boolean = false"))
         assertEquals(emptyList(), read("@BlockSentence(\"Walk\", step = \"walking\")\nfun walk(): Float = 1f\n\nfun walking(deltaTimeInMilliseconds: Int): Boolean = false"))
         assertEquals(emptyList(), read("class Guard {\n    @BlockSentence(\"Walk\", step = \"walking\")\n    fun walk() {}\n}\n\nclass Dog {\n    fun walking(deltaTimeInMilliseconds: Int): Boolean = false\n}"))

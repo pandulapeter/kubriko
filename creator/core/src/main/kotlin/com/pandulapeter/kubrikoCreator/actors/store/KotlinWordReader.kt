@@ -141,7 +141,7 @@ internal object KotlinWordReader {
      */
     private fun hasStep(code: String, step: String, receiver: String, at: Int): Boolean {
         val extension = if (receiver.isEmpty()) "" else Regex.escape(receiver) + "\\s*\\.\\s*"
-        val declaration = Regex("(?U)\\bfun\\s+$extension${Regex.escape(step)}\\s*\\(\\s*\\w+\\s*:\\s*Int\\s*\\)\\s*:\\s*Boolean\\b")
+        val declaration = Regex("(?U)\\bfun\\s+$extension${Regex.escape(step)}\\s*\\(\\s*\\w+\\s*:\\s*Int\\s*\\)\\s*:\\s*Boolean\\b(?!\\s*\\?)")
         return declaration.findAll(code).any { match ->
             depthAt(code, match.range.first) == depthAt(code, at) && ownerAt(code, match.range.first) == ownerAt(code, at) &&
                 !uncallable.containsMatchIn(code.substring(declarationStart(code, match.range.first), match.range.first))
