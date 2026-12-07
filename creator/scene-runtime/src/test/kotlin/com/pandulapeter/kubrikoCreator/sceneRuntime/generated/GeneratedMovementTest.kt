@@ -81,9 +81,11 @@ class GeneratedMovementTest {
     }
 
     @Test
-    fun aFrameWithNoTimeLandsNowhereFurther() {
+    fun aFrameWithNoTimeLandsNowhereFurtherAndHasNoVelocity() {
         assertFalse(walk(10f, 0f, speed = 100f, deltaTimeInMilliseconds = 0))
         assertEquals(SceneOffset.Zero, position)
+        assertEquals(SceneOffset.Zero, GeneratedMovement.velocityTowards(SceneOffset.Zero, 0.5f, 0f, speed = 100f, deltaTimeInMilliseconds = 0), "Near the place too.")
+        assertEquals(SceneOffset.Zero, GeneratedMovement.velocityTowards(SceneOffset.Zero, 0.5f, 0f, speed = 100f, deltaTimeInMilliseconds = -16))
     }
 
     @Test

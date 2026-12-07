@@ -39,7 +39,7 @@ object GeneratedMovement {
     /**
      * The velocity, in scene units per second, that moves an Actor at [position] towards [x] and [y] at [speed] over a
      * frame of [deltaTimeInMilliseconds], slowing to land on the place where it would pass it. A speed of 0 or less, or
-     * none, stands still.
+     * none, and a frame taking no time, stand still.
      */
     fun velocityTowards(
         position: com.pandulapeter.kubriko.types.SceneOffset,
@@ -51,8 +51,8 @@ object GeneratedMovement {
         val offsetX = x - position.x.raw
         val offsetY = y - position.y.raw
         val distance = kotlin.math.sqrt(offsetX * offsetX + offsetY * offsetY)
-        val seconds = deltaTimeInMilliseconds.coerceIn(1, MAXIMUM_STEP_IN_MILLISECONDS) / 1000f
-        val step = if (speed > 0f) speed * seconds else 0f
+        val seconds = deltaTimeInMilliseconds.coerceAtMost(MAXIMUM_STEP_IN_MILLISECONDS) / 1000f
+        val step = if (speed > 0f && seconds > 0f) speed * seconds else 0f
         if (!(distance > 0f) || step == 0f) return com.pandulapeter.kubriko.types.SceneOffset.Zero
         val scale = if (distance <= step) 1f / seconds else speed / distance
         return com.pandulapeter.kubriko.types.SceneOffset((offsetX * scale).sceneUnit, (offsetY * scale).sceneUnit)
