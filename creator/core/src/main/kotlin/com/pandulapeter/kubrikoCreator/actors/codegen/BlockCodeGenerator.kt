@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.KotlinUi
 import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
@@ -163,7 +164,10 @@ public object BlockCodeGenerator {
     ): BlockCode = when (block) {
         is ActingBlock -> ActingBlockCode.of(block, scope)
         is BlockDefinition.MoveWithKeys -> moveWithKeysCode(block, scope)
-        BlockDefinition.RunParentEvent -> BlockCode(listOf(scope.parentEventCall ?: "// Only an Actor type with a parent runs its parent's Event."))
+        BlockDefinition.RunParentEvent -> BlockCode(
+            scope.parentEventCall?.let { call -> listOfNotNull(call, InteractionCode.RETURN_IF_OFFERED.takeIf { eventType == EventType.OFFER_INTERACTION }) }
+                ?: listOf("// Only an Actor type with a parent runs its parent's Event."),
+        )
         BlockDefinition.BounceOffEdge -> BlockCode(
             lines = listOf(
                 "if (isTouchingLeftEdge) velocity = SceneOffset(velocity.x.raw.absoluteValue.sceneUnit, velocity.y)",
@@ -186,6 +190,7 @@ public object BlockCodeGenerator {
         is BlockDefinition.StopTimer -> BlockCode(listOf(if (TimerNaming.isValid(block.timer)) "${TimerNaming.remainingField(block.timer)} = 0" else "// Give this Block's Timer a name made of letters and digits."))
         is BlockDefinition.SwitchState -> StateCode.switchOf(block, scope)
         is RoutineBlock -> RoutineCode.codeOf(block, scope)
+        is OfferInteraction -> InteractionCode.offerOf(block, scope)
         is BlockDefinition.GoToScene -> KeyValueCode.scene(block.scene, scope)?.let { scene ->
             // A Scene value may name none while the game runs, which goes nowhere rather than to a Scene with no name.
             val line = if (block.scene is SceneValue.Fixed) "$SCENES_FIELD.goTo($scene)" else "$scene.let { _scene -> if (_scene.isNotEmpty()) $SCENES_FIELD.goTo(_scene) }"

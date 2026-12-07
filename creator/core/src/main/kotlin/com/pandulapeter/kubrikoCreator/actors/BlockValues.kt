@@ -137,6 +137,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is CameraBlock.ZoomCamera -> copy(zoom = transform.numberOf(zoom))
     is BlockDefinition.If -> copy(condition = condition.withValues(transform), checkedEvery = checkedEvery?.let(transform::numberOf))
     is BlockDefinition.SwitchState -> copy(minimumSeconds = minimumSeconds?.let(transform::numberOf))
+    is OfferInteraction -> copy(prompt = transform.textOf(prompt), reach = transform.numberOf(reach))
     is BlockDefinition.CallBlock -> copy(arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.SendEvent -> copy(arguments = arguments.map { it.withValues(transform) })
     is BlockDefinition.ResultNumber -> copy(value = transform.numberOf(value))

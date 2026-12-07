@@ -90,6 +90,7 @@ public object KotlinBlockScopeChecks {
         EventType.GAME_STARTED, EventType.ADDED_TO_SCENE, EventType.EVERY_FRAME, EventType.LEFT_SCENE, EventType.TIMER_FINISHED,
         EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED, EventType.KEY_RELEASED, EventType.KEY_HELD, EventType.REMOVED_FROM_SCENE, EventType.CUSTOM_BLOCK, EventType.CUSTOM_EVENT,
         EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.DECIDE_STATE, EventType.STATE_ROUTINE, EventType.ROUTINE,
+        EventType.OFFER_INTERACTION, EventType.IN_REACH, EventType.OUT_OF_REACH, EventType.INTERACTED_WITH,
         -> emptySet()
     }
 

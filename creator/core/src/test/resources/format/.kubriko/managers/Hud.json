@@ -383,6 +383,10 @@
     },
     {"type": "routine", "routine": "patrol", "blocks": []},
     {"type": "routine", "routine": "idle", "blocks": []},
+    {"type": "offerInteraction", "blocks": []},
+    {"type": "inReach", "blocks": []},
+    {"type": "outOfReach", "blocks": []},
+    {"type": "interactedWith", "blocks": []},
     {
       "type": "customBlock",
       "name": "shout",

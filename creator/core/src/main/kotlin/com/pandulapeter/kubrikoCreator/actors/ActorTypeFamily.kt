@@ -25,6 +25,17 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>) {
     private val children: Map<String, List<String>> = parents.entries.groupBy({ it.value }, { it.key }).mapValues { (_, names) -> names.sorted() }
     internal val namesWithChildren: Set<String> = children.keys
 
+    /**
+     * The Actor type that interacts ([Interactor]), whose Actors are the other Actor of the interaction Events, or null if
+     * none does. A project has one; if a file edited by hand gives several one, the first by name is it.
+     */
+    public val interactorType: String? = actorTypes.filter { it.interacts != null }.minOfOrNull { it.name }
+
+    /**
+     * Whether the Actors of [name] interact: it is the Actor type that does ([interactorType]), or inherits from it.
+     */
+    public fun interacts(name: String): Boolean = interactorType != null && (name == interactorType || interactorType in ancestorsOf(name))
+
     public fun parentOf(name: String): String? = parents[name]
 
     public fun definitionOf(name: String): ActorTypeDefinition? = byName[name]

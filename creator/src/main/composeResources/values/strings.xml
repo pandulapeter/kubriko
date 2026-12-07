@@ -370,6 +370,7 @@
     <string name="block_start_timer">Start a Timer</string>
     <string name="block_stop_timer">Stop a Timer</string>
     <string name="block_start_routine">Start a routine</string>
+    <string name="block_offer_interaction">Offer</string>
     <string name="block_stop_routine">Stop a routine</string>
     <string name="block_parameter_seconds">Seconds</string>
     <string name="block_checked_every">Checked every</string>
@@ -2000,6 +2001,10 @@
     <string name="event_state_started">When a state starts</string>
     <string name="event_state_ended">When a state ends</string>
     <string name="event_decide_state">Decide the state</string>
+    <string name="event_offer_interaction">Offer an interaction</string>
+    <string name="event_in_reach">When it comes into reach</string>
+    <string name="event_out_of_reach">When it leaves reach</string>
+    <string name="event_interacted_with">When it is interacted with</string>
     <string name="event_state_routine">While in a state</string>
     <string name="event_routine">Routine</string>
     <string name="event_while">while</string>
@@ -2025,6 +2030,11 @@
     <string name="error_command_state_unknown_similar">%1$s has no state called %2$s. Close matches: %3$s.</string>
     <string name="error_placement_event_state_started_in_manager_type">Only Actor types have states, so a Manager type can't have a When a state starts Event.</string>
     <string name="error_placement_event_state_ended_in_manager_type">Only Actor types have states, so a Manager type can't have a When a state ends Event.</string>
+    <string name="error_placement_event_offer_interaction_in_manager_type">A Manager type isn't in a Scene, so it can't offer an interaction: it can't have an Offer an interaction Event.</string>
+    <string name="error_placement_event_in_reach_in_manager_type">A Manager type isn't in a Scene, so it is never in reach: it can't have a When it comes into reach Event.</string>
+    <string name="error_placement_event_out_of_reach_in_manager_type">A Manager type isn't in a Scene, so it is never in reach: it can't have a When it leaves reach Event.</string>
+    <string name="error_placement_event_interacted_with_in_manager_type">A Manager type isn't in a Scene, so nothing interacts with it: it can't have a When it is interacted with Event.</string>
+    <string name="error_placement_block_offer_interaction_outside_offer">An Offer Block only works in an Offer an interaction Event, which works out what the Actor offers.</string>
     <string name="error_placement_event_decide_state_in_manager_type">Only Actor types have states, so a Manager type can't have a Decide the state Event.</string>
     <string name="error_placement_event_state_routine_in_manager_type">Only Actor types have states, so a Manager type can't have a While in a state Event.</string>
     <string name="error_placement_block_takes_time_outside_routine">This Block takes time, so it only works in a routine, or in a custom Block that one calls. Move it into a While in a state Event, the routine of the state it belongs to, or into a routine that a Start a routine Block starts.</string>

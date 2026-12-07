@@ -107,6 +107,7 @@ class BlockCodeTest {
             BlockKind.STOP_TIMER to Expected(),
             BlockKind.SWITCH_STATE to Expected(),
             BlockKind.START_ROUTINE to Expected(),
+            BlockKind.OFFER_INTERACTION to Expected(),
             BlockKind.STOP_ROUTINE to Expected(),
             BlockKind.GO_TO_SCENE to Expected(),
             BlockKind.RESTART_SCENE to Expected(setOf(SCENES)),

@@ -115,6 +115,7 @@ public data class BlockScope(
                 receivedCustomEvent = event.customEvent,
             )
         }
+        event.type.isAboutInteraction -> copy(properties = event.locals + properties, otherActor = interactorType?.let(::OtherActor))
         !event.type.isCustomBlock -> (if (event.locals.isEmpty()) this else copy(properties = event.locals + properties)).let { scope ->
             carriedBy(event)?.let { scope.copy(otherActor = OtherActor(it.actorType, it.name)) } ?: scope
         }
@@ -131,7 +132,13 @@ public data class BlockScope(
      * collision Event's).
      */
     public fun carriedBy(event: EventDefinition): CarriedActor? =
-        if (event.type == EventType.COLLISION || event.type.isCustomEvent) null else event.trigger.state?.let(carriedActors::get)
+        if (event.type == EventType.COLLISION || event.type.isCustomEvent || event.type.isAboutInteraction) null else event.trigger.state?.let(carriedActors::get)
+
+    /**
+     * The Actor type that interacts ([ActorTypeFamily.interactorType]), the other Actor of the interaction Events, if it is one
+     * of the project's.
+     */
+    public val interactorType: String? get() = family?.interactorType?.takeIf { it in actorTypeNames }
 
     /**
      * The scope of the Blocks in the section of [block], which runs for no Actor, so they have no other one, while its type

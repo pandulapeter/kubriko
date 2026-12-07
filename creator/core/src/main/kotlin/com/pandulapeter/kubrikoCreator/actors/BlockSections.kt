@@ -52,6 +52,7 @@ private fun <T> valuesOf(blocks: List<BlockDefinition>, outside: T, inside: (T, 
 public fun otherActorTypesOf(event: EventDefinition, words: List<KotlinWord>, family: ActorTypeFamily, typeName: String): List<String?> {
     val outside = when (event.type) {
         EventType.COLLISION -> event.otherActorType
+        EventType.OFFER_INTERACTION, EventType.IN_REACH, EventType.OUT_OF_REACH, EventType.INTERACTED_WITH -> family.interactorType
         EventType.CUSTOM_EVENT -> words.firstOrNull { it.isEvent && it.qualifiedName == event.customEvent }?.otherActorIn(family)?.actorType
         else -> event.trigger.state?.let { family.carriedActorsOf(typeName)[it] }?.actorType
     }

@@ -1004,6 +1004,17 @@
     },
     {"type": "routine", "routine": "idle", "blocks": []},
     {
+      "type": "offerInteraction",
+      "blocks": [
+        {"type": "if", "condition": {"type": "chance", "percent": 50.0}},
+        {"type": "offerInteraction", "prompt": {"type": "property", "property": "title"}, "reach": {"type": "property", "property": "score"}},
+        {"type": "offerInteraction", "prompt": "Interact", "reach": 100.0}
+      ]
+    },
+    {"type": "inReach", "blocks": []},
+    {"type": "outOfReach", "blocks": []},
+    {"type": "interactedWith", "blocks": []},
+    {
       "type": "customEvent",
       "customEvent": "com.example.integration.words.Creature.onStruck",
       "blocks": [
@@ -1478,7 +1489,6 @@
       "type": "decideState",
       "blocks": [
         {"type": "if", "condition": {"type": "inState", "state": "isAsleep2", "isIn": true}},
-        {"type": "if", "condition": {"type": "chance", "percent": 50.0}},
         {"type": "withActors", "actorType": "EveryParent", "which": "nearest"},
         {
           "type": "if",

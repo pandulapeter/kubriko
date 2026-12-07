@@ -11,6 +11,7 @@
   ],
   "states": ["wandering", "chasing"],
   "carriedActors": [{"state": "chasing", "name": "target", "actorType": "EveryBlock"}],
+  "interacts": {"key": "E"},
   "events": [
     {"type": "gameStarted", "blocks": [{"type": "runParentEvent"}, {"type": "moveTowardsNearest", "actorType": "EveryParent", "speed": 10.0}]},
     {"type": "addedToScene", "blocks": []},
@@ -386,6 +387,10 @@
     },
     {"type": "routine", "routine": "patrol", "blocks": []},
     {"type": "routine", "routine": "idle", "blocks": []},
+    {"type": "offerInteraction", "blocks": []},
+    {"type": "inReach", "blocks": []},
+    {"type": "outOfReach", "blocks": []},
+    {"type": "interactedWith", "blocks": []},
     {"type": "collision", "otherActorType": "EveryParent", "blocks": []},
     {"type": "customEvent", "customEvent": "Hit", "blocks": [{"type": "moveTowardsOther", "speed": {"type": "property", "property": "extra"}}]},
     {"type": "stateStarted", "state": "chasing", "blocks": [{"type": "log", "message": "Chasing {EveryBlock.title}"}]},

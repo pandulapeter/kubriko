@@ -642,6 +642,14 @@ public object EveryBlockTypes {
                 EventDefinition(type = type, routine = "patrol", blocks = listOf(BlockDefinition.CallBlock("stroll", arguments = listOf(BlockArgument.Number("pace", NumberValue.Fixed(2f))))) + EveryKotlinWord.timeBlocks + blocks),
                 EventDefinition(type = type, routine = "idle"),
             )
+            // Rules of what is offered, one reading its prompt and reach from Properties, and a few Blocks as the Actor that interacts comes and goes.
+            EventType.OFFER_INTERACTION -> listOf(
+                EventDefinition(
+                    type = type,
+                    blocks = listOf(BlockDefinition.If(ConditionDefinition.Chance()), OfferInteraction(TextValue.Property("title"), NumberValue.Property("score")), BlockDefinition.End, OfferInteraction()),
+                ),
+            )
+            EventType.IN_REACH, EventType.OUT_OF_REACH, EventType.INTERACTED_WITH -> listOf(EventDefinition(type = type, blocks = moreEventBlocks))
             else -> listOf(EventDefinition(type = type, blocks = blocks))
         }
     }
@@ -903,6 +911,7 @@ public object EveryBlockTypes {
         ActorTypeDefinition(
             name = "EveryChild",
             parent = "EveryParent",
+            interacts = Interactor(),
             shape = ActorShape.RECTANGLE,
             staysInsideScene = true,
             properties = listOf(properties.first(), PropertyDefinition.Number("extra", initialValue = 2f), EveryListUse.changedProperty),

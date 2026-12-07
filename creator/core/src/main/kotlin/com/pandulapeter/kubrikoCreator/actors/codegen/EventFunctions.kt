@@ -152,6 +152,7 @@ internal object EventFunctions {
         EventType.STATE_ENDED -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.endedHookOf(it)}()", "${StateNaming.endedHookOf(it)}()") }
         EventType.STATE_ROUTINE -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.routineOf(it)}($DELTA_TIME_PARAMETER)", "${StateNaming.routineOf(it)}($DELTA_TIME)") }
         EventType.ROUTINE -> event.trigger.routine?.takeIf(RoutineNaming::isValid)?.let { Function("${RoutineNaming.functionOf(it)}($DELTA_TIME_PARAMETER)", "${RoutineNaming.functionOf(it)}($DELTA_TIME)") }
+        EventType.OFFER_INTERACTION, EventType.IN_REACH, EventType.OUT_OF_REACH, EventType.INTERACTED_WITH -> InteractionCode.functionOf(event.type, scope)
         EventType.CUSTOM_EVENT -> scope.kotlinEventOf(event)?.let { KotlinEventCode.functionOf(it, scope) } ?: scope.customEventOf(event)?.takeIf(GeneratedCode::isCustomEventGenerated)?.let(CustomEventCode::handlerOf)
     }
 

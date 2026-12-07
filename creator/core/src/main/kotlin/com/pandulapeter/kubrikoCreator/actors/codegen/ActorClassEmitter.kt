@@ -60,6 +60,8 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CheckCadenceCode.appendClo
 import com.pandulapeter.kubrikoCreator.actors.codegen.CollisionMaskCode.appendCollisionMaskUpdate
 import com.pandulapeter.kubrikoCreator.actors.codegen.EventFunctions.appendFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.InputTrait.Companion.appendInputOverrides
+import com.pandulapeter.kubrikoCreator.actors.codegen.InteractionCode.appendInteractableMembers
+import com.pandulapeter.kubrikoCreator.actors.codegen.InteractionCode.appendInteractorField
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendHeldKeyCalls
 import com.pandulapeter.kubrikoCreator.actors.codegen.KeyEventCode.appendPairedKeyDispatches
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinEventCode.appendOverride
@@ -161,7 +163,7 @@ internal class ActorClassEmitter(
             appendAlwaysActive()
         }
         appendRemovedField()
-        appendRemovedFieldSetter()
+        with(lifecycle) { appendRemovedFieldSetter() }
         appendProperties(properties)
         appendCollisionMembers()
         if (features.hasMaskOfParent && features.isDynamic) appendMaskedPosition()
@@ -181,8 +183,12 @@ internal class ActorClassEmitter(
         if (features.isAnimated) appendAnimationMembers(isFamilyRoot = role == Role.FAMILY_ROOT)
         appendFields(features.animatedTargets, visibility)
         if (features.checksRarely) appendClockMembers(visibility, scope.kind)
-        appendOnAdded(definition.name)
-        appendOnRemoved(definition.name)
+        if (features.offersInteraction) appendInteractableMembers(features.interactionEvents, scope, ::callOf, if (role.isFamily) "final override " else "override ", visibility, imports)
+        if (features.interactor != null) appendInteractorField(visibility)
+        with(lifecycle) {
+            appendOnAdded(definition.name)
+            appendOnRemoved(definition.name)
+        }
         appendUpdate()
         appendInputOverrides(features.kotlinParent, written = appendKeyDispatches())
         appendCollisionDispatch()
@@ -250,7 +256,7 @@ internal class ActorClassEmitter(
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
         val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
-        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE })
+        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(CAMERA_FOLLOWER.takeIf { features.usesCamera }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, InteractionCode.TRAIT.takeIf { features.offersInteraction })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {
@@ -313,104 +319,13 @@ internal class ActorClassEmitter(
         }
     }
 
-    private fun StringBuilder.appendOnAdded(name: String) {
-        if (!features.overridesOnAdded) return
-        imports += "com.pandulapeter.kubriko.Kubriko"
-        if (features.lookups.any { !it.endsWith(": ${ActorListsCode.NAME}") }) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
-        appendLine()
-        appendLine("    override fun onAdded(kubriko: Kubriko) {")
-        features.lookups.map { it.split(": ") }.forEach { (field, manager) ->
-            appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = ${if (manager == ActorListsCode.NAME) ActorListsCode.lookup("kubriko") else "kubriko.get()"}")
-        }
-        appendCall(features.kotlinParent, "onAdded", "kubriko")
-        if (features.keepsStart) appendLine(MovingCode.START_LINE)
-        if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
-        if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
-        appendNotifications(name, features.watches.filter { it.isAdded })
-        val addedCall = callOf(features.addedEvents)
-        // What onAdded notified before the start may have removed the Actor already.
-        val calls = listOfNotNull(addedCall, stateCode?.startCall?.let { "if (!$REMOVED_FIELD) $it" })
-        if (calls.isNotEmpty()) {
-            // The Scene editor adds an Actor again whenever it changes, which must not run its Blocks each time.
-            if (features.lookups.any { it.startsWith("$SCENES_FIELD:") }) {
-                appendGuarded("!$SCENES_FIELD.isInSceneEditor", calls)
-            } else {
-                // A game whose Managers were wired by hand may lack GeneratedScenes, and then isn't the Scene editor.
-                imports += "com.pandulapeter.kubriko.helpers.extensions.get"
-                appendLine("        val $IS_IN_SCENE_EDITOR_LOCAL = try {")
-                appendLine("            kubriko.get<${ScenesCodeGenerator.SCENES_NAME}>().isInSceneEditor")
-                appendLine("        } catch (_: IllegalStateException) {")
-                appendLine("            false")
-                appendLine("        }")
-                appendGuarded("!$IS_IN_SCENE_EDITOR_LOCAL", calls)
-            }
-        }
-        if (features.kotlinEvents.isNotEmpty()) appendLine("        ${KotlinEventCode.IN_GAME_FIELD} = true")
-        appendLine("    }")
-    }
-
-    private fun StringBuilder.appendGuarded(condition: String, calls: List<String>) {
-        if (calls.size == 1) {
-            appendLine("        if ($condition) ${calls.single()}")
-        } else {
-            appendLine("        if ($condition) {")
-            calls.forEach { appendLine("            $it") }
-            appendLine("        }")
-        }
-    }
+    private val lifecycle get() = ActorLifecycleEmitter(features, scope, imports, ::callOf, stateCode?.startCall, interactorGuard)
 
     /**
-     * Stops counting the Actor ([ActorCountCode]) and the camera following it ([CameraCode]), and tells the Managers whose
-     * actorRemoved Events are about these Actors that one was removed, however it was, unless it left with its Scene,
-     * which [ScenesCodeGenerator.SCENE_CHANGES_FIELD] tells.
+     * The class of the Actor type that interacts where the class is a family's base class that isn't it, whose other
+     * members don't interact.
      */
-    private fun StringBuilder.appendOnRemoved(name: String) {
-        val watches = features.watches.filterNot { it.isAdded }
-        if (watches.isEmpty() && features.countedTypes.isEmpty() && !features.usesCamera && features.kotlinEvents.isEmpty()) return
-        appendLine()
-        appendLine("    override fun onRemoved() {")
-        if (features.kotlinEvents.isNotEmpty()) appendLine("        ${KotlinEventCode.IN_GAME_FIELD} = false")
-        appendCall(features.kotlinParent, "onRemoved")
-        if (features.countedTypes.isNotEmpty()) appendLine("        ${ActorCountCode.STOP_CALL}")
-        val leftWithScene = "$SCENE_CHANGES_WHEN_ADDED_FIELD != $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}"
-        if (features.usesCamera) {
-            // Marked before the camera lets go of it, so that a Block of it still running can't make the camera follow it again.
-            if (watches.isNotEmpty()) appendLine("        val hasLeftWithScene = $leftWithScene")
-            appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = ${ScenesCodeGenerator.SCENES_NAME}.${CameraCode.NOT_IN_SCENE}")
-            appendLine("        $SCENES_FIELD.${CameraCode.UNFOLLOW_FUNCTION}(this)")
-        }
-        if (watches.isNotEmpty()) {
-            appendLine("        if (${if (features.usesCamera) "hasLeftWithScene" else leftWithScene}) return")
-            appendNotifications(name, watches)
-        }
-        appendLine("    }")
-    }
-
-    /**
-     * The calls of [watches]' notify functions, each only for the Actors of its Actor type (and its descendants) when
-     * the class is a family's base class, whose other members it isn't about.
-     */
-    private fun StringBuilder.appendNotifications(name: String, watches: List<ActorWatch>) {
-        watches.forEach { watch ->
-            val call = "${KotlinManagerCode.conditionOf(watch.manager, scope)}${scope.managerField(watch.manager)}.${watch.notifyFunction}()"
-            appendLine(if (watch.actorType == name) "        $call" else "        if (this is ${scope.classOf(watch.actorType)}) $call")
-        }
-    }
-
-    /**
-     * What marking the Actor removed does at once rather than once Kubriko removes it: it stops counting it, and runs its
-     * removed Event, only the first time, on the thread of the Block that removed it.
-     */
-    private fun StringBuilder.appendRemovedFieldSetter() {
-        val removedCall = if (features.firesRemovedEvent) callOf(features.removedEvents) else null
-        if (features.countedTypes.isEmpty() && removedCall == null) return
-        appendLine("        set(value) {")
-        if (removedCall != null) appendLine("            val wasRemoved = field")
-        appendLine("            field = value")
-        if (features.countedTypes.isNotEmpty()) appendLine("            if (value) ${ActorCountCode.STOP_CALL}")
-        if (removedCall != null) appendLine("            if (value && !wasRemoved) $removedCall")
-        appendLine("        }")
-    }
+    private val interactorGuard get() = features.interactor?.takeIf { it != scope.typeName }?.let(scope::classOf)
 
     private fun StringBuilder.appendUpdate() {
         if (!features.isDynamic) return
@@ -440,6 +355,11 @@ internal class ActorClassEmitter(
         stateCode?.run { appendRoutines(isAfterEvents = everyFrameCall != null) }
         with(RoutineCode) { appendCalls(features.routines.mapNotNull { routine -> callOf(features.routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }, isActor = true) }
         if (features.walks || features.keepsDistance) MovingCode.UPDATE_LINES.forEach(::appendLine)
+        if (features.interactor != null) {
+            // An earlier Event of this frame may have removed the Actor, which then interacts no more.
+            if (!endsWith("$REMOVED_GUARD\n")) appendLine(REMOVED_GUARD)
+            appendLine("        ${InteractionCode.updateLineOf(interactorGuard)}")
+        }
         if (features.keys.holdsKeys) imports += KEY_IMPORT
         // An earlier Event of this frame may have removed the Actor.
         appendHeldKeyCalls(features.keys.held, ::callOf, indent = "        ", condition = "!$REMOVED_FIELD")
@@ -473,6 +393,7 @@ internal class ActorClassEmitter(
             callOf = ::callOf,
             pressGuards = listOf(REMOVED_GUARD) + inputOfParent("onKeyPressed") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return",
             releaseGuards = listOf(REMOVED_GUARD) + inputOfParent("onKeyReleased"),
+            interactLine = features.interactor?.let { InteractionCode.interactLineOf(interactorGuard) },
         )
     }
 

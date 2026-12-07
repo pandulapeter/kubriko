@@ -101,7 +101,29 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
 
     @Description("A routine with a name: its Blocks run one after another, as a state's routine's do, from when a startRoutine Block starts it until its last Block or a stopRoutine Block, each frame after the state's routine, beside it and any other routine. Starting a routine that isn't running starts it from its first Block, and one that is running goes on where it is unless the startRoutine Block restarts it. It stands still while the game is paused and ends with its Actor. A return in a kotlin Block ends its frame, so the Blocks since the last one that took time run again on the next, and a break or continue outside a loop of the Block's own skips the rest of those Blocks. Its local values keep what its Blocks set them to across the frames it runs over, and start from their starting values whenever it starts. Manager types have routines too.")
     @SerialName("routine")
-    ROUTINE(null);
+    ROUTINE(null),
+
+    @Description("Not something that happens: what the Actor offers the Actor that interacts (the Actor type whose interacts is set) right now, worked out for it on every frame. Read top to bottom, the first offerInteraction Block it reaches offers an interaction with its prompt within its reach, and ends it, so an if Block around each one is when it is on offer; reaching none offers nothing. The Actor that interacts is its other Actor. Of every Actor offering it one within reach, the nearest is the only one offered. Only Actor types have it.")
+    @SerialName("offerInteraction")
+    OFFER_INTERACTION(PlacementProblem.EVENT_OFFER_INTERACTION_IN_MANAGER_TYPE),
+
+    @Description("When the Actor becomes the one the Actor that interacts is offered: the nearest offering it an interaction within reach. The Actor that interacts is its other Actor. Only Actor types have it.")
+    @SerialName("inReach")
+    IN_REACH(PlacementProblem.EVENT_IN_REACH_IN_MANAGER_TYPE),
+
+    @Description("When the Actor stops being the one the Actor that interacts is offered: it went out of reach, stopped offering, another came nearer, or either was removed. The Actor that interacts is its other Actor. Only Actor types have it.")
+    @SerialName("outOfReach")
+    OUT_OF_REACH(PlacementProblem.EVENT_OUT_OF_REACH_IN_MANAGER_TYPE),
+
+    @Description("When the Actor that interacts presses its key or gamepad button while this Actor is the one it is offered. The Actor that interacts is its other Actor. Only Actor types have it.")
+    @SerialName("interactedWith")
+    INTERACTED_WITH(PlacementProblem.EVENT_INTERACTED_WITH_IN_MANAGER_TYPE);
+
+    /**
+     * Whether the Event is about interacting, so the Actor that interacts is its other Actor.
+     */
+    public val isAboutInteraction: Boolean
+        get() = this == OFFER_INTERACTION || this == IN_REACH || this == OUT_OF_REACH || this == INTERACTED_WITH
 
     /**
      * Whether the Event is about a state starting or ending, which it names in `state`.
@@ -121,8 +143,8 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
      */
     public val canBeLimitedToState: Boolean
         get() = when (this) {
-            EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, TIMER_FINISHED -> true
-            GAME_STARTED, ADDED_TO_SCENE, ACTOR_ADDED, ACTOR_REMOVED, CUSTOM_BLOCK, CUSTOM_EVENT, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE, ROUTINE -> false
+            EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, TIMER_FINISHED, IN_REACH, OUT_OF_REACH, INTERACTED_WITH -> true
+            GAME_STARTED, ADDED_TO_SCENE, ACTOR_ADDED, ACTOR_REMOVED, CUSTOM_BLOCK, CUSTOM_EVENT, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE, ROUTINE, OFFER_INTERACTION -> false
         }
 
     /**
@@ -162,7 +184,9 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
      */
     public fun isAvailableIn(kind: BlockTypeKind): Boolean = when (this) {
         GAME_STARTED, ACTOR_ADDED, ACTOR_REMOVED -> kind == BlockTypeKind.MANAGER
-        ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE -> kind == BlockTypeKind.ACTOR
+        ADDED_TO_SCENE, EDGE_TOUCHED, LEFT_SCENE, REMOVED_FROM_SCENE, COLLISION, STATE_STARTED, STATE_ENDED, DECIDE_STATE, STATE_ROUTINE,
+        OFFER_INTERACTION, IN_REACH, OUT_OF_REACH, INTERACTED_WITH,
+        -> kind == BlockTypeKind.ACTOR
         EVERY_FRAME, KEY_PRESSED, KEY_RELEASED, KEY_HELD, TIMER_FINISHED, CUSTOM_BLOCK, CUSTOM_EVENT, ROUTINE -> true
     }
 }

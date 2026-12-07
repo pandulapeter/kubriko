@@ -32,10 +32,14 @@ import kubriko.creator.generated.resources.event_decide_state
 import kubriko.creator.generated.resources.event_edge_touched
 import kubriko.creator.generated.resources.event_every_frame
 import kubriko.creator.generated.resources.event_game_started
+import kubriko.creator.generated.resources.event_in_reach
+import kubriko.creator.generated.resources.event_interacted_with
 import kubriko.creator.generated.resources.event_key_held
 import kubriko.creator.generated.resources.event_key_pressed
 import kubriko.creator.generated.resources.event_key_released
 import kubriko.creator.generated.resources.event_left_scene
+import kubriko.creator.generated.resources.event_offer_interaction
+import kubriko.creator.generated.resources.event_out_of_reach
 import kubriko.creator.generated.resources.event_removed_from_scene
 import kubriko.creator.generated.resources.event_routine
 import kubriko.creator.generated.resources.event_state_ended
@@ -77,6 +81,7 @@ import kubriko.creator.generated.resources.ic_play
 import kubriko.creator.generated.resources.ic_refresh
 import kubriko.creator.generated.resources.ic_remove_other
 import kubriko.creator.generated.resources.ic_scene
+import kubriko.creator.generated.resources.ic_select
 import kubriko.creator.generated.resources.ic_send
 import kubriko.creator.generated.resources.ic_shake
 import kubriko.creator.generated.resources.ic_sound
@@ -134,6 +139,10 @@ internal val EventType.title: StringResource
         EventType.DECIDE_STATE -> Res.string.event_decide_state
         EventType.STATE_ROUTINE -> Res.string.event_state_routine
         EventType.ROUTINE -> Res.string.event_routine
+        EventType.OFFER_INTERACTION -> Res.string.event_offer_interaction
+        EventType.IN_REACH -> Res.string.event_in_reach
+        EventType.OUT_OF_REACH -> Res.string.event_out_of_reach
+        EventType.INTERACTED_WITH -> Res.string.event_interacted_with
     }
 
 internal val EventType.icon: DrawableResource
@@ -155,6 +164,10 @@ internal val EventType.icon: DrawableResource
         EventType.DECIDE_STATE -> Res.drawable.ic_list
         EventType.STATE_ROUTINE -> Res.drawable.ic_timer
         EventType.ROUTINE -> Res.drawable.ic_loop
+        EventType.OFFER_INTERACTION -> Res.drawable.ic_list
+        EventType.IN_REACH -> Res.drawable.ic_move_towards
+        EventType.OUT_OF_REACH -> Res.drawable.ic_leave
+        EventType.INTERACTED_WITH -> Res.drawable.ic_select
     }
 
 internal val BlockKind.icon: DrawableResource
@@ -186,6 +199,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.STOP_TIMER -> Res.drawable.ic_timer_off
         BlockKind.SWITCH_STATE -> Res.drawable.ic_toggle
         BlockKind.START_ROUTINE -> Res.drawable.ic_play
+        BlockKind.OFFER_INTERACTION -> Res.drawable.ic_select
         BlockKind.STOP_ROUTINE -> Res.drawable.ic_stop
         BlockKind.GO_TO_SCENE -> Res.drawable.ic_scene
         BlockKind.RESTART_SCENE -> Res.drawable.ic_refresh

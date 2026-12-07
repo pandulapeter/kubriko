@@ -59,6 +59,9 @@ public data class ActorTypeDefinition(
     @Description("The Actors its states carry, at most one per state.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("carriedActors") val carriedActors: List<CarriedActor> = emptyList(),
+    @Description("Set to make it the Actor type that interacts with what Actors offer (offerInteraction); left out otherwise.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("interacts") val interacts: Interactor? = null,
     @Description("The Events its Actors react to, in order. Each runs its Blocks in order.")
     @SerialName("events") override val events: List<EventDefinition> = emptyList(),
     @Transient override val folder: String = "",

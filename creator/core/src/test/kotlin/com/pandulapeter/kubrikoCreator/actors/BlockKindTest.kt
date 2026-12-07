@@ -81,6 +81,7 @@ class BlockKindTest {
             BlockKind.TURN_TOWARDS to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.PATROL to (null to "// This Block takes time, so it only works in a routine."),
             BlockKind.SLOW_TO_STOP to (null to "// This Block takes time, so it only works in a routine."),
+            BlockKind.OFFER_INTERACTION to (EventType.OFFER_INTERACTION to "// Offer only works in an Offer an interaction Event."),
         )
         BlockKind.entries.forEach { kind ->
             assertEquals(expected[kind]?.first, kind.onlyIn, kind.name)

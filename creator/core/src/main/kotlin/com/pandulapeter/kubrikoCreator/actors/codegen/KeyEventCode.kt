@@ -27,8 +27,9 @@ internal object KeyEventCode {
      *
      * @param isFamily Whether they are a family's, whose base class runs a held key's hook even without Blocks, since a
      *   child may override it.
+     * @param interactionKey The key the Actor interacts with ([InteractionCode]), if it interacts.
      */
-    class KeyEvents(events: List<EventDefinition>, isFamily: Boolean = false) {
+    class KeyEvents(events: List<EventDefinition>, isFamily: Boolean = false, val interactionKey: KeyChoice? = null) {
         val pressed = events.filter { it.type == EventType.KEY_PRESSED }
         val released = events.filter { it.type == EventType.KEY_RELEASED }
         val held = events.filter { it.type == EventType.KEY_HELD }
@@ -36,7 +37,7 @@ internal object KeyEventCode {
         /**
          * Whether Kubriko has to tell the type about keys pressed and let go, which the held keys don't need.
          */
-        val isKeyboardInputAware = pressed.isNotEmpty() || released.isNotEmpty()
+        val isKeyboardInputAware = pressed.isNotEmpty() || released.isNotEmpty() || interactionKey != null
 
         /**
          * Whether the type asks about a held key every frame: one whose Event has Blocks, or any in a family.
@@ -46,7 +47,8 @@ internal object KeyEventCode {
         /**
          * [keyNames] in the order of the key list ([KeyChoice]).
          */
-        fun order(keyNames: Collection<String>): List<String> = (pressed + released).mapNotNull { it.trigger.key }.distinct().sorted().map { it.composeKeyName }.filter { it in keyNames }
+        fun order(keyNames: Collection<String>): List<String> =
+            ((pressed + released).mapNotNull { it.trigger.key } + listOfNotNull(interactionKey)).distinct().sorted().map { it.composeKeyName }.filter { it in keyNames }
     }
 
     /**
@@ -75,6 +77,7 @@ internal object KeyEventCode {
      * the Scene editor, whose game never runs, or before it was added). Each key with a released Event keeps whether its
      * press was heard in a field of its own, so pairing allocates nothing.
      *
+     * @param interactLine What pressing the interaction key does after its pressed Events, if the Actor interacts.
      * @return The functions it overrode.
      */
     fun StringBuilder.appendPairedKeyDispatches(
@@ -82,8 +85,12 @@ internal object KeyEventCode {
         callOf: (List<EventDefinition>) -> String?,
         pressGuards: List<String>,
         releaseGuards: List<String>,
+        interactLine: String? = null,
     ): Set<String> {
-        val pressedCalls = callsByKey(keys.pressed, callOf).toMap()
+        val interaction = keys.interactionKey?.composeKeyName?.let { key -> interactLine?.let { key to it } }
+        val pressedCalls = callsByKey(keys.pressed, callOf).toMap().let { calls ->
+            if (interaction == null) calls else calls + (interaction.first to (listOfNotNull(calls[interaction.first]) + interaction.second).joinToString("\n"))
+        }
         val releasedCalls = callsByKey(keys.released, callOf).toMap()
         val pressedKeys = keys.order(pressedCalls.keys + releasedCalls.keys)
         if (pressedKeys.isEmpty()) return emptySet()
@@ -99,7 +106,7 @@ internal object KeyEventCode {
         pressGuards.forEach(::appendLine)
         appendLine("        when (key) {")
         pressedKeys.forEach { key ->
-            val lines = listOfNotNull(releasedCalls[key]?.let { "${pressedField(key)} = true" }, pressedCalls[key])
+            val lines = listOfNotNull(releasedCalls[key]?.let { "${pressedField(key)} = true" }) + pressedCalls[key]?.lines().orEmpty()
             if (lines.size == 1) {
                 appendLine("            Key.$key -> ${lines.single()}")
             } else {

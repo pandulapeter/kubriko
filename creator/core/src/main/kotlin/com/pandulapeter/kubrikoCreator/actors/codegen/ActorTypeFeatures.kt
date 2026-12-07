@@ -72,7 +72,13 @@ internal class ActorTypeFeatures(
      * Whether a Block reads how long the Actors have been in their states, so the update counts it ([TimeInStateCode]).
      */
     val readsTimeInState = states.isNotEmpty() && project.family.rootOf(scope.typeName) in project.timedFamilies
-    val keys = KeyEventCode.KeyEvents(events.filter { it.type.takesKey && isGenerated(it) }, isFamily)
+    /**
+     * The Actor type that interacts ([com.pandulapeter.kubrikoCreator.actors.Interactor]), if it is one of these, and the
+     * key it interacts with, if it is one Compose knows.
+     */
+    val interactor = project.family.interactorType?.takeIf { name -> eventScopes.any { it.second.typeName == name } }
+    private val interactionKey = interactor?.let { project.family.definitionOf(it)?.interacts?.key }?.takeIf { it.isKnown }
+    val keys = KeyEventCode.KeyEvents(events.filter { it.type.takesKey && isGenerated(it) }, isFamily, interactionKey)
     val removedEvents = events.filter { it.type == EventType.REMOVED_FROM_SCENE && isGenerated(it) }
     val edgeEvents = events.filter { it.type == EventType.EDGE_TOUCHED && isGenerated(it) }
     val leftSceneEvents = events.filter { it.type == EventType.LEFT_SCENE && isGenerated(it) }
@@ -83,6 +89,12 @@ internal class ActorTypeFeatures(
     val decideStateEvents = events.filter { it.type == EventType.DECIDE_STATE && isGenerated(it) }
     val stateEvents = events.filter { it.type.isAboutState && isGenerated(it) }
     val routineEvents = events.filter { it.type == EventType.ROUTINE && isGenerated(it) }
+    val interactionEvents = events.filter { it.type.isAboutInteraction && isGenerated(it) }
+
+    /**
+     * Whether the Actors may offer the Actor that interacts an interaction, which makes them `Interactable`s ([InteractionCode]).
+     */
+    val offersInteraction = interactionEvents.any { it.type == EventType.OFFER_INTERACTION }
     val isCollidable = collisionEvents.isNotEmpty() || isCollidableAnyway
 
     /**
@@ -120,7 +132,7 @@ internal class ActorTypeFeatures(
      */
     val firesRemovedEvent = removedEvents.any { isFamily || it.blocks.isNotEmpty() }
     val customBlockEvents = events.filter { (it.type.isCustomBlock || it.type.isCustomEvent) && isGenerated(it) }
-    val generatedEvents = addedEvents + decideStateEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + routineEvents + customBlockEvents
+    val generatedEvents = addedEvents + decideStateEvents + everyFrameEvents + keys.held + edgeEvents + leftSceneEvents + removedEvents + keys.pressed + keys.released + collisionEvents + timerEvents + stateEvents + routineEvents + interactionEvents + customBlockEvents
 
     /**
      * The custom Blocks of their family that take time, one Event of each, whose members the class declares
@@ -184,6 +196,7 @@ internal class ActorTypeFeatures(
         if (checksSceneBounds) addAll(listOf(BlockNeed.MOVEMENT, BlockNeed.VIEWPORT_MANAGER, BlockNeed.SCENES))
         if (timers.isNotEmpty() || (everyFrameEvents + decideStateEvents).any { it.blocks.isNotEmpty() } || keys.holdsKeys) add(BlockNeed.MOVEMENT)
         if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
+        if (interactor != null) addAll(listOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_LISTS))
         if (keys.isKeyboardInputAware) add(BlockNeed.STATE_MANAGER)
         // The update ends a state once what it carries is removed, and counts the time in it.
         if (isAnimated || kotlinParent?.overrides?.contains("update") == true || states.any { it in scope.carriedActors } || readsTimeInState) add(BlockNeed.MOVEMENT)

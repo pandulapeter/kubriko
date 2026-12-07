@@ -39,6 +39,7 @@ import kubriko.creator.generated.resources.block_move_in_direction
 import kubriko.creator.generated.resources.block_move_towards_nearest
 import kubriko.creator.generated.resources.block_move_towards_other
 import kubriko.creator.generated.resources.block_move_with_keys
+import kubriko.creator.generated.resources.block_offer_interaction
 import kubriko.creator.generated.resources.block_patrol
 import kubriko.creator.generated.resources.block_pause_game
 import kubriko.creator.generated.resources.block_play_music
@@ -147,6 +148,7 @@ internal val BlockKind.title: StringResource
         BlockKind.STOP_TIMER -> Res.string.block_stop_timer
         BlockKind.SWITCH_STATE -> Res.string.block_switch_state
         BlockKind.START_ROUTINE -> Res.string.block_start_routine
+        BlockKind.OFFER_INTERACTION -> Res.string.block_offer_interaction
         BlockKind.STOP_ROUTINE -> Res.string.block_stop_routine
         BlockKind.GO_TO_SCENE -> Res.string.block_go_to_scene
         BlockKind.RESTART_SCENE -> Res.string.block_restart_scene

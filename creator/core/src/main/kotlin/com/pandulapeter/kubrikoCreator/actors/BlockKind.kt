@@ -114,6 +114,12 @@ public enum class BlockKind(
     STOP_TIMER({ BlockDefinition.StopTimer() }),
     SWITCH_STATE({ BlockDefinition.SwitchState() }, managerTypeProblem = PlacementProblem.BLOCK_SWITCH_STATE_IN_MANAGER_TYPE),
     START_ROUTINE({ RoutineBlock.StartRoutine() }),
+    OFFER_INTERACTION(
+        { OfferInteraction() },
+        onlyIn = EventType.OFFER_INTERACTION,
+        misplacedComment = "// Offer only works in an Offer an interaction Event.",
+        otherEventProblem = PlacementProblem.BLOCK_OFFER_INTERACTION_OUTSIDE_OFFER,
+    ),
     STOP_ROUTINE({ RoutineBlock.StopRoutine() }),
     GO_TO_SCENE({ BlockDefinition.GoToScene() }),
     RESTART_SCENE({ BlockDefinition.RestartScene }),
@@ -209,6 +215,7 @@ public enum class BlockKind(
             is BlockDefinition.StopTimer -> STOP_TIMER
             is BlockDefinition.SwitchState -> SWITCH_STATE
             is RoutineBlock.StartRoutine -> START_ROUTINE
+            is OfferInteraction -> OFFER_INTERACTION
             is RoutineBlock.StopRoutine -> STOP_ROUTINE
             is BlockDefinition.GoToScene -> GO_TO_SCENE
             BlockDefinition.RestartScene -> RESTART_SCENE

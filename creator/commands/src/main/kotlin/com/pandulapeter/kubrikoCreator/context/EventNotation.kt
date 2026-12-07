@@ -50,6 +50,10 @@ internal object EventNotation {
         EventType.STATE_ROUTINE -> "While ${event.state ?: NONE}, as a routine"
         EventType.ROUTINE -> "Routine ${event.routine ?: NONE}"
         EventType.DECIDE_STATE -> "Decide the state" + (event.trigger.group?.let { ", group $it" } ?: "")
+        EventType.OFFER_INTERACTION -> "Offer an interaction"
+        EventType.IN_REACH -> "When it comes into reach"
+        EventType.OUT_OF_REACH -> "When it leaves reach"
+        EventType.INTERACTED_WITH -> "When it is interacted with"
     }
 
     /**
