@@ -12,18 +12,23 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.generated
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.Manager
-import kotlin.concurrent.Volatile
 
 /**
  * The Actors of each class the Blocks look for, so that finding them costs as many as there are, not every Actor of the
- * Scene. A class's list is made again only once something asks for it after the Scene's Actors changed, which is when
- * the engine makes a new list of its own, so a frame that adds and removes no Actor allocates nothing. Each Kubriko
+ * Scene. A class's list is looked through again only once something asks for it after the Scene's Actors changed, and
+ * made again only if its own Actors did, so frames that add or remove no Actor of it allocate nothing. Each Kubriko
  * instance has its own, which goes with it.
  */
 @OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
 class GeneratedActorLists : Manager() {
     private val actorManager by manager<ActorManager>()
-    private val lists = kotlin.concurrent.atomics.AtomicReference(emptyArray<ActorList>())
+    private var lists = emptyArray<ActorList>()
+
+    /**
+     * An Actor's added Event runs its Blocks on Kubriko's own thread while the game ticks on another, so the lists are
+     * read and written under this, which never allocates.
+     */
+    private val lock = kotlin.concurrent.atomics.AtomicInt(0)
 
     /**
      * The Actors of the Scene that are a [T], in the Scene's order, [key] being the name of [T] as the caller writes it.
@@ -39,54 +44,81 @@ class GeneratedActorLists : Manager() {
     }
 
     /**
-     * The list of [key] if the Scene's Actors didn't change since it was made, or null.
+     * The list of [key] if the Scene's Actors didn't change since it was looked through, or null.
      */
     @PublishedApi
     internal fun keptOf(key: String): List<Actor>? {
-        val kept = listOf(key).kept
-        return if (kept != null && kept.source === actorManager.allActors.value) kept.actors else null
+        val actors = actorManager.allActors.value
+        return withLock {
+            val list = listOf(key)
+            if (list.source === actors) list.actors else null
+        }
     }
 
     /**
-     * Makes the list of [key] from the Scene's Actors that [filter] keeps.
+     * Looks through the Scene's Actors for those [filter] keeps, and makes a list of them only if they aren't the ones
+     * [key] has. Only a list of the Actors still in the Scene is kept, so a thread that looked at an older Scene can't
+     * replace one made from a newer one.
      */
     @PublishedApi
     internal fun find(key: String, filter: Filter): List<Actor> {
         val actors = actorManager.allActors.value
+        val previous = withLock { listOf(key).actors }
+        val found = if (holdsExactly(previous, actors, filter)) previous else collect(actors, filter)
+        withLock {
+            if (actors === actorManager.allActors.value) {
+                val list = listOf(key)
+                list.actors = found
+                list.source = actors
+            }
+        }
+        return found
+    }
+
+    private fun holdsExactly(previous: List<Actor>, actors: List<Actor>, filter: Filter): Boolean {
+        var count = 0
+        for (index in actors.indices) {
+            val actor = actors[index]
+            if (filter.isKept(actor) && (count >= previous.size || previous[count++] !== actor)) return false
+        }
+        return count == previous.size
+    }
+
+    private fun collect(actors: List<Actor>, filter: Filter): List<Actor> {
         val found = ArrayList<Actor>()
         for (index in actors.indices) {
             val actor = actors[index]
             if (filter.isKept(actor)) found.add(actor)
         }
-        listOf(key).kept = Kept(actors, found)
         return found
     }
 
     /**
-     * An Actor's added Event runs its Blocks on Kubriko's own thread, so a list is added by swapping the whole array.
+     * The list of [key], added the first time it is asked for. Called only under [lock].
      */
     private fun listOf(key: String): ActorList {
-        while (true) {
-            val current = lists.load()
-            for (index in current.indices) {
-                if (current[index].key == key) return current[index]
-            }
-            val added = ActorList(key)
-            if (lists.compareAndSet(current, current + added)) return added
+        val current = lists
+        for (index in current.indices) {
+            if (current[index].key == key) return current[index]
+        }
+        return ActorList(key).also { lists = current + it }
+    }
+
+    private inline fun <T> withLock(action: () -> T): T {
+        while (!lock.compareAndSet(0, 1)) Unit
+        try {
+            return action()
+        } finally {
+            lock.store(0)
         }
     }
 
-    override fun onDispose() {
-        lists.store(emptyArray())
+    override fun onDispose() = withLock {
+        lists = emptyArray()
     }
 
     private class ActorList(val key: String) {
-        @Volatile
-        var kept: Kept? = null
+        var source: List<Actor>? = null
+        var actors: List<Actor> = emptyList()
     }
-
-    /**
-     * The Scene's Actors a list was made from, and the list, handed over in one read.
-     */
-    private class Kept(val source: List<Actor>, val actors: List<Actor>)
 }

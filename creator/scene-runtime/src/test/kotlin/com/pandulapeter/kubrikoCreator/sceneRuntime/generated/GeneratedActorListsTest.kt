@@ -68,6 +68,43 @@ class GeneratedActorListsTest {
     }
 
     @Test
+    fun aListStaysTheSameWhileOnlyActorsOfOtherClassesComeAndGo() = newManualKubriko(GeneratedActorLists()).use { game ->
+        val wall = Wall()
+        game.actorManager.add(wall)
+        game.actorManager.awaitProcessed()
+        val lists = game.kubriko.get<GeneratedActorLists>()
+        val kept = lists.of<Wall>("Wall")
+        game.actorManager.add(Dog())
+        game.actorManager.awaitProcessed()
+        assertSame(kept, lists.of<Wall>("Wall"))
+    }
+
+    /**
+     * Kubriko's own thread may still be looking at the Scene as it was while the game's looks at a newer one, and a list
+     * made from the older one mustn't replace one made from the newer one.
+     */
+    @Test
+    fun aListMadeFromASceneThatChangedMeanwhileIsNotKept() = newManualKubriko(GeneratedActorLists()).use { game ->
+        val first = Wall()
+        game.actorManager.add(first)
+        game.actorManager.awaitProcessed()
+        val lists = game.kubriko.get<GeneratedActorLists>()
+        val second = Wall()
+        var hasAdded = false
+        val found = lists.find("Wall") { actor ->
+            if (!hasAdded) {
+                hasAdded = true
+                game.actorManager.add(second)
+                game.actorManager.awaitProcessed()
+                assertEquals(listOf(first, second), lists.of<Wall>("Wall"))
+            }
+            actor is Wall
+        }
+        assertEquals(listOf(first), found)
+        assertEquals(listOf(first, second), lists.keptOf("Wall"))
+    }
+
+    @Test
     fun eachInstanceKeepsItsOwnLists() {
         newManualKubriko(GeneratedActorLists()).use { first ->
             newManualKubriko(GeneratedActorLists()).use { second ->
