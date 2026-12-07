@@ -413,6 +413,7 @@ internal fun CommandContext.validateContents(definition: BlockTypeDefinition): R
             validateEvent(event, scope, otherNames)
         }
         ?: actorType?.let { validateFamilyCustomBlocks(requireBlockTypes.actorTypes.value + it, it.name) }
+        ?: actorType?.let { validateInteractor(it, requireBlockTypes.actorTypes.value) }
         ?: (definition as? ManagerTypeDefinition)?.texts?.firstNotNullOfOrNull { validateText(it, scope) ?: it.fontFile?.let(::validateFont) }
 }
 

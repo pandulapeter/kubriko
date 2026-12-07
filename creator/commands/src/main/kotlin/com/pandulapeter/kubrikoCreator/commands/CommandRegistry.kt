@@ -49,6 +49,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetInteracts
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
@@ -209,6 +210,7 @@ public class CommandRegistry(
                 ConvertToCode,
                 SetAppearance,
                 SetMovement,
+                SetInteracts,
                 SetParent,
                 SetOnlyParent,
                 SetDescription,

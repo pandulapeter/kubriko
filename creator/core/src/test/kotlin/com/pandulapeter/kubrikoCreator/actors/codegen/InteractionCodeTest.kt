@@ -106,6 +106,14 @@ class InteractionCodeTest {
     }
 
     @Test
+    fun withoutAnActorTypeThatInteractsABlockReachingTheOtherActorIsAComment() {
+        val removing = door.copy(events = door.events + EventDefinition(EventType.IN_REACH, blocks = listOf(BlockDefinition.RemoveOther)))
+        val code = generate(removing, listOf(removing))
+        assertFalse("other." in code)
+        assertContains(code, "    private fun onInReach() {\n        //")
+    }
+
+    @Test
     fun anActorWithoutAnOfferIsNeverOfferedSoItIsNoInteractable() {
         val code = generate(door.copy(events = door.events.filter { it.type != EventType.OFFER_INTERACTION }))
         assertFalse("Interactable" in code)

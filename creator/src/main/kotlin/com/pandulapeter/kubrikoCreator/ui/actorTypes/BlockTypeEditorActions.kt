@@ -62,6 +62,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetInteracts
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
@@ -114,6 +115,8 @@ internal class BlockTypeEditorActions(
     fun setAppearance(input: SetAppearance.Input) = dispatch(Invocation(SetAppearance, input))
 
     fun setMovement(input: SetMovement.Input) = dispatch(Invocation(SetMovement, input))
+
+    fun setInteracts(input: SetInteracts.Input) = dispatch(Invocation(SetInteracts, input))
 
     fun setSpriteSheet(path: String, sheet: SpriteSheet?) = dispatch(Invocation(SetSpriteSheet, SetSpriteSheet.Input(path, sheet)))
 

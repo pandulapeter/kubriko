@@ -108,6 +108,12 @@ private fun PropertiesColumn(
                     onChange = actions::setMovement,
                 )
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+                InteractsColumn(
+                    definition = definition,
+                    family = scope.family,
+                    onChange = actions::setInteracts,
+                )
+                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 StatesSection(
                     own = definition.states,
                     inherited = scope.stateNames - definition.states.toSet(),

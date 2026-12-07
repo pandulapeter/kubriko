@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFamilyCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateFont
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateInteractor
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateKotlinProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateNewParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateOneRoutinePerState
@@ -81,6 +82,7 @@ private fun CommandContext.mistakesIn(type: BlockTypeDefinition): List<ProjectMi
         check("", validateSize(type.width ?: ActorAppearance().width, type.height ?: ActorAppearance().height))
         type.sprite?.ifEmpty { null }?.let { check(" sprite", validateSprite(it)) }
         check("", validateFamilyCustomBlocks(scope.actorTypeNames.mapNotNull { blockTypes?.actorType(it) }, type.name))
+        check(" interacts", validateInteractor(type, blockTypes?.actorTypes?.value.orEmpty()))
     }
     type.properties.forEachIndexed { index, property -> check(" properties[$index]", validateProperty(property, type.properties.take(index), type.kind)) }
     val sharedNames = if (type is ActorTypeDefinition && !isShared) sharedCustomBlockNames() else emptyList()

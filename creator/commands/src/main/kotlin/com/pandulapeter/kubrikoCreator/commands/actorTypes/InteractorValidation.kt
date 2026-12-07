@@ -1,0 +1,41 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands.actorTypes
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.reachesItsOther
+import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+
+/**
+ * Why [definition] can't interact as it says among [actorTypes]: another type interacts already, since a game has one
+ * that does (its children inheriting it), or its key isn't one Compose knows.
+ */
+internal fun validateInteractor(definition: ActorTypeDefinition, actorTypes: List<ActorTypeDefinition>): Rejection? {
+    val interactor = definition.interacts ?: return null
+    return actorTypes.firstOrNull { it.name != definition.name && it.interacts != null }?.let { Rejection(CommandProblem.INTERACTOR_TAKEN, it.name, definition.name) }
+        ?: unknownKey(interactor.key).takeIf { !interactor.key.isKnown }
+}
+
+/**
+ * Why [typeName] can't stop interacting: an interaction Event of an Actor type (named first) reaches the Actor that
+ * interacts, which it would no longer have.
+ */
+internal fun CommandContext.validateInteractorUnused(typeName: String): Rejection? {
+    if (actorTypeFamily().interactorType != typeName) return null
+    val actorTypes = requireBlockTypes.actorTypes.value
+    val actorTypeNames = actorTypes.map { it.name }
+    return actorTypes.firstNotNullOfOrNull { type ->
+        val scope = scopeOf(type)
+        type.events.firstOrNull { it.type.isAboutInteraction && it.reachesItsOther(actorTypeNames, scope.forEvent(it)) }
+            ?.let { Rejection(CommandProblem.INTERACTOR_USED, type.name, typeName) }
+    }
+}

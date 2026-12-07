@@ -51,6 +51,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetInteracts
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
@@ -251,6 +252,7 @@ import kubriko.creator.generated.resources.command_set_event_key
 import kubriko.creator.generated.resources.command_set_event_other_actor_type
 import kubriko.creator.generated.resources.command_set_event_state
 import kubriko.creator.generated.resources.command_set_event_timer
+import kubriko.creator.generated.resources.command_set_interacts
 import kubriko.creator.generated.resources.command_set_kotlin_ui
 import kubriko.creator.generated.resources.command_set_local_value
 import kubriko.creator.generated.resources.command_set_movement
@@ -339,6 +341,7 @@ private val commandTitles = mapOf(
     DeleteCustomEvent.name to Res.string.command_delete_custom_event,
     SetAppearance.name to Res.string.command_set_appearance,
     SetMovement.name to Res.string.command_set_movement,
+    SetInteracts.name to Res.string.command_set_interacts,
     SetEventKey.name to Res.string.command_set_event_key,
     SetEventOtherActorType.name to Res.string.command_set_event_other_actor_type,
     SetEventCustomEvent.name to Res.string.command_set_event_custom_event,

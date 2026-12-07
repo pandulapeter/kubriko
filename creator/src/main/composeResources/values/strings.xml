@@ -420,6 +420,8 @@
     <string name="error_placement_timer_not_allowed">Only a When a Timer finishes Event has a Timer.</string>
     <string name="error_placement_routine_not_allowed">Only a routine Event has a routine's name.</string>
     <string name="error_placement_routine_missing">A routine Event needs a name, which Start a routine Blocks start it by.</string>
+    <string name="error_command_interactor_taken">%1$s is the Actor type that interacts already, and a game has one: make %1$s stop interacting before %2$s does.</string>
+    <string name="error_command_interactor_used">An interaction Event of %1$s reaches the Actor of %2$s that interacts with it, which it wouldn't have after this. Change that Event first.</string>
     <string name="error_command_timer_taken">There is a Timer with that name already.</string>
     <string name="error_command_timer_unknown">%1$s has no Timer called %2$s.</string>
     <string name="error_command_timer_unknown_similar">%1$s has no Timer called %2$s. Close matches: %3$s.</string>
@@ -635,6 +637,13 @@
     <string name="action_remove">Remove</string>
     <string name="action_remove_new_actor_value">Don't give it %1$s</string>
     <string name="actor_type_appearance">Appearance</string>
+    <string name="actor_type_interaction">Interaction</string>
+    <string name="actor_type_interacts">Interacts</string>
+    <string name="actor_type_interacts_by">By</string>
+    <string name="actor_type_interacts_on">Offered the nearest Actor offering an interaction within reach, and interacts with it by its key.</string>
+    <string name="actor_type_interacts_off">Interacts with what other Actors offer, as a player does. A game has one Actor type that does.</string>
+    <string name="actor_type_interacts_taken">%1$s is the Actor type that interacts, and a game has one.</string>
+    <string name="actor_type_interacts_inherited">Interacts, as %1$s does.</string>
     <string name="actor_type_movement">Movement</string>
     <string name="actor_type_stays_inside_scene">Stays inside the Scene</string>
     <string name="actor_type_stays_inside_scene_on">Pushed back whenever it reaches past an edge.</string>
@@ -998,6 +1007,7 @@
     <string name="command_create_composable">Make a Composable</string>
     <string name="command_set_appearance">Change appearance</string>
     <string name="command_set_movement">Change movement</string>
+    <string name="command_set_interacts">Change interacting</string>
     <string name="command_set_only_parent">Change whether it is only a parent</string>
     <string name="command_set_parent">Change parent</string>
     <string name="error_command_parent_cycle">%1$s already inherits from %2$s, so it can't be its parent.</string>
