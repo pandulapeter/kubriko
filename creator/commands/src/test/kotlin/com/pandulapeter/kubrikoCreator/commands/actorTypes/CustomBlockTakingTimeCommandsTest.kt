@@ -109,4 +109,14 @@ class CustomBlockTakingTimeCommandsTest {
             context.add(0, TimeBlock.Wait(), type = "Hud"),
         )
     }
+
+    @Test
+    fun aCustomBlockCantStartTakingTimeWhileKotlinCallsIt() = runTest {
+        val flash = EventDefinition(EventType.CUSTOM_BLOCK, name = "flash")
+        val callsFlash = everyFrame.copy(blocks = listOf(BlockDefinition.Kotlin("hudManager.flash()")))
+        val context = commandContext(ManagerTypeDefinition("Hud", events = listOf(flash)), guard(callsFlash))
+        assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "flash", "Guard"), context.add(0, TimeBlock.Wait(), type = "Hud"))
+        val ownKotlin = commandContext(guard(stroll, everyFrame.copy(blocks = listOf(BlockDefinition.Kotlin("stroll()")))))
+        assertEquals(Rejection(PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN, "stroll", "Guard"), ownKotlin.add(0, TimeBlock.Wait()))
+    }
 }

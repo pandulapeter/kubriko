@@ -45,6 +45,7 @@ import kubriko.creator.generated.resources.error_placement_custom_block_called_w
 import kubriko.creator.generated.resources.error_placement_custom_block_fields_not_allowed
 import kubriko.creator.generated.resources.error_placement_custom_block_takes_time_elsewhere
 import kubriko.creator.generated.resources.error_placement_custom_block_taking_time_called_by_other_type
+import kubriko.creator.generated.resources.error_placement_custom_block_taking_time_called_in_kotlin
 import kubriko.creator.generated.resources.error_placement_custom_event_not_allowed
 import kubriko.creator.generated.resources.error_placement_event_actor_added_in_actor_type
 import kubriko.creator.generated.resources.error_placement_event_actor_removed_in_actor_type
@@ -149,6 +150,7 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.CUSTOM_BLOCK_TAKES_TIME_ELSEWHERE -> Res.string.error_placement_custom_block_takes_time_elsewhere
     PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS -> Res.string.error_placement_custom_block_called_where_nothing_waits
     PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_BY_OTHER_TYPE -> Res.string.error_placement_custom_block_taking_time_called_by_other_type
+    PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_IN_KOTLIN -> Res.string.error_placement_custom_block_taking_time_called_in_kotlin
     PlacementProblem.BLOCK_IN_CUSTOM_BLOCK_TAKING_TIME -> Res.string.error_placement_block_in_custom_block_taking_time
     PlacementProblem.BLOCK_RUN_PARENT_EVENT_IN_ROUTINE -> Res.string.error_placement_block_run_parent_event_in_routine
     PlacementProblem.LOCALS_IN_ROUTINE -> Res.string.error_placement_locals_in_routine
