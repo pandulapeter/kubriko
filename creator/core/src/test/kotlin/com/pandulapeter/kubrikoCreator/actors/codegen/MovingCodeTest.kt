@@ -144,4 +144,11 @@ class MovingCodeTest {
         )
         assertContains(routineOf(MovingBlock.Patrol(emptyList()), BlockDefinition.Log("After")), "// Add places for this Block to patrol through.")
     }
+
+    @Test
+    fun slowingToAStopWaitsUntilTheActorStandsStill() {
+        val code = routineOf(MovingBlock.SlowToStop(NumberValue.Fixed(50f)), BlockDefinition.Log("After"))
+        assertContains(code, "velocity = GeneratedMovement.slowedDown(velocity, 50f, deltaTimeInMilliseconds)\n                    if (!GeneratedMovement.isStill(velocity)) return\n")
+        assertFalse("_hasWalked" in code)
+    }
 }

@@ -96,6 +96,25 @@ object GeneratedMovement {
     fun reachWithin(distance: Float, random: Float): Float = if (distance > 0f && distance.isFinite()) distance * kotlin.math.sqrt(random) else 0f
 
     /**
+     * [velocity] slowed down by [rate] scene units per second each second over a frame of [deltaTimeInMilliseconds],
+     * keeping its direction and stopping rather than going backwards. A rate of 0 or less, or none, and a frame taking no
+     * time keep it as it is, and a velocity that is no number or endless stops.
+     */
+    fun slowedDown(velocity: com.pandulapeter.kubriko.types.SceneOffset, rate: Float, deltaTimeInMilliseconds: Int): com.pandulapeter.kubriko.types.SceneOffset {
+        val speed = kotlin.math.sqrt(velocity.x.raw * velocity.x.raw + velocity.y.raw * velocity.y.raw)
+        if (!speed.isFinite()) return com.pandulapeter.kubriko.types.SceneOffset.Zero
+        val step = if (rate > 0f) rate * (deltaTimeInMilliseconds.coerceAtMost(MAXIMUM_STEP_IN_MILLISECONDS) / 1000f) else 0f
+        if (!(step > 0f)) return velocity
+        if (speed <= step) return com.pandulapeter.kubriko.types.SceneOffset.Zero
+        return velocity * ((speed - step) / speed)
+    }
+
+    /**
+     * Whether [velocity] stands still.
+     */
+    fun isStill(velocity: com.pandulapeter.kubriko.types.SceneOffset): Boolean = velocity.x.raw == 0f && velocity.y.raw == 0f
+
+    /**
      * How near a direction counts as faced, in radians.
      */
     const val FACING_TOLERANCE = 0.0001f

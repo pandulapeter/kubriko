@@ -64,6 +64,7 @@ internal object MovingCode {
      */
     fun fieldsOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope): List<String> = when (block) {
         is MovingBlock.Patrol -> PatrolCode.fieldsOf(block, prefix, index, scope)
+        is MovingBlock.SlowToStop -> emptyList()
         is MovingBlock.ToPlace -> placeFieldsOf(block.place, prefix, "$index", scope) + wanderFieldsOf(block, prefix, index)
     }
 
@@ -87,6 +88,7 @@ internal object MovingCode {
      */
     fun nowhereCommentOf(block: MovingBlock, scope: BlockScope): String? = when (block) {
         is MovingBlock.Patrol -> PatrolCode.nowhereCommentOf(block)
+        is MovingBlock.SlowToStop -> null
         is MovingBlock.ToPlace -> nowhereCommentOf(block.place, scope)
     }
 
@@ -105,6 +107,7 @@ internal object MovingCode {
      */
     fun startOf(block: MovingBlock, prefix: String, index: Int, scope: BlockScope): BlockCode = when (block) {
         is MovingBlock.Patrol -> PatrolCode.startOf(block, prefix, index, scope)
+        is MovingBlock.SlowToStop -> BlockCode.NONE
         is MovingBlock.ToPlace -> placeStartOf(block.place, prefix, "$index", scope).let { start ->
             if (block is MovingBlock.Wander) start.copy(lines = start.lines + "${toXField(prefix, "$index")} = Float.NaN" + "${pauseField(prefix, "$index")} = 0") else start
         }
@@ -130,11 +133,11 @@ internal object MovingCode {
 
     /**
      * Whether [block], which has somewhere to go ([nowhereCommentOf]), may end, so the Blocks after it run: one walking to
-     * a place ends there, one turning once it faces it, one keeping a distance or wandering only once the Actor its place
+     * a place ends there, one turning once it faces it, one slowing down once it stands still, one keeping a distance or wandering only once the Actor its place
      * is gets removed, and a patrol never.
      */
     fun endsOf(block: MovingBlock): Boolean = when (block) {
-        is MovingBlock.WalkTo, is MovingBlock.TurnTowards -> true
+        is MovingBlock.WalkTo, is MovingBlock.TurnTowards, is MovingBlock.SlowToStop -> true
         is MovingBlock.Patrol -> false
         is MovingBlock.KeepingDistance, is MovingBlock.Wander -> block.place == PlaceValue.Other || block.place is PlaceValue.Nearest
     }
@@ -150,6 +153,13 @@ internal object MovingCode {
         is MovingBlock.KeepingDistance -> keepingDistanceOf(block, prefix, index, scope, deltaTime)
         is MovingBlock.Wander -> wanderingOf(block, prefix, index, scope, deltaTime)
         is MovingBlock.Patrol -> PatrolCode.waitingOf(block, prefix, index, scope, deltaTime)
+        is MovingBlock.SlowToStop -> BlockCode(
+            lines = listOf(
+                "velocity = $NAME.slowedDown(velocity, ${NumberValueCode.float(block.speed, scope)}, $deltaTime)",
+                "if (!$NAME.isStill(velocity)) return",
+            ),
+            needs = NumberValueCode.needsOf(block.values.numbers, scope) + BlockNeed.MOVEMENT,
+        )
     }
 
     /**

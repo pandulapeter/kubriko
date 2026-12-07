@@ -200,6 +200,31 @@ class GeneratedMovementTest {
     }
 
     @Test
+    fun slowingDownKeepsTheDirectionAndStopsRatherThanGoingBack() {
+        var velocity = SceneOffset(30f.sceneUnit, 40f.sceneUnit)
+        velocity = GeneratedMovement.slowedDown(velocity, rate = 100f, deltaTimeInMilliseconds = 20)
+        assertEquals(30f * 0.96f, velocity.x.raw, 0.001f, "From 50 a second to 48.")
+        assertEquals(40f * 0.96f, velocity.y.raw, 0.001f)
+        var frames = 0
+        while (!GeneratedMovement.isStill(velocity)) {
+            velocity = GeneratedMovement.slowedDown(velocity, rate = 100f, deltaTimeInMilliseconds = 16)
+            frames++
+        }
+        assertTrue(frames in 30..31, "48 units per second lost at 1.6 a frame, the last maybe a sliver: $frames")
+        assertEquals(SceneOffset.Zero, velocity)
+    }
+
+    @Test
+    fun noRateKeepsTheSpeedAndNoSpeedThatIsANumberStops() {
+        val velocity = SceneOffset(10f.sceneUnit, 0f.sceneUnit)
+        listOf(0f, -5f, Float.NaN).forEach { assertEquals(velocity, GeneratedMovement.slowedDown(velocity, it, 16), "Rate $it") }
+        assertEquals(velocity, GeneratedMovement.slowedDown(velocity, 100f, 0))
+        assertEquals(9.67f, GeneratedMovement.slowedDown(velocity, 10f, 1000).x.raw, 0.001f, "A hitch slows it no more than the longest step.")
+        assertEquals(SceneOffset.Zero, GeneratedMovement.slowedDown(SceneOffset(Float.NaN.sceneUnit, 0f.sceneUnit), 100f, 16))
+        assertEquals(SceneOffset.Zero, GeneratedMovement.slowedDown(SceneOffset(Float.POSITIVE_INFINITY.sceneUnit, 0f.sceneUnit), 0f, 16))
+    }
+
+    @Test
     fun walkingAllocatesNothing() {
         val bytes = measureAllocatedBytesPerRun {
             position = SceneOffset.Zero
@@ -208,6 +233,7 @@ class GeneratedMovementTest {
             keep(0f, 0f, distance = 30f, isAway = true)
             rotation = 0f.rad
             turn(-50f, 50f)
+            GeneratedMovement.slowedDown(SceneOffset(3f.sceneUnit, 4f.sceneUnit), 10f, 16)
         }
         assertEquals(0.0, bytes, 0.01)
     }

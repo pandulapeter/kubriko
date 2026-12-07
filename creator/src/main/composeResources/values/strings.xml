@@ -356,6 +356,9 @@
     <string name="block_wander_pause">Pausing</string>
     <string name="block_turn_towards">Turn towards</string>
     <string name="block_patrol">Patrol through</string>
+    <string name="block_slow_to_stop">Slow to a stop</string>
+    <string name="block_slow_to_stop_rate">Losing</string>
+    <string name="block_slow_to_stop_unit">units per second, each second</string>
     <string name="block_patrol_add_place">Add a place to patrol through</string>
     <string name="block_patrol_remove_place">Remove this place</string>
     <string name="block_turn_speed_unit">degrees per second</string>

@@ -16,7 +16,8 @@ import kotlinx.serialization.Serializable
 /**
  * A Block that moves the Actor in relation to a place ([PlaceValue]) at a speed, taking time as it goes, through the one
  * movement step every such Block shares. It moves the Actor through its velocity, which it sets on every frame it moves and
- * clears once it stops, or once its routine stopped running it, except for turning ([TurnTowards]), which turns its body.
+ * clears once it stops, or once its routine stopped running it, except for turning ([TurnTowards]), which turns its body,
+ * and slowing to a stop ([SlowToStop]), which changes the velocity it has.
  * One that keeps a distance ([KeepingDistance]), wanders ([Wander]), or patrols ([Patrol]) never ends on its own, unless
  * the Actor its place is gets removed.
  */
@@ -107,5 +108,13 @@ public sealed interface MovingBlock : TimeBlock {
         @SerialName("places") val places: List<PlaceValue> = listOf(PlaceValue.Point(), PlaceValue.Start),
         @Description("The speed, in scene units per second, worked out on each frame; with 0 or less it stands still until it rises. Not an edge.")
         @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(100f),
+    ) : MovingBlock
+
+    @Serializable
+    @SerialName("slowToStop")
+    @Description("Takes time: slows the Actor down at a rate until it stands still, keeping its direction, when the routine goes on with the Blocks after it on the next frame; one standing still already goes on at once. It changes the velocity on each frame it runs. Only in a routine (stateRoutine or routine) or a customBlock without a result of an Actor type, outside withActors sections.")
+    public data class SlowToStop(
+        @Description("How much speed it loses each second, in scene units per second, worked out on each frame; with 0 or less it keeps its speed until it rises. Not an edge.")
+        @SerialName("speed") override val speed: NumberValue = NumberValue.Fixed(300f),
     ) : MovingBlock
 }

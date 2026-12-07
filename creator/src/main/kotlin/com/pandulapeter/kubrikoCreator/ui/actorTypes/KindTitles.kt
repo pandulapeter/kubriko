@@ -65,6 +65,7 @@ import kubriko.creator.generated.resources.block_set_text
 import kubriko.creator.generated.resources.block_set_toggle
 import kubriko.creator.generated.resources.block_set_velocity
 import kubriko.creator.generated.resources.block_shake_camera
+import kubriko.creator.generated.resources.block_slow_to_stop
 import kubriko.creator.generated.resources.block_start_routine
 import kubriko.creator.generated.resources.block_start_timer
 import kubriko.creator.generated.resources.block_stop
@@ -167,6 +168,7 @@ internal val BlockKind.title: StringResource
         BlockKind.KEEP_AWAY -> Res.string.block_keep_away
         BlockKind.WANDER -> Res.string.block_wander
         BlockKind.PATROL -> Res.string.block_patrol
+        BlockKind.SLOW_TO_STOP -> Res.string.block_slow_to_stop
         BlockKind.TURN_TOWARDS -> Res.string.block_turn_towards
         BlockKind.WAIT_UNTIL -> Res.string.block_wait_until
         BlockKind.WITH_ACTORS -> Res.string.block_with_actors

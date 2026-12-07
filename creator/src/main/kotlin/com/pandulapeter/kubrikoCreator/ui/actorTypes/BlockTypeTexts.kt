@@ -168,7 +168,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.SET_SIZE -> Res.drawable.ic_aspect_ratio
         BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE -> Res.drawable.ic_open_in_full
         BlockKind.ANIMATE -> Res.drawable.ic_animation
-        BlockKind.STOP -> Res.drawable.ic_stop
+        BlockKind.STOP, BlockKind.SLOW_TO_STOP -> Res.drawable.ic_stop
         BlockKind.JUMP_TO -> Res.drawable.ic_open_with
         BlockKind.BOUNCE_OFF_EDGE -> Res.drawable.ic_bounce
         BlockKind.REMOVE_SELF -> Res.drawable.ic_delete

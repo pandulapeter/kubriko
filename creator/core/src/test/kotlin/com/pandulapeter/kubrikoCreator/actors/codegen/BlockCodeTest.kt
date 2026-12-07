@@ -100,6 +100,7 @@ class BlockCodeTest {
             BlockKind.WANDER to Expected(),
             BlockKind.TURN_TOWARDS to Expected(),
             BlockKind.PATROL to Expected(),
+            BlockKind.SLOW_TO_STOP to Expected(),
             BlockKind.WAIT_UNTIL to Expected(),
             BlockKind.REPEAT_FOREVER to Expected(),
             BlockKind.START_TIMER to Expected(),

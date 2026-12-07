@@ -119,6 +119,12 @@ class WalkToUiTest {
         waitForIdle()
         assertEquals(MovingBlock.Patrol(listOf(PlaceValue.Point())), block)
         onNodeWithContentDescription("Remove this place").assertDoesNotExist()
+        block = MovingBlock.SlowToStop()
+        waitForIdle()
+        onNodeWithText("300").performTextReplacement("120")
+        waitForIdle()
+        assertEquals(MovingBlock.SlowToStop(NumberValue.Fixed(120f)), block)
+        saveSnapshot("slow-to-stop")
     }
 
     @Test

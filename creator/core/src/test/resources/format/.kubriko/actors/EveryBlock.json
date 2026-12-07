@@ -61,6 +61,7 @@
           "pauseSeconds": {"type": "property", "property": "score"}
         },
         {"type": "turnTowards", "place": {"type": "nearest", "actorType": "EveryParent"}, "speed": {"type": "property", "property": "score"}},
+        {"type": "slowToStop", "speed": {"type": "property", "property": "score"}},
         {
           "type": "patrol",
           "places": [
