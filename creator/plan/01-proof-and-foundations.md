@@ -18,34 +18,6 @@ kinds of things to name (cast members, conversations, facts, beats, and saves), 
 Nothing here adds a feature to games. No other plan file's item starts before this file is done, except a bug found on
 the way.
 
-## The game test kit
-
-A game instance without a window, time that moves only when told, and input without a keyboard: what Creator's own tests
-need to run the code it generates, what a game's rehearsals are written with (`07-rehearsals.md`), and useful to a Kubriko
-game written without Creator. A new published library module, `tools/game-testing` (`tool-game-testing`, desktop only,
-since it is only for tests), so it is a library change, released before a Creator release relies on it (`../CLAUDE.md` →
-Principle 4 and Library side). The library keeps the usual test names; the word rehearsal is the project's own helper's.
-
-- **The kit's API** (`GameTest`, `gameTest(…)`): an instance from the Managers the test passes, on `TickSource.manual()`,
-  with a viewport size of its own (default 1920 by 1080), since the camera's edges are zero without a viewport and games
-  use them; `advanceBy(milliseconds = …)` and `advanceFrames(count)` in fixed ticks, `advanceUntil(timeout) { condition }`
-  in game time; `actor<T>()` (exactly one), `actors<T>()`, `manager<T>()`, `add`, and `remove`, which wait for the batched
-  operation to be applied, so a test reads what it just did; `loadScene(name)`; `press`, `release`,
-  `hold(key, milliseconds)`, pointer presses at a `SceneOffset`, and gamepad buttons; and a wall-clock timeout per test
-  (ten seconds by default), so a test stuck in a loop fails rather than hangs. Audio plays nothing, sprites load as they do
-  in the game, and nothing is drawn.
-- **Library hooks it needs:** input from somewhere other than Compose's key, pointer, and gamepad events, and a viewport
-  size without a viewport. Both are additions to the public API of the input plugins and `ViewportManager` (members added,
-  nothing existing changed, the root `CLAUDE.md` → Public API stability), each with its KDoc and its own tests.
-- **Deterministic randomness:** the random Blocks draw from `KubrikoWiring.random`, which a test replaces with a seeded
-  one, so a test of a random spawn fails the same way every time.
-- **Measuring:** the allocation measurement of `:tools:test-fixtures` (`measureAllocatedBytesPerRun`) is offered by the
-  kit too, so a game checks its own hot paths as the engine does. Whether `:tools:test-fixtures` then builds on the kit is
-  decided once both exist.
-- **Its documentation** is a heading of the root `CLAUDE.md`'s Common patterns, so `get_kubriko_api` hands it to the AI
-  (`KubrikoApiTest` checks its headings), and a page in the library's README.
-- **Tested** in `tools/game-testing`: time, input, timeouts, Scenes, and a test that fails reporting why.
-
 ## Generated code that runs
 
 Today the only generated code a test runs is what is written word for word from core's resources (`GeneratedActorLists`,
@@ -61,7 +33,7 @@ late, or a rule that never lets a state go, is found only by someone reading the
   on all three systems, which today waits for the night. Find out first what the fixtures need that only a real project has
   (Compose resources for Scenes, sprites, and sounds), and give the tests those through the kit rather than leaving the
   Blocks that need them out.
-- **Behavior tests** on the kit, in `scene-runtime`'s tests, one file per subject, each ticking the generated classes and
+- **Behavior tests** on the game test kit (`tools/game-testing`), in `scene-runtime`'s tests, one file per subject, each ticking the generated classes and
   checking what the Actors did. What every one of these says in the actors and codegen packages' `CLAUDE.md` is what is
   tested, the cases reviews found by reading first:
   - **States and rules:** the first rule reached decides; a state switched to elsewhere holds until a rule above its
@@ -187,6 +159,6 @@ room), and the plans written before that principle still promise a tool with eve
 
 ## Order
 
-The game test kit, then generated code that runs (the fixture task, then the behavior tests subject by subject, fixing
+Generated code that runs (the fixture task, then the behavior tests subject by subject, fixing
 what they find), then the Village and its three checks, then the benchmark. Naming things once comes next, with its
 matrix test, and the AI's tools last, since one tool per verb is built on it.

@@ -41,7 +41,7 @@ its file's Waiting on others. Inside a file, its Order section says what comes f
 loses its number and moves to Waiting below, and the rest are numbered again, since nothing in it can be worked on until what it
 waits for happens.
 
-1. [Proof and foundations](01-proof-and-foundations.md) - the game test kit, generated code run by tests, the Village
+1. [Proof and foundations](01-proof-and-foundations.md) - generated code run by tests, the Village
    fixture played, a benchmark of hundreds of Actors, one model of what names what, and the AI's tools within their budget.
 2. [Reuse and bigger games](02-reuse-and-traits.md) - custom Blocks (with sentences, results, and Kotlin bodies), custom
    Events sent between types, parent types, and acting on many Actors.
@@ -53,8 +53,8 @@ waits for happens.
    point (IntelliJ's run configurations included), opting existing projects in, Kubriko versions, editions, and template drift.
 6. [Kotlin in Creator](06-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, tuning values while
    the game plays, and the AI working on hand-written Kotlin.
-7. [Rehearsals](07-rehearsals.md) - automated tests: the ones a project already has found, listed, and run with one click, a
-   test kit for games in Kotlin, and the AI writing and keeping them.
+7. [Rehearsals](07-rehearsals.md) - automated tests: the ones a project already has found, listed, and run with one click,
+   the project's own rehearsals on the game test kit, and the AI writing and keeping them.
 8. [Tesselar's gameplay in Creator](08-tesselar-gameplay.md) - Tesselar opened as a Creator project, its Kotlin mechanics
    given sentences, its characters, animals, and enemies moved onto states, rules, and routines one species at a time, and
    its first storyline.

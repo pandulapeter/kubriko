@@ -108,8 +108,7 @@ yet, and come later (below).
 ## The project's rehearsals
 
 A rehearsal is written with the game test kit (`tool-game-testing`: a game instance without a window, time that moves only
-when told, and input without a keyboard), which `01-proof-and-foundations.md` adds, since Creator's own tests of generated
-code need it first. The library keeps the usual test names, since games written without Creator use it too; the project's
+when told, and input from the test rather than a keyboard, a pointer, or a gamepad). The library keeps the usual test names, since games written without Creator use it too; the project's
 own helper is where the word rehearsal comes in.
 
 ```kotlin

@@ -19,8 +19,9 @@ with it; a finished item leaves here only what the next session has to do becaus
 - Ask before every push (`git log origin/main..HEAD` shows what would go).
 - `library.version` is 0.9.1, unreleased. 0.9.0 is on Maven Central with every library change Creator used up to it
   (session protocol 4, `SoundManager.play(uri, volume)`, `BoxCollisionMask.size`, `EllipseCollisionMask`). 0.9.1 so far
-  adds `@BlockSentence` (with `isExpensive` and `step`) and `@EventSentence` to `tool-creator-api`, and will hold the game
-  test kit and its hooks (`01-proof-and-foundations.md`). Kubriko has to be on Maven Central before a Creator release
+  adds `@BlockSentence` (with `isExpensive` and `step`) and `@EventSentence` to `tool-creator-api`, and the game test kit
+  (`tool-game-testing`) with its hooks (`ViewportManager.setHeadlessSize`, the input plugins' `pressKey`, `pressPointer`,
+  and `connectVirtualGamepad`). Kubriko has to be on Maven Central before a Creator release
   relies on any of them; until then `-Pcreator.localKubriko=true` publishes it to Maven Local (below).
 - `README.md` → Roadmap is in dependency order: every file depends only on the ones before it, so work goes file by file
   from `01`. What waits on something outside this repository is under its file's Waiting on others.
@@ -35,20 +36,21 @@ generated code is run by a test, the Village fixture they were to be proven on w
 findings were a rename, a delete, an undo, or a usage missing something. No other plan file's item starts before it is
 done, and until its last part is done no plan item adds an AI tool (`README.md` → Roadmap).
 
-1. **The game test kit** (`tools/game-testing`). Start with the two library hooks, since everything else waits for
-   them: input from somewhere other than Compose's events, and a viewport size without a viewport. They are additions to
-   published API, so write each as members added with nothing existing changed, with KDoc and tests, and run the library's
-   own tests (`./gradlew allTests`, not only Creator's).
-2. **Generated code that runs:** the Gradle task that compiles the fixtures' generated code into
-   `:creator:scene-runtime`'s tests, then the behavior tests subject by subject. Expect them to find bugs: each is fixed in
-   its own commit with the test that found it, before the next subject.
-3. **The Village, played,** then **the benchmark** (At scale).
-4. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
+1. **Generated code that runs:** the Gradle task that compiles the fixtures' generated code into
+   `:creator:scene-runtime`'s tests, then the behavior tests subject by subject, on the game test kit
+   (`tools/game-testing`, `gameTest { }`). Expect them to find bugs: each is fixed in its own commit with the test that
+   found it, before the next subject. What `GeneratedCodeGoldenTest` does (a project folder from `EveryBlockTypes`,
+   `EveryKotlinWord`, and a sprite, then `BlockTypeStore.regenerateAll`) is what the task has to run; the generated code
+   imports the project's `resources.Res` and the Scene editor API, which the tests have to be given. The kit's
+   `loadScene` takes a Scene's JSON through the `SerializationManager`, since the kit knows nothing of Creator: Creator's
+   tests load Scenes through the generated `GeneratedScenes`, as the game does.
+2. **The Village, played,** then **the benchmark** (At scale).
+3. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
    `:creator:allTests` green: the traversal first, beside the functions it replaces, then one kind of name at a time moved
    onto it, then the old functions deleted.
-5. **The AI's tools,** ending with the rewrite of the other plan files' "with its AI tool".
+4. **The AI's tools,** ending with the rewrite of the other plan files' "with its AI tool".
 
-Each of the five is reviewed as a plan item is (`README.md`), and deleted from the plan file once done.
+Each of the four is reviewed as a plan item is (`README.md`), and deleted from the plan file once done.
 
 ## After that
 
