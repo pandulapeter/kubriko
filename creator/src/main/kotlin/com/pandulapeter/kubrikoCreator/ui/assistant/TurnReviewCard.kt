@@ -28,6 +28,7 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_keep
 import kubriko.creator.generated.resources.action_undo
 import kubriko.creator.generated.resources.assistant_changes_kept
+import kubriko.creator.generated.resources.assistant_changes_not_undone
 import kubriko.creator.generated.resources.assistant_changes_partly_undone
 import kubriko.creator.generated.resources.assistant_changes_undone
 import org.jetbrains.compose.resources.stringResource
@@ -60,6 +61,7 @@ internal fun TurnReviewCard(
         TranscriptItem.TurnReview.State.KEPT -> Status(stringResource(Res.string.assistant_changes_kept))
         TranscriptItem.TurnReview.State.UNDONE -> Status(stringResource(Res.string.assistant_changes_undone))
         TranscriptItem.TurnReview.State.PARTLY_UNDONE -> Status(stringResource(Res.string.assistant_changes_partly_undone))
+        TranscriptItem.TurnReview.State.NOT_UNDONE -> Status(stringResource(Res.string.assistant_changes_not_undone))
     }
 }
 

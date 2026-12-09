@@ -109,10 +109,10 @@ class AssistantChatTest {
                     turnEdits.forEach { changeLog?.record("edit_files", it, AiStepOrigin(toolsId), isByAi = true) }
                 }
 
-                override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int {
+                override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int? {
                     undoneTurns += toolsId to sinceRevision
                     turnUndoing?.await()
-                    return 0
+                    return filesLeftByUndo
                 }
 
                 override fun takeSummary(toolsId: String): String? = null
@@ -135,6 +135,7 @@ class AssistantChatTest {
     private var turnEdits = emptyList<CommandTarget>()
     private var turnBeginning: CompletableDeferred<Unit>? = null
     private var turnUndoing: CompletableDeferred<Unit>? = null
+    private var filesLeftByUndo: Int? = 0
     private var mistakesChecked: CompletableDeferred<Unit>? = null
     private val isChecking = CompletableDeferred<Unit>()
     private val notedEdits = CopyOnWriteArrayList<String>()
@@ -513,6 +514,18 @@ class AssistantChatTest {
         withContext(mainThread) { chat.undoChanges(first) }
         assertEquals(listOf("tools" to first), undoneTurns)
         assertEquals(listOf("tools" to second), keptTurns)
+    }
+
+    @Test
+    fun aTurnThatCanNoLongerBeUndoneSaysSo() = blockingTest {
+        turnEdits = listOf(CommandTarget.File("Notes.kt"))
+        filesLeftByUndo = null
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("hello")
+        val review = chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().single()
+        withContext(mainThread) { chat.undoChanges(review.sinceRevision) }
+        chat.transcript.first { transcript -> transcript.items.any { it is TranscriptItem.TurnReview && it.state != TranscriptItem.TurnReview.State.OFFERED } }
+        assertEquals(TranscriptItem.TurnReview.State.NOT_UNDONE, chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().single().state)
     }
 
     @Test

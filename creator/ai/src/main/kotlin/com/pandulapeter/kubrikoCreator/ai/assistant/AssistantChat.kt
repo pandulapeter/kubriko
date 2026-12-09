@@ -336,7 +336,11 @@ public class AssistantChat(
         scope.launch {
             try {
                 val remaining = project.undoTurn(toolsId, sinceRevision)
-                val state = if (remaining == 0) TranscriptItem.TurnReview.State.UNDONE else TranscriptItem.TurnReview.State.PARTLY_UNDONE
+                val state = when (remaining) {
+                    null -> TranscriptItem.TurnReview.State.NOT_UNDONE
+                    0 -> TranscriptItem.TurnReview.State.UNDONE
+                    else -> TranscriptItem.TurnReview.State.PARTLY_UNDONE
+                }
                 _transcript.update { it.withTurnReviewState(sinceRevision, state) }
             } finally {
                 turnsBeingUndone -= sinceRevision

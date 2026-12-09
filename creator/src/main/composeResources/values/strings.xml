@@ -1607,6 +1607,7 @@
     <string name="assistant_changes_more">and %1$d more</string>
     <string name="assistant_changes_kept">Kept.</string>
     <string name="assistant_changes_undone">Undone.</string>
+    <string name="assistant_changes_not_undone">These changes can't be undone any more, so they stay.</string>
     <string name="assistant_changes_partly_undone">Undone up to a later change of yours, which stays. Undo it first to undo the rest.</string>
     <string name="action_keep">Keep</string>
     <string name="assistant_starting_download">The first time, it is downloaded, which can take a minute.</string>

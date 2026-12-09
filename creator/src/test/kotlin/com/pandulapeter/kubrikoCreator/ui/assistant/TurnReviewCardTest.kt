@@ -38,4 +38,12 @@ class TurnReviewCardTest {
         onNodeWithText("Keep").assertDoesNotExist()
         saveSnapshot("turn-review-partly-undone")
     }
+
+    @Test
+    fun aTurnThatCouldNoLongerBeUndoneIsSaidToStay() = uiTest {
+        showing { TurnReviewCard(review = TranscriptItem.TurnReview(3, TranscriptItem.TurnReview.State.NOT_UNDONE), onKeep = {}, onUndo = {}) }
+        onNodeWithText("These changes can't be undone any more, so they stay.").assertExists()
+        onNodeWithText("Undo").assertDoesNotExist()
+        saveSnapshot("turn-review-not-undone")
+    }
 }
