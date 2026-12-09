@@ -10,28 +10,29 @@
 package com.pandulapeter.kubrikoCreator.scenes
 
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import com.pandulapeter.kubrikoCreator.foundation.JsonFileStore
+import com.pandulapeter.kubrikoCreator.foundation.valueOrNull
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 
 /**
  * The one-line descriptions of a project's Scenes, which say what each is for (the first level, the menu), kept in
  * `.kubriko/scenes.json` by the Scene's name, since a Scene file holds nothing but its Actors. A file that can't be read
- * counts as holding none.
+ * counts as holding none, but is never written over ([JsonFileStore]): a change sets one whose content is broken aside
+ * first, and throws [IOException] for one that can't be read at all.
  */
 public class SceneDescriptions(
     rootDirectory: File,
     private val ownWrites: OwnWrites,
 ) {
     private val file = File(rootDirectory, FILE)
+    private val store = JsonFileStore(file, Contents.serializer())
     private val _current = MutableStateFlow(read())
 
     /**
@@ -44,15 +45,7 @@ public class SceneDescriptions(
      */
     public fun all(): Map<String, String> = read().also { _current.value = it }
 
-    private fun read(): Map<String, String> = try {
-        if (file.isFile) json.decodeFromString(Contents.serializer(), file.readText()).descriptions else emptyMap()
-    } catch (_: SerializationException) {
-        emptyMap()
-    } catch (_: IllegalArgumentException) {
-        emptyMap()
-    } catch (_: IOException) {
-        emptyMap()
-    }
+    private fun read(): Map<String, String> = store.read().valueOrNull()?.descriptions.orEmpty()
 
     public fun of(scene: String): String? = all()[scene]
 
@@ -70,13 +63,18 @@ public class SceneDescriptions(
     }
 
     private fun change(change: (Map<String, String>) -> Map<String, String>) {
-        val previous = read()
-        val next = change(previous).toSortedMap()
-        if (next == previous) return
-        file.parentFile.mkdirs()
-        file.writeTextAtomically(json.encodeToString(Contents.serializer(), Contents(next)) + "\n")
+        var isRead = false
+        var next: Map<String, String>? = null
+        val isWritten = store.update { current ->
+            isRead = true
+            val previous = current?.descriptions.orEmpty()
+            change(previous).toSortedMap().takeIf { it != previous }?.also { next = it }?.let(::Contents)
+        }
+        if (!isRead) throw IOException("$FILE couldn't be read, so it isn't written over.")
+        val written = next ?: return
+        if (!isWritten) throw IOException("$FILE couldn't be written.")
         ownWrites.record(file)
-        _current.value = next
+        _current.value = written
     }
 
     @Serializable
@@ -86,9 +84,5 @@ public class SceneDescriptions(
 
     private companion object {
         const val FILE = ".kubriko/scenes.json"
-        val json = Json {
-            prettyPrint = true
-            ignoreUnknownKeys = true
-        }
     }
 }

@@ -125,6 +125,15 @@ class SpriteFolderStoreTest {
     }
 
     @Test
+    fun aSpritesFileThatCanNotBeReadIsNotWrittenOverBySettingItsSheet() {
+        File(root, ".kubriko/sprites/enemies").mkdirs()
+        val file = File(root, ".kubriko/sprites/enemies/bat.json").apply { writeText("{\"later\":") }
+        store.refresh()
+        assertFailsWith<IOException> { store.setSheet("bat", SpriteSheet(frameWidth = 8, frameHeight = 8, frameCount = 2, framesPerRow = 2)) }
+        assertEquals("{\"later\":", file.readText())
+    }
+
+    @Test
     fun removingASheetKeepsTheFolderAndWhatElseTheFileHolds() {
         File(root, ".kubriko/sprites/enemies").mkdirs()
         File(root, ".kubriko/sprites/enemies/bat.json").writeText("{\"later\":1}\n")

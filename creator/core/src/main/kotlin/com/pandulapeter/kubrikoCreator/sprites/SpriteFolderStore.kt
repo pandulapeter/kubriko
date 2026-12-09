@@ -48,12 +48,14 @@ public class SpriteFolderStore(
     /**
      * Cuts the sprite called [name] into frames as [sheet] says, or shows it whole for null, keeping the rest of what its
      * file holds. A sprite left with nothing to keep and in no folder has no file. Throws [java.io.IOException] when the
-     * file can't be written, changing nothing.
+     * file can't be read (or holds no JSON object) or written, changing nothing.
      */
     @EditorMutation
     public fun setSheet(name: String, sheet: SpriteSheet?) {
         val files = filesOf(name)
-        val content = files.firstOrNull()?.let(::textOf)?.let(::contentOf) ?: JsonObject(emptyMap())
+        val content = files.firstOrNull()?.let { file ->
+            textOf(file)?.let(::contentOf) ?: throw IOException("${file.path} couldn't be read, so it isn't written over.")
+        } ?: JsonObject(emptyMap())
         val text = textOf(JsonObject(if (sheet == null) content - SHEET else content + (SHEET to json.encodeToJsonElement(SpriteSheet.serializer(), sheet))))
         val folder = state.value.folderOf[name].orEmpty()
         val target = files.firstOrNull() ?: entryOf(name, folder)
