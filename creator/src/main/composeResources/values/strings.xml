@@ -414,7 +414,7 @@
     <string name="timer_of_type">The Timer %1$s of %2$s</string>
     <string name="timer_name_placeholder">Timer name, like spawnEnemy</string>
     <string name="routine_choose">Choose a routine</string>
-    <string name="routine_rename">Rename this routine…</string>
+    <string name="routine_rename">Rename this routine</string>
     <string name="routine_name_placeholder">Routine name, like patrol</string>
     <string name="routine_unnamed">Unnamed routine</string>
     <string name="event_timer_finished">When a Timer finishes</string>

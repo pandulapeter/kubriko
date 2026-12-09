@@ -89,7 +89,6 @@ class RoutineUiTest {
         onNodeWithText("nap").performClick()
         assertEquals(listOf<BlockDefinition>(RoutineBlock.StopRoutine("nap")), changed)
         onAllNodesWithText("patrol", useUnmergedTree = true)[0].performClick()
-        onNodeWithText("Rename this routine…").performClick()
         onNode(hasSetTextAction() and hasText("patrol")).performTextReplacement("wander")
         onNodeWithContentDescription("Rename").performClick()
         assertEquals(listOf("wander"), renamed)
@@ -107,7 +106,7 @@ class RoutineUiTest {
         val renamed = mutableListOf<String>()
         showing { RoutineName("", listOf("nap"), "Guard", onRename = { renamed += it }) }
         onNodeWithText("Unnamed routine").performClick()
-        onNodeWithText("Rename this routine…").performClick()
+        saveSnapshot("routine-renaming")
         onNode(hasSetTextAction()).performTextReplacement("patrol")
         onNodeWithContentDescription("Rename").performClick()
         assertEquals(listOf("patrol"), renamed)

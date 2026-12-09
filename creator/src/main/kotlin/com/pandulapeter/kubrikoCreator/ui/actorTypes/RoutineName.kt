@@ -10,30 +10,40 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.foundation.DomainText
-import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import com.pandulapeter.kubrikoCreator.ui.components.NewNameField
+import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_rename
+import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.routine_name_placeholder
 import kubriko.creator.generated.resources.routine_rename
 import kubriko.creator.generated.resources.routine_unnamed
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The name of a routine Event, whose menu renames [routine] wherever it is named, among [routineNames] (the routines of
- * the family of [typeName]); one that isn't a name ("" for none) is given one.
+ * The name of a routine Event, which a click renames wherever it is named, among [routineNames] (the routines of the
+ * family of [typeName]); one that isn't a name ("" for none) is given one.
  */
 @Composable
 internal fun RoutineName(
@@ -64,12 +74,25 @@ internal fun RoutineName(
             )
         }
     } else {
-        MenuButton(
-            label = routine.ifEmpty { stringResource(Res.string.routine_unnamed) },
-            options = listOf(Unit),
-            optionText = { stringResource(Res.string.routine_rename) },
-            onSelected = { isRenaming = true },
-        )
+        WithTooltip(stringResource(Res.string.routine_rename)) {
+            OutlinedButton(
+                modifier = Modifier.heightIn(min = 32.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                onClick = { isRenaming = true },
+            ) {
+                Text(
+                    modifier = Modifier.weight(1f, fill = false),
+                    text = routine.ifEmpty { stringResource(Res.string.routine_unnamed) },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Icon(
+                    modifier = Modifier.padding(start = 6.dp).size(14.dp),
+                    painter = painterResource(Res.drawable.ic_edit),
+                    contentDescription = null,
+                )
+            }
+        }
     }
 }
 
