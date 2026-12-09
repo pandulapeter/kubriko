@@ -40,7 +40,7 @@ internal fun NumberListField(
     itemField = { item, onItemChange ->
         NumberField(
             modifier = Modifier.weight(1f),
-            label = "",
+            label = null,
             value = item,
             onValueChange = onItemChange,
         )

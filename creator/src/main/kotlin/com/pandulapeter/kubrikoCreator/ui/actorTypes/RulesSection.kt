@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,6 +67,7 @@ import org.jetbrains.compose.resources.stringResource
  * each as what it switches to and when, opening its Event when clicked and moving by a drag or its menu.
  *
  * @param parent The parent whose rules a Run the parent's Event Block, or a group without rules of its own, stands for.
+ * @param scrollState The lazy list the section is an item of, which scrolls while a rule is held near its edges.
  * @param onMoved Moves a rule where [RuleDrops] said it can go.
  */
 @Composable
@@ -76,6 +78,7 @@ internal fun RulesSection(
     selectedEventIndex: Int?,
     onRuleSelected: (eventIndex: Int) -> Unit,
     onMoved: (ListedRule, RuleDrop) -> Unit,
+    scrollState: LazyListState,
 ) = Column {
     PanelHeader(icon = Res.drawable.ic_list, accent = Accent.EVENT, title = stringResource(Res.string.rules))
     val rules = remember(groups) { groups.flatMap(RuleGroup::rules) }
@@ -99,7 +102,7 @@ internal fun RulesSection(
     val draggedIndex = dragState.dragged?.let(keys::indexOf)?.takeIf { it >= 0 }
     val dropGap = draggedIndex?.let { dragged -> dragState.gap?.takeIf { drops.of(dragged, it) != null } }
     Box(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).onGloballyPositioned { dragState.listBounds = it.boundsInRoot() },
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).scrolledListDropTarget(dragState, scrollState),
     ) {
         Column {
             val hasNone = groups.none { it.rules.isNotEmpty() || it.inheritedFrom != null }

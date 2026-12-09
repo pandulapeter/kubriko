@@ -31,9 +31,9 @@ internal data class LaidOutRows(
 
 /**
  * Where an item ([T]: a Block, or the index of an Event) is being dragged, in the editor's root coordinates, and where
- * in a list it would land. Drag sources ([listDragSource]) report the pointer; the list ([lazyListDropTarget]) reports
- * where it is and which of its rows are laid out, and scrolls by [autoScrollStep] while the pointer is near its edges,
- * so that every gap can be reached.
+ * in a list it would land. Drag sources ([listDragSource]) report the pointer; the list ([lazyListDropTarget], or
+ * [scrolledListDropTarget] for rows inside one lazy item) reports where it is and which of its rows are laid out, and
+ * scrolls by [autoScrollStep] while the pointer is near its edges, so that every gap can be reached.
  *
  * @param onDrop Called with the item and the gap it was dropped in (0 is before the first row).
  * @param onDropOutside Called with the item and where it was let go when that isn't over the list.

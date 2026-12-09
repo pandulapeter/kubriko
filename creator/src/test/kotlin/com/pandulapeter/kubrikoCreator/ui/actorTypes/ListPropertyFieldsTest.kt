@@ -62,6 +62,14 @@ class ListPropertyFieldsTest {
     }
 
     @Test
+    fun aNumberItemHasNoEmptyLabelBesideIt() = uiTest(height = 200) {
+        showing { NumberListField("Starts with", listOf(4f, 7f), {}) }
+        onNodeWithText("4").assertExists()
+        assertEquals(0, onAllNodes(hasText("") and !hasSetTextAction(), useUnmergedTree = true).fetchSemanticsNodes().size, "no empty label takes room before the number")
+        saveSnapshot("number-list-field")
+    }
+
+    @Test
     fun aChangeMadeBeforeTheModelReportsTheLastOneKeepsBoth() = uiTest(height = 200) {
         var items by mutableStateOf(listOf(1f))
         val changes = mutableListOf<List<Float>>()

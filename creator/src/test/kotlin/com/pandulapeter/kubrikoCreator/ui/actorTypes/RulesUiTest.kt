@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -74,6 +75,7 @@ class RulesUiTest {
                 selectedEventIndex = 0,
                 onRuleSelected = { selected += it },
                 onMoved = { rule, drop -> moves += rule.blockIndex to drop },
+                scrollState = rememberLazyListState(),
             )
         }
         onNodeWithText("Switch to fleeing, kept for a minimum time").assertExists()
@@ -116,6 +118,7 @@ class RulesUiTest {
                 selectedEventIndex = null,
                 onRuleSelected = {},
                 onMoved = { _, _ -> },
+                scrollState = rememberLazyListState(),
             )
         }
         onNodeWithText("If the state angry (Goblin)", substring = true).assertExists()
@@ -142,6 +145,7 @@ class RulesUiTest {
                 selectedEventIndex = null,
                 onRuleSelected = {},
                 onMoved = { _, _ -> },
+                scrollState = rememberLazyListState(),
             )
         }
         onNodeWithText("If it can see an Actor of Goblin", substring = true, ignoreCase = true).assertExists()
@@ -180,7 +184,7 @@ class RulesUiTest {
             events = listOf(EventDefinition(EventType.DECIDE_STATE), EventDefinition(EventType.DECIDE_STATE, group = "danger")),
         )
         var shown by mutableStateOf(dog)
-        showing { RulesSection(groups = RuleList.of(shown, null), definition = shown, parent = null, selectedEventIndex = null, onRuleSelected = {}, onMoved = { _, _ -> }) }
+        showing { RulesSection(groups = RuleList.of(shown, null), definition = shown, parent = null, selectedEventIndex = null, onRuleSelected = {}, onMoved = { _, _ -> }, scrollState = rememberLazyListState()) }
         onNodeWithText("Rules decide the state on every frame", substring = true).assertExists()
         shown = dog.copy(events = dog.events + EventDefinition(EventType.DECIDE_STATE, group = "danger", blocks = listOf(BlockDefinition.SwitchState("fleeing"))))
         onNodeWithText("No rules yet", substring = true).assertExists()

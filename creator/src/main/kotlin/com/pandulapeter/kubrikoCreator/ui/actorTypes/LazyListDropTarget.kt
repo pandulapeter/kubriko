@@ -70,5 +70,8 @@ internal fun laidOutRows(items: List<LazyListItemInfo>, itemsTop: Float, rowCoun
     )
 }
 
-private val AUTO_SCROLL_EDGE = 40.dp
-private val AUTO_SCROLL_MAXIMUM_STEP = 12.dp
+/**
+ * How near an edge of a drop target's view a held item makes it scroll, and how far it scrolls on a frame at most.
+ */
+internal val AUTO_SCROLL_EDGE = 40.dp
+internal val AUTO_SCROLL_MAXIMUM_STEP = 12.dp

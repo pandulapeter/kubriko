@@ -12,6 +12,8 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -88,8 +90,10 @@ private fun PropertiesColumn(
     shownEvent: ShownEvent,
     modifier: Modifier = Modifier,
     findUsages: ((RelationSubject) -> Unit)? = LocalUsageFinder.current,
+    listState: LazyListState = rememberLazyListState(),
 ) = LazyColumn(
     modifier = modifier,
+    state = listState,
 ) {
     if (definition is ActorTypeDefinition) {
         item {
@@ -160,36 +164,46 @@ private fun PropertiesColumn(
                         selectedEventIndex = shownEvent.selectedEventIndex,
                         onRuleSelected = shownEvent.onSelected,
                         onMoved = { rule, drop -> actions.moveRule(rule.eventIndex, rule.blockIndex, drop.targetEventIndex, drop.targetBlockIndex, drop.isAfter) },
+                        scrollState = listState,
                     )
                 }
             }
         }
     }
     if (definition is ManagerTypeDefinition) {
-        item {
-            Column {
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                ScreenTextList(
-                    texts = definition.texts,
-                    scope = scope,
-                    fonts = fonts,
-                    onAdded = actions::addText,
-                    onChanged = actions::editText,
-                    onRemoved = actions::removeText,
-                )
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                KotlinUiSection(
-                    managerTypeName = definition.name,
-                    code = definition.kotlinUi,
-                    onCodeChange = actions::setKotlinUi,
-                )
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
-                ComposableSection(
-                    composable = definition.composable,
-                    onCreate = actions::createComposable,
-                    onRemove = actions::removeComposable,
-                )
-            }
-        }
+        item { ManagerTypeSections(definition, scope, fonts, actions) }
     }
+}
+
+/**
+ * What a Manager type shows: its texts, its Kotlin UI, and its Composable.
+ */
+@Composable
+private fun ManagerTypeSections(
+    definition: ManagerTypeDefinition,
+    scope: BlockScope,
+    fonts: List<String>,
+    actions: BlockTypeEditorActions,
+) = Column {
+    HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+    ScreenTextList(
+        texts = definition.texts,
+        scope = scope,
+        fonts = fonts,
+        onAdded = actions::addText,
+        onChanged = actions::editText,
+        onRemoved = actions::removeText,
+    )
+    HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+    KotlinUiSection(
+        managerTypeName = definition.name,
+        code = definition.kotlinUi,
+        onCodeChange = actions::setKotlinUi,
+    )
+    HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+    ComposableSection(
+        composable = definition.composable,
+        onCreate = actions::createComposable,
+        onRemove = actions::removeComposable,
+    )
 }

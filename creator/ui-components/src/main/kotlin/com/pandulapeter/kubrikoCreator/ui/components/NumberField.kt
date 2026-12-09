@@ -47,11 +47,11 @@ public fun NumberField(
 )
 
 /**
- * A [NumberField] whose [label] is put together at the call site.
+ * A [NumberField] whose [label] is put together at the call site, or that has none, as one of a list of numbers.
  */
 @Composable
 public fun NumberField(
-    label: String,
+    label: String?,
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
