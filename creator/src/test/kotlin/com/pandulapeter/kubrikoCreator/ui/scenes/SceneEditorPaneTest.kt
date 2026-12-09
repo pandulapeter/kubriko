@@ -84,6 +84,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class SceneEditorPaneTest {
@@ -293,6 +294,15 @@ class SceneEditorPaneTest {
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(INSPECTOR_HINT)).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Test
+    fun aLongSceneNameAndTheOutdatedNoteAreCutShortBeforeTheHeadersButtons() = uiTest(width = 700, height = 400) {
+        showPane(MutableSharedFlow(), sceneName = { "the_very_long_name_of_a_level_somewhere_deep_in_the_castle" }, isOutdated = true)
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(CLOSE)).fetchSemanticsNodes().isNotEmpty() }
+        saveSnapshot("scene-editor-header-cut-short")
+        val close = onNodeWithContentDescription(CLOSE).fetchSemanticsNode().boundsInRoot
+        assertTrue(close.width > 0f && close.right <= onRoot().fetchSemanticsNode().boundsInRoot.right, "the Close button is pushed out of the header")
+    }
+
     private fun MouseInjectionScope.dragBy(start: Offset, by: Offset) {
         moveTo(start)
         press()
@@ -450,8 +460,9 @@ class SceneEditorPaneTest {
         actorTypes: List<ActorTypeDefinition> = emptyList(),
         grid: SceneGrid = SceneGrid(size = 16f, isSnappingByDefault = false),
         sceneName: () -> String = { "level" },
+        isOutdated: Boolean = false,
     ) = showing {
-        CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid) { ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName()) }
+        CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid) { ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName(), isOutdated) }
     }
 
     @Composable
@@ -465,6 +476,7 @@ class SceneEditorPaneTest {
         managerTypes: List<ManagerTypeDefinition>,
         actorTypes: List<ActorTypeDefinition>,
         sceneName: String,
+        isOutdated: Boolean,
     ) {
         SceneEditorPane(
             state = SceneEditingState.Open(
@@ -473,6 +485,7 @@ class SceneEditorPaneTest {
                 actors = actors(),
                 revision = 1,
                 previews = previews,
+                isOutdated = isOutdated,
             ),
             onCommand = onCommand,
             actorTypeDragState = SidebarDragState(),
@@ -528,5 +541,6 @@ class SceneEditorPaneTest {
         const val BALL_Y = 335
         const val INSPECTOR_HINT = "Drag an Actor type from the sidebar into the Scene to place it there, and click an Actor to change it. Drag it to move it, its handles to resize or rotate it (Shift keeps its proportions or turns in steps), or press Delete to remove it. Shift-click or drag with Shift to select several, move them with the arrow keys, and duplicate them with Ctrl or Cmd + D."
         const val REMOVE = "Remove from the Scene"
+        const val CLOSE = "Close the Scene"
     }
 }

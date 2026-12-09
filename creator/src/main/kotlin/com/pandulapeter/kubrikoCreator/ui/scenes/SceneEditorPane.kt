@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
@@ -60,6 +60,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 import com.pandulapeter.kubrikoCreator.ui.components.ProgressScreen
+import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.components.openInSystemEditor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelWidth
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
@@ -331,30 +332,13 @@ private fun SceneHeader(
         icon = Res.drawable.ic_scene,
         accent = Accent.SCENE,
     )
-    Text(
-        text = sceneName,
-        style = MaterialTheme.typography.titleSmall,
+    SceneStatus(
+        modifier = Modifier.weight(1f),
+        sceneName = sceneName,
+        isOutdated = isOutdated,
+        isUpdating = isUpdating,
+        onReload = onReload,
     )
-    if (isOutdated) {
-        Text(
-            modifier = Modifier.padding(start = 8.dp),
-            text = stringResource(Res.string.scene_outdated),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.tertiary,
-        )
-        TextButton(onClick = onReload) {
-            Text(stringResource(Res.string.action_reload_scene))
-        }
-    }
-    if (isUpdating) {
-        Text(
-            modifier = Modifier.padding(start = 8.dp),
-            text = stringResource(Res.string.scene_updating),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    Spacer(Modifier.weight(1f))
     IconActionButton(
         icon = Res.drawable.ic_actor_type,
         label = if (isActorListShown) Res.string.action_hide_scene_actors else Res.string.action_show_scene_actors,
@@ -375,6 +359,55 @@ private fun SceneHeader(
     IconActionButton(icon = Res.drawable.ic_refresh, label = Res.string.action_reload_scene, onClick = onReload)
     IconActionButton(icon = Res.drawable.ic_delete, label = Res.string.action_delete_scene, onClick = onDelete)
     IconActionButton(icon = Res.drawable.ic_close, label = Res.string.action_close_scene, onClick = onClose)
+}
+
+/**
+ * The Scene's name, and whether it shows older classes or is being updated, each cut short with an ellipsis rather than
+ * pushing the header's buttons away (the note about older classes whole in its tooltip).
+ */
+@Composable
+private fun SceneStatus(
+    sceneName: String,
+    isOutdated: Boolean,
+    isUpdating: Boolean,
+    onReload: () -> Unit,
+    modifier: Modifier = Modifier,
+) = Row(
+    modifier = modifier,
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(
+        modifier = Modifier.weight(1f, fill = false),
+        text = sceneName,
+        style = MaterialTheme.typography.titleSmall,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    if (isOutdated) {
+        val outdated = stringResource(Res.string.scene_outdated)
+        WithTooltip(label = outdated, modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) {
+            Text(
+                text = outdated,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.tertiary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        TextButton(onClick = onReload) {
+            Text(stringResource(Res.string.action_reload_scene), maxLines = 1)
+        }
+    }
+    if (isUpdating) {
+        Text(
+            modifier = Modifier.padding(start = 8.dp),
+            text = stringResource(Res.string.scene_updating),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
 }
 
 private const val ZOOM_STEP = 1.25f
