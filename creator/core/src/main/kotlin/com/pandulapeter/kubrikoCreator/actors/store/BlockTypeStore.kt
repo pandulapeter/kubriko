@@ -21,7 +21,6 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionPath
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionsFolder
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
-import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -70,6 +69,7 @@ public class BlockTypeStore private constructor(
      */
     public val generatedPath: String get() = codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE)
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
+    private val generatedCode = GeneratedCodeFiles(rootDirectory, generatedDirectory)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
     private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites)
     private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory), "${settings.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
@@ -257,24 +257,10 @@ public class BlockTypeStore private constructor(
 
     private fun deleteGeneratedCode(name: String) {
         generatedFile(name).delete()
-        generatedTexts.remove(name)
-        changedByHand.remove(name)
+        generatedCode.forget(name)
         // Its code is gone, so the next regeneration writes it even from the same types, as after an undone delete.
         lastGeneration = null
     }
-
-    /**
-     * What each generated file held when Kubriko Creator last read or wrote it, by type name, with the length and
-     * modification time it had then, so that a file whose new code is the same isn't read again unless it changed since.
-     */
-    private val generatedTexts = HashMap<String, KnownFile>()
-
-    private class KnownFile(val text: String, val length: Long, val lastModified: Long)
-
-    /**
-     * The types whose generated code was changed by hand, as last found: one whose code didn't change since stays here.
-     */
-    private val changedByHand = HashSet<String>()
 
     /**
      * What the last [regenerate] generated from, and what it found, so that regenerating from the same types, Scene
@@ -297,7 +283,7 @@ public class BlockTypeStore private constructor(
     override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, customEvents: List<CustomEventDefinition>): RegeneratedCode {
         val typeNames = definitions.mapTo(HashSet()) { it.name }
         val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion(), customEvents, wordFiles.read())
-        if (overwriting.isEmpty() && lastGeneration == generation && generatedFilesAreAsLeft()) return found(typeNames, removeLeftovers(typeNames))
+        if (overwriting.isEmpty() && lastGeneration == generation && generatedCode.areAsLeft()) return found(typeNames, generatedCode.removeLeftovers(typeNames))
         lastGeneration = null
         val receivable = CustomEventCode.withReceivable(KotlinParent.applyTo(definitions, generation.kotlin.parents), customEvents, generation.kotlin.words)
         val actorTypes = receivable.filterIsInstance<ActorTypeDefinition>()
@@ -322,7 +308,7 @@ public class BlockTypeStore private constructor(
         )
         generatedDirectory.mkdirs()
         receivable.forEach { definition ->
-            writeUnlessChangedByHand(
+            generatedCode.writeUnlessChangedByHand(
                 name = definition.name,
                 isOverwriting = definition.name in overwriting,
                 text = when (definition) {
@@ -340,14 +326,14 @@ public class BlockTypeStore private constructor(
                 },
             )
         }
-        writeUnlessChangedByHand(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, settings.packageName, managerTypes, family.namesWithChildren))
-        writeUnlessChangedByHand(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(settings.packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
-        GeneratedFile.RESOURCES.forEach { writeUnlessChangedByHand(it, GeneratedFile.fromResource(it, settings.packageName)) }
-        writeUnlessChangedByHand(NamedActorCode.INTERFACE, NamedActorCode.generate(settings.packageName))
-        writeUnlessChangedByHand(ActedOnCode.INTERFACE, ActedOnCode.generate(settings.packageName))
-        writeUnlessChangedByHand(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(settings.packageName))
-        writeUnlessChangedByHand(ManagerTypeCodeGenerator.WIRING_NAME, ManagerTypeCodeGenerator.generateWiring(managerTypes.map { it.name }, settings.packageName, pluginManagers, generation.kotlin.managers, managerTypes.filter { it.kotlinParent != null }.mapTo(HashSet()) { it.name }))
-        writeUnlessChangedByHand(
+        generatedCode.writeUnlessChangedByHand(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, settings.packageName, managerTypes, family.namesWithChildren))
+        generatedCode.writeUnlessChangedByHand(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(settings.packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
+        GeneratedFile.RESOURCES.forEach { generatedCode.writeUnlessChangedByHand(it, GeneratedFile.fromResource(it, settings.packageName)) }
+        generatedCode.writeUnlessChangedByHand(NamedActorCode.INTERFACE, NamedActorCode.generate(settings.packageName))
+        generatedCode.writeUnlessChangedByHand(ActedOnCode.INTERFACE, ActedOnCode.generate(settings.packageName))
+        generatedCode.writeUnlessChangedByHand(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(settings.packageName))
+        generatedCode.writeUnlessChangedByHand(ManagerTypeCodeGenerator.WIRING_NAME, ManagerTypeCodeGenerator.generateWiring(managerTypes.map { it.name }, settings.packageName, pluginManagers, generation.kotlin.managers, managerTypes.filter { it.kotlinParent != null }.mapTo(HashSet()) { it.name }))
+        generatedCode.writeUnlessChangedByHand(
             AudioCodeGenerator.AUDIO_NAME,
             if (pluginManagers.usesAudio) {
                 AudioCodeGenerator.generate(settings.packageName, pluginManagers.sounds, pluginManagers.music, AudioCodeGenerator.takesSoundVolume(generation.kubrikoVersion, pluginManagers.usesSoundVolume))
@@ -355,87 +341,27 @@ public class BlockTypeStore private constructor(
                 null
             },
         )
-        writeUnlessChangedByHand(
+        generatedCode.writeUnlessChangedByHand(
             SpritesCodeGenerator.SPRITES_NAME,
             if (pluginManagers.usesSprites) SpritesCodeGenerator.generate(settings.packageName, pluginManagers.sprites) else null,
         )
         neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME
-        val removedLeftovers = removeLeftovers(typeNames)
+        val removedLeftovers = generatedCode.removeLeftovers(typeNames)
         lastGeneration = generation
         return found(typeNames, removedLeftovers)
     }
 
     private fun found(typeNames: Set<String>, removedLeftovers: List<String> = emptyList()) = RegeneratedCode(
-        changedByHand = changedByHand.filterTo(HashSet()) { it in typeNames },
+        changedByHand = generatedCode.changedByHand.filterTo(HashSet()) { it in typeNames },
         removedLeftovers = removedLeftovers,
-        leftoversChangedByHand = leftoversChangedByHand,
-        managersNotCreated = if (ManagerTypeCodeGenerator.WIRING_NAME in changedByHand) KotlinManagerCode.notCreatedBy(generatedFile(ManagerTypeCodeGenerator.WIRING_NAME).readText(), neededManagers) else emptySet(),
+        leftoversChangedByHand = generatedCode.leftoversChangedByHand,
+        managersNotCreated = if (ManagerTypeCodeGenerator.WIRING_NAME in generatedCode.changedByHand) KotlinManagerCode.notCreatedBy(generatedFile(ManagerTypeCodeGenerator.WIRING_NAME).readText(), neededManagers) else emptySet(),
     )
 
     /**
      * The Managers the last generated wiring creates.
      */
     private var neededManagers = emptyList<String>()
-
-    /**
-     * The generated files the last [removeLeftovers] kept because they were changed by hand, by path from the project root.
-     */
-    private var leftoversChangedByHand = emptySet<String>()
-
-    /**
-     * Deletes the generated files that belong to none of [typeNames] and aren't one of the files every project has,
-     * unless they were changed by hand, and returns their paths from the project root. Names are compared ignoring case,
-     * since on most file systems a file differing only in case is the type's own.
-     */
-    private fun removeLeftovers(typeNames: Set<String>): List<String> {
-        val currentNames = (typeNames + GeneratedNames.ALL).mapTo(HashSet()) { it.lowercase() }
-        val removed = ArrayList<String>()
-        val keptChangedByHand = HashSet<String>()
-        generatedDirectory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" && it.nameWithoutExtension.lowercase() !in currentNames }.forEach { file ->
-            val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
-            when {
-                !GeneratedFile.isUnchanged(file.readText()) -> keptChangedByHand += path
-                file.delete() -> removed += path
-            }
-            generatedTexts.remove(file.nameWithoutExtension)
-            changedByHand.remove(file.nameWithoutExtension)
-        }
-        leftoversChangedByHand = keptChangedByHand
-        return removed.sorted()
-    }
-
-    /**
-     * Whether every generated file this store knows is still as it left it.
-     */
-    private fun generatedFilesAreAsLeft() = generatedTexts.all { (name, known) ->
-        val file = generatedFile(name)
-        known.length == file.length() && known.lastModified == file.lastModified()
-    }
-
-    /**
-     * Writes the generated file [name], or deletes it if [text] is null, unless it was changed by hand (and isn't being
-     * [isOverwriting]). A file that already holds [text] is left alone, without even reading it when this store wrote
-     * or read that text last.
-     */
-    private fun writeUnlessChangedByHand(name: String, text: String?, isOverwriting: Boolean = false) {
-        val file = generatedFile(name)
-        val known = generatedTexts[name]
-        if (!isOverwriting && known != null && known.text == text && known.length == file.length() && known.lastModified == file.lastModified()) return
-        val current = if (file.isFile) file.readText() else null
-        if (current != null && !isOverwriting && !GeneratedFile.isUnchanged(current)) {
-            changedByHand += name
-            generatedTexts.remove(name)
-            return
-        }
-        changedByHand -= name
-        if (text == null) {
-            file.delete()
-            generatedTexts.remove(name)
-        } else {
-            if (current?.replace("\r\n", "\n") != text) file.writeTextAtomically(text)
-            generatedTexts[name] = KnownFile(text, file.length(), file.lastModified())
-        }
-    }
 
     /**
      * The project's Kubriko version, as its version catalog names it, or null if it doesn't.
@@ -478,7 +404,7 @@ public class BlockTypeStore private constructor(
 
     private fun folderOf(kind: BlockTypeKind, file: File) = file.parentFile.relativeTo(definitionsDirectory(kind)).invariantSeparatorsPath
 
-    private fun generatedFile(name: String) = File(generatedDirectory, "$name.kt")
+    private fun generatedFile(name: String) = generatedCode.fileOf(name)
 
     private fun reasonOf(exception: Exception) = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty()
 

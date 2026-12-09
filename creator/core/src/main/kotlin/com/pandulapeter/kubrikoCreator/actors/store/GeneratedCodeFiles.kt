@@ -1,0 +1,108 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
+import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
+import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import java.io.File
+
+/**
+ * The generated files in [directory] that [BlockTypeStore] writes, with what it knows of each, so that it never writes
+ * over one changed by hand and doesn't read again one that didn't change.
+ */
+internal class GeneratedCodeFiles(
+    private val rootDirectory: File,
+    private val directory: File,
+) {
+    /**
+     * What each generated file held when Kubriko Creator last read or wrote it, by type name, with the length and
+     * modification time it had then, so that a file whose new code is the same isn't read again unless it changed since.
+     */
+    private val generatedTexts = HashMap<String, KnownFile>()
+
+    private class KnownFile(val text: String, val length: Long, val lastModified: Long)
+
+    /**
+     * The types whose generated code was changed by hand, as last found: one whose code didn't change since stays here.
+     */
+    private val _changedByHand = HashSet<String>()
+    val changedByHand: Set<String> get() = _changedByHand
+
+    /**
+     * The generated files the last [removeLeftovers] kept because they were changed by hand, by path from the project root.
+     */
+    var leftoversChangedByHand = emptySet<String>()
+        private set
+
+    fun fileOf(name: String) = File(directory, "$name.kt")
+
+    /**
+     * Forgets what is known of the generated file [name].
+     */
+    fun forget(name: String) {
+        generatedTexts.remove(name)
+        _changedByHand.remove(name)
+    }
+
+    /**
+     * Deletes the generated files that belong to none of [typeNames] and aren't one of the files every project has,
+     * unless they were changed by hand, and returns their paths from the project root. Names are compared ignoring case,
+     * since on most file systems a file differing only in case is the type's own.
+     */
+    fun removeLeftovers(typeNames: Set<String>): List<String> {
+        val currentNames = (typeNames + GeneratedNames.ALL).mapTo(HashSet()) { it.lowercase() }
+        val removed = ArrayList<String>()
+        val keptChangedByHand = HashSet<String>()
+        directory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" && it.nameWithoutExtension.lowercase() !in currentNames }.forEach { file ->
+            val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
+            when {
+                !GeneratedFile.isUnchanged(file.readText()) -> keptChangedByHand += path
+                file.delete() -> removed += path
+            }
+            forget(file.nameWithoutExtension)
+        }
+        leftoversChangedByHand = keptChangedByHand
+        return removed.sorted()
+    }
+
+    /**
+     * Whether every generated file this store knows is still as it left it.
+     */
+    fun areAsLeft() = generatedTexts.all { (name, known) ->
+        val file = fileOf(name)
+        known.length == file.length() && known.lastModified == file.lastModified()
+    }
+
+    /**
+     * Writes the generated file [name], or deletes it if [text] is null, unless it was changed by hand (and isn't being
+     * [isOverwriting]). A file that already holds [text] is left alone, without even reading it when this store wrote
+     * or read that text last.
+     */
+    fun writeUnlessChangedByHand(name: String, text: String?, isOverwriting: Boolean = false) {
+        val file = fileOf(name)
+        val known = generatedTexts[name]
+        if (!isOverwriting && known != null && known.text == text && known.length == file.length() && known.lastModified == file.lastModified()) return
+        val current = if (file.isFile) file.readText() else null
+        if (current != null && !isOverwriting && !GeneratedFile.isUnchanged(current)) {
+            _changedByHand += name
+            generatedTexts.remove(name)
+            return
+        }
+        _changedByHand -= name
+        if (text == null) {
+            file.delete()
+            generatedTexts.remove(name)
+        } else {
+            if (current?.replace("\r\n", "\n") != text) file.writeTextAtomically(text)
+            generatedTexts[name] = KnownFile(text, file.length(), file.lastModified())
+        }
+    }
+}
