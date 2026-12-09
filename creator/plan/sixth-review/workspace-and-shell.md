@@ -255,6 +255,10 @@ over a localhost socket and exits; more machinery, and it would also have to bri
 ## S5: Ask before leaving a project while the assistant is still working
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** amended — the assistant is asked before the sprite editor, not after: the sprite dialog's Discard drops
+the draft at once (`state.discard()` before `proceed`), so a "Keep working" answered after it kept the project open with
+the draft already gone; the turns are stopped only once both guards let the user leave; where the dialog is composed is
+named.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/KubrikoCreatorApp.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/LeavingGuard.kt` (new),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AssistantBusyDialog.kt` (new),
@@ -279,11 +283,16 @@ what it already changed stays with no review.
 ### Fix
 1. `AssistantController`: `public val isWorking: StateFlow<Boolean>`, true while any open chat `isBusy`
    (`chats.flatMapLatest { combine(it.map(AssistantChat::isBusy)) { it.any { busy -> busy } } }`, `false` for none).
-2. `LeavingGuard` (app root package, a plain tested class): `fun leave(workspace: AppScreen.Workspace?, proceed: () -> Unit)`
-   runs the sprite editor's guard (`selection.leaving`) and then, if `isWorking`, sets
-   `pendingLeave: StateFlow<(() -> Unit)?>` instead of proceeding. `confirm()` stops the turns
-   (`AssistantChat.stop()` on each busy chat, through a new `AssistantController.stopAll()`) and proceeds; `dismiss()`
-   clears it. `KubrikoCreatorApp.leaving` and the close request use it.
+2. `LeavingGuard` (app root package, a plain tested class, created once in `main` with `graph.assistant`):
+   `fun leave(workspace: AppScreen.Workspace?, proceed: () -> Unit)` asks about the assistant first: if `isWorking`, it
+   sets `pendingLeave: StateFlow<(() -> Unit)?>` instead of going on. Only then (at once when idle, or on `confirm()`)
+   does it run the sprite editor's guard (`selection.leaving`), whose own dialog may still keep the project open;
+   the order matters because that dialog's Discard drops the draft before it proceeds, while "Keep working" here loses
+   nothing. Once the sprite guard proceeds, it stops the turns (`AssistantChat.stop()` on each busy chat, through a new
+   `AssistantController.stopAll()`, so the quit path, which may never recompose into `setProject(null)`, stops them
+   too) and runs `proceed`. `dismiss()` clears `pendingLeave`. `KubrikoCreatorApp.leaving` and the close request use
+   it, and so does S1's quit handler; `AssistantBusyDialog` is composed in the window's content beside `AppContent`
+   while `pendingLeave` is set.
 3. `AssistantBusyDialog` (a `CreatorDialog`): "The assistant is still working", body "Leaving the project stops its
    turn; what it changed so far stays, and can be reviewed after reopening the project in Version control.", buttons
    **Stop and leave** and **Keep working** (default, Escape). Strings in `strings.xml`.
@@ -291,7 +300,8 @@ what it already changed stays with no review.
 
 ### Tests
 - `LeavingGuardTest`: `leavingWhileIdleProceeds`, `leavingWhileWorkingWaitsForConfirm`, `dismissKeepsTheProject`,
-  `theSpriteGuardAsksFirst`.
+  `theAssistantIsAskedBeforeTheSpriteGuard` (dismissing it never reaches the sprite guard), and
+  `aSpriteGuardThatKeepsTheProjectLeavesTheTurnRunning` (no `stopAll`).
 - `AssistantControllerTest.isWorkingFollowsTheBusyChats`.
 - A snapshot of `AssistantBusyDialog`.
 
@@ -362,6 +372,9 @@ lambda first called) throws `NoClassDefFoundError`.
 ## S4: Show on the AI button when the assistant waits for the user or is working
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** amended — `ui/WorkspaceScreen.kt` is at its 500-line limit, so the combining of the flows lives in
+`AssistantAttention.kt` (a `rememberAssistantAttention`) and the screen gains at most a line; the window's focus is
+read from `LocalWindowInfo`; a test of the working pulse drives the clock by hand.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceToolbar.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceScreen.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AssistantAttention.kt` (new),
@@ -385,23 +398,31 @@ learns a turn stopped for them.
 
 ### Fix
 1. `AssistantAttention` (enum `NONE`, `WORKING`, `NEEDS_ANSWER`) and a pure `assistantAttentionOf(isWorking,
-   hasPermissionRequest, hasQuestion)`; the screen combines `assistant.isWorking` (added by S5; add it here if S5 has
-   not landed), every chat's `permissionRequest`, and `controller.commands.context.questions.pending` (which an outside MCP client's `ask_user` fills too).
+   hasPermissionRequest, hasQuestion)`; `@Composable rememberAssistantAttention(assistant, questions)` in the same file
+   combines `assistant.isWorking` (added by S5; add it here if S5 has not landed), every chat's `permissionRequest`
+   (`chats.flatMapLatest`), and `controller.commands.context.questions.pending` (which an outside MCP client's
+   `ask_user` fills too). `WorkspaceScreen.kt` is exactly 500 lines, so it only passes the result into
+   `WorkspaceToolbarOf` (fold another line there if needed); nothing else of this plan goes into that file.
 2. `PanelToggles` takes it: `NEEDS_ANSWER` draws a small accent dot on the AI icon's corner (fading in with
    `CreatorMotion`) and the tooltip "The assistant is waiting for your answer"; `WORKING` a slow, calm pulse of the
    icon's alpha and "The assistant is working". The MCP tint stays, since it is the other half of the toggle's meaning.
-3. `UserAttentionRequest`: when attention turns `NEEDS_ANSWER` while the window isn't focused, call
+3. `UserAttentionRequest`: when attention turns `NEEDS_ANSWER` while the window isn't focused
+   (`LocalWindowInfo.current.isWindowFocused`), call
    `Taskbar.getTaskbar().requestUserAttention(true, false)` if `Taskbar.isTaskbarSupported()` and
    `isSupported(Taskbar.Feature.USER_ATTENTION)` (the Dock bounces once on macOS, the taskbar flashes on Windows).
 4. Nothing shows while AI features are off (`LocalIsAiEnabled`); add the toggle to `AiFeaturesOffTest`.
 
 ### Tests
 - `AssistantAttentionTest`: the three states, and a question winning over working.
-- `WorkspaceToolbarTest.theAiToggleShowsADotWhileAnAnswerIsAwaited` (snapshot).
+- `WorkspaceToolbarTest.theAiToggleShowsADotWhileAnAnswerIsAwaited` (snapshot), and one with `WORKING` whose
+  infinite pulse needs `mainClock.autoAdvance = false` (`README.md` → Rules for a fix agent).
 
 ## S7: Keep the window's place and size, and fit the first one to a small screen
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** amended — saving `position` and `size` whatever the placement would store a maximized or full screen
+window's bounds as its own, so un-maximizing after a restart restored nothing; only a floating window's bounds are
+saved now, with the maximized flag beside them, and an unspecified position is never saved.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/KubrikoCreatorApp.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/window/WindowBounds.kt` (new),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CreatorSettings.kt`,
@@ -424,12 +445,17 @@ screen.
    clamped to that screen; otherwise, and with none saved, the default is 1280 × 820 capped to 90 % of the primary
    usable area (never below the window's minimum 960 × 600), centered.
 3. In `main`, read the screens before `application` (once, on the main thread, as the settings are), build the
-   `WindowState` from `initialWindow`, and save it with `snapshotFlow { windowState.placement, position, size }`
-   debounced by 500 ms, and once more in the close request before `graph.shutdown()`.
+   `WindowState` from `initialWindow` (`WindowPlacement.Maximized` when saved so, over the saved floating bounds), and
+   save it with `snapshotFlow { windowState.placement, position, size }` debounced by 500 ms, and once more in the
+   close request before `graph.shutdown()` (which already awaits `awaitSaves()`). Bounds are taken only while the
+   placement is `Floating` and the position `isSpecified`; while `Maximized` only `isMaximized` changes, keeping the
+   last floating bounds, and `Fullscreen` saves nothing (a window is never reopened in full screen).
 
 ### Tests
 - `WindowBoundsTest`: `theDefaultFitsA1366By768Screen`, `aSavedWindowOnAScreenIsKept`,
-  `aSavedWindowOnAScreenThatIsGoneFallsBackToTheDefault`, `aSavedWindowLargerThanItsScreenIsShrunk`.
+  `aSavedWindowOnAScreenThatIsGoneFallsBackToTheDefault`, `aSavedWindowLargerThanItsScreenIsShrunk`, and (with the
+  saving rule as a pure `savedWindowOf(previous, placement, position, size)`) `maximizingKeepsTheFloatingBounds` and
+  `fullScreenSavesNothing`.
 
 ## S9: Give Creator a menu bar, shortcuts for Play and Stop, and shortcuts shown in tooltips
 
@@ -446,6 +472,11 @@ screen.
 tests: `src/test/.../ui/AppShortcutsTest.kt` (new), `src/test/.../ui/WorkspaceToolbarTest.kt`,
 `src/test/.../ui/SearchShortcutsTest.kt`
 
+**Challenged:** amended — the toolbar's Play, Stop, and panel toggles are text `Button`s with no tooltip, so they get a
+`WithTooltip` rather than a parameter; the menu bar sits in the window's scope, outside the workspace's `uiState` and
+`AppContent`'s settings state, so both are hoisted to it; one press runs an action once (a menu accelerator and the
+key handler never both handle it), and the menu binds no accelerator a focused text field needs (undo, redo, find),
+which would take them from every field on macOS and break T23; there is no about text, so `setAboutHandler` is left out.
 **Waits for:** fix-5's S8 (`isPrimaryModifier`: Meta on macOS, Ctrl elsewhere) and S1 (`Desktop` handlers).
 
 ### Problem
@@ -458,30 +489,52 @@ shortcut, so quick open (Cmd/Ctrl+P or Shift twice) is found only by accident.
 1. `AppShortcuts`: one table of `AppShortcut(key, isShift, action)` read through `isPrimaryModifier` and handled
    by one `onPreviewKeyEvent` on the workspace (beside `searchShortcuts`): Play (primary+R), Stop (primary+Shift+R),
    Settings (primary+comma), Close project (primary+W), and the existing undo, redo, filter, quick open, and find. Its `label(shortcut)` gives "⌘R" on macOS
-   and "Ctrl+R" elsewhere.
+   and "Ctrl+R" elsewhere. Play and Stop run only when their buttons are enabled (`SessionState.Idle` and not
+   building, and a running session). Settings works on every screen, so its key is handled in `AppContent`, not only
+   on the workspace.
 2. `WithTooltip` and `IconActionButton` take an optional `shortcut: String?` shown after the label in a quieter
-   color; the toolbar's Play, Stop, the panel toggles, and the sidebar's filter pass theirs. The workspace hint
-   mentions quick open with its shortcut.
-3. **macOS:** `CreatorMenuBar` (`FrameWindowScope.MenuBar` from `androidx.compose.ui.window`, available on
+   color. The toolbar's Play and Stop (text `Button`s with no tooltip now) are wrapped in a `WithTooltip` naming their
+   shortcut; the panel toggles have no shortcut in the table and stay as they are; the sidebar's filter passes its
+   own. The workspace hint mentions quick open with its shortcut (fix-6's S22 and fix-7's S28 reword that hint too:
+   build on what they left).
+3. **Hoisting:** the menu bar is composed in the window's `FrameWindowScope` (`KubrikoCreatorApp.kt`), above
+   `AppContent` and the workspace. `AppContent`'s `openSettings` moves up to the window (passed down, replacing
+   `isShowingSettings`' local `remember`), and the workspace registers its actions (play, stop, undo, redo, quick open,
+   find, the panels) in a small app-level `AppActions` holder through a `DisposableEffect` in `AppShortcuts.kt`,
+   cleared when the workspace leaves; menu items whose action is missing are disabled. `ui/WorkspaceScreen.kt` is at
+   its 500-line limit: it gains one call, everything else lives in `AppShortcuts.kt`.
+4. **macOS:** `CreatorMenuBar` (`FrameWindowScope.MenuBar` from `androidx.compose.ui.window`, available on
    `SwingWindow`'s scope) with File (New project, Open…, Close project), Edit (Undo, Redo), View (Quick open, Find in
-   project, the panels), and Run (Play, Stop), each item's `shortcut` taken from the same table so the menu shows
-   them; `System.setProperty("apple.laf.useScreenMenuBar", "true")` in `main` before AWT starts, so the bar is the
-   system's and leaves the extended title bar alone. `Desktop.getDesktop().setPreferencesHandler` and
-   `setAboutHandler` open Settings and the about text.
-4. **Windows and Linux:** an in-window `JMenuBar` would sit under the extended title bar, so the same entries go into
-   a ⋮ menu button at the title bar's start (`MenuIconButton`), with the shortcuts shown beside each entry.
+   project, the panels), and Run (Play, Stop); `System.setProperty("apple.laf.useScreenMenuBar", "true")` in `main`
+   before AWT starts (before `AppGraph.create()`), so the bar is the system's and leaves the extended title bar alone.
+   Each action is handled by one path only: items that take no key from a text field (Play, Stop, Close project,
+   Settings, quick open) carry the table's `shortcut` as their accelerator, and `AppShortcuts`' key handler skips them
+   while the system menu bar is in use; Undo, Redo, filter, and Find in project get no accelerator (a menu accelerator
+   is handled outside Compose's focus chain, by the screen menu bar's key equivalent or Swing's window-wide binding,
+   so it can take Cmd+Z from a focused text field or run beside it, undoing T23's rule) and show their keys in the item's text instead, their keys staying with `HistoryShortcuts` and
+   `SearchShortcuts`. `Desktop.getDesktop().setPreferencesHandler` opens Settings; the About entry stays the system's
+   (Creator has no about text).
+5. **Windows and Linux:** an in-window `JMenuBar` would sit under the extended title bar, so the same entries go into
+   a ⋮ menu button at the title bar's start (`MenuIconButton`), with the shortcuts shown beside each entry; there the
+   key handler runs every shortcut.
 
 **Decision:** the Windows and Linux menu as a title-bar menu button (recommended, keeps the extended title bar) or a
 classic menu bar row under it.
 
 ### Tests
 - `AppShortcutsTest`: every action has one shortcut, none collides with another or with the search and history ones,
-  and labels read "⌘R" / "Ctrl+R".
+  and labels read "⌘R" / "Ctrl+R"; with the system menu bar in use the key handler leaves the accelerated actions
+  alone and still handles undo; Play does nothing while building.
 - `WorkspaceToolbarTest.playsTooltipNamesItsShortcut` (snapshot of the tooltip).
 
 ## S10: Say what creating a project is doing, and for how long, instead of a bare spinner
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** amended — the Tooling API reports a download's bytes as a `StatusEvent` (`getProgress`/`getTotal`) whose
+descriptor is a `FileDownloadOperationDescriptor`, not as a `FileDownloadProgressEvent` (which carries no byte counts);
+the distribution's own download is reported that way too (`DistributionInstaller` forwards `FILE_DOWNLOAD`). Progress
+lives in its own flow rather than in `AppScreen.CreatingProject`, so a late event can't overwrite the form a cancel came
+back to; the fakes of the two `fun interface`s take the new parameter.
 **Files:** `template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/ProjectCreator.kt`,
 `template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/ProjectGenerator.kt`,
 `template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/WrapperInstaller.kt`,
@@ -508,12 +561,17 @@ Opening shows the same bare spinner (`AppContent`, `AppScreen.Opening`), which m
    `STARTING_VERSION_CONTROL`, each a `DomainText`. `ProjectCreator.create(request, onProgress: (CreationProgress) -> Unit = {})`
    with `CreationProgress(step, detail: String? = null, fraction: Float? = null)`; `ProjectGenerator` reports each step
    before running it. `WrapperInstaller.install` takes the same callback; `GradleWrapperInstaller` adds
-   `addProgressListener(listener, setOf(OperationType.FILE_DOWNLOAD))` and reports a `FileDownloadProgressEvent`'s
-   received bytes over the download's total size (as `fraction`, null when unknown) and its file name (`detail`).
-   Calls arrive on Gradle's threads: `AppController` hands them to the main thread through a `MutableStateFlow` it
-   conflates.
-2. `AppScreen.CreatingProject` gains `progress: CreationProgress?` and `startedAt`; `AppScreen.Opening` gains
-   `isWaitingForPreviousProject` (true while `awaitClosing()` runs).
+   `addProgressListener(listener, setOf(OperationType.FILE_DOWNLOAD))` to the build launcher and reports each
+   `StatusEvent` whose `descriptor` is a `FileDownloadOperationDescriptor`: `progress` over `total` as `fraction`
+   (null when `total` is not above zero) and the URI's last path segment as `detail`. Calls arrive on Gradle's
+   threads. Every fake of the two `fun interface`s (`AppControllerTest`'s `ProjectCreator { it.directory }`,
+   `ProjectGeneratorTest`'s `WrapperInstaller`s, `endToEnd/BreakoutProject`) takes the new parameter.
+2. `AppController` keeps the progress apart from the screen: `creationProgress: StateFlow<CreationProgress?>` and
+   `creationStartedAt`, reset when a creation starts, written from Gradle's threads into a `MutableStateFlow` (which
+   conflates them) and ignored once that creation's job is no longer the current one, and
+   `isWaitingForPreviousProject: StateFlow<Boolean>`, true while an opening or a creation runs `awaitClosing()`.
+   `AppScreen` stays as it is: `cancelCreatingProject` and the failure path set `_screen` from the form, which a
+   screen copied on every event could overwrite.
 3. `ProgressScreen` takes an optional `detail: String?`, `fraction: Float?` (a determinate `LinearProgressIndicator`
    when given), and `elapsedSeconds: Int?` ("12 s", updated each second while shown). `CreatingProjectScreen` shows the
    step's text, the detail, and the time; opening shows "Waiting for the previous project to close" while it does.
@@ -523,11 +581,19 @@ Opening shows the same bare spinner (`AppContent`, `AppScreen.Opening`), which m
 ### Tests
 - `ProjectGeneratorTest.reportsEachStepInOrder` (a fake `WrapperInstaller` reporting a download fraction).
 - `AppControllerCreationTest.theCreatingScreenFollowsTheProgress`.
-- `CreatingProjectScreenTest`: snapshots with a step only and with a download fraction.
+- `CreatingProjectScreenTest`: snapshots with a step only and with a download fraction (the elapsed time ticks
+  every second, so the test drives the clock by hand).
+- `AppControllerCreationTest.aProgressEventAfterCancellingLeavesTheForm`.
+- `GradleWrapperInstaller`'s listener as a small pure mapping (`creationProgressOf(event)`), tested with a
+  `StatusEvent` of a download and of something else.
 
 ## S24: Let the console's whole text be copied
 
 **Kind:** UX  ·  **Severity:** low
+**Challenged:** amended — a `Status` line's text is a string resource per entry (`DomainText.text` is `@Composable`),
+so the lines out of view are resolved on the click with the suspending `getString`; the copy goes through an
+injectable `onCopy`, since a test can't use the system clipboard (headless on Linux CI, the user's own on a Mac); the
+row's menu has to win the right-click over the `SelectionContainer` around it.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/Console.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ConsoleText.kt` (new),
 `ui-components/src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/components/Clipboard.kt` (read for its helper),
@@ -539,14 +605,20 @@ view, so a selection dragged past the visible rows loses the ones scrolled away,
 still composed: a long build failure can't be copied whole, which is what a user pastes into an issue or a chat.
 
 ### Fix
-1. `consoleText(lines, texts)`: every entry's text, one per line, built from the same `ConsoleEntry.text()` the rows
-   show (move that function's mapping into a non-Composable form taking resolved strings, so both use it).
+1. `suspend fun consoleText(entries, resolve: suspend (StringResource, List<String>) -> String)`: every entry's text,
+   one per line, built by the same mapping the rows show (`ConsoleEntry.text()` becomes a thin `@Composable` over a
+   non-Composable `textOf(entry, resolve)`), where the app passes `org.jetbrains.compose.resources.getString` and the
+   rows `stringResource`: a `Status`'s `DomainText` and the `console_with_prefix` lines need a string resource each,
+   which can't be resolved for rows that aren't composed. Run it from a `rememberCoroutineScope` on the click.
 2. A **Copy all** `IconActionButton` in the console header beside Clear (the app's `ic_copy`), and a right-click menu on each row (`RightClickMenu`) with **Copy line** and **Copy all**,
-   through `Clipboard.kt`'s helper. Keep the `SelectionContainer` for selecting within what is in view.
+   through `Console`'s new `onCopy: (String) -> Unit = ::copyToClipboard` (`Clipboard.kt`). Keep the
+   `SelectionContainer` for selecting within what is in view; the row's `rightClickMenu` sits inside it and consumes
+   the secondary press first, so the selection's own text menu doesn't open beside it.
 
 ### Tests
-- `ConsoleTest.copyAllCopiesLinesScrolledOutOfView` (a list longer than the height; the clipboard text holds the
-  first and last lines) and `.copyLineCopiesOnlyThatLine`.
+- `ConsoleTest.copyAllCopiesLinesScrolledOutOfView` (a list longer than the height, a `Status` line among them; the
+  text given to `onCopy` holds the first and last lines) and `.copyLineCopiesOnlyThatLine`, and that a right-click
+  on a row opens only its menu.
 
 ## S11: Make a build problem in the console lead to its place and to the assistant
 
@@ -557,11 +629,16 @@ still composed: a long build failure can't be copied whole, which is what a user
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceConsole.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProblemOpening.kt` (new),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceUiState.kt`,
-`ai/src/main/kotlin/com/pandulapeter/kubrikoCreator/ai/assistant/AttentionChip.kt` (read; reused),
+`ai/src/main/kotlin/com/pandulapeter/kubrikoCreator/ai/assistant/AttentionChip.kt` (`chosenProblem`),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceAiSidePanel.kt`, `ai/src/test/.../AttentionChipTest.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/CLAUDE.md`, `src/main/composeResources/values/strings.xml`,
 tests: `workspace/src/test/.../CreatorTaskRunnerTest.kt`, `src/test/.../ui/ConsoleTest.kt`,
 `src/test/.../ui/ProblemOpeningTest.kt` (new)
 
+**Challenged:** amended — attention chips are computed (`AttentionChip.of(…, latestProblem = …)`), not set, so a chosen
+problem needs a new input that wins over the latest one, and the chip's text no longer says "latest"; the three new
+fields are trailing defaults rather than a derived `location` (ten files construct `ConsoleEntry.Problem`); the Scene
+branch of `ProblemOpening` goes, since a compiler problem never points at a Scene's JSON.
 **After:** S24 (the row's right-click menu).
 
 ### Problem
@@ -571,25 +648,36 @@ as plain monospace text. The user can't click through to the file, the type whos
 assistant about this particular error (the AI panel's chip offers only the latest problem).
 
 ### Fix
-1. `ConsoleEntry.Problem` gains `path: String?`, `line: Int?`, `column: Int?` (the relative path as the runner computes
-   it); `location` stays, derived from them, for `Failing` and the AI.
-2. `ProblemOpening` (tested, off the main thread): a path under the generated package (`BlockTypes.codeLocation`'s
-   generated directory) whose file name is a block-built type's → select that type (`controller.selection.selectType`);
-   a Scene file → open the Scene; any other file → `openInSystemEditor` on the I/O dispatcher, as
-   `UsageOpening` does for Kotlin files.
-3. In `Console`, a `Problem`'s location is drawn as a link (primary color, underline on hover, pointer cursor) that
-   calls it. Its right-click menu (from S24) adds **Ask the assistant to fix this**, shown only while AI features are
-   on: it opens the AI panel with that problem as its attention chip (`AttentionChip.Problem(message, location)`) and
-   the draft "Fix this build error." through `WorkspaceUiState`, leaving the sending to the user.
+1. `ConsoleEntry.Problem` gains trailing `path: String? = null`, `line: Int? = null`, `column: Int? = null` (the
+   relative path as the runner computes it), which `CreatorTaskRunner.toConsoleEntry` fills beside the `location` it
+   builds now; `location` stays a constructor value, for `Failing` and the AI, so the other constructions keep
+   compiling.
+2. `ProblemOpening` (tested, off the main thread): a path under the generated package
+   (`BlockTypes.codeLocation?.directoryOf("generated")`) whose file name is a block-built type's → select that type
+   (`controller.selection.selectType`); any other file → `openInSystemEditor` on the I/O dispatcher, as
+   `UsageOpening` does for Kotlin files. A path outside the project (`relativeToOrSelf` leaves it absolute) opens too.
+3. In `Console`, a `Problem` with a `path` has its location drawn as a link (primary color, underline on hover,
+   pointer cursor) that calls it. Its right-click menu (from S24) adds **Ask the assistant to fix this**, shown only
+   while AI features are on: it sets `WorkspaceUiState.chosenProblem` and opens the AI panel with the draft "Fix this
+   build error." (the composer's draft is in `WorkspaceUiState` since fix-5's S6), leaving the sending to the user.
+   `AttentionChip.of` takes `chosenProblem: ConsoleEntry.Failing?`, which replaces `latestProblem` in the
+   `AttentionChip.Problem` while set (the side panel passes it); it is cleared when the message is sent or the console
+   cleared. `AttentionChip.Problem.toContent` says "A problem in the console:" rather than "The latest problem", true of
+   both.
 
 ### Tests
 - `CreatorTaskRunnerTest.aProblemKeepsItsPathLineAndColumn`.
-- `ProblemOpeningTest`: generated file → type, Scene → Scene, other → system editor.
+- `ProblemOpeningTest`: generated file → type, other → system editor.
+- `AttentionChipTest.aChosenProblemReplacesTheLatestOne`.
 - `ConsoleTest.aProblemsLocationIsALink` and `AiFeaturesOffTest` for the new menu entry.
 
 ## W9: Run the format and template checks one at a time, the newest result last
 
 **Kind:** bug  ·  **Severity:** low
+**Challenged:** amended — the loop runs on the workspace scope's own (main) dispatcher, not a given one, since both
+blocks publish workspace state and `ProjectFormatState`'s calls `onChanged` (which regenerates types) on the main
+thread; `WorkspaceController.kt` is at its 500-line limit, and its `init` block calls `refreshProjectUpgrade()`, so
+the refresh must be declared above it.
 **Files:** `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/ProjectFormatState.kt`,
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceController.kt`,
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/ConflatedRefresh.kt` (new),
@@ -605,12 +693,17 @@ but `ScreenplayStore.refresh()` is `synchronized` and reads the folder inside th
 ordered; leave it.
 
 ### Fix
-`ConflatedRefresh(scope, dispatcher, block: suspend () -> Unit)`: a `Channel<Unit>(Channel.CONFLATED)` read by one
-loop launched in `scope`, which runs `block` for each request (catching and reporting `Exception` through the scope's
-handler, so one failure doesn't end the loop); `request()` is `trySend(Unit)`. A request made while a run is under way
-runs once more after it, reading the files as they are then. Use it for both refreshes; `ProjectFormatState.refresh`
-and `refreshProjectUpgrade` become `request()` calls, their bodies the blocks. `playTargets.startRefresh()` stays as
-it is (`PlayTargetChoice` already orders its results with `LatestRequests`).
+`ConflatedRefresh(scope, block: suspend () -> Unit)`: a `Channel<Unit>(Channel.CONFLATED)` read by one loop launched
+in `scope` on its own dispatcher (the main thread), which runs `block` for each request (rethrowing cancellation,
+and handing any other `Exception` to the scope's `CoroutineExceptionHandler`, the workspace's
+`unexpectedProblemHandler`, so one failure doesn't end the loop); `request()` is `trySend(Unit)`. The blocks keep
+their `withContext(ioDispatcher)` for the file work and set their state on the main thread as now. A request made
+while a run is under way runs once more after it, reading the files as they are then. Use it for both refreshes;
+`ProjectFormatState.refresh` and `refreshProjectUpgrade` become `request()` calls, their bodies the blocks.
+`playTargets.startRefresh()` stays as it is (`PlayTargetChoice` already orders its results with `LatestRequests`).
+In `WorkspaceController`, declare the upgrade's `ConflatedRefresh` after `upgrader` and `_projectUpgrade` (which its
+block reads, with `format`) and before the `init` block, which calls `refreshProjectUpgrade()`, and keep the file at 500 lines or fewer: the body moves into the property, so
+the function shrinks to two lines.
 
 ### Tests
 - `ConflatedRefreshTest`: `requestsDuringARunRunOnceMoreAfterIt`, `runsNeverOverlap`, `aFailingRunDoesNotEndTheLoop`.
@@ -619,6 +712,9 @@ it is (`PlayTargetChoice` already orders its results with `LatestRequests`).
 ## W8: Reuse the class files a reload of the Scene editor's classes finds unchanged
 
 **Kind:** performance  ·  **Severity:** low
+**Challenged:** amended — the cache keeps every class file's bytes for the workspace's life, where a loader now lets
+each go once its class is defined, so the memory cost is stated and bounded to the latest reload's files; array
+identity isn't observable from a test (`ProjectClassLoader.classFiles` is private), so the test uses a read seam.
 **Files:** `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/ClassLoaderEntryPointLoader.kt`,
 `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/ClassFileCache.kt` (new),
 `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/CLAUDE.md`,
@@ -641,17 +737,27 @@ thousands of classes (Tesselar) nearly all of that I/O repeats what the last rel
 `ClassFileCache` (owned by the loader instance, one per workspace): path → `(length, lastModified, bytes)`.
 `classFilesOf` reuses the cached `ByteArray` when length and modification time match and reads otherwise, dropping
 entries for files that are gone. The arrays are never written to (`ProjectClassLoader` only removes map entries), so
-sharing them between loaders is safe; synchronize the cache, since loads run on the I/O dispatcher. Jars stay copied:
-the copy is what lets Windows replace them, and a project's own jars are few.
+sharing them between loaders is safe; synchronize the cache, since loads run on the I/O dispatcher. Each walk
+replaces the cache's contents with exactly the files it found, so it never holds more than one reload's class files;
+that is the price (the size of the project's class output, held while the workspace is open, where today each loader
+drops a class's bytes once it defines it), and the reason the cache belongs to the loader instance and goes with the
+workspace. A rewrite within the file system's timestamp resolution that keeps the length would be missed: APFS,
+NTFS, and ext4 keep sub-millisecond times and two builds never finish that close, so it is accepted (say so in a
+KDoc line). Jars stay copied: the copy is what lets Windows replace them, and a project's own jars are few. fix-3's
+W7 changes the same file's temporary folder; build on it.
 
 ### Tests
-- `ClassLoaderEntryPointLoaderTest.anUnchangedClassFileIsNotReadAgain` (a counting `readBytes` seam, or compare array
-  identity across two loads) and `.aChangedClassFileIsRead`.
+- `ClassFileCacheTest` (through an injected `read: (File) -> ByteArray` it counts):
+  `anUnchangedClassFileIsNotReadAgain`, `aChangedClassFileIsRead`, and `aDeletedClassFileIsDropped`; and the existing
+  `ClassLoaderEntryPointLoaderTest` still loads a class rebuilt between two loads with its new bytes.
 
 ## S16: Pause following the AI while the user is working in the editor
 
 **Kind:** UX  ·  **Severity:** low
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceScreen.kt` (`FollowingAiSteps`),
+**Challenged:** amended — `FollowingAiSteps` lives in `ui/WorkspaceScreen.kt`, which is at its 500-line limit, so it
+moves into a file of its own before it grows; going once idle needs a timer, which is named.
+**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceScreen.kt` (`FollowingAiSteps` moves out),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FollowingAiSteps.kt` (new),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/UserActivity.kt` (new),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceUiState.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceCenter.kt`,
@@ -675,8 +781,10 @@ the editor pulled away mid-keystroke.
 1. `UserActivity` (in `WorkspaceUiState`, tested with an injected clock): `onInput()` records the time; `isBusy(now)`
    is true within 3 s of the last input. The center (`WorkspaceCenter`) reports every key and pointer press through
    `onPreviewKeyEvent` and a `pointerInput` on `PointerEventPass.Initial`, consuming nothing.
-2. `FollowingAiSteps`: while busy, keep the target as `pendingFollow` instead of going; when the user has been idle
-   for 3 s, go to the newest pending target (only if it is still the newest change). The activity bar shows
+2. `FollowingAiSteps` moves to `ui/FollowingAiSteps.kt` as it is (`WorkspaceScreen.kt` is exactly 500 lines), then:
+   while busy, keep the target as `pendingFollow` instead of going; a `LaunchedEffect(pendingFollow, lastInput)`
+   (`lastInput` as snapshot state in `UserActivity`) waits out the rest of the 3 s and goes to the newest pending
+   target (only if it is still the newest change, and still not while `isLeaveGuarded`). The activity bar shows
    "Following paused while you work" with **Go there**, which goes at once.
 3. `ui/CLAUDE.md` → The AI in the editor: one line on the pause.
 
@@ -687,6 +795,9 @@ the editor pulled away mid-keystroke.
 ## S17: Let the sidebar be walked with the keyboard
 
 **Kind:** UX  ·  **Severity:** low
+**Challenged:** amended — `SidebarRows` holds each tree's rows apart, and the module bands, group headers, and Kotlin
+rows are emitted by `ProjectSidebar`'s list itself, so there is no flat list to walk; the order is gathered where the
+`LazyColumn`'s items are emitted. F2 is shared with T17 (`editors.md`).
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProjectSidebar.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarItem.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarRows.kt`,
@@ -700,13 +811,17 @@ the only key handled is Escape in the filter field. A keyboard user can't move f
 open or close a folder, or open an item.
 
 ### Fix
-1. `SidebarKeyboard` (pure): over the flat list of rows as `SidebarRows` lays them out, `next(current, key)` for Up,
-   Down, Home, End, Left (close an open row, else go to its parent), and Right (open a closed row, else go to its first
-   child), using `SidebarTree.isExpanded`, `toggle`, and `SidebarOutline`'s parents.
+1. `SidebarKeyboard` (pure): over the flat list of the rows the sidebar shows, in order, each as
+   `(key, parentKey, isExpandable)`, `next(current, key)` for Up, Down, Home, End, Left (close an open row, else go to
+   its parent), and Right (open a closed row, else go to its first child), using `SidebarTree.isExpanded` and
+   `toggle`. `SidebarRows` keeps each tree's rows apart and the bands and headers are emitted by `ProjectSidebar`'s
+   `LazyColumn` content directly, so that list is gathered while the content is built: each place that emits a
+   focusable row's item also appends its entry to a list made per build, which the key handler reads.
 2. The sidebar keeps a `focusedKey` in its state; the `LazyColumn` gets `focusable()` with an `onKeyEvent` that moves it,
    scrolls it into view (`LazyListReveal`'s helper), and draws the focused row with the hover background plus a 1 dp
    outline. Enter opens the item (the row's `onClick`), Shift+F10 and the context-menu key open its right-click menu,
-   F2 starts renaming where the row offers it. Down in the filter field moves focus to the first row.
+   F2 starts renaming where the row offers it (T17 adds F2 to the sidebar too: whichever lands second reuses the
+   first's handling). Down in the filter field moves focus to the first row.
 
 ### Tests
 - `SidebarKeyboardTest`: every key on a small outline, at the top and bottom edges.

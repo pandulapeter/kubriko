@@ -201,6 +201,7 @@ keyed by a custom Block's or a field's own name and should reset on that rename,
 ## E4: Give the Scene canvas and its Actor list right-click menus and multi-selection by click
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** sound
 **Files:** `ui/scenes/SceneCanvasGestures.kt`, `ui/scenes/SceneCanvas.kt`, a new `ui/scenes/SceneActorActions.kt`,
 `ui/scenes/SceneActorList.kt`, `ui/scenes/SceneEditorPane.kt`, `ui/scenes/SceneEditorActions.kt`,
 `ui-components/…/ui/components/RightClickMenuState.kt`, `creator/src/main/composeResources/values/strings.xml`,
@@ -262,6 +263,7 @@ Ctrl/Cmd- or Shift-click, though the canvas selects several with Ctrl/Cmd and Sh
 ## T6: Offer moving a Block up or down and duplicating it from its row's menu
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** sound
 **Files:** `ui/actorTypes/BlockRow.kt`, `ui/actorTypes/EventBlocks.kt`, `ui/actorTypes/BlockTypeEditorActions.kt`,
 `ui/actorTypes/BlockTypeEditor.kt` (wiring), `creator/src/main/composeResources/values/strings.xml`, tests below
 
@@ -301,6 +303,9 @@ Block with its parameters.
 ## T7: Let the Block palette be searched across every category
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** amended — eleven or more labelled tabs don't fit in two rows at 280 dp, so the switch to labels is
+worked out from the tab count; `paletteEntriesOf` gives `BlockDefinition`s, whose titles are string resources
+resolved in composition before ranking, since `matchingOptions` takes a plain `titleOf`.
 **Files:** `ui/actorTypes/BlockPalette.kt`, `ui/actorTypes/PaletteTab.kt`, `ui/actorTypes/PaletteTabChoice.kt`,
 `creator/src/main/composeResources/values/strings.xml`, `ui/actorTypes/CLAUDE.md`, tests below
 
@@ -318,14 +323,16 @@ IconActionButton(modifier = …, icon = tab.icon, label = tab.title(), onClick =
    `SceneActorList`) above the tabs. Its text lives in `PaletteTabChoice` (`var query`), so it survives the folded
    palette's tab switches as the chosen category does (`354957e70`).
 2. While it holds text, the tabs and the category title are replaced by the matches from every tab of
-   `PaletteTab.availableIn(…)`: `paletteEntriesOf` per tab, `distinct()` (a custom Block call appears in its own
-   category and in Custom Blocks), each entry's title resolved as `PaletteEntry` shows it (`BlockKind.title`, or
-   `readingOf(callable)` as plain text for a call), ranked by `matchingOptions(query, entries, titleOf)` from
+   `PaletteTab.availableIn(…)`: `paletteEntriesOf` per tab (`BlockDefinition`s), `distinct()` (a custom Block call
+   appears in its own category and in Custom Blocks), each entry's title resolved as `PaletteEntry` shows it
+   (`stringResource(BlockKind.of(block).title)`, or `readingOf(callable).text` for a call) into a map in composition
+   first, since `stringResource` can't be called from `titleOf`, then ranked by `matchingOptions(query, entries, titleOf)` from
    `ui-components` (`ChoiceMatching.kt`), each row with its category's accent and a small category label. Nothing
    matching shows `block_palette_search_none`. Click and drag work as for any entry.
-3. Wide palettes show the tab names: wrap `CategoryTabs` in `BoxWithConstraints` and, from a width where every label
-   fits in two rows (about 280 dp), draw each tab as icon and label; narrower stays icon-only with the tooltip. No
-   vertical list, which would push the Blocks down.
+3. Wide palettes show the tab names: wrap `CategoryTabs` in `BoxWithConstraints` and, when the width holds every tab
+   as icon and label in two rows of a `FlowRow` (the tab count, own categories included, halved and rounded up, times
+   a labelled tab's width of about 100 dp: some 600 dp for the built-in eleven), draw them so; narrower stays
+   icon-only with the tooltip. No vertical list, which would push the Blocks down.
 4. Strings: `block_palette_search`, `block_palette_search_none`. Add the rule to `ui/actorTypes/CLAUDE.md`.
 
 ### Tests
@@ -336,6 +343,7 @@ ranking helper if one is extracted.
 ## E5: Group the Scene header's buttons and move Reload, Scene settings, and Delete into a More options menu
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** sound
 **Files:** `ui/scenes/SceneEditorPane.kt`, a new `ui/scenes/SceneHeader.kt`, `creator/src/main/composeResources/values/strings.xml`,
 `ui/scenes/SceneEditorPaneTest.kt` (test), snapshots
 
@@ -375,6 +383,7 @@ has one Reload while outdated. Update the header snapshot.
 ## E6: Zoom the Scene canvas with a trackpad pinch
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** sound
 **Files:** `ui/scenes/SceneCanvas.kt`, `ui/scenes/SceneCanvasGestures.kt`, `window/TrackpadPinches.kt` (KDoc), tests below
 
 ### Problem
@@ -401,6 +410,9 @@ arrives as Ctrl+scroll, which already zooms.
 ## E20: Show and change the values the selected Actors share
 
 **Kind:** UX  ·  **Severity:** medium
+**Challenged:** amended — a typed change merges by its key and by `Applied.mergePart`, which `SetActorValues` sets
+from the Properties' changed parts (`mergePartOf`) so that typing into one item of a list Property and then another
+doesn't merge; `SetActorsValues` returns none, so it now computes it the same way.
 **Files:** `ui/scenes/SceneInspector.kt`, a new `ui/scenes/SharedActorValues.kt` (the pure part) and
 `ui/scenes/ActorsInspector.kt` (the UI), `ui/scenes/ActorInspector.kt` (shared pieces),
 `ui-components/…/ui/components/NumberField.kt`, `commands/…/commands/scenes/SetActorsValues.kt`,
@@ -433,8 +445,11 @@ Giving ten Actors the same size, color, or Property value means selecting them o
 3. **The change:** one `SetActorsValues` with the same `ActorValueChanges` for every selected Actor, so it is one undo
    step and the canvas reloads once. Give `SetActorsValues.Input` `@Transient val isTyped: Boolean = false` (the
    `EditBlock` pattern, so the AI's tool schema doesn't change and drags keep never merging) and
-   `mergeKey = if (isTyped) listOf(scene, actorIds, which fields are set, property names) else null`; the inspector
-   passes `isTyped = TypedEdits.isTyping` (T5). Update the commands `CLAUDE.md` and `ui/scenes/CLAUDE.md` ("never
+   `mergeKey = if (isTyped) listOf(scene, actorIds, which fields are set, property names) else null`, as
+   `SetActorValues.mergeKey` lists them for one Actor; `apply` returns `mergePart` as `SetActorValues` does
+   (`mergePartOf(properties, the first Actor's previous state, ActorTypeFamily.propertiesOf(its type))`: every Actor
+   gets the same change, so the first one's changed parts stand for all), since the history merges only entries whose
+   `mergePart` is equal. The inspector passes `isTyped = TypedEdits.isTyping` (T5). Update the commands `CLAUDE.md` and `ui/scenes/CLAUDE.md` ("never
    merges" becomes "never merges unless typed into the inspector").
 4. Setting X or Y lines the Actors up on it, as every editor's shared fields do; say so in the field's tooltip
    (`scene_inspector_shared_position_hint`).
@@ -444,12 +459,13 @@ Giving ten Actors the same size, color, or Property value means selecting them o
 - `SharedActorValuesTest`: agreeing values shown, disagreeing ones mixed, a field missing from one Actor absent,
   Properties shared only by name and kind, hand-written types contributing only their body.
 - `commands`: a new `SetActorsValuesTest` (with `CommandTesting.kt`): `typedChangesOfTheSameFieldsMerge`,
-  `typedChangesOfAnotherFieldDoNot`, and `untypedChangesNeverMerge`.
+  `typedChangesOfAnotherFieldDoNot`, `typedChangesOfAnotherItemOfAListPropertyDoNot`, and `untypedChangesNeverMerge`.
 - `ActorInspectorTest` (offscreen): two Actors of different widths show Mixed; typing a width changes both in one step.
 
 ## E9: Make the custom Events editor resizable, with row menus and links to who sends and receives each
 
 **Kind:** UX  ·  **Severity:** low
+**Challenged:** sound
 **Files:** `ui/customEvents/CustomEventsEditor.kt`, `ui/customEvents/CustomEventDetails.kt`, `ui/WorkspaceCenter.kt`,
 `ui-components/…/ui/components/PanelWidths.kt`, `creator/src/main/composeResources/values/strings.xml`,
 `ui/customEvents/CLAUDE.md`, tests below
@@ -489,6 +505,7 @@ sender chip calls `onTypeSelected` with its name; the row menu's Delete dispatch
 ## E12: Keep the sprite editor fast on large images
 
 **Kind:** performance  ·  **Severity:** low
+**Challenged:** sound
 **Files:** `ui/sprites/SpriteStrokes.kt`, `ui/sprites/SpriteCanvas.kt`, `ui/sprites/SpriteImages.kt`,
 `ui/sprites/SpriteEditor.kt`, `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/sprites/pixels/PixelImage.kt`,
 tests below
@@ -540,6 +557,9 @@ public fun colors(): List<Int> = pixels.filter { it ushr 24 != 0 }.groupingBy { 
 `ui/actorTypes/StatesSection.kt`, `ui/actorTypes/CustomBlockSection.kt`, `ui/customEvents/CustomEventDetails.kt`,
 `ui/actorTypes/TimerChoice.kt`, `ui/CLAUDE.md`, `kubrikoCreator/CLAUDE.md` (Look and feel), tests below
 
+**Challenged:** amended — the renaming state is remembered by the name, as `BlockTypeHeader`'s `isRenaming` is now and
+T13 relies on (a finished rename closes the field even though T13 keeps the editor); the sidebar's F2 is shared with
+S17 (`workspace-and-shell.md`).
 **Decision:** one way for every name that titles something: a click on the name (recommended), against a pencil
 button beside it, or Rename in a menu only.
 
@@ -556,15 +576,16 @@ button beside it, or Rename in a menu only.
 1. `RenamableName` (from `RoutineName`'s two halves): the name as text with the pencil faded in on hover or focus
    (`hoverReveal`), clickable, focusable, F2 starting it too; renaming shows `NewNameField` in place
    (`confirmLabel = Res.string.action_rename`, Escape cancels), validated by a `(String) -> FieldError?` the caller
-   gives. Its `isRenaming` state can be raised from outside (`RenamableNameState`), so a row menu's Rename opens the
-   same field.
+   gives. Its `isRenaming` state can be raised from outside (`RenamableNameState`, remembered by the name it renames,
+   so a rename that lands closes the field: T13 keeps the type editor's state across a rename and relies on the
+   header's `remember(definition.name)` for that), so a row menu's Rename opens the same field.
 2. Use it for the type header (drop the pencil button), state rows (keep Rename in the menu, now opening the same
    field), routines (`RoutineName` becomes a thin caller), and the custom Block's and custom Event's titles in place of
    their `CommittedNameField`. A timer stays renamed from its choice's menu, since its name is a value picked in a
    Block, not a title; it already uses `NewNameField`.
 3. Names that are fields of a form beside a value (Properties, parameters, local values, rule groups, a custom Block's
    category) keep `CommittedNameField`, as an inspector's fields do. The sidebar keeps Rename in its menu and gains F2,
-   since a click there opens the item.
+   since a click there opens the item (S17's keyboard walk adds F2 too: whichever lands second reuses the first's).
 4. Write the rule into `kubrikoCreator/CLAUDE.md` → Look and feel, and the sidebar's F2 into `ui/CLAUDE.md`.
 
 ### Tests
