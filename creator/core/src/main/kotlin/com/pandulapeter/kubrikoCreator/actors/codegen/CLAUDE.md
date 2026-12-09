@@ -132,7 +132,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   like `GeneratedActorLists`, lives word for word among core's resources, so scene-runtime's tests run its geometry
   against the engine; the generated class only names the lists it reads.
 - **Custom Events** are sent at once, since a game ticks on the thread its input events arrive on; only an Actor's added
-  Event, which runs on Kubriko's, queues its send for the next frame.
+  Event, which runs on Kubriko's, queues its send for the next frame, sent only while the game runs and dropped by a
+  Scene change, so the last Scene's never reach the next.
 - A list Property is a read-only list that a Block replaces with a changed copy, so texts follow it. Its fields leave
   out `@Exposed`, since Kubriko's own Scene editor has no field for one, and numbers are looked for by the registry's
   functions, since the list's would box.

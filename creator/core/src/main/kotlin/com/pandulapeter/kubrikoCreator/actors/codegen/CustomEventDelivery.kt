@@ -27,8 +27,8 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode.TO_ONE
  * What `GeneratedScenes` declares to deliver the project's custom Events ([CustomEventCode]): for each, a function sending
  * it at once, which calls the function receiving it of every Manager type receiving it, in the order they are created,
  * then of every Actor receiving it, in the order they were added (or of the Actors of one type, or of one Actor); and, if
- * an Actor's added Event sends it, a queue the next frame sends it from. Nothing here allocates, but a queue that has to
- * grow.
+ * an Actor's added Event sends it, a queue the next frame sends it from while the game runs, which a Scene change empties.
+ * Nothing here allocates, but a queue that has to grow.
  *
  * @param events The custom Events whose code is generated.
  * @param managerReceivers The Manager types receiving each custom Event, by its name, in the order they are created.
@@ -82,11 +82,17 @@ internal class CustomEventDelivery(
             if (targetedTypes.isEmpty()) "" else "\n        ${ActorListsCode.FIELD} = ${ActorListsCode.lookup("kubriko")}"
 
     /**
-     * The lines of `onUpdate` that send what was queued since the last frame.
+     * The lines of `onUpdate` that send what was queued since the last frame, once the game runs.
      */
     fun StringBuilder.appendSendingQueued() {
-        events.filter { it.name in queuedEvents }.forEach { appendLine("        ${sendQueuedFunction(it.name)}()") }
+        events.filter { it.name in queuedEvents }.forEach { appendLine("        if (stateManager.isRunning.value) ${sendQueuedFunction(it.name)}()") }
     }
+
+    /**
+     * The lines of a Scene change dropping what the last Scene's Actors queued, each after a line break.
+     */
+    val clearingQueued: String
+        get() = events.filter { it.name in queuedEvents }.joinToString("") { "\n                ${clearQueuedFunction(it.name)}()" }
 
     /**
      * The constants the receivers are named by.
@@ -195,6 +201,12 @@ internal class CustomEventDelivery(
         appendLine("        }")
         appendLine("    }")
         appendLine()
+        appendLine("    private fun ${clearQueuedFunction(event.name)}() = _withQueueLock {")
+        columns.filter { (_, column) -> column.isReference }.forEach { (name, _) -> appendLine("        $queue.$name.fill(null)") }
+        appendLine("        $queue._count = 0")
+        appendLine("        $queue._read = 0")
+        appendLine("    }")
+        appendLine()
         appendLine("    private fun ${sendQueuedFunction(event.name)}() {")
         appendLine("        while (true) {")
         columns.forEach { (name, column) -> appendLine("            var $name: ${column.type} = ${column.empty}") }
@@ -287,6 +299,7 @@ internal class CustomEventDelivery(
         private fun receivingField(manager: String) = "receiving$manager"
         private fun deliverFunction(event: String) = "_deliver$event"
         private fun sendQueuedFunction(event: String) = "_sendQueued$event"
+        private fun clearQueuedFunction(event: String) = "_clearQueued$event"
         private fun queueClass(event: String) = "_Queued$event"
         private fun queueField(event: String) = "_queued$event"
 

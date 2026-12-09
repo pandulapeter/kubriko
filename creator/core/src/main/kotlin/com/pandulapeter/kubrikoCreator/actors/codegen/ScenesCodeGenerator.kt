@@ -233,7 +233,7 @@ public object ScenesCodeGenerator {
             |            }
             |            // The first Scene keeps what the Managers added when the game started.
             |            if (!isFirst) {
-            |                ${CameraCode.START_SCENE_FUNCTION}()
+            |                ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}
             |                actorManager.removeAll()
             |                actorManager.add(managerActors)
             |            }
