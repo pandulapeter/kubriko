@@ -117,6 +117,13 @@ class SpriteEditorUiTest {
         assertEquals(blue, saved.frames.frames[1][0, 3])
         assertEquals(red, saved.frames.frames[0][0, 0], "the other frame as it was")
         onNodeWithText("Save").assertIsNotEnabled()
+        onNodeWithText("Image").performClick()
+        onNodeWithText("Every frame").performClick()
+        assertTrue(state.isEveryFrame)
+        onNodeWithText("Image").performClick()
+        saveSnapshot("sprite-editor-image-menu")
+        onNodeWithText("Scale…").performClick()
+        onNodeWithText("Scale: every frame").assertExists()
     }
 
     @Test
@@ -163,7 +170,7 @@ class SpriteEditorUiTest {
     @Test
     fun anOperationTheCommandWouldRefuseCantBeApplied() = uiTest(width = 600, height = 400) {
         val applied = mutableListOf<EditSprite.Operation>()
-        showing { SpriteOperationDialog(SpriteImageAction.SCALE, frameWidth = 8, frameHeight = 8, onApply = { applied += it }, onDismiss = {}) }
+        showing { SpriteOperationDialog(SpriteImageAction.SCALE, frameWidth = 8, frameHeight = 8, isEveryFrame = null, onApply = { applied += it }, onDismiss = {}) }
         onNode(androidx.compose.ui.test.hasSetTextAction() and hasText("2")).performTextReplacement("17")
         onNodeWithText("Apply").assertIsNotEnabled()
         onNode(androidx.compose.ui.test.hasSetTextAction() and hasText("17")).performTextReplacement("3")

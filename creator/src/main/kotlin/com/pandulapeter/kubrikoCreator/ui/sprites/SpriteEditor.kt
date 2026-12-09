@@ -187,6 +187,7 @@ internal fun SpriteEditor(
             action = action,
             frameWidth = frame.width,
             frameHeight = frame.height,
+            isEveryFrame = if (frames.frames.size > 1) state.isEveryFrame else null,
             onApply = {
                 askedAction = null
                 editImage(it)

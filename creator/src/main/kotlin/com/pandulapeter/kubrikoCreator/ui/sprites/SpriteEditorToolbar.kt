@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui.sprites
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,9 +26,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.spriteLabel
+import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
-import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
-import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
+import com.pandulapeter.kubrikoCreator.ui.components.MenuButtonFace
+import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.components.rememberMenuAnchor
+import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_save
 import kubriko.creator.generated.resources.ic_fit_screen
@@ -42,7 +46,7 @@ import kubriko.creator.generated.resources.sprite_editor_zoom_out
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Above the sprite editor's canvas: the sprite's name, the zoom, the Image menu, whose operations change the frame shown or, by the switch, every frame, and saving.
+ * Above the sprite editor's canvas: the sprite's name, the zoom, the Image menu, whose operations change the frame shown or, checked in it, every frame, and saving.
  *
  * @param onSave Saves the changes the editor holds, offered while it holds some.
  */
@@ -71,19 +75,11 @@ internal fun SpriteEditorToolbar(
     Text(stringResource(Res.string.sprite_editor_zoom, state.zoom), style = MaterialTheme.typography.bodySmall)
     IconActionButton(icon = Res.drawable.ic_zoom_in, label = Res.string.sprite_editor_zoom_in, onClick = state::zoomIn)
     IconActionButton(icon = Res.drawable.ic_fit_screen, label = Res.string.sprite_editor_zoom_fit, onClick = onFit)
-    MenuButton(
-        label = stringResource(Res.string.sprite_editor_image),
-        options = SpriteImageAction.entries,
-        optionText = { stringResource(it.title) },
-        onSelected = onImageAction,
+    SpriteImageMenu(
+        isEveryFrame = if (frameCount > 1) state.isEveryFrame else null,
+        onEveryFrameChange = { state.isEveryFrame = it },
+        onImageAction = onImageAction,
     )
-    if (frameCount > 1) {
-        LabeledSwitch(
-            label = stringResource(Res.string.sprite_editor_every_frame),
-            checked = state.isEveryFrame,
-            onCheckedChange = { state.isEveryFrame = it },
-        )
-    }
     Button(
         modifier = Modifier.heightIn(min = 32.dp),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
@@ -92,4 +88,24 @@ internal fun SpriteEditorToolbar(
     ) {
         Text(stringResource(Res.string.action_save))
     }
+}
+
+/**
+ * The Image menu: its operations, then, for a sheet of several frames ([isEveryFrame] not null), whether they change
+ * every frame or only the one shown.
+ */
+@Composable
+private fun SpriteImageMenu(
+    isEveryFrame: Boolean?,
+    onEveryFrameChange: (Boolean) -> Unit,
+    onImageAction: (SpriteImageAction) -> Unit,
+) = Box {
+    val menu = rememberRightClickMenuState()
+    val anchor = rememberMenuAnchor(menu)
+    Box(anchor.modifier) {
+        MenuButtonFace(label = stringResource(Res.string.sprite_editor_image), onClick = anchor::open)
+    }
+    val operations = SpriteImageAction.entries.map { action -> ContextAction(label = stringResource(action.title)) { onImageAction(action) } }
+    val scope = isEveryFrame?.let { ContextAction(label = stringResource(Res.string.sprite_editor_every_frame), isChecked = it, isSeparated = true) { onEveryFrameChange(!it) } }
+    RightClickMenu(state = menu, actions = operations + listOfNotNull(scope))
 }

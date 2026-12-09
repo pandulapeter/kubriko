@@ -38,18 +38,24 @@ import kubriko.creator.generated.resources.sprite_operation_factor
 import kubriko.creator.generated.resources.sprite_operation_height
 import kubriko.creator.generated.resources.sprite_operation_shift_x
 import kubriko.creator.generated.resources.sprite_operation_shift_y
+import kubriko.creator.generated.resources.sprite_operation_title_every_frame
+import kubriko.creator.generated.resources.sprite_operation_title_this_frame
 import kubriko.creator.generated.resources.sprite_operation_width
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Asks for the numbers of [action] (one that [SpriteImageAction.isAsking]): how far to shift, the canvas's new size and
  * what keeps its place, or how much to scale, starting from a frame of [frameWidth] by [frameHeight] pixels.
+ *
+ * @param isEveryFrame Whether [action] changes every frame of the sheet or only the one shown, said in the title; null for
+ * a sprite of one frame.
  */
 @Composable
 internal fun SpriteOperationDialog(
     action: SpriteImageAction,
     frameWidth: Int,
     frameHeight: Int,
+    isEveryFrame: Boolean?,
     onApply: (EditSprite.Operation) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -63,7 +69,13 @@ internal fun SpriteOperationDialog(
         else -> action.operation
     }?.takeIf { EditSprite.validateOperation(it) == null }
     CreatorDialog(
-        title = stringResource(action.title).removeSuffix("…"),
+        title = stringResource(action.title).removeSuffix("…").let { title ->
+            when (isEveryFrame) {
+                null -> title
+                true -> stringResource(Res.string.sprite_operation_title_every_frame, title)
+                false -> stringResource(Res.string.sprite_operation_title_this_frame, title)
+            }
+        },
         maxWidth = 420.dp,
         onDismiss = onDismiss,
         confirmButton = { TextButton(enabled = operation != null, onClick = { operation?.let(onApply) }) { Text(stringResource(Res.string.sprite_operation_apply)) } },

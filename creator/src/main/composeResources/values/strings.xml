@@ -1203,6 +1203,8 @@
     <string name="sprite_operation_anchor">Keeps its place at</string>
     <string name="sprite_operation_factor">Each pixel becomes</string>
     <string name="sprite_operation_apply">Apply</string>
+    <string name="sprite_operation_title_every_frame">%1$s: every frame</string>
+    <string name="sprite_operation_title_this_frame">%1$s: this frame</string>
     <string name="canvas_anchor_top_left">The top left</string>
     <string name="canvas_anchor_top">The top</string>
     <string name="canvas_anchor_top_right">The top right</string>
