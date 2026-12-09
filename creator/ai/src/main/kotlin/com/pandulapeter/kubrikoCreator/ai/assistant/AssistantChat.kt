@@ -44,6 +44,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * One conversation of the assistant panel: the [AgentConversation] it runs on, started right away by [start], and
@@ -389,15 +390,27 @@ public class AssistantChat(
     }
 
     /**
-     * Ends the conversation.
+     * Ends the conversation, asking the agent to stop the turn it runs first, so that it changes nothing outside a turn.
      */
     internal suspend fun close() {
         isClosed = true
         permissions.cancelAll()
+        conversation?.takeIf { _isBusy.value }?.let { stopTurnOf(it) }
         scope.coroutineContext.job.cancelAndJoin()
         _toolsId.value?.let(project::forgetConversation)
         conversation?.let { end(it) }
         conversation = null
+    }
+
+    private suspend fun stopTurnOf(conversation: AgentConversation) {
+        withTimeoutOrNull(TURN_STOP_TIMEOUT_IN_MILLISECONDS) {
+            try {
+                conversation.cancel()
+            } catch (exception: CancellationException) {
+                if (!currentCoroutineContext().isActive) throw exception
+            } catch (_: Exception) {
+            }
+        }
     }
 
     /**
@@ -469,6 +482,8 @@ private fun Throwable.isAuthRequired() = generateSequence(this) { it.cause }.any
 private const val MISTAKES_LEAD = "Kubriko Creator found mistakes in the files you changed. Fix them, and tell the user only what matters to them:\n"
 
 private const val MODEL_SWITCH_TIMEOUT_IN_MILLISECONDS = 30_000L
+
+private const val TURN_STOP_TIMEOUT_IN_MILLISECONDS = 5_000L
 
 private fun PlanStepStatus.toPlanEntryStatus() = when (this) {
     PlanStepStatus.PENDING -> PlanEntryStatus.PENDING

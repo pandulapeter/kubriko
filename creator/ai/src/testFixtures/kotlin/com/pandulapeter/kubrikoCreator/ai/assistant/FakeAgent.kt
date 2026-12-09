@@ -112,6 +112,11 @@ public class FakeAgent(
     val prompts = CopyOnWriteArrayList<String>()
 
     /**
+     * How many times a turn was asked to stop (`session/cancel`), as a real agent hears it.
+     */
+    val turnStops = AtomicInteger()
+
+    /**
      * How many changes of model have begun, finished or not.
      */
     val modelChangesBegun = AtomicInteger()
@@ -208,6 +213,11 @@ public class FakeAgent(
             }
             model = text
             return SetSessionConfigOptionResponse(configOptions)
+        }
+
+        override suspend fun cancel() {
+            turnStops.incrementAndGet()
+            super.cancel()
         }
 
         override suspend fun close(_meta: JsonElement?): CloseSessionResponse {

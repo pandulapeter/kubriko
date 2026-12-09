@@ -315,6 +315,15 @@ class AssistantChatTest {
     }
 
     @Test
+    fun closingABusyConversationStopsTheAgentsTurn() = blockingTest {
+        val chat = readyChat()
+        withContext(mainThread) { chat.send("wait") }
+        while ("wait" !in launcher.agents.single().prompts) delay(10)
+        withContext(mainThread) { chat.close() }
+        withTimeout(10.seconds) { while (launcher.agents.single().turnStops.get() == 0) delay(10) }
+    }
+
+    @Test
     fun aTurnStoppedBeforeItStartsEndsTheBusyState() = blockingTest {
         val chat = readyChat()
         withContext(mainThread) {
