@@ -154,8 +154,12 @@ Asked of the user when the review is reported, recommendation first:
   of loading such code by itself; image files outside the project are refused to an AI. Builds stay ungated, since
   edits to build scripts are asked about already (the user may want them gated too). The web player's rebuild on
   every edit (W16, in the fix batches) runs such code in the browser, and belongs under the same gate.
+  As planned, a Scene opened while an agent's changes wait for approval keeps the classes it has or shows a waiting
+  state with Reload, classes loaded when a project opens stay ungated, and outside MCP clients aren't gated.
 - **G4** (`generated-code-and-store.md`): generated movement caps a frame at 33 ms, so Actors move slower below
-  30 frames per second and fall out of step with Timers. Recommended: cap a frame at 100 ms, so only hitches are cut.
+  30 frames per second and fall out of step with Timers. Recommended: cap a frame at 100 ms, so only hitches are cut. Its cost: the cap
+  is what limits how far an Actor moves between two collision checks, so below 30 frames per second a fast Actor
+  could then pass through a thin one.
 - **M14** (`generated-code-and-store.md`): renames differing only in capital letters. Recommended: make them work for
   types and custom Events, and keep refusing them for folders.
 - **T23** (`editors.md`): Cmd+Z in a focused text field never reaches the project's undo. Recommended: send it to the

@@ -21,13 +21,16 @@ since both change naming validation.
 
 ## I1: Apply exactly the upgrade the user confirmed, all files or none, and refuse one whose files changed since
 
+**Challenged:** amended — the dialog shows `projectUpgrade` live, so "the one shown" is the last check, which
+`current()` returns; `isNew` only for a file that is missing, not one that is empty; `BreakoutProjectTest` calls the old
+`apply()` too.
 **Kind:** bug  ·  **Severity:** medium
 **Files:** `template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/ProjectUpgrader.kt`,
 `template/.../template/ProposedFileChanges.kt`, `template/.../template/CLAUDE.md`,
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/project/UpgradeProject.kt`,
 `commands/.../commands/CommandProblem.kt`, `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/texts/CommandProblemTexts.kt`,
 `src/main/composeResources/values/strings.xml`, `template/src/test/.../template/ProjectUpgraderTest.kt`,
-`commands/src/test/.../commands/project/ProjectUpgradeCommandsTest.kt`
+`commands/src/test/.../commands/project/ProjectUpgradeCommandsTest.kt`, `src/test/.../endToEnd/BreakoutProjectTest.kt`
 
 ### Problem
 The upgrade dialog (`ui/WorkspaceDialogs.kt` → `ProjectUpgradeDialog`) shows the diff of `WorkspaceController.projectUpgrade`,
@@ -56,10 +59,12 @@ user (`template/CLAUDE.md` → Template upgrades), which Principle 3 says are ch
   every file against `before` first, writes none if one differs, and puts back what it wrote when a later write throws;
   it records the template version only when `check()` afterwards is `UpToDate` (as now). It returns false when
   `applyAll` found a file changed.
-- `check()` marks a file created from nothing as such: the `WhenMissing.CREATE_EMPTY` case builds its change with
-  `isNew = true` (today `before = ""` with `isNew = false`, which `applyAll` would refuse because the file doesn't exist).
-- `UpgradeProject.apply` reads `context.buildFiles.current()` (the `Needed` the dialog shows and `validate` already
-  checked), calls `upgrader.apply(it)` on `ioDispatcher`, and on false returns
+- `check()` marks a file created from nothing as such: when `context.read(path)` is null and `WhenMissing.CREATE_EMPTY`
+  supplies `""`, the change is built with `isNew = true` (today `before = ""` with `isNew = false`, which `applyAll`
+  would refuse because the file doesn't exist). A file that exists but is empty stays `isNew = false`.
+- `UpgradeProject.apply` reads `context.buildFiles.current()` (`WorkspaceController._projectUpgrade`, which the dialog
+  shows live, so the diff on screen when Apply is clicked, and which `validate` already checked), calls
+  `upgrader.apply(it)` on `ioDispatcher`, and on false returns
   `Applied.failed(Rejection(CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN))` after `context.buildFiles.onUpgraded()`, which
   refreshes the check so the dialog shows the new diff. An `IOException` from a failed write becomes a failure naming
   the file (`applyAll` has already put the others back).
@@ -74,6 +79,8 @@ The AI calling `upgrade_project` applies the same last check, which is what `val
 - `ProjectUpgraderTest`: the existing `apply()` cases call `apply(check() as Needed)`; add
   `aFileChangedAfterTheCheckLeavesEveryFileAsItWas` and `aFailingWritePutsBackTheFilesWrittenBeforeIt` (a read-only
   target file, skipped with `Assume` where the file system ignores the flag), and `aMissingGradlePropertiesIsCreated`.
+- `BreakoutProjectTest` (end-to-end, `assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())`)
+  applies what `check()` returns and asserts `check()` is `UpToDate` afterwards.
 - `ProjectUpgradeCommandsTest.applyingChecksAgainWhenTheLastCheckIsStale` now expects `UPGRADE_CHANGED_SINCE_SHOWN` and an
   `onUpgraded` call; add `theUpgradeShownIsTheOneApplied` (a file changed after the check gets none of the new changes).
 
@@ -140,6 +147,8 @@ back: `PendingWrite.Overwrite(name)` reaches `writeUnlessChangedByHand(isOverwri
 
 ## G4: Move generated Actors by the frame's real time, capping only hitches
 
+**Challenged:** amended — the cap does do what its KDoc says (it bounds how far an Actor moves between two collision
+checks, which is what keeps a fast one from passing a thin one), so the decision now names that trade.
 **Kind:** bug  ·  **Severity:** medium
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ActorClassCode.kt`,
 `core/src/main/resources/codegen/GeneratedMovement.kt`, `core/.../actors/codegen/CLAUDE.md`,
@@ -147,7 +156,9 @@ back: `PendingWrite.Overwrite(name)` reaches `writeUnlessChangedByHand(isOverwri
 `scene-runtime/src/test/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/generated/GeneratedMovementTest.kt`, the golden files
 
 **Decision:** cap a frame's movement at 100 ms (recommended: Actors move in step with Timers and animations down to 10
-frames per second, and a real hitch still can't throw them far), at 33 ms as now, or not at all.
+frames per second, and a real hitch still can't throw them far), at 33 ms as now, or not at all. The cost of 100 ms:
+below 30 frames per second a fast Actor moves up to three times as far between two collision checks as today, so one
+may pass through a thin wall or another Actor that it hits at 30 frames per second and up.
 
 ### Problem
 Every generated Actor moves by its velocity times the frame's time, capped at 33 ms:
@@ -161,15 +172,16 @@ const val MOVEMENT_LINE = "        body.position += velocity * (deltaTimeInMilli
 `GeneratedMovement.MAXIMUM_STEP_IN_MILLISECONDS = 33` caps the moving Blocks the same way. The engine hands the real
 time since the last tick (up to 2 s, `engine/CLAUDE.md` → Tick Dispatch), and Timers, routines, and animations use all
 of it. Below 30 frames per second (a slow Android phone, the web, a busy laptop) Actors move slower than their speed
-says, and out of step with everything timed: a platform that should reach its edge as a Timer fires arrives late. The
-cap doesn't even give what its KDoc promises, since collisions are checked once per frame, not per step.
+says, and out of step with everything timed: a platform that should reach its edge as a Timer fires arrives late. What
+the cap buys (codegen `CLAUDE.md`: "so a hitch can't move a fast Actor through a thin one") holds: collisions are
+checked once per frame, so the cap bounds how far an Actor moves between two checks, at every frame rate below 30.
 
 ### Fix
 Raise both constants to 100 (`MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS` and `MAXIMUM_STEP_IN_MILLISECONDS`), keeping
 them equal, since `velocityTowards` lands on its place by dividing by the same capped time the update moves by. Reword
 the KDoc of each ("so that a hitch, not a slow frame rate, is what is capped") and the codegen `CLAUDE.md` line "Movement
-steps at most 33 ms at a time…" to say 100 ms and why. Sub-stepping is not worth it: nothing else in a frame (collision,
-Timers) sub-steps.
+steps at most 33 ms at a time…" to say 100 ms, why, and that below 30 frames per second a fast Actor can pass a thin
+one. Sub-stepping is not worth it: nothing else in a frame (collision, Timers) sub-steps.
 
 ### Tests
 - `MovingCodeTest.theMovementCapIsTheSameInTheUpdateAndInGeneratedMovement`: reads `/codegen/GeneratedMovement.kt` from
@@ -220,6 +232,7 @@ batch never overlap.
 
 ## M10: Regenerate only what a batch's changes reach, and stop reading every sprite file per batch
 
+**Challenged:** amended — the code location (package) joins the shape the cache is keyed by.
 **Kind:** performance  ·  **Severity:** medium
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypeStore.kt`,
 `core/.../actors/store/GeneratedTypeCode.kt` (new), `core/.../sprites/SpriteSheetFiles.kt`,
@@ -244,7 +257,8 @@ generation.
    made from: the type's own definition, plus a `ProjectShape` value holding only what a type's code reads of the rest
    of the project: every type's name, kind, parent, Properties, states, Timers, routines' names, custom Blocks'
    signatures (name, parameters, result, whether it takes time), sprite and collision settings, the families, the
-   collidable types, sprite sheets, Kubriko version, custom Events, and the Kotlin words and parents (never another
+   collidable types, sprite sheets, Kubriko version, the code location (`BlockTypeStore.codeLocation` is read from the
+   settings, whose package a reload can change), custom Events, and the Kotlin words and parents (never another
    type's Event bodies). Write `ProjectShape` from an audit of what `ActorTypeCodeGenerator`, `ManagerTypeCodeGenerator`,
    `BlockScope`, and `GeneratedFamilies` read of `actorTypes`, `managerTypes`, and `families`; anything the audit can't
    pin goes into the shape. A type whose definition and the shape are unchanged reuses its text. The support files
@@ -266,6 +280,10 @@ goes into `ProjectShape`, or the cache serves stale code.
 
 ## G12: Load Scenes one at a time, and keep the last Scene's Actors from reaching the next
 
+**Challenged:** amended — a send is stamped by its sender (the Actor's own stamp, or `sceneChanges` for a Manager)
+rather than by `sceneStarted` at queue time, which would drop a Manager's sends while a new Scene's `SceneStart` waits
+for the batch thread; the lock order is stated (verified: `onAdded` runs in queue order, and neither the queue lock
+nor the camera lock runs Blocks).
 **Kind:** bug  ·  **Severity:** low
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ScenesCodeGenerator.kt`,
 `core/.../actors/codegen/CustomEventDelivery.kt`, `core/.../actors/codegen/CameraCode.kt`,
@@ -299,7 +317,9 @@ In the generated class (common code, so no `synchronized`; the spin lock pattern
 - A `_loadLock` held by `goTo`, `restart`, and `load` for their bookkeeping, and by the job for its apply step.
   `currentScene` becomes `@Volatile`, written only under it; `load` increments a `_loads` counter and the job captures
   it, then applies (`startScene`, `removeAll`, the adds) under the lock only if `_loads` is still its number. `restart`'s
-  `loading?.isActive` check is made under the lock too.
+  `loading?.isActive` check is made under the lock too. The apply step takes `withCameraLock` (`startScene`) and
+  `_withQueueLock` (the clears) inside `_loadLock`, never the other way round: neither of those runs a Block, so nothing
+  holding them reaches `goTo` or `restart`. Reading the Scene (`deserializeActors`) stays outside the lock.
 - A batch-ordered Scene start: the apply step adds, right after `removeAll`, a fresh instance of a private
   `SceneStart(number)` Actor (never serialized, invisible, no traits), whose `onAdded` sets a `@Volatile sceneStarted =
   number`. The engine runs `onAdded` in the order the operations were queued (`engine/CLAUDE.md` → Actor Batch
@@ -309,9 +329,14 @@ In the generated class (common code, so no `synchronized`; the spin lock pattern
   `sceneChanges`; `leftWithScene` and the camera's `isOfSceneShown` keep comparing with `sceneChanges`, which the apply
   step still increments before `removeAll`. An old Actor whose `onAdded` runs late is then stamped with the old number
   and counts as having left with its Scene.
-- Each queued custom Event send gets a stamp column (`IntArray`) holding `sceneStarted` at queue time
-  (`CustomEventDelivery.columnsOf`), and `_sendQueued…` drops a send whose stamp isn't `sceneChanges`. The clear in the
-  job stays as memory hygiene.
+- Each queued custom Event send gets a stamp column (`IntArray`, `CustomEventDelivery.columnsOf`), passed by the call
+  site: an Actor type's send passes its own `sceneChangesWhenAdded` (so a type that sends one keeps it:
+  `keepsSceneChanges` becomes true for it; a removed Actor's is `NOT_IN_SCENE`, so its late sends are dropped too), a
+  Manager type's `sceneChanges` as it reads it then.
+  `_sendQueued…` drops a send whose stamp isn't `sceneChanges`. Not `sceneStarted` read at queue time: between the apply
+  step's `startScene` and `SceneStart`'s `onAdded` on the batch thread, `sceneStarted` still holds the old number while
+  `sceneChanges` holds the new, so a Manager's send from the frame thread in that window would be dropped, though
+  Managers belong to every Scene. The clear in the job stays as memory hygiene.
 - The first Scene adds no `SceneStart` and changes no number, as now.
 
 The window this can't close: an Actor a Manager adds from the frame thread exactly between the apply step's
@@ -320,7 +345,8 @@ The window this can't close: an Actor a Manager adds from the frame thread exact
 
 ### Tests
 - `ScenesCodeGeneratorTest`: the load lock, the `_loads` check, and the `SceneStart` add after `removeAll`.
-- `CustomEventCodeTest.aQueuedSendCarriesTheSceneItWasQueuedIn` and `aSendFromAnEndedSceneIsDropped` (generated text).
+- `CustomEventCodeTest.aQueuedSendCarriesTheSceneItWasQueuedIn` (an Actor type's send passes its
+  `sceneChangesWhenAdded`, a Manager type's `sceneChanges`) and `aSendFromAnEndedSceneIsDropped` (generated text).
 - `CameraCodeTest`, `ActorTypeCodeGeneratorTest`: the stamp reads `sceneStarted`.
 - Once `01-proof-and-foundations.md`'s harness lands: a behavior test where an old Scene's Actor added during a Go to
   Scene sends a custom Event from its added Event, which no Actor or Manager of the new Scene receives, and whose removed
@@ -328,6 +354,9 @@ The window this can't close: an Actor a Manager adds from the frame thread exact
 
 ## I5: Delete the checkpoint contents no assistant turn holds any longer
 
+**Challenged:** amended — `release` no longer takes the monitor `take` holds for a whole project walk (it would block the
+main thread); comparison-only copies keep a checkpoint from being shared by two holders, one of which would free the
+other's content; a failed Undo keeps its checkpoints; joined to A12's forgetting and A1's baseline.
 **Kind:** bug  ·  **Severity:** low
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/FileCheckpoints.kt`,
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/AssistantTurns.kt`, `core/.../project/CLAUDE.md`,
@@ -344,18 +373,29 @@ with A12 (`assistant-and-commands.md`), which moves it off the turn's start.
 ### Fix
 - `FileCheckpoint` gets an internal `isReleased` flag; `FileCheckpoints` counts, per content hash, the unreleased
   checkpoints holding it (incremented in `take`).
-- `FileCheckpoints.release(checkpoint)`: marks it and decrements its hashes' counts, in memory only, so it is cheap on
-  any thread (`@Synchronized`, as the class's functions are); a second release does nothing.
-- `take()` first deletes the content files whose count is 0 and that `known` doesn't name (the next `take` reuses
-  `known`'s hashes without reading the file again, so those must stay).
+- `FileCheckpoints.release(checkpoint)`: marks it (an atomic flag, so a second release does nothing) and hands it to a
+  `ConcurrentLinkedQueue` of released checkpoints, never taking the class's monitor: `take` holds that monitor for the
+  whole walk of the project, seconds on a large one, and `AssistantTurns` releases on the main thread. `take()` first
+  drains the queue (decrementing each released checkpoint's hashes), then deletes the content files whose count is 0
+  and that `known` doesn't name (the next `take` reuses `known`'s hashes without reading the file again, so those must
+  stay), then walks.
+- `FileCheckpoint.forComparing()`: a copy with the same hashes that is never counted and refuses `restore` and
+  `contentAt` (`IllegalArgumentException`), for holders that only compare (`changesUntil`): A12's `lastChecked` and A1's
+  approval baseline. Releasing is per object, so a checkpoint two holders share would lose its content when the first
+  lets go; these copies keep any checkpoint from having two holders.
 - `AssistantTurns` releases a turn's `before` and whatever later checkpoints it holds wherever it drops the turn (`keep`,
-  `forget`, `undo`'s `forgetSteps`), and those `newPageMistakes` and `filesOthersChanged` take for one look.
+  `forget`, A12's forgetting of the oldest turns, and `undo` once `restore` succeeded, not when it throws and the turn is
+  put back), and the checkpoints `newPageMistakes` takes for one look, unless A12 keeps that look as the turn's `after`
+  (`pageBefore` reads content from `after`). `filesOthersChanged` takes no checkpoint of its own.
+- If A1 or A12 landed before this, convert their holders to `forComparing()` copies here.
 - `project/CLAUDE.md`: checkpoint contents live as long as a turn holds them.
 
 ### Tests
 `FileCheckpointsTest.aReleasedCheckpointsContentIsDeletedByTheNextTake`,
-`contentStillKnownIsKeptAfterItsCheckpointIsReleased`, `restoringFromAnUnreleasedCheckpointStillWorks`;
-`TurnUndoTest.keepingATurnReleasesItsCheckpoints` (the store folder holds no file only that turn's checkpoint named).
+`contentStillKnownIsKeptAfterItsCheckpointIsReleased`, `restoringFromAnUnreleasedCheckpointStillWorks`,
+`releasingWhileATakeRunsDoesNotWaitForIt` (a release from another thread returns while `take` is held in its walk),
+`aComparingCopyNeverHoldsContent`; `TurnUndoTest.keepingATurnReleasesItsCheckpoints` (the store folder holds no file only
+that turn's checkpoint named) and `aFailedUndoKeepsItsCheckpoints`.
 
 ## I8: Refuse the names Windows keeps for devices wherever a name becomes a file or a folder
 
@@ -517,6 +557,9 @@ chosen, a missing Result, and an Actor that can't be of a type are the exception
 
 ## M14: Let a type or a custom Event be renamed to a name differing only in capital letters
 
+**Challenged:** amended — `moveWithoutReplacing` reports failure by returning false; a type's Kotlin body files, named
+after it, were left out (refused today, and their `ReplaceFiles` move would delete the file it just wrote on such a
+disk, either way); custom Events queue their move where `ProjectDefinitions` replaces one.
 **Kind:** UX  ·  **Severity:** low
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/PendingWrite.kt`,
 `core/.../actors/store/BlockTypeBatchWriter.kt`, `core/.../actors/store/BlockTypeRepository.kt`,
@@ -545,9 +588,20 @@ its file.
   place of `Delete(old)` when the names differ only in case, before the saves. The batch writer calls a new
   `BlockTypeRepository.renameCase`, which moves the definition file and the generated class to the new case through
   `File.moveWithoutReplacing` (foundation, which goes through a temporary name for a case-only move), updates
-  `filesByName` and `GeneratedCodeFiles.forget(old)`, and then lets the save write over the moved file. A failed move
-  throws, so the batch stops there with the type as it was (the store's failed-write path). On a disk that tells case
-  apart it is an ordinary move. `PendingWrite.withoutOverwrittenSaves` keeps it in place (it is an "other" write).
+  `filesByName` and `GeneratedCodeFiles.forget(old)`, records both paths in `OwnWrites` (with C1's writers, when C1 is
+  in), and then lets the save write over the moved file. `moveWithoutReplacing` returns false rather than throwing, so
+  `renameCase` throws an `IOException` on false, and the batch stops there with the type as it was (the store's
+  failed-write path). On a disk that tells case apart it is an ordinary move. `PendingWrite.withoutOverwrittenSaves`
+  keeps it in place (it is an "other" write). `renameCase` is a new `BlockTypeRepository` member, so the fakes implement
+  it. Custom Events have no controller rename: `RenameCustomEvent` replaces the Event (`changeCustomEvent` with
+  `replacedName`), so `ProjectDefinitions` queues their `RenameCase` where it would queue the delete of the replaced name.
+- A type's custom Blocks written in Kotlin live in files named after the type (`KotlinBodies.pathOf`), which
+  `kotlinBodyFilesOfRenamedType` moves through `ReplaceFiles` as the old path deleted and the new one written. On a disk
+  that ignores case the new path "exists" (it is the old file), so today such a rename is refused with
+  `KOTLIN_BODY_FILE_TAKEN`: tell that case apart (`Files.isSameFile`) instead of refusing. And `ReplaceFiles.apply`
+  makes its deletions before its writes, in `apply` and in its rollback, so neither the rename nor its inverse (old
+  written, new deleted) deletes the file it just wrote under the other case. `TypeRenaming.kt`, `KotlinBodyFiles.kt`,
+  and `ReplaceFiles.kt` join the files.
 - The commands drop `isCaseOnlyRefused` for types and custom Events and validate the new name against the taken names
   minus the old one (`BlockTypeNaming.validate(newName, takenTypeNames() - oldName)`), so `TYPE_TAKEN` doesn't fire on
   the type itself. Undo is the same rename back.
@@ -559,7 +613,9 @@ its file.
 ### Tests
 - `BlockTypeStoreTest.aCaseOnlyRenameLeavesOneFileNamedTheNewWay` (the directory listing holds exactly `PLAYER.json`
   and the generated `PLAYER.kt`), and the same for a custom Event.
-- `BlockTypesControllerTest.aCaseOnlyRenameIsWrittenWithoutDeletingTheType`.
+- `BlockTypesControllerTest.aCaseOnlyRenameIsWrittenWithoutDeletingTheType` and `aFailedCaseOnlyMoveLeavesTheTypeAsItWas`.
+- `RenameActorTypeTest.aCaseOnlyRenameMovesTheKotlinBodiesAndItsUndoMovesThemBack` (the listing holds one body file, named
+  the new way, then the old way after Undo), and `ReplaceFilesTest.deletionsGoBeforeWrites`.
 - `RenamingTest`: types and custom Events accept a case-only rename; folders still refuse it.
 - `GitRepositoryContract.aCaseOnlyRenameIsCommittedWithTheNewCase`, run by the JGit repository and its fake.
 

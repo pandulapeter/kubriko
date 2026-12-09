@@ -12,10 +12,15 @@
 Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `commands/…` means
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. Order: C1
 before A1 (A1's run gate reuses C1's write attribution), C1 before A12 (both change `AssistantTurns`), C4 and C12 in
-either order (both touch `EditProperty`: C12 only swaps its `put` loop).
+either order (both touch `EditProperty`: C12 only swaps its `put` loop). A1 and A12 hold checkpoints only to compare
+them; whichever of them lands after I5 (`generated-code-and-store.md`) uses its `forComparing()` copies, and I5, if it
+lands after them, converts their holders.
 
 ## C1: Undoing an assistant turn leaves every file the user changed through Creator during the turn as the user left it
 
+**Challenged:** amended — custom Events are written by the write loop, not inside `apply`; the steps' writer is named;
+the batch's writers reach the store through a defaulted `BlockTypeRepository.writingAs` instead of new parameters on
+every write (so the fakes keep compiling); the controller's line budget; and the limits that stay as today.
 **Kind:** bug  ·  **Severity:** high
 **Files:** `core/…/project/OwnWrites.kt`, `core/…/actors/store/BlockTypesController.kt`, `core/…/actors/store/BlockTypeStore.kt`,
 `core/…/actors/store/NamedDefinitionFiles.kt`, `core/…/actors/store/ConvertedTypes.kt`, `commands/…/commands/CommandExecutor.kt`,
@@ -57,13 +62,25 @@ Record who made each of Creator's own writes, and decide the turn's files from t
    setOfNotNull(writer))` keeps, per file, the newest generation of each writer (`ConcurrentHashMap<File, Map<String, Long>>`).
    New: `writersSince(generation): Map<File, Set<String>>`.
 2. `CommandExecutor.applyChange` and `stepHistory` set `context.scenes.ownWrites.writer` before applying and reset it in
-   a `finally`; both run under the change lock, so no other change writes meanwhile. Scenes, pages, documents, sprites,
-   and custom Events are written inside `apply`, so they are attributed right.
-3. Block types are written later, by `BlockTypesController`'s write loop, while another change may hold the lock. So
-   `BlockTypesController` takes a `currentWriter: () -> String?` (wired to `ownWrites::writer` in `GradleWorkspaceOpener`;
-   default `{ null }`), each queued `PendingWrite` carries the writers that queued it (a coalesced write unions them), and
-   `BlockTypeStore` passes them on to `ownWrites.record` for the definition files it writes and deletes
-   (`NamedDefinitionFiles`, `ConvertedTypes` likewise).
+   a `finally`; both run under the change lock, so no other change writes meanwhile. `applyChange`'s writer follows
+   its caller (the conversation, `OUTSIDE_CLIENT` for `isByAi` without an origin, `USER` otherwise); `stepHistory`'s is
+   `USER`, since only the user steps the history (`EditorHistory.step`; an AI's Undo is `AssistantTurns.undo`, whose
+   `restore` records nothing). Scenes, pages, documents, sprites, and resources are written inside `apply`, so they are
+   attributed right. Custom Events and the project's custom Blocks are not: `ProjectDefinitions` queues them on the
+   controller like types, so they take step 3's path.
+3. Block types, custom Events, and the project's custom Blocks are written later, by `BlockTypesController`'s write
+   loop, on the IO dispatcher, while another change may hold the lock and have set `writer`. So `BlockTypesController`
+   takes a `currentWriter: () -> String?` (wired to `ownWrites::writer` in `GradleWorkspaceOpener`; default `{ null }`),
+   read in `queue`; each queued `PendingWrite` carries the writers that queued it (a coalesced write in
+   `withoutOverwrittenSaves` unions them, and `unwrittenPartOf` keeps them on a retry). `BlockTypeBatchWriter` runs each
+   write inside `repository.writingAs(write.writers) { … }`, a new `BlockTypeRepository` member defaulting to running
+   the block, which `BlockTypeStore` overrides with an `OwnWrites` thread-local that `record` reads before the volatile
+   `writer` (the batch is blocking code on one thread). That covers the definition files the store writes and deletes,
+   `NamedDefinitionFiles`, and `ConvertedTypes` without a parameter on each of their functions. `record`'s fallback to the
+   volatile `writer` from another thread then reaches only regenerated code, which step 4 leaves out. Keep
+   `BlockTypesController.kt` (484 of 500 lines) within its limit: the writer capture lives in `PendingWrite` and the batch
+   writer, and the controller gains only the constructor parameter and one line in `queue`; M4
+   (`generated-code-and-store.md`) moves `reportFailure` out of it, so whichever lands second rechecks the count.
 4. `AssistantTurns.filesOthersChanged` becomes: the files whose writers since `before.ownWritesGeneration` include anyone
    but this conversation (null writers count as someone else, so a file is kept when in doubt), plus
    `filesOtherTurnsEdited()`. Drop the `unnamed`/`CommandTarget.Project` special case and the change log from it, so the
@@ -74,7 +91,10 @@ Record who made each of Creator's own writes, and decide the turn's files from t
    if any remains (otherwise delete it with `TurnFiles.kt`).
 
 Files the user changes outside Creator (another editor) during a turn still look like the agent's; that limit stays and
-goes into `ai/assistant/CLAUDE.md` beside the Undo rule. Both CLAUDE.md files gain one line on the writer attribution.
+goes into `ai/assistant/CLAUDE.md` beside the Undo rule. Two more stay as today: Creator's own automatic commands
+(`FollowKotlinWords`, dispatched by `KotlinWordFollower` as the user's) count as the user's, so types it rewrote after the
+agent renamed a word stay on Undo; and the build files `KubrikoBuildFiles.sync` brings in line after a batch aren't
+recorded at all, so they count as the agent's. Both CLAUDE.md files gain one line on the writer attribution.
 
 ### Tests
 
@@ -82,15 +102,24 @@ goes into `ai/assistant/CLAUDE.md` beside the Undo rule. Both CLAUDE.md files ga
 the agent changes Ball; after Undo, `Racket.json` exists, `Bat.json` doesn't, the Scene names Racket, and Ball is as
 before), `aTypeTheUserDeletedDuringTheTurnStaysDeleted`, `aSceneTheUserEditedDuringTheTurnStays`,
 `theUsersChangesStayBeyondTheChangeLogsCapacity` (250 user changes during the turn). `OwnWritesTest`:
-`writesAreAttributedToTheirWriters`. `BlockTypesControllerTest`: `aCoalescedWriteCarriesEveryWriterThatQueuedIt`.
+`writesAreAttributedToTheirWriters` and `aWriteInsideWritingAsIgnoresTheCurrentWriter` (another thread's `writer` set
+meanwhile). `BlockTypesControllerTest`: `aCoalescedWriteCarriesEveryWriterThatQueuedIt`, and
+`aCustomEventTheUserSavedDuringTheTurnStays` in `TurnUndoTest`.
 
 ## A1: Creator asks the user before the assistant runs code that changed since the user last ran it or allowed it to
 
+**Challenged:** amended — `RunApprovals` belongs to `CommandExecutor` (it needs the change lock, which `CommandContext`
+doesn't have) and the gate runs in `call`; a file the user wrote and the agent then edited by hand is asked about, and
+regenerated code following the user's own edits isn't; the Scene gate sits in `SceneEditingController`, where every
+build-and-load starts (opening a Scene, W11's re-open, the game module choice), not only behind `markSceneOutdated`;
+Reload after it doesn't force a clean build; `needsApproval` clears when a turn ends having changed nothing; it fails
+closed; the user's Play takes its checkpoint before the build; checkpoints are held as I5 allows.
 **Kind:** bug (security)  ·  **Severity:** high
-**Files:** `commands/…/commands/RunApprovals.kt` (new), `commands/…/commands/CommandContext.kt`, `commands/…/commands/CommandExecutor.kt`,
+**Files:** `commands/…/commands/RunApprovals.kt` (new), `commands/…/commands/CommandExecutor.kt`, `commands/…/commands/ActionCommand.kt`,
 `commands/…/commands/game/StartGame.kt`, `commands/…/commands/WriteCommand.kt`, `commands/…/commands/screenplay/AddPageImage.kt`,
-`commands/…/commands/CommandProblem.kt`, `ai/…/ai/assistant/ClaudeAgentOptions.kt`, `ai/…/ai/assistant/PermissionHandler.kt`,
-`workspace/…/workspace/WorkspaceController.kt` (Play and the Scene view's reload), `src/main/kotlin/…/ui/assistant/RunApprovalCard.kt` (new),
+`commands/…/commands/CommandProblem.kt`, `core/…/project/OwnWrites.kt`, `ai/…/ai/assistant/ClaudeAgentOptions.kt`, `ai/…/ai/assistant/PermissionHandler.kt`,
+`scene-runtime/…/sceneRuntime/SceneEditingController.kt`, `workspace/…/workspace/WorkspaceController.kt` (Play and the Scene gate's wiring),
+`src/main/kotlin/…/ui/scenes/SceneEditorPane.kt`, `src/main/kotlin/…/ui/texts/CommandProblemTexts.kt`, `src/main/kotlin/…/ui/assistant/RunApprovalCard.kt` (new),
 `src/main/kotlin/…/ui/assistant/AssistantTranscriptList.kt`, `src/main/composeResources/values/strings.xml`, tests below,
 `ai/…/ai/assistant/CLAUDE.md`, `commands/…/commands/CLAUDE.md`, `commands/…/commands/game/CLAUDE.md`
 
@@ -122,36 +151,56 @@ which differs from the README's "before a run or a build"; the user may choose t
 `allowedTools` and a `runsProjectCode` flag in `allowingCreatorTools`, depends on each agent asking, which an agent in an
 auto-approve mode doesn't, so it isn't recommended.
 
-1. `RunApprovals` (commands, beside `UserQuestions`, reached as `CommandContext.runApprovals`), built on C1's writers:
+1. `RunApprovals` (commands, beside `UserQuestions`), made and owned by `CommandExecutor` beside `turns` and given its
+   change lock (`CommandContext` is built before the executor and has no lock to give), reached as
+   `CommandExecutor.runApprovals`; built on C1's writers:
    - `baseline: FileCheckpoint?`: the checkpoint of the last approval, else the `before` of the first turn of this
-     session (`AssistantTurns.begin` hands it over), else null (no agent has worked, nothing to ask).
+     session (`AssistantTurns.begin` hands it over), else null (no agent has worked, nothing to ask). It only compares,
+     so it holds I5's comparison-only copy (`FileCheckpoint.forComparing()`), never a turn's own checkpoint, and a
+     replaced baseline is released.
    - `suspend fun approve(origin: AiStepOrigin?): Boolean`: true at once for `origin == null` (outside clients, whose own
      permission prompts cover their tools) or when nothing but the user changed since `baseline`: take a checkpoint
-     (under the change lock, on `ioDispatcher`, as `AssistantTurns.checkpoint` does), take
-     `baseline.changesUntil(now)` without screenplay pages (`PageNaming.nameOf`) and without files whose only writer since
-     `baseline.ownWritesGeneration` is `USER`. Otherwise publish a pending request (`StateFlow<List<RunRequest>>`, a
-     `RunRequest(id, origin, changedCount)`), await the user's answer like `UserQuestions.ask` (a cancelled caller takes
-     its request away), and on Run make `now` the new baseline.
-   - `fun approveCurrent()`: the user's own Play (the workspace's Play paths: desktop, web, and Android) and a Reload of
-     the Scene view take a checkpoint off the main thread and make it the baseline.
-   - `val needsApproval: StateFlow<Boolean>`: true from the moment a turn begins or an AI write is applied until the next
-     approval; cheap, for the Scene view.
-2. `StartGame` overrides `run(context, input, origin)` and calls `context.runApprovals.approve(origin)` first; refused, it
-   returns `CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED))`, whose English tells the agent the user
-   didn't allow running the changed code and to ask what to change. `add_page_image`'s `screenshot` needs a running game,
-   so it needs no gate of its own.
-3. The Scene view: `WorkspaceController` wires `markSceneOutdated` so that while `runApprovals.needsApproval` is true
-   it only marks the open Scene outdated (`SceneEditingState.Open.isOutdated`, which shows Reload) rather than
-   rebuilding; Reload calls `approveCurrent()` and rebuilds. The outdated note gets a string of its own for this case,
-   saying the assistant changed code and Reload runs it.
+     (under the change lock, on `ioDispatcher`, as `AssistantTurns.checkpoint` does), take `baseline.changesUntil(now)`
+     without screenplay pages (`PageNaming.nameOf`) and without the files Creator alone wrote for the user: every writer
+     since `baseline.ownWritesGeneration` is `USER` or null (Creator's background work, which is how code regenerated
+     after the user's own edit is written), **and** the file is still as Creator last wrote it (a new public
+     `OwnWrites.isAsLastWritten(file)`, comparing its `FileStamp`). Without that second test, a file the user changed
+     through Creator and the agent then edited with its own tools, which `OwnWrites` never sees, would pass for the
+     user's. A checkpoint that can't be taken (`IOException`) asks rather than allows. Otherwise publish a pending
+     request (`StateFlow<List<RunRequest>>`, a `RunRequest(id, origin, changedCount)`), await the user's answer like
+     `UserQuestions.ask` (a cancelled caller takes its request away), and on Run make `now` the new baseline.
+   - `suspend fun approveCurrent()`: the user's own Play (the workspace's Play paths: desktop, web, and Android) and the
+     Scene gate's Reload take a checkpoint off the main thread and make it the baseline. Play takes it before it starts
+     the build, so an agent still writing can't slip code in between.
+   - `val needsApproval: StateFlow<Boolean>`: true while a turn of an in-app conversation runs or once one of its write
+     tools was applied; when a turn ends, `AssistantTurns.end` (which takes a checkpoint anyway) sets it back to false
+     if nothing but the user changed since `baseline`, by `approve`'s rule. Cheap to read, for the Scene view.
+2. `ActionCommand` gains `val runsProjectCode: Boolean = false`, true for `StartGame` only (`play` has no description, so
+   it is no tool; `press_keys`, `wait`, and `take_screenshot` use a game already started). `CommandExecutor.call` runs
+   `runApprovals.approve(origin)` before such a command's `run`, outside the change lock; refused, it returns
+   `CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED))`, whose English tells the agent the user didn't allow
+   running the changed code and to ask what to change. `add_page_image`'s `screenshot` needs a running game, so it needs
+   no gate of its own.
+3. The Scene view: every build-and-load of the Scene editor goes through `SceneEditingController.startLoading`, reached
+   from `markOutdated` (sources changed, and `GameModuleChoice`'s callback), from `open` while `isLoadingOutdated`, from
+   `reload`, and from W11's re-open of a failed Scene (fix-3). The controller takes `mayLoadChangedCode: () -> Boolean`
+   (scene-runtime gets a lambda, wired by `WorkspaceController` to `!runApprovals.needsApproval.value`). While it says
+   no: `markOutdated` only notes `isLoadingOutdated` and marks the open Scene outdated with a new
+   `SceneEditingState.Open.isWaitingForApproval`; `open` shows a Scene with the classes already loaded when there are
+   some (outdated and waiting, as above) and otherwise a new `SceneProblem.WAITING_FOR_APPROVAL` state with the same
+   Reload; W11's re-open waits likewise. Reload in the waiting state calls `approveCurrent()` and then runs the normal
+   update (`markOutdated`'s path), not `reload()`'s clean build. The outdated note gets a string of its own for this
+   case, saying the assistant changed code and Reload runs it. Classes loaded when the project opens (`prepare`) are
+   ungated: no turn has run yet, so `baseline` is null.
 4. The panel shows a pending `RunRequest` as a card of its own (`RunApprovalCard`, built like `QuestionCard` from the
    shared components): a line saying the assistant wants to start the game with code it changed, how many files, and Run
    and Don't run buttons. Strings: `assistant_run_request`, `assistant_run_request_files` (plural), `assistant_run_allow`,
    `assistant_run_decline`, `scene_outdated_by_assistant`.
-5. `add_page_image`: `WriteCommand` gains `validateCall(context, input): Rejection? = null`, which `CommandExecutor.call`
-   runs for tool calls only, before `execute`; `AddPageImage` refuses a `file` outside the project folder (canonical, so a
-   link can't lead out) with `PAGE_IMAGE_OUTSIDE_PROJECT`, whose English says to copy it in with the agent's own tools
-   first. The UI's own image picking keeps working, since it dispatches without `call`.
+5. `add_page_image`: `WriteCommand` gains `suspend fun validateCall(context, input): Rejection? = null`, which
+   `CommandExecutor.call` runs for tool calls only, before `execute`; `AddPageImage` refuses a `file` outside the project
+   folder (canonical, resolved on `ioDispatcher`, so a link can't lead out) with `PAGE_IMAGE_OUTSIDE_PROJECT`, whose
+   English says to copy it in with the agent's own tools first. The UI's own image picking keeps working, since it
+   dispatches without `call`. Both new problems get their lines in `CommandProblemTexts.kt`.
 6. Leave `allowedTools` and `allowingCreatorTools` as they are (the gate is Creator's own, so they no longer decide
    anything about running), and correct `ai/assistant/CLAUDE.md`'s line about them; `commands/game/CLAUDE.md` gains the
    gate's rule.
@@ -159,11 +208,13 @@ auto-approve mode doesn't, so it isn't recommended.
 ### Tests
 
 `RunApprovalsTest`: `nothingIsAskedBeforeAnyTurn`, `aRunAfterAnAgentChangedCodeIsAskedOnce`,
-`theUsersOwnChangesAreNeverAskedAbout`, `playingTheGameApprovesWhatChanged`, `aDeclinedRunIsRejected`,
-`aCancelledRunTakesItsRequestAway`, `outsideClientsAreNeverAsked`. `AddPageImageTest`:
-`aToolCallCantCopyAnImageFromOutsideTheProject`, `theUserCanAddOneFromAnywhere`. `WorkspaceControllerTest` (or
-`SceneEditingControllerTest` through the wiring): `aSceneWaitsForReloadAfterTheAssistantChangedCode`. A snapshot of
-`RunApprovalCard` beside `QuestionCardTest`.
+`theUsersOwnChangesAreNeverAskedAbout` (code regenerated after them included),
+`aFileTheUserWroteAndTheAgentThenEditedIsAskedAbout`, `playingTheGameApprovesWhatChanged`, `aDeclinedRunIsRejected`,
+`aCancelledRunTakesItsRequestAway`, `outsideClientsAreNeverAsked`, `aTurnThatChangedNothingNeedsNoApproval`,
+`aCheckpointThatCantBeTakenAsks`. `AddPageImageTest`: `aToolCallCantCopyAnImageFromOutsideTheProject`,
+`theUserCanAddOneFromAnywhere`. `SceneEditingControllerTest`: `aSceneWaitsForReloadAfterTheAssistantChangedCode`,
+`aSceneOpenedWhileWaitingKeepsTheLoadedClasses`, `reloadWhileWaitingApprovesAndUpdatesWithoutACleanBuild`. A snapshot of
+`RunApprovalCard` beside `QuestionCardTest`, and one of the waiting Scene header.
 
 ## C4: Renaming a Property onto a value left over in the Scenes is undone with that value back
 
@@ -201,9 +252,12 @@ the matrix covers it.
 
 ## C3: The undo history is held to a byte budget as well as to 200 steps
 
+**Challenged:** amended — the sprite editor's redo side (`SaveSprite`'s unpacked frames) and the other inputs holding
+file bytes are counted; the redoable steps play no part in `record`.
 **Kind:** performance  ·  **Severity:** medium
 **Files:** `commands/…/commands/CommandExecutor.kt`, `commands/…/commands/WriteCommand.kt`, `commands/…/commands/Invocation.kt`,
 `commands/…/commands/ReplaceFiles.kt`, `commands/…/commands/ReplaceScenes.kt`, `commands/…/commands/CompositeCommand.kt`,
+`commands/…/commands/resources/SaveSprite.kt`, `commands/…/commands/RemoveCreatedFile.kt`, `commands/…/commands/screenplay/KeepPageImages.kt`,
 `commands/…/commands/screenplay/RestoreMarkdown.kt`, `commands/src/test/…/commands/CommandExecutorTest.kt`, `commands/…/commands/CLAUDE.md`
 
 ### Problem
@@ -211,22 +265,28 @@ the matrix covers it.
 `CommandExecutor.record` keeps `(undoable + entry).takeLast(HISTORY_SIZE)` with `HISTORY_SIZE = 200`, whatever the steps
 hold. Steps holding whole files: every sprite change through `editSpriteImage` (each `draw_pixels`, `edit_sprite`, and
 each save of the sprite editor) keeps the whole previous PNG in a `ReplaceFiles` inverse, and its redo the new one;
-`ReplaceScenes` keeps whole Scene texts, `RestoreMarkdown` whole pages. On a large sprite sheet or Scene, 200 steps reach
-hundreds of megabytes. (The sprite editor's strokes themselves are local until saved, so it is one step per save, not per
-stroke.) Type definitions are shared with the model and cost little.
+`ReplaceScenes` keeps whole Scene texts, `RestoreMarkdown` whole pages. The redo side holds the step's own input: small
+for a tool (`draw_pixels`' pixels), but the sprite editor's `SaveSprite` keeps every frame unpacked
+(`SaveSprite.Input.frames`, four bytes a pixel, up to 4096 × 4096), larger than the PNG. `RemoveCreatedFile` and
+`KeepPageImages` keep file bytes in their inputs too. On a large sprite sheet or Scene, 200 steps reach hundreds of
+megabytes. (The sprite editor's strokes themselves are local until saved, so it is one step per save, not per stroke.)
+Type definitions are shared with the model and cost little.
 
 ### Fix
 
 `WriteCommand` gains `fun retainedBytes(input: I): Long = 0`; `ReplaceFiles` sums its byte arrays, `ReplaceScenes` and
-`RestoreMarkdown` their texts (`length * 2L`), `CompositeCommand` its parts; `Invocation.retainedBytes` and
-`HistoryEntry.retainedBytes` (revert plus reapply) add them up. `record` then drops the oldest undoable steps while the
-undoable and redoable steps together exceed `HISTORY_BYTES = 64 MiB`, always keeping the newest. A merged entry is counted
-from its merged revert. Note the budget in `commands/CLAUDE.md`.
+`RestoreMarkdown` their texts (`length * 2L`), `SaveSprite` its frames' pixels times four, `RemoveCreatedFile` and
+`KeepPageImages` their bytes, `CompositeCommand` its parts; `Invocation.retainedBytes` and
+`HistoryEntry.retainedBytes` (revert plus reapply, computed once per entry) add them up. `record` then drops the oldest
+undoable steps while they exceed `HISTORY_BYTES = 64 MiB`, always keeping the newest (`record` starts a new history
+without redoable steps, so only the undoable count there). A merged entry is counted from its merged revert. Note the
+budget in `commands/CLAUDE.md`, with the rule that a command whose input holds file contents counts them.
 
 ### Tests
 
-`CommandExecutorTest.theHistoryDropsItsOldestStepsBeyondItsByteBudget` (sprite edits with a large image, `HISTORY_BYTES`
-passed in through an internal constructor parameter) and `theNewestStepIsKeptHoweverLarge`.
+`CommandExecutorTest.theHistoryDropsItsOldestStepsBeyondItsByteBudget` (sprite edits with a large image through
+`edit_sprite` and through `SaveSprite`, `HISTORY_BYTES` set by tests through an internal property, since a public
+constructor can't take an internal parameter) and `theNewestStepIsKeptHoweverLarge`.
 
 ## A5: A resumed conversation hears the project's digest as it is now
 
@@ -303,6 +363,9 @@ throws `AgentClosedException`); an `AssistantChatTest` case for the failure reas
 
 ## A12: Turn tracking walks and checks the project as rarely as it can, and keeps a bounded number of turns undoable
 
+**Challenged:** amended — joined to I5's release instead of a `heldCheckpoints()` I5 never uses; a checkpoint shared by
+two holders (`lastChecked` and a turn's `before`, the look shared by `newPageMistakes` and `end`) is never released
+under the one that still needs its content.
 **Kind:** performance  ·  **Severity:** medium
 **Files:** `commands/…/commands/AssistantTurns.kt`, `ai/…/ai/assistant/AssistantChat.kt`, `ai/…/ai/assistant/OpenProjectAccess.kt`,
 `commands/src/test/…/commands/TurnUndoTest.kt`, `ai/src/test/…/ai/assistant/AssistantChatTest.kt`, `ai/…/ai/assistant/CLAUDE.md`
@@ -329,22 +392,28 @@ turn), each still offered for Undo.
 
 1. Remember the last health check with the checkpoint it was made at (`lastChecked: Pair<FileCheckpoint, List<ProjectMistake>>`,
    set by `newFileMistakes` and `begin`). `begin` reuses its list when `lastChecked.first.changesUntil(before)` is empty
-   (consecutive turns with nothing changed between, the common case) and checks again only otherwise.
-2. `newMistakes` takes one checkpoint and hands it to both `newPageMistakes` and `end` when `end` follows with no change
-   in between (`ownWrites.generation` and `changeLog.revision` as they were, and no further prompt sent for mistakes);
-   otherwise `end` takes its own.
+   (consecutive turns with nothing changed between, the common case) and checks again only otherwise. `lastChecked` only
+   compares, so once I5 lands it keeps a comparison-only copy (`forComparing()`), never the turn's `before` itself, which
+   releasing it would otherwise free while the turn still needs it for Undo.
+2. `newMistakes` takes one checkpoint, kept on the `Turn` (`lastLook`), and hands it to both `newPageMistakes` and `end`
+   when `end` follows with no change in between (`ownWrites.generation` and `changeLog.revision` as they were, and no
+   further prompt sent for mistakes, which `trackingTurn` decides: `end` follows at once when the mistakes are empty);
+   otherwise `end` takes its own and releases `lastLook` (I5). A `lastLook` that becomes the turn's `after` is not released
+   then, since `pageBefore` reads content from `after`.
 3. Keep at most `UNDOABLE_TURNS = 20` turns per conversation: when a turn ends beyond that, the oldest is forgotten and
    reported, so `AssistantChat` marks its `TurnReview` `NOT_UNDONE` (whose card already says its changes stay).
-   `AssistantTurns.end` returns the forgotten revisions; `OpenProjectAccess.endTurn` passes them on. Freeing the
-   checkpoints' content on disk is I5 (`generated-code-and-store.md`), which needs the checkpoints still held from here:
-   expose `heldCheckpoints(): List<FileCheckpoint>` for it.
+   `AssistantTurns.end` returns the forgotten revisions; `OpenProjectAccess.endTurn` passes them on. A forgotten turn's
+   checkpoints are released as `keep` releases them (I5, `generated-code-and-store.md`); other turns' `overlapping` sets
+   still reach it, but only for its `editedPaths`, which they need, never for its checkpoints.
 4. While here: `turns` is a plain `HashMap`; it is only used from the chat's scope today, so leave it, but say so in its
    KDoc.
 
 ### Tests
 
 `TurnUndoTest.aTurnBeginsWithoutCheckingWhenNothingChangedSinceTheLastCheck` (a counting `projectMistakes` seam, or the
-reload count of the fake block types), `onlyTheNewestTurnsOfAConversationStayUndoable`;
+reload count of the fake block types), `onlyTheNewestTurnsOfAConversationStayUndoable`,
+`aTurnEndingRightAfterItsMistakesWereCheckedWalksTheProjectOnce`, and, once I5 is in,
+`keepingTheTurnAfterTheLastCheckStillLetsTheNextTurnBeUndone`;
 `AssistantChatTest.aForgottenTurnIsNoLongerOffered`.
 
 ## A10: An outside MCP client working in another folder is told which project Creator has open, instead of changing it
