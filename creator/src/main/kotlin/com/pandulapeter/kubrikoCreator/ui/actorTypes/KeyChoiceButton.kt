@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,7 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -51,6 +54,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.highlightedMatch
 import com.pandulapeter.kubrikoCreator.ui.components.matchHighlightStyle
 import com.pandulapeter.kubrikoCreator.ui.components.matchingOptions
 import com.pandulapeter.kubrikoCreator.ui.components.scrollEdgeFades
+import com.pandulapeter.kubrikoCreator.ui.keepInView
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_keyboard
 import kubriko.creator.generated.resources.key_listening
@@ -61,7 +65,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Which key an Event or a condition reacts to: a button showing it, which opens every key Compose knows, the common ones
- * first, filtered by what is typed, or chosen by pressing it.
+ * first, filtered by what is typed, or chosen by pressing it. Up and Down move the lit row, Enter picks it (or the
+ * closest match of what is typed), and Escape stops listening for a key, or else closes the panel; Escape itself is
+ * chosen from the list.
  */
 @Composable
 internal fun KeyChoiceButton(
@@ -83,6 +89,7 @@ internal fun KeyChoiceButton(
                     isExpanded = false
                     onSelected(it)
                 },
+                onDismissed = { isExpanded = false },
             )
         }
     }
@@ -91,6 +98,7 @@ internal fun KeyChoiceButton(
 @Composable
 private fun KeyChoicePanel(
     onSelected: (KeyChoice) -> Unit,
+    onDismissed: () -> Unit,
 ) = Surface(
     modifier = Modifier.width(260.dp),
     shape = MenuStyle.shape,
@@ -103,7 +111,11 @@ private fun KeyChoicePanel(
     val focusRequester = remember { FocusRequester() }
     val commonTitles = KeyChoice.common.associateWith { it.text() }
     val keys = remember(query, commonTitles) { matchingKeys(query) { commonTitles[it] ?: readableKeyName(it.composeKeyName) } }
+    var litKey by remember { mutableStateOf<KeyChoice?>(null) }
+    val lit = litKeyIndexOf(keys, litKey, query)
+    val listState = rememberLazyListState()
     LaunchedEffect(isListening) { focusRequester.requestFocus() }
+    LaunchedEffect(lit) { if (lit in keys.indices) listState.keepInView(lit) }
     Column {
         Row(
             modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp),
@@ -116,7 +128,9 @@ private fun KeyChoicePanel(
                         .focusRequester(focusRequester)
                         .focusable()
                         .onPreviewKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown) composeKeyNameOf(event.key)?.let { onSelected(KeyChoice(it)) }
+                            if (event.type == KeyEventType.KeyDown) {
+                                if (event.key == Key.Escape) isListening = false else composeKeyNameOf(event.key)?.let { onSelected(KeyChoice(it)) }
+                            }
                             true
                         },
                     text = stringResource(Res.string.key_listening),
@@ -125,9 +139,25 @@ private fun KeyChoicePanel(
                 )
             } else {
                 CompactTextField(
-                    modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.DirectionDown -> litKey = keys.getOrNull(steppedKeyIndex(lit, 1, keys.size))
+                                Key.DirectionUp -> litKey = keys.getOrNull(steppedKeyIndex(lit, -1, keys.size))
+                                Key.Enter, Key.NumPadEnter -> keys.getOrNull(lit)?.let(onSelected)
+                                Key.Escape -> onDismissed()
+                                else -> return@onPreviewKeyEvent false
+                            }
+                            true
+                        },
                     value = query,
-                    onValueChange = { query = it },
+                    onValueChange = {
+                        query = it
+                        litKey = null
+                    },
                     placeholder = stringResource(Res.string.key_search),
                     isClearable = true,
                 )
@@ -147,17 +177,18 @@ private fun KeyChoicePanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        val listState = rememberLazyListState()
         val highlightStyle = matchHighlightStyle()
         LazyColumn(
             modifier = Modifier.fillMaxWidth().scrollEdgeFades(listState, MenuStyle.color),
             state = listState,
             contentPadding = PaddingValues(vertical = 4.dp),
         ) {
-            items(keys, key = { it.composeKeyName }) { key ->
+            itemsIndexed(keys, key = { _, key -> key.composeKeyName }) { index, key ->
                 Text(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(if (index == lit) Modifier.background(MaterialTheme.colorScheme.secondaryContainer) else Modifier)
+                        .focusProperties { canFocus = false }
                         .clickable { onSelected(key) }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     text = highlightedMatch(commonTitles[key] ?: readableKeyName(key.composeKeyName), query, highlightStyle),
@@ -178,3 +209,20 @@ internal fun matchingKeys(query: String, titleOf: (KeyChoice) -> String) = match
  * A Compose key name made readable, with words apart: `MediaPlayPause` is "Media Play Pause", `NumPad5` "Num Pad5".
  */
 internal fun readableKeyName(composeKeyName: String) = composeKeyName.replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
+
+/**
+ * The row of [keys] to light: the one of [litKey] (where the arrows moved), wherever the list now has it, otherwise the
+ * closest match once something is typed, and none while nothing is, so Enter never picks a key nobody pointed at.
+ */
+internal fun litKeyIndexOf(keys: List<KeyChoice>, litKey: KeyChoice?, query: String): Int =
+    litKey?.let { keys.indexOf(it).takeIf { index -> index >= 0 } } ?: if (query.isNotBlank() && keys.isNotEmpty()) 0 else -1
+
+/**
+ * The row [step] rows from [index] in a list of [count] rows, around its ends; from no row (-1), Down lights the first
+ * row and Up the last. -1 when the list is empty.
+ */
+internal fun steppedKeyIndex(index: Int, step: Int, count: Int): Int = when {
+    count == 0 -> -1
+    index !in 0 until count -> if (step > 0) 0 else count - 1
+    else -> (index + step).mod(count)
+}
