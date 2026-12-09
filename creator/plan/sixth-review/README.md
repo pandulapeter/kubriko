@@ -146,9 +146,13 @@ the sources" rather than "No class found".
 
 Asked of the user when the review is reported, recommendation first:
 
-- **A1** (`assistant-and-commands.md`): the assistant can write Kotlin and then start the game without a prompt,
-  since its whole tool server is allowed up front. Recommended: ask once per turn before a run or a build when code
-  or resources changed since the last approved run.
+- **A1** (`assistant-and-commands.md`): an agent, Claude or any other, can write code and then run it without a
+  question: its tools are allowed up front, `start_game` included, and an open Scene rebuilds and loads changed code
+  into Creator's own process. Recommended: Creator gates runs itself, for every agent. `start_game` asks once when an
+  agent changed code since the user last played or allowed a run; the open Scene waits for a click on Reload instead
+  of loading such code by itself; image files outside the project are refused to an AI. Builds stay ungated, since
+  edits to build scripts are asked about already (the user may want them gated too). The web player's rebuild on
+  every edit (W16, in the fix batches) runs such code in the browser, and belongs under the same gate.
 - **G4** (`generated-code-and-store.md`): generated movement caps a frame at 33 ms, so Actors move slower below
   30 frames per second and fall out of step with Timers. Recommended: cap only hitches (over 100 ms).
 - **T23** (`editors.md`): Cmd+Z in a focused text field never reaches the project's undo. Recommended: send it to the
