@@ -604,6 +604,24 @@ class CommandExecutorTest {
     }
 
     @Test
+    fun aDroppedStepTakesTheOlderStepsOfItsTypeWithIt() = runTest {
+        val wall = ActorTypeDefinition("Wall")
+        val repository = FakeBlockTypeRepository(listOf(ball, wall))
+        val context = commandContext(blockTypes = blockTypesController(repository = repository))
+        val executor = executorOver(context)
+        executor.execute(width(10f))
+        executor.execute(Invocation(SetAppearance, SetAppearance.Input("Wall", width = 20f)))
+        executor.execute(editBlock(2f))
+        executor.execute(Invocation(SetAppearance, SetAppearance.Input("Ball", height = 5f)))
+        repository.stored["Ball"] = ball.copy(width = 500f)
+        context.blockTypes!!.reload()
+        assertEquals(changedOutside("Ball"), executor.step(isUndo = true))
+        assertEquals(listOf("set_appearance"), executor.history.value.undoable.map { it.commandName })
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertEquals(wall, context.blockTypes["Wall"])
+    }
+
+    @Test
     fun anUnchangedReloadKeepsUndoWorking() = runTest {
         val repository = FakeBlockTypeRepository(listOf(ball))
         val context = commandContext(blockTypes = blockTypesController(repository = repository))

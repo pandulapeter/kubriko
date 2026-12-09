@@ -238,7 +238,8 @@ public class CommandExecutor(
 
     /**
      * Reverts the newest change, or makes the newest reverted one again. A step that no longer applies, or whose type or
-     * Scene changed outside Kubriko Creator since, or that throws, is dropped from the history.
+     * Scene changed outside Kubriko Creator since, or that throws, is dropped from the history, with the older steps
+     * that change what it changes.
      *
      * @return What happened, or null if there was nothing to step.
      */
@@ -262,26 +263,19 @@ public class CommandExecutor(
         val entry = (if (isUndo) history.undoable else history.redoable).lastOrNull() ?: return null
         val invocation = if (isUndo) entry.revert else entry.reapply
         val remaining = if (isUndo) history.copy(undoable = history.undoable.dropLast(1)) else history.copy(redoable = history.redoable.dropLast(1))
-        context.rejectChanges()?.let { return Stepped(CommandOutcome.Rejected(it)) }
-        changedOutside(entry)?.let { name ->
-            _history.value = remaining
-            return Stepped(CommandOutcome.Rejected(Rejection(CommandProblem.CHANGED_OUTSIDE, name)))
-        }
-        val rejection = invocation.validate(context)
-        if (rejection != null) {
-            _history.value = remaining
+        fun drop(rejection: Rejection): Stepped {
+            _history.value = if (isUndo) history.copy(undoable = withoutNewestAndItsTargets(history.undoable)) else history.copy(redoable = withoutNewestAndItsTargets(history.redoable))
             return Stepped(CommandOutcome.Rejected(rejection))
         }
+        context.rejectChanges()?.let { return Stepped(CommandOutcome.Rejected(it)) }
+        changedOutside(entry)?.let { name -> return drop(Rejection(CommandProblem.CHANGED_OUTSIDE, name)) }
+        invocation.validate(context)?.let { return drop(it) }
         val applied = try {
             invocation.apply(context)
         } catch (exception: Exception) {
-            _history.value = remaining
-            return Stepped(CommandOutcome.Rejected(failureOf(exception)))
+            return drop(failureOf(exception))
         }
-        applied.failure?.let {
-            _history.value = remaining
-            return Stepped(CommandOutcome.Rejected(it))
-        }
+        applied.failure?.let { return drop(it) }
         val revision = changeLog.record(invocation.commandName, invocation.target(context), step = if (isUndo) ChangeRecord.Step.UNDO else ChangeRecord.Step.REDO)
         val stepped = applied.inverse?.copy(isRestoring = true)?.let { inverse ->
             if (isUndo) HistoryEntry(invocation, inverse, entry.conversationId, revision, isByAi = entry.isByAi) else HistoryEntry(inverse, invocation, entry.conversationId, revision, isByAi = entry.isByAi)
@@ -356,6 +350,21 @@ public class CommandExecutor(
     private suspend fun HistoryEntry.withContentHashes(): HistoryEntry {
         val hashes = context.contentHashesOf(revert.targets(context) + reapply.targets(context))
         return copy(contentHashes = hashes.mapNotNull { (target, hash) -> hash?.let { target to it } }.toMap())
+    }
+
+    /**
+     * [steps] without the newest, which is dropped, and without the older ones that change what it or another step dropped
+     * with it changes: what they remember of it is from before the dropped step changed it, so it would only make them
+     * pass for changed outside Kubriko Creator, one Undo at a time.
+     */
+    private fun withoutNewestAndItsTargets(steps: List<HistoryEntry>): List<HistoryEntry> {
+        val targets = HashSet(steps.last().contentHashes.keys)
+        val kept = ArrayList<HistoryEntry>(steps.size)
+        for (index in steps.lastIndex - 1 downTo 0) {
+            val step = steps[index]
+            if (step.contentHashes.keys.any(targets::contains)) targets += step.contentHashes.keys else kept += step
+        }
+        return kept.asReversed()
     }
 
     /**
