@@ -30,11 +30,11 @@ public object CustomBlockNaming {
     ) + AnimationNaming.reservedNames
 
     /**
-     * What begins the names of the functions the generated classes run Events in (`onEveryFrame`, `whileKeyHeldSpace`) and
-     * those Kubriko calls (`onAdded`), and the accessors Kotlin gives Properties (`getScore`, `isAlive`), each followed by
-     * an uppercase letter or a digit.
+     * What begins the names of the functions the generated classes run Events in (`onEveryFrame`, `whileKeyHeldSpace`),
+     * those Kubriko calls (`onAdded`), those Actors tell a Manager type they came or went through (`notifyEnemyAdded`), and
+     * the accessors Kotlin gives Properties (`getScore`, `isAlive`), each followed by an uppercase letter or a digit.
      */
-    private val reservedPrefixes = listOf("on", "whileKeyHeld", "get", "set", "is")
+    private val reservedPrefixes = listOf("on", "whileKeyHeld", "notify", "get", "set", "is")
 
     internal fun isDeclaredByGeneratedClasses(function: String) = function in reservedNames
 

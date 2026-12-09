@@ -30,7 +30,7 @@ class CustomBlocksTest {
         assertEquals(NameProblem.CUSTOM_BLOCK_CHARACTERS, CustomBlockNaming.validate("blow up", emptyList()))
         assertEquals(NameProblem.NAME_LETTER_BEYOND_A_TO_Z, CustomBlockNaming.validate("robbanás", emptyList()))
         assertEquals(NameProblem.NAME_KEYWORD, CustomBlockNaming.validate("fun", emptyList()))
-        listOf("update", "dispose", "bounceOff", "asText", "onAdded", "onExplode", "whileKeyHeldSpace", "getScore", "setScore", "isAlive", "on2").forEach {
+        listOf("update", "dispose", "bounceOff", "asText", "onAdded", "onExplode", "whileKeyHeldSpace", "getScore", "setScore", "isAlive", "on2", "notifyEnemyAdded").forEach {
             assertEquals(NameProblem.CUSTOM_BLOCK_RESERVED, CustomBlockNaming.validate(it, emptyList()), it)
         }
         assertEquals(NameProblem.CUSTOM_BLOCK_TAKEN, CustomBlockNaming.validate("Explode".lowercase(), listOf("explode")))
