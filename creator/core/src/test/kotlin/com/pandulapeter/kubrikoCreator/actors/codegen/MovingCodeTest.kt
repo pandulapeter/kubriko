@@ -44,7 +44,7 @@ class MovingCodeTest {
 
     @Test
     fun theOtherActorIsFollowedUntilRemovedAndOneOfATypeNoBlockKnowsIsNowhere() {
-        assertContains(generate(fleeingFrom("Goblin")), "Target.let { it == null || it.isRemoved || _walkTowards(")
+        assertContains(generate(fleeingFrom("Goblin")), "Target.let { _target -> _target == null || _target.isRemoved || _walkTowards(")
         assertContains(generate(fleeingFrom("Wolf")), "// There is no other Actor here, so this Block has nowhere to go.")
     }
 
@@ -53,6 +53,31 @@ class MovingCodeTest {
         val code = generate(fleeingFrom("Goblin"))
         assertContains(code, "        _walkVelocity = if (_isWalking) GeneratedMovement.velocityTowards(body.position, x, y, speed, deltaTimeInMilliseconds) else SceneOffset.Zero\n        velocity = _walkVelocity\n")
         assertContains(code, "        if (!_hasWalked && _isWalking) {\n            _isWalking = false\n            if (velocity == _walkVelocity) velocity = SceneOffset.Zero\n        }\n")
+    }
+
+    @Test
+    fun aPropertyNamedItIsReadInsideTheLambdasFollowingAnActor() {
+        val speed = NumberValue.Property("it")
+        val code = generate(
+            ActorTypeDefinition(
+                "Villager",
+                states = listOf("idle"),
+                properties = listOf(PropertyDefinition.Number("it")),
+                events = listOf(
+                    EventDefinition(
+                        EventType.STATE_ROUTINE,
+                        state = "idle",
+                        blocks = listOf(
+                            MovingBlock.WalkTo(PlaceValue.Nearest("Goblin"), speed = speed),
+                            MovingBlock.Wander(PlaceValue.Nearest("Goblin"), speed = speed),
+                            MovingBlock.Follow(PlaceValue.Nearest("Goblin"), speed = speed),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertFalse("{ it" in code.substringAfter("class Villager"), "A lambda's implicit parameter would hide the Property.")
+        assertContains(code, "_walkTowards(_target.body.position.x.raw, _target.body.position.y.raw, it, deltaTimeInMilliseconds)")
     }
 
     private fun routineOf(vararg blocks: BlockDefinition) = generate(
@@ -69,7 +94,7 @@ class MovingCodeTest {
     @Test
     fun keepingAwayFromAnActorEndsOnceItIsRemoved() {
         val code = routineOf(MovingBlock.KeepAway(PlaceValue.Nearest("Goblin")), BlockDefinition.Log("After"))
-        assertContains(code, "Walk0Target?.takeUnless { it.isRemoved }?.let {\n                        _keepDistance(it.body.position.x.raw, it.body.position.y.raw, 200f, 150f, deltaTimeInMilliseconds, true)\n                        return\n                    }\n                    _hasLostActor = true\n                    _routineWhileIdleWalk0Target = null\n")
+        assertContains(code, "Walk0Target?.takeUnless { _target -> _target.isRemoved }?.let { _target ->\n                        _keepDistance(_target.body.position.x.raw, _target.body.position.y.raw, 200f, 150f, deltaTimeInMilliseconds, true)\n                        return\n                    }\n                    _hasLostActor = true\n                    _routineWhileIdleWalk0Target = null\n")
     }
 
     @Test
@@ -127,7 +152,7 @@ class MovingCodeTest {
                     val _hasArrived = when (_routineWhileIdleWalk0Leg) {
                         0 -> _walkTowards(_routineWhileIdleWalk0Place0X, _routineWhileIdleWalk0Place0Y, 100f, deltaTimeInMilliseconds)
                         1 -> true
-                        2 -> _routineWhileIdleWalk0Place2Target.let { it == null || it.isRemoved || _walkTowards(it.body.position.x.raw, it.body.position.y.raw, 100f, deltaTimeInMilliseconds) }
+                        2 -> _routineWhileIdleWalk0Place2Target.let { _target -> _target == null || _target.isRemoved || _walkTowards(_target.body.position.x.raw, _target.body.position.y.raw, 100f, deltaTimeInMilliseconds) }
                         else -> true
                     }
                     if (!_hasArrived) return
@@ -162,7 +187,7 @@ class MovingCodeTest {
     @Test
     fun theBlocksGoingAfterAnActorNoteWhetherItWasGoneAsTheyEnd() {
         val walking = routineOf(MovingBlock.WalkTo(PlaceValue.Nearest("Goblin")), BlockDefinition.Log("After"))
-        assertContains(walking, "_hasLostActor = _routineWhileIdleWalk0Target.let { it == null || it.isRemoved }\n")
+        assertContains(walking, "_hasLostActor = _routineWhileIdleWalk0Target.let { _target -> _target == null || _target.isRemoved }\n")
         assertContains(walking, "private var _hasLostActor = false")
         assertContains(routineOf(MovingBlock.Wander(PlaceValue.Nearest("Goblin")), BlockDefinition.Log("After")), "_hasLostActor = true\n")
         val toAPoint = routineOf(MovingBlock.WalkTo(PlaceValue.Start), BlockDefinition.Log("After"))
@@ -174,7 +199,7 @@ class MovingCodeTest {
         val code = routineOf(MovingBlock.Follow(PlaceValue.Marker(TextValue.Fixed("exit"))), BlockDefinition.Log("After"))
         assertContains(code, "private var _routineWhileIdleWalk0Target: SceneMarker? = null")
         assertContains(code, "_routineWhileIdleWalk0Target = SceneMarker.nearest(_actorLists.of<SceneMarker>(\"SceneMarker\"), \"exit\", body.position.x.raw, body.position.y.raw)")
-        assertContains(code, "Walk0Target?.takeUnless { it.isRemoved }?.let {")
+        assertContains(code, "Walk0Target?.takeUnless { _target -> _target.isRemoved }?.let { _target ->")
         assertContains(code, "_hasLostActor = true\n", message = "Following a Marker ends, as one of another name, or none, is nowhere.")
     }
 

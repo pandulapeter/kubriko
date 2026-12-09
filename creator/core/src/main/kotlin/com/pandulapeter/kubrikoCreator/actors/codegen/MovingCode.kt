@@ -41,6 +41,7 @@ internal object MovingCode {
     private const val WALK_VELOCITY_FIELD = "_walkVelocity"
     const val START_FIELD = "_start"
     private const val LOST_ACTOR_FIELD = "_hasLostActor"
+    private const val TARGET = "_target"
     private const val FULL_TURN = "6.2831855f"
     private const val INDENT = BlockCodeGenerator.INDENT
     const val NAME = GeneratedNames.MOVEMENT
@@ -201,8 +202,8 @@ internal object MovingCode {
             PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker -> {
                 val field = targetField(prefix, "$index")
                 BlockCode(
-                    lines = listOf("$field?.takeUnless { it.$REMOVED_FIELD }?.let {") +
-                        lines("it.body.position.x.raw", "it.body.position.y.raw").map { INDENT + it } +
+                    lines = listOf("$field?.takeUnless { $TARGET -> $TARGET.$REMOVED_FIELD }?.let { $TARGET ->") +
+                        lines("$TARGET.body.position.x.raw", "$TARGET.body.position.y.raw").map { INDENT + it } +
                         "}" + "$LOST_ACTOR_FIELD = true" + "$field = null",
                     needs = needs + BlockNeed.LOST_ACTOR,
                 )
@@ -222,8 +223,8 @@ internal object MovingCode {
                 val field = targetField(prefix, "$index")
                 BlockCode(
                     lines = listOf(
-                        "$field?.takeUnless { it.$REMOVED_FIELD }?.let {",
-                        "$INDENT$KEEP_DISTANCE_FUNCTION(it.body.position.x.raw, it.body.position.y.raw, $arguments)",
+                        "$field?.takeUnless { $TARGET -> $TARGET.$REMOVED_FIELD }?.let { $TARGET ->",
+                        "$INDENT$KEEP_DISTANCE_FUNCTION($TARGET.body.position.x.raw, $TARGET.body.position.y.raw, $arguments)",
                         "${INDENT}return",
                         "}",
                         "$LOST_ACTOR_FIELD = true",
@@ -245,7 +246,7 @@ internal object MovingCode {
         return when (block.place) {
             is PlaceValue.Point, PlaceValue.Start -> BlockCode(listOf("if (!$arrival) return"), needs)
             PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker -> BlockCode(
-                lines = listOf("if (!$arrival) return", "$LOST_ACTOR_FIELD = $target.let { it == null || it.$REMOVED_FIELD }", "$target = null"),
+                lines = listOf("if (!$arrival) return", "$LOST_ACTOR_FIELD = $target.let { $TARGET -> $TARGET == null || $TARGET.$REMOVED_FIELD }", "$target = null"),
                 needs = needs + BlockNeed.LOST_ACTOR,
             )
         }
@@ -267,7 +268,7 @@ internal object MovingCode {
     fun arrivalOf(place: PlaceValue, function: String, prefix: String, key: String, speed: String, deltaTime: String): String = when (place) {
         is PlaceValue.Point, PlaceValue.Start -> "$function(${xField(prefix, key)}, ${yField(prefix, key)}, $speed, $deltaTime)"
         PlaceValue.Other, is PlaceValue.Nearest, is PlaceValue.Marker ->
-            "${targetField(prefix, key)}.let { it == null || it.$REMOVED_FIELD || $function(it.body.position.x.raw, it.body.position.y.raw, $speed, $deltaTime) }"
+            "${targetField(prefix, key)}.let { $TARGET -> $TARGET == null || $TARGET.$REMOVED_FIELD || $function($TARGET.body.position.x.raw, $TARGET.body.position.y.raw, $speed, $deltaTime) }"
     }
 
     /**
