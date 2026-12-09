@@ -42,6 +42,10 @@ internal class SpriteEditorState : EditorHistory {
     var isShapeFilled by mutableStateOf(false)
     var isFillContiguous by mutableStateOf(true)
 
+    fun swapColors() {
+        primaryColor = secondaryColor.also { secondaryColor = primaryColor }
+    }
+
     /**
      * Whether the whole-image operations change every frame rather than the one shown.
      */

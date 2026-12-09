@@ -1180,9 +1180,10 @@
     <string name="sprite_editor_shift">Shift…</string>
     <string name="sprite_editor_resize_canvas">Resize canvas…</string>
     <string name="sprite_editor_scale">Scale…</string>
-    <string name="sprite_editor_primary_color">Left button's color</string>
-    <string name="sprite_editor_secondary_color">Right button's color</string>
-    <string name="sprite_editor_see_through">See-through</string>
+    <string name="sprite_editor_primary_color">Left</string>
+    <string name="sprite_editor_secondary_color">Right</string>
+    <string name="sprite_editor_swap_colors">Swap the two colors (X)</string>
+    <string name="sprite_editor_see_through">Left: see-through</string>
     <string name="sprite_editor_palette">Palette</string>
     <string name="sprite_editor_palette_add">Add the left button's color</string>
     <string name="sprite_editor_palette_remove">Remove from the palette</string>

@@ -19,7 +19,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -31,23 +34,42 @@ import com.pandulapeter.kubrikoCreator.ui.components.checkerboard
 
 /**
  * One color of the sprite editor, over the checkerboard so a see-through one shows as such: a click chooses it for the
- * left button, a right-click for the right one ([onChoose] with whether it is the right one).
+ * left button, a right-click for the right one ([onChoose] with whether it is the right one). While it is the left
+ * button's color ([isLeftButtonColor]) its top left corner is marked, while it is the right one's its top right corner.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun ColorSwatch(
     color: Int,
-    isChosen: Boolean,
     onChoose: (isSecondary: Boolean) -> Unit,
     size: Dp = 20.dp,
+    isLeftButtonColor: Boolean = false,
+    isRightButtonColor: Boolean = false,
 ) = WithTooltip(ColorHex.format(color.toLong() and 0xFFFFFFFFL)) {
+    val isChosen = isLeftButtonColor || isRightButtonColor
+    val markColor = MaterialTheme.colorScheme.primary
     Box(
         modifier = Modifier
             .size(size)
             .clip(RoundedCornerShape(4.dp))
             .checkerboard(4.dp)
             .background(Color(color))
-            .border(if (isChosen) 2.dp else 1.dp, if (isChosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
+            .drawWithContent {
+                drawContent()
+                val mark = this.size.minDimension * CORNER_MARK_SIZE
+                if (isLeftButtonColor) drawPath(cornerMark(Offset.Zero, Offset(mark, 0f), Offset(0f, mark)), markColor)
+                if (isRightButtonColor) drawPath(cornerMark(Offset(this.size.width, 0f), Offset(this.size.width - mark, 0f), Offset(this.size.width, mark)), markColor)
+            }
+            .border(if (isChosen) 2.dp else 1.dp, if (isChosen) markColor else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
             .onPointerEvent(PointerEventType.Press) { event -> onChoose(event.buttons.isSecondaryPressed) },
     )
 }
+
+private fun cornerMark(corner: Offset, alongTop: Offset, alongSide: Offset) = Path().apply {
+    moveTo(corner.x, corner.y)
+    lineTo(alongTop.x, alongTop.y)
+    lineTo(alongSide.x, alongSide.y)
+    close()
+}
+
+private const val CORNER_MARK_SIZE = 0.6f

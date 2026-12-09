@@ -25,11 +25,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.ui.components.ColorPickerDialog
+import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.ic_swap
 import kubriko.creator.generated.resources.sprite_editor_frame_colors
 import kubriko.creator.generated.resources.sprite_editor_palette
 import kubriko.creator.generated.resources.sprite_editor_palette_add
@@ -38,12 +41,14 @@ import kubriko.creator.generated.resources.sprite_editor_palette_remove
 import kubriko.creator.generated.resources.sprite_editor_primary_color
 import kubriko.creator.generated.resources.sprite_editor_secondary_color
 import kubriko.creator.generated.resources.sprite_editor_see_through
+import kubriko.creator.generated.resources.sprite_editor_swap_colors
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The two colors the mouse buttons draw with, each picked in the shared color picker, the project's palette, and the
- * colors the frame shown uses: a click on one makes it the left button's color, a right-click the right one's.
+ * The two colors the mouse buttons draw with, each picked in the shared color picker and swapped by the button between
+ * them, the project's palette, and the colors the frame shown uses: a click on one makes it the left button's color, a
+ * right-click the right one's, and a corner of it marks which button's it is.
  *
  * @param palette The project's palette, each `0xAARRGGBB`.
  * @param onPaletteChange Makes the given colors the palette.
@@ -61,8 +66,9 @@ internal fun SpriteColorsColumn(
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     var pickedSlot by remember { mutableStateOf<Boolean?>(null) }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         ColorSlot(Res.string.sprite_editor_primary_color, state.primaryColor) { pickedSlot = false }
+        IconActionButton(icon = Res.drawable.ic_swap, label = Res.string.sprite_editor_swap_colors, onClick = state::swapColors, isSmall = true)
         ColorSlot(Res.string.sprite_editor_secondary_color, state.secondaryColor) { pickedSlot = true }
     }
     TextButton(onClick = { state.primaryColor = PixelImage.TRANSPARENT }) { Text(stringResource(Res.string.sprite_editor_see_through)) }
@@ -102,7 +108,8 @@ private fun Swatches(colors: List<Int>, state: SpriteEditorState) = FlowRow(
     colors.forEach { color ->
         ColorSwatch(
             color = color,
-            isChosen = color == state.primaryColor || color == state.secondaryColor,
+            isLeftButtonColor = color == state.primaryColor,
+            isRightButtonColor = color == state.secondaryColor,
             onChoose = { isSecondary -> if (isSecondary) state.secondaryColor = color else state.primaryColor = color },
         )
     }

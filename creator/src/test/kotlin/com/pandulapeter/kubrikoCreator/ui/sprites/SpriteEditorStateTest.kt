@@ -100,6 +100,20 @@ class SpriteEditorStateTest {
     }
 
     @Test
+    fun xSwapsTheTwoColorsWhileCtrlXStillCuts() {
+        state.primaryColor = red
+        state.secondaryColor = blue
+        assertTrue(state.onKey(Key.X, isShortcut = false, frame) { drawn += it })
+        assertEquals(blue, state.primaryColor)
+        assertEquals(red, state.secondaryColor)
+        assertEquals(emptyList(), drawn)
+        state.selection = IntRect(0, 0, 1, 1)
+        assertTrue(state.onKey(Key.X, isShortcut = true, frame) { drawn += it })
+        assertEquals(blue, state.primaryColor, "cutting leaves the colors as they are")
+        assertEquals(listOf(Pixel(0, 0, PixelImage.TRANSPARENT)), drawn.single())
+    }
+
+    @Test
     fun theZoomGoesBySteps() {
         repeat(20) { state.zoomIn() }
         assertEquals(32, state.zoom)

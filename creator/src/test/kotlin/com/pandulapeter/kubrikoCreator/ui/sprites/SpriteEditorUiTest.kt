@@ -83,7 +83,10 @@ class SpriteEditorUiTest {
             writeBytes(PixelImage(8, 4).with((0 until 4).map { Pixel(it, it, red) } + (4 until 8).map { Pixel(it, 0, blue) }).toPng())
         }
         val commands = mutableListOf<Invocation<*>>()
-        val state = SpriteEditorState().apply { tool = SpriteTool.RECTANGLE }
+        val state = SpriteEditorState().apply {
+            tool = SpriteTool.RECTANGLE
+            primaryColor = 0xFF00FF00.toInt()
+        }
         showing {
             SpriteEditor(
                 path = "drawable/hero.png",

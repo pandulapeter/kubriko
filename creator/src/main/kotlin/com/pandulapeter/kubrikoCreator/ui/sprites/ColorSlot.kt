@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -35,10 +36,12 @@ internal fun ColorSlot(
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(4.dp),
 ) {
-    ColorSwatch(color = color, isChosen = false, onChoose = { onPick() }, size = 40.dp)
+    ColorSwatch(color = color, onChoose = { onPick() }, size = 40.dp)
     Text(
         text = stringResource(label),
         style = MaterialTheme.typography.labelSmall,
         textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
