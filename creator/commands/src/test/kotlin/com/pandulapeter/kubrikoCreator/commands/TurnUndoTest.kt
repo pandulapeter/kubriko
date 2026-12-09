@@ -20,6 +20,8 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.context.ChangesSummary
 import com.pandulapeter.kubrikoCreator.context.notation
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
@@ -74,6 +76,19 @@ class TurnUndoTest {
         assertEquals(10f, executor.widthOf("Ball"))
         assertFalse(File(root, "Notes.kt").exists())
         assertEquals(1, executor.history.value.undoable.size)
+    }
+
+    @Test
+    fun aTurnIsUndoneOnceThoughUndoIsAskedForAgainMeanwhile() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.turns.end("conversation", revision)
+        val undos = List(2) { async { executor.turns.undo("conversation", revision) } }.awaitAll()
+        assertEquals(listOf(0, null), undos)
+        assertEquals(1, executor.changeLog.since(revision).count { it.step == ChangeRecord.Step.UNDO })
+        assertNull(executor.turns.undo("missing", revision))
     }
 
     @Test

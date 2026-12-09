@@ -154,19 +154,26 @@ public class AssistantTurns internal constructor(
      * changed through Kubriko Creator, or another conversation's agent itself, during it. The agent hears of it as a change of
      * the user's.
      *
-     * @return How many files were left as they are.
+     * @return How many files were left as they are, or null if there is no such turn to undo: it is undone or kept
+     *   already, still runs, or its files couldn't be kept.
      */
-    public suspend fun undo(conversationId: String, revision: Int): Int {
-        val turn = turns[conversationId to revision]
-        val after = turn?.after ?: return 1
-        val left = changes.withLock {
-            context.blockTypes?.awaitWrites()
-            withContext(context.ioDispatcher) { context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles) }
-                .also { context.reloadTypes() }
+    public suspend fun undo(conversationId: String, revision: Int): Int? {
+        val key = conversationId to revision
+        val turn = turns[key]
+        val after = turn?.after ?: return null
+        turns -= key
+        val left = try {
+            changes.withLock {
+                context.blockTypes?.awaitWrites()
+                withContext(context.ioDispatcher) { context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles) }
+                    .also { context.reloadTypes() }
+            }
+        } catch (exception: Exception) {
+            turns[key] = turn
+            throw exception
         }
         turn.changes.distinctBy { it.commandName to it.target }.forEach { changeLog.record(it.commandName, it.target, step = ChangeRecord.Step.UNDO) }
         forgetSteps(conversationId, revision)
-        turns -= conversationId to revision
         return left.size
     }
 

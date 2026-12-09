@@ -158,6 +158,7 @@ public class AssistantChat(
     private var lastContext = emptyList<ContentBlock>()
     private var lastModel: SmallerModel? = null
     private var turnGatheringContext: Job? = null
+    private val turnsBeingUndone = HashSet<Int>()
 
     private val permissions = PermissionHandler { toolCall, options ->
         val answer = CompletableDeferred<RequestPermissionOutcome>()
@@ -336,21 +337,32 @@ public class AssistantChat(
      * Keeps what the turn that began at [sinceRevision] changed.
      */
     public fun keepChanges(sinceRevision: Int) {
+        if (!isOffered(sinceRevision)) return
         _transcript.update { it.withTurnReviewState(sinceRevision, TranscriptItem.TurnReview.State.KEPT) }
         _toolsId.value?.let { project.keepTurn(it, sinceRevision) }
     }
 
     /**
-     * Reverts what the turn that began at [sinceRevision] changed, up to a later change of someone else's.
+     * Reverts what the turn that began at [sinceRevision] changed, up to a later change of someone else's, once, while it
+     * is offered.
      */
     public fun undoChanges(sinceRevision: Int) {
         val toolsId = _toolsId.value ?: return
+        if (!isOffered(sinceRevision)) return
+        turnsBeingUndone += sinceRevision
         scope.launch {
-            val remaining = project.undoTurn(toolsId, sinceRevision)
-            val state = if (remaining == 0) TranscriptItem.TurnReview.State.UNDONE else TranscriptItem.TurnReview.State.PARTLY_UNDONE
-            _transcript.update { it.withTurnReviewState(sinceRevision, state) }
+            try {
+                val remaining = project.undoTurn(toolsId, sinceRevision)
+                val state = if (remaining == 0) TranscriptItem.TurnReview.State.UNDONE else TranscriptItem.TurnReview.State.PARTLY_UNDONE
+                _transcript.update { it.withTurnReviewState(sinceRevision, state) }
+            } finally {
+                turnsBeingUndone -= sinceRevision
+            }
         }
     }
+
+    private fun isOffered(sinceRevision: Int) = sinceRevision !in turnsBeingUndone &&
+        _transcript.value.items.any { it is TranscriptItem.TurnReview && it.sinceRevision == sinceRevision && it.state == TranscriptItem.TurnReview.State.OFFERED }
 
     /**
      * Asks the agent to stop its turn, rejecting what it waits to be allowed.

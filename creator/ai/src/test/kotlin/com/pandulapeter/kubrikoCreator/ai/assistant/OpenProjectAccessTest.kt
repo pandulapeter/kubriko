@@ -32,7 +32,7 @@ class OpenProjectAccessTest {
 
         assertNull(access.digest())
         assertNull(access.changeLog())
-        assertEquals(0, access.undoTurn("conversation", sinceRevision = 0))
+        assertNull(access.undoTurn("conversation", sinceRevision = 0))
         assertNull(access.takeSummary("conversation"))
     }
 

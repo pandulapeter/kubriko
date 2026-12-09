@@ -43,8 +43,11 @@ public interface OpenProjectAccess {
     /** Notes that the turn that began at [revision] ended, adding what it changed in files to the [changeLog]. */
     public suspend fun endTurn(toolsId: String, revision: Int)
 
-    /** Undoes the turn that began at a revision ([AssistantChat]'s Undo); how many files were left as they are. */
-    public suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int
+    /**
+     * Undoes the turn that began at a revision ([AssistantChat]'s Undo); how many files were left as they are, or null if
+     * there is no such turn to undo.
+     */
+    public suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int?
 
     /** Forgets the turn that began at a revision, whose changes the user kept ([AssistantChat]'s Keep). */
     public fun keepTurn(toolsId: String, sinceRevision: Int)
@@ -73,7 +76,7 @@ public interface OpenProjectAccess {
 
             override suspend fun endTurn(toolsId: String, revision: Int) = Unit
 
-            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int = 0
+            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int? = null
 
             override fun keepTurn(toolsId: String, sinceRevision: Int) = Unit
 
@@ -104,7 +107,7 @@ public interface OpenProjectAccess {
                 executor()?.turns?.end(toolsId, revision)
             }
 
-            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int = executor()?.turns?.undo(toolsId, sinceRevision) ?: 0
+            override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int? = executor()?.turns?.undo(toolsId, sinceRevision)
 
             override fun keepTurn(toolsId: String, sinceRevision: Int) {
                 executor()?.turns?.keep(toolsId, sinceRevision)

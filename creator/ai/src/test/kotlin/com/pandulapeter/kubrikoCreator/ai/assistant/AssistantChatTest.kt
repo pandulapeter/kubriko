@@ -111,6 +111,7 @@ class AssistantChatTest {
 
                 override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int {
                     undoneTurns += toolsId to sinceRevision
+                    turnUndoing?.await()
                     return 0
                 }
 
@@ -133,6 +134,7 @@ class AssistantChatTest {
     private var mistakes = emptyList<String>()
     private var turnEdits = emptyList<CommandTarget>()
     private var turnBeginning: CompletableDeferred<Unit>? = null
+    private var turnUndoing: CompletableDeferred<Unit>? = null
     private var mistakesChecked: CompletableDeferred<Unit>? = null
     private val isChecking = CompletableDeferred<Unit>()
     private val notedEdits = CopyOnWriteArrayList<String>()
@@ -474,10 +476,34 @@ class AssistantChatTest {
 
     @Test
     fun aKeptTurnIsForgotten() = blockingTest {
+        turnEdits = listOf(CommandTarget.File("Notes.kt"))
         val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
         chat.sendAndWait("hello")
-        withContext(mainThread) { chat.keepChanges(0) }
-        assertEquals(listOf("tools" to 0), keptTurns)
+        val review = chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().single()
+        withContext(mainThread) { chat.keepChanges(review.sinceRevision) }
+        assertEquals(listOf("tools" to review.sinceRevision), keptTurns)
+    }
+
+    @Test
+    fun aTurnIsUndoneOnceHoweverOftenUndoIsChosenAndNeverAfterItWasKept() = blockingTest {
+        turnEdits = listOf(CommandTarget.File("Notes.kt"))
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("hello")
+        chat.sendAndWait("hello")
+        val (first, second) = chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().map { it.sinceRevision }
+        val undoing = CompletableDeferred<Unit>()
+        turnUndoing = undoing
+        withContext(mainThread) {
+            chat.undoChanges(first)
+            chat.undoChanges(first)
+            chat.keepChanges(second)
+            chat.undoChanges(second)
+        }
+        undoing.complete(Unit)
+        chat.transcript.first { transcript -> transcript.items.any { it is TranscriptItem.TurnReview && it.state == TranscriptItem.TurnReview.State.UNDONE } }
+        withContext(mainThread) { chat.undoChanges(first) }
+        assertEquals(listOf("tools" to first), undoneTurns)
+        assertEquals(listOf("tools" to second), keptTurns)
     }
 
     @Test
