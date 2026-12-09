@@ -19,6 +19,10 @@ Order of work where plans touch the same code: T5 before T23 and E20 (both reuse
 ## T5: Make a value picked from a choice its own undo step, merging only what is typed
 
 **Kind:** bug  ·  **Severity:** medium
+**Challenged:** amended — the public inline `typing` needs a `@PublishedApi` counter under the explicit API mode
+(or no `inline`); the flag's synchronous reach is stated as a rule. The rest holds: `rememberSyncedTextFieldState`
+calls `onValueChange` synchronously from its collector, and `BufferedTextField` and `NumberField` pass it on
+synchronously.
 **Files:** `ui-components/src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/components/CompactTextField.kt`, a new
 `ui-components/…/ui/components/TypedEdits.kt`, `ui/actorTypes/BlockTypeEditorActions.kt`,
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/actorTypes/EditBlock.kt` (KDoc),
@@ -48,7 +52,13 @@ Mark typing where it happens, once. Every typed edit in the type editor reaches 
 
 1. Add `public object TypedEdits` in `ui-components` with `public val isTyping: Boolean` and
    `public inline fun <T> typing(block: () -> T): T`, a depth counter raised and lowered in `try`/`finally`, so a
-   throwing callback or a nested field never leaves it set. Main thread only (say so in its KDoc).
+   throwing callback or a nested field never leaves it set. A public inline function can't touch a private counter, so
+   the counter is `@PublishedApi internal var depth` (or `typing` is not inline: the callback is one call per
+   keystroke, so nothing is lost). Main thread only (say so in its KDoc). It is read synchronously: the flag holds
+   only while `onValueChange` runs, so it reaches `editBlock` because the chain to it (`BufferedTextField`,
+   `NumberField`, the type editor's callbacks, `BlockTypeEditorActions`) builds the `Input` before returning; a field
+   that deferred its dispatch (a `LaunchedEffect`, a debounce) would read `false`, so keep it that way and say so in
+   the KDoc.
 2. In the value-taking `CompactTextField`, pass `rememberSyncedTextFieldState(value) { TypedEdits.typing { onValueChange(it) } }`
    (keep the latest `onValueChange` through the state's own `rememberUpdatedState`; no new remember needed).
 3. `BlockTypeEditorActions.editBlock` and `editText` pass `isTyped = TypedEdits.isTyping`. A choice (a menu, a switch,
@@ -71,9 +81,13 @@ No caller changes; `NumberValueField`'s mix sorts itself out, since only its tex
 ## T23: Send Cmd/Ctrl+Z in a focused value field to the project's undo
 
 **Kind:** bug  ·  **Severity:** medium
+**Challenged:** amended — `BufferedTextField` and `NumberField` are also used for drafts in dialogs (new sprite,
+sprite operations, sprite sheet, Kotlin UI code), so fields opt in per use through a composition local instead of by
+component; the flag is also cleared when a focused field leaves composition.
 **Files:** `ui/WorkspaceScreen.kt`, `ui/HistoryShortcuts.kt`, `ui-components/…/ui/components/BufferedTextField.kt`,
-`ui-components/…/ui/components/NumberField.kt`, a new `ui-components/…/ui/components/ProjectBoundFields.kt`,
-`ui/CLAUDE.md`, `ui-components/…/ui/components/CLAUDE.md`, tests below
+`ui-components/…/ui/components/NumberField.kt`, a new `ui-components/…/ui/components/ProjectBoundFields.kt` (with
+`LocalIsProjectBound`), `ui/actorTypes/BlockTypeEditor.kt`, `ui/scenes/SceneInspector.kt`,
+`ui/customEvents/CustomEventsEditor.kt`, the dialogs named in step 2, `ui/CLAUDE.md`, `ui-components/…/ui/components/CLAUDE.md`, tests below
 
 **Decision:** route the shortcut to the project's undo while a field whose every edit is already a command
 (recommended), or let the project's undo always win in every field (simpler, but a search or name field would lose
@@ -100,11 +114,22 @@ Compose doesn't expose a field's undo state, so fields say which kind they are i
 
 1. `ProjectBoundFields` (ui-components, main-thread object): `isFocused: Boolean`, plus a way for the focused field to
    register what to do after a project step (`onProjectStep: (() -> Unit)?`).
-2. `BufferedTextField` and `NumberField`, whose every change reaches a command, set it in their existing
-   `onFocusChanged` (set on gain, clear on loss only if it is still theirs) and register clearing their `SentValues`, so
-   the value undo brings back replaces the text even when it equals one sent earlier (`SentValues.isEcho` would
-   otherwise take it for a late echo while focused). Fields that keep text of their own (search and filter fields,
-   `NewNameField`, `CommittedNameField` before it commits, the assistant's composer) don't opt in and keep their own undo.
+2. Not every `BufferedTextField` and `NumberField` reaches a command: `NewSpriteDialog`'s sizes,
+   `SpriteOperationDialog`'s numbers, `SpriteAnimationPreview`'s speed, `SpriteSheetDialog`'s fields, and
+   `KotlinUiDialog`'s code are drafts or local values. So they opt in per use, not by being these components: a
+   `LocalIsProjectBound` composition local (ui-components, default `false`) that the type editor
+   (`BlockTypeEditor`), the Scene inspector (`SceneInspector`), the Scene settings fields, the game settings page if
+   its fields are commands, and the custom Event editor provide as `true` around their content, and that dialogs
+   opened from them provide as `false` again (an `AlertDialog`'s content inherits the locals of where it is called).
+   `BufferedTextField` and `NumberField` read it; when true they set `ProjectBoundFields` in their existing
+   `onFocusChanged` (set on gain, clear on loss only if it is still theirs), clear it in a `DisposableEffect`'s
+   `onDispose` too (a focused field leaving composition, as when the shown type changes, isn't promised a focus-loss
+   callback, and a flag left set would take Cmd+Z from the next search field), and register clearing their
+   `SentValues`, so the value undo brings back replaces the text even when it equals one sent earlier
+   (`SentValues.isEcho` would otherwise take it for a late echo while focused). Fields that keep text of their own
+   (search and filter fields, `NewNameField`, `CommittedNameField` before it commits, the assistant's composer) don't
+   opt in and keep their own undo. Check each of the 21 files that use the two components (grep) against the rule
+   when landing it.
 3. In `WorkspaceScreen`, add an `onPreviewKeyEvent` before `onKeyEvent`: when `event.toHistoryStep()` is not null and
    `ProjectBoundFields.isFocused`, call `uiState.spriteEditor.step(isUndo, controller.commands)`, then the registered
    `onProjectStep`, and consume. Otherwise fall through to today's handler.
@@ -115,14 +140,19 @@ Reuse the primary-modifier helper if `fix-5`'s S8 (`isPrimaryModifier`) has land
 ### Tests
 Offscreen in `WorkspaceScreenTest` (or a new `HistoryShortcutsUiTest` with the shared fakes): type into a type's
 `BufferedTextField`, press Cmd+Z with the field focused, and the project's history has one step fewer and the field
-shows the restored text; the same in the sidebar filter field leaves the history alone. Unit: `ProjectBoundFieldsTest`
-for focus handover between two fields (the later gain wins, an earlier loss doesn't clear it).
+shows the restored text; the same in the sidebar filter field leaves the history alone, and so does Cmd+Z in a
+`NumberField` of `NewSpriteDialog`. Unit: `ProjectBoundFieldsTest` for focus handover between two fields (the later
+gain wins, an earlier loss doesn't clear it), and a focused project-bound field leaving composition clears it.
 
 ## T13: Keep the type editor's state when the shown type is renamed
 
 **Kind:** bug  ·  **Severity:** low
+**Challenged:** amended — the identity is raised only when another type is selected (re-selecting the shown type to
+reveal a place in it would otherwise start the editor over, which the name key never did), and the narrow layout's tab
+(`BlockTypeEditorBody`, also `remember(typeName)`) follows the identity too.
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypesController.kt`,
-`ui/WorkspaceScreen.kt`, `ui/WorkspaceCenter.kt`, `ui/actorTypes/BlockTypeEditor.kt`, `ui/actorTypes/BlockTypeHeader.kt`,
+`ui/WorkspaceScreen.kt`, `ui/WorkspaceCenter.kt`, `ui/actorTypes/BlockTypeEditor.kt`, `ui/actorTypes/BlockTypeEditorBody.kt`,
+`ui/actorTypes/BlockTypeHeader.kt`,
 tests below
 
 ### Problem
@@ -144,22 +174,27 @@ fields being typed into are lost. (`key(selection.path)` around the sprite edito
 selection doesn't follow a rename at all; see the report.)
 
 ### Fix
-1. In `BlockTypesController`, add `public val selectionIdentity: StateFlow<Int>`, raised by `select(name)` (every
-   selection the user or the AI makes) and left alone by `rename`, `delete`, and `reload`. Main thread, as the
-   controller is.
+1. In `BlockTypesController`, add `public val selectionIdentity: StateFlow<Int>`, raised by `select(name)` only when
+   `name` differs from the type selected now, and left alone by `rename`, `delete`, and `reload`. `SelectionController.selectType`
+   calls `select` again for the type already shown whenever it reveals a place in it (Find usages, following the AI,
+   quick open, a sidebar click on the shown type), and today's `key(definition.name)` keeps the editor then; raising on
+   every call would start the editor over on each of those. Main thread, as the controller is.
 2. `WorkspaceScreen` collects it and passes it to `WorkspaceCenter` (new parameter `typeEditorIdentity: Int`), which
    keys `TypeEditorOf` by `(definition.kind, typeEditorIdentity)` instead of the name. Selecting another type still
    raises the identity, so it still starts over.
 3. `BlockTypeEditor` gets `identity: Any = definition.name` (the tests keep the default) and uses it instead of `name`
-   for `eventSelection`, `addedBlock`, `propertyItemKeys`, and `rememberBlockEventDrop`. `BlockTypeHeader`'s
+   for `eventSelection`, `addedBlock`, `propertyItemKeys`, and `rememberBlockEventDrop`, and passes it on to
+   `BlockTypeEditorBody`'s `TabbedColumn`, whose chosen tab (Events, Properties, …, in the narrow layout) is
+   `remember(typeName)` and would otherwise still go back to Events on a rename. `BlockTypeHeader`'s
    `isRenaming` keeps `remember(definition.name)`, so a finished rename closes the field.
 
 Check the other `remember(name)` uses (`CustomBlockReading`, `CustomBlockSection`, `CommittedNameField`): they are
 keyed by a custom Block's or a field's own name and should reset on that rename, so leave them.
 
 ### Tests
-- `core`: `BlockTypesControllerTest.renamingTheSelectedTypeKeepsTheSelectionIdentity` and
-  `selectingAnotherTypeRaisesTheSelectionIdentity`.
+- `core`: `BlockTypesControllerTest.renamingTheSelectedTypeKeepsTheSelectionIdentity`,
+  `selectingAnotherTypeRaisesTheSelectionIdentity`, and `selectingTheShownTypeAgainKeepsTheSelectionIdentity`.
+- `BlockTypeEditorBody`'s narrow layout: a chosen tab survives the rename (with the fixed `identity`).
 - `ui/actorTypes/BlockTypeEditorEventSelectionTest.renamingTheTypeKeepsTheShownEvent`: compose `BlockTypeEditor` with
   a fixed `identity`, select the second Event, swap in the renamed definition, and the second Event is still shown.
 
