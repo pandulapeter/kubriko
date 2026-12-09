@@ -86,6 +86,10 @@ The AI calling `upgrade_project` applies the same last check, which is what `val
 
 ## M5: Report hand edits to the generated support files, and let them be discarded
 
+**Challenged:** amended — a type's discard shows no diff (`ChangedByHandNotice` confirms in an `AlertDialog`, and the
+UI has no generated text to compare with), so the support file's discard confirms the same way; the `unregenerated`
+result `writePending` builds while files are unreadable or the project is read-only carries the new set, or it would
+be cleared and reported again; the controller's line budget; neither discard command is a tool.
 **Kind:** bug  ·  **Severity:** medium
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/RegeneratedCode.kt`,
 `core/.../actors/store/GeneratedCodeFiles.kt`, `core/.../actors/store/BlockTypeStore.kt` (the `found` and write calls
@@ -96,6 +100,7 @@ only), `core/.../actors/store/BlockTypes.kt`, `core/.../actors/store/BlockTypesC
 `commands/.../commands/CommandRegistry.kt`, `commands/.../commands/CommandProblem.kt`,
 `commands/.../context/HandWrittenKotlin.kt`, `commands/src/testFixtures/.../commands/CommandTesting.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceNotices.kt`, `ui/GeneratedCodeNotice.kt` (new),
+`ui/actorTypes/ChangedByHandNotice.kt` (its confirmation shared),
 `ui/CommandTitles.kt`, `ui/texts/CommandProblemTexts.kt`, `src/main/composeResources/values/strings.xml` (and the
 workspace module's), tests named below
 
@@ -126,21 +131,31 @@ back: `PendingWrite.Overwrite(name)` reaches `writeUnlessChangedByHand(isOverwri
   `onSupportFileChangedByHand(name)`, called once per name until it is no longer changed;
   `BlockTypesReport` appends a `WorkspaceStatus.SUPPORT_FILE_CHANGED_BY_HAND` error ("%1$s.kt was changed by hand, so
   Kubriko Creator no longer updates it, and the game may not follow your changes. Discard the changes to bring it
-  back."). `KubrikoWiring`'s existing Managers message stays.
+  back."). `KubrikoWiring`'s existing Managers message stays. In `writePending`, the `unregenerated` `RegeneratedCode`
+  (built while a definition file is unreadable or the project is read-only) carries the current set as it carries
+  `changedByHand`, so such a batch neither clears it nor reports its files again later. `BlockTypesController.kt` is at
+  484 of 500 lines: it gains only the flow (two lines), the carried field, and the listener calls beside
+  `leftoversChangedByHand`'s; M4, which goes first, moves `reportFailure` out, and the count is rechecked after C1 and
+  C12 (`assistant-and-commands.md`), which add to it too.
 - A new command `DiscardGeneratedFileChanges` (`discard_generated_file_changes`, input `file`, one of
   `GeneratedNames.ALL`, `CommandTarget.Project`, `isDestructive = true`, no inverse, as `DiscardChangesMadeByHand`),
   rejected with the existing `CommandProblem.NOT_CHANGED_BY_HAND` when the file isn't changed by hand, and with a new
   `CommandProblem.NOT_A_GENERATED_FILE` for a name outside that list. A separate command
-  keeps `DiscardChangesMadeByHand`'s type validation honest.
+  keeps `DiscardChangesMadeByHand`'s type validation honest. Like that one it has no `description`, so it is no tool:
+  the AI sees the changed files (below) and tells the user, who discards them.
 - UI: a `GeneratedCodeNotice` bar in `WorkspaceNotices`, shaped like `ProjectUpgradeNotice` (same motion, `NoticeEnter`
-  / `NoticeExit`), listing the files with a Discard changes button per file (which shows the hand-made diff in a
-  `CreatorDialog` with `FileDiff`, the same as the type's discard) and a dismiss. Strings in the app's `strings.xml`.
+  / `NoticeExit`), listing the files with a Discard changes button per file, which asks first in the same confirmation
+  as the type's discard (`ChangedByHandNotice`'s `DiscardConfirmation`, made shared and given the file's name; neither
+  shows a diff, since the UI holds no generated text to compare with), and a dismiss. Strings in the app's
+  `strings.xml`.
 - `HandWrittenKotlin.generatedKotlinChangedByHand` includes the support files, so the AI sees them too.
 - `actors/store/CLAUDE.md`: the support files changed by hand are reported and can be discarded like a type's.
 
 ### Tests
 - `BlockTypeStoreTest`: `aSupportFileChangedByHandIsReportedAndKept`, `overwritingASupportFileDiscardsItsChanges`.
-- `BlockTypesControllerTest`: `aSupportFileChangedByHandIsReportedOnce`.
+- `BlockTypesControllerTest`: `aSupportFileChangedByHandIsReportedOnce` and
+  `aSupportFileStaysReportedWhileADefinitionFileIsUnreadable` (the set survives an `unregenerated` batch, and the
+  listener isn't called again).
 - `DiscardGeneratedFileChangesTest` against the fakes (`CommandTesting.kt`): accepted for a changed file, refused for an
   unchanged one or a name that isn't a support file.
 - A `WorkspaceScreenTest` snapshot of the notice.
@@ -192,6 +207,7 @@ one. Sub-stepping is not worth it: nothing else in a frame (collision, Timers) s
 
 ## M4: Keep a regeneration from writing the class of a type being converted to code
 
+**Challenged:** sound
 **Kind:** bug  ·  **Severity:** low
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypesController.kt`,
 `core/.../actors/store/CLAUDE.md`, `core/src/test/.../actors/store/BlockTypesControllerTest.kt`
@@ -399,11 +415,16 @@ that turn's checkpoint named) and `aFailedUndoKeepsItsCheckpoints`.
 
 ## I8: Refuse the names Windows keeps for devices wherever a name becomes a file or a folder
 
+**Challenged:** amended — the project's custom Blocks are files named after them (`.kubriko/projectBlocks/<name>.json`,
+`NamedDefinitionFiles.projectBlocks`), and their lowercase names (`con`, `aux`, `nul`, `com1`) pass every rule today, so
+`CustomBlockNaming` refuses the reserved names too; and the loader of custom Events and project custom Blocks, which
+reads file names by these rules, then reports such a file as misnamed, which is said.
 **Kind:** bug  ·  **Severity:** low
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/NameFlaw.kt`, `core/.../actors/NameProblem.kt`,
 `core/.../actors/BlockTypeNaming.kt` (types and, through it, custom Events), `core/.../actors/FolderPaths.kt` (folders and
 pages), `core/.../scenes/SceneNaming.kt`, `core/.../actors/ResourceKind.kt`, `core/.../screenplay/DocumentNaming.kt`,
-`core/.../actors/codegen/ManagerComposables.kt`, `template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/ProjectNaming.kt`,
+`core/.../actors/codegen/ManagerComposables.kt`, `core/.../actors/CustomBlockNaming.kt`,
+`template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/ProjectNaming.kt`,
 `template/.../template/TemplateProblem.kt`, `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/texts/NameProblemTexts.kt`,
 the app's and template's `strings.xml`, the matching tests
 
@@ -422,6 +443,17 @@ an Actor type `Aux` (`.kubriko/actors/Aux.json`, `Aux.kt`), a page or folder `nu
   another one.")`, with its `NameProblemTexts` line and string, checked in the `null ->` branch of `BlockTypeNaming`,
   `FolderPaths.validateName`, `SceneNaming.validate` (each part), `ResourceKind`'s `validateParts`, and
   `DocumentNaming.partProblemOf`; `ManagerComposables.isValidFunctionName` returns false for one.
+- `CustomBlockNaming.validate` checks it in its `null ->` branch as well: a project custom Block is a file of its own
+  (`NamedDefinitionFiles.projectBlocks`, `isValidName = CustomBlockNaming::isValid`), while a type's own are not; one
+  rule for every custom Block is simpler than passing the owner to every caller (`AddEvent`, `RenameCustomBlock`,
+  `validateCustomBlock`, the UI's `CustomBlockSection`), and only these lowercase device names (`con`, `prn`, `aux`,
+  `nul`, `com0`…`com9`, `lpt0`…`lpt9`) are lost.
+- `NamedDefinitionFiles` loads custom Events and project custom Blocks only under names its `isValidName` accepts
+  (`CustomEventNaming::isValid`, which is `BlockTypeNaming.validate`, and `CustomBlockNaming::isValid`), so an existing
+  `con.json` there is then reported like any other name the rules refuse; that is right, since the project can't be
+  checked out on Windows with it, and with one project format there is nothing to migrate. The type store's own load
+  check (`isWellFormed`, `isReserved`) is left as it is, so an existing `Aux.json` type still loads and only a new name
+  or a rename is refused.
 - `ProjectNaming.projectId` appends `-game` to an id that is reserved ("con" becomes "con-game"), and
   `validatePackageName` refuses a reserved segment with `TemplateProblem.PACKAGE_NAME_RESERVED_ON_WINDOWS` (its string in
   the template module).
@@ -429,10 +461,12 @@ an Actor type `Aux` (`.kubriko/actors/Aux.json`, `Aux.kt`), a page or folder `nu
 ### Tests
 `NameFlawTest.theNamesWindowsKeepsAreFoundInAnyCaseAndWithAnyExtension` (and `console`, `COM10`, `conference` are not);
 one case per validator (`BlockTypeNamingTest`, `ResourceKindTest`, `DocumentNamingTest`, `ManagerComposablesTest`,
-`ProjectNamingTest`, and new `SceneNamingTest` and `FolderPathsTest` in `core/src/test`, which have none yet).
+`ProjectNamingTest`, and new `CustomBlockNamingTest`, `SceneNamingTest`, and `FolderPathsTest` in `core/src/test`, which
+have none yet).
 
 ## G5: Carry a routine's Wait overshoot into the next Wait reached on the same frame
 
+**Challenged:** sound
 **Kind:** bug  ·  **Severity:** low
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/RoutineCode.kt`,
 `core/.../actors/codegen/CLAUDE.md`, `core/src/test/.../actors/codegen/RoutineCodeTest.kt`,
@@ -468,6 +502,7 @@ Wait at 16 ms frames averages 100 ms over ten rounds.
 
 ## I17: Name the desktop installers after the game with only characters every file system takes
 
+**Challenged:** sound
 **Kind:** bug  ·  **Severity:** low
 **Files:** `template/src/main/resources/templates/starter/build.gradle.kts.template`,
 `template/src/main/resources/upgrades/GameIdentity-9.gradle.kts.template`,
@@ -500,6 +535,10 @@ the window title and web page keeping the name as it is. A new template version:
 
 ## I21: Stop waiting for Gradle to confirm a cancelled operation after 30 seconds
 
+**Challenged:** amended — a wait that gives up ends `run` with the caller's `CancellationException`, so the report is
+made where `run` catches it before rethrowing; the connection keeps the unconfirmed operations rather than a flag that
+never clears, so one confirmed later no longer keeps the connection open at close, as `GradleWrapperInstaller` checks
+`hasEnded` at its own close.
 **Kind:** bug  ·  **Severity:** low
 **Files:** `gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/gradle/GradleProjectConnection.kt`,
 `gradle-session/.../gradle/ToolingOutcome.kt`, `gradle-session/.../gradle/CLAUDE.md`,
@@ -515,19 +554,27 @@ uses a 30 s limit and skips `close` for an operation that never confirmed.
 
 ### Fix
 `GradleProjectConnection` passes `stopTimeout = 30.seconds` (a shared `ToolingOutcome.DEFAULT_STOP_TIMEOUT`, which
-`GradleWrapperInstaller` uses too). When the wait gives up (`!outcome.hasEnded` after the timeout), `run` reports a
-`GradleBuildEvent.Output` error ("Gradle didn't stop the build within 30 seconds; it may still be running.") and the
-connection remembers that an operation is unconfirmed; `close()` then leaves the connection open instead of blocking,
-as the wrapper installer does. Later operations keep using the connection (the Tooling API runs them on another daemon
-while one is busy). `gradle/CLAUDE.md`'s first rule says "until Gradle stopped it, or 30 seconds".
+`GradleWrapperInstaller` uses too; the template module already depends on gradle-session). A cancelled wait still ends
+by rethrowing the caller's `CancellationException` (`ToolingOutcome.await`), so `run` and `model` catch it around
+`outcome.await()`: when `!outcome.hasEnded` by then, the wait gave up, so they add the outcome to the connection's
+unconfirmed ones (a `ConcurrentLinkedQueue<ToolingOutcome<*>>`), and `run` reports a `GradleBuildEvent.Output` error
+("Gradle didn't stop the build within 30 seconds; it may still be running.") before rethrowing. `close()` closes the
+connection only when every unconfirmed outcome has ended by then (`hasEnded`), and otherwise leaves it open instead of
+blocking, as the wrapper installer does for its one operation. Later operations keep using the connection (the Tooling
+API runs them on another daemon while one is busy). `gradle/CLAUDE.md`'s first rule says "until Gradle stopped it, or
+30 seconds".
 
 ### Tests
 `ToolingOutcomeTest.aWaitGivesUpAfterTheDefaultStopTimeout` (with a short timeout injected) and
-`anOperationThatNeverConfirmedHasNotEnded`. The close decision is a small function (`shouldClose(unconfirmed: Boolean)`
-on the connection) with its own test, since the connection itself needs a real Gradle.
+`anOperationThatNeverConfirmedHasNotEnded`. The close decision is a small function on the connection
+(`shouldClose(unconfirmed: Collection<ToolingOutcome<*>>)`: true when every one has ended) with its own test, an
+outcome completed after giving up included, since the connection itself needs a real Gradle.
 
 ## G11: Read a condition that names a deleted Actor type's state as false, as every broken reference does
 
+**Challenged:** amended — the fix is right; it also turns a type converted to code into a missing one here (converted
+types aren't in `actorTypeNames`), which the plan now says, and the test pins that an existing type outside a With
+Actors section keeps today's answer.
 **Kind:** bug  ·  **Severity:** low
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ConditionCode.kt`,
 `core/.../actors/codegen/CLAUDE.md`, `core/src/test/.../actors/codegen/StateCodeTest.kt`
@@ -548,12 +595,16 @@ if (family == null || !scope.canOtherBe(actorType)) return (!condition.isIn).toS
 ```
 
 ### Fix
-Before that line: `if (actorType !in scope.actorTypeNames) return "false"`. The codegen `CLAUDE.md` gains the rule in one
-line: a condition naming a Property, type, or state that doesn't exist is false under every comparison; a key not
+Before that line: `if (actorType !in scope.actorTypeNames) return "false"`. `actorTypeNames` is the block-built Actor
+types (`BlockTypeStore.regenerate`'s `actorTypeNames`, passed by both generators, the Manager UI's conditions
+included), so a type converted to code counts as missing here too, as it already does for With Actors (`runsFor`), and
+its "not in" reads false as well. The codegen `CLAUDE.md` gains the rule in one line: a condition naming a Property,
+type, or state that doesn't exist (a type converted to code included) is false under every comparison; a key not
 chosen, a missing Result, and an Actor that can't be of a type are the exceptions, each for its reason.
 
 ### Tests
-`StateCodeTest.aStateOfADeletedActorTypeIsNeverTrue`, for both "in" and "not in", inside a With Actors section.
+`StateCodeTest.aStateOfADeletedActorTypeIsNeverTrue`, for both "in" and "not in", inside a With Actors section, and
+outside one (no other Actor), where "not in" of an existing type still reads true.
 
 ## M14: Let a type or a custom Event be renamed to a name differing only in capital letters
 

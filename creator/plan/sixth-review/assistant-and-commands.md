@@ -12,7 +12,8 @@
 Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `commands/…` means
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. Order: C1
 before A1 (A1's run gate reuses C1's write attribution), C1 before A12 (both change `AssistantTurns`), C4 and C12 in
-either order (both touch `EditProperty`: C12 only swaps its `put` loop). A1 and A12 hold checkpoints only to compare
+either order (both touch `EditProperty.apply`: C4 its Scene step and inverse, C12 its local `put`), C9's `targetOfPath`
+in a file of its own, since C1 may delete `TurnFiles.kt`. A1 and A12 hold checkpoints only to compare
 them; whichever of them lands after I5 (`generated-code-and-store.md`) uses its `forComparing()` copies, and I5, if it
 lands after them, converts their holders.
 
@@ -218,8 +219,12 @@ auto-approve mode doesn't, so it isn't recommended.
 
 ## C4: Renaming a Property onto a value left over in the Scenes is undone with that value back
 
+**Challenged:** amended — `changeSceneStates` reports only the Actors it changed, and `withValueRenamed` leaves an Actor
+holding only the leftover unchanged, so the restoring steps never covered it (the second test would fail): the rename
+now drops every leftover under the new name, and only the states that held one are restored; `EditPropertyTest` is new.
 **Kind:** bug  ·  **Severity:** medium
-**Files:** `commands/…/commands/actorTypes/EditProperty.kt`, `commands/src/test/…/commands/actorTypes/EditPropertyTest.kt`
+**Files:** `commands/…/commands/actorTypes/EditProperty.kt`, `core/…/scenes/StateValueRenaming.kt`,
+`commands/src/test/…/commands/actorTypes/EditPropertyTest.kt` (new; the rename cases live in `PropertyCommandsTest` today)
 
 ### Problem
 
@@ -240,15 +245,29 @@ named, were not shown to lose anything (timers aren't in Scenes); the roadmap's 
 
 ### Fix
 
-Do what `AddProperty.apply` already does: keep `replaced = context.changeSceneStates(…)`, and when it isn't empty return
-the inverse `CompositeCommand(listOf(EditProperty back (isRestoring = true)) + one SetActorsState(isRestoring = true) per
-Scene)`, the states restored after the rename back so they win. Mention the case in the roadmap item when it lands, so
-the matrix covers it.
+`SceneStore.changeStates` returns only the Actors whose state the change altered, and `withValueRenamed` returns an
+Actor holding the leftover but not the old name as it is, so that Actor is in no restoring step and the rename back
+moves its leftover onto the old name. A leftover kept as the renamed Property's value is wrong anyway: it is a removed
+Property's, possibly of another kind, which keeps the Actor from loading (why `AddProperty` drops mismatched ones).
+
+1. `withValueRenamed(oldName, newName)` drops a value under `newName` from every state holding one, whether or not it
+   holds `oldName`, then renames `oldName` as now (its KDoc says so). It has no other caller. Every Actor holding a
+   leftover is then changed, so `changeSceneStates` reports its state as it was.
+2. `EditProperty.apply` keeps `replaced = context.changeSceneStates(…)`, filtered to the states that held `newName`
+   (`Json.parseToJsonElement(state).jsonObject`), the only ones the rename back can't rebuild. When none did, the inverse
+   stays the plain `EditProperty` back, so an ordinary rename's undo is unchanged. Otherwise, as `AddProperty.apply`
+   does, it returns `CompositeCommand(listOf(EditProperty back (isRestoring = true)) + one SetActorsState(isRestoring =
+   true) per Scene)`, the states restored after the rename back so they win; its redo (the composite's inverse) sets the
+   states as the rename back left them, then renames forward again, dropping the leftovers again.
+
+Mention the case in the roadmap item when it lands, so the matrix covers it.
 
 ### Tests
 
-`EditPropertyTest.renamingOntoALeftoverValueIsUndoneWithTheLeftoverBack` and
-`anActorHoldingOnlyTheLeftoverGetsItBackOnUndo`.
+`EditPropertyTest.renamingOntoALeftoverValueIsUndoneWithTheLeftoverBack` (an Actor holding both values: after the
+rename it holds the renamed value only; after Undo both, as before), `anActorHoldingOnlyTheLeftoverGetsItBackOnUndo`
+(after the rename it holds neither, after Undo the leftover under its name and nothing under the old one), and
+`aRenameWithoutLeftoversIsUndoneByTheRenameBackAlone` (the inverse is a plain `EditProperty`).
 
 ## C3: The undo history is held to a byte budget as well as to 200 steps
 
@@ -290,9 +309,13 @@ constructor can't take an internal parameter) and `theNewestStepIsKeptHoweverLar
 
 ## A5: A resumed conversation hears the project's digest as it is now
 
+**Challenged:** amended — `withProject` is reached through `Assistant`'s `systemPrompt: (String?) -> String?`, so the
+resumed wording needs that lambda to take the flag, which the two test lambdas building an `Assistant` must follow; the
+first-prompt fallback of agents without a `_meta` system prompt is unaffected and said so.
 **Kind:** bug  ·  **Severity:** medium
 **Files:** `ai/…/ai/assistant/Assistant.kt`, `ai/…/ai/assistant/AssistantController.kt`, `ai/…/ai/assistant/AssistantSystemPrompt.kt`,
-`ai/src/test/…/ai/assistant/AssistantTest.kt`, `ai/src/test/…/ai/assistant/AssistantControllerTest.kt`
+`ai/src/test/…/ai/assistant/AssistantTest.kt`, `ai/src/test/…/ai/assistant/AssistantControllerTest.kt`,
+`ai/src/test/…/ai/assistant/ClaudeAgentLiveTest.kt`, `ai/src/test/…/ai/assistant/ClaudeAgentTest.kt`
 
 ### Problem
 
@@ -311,17 +334,29 @@ the current revision, so changes made since its last turn aren't summarized eith
 
 `resumeConversation` takes `projectContext: String?` like `newConversation`, and `AssistantController.resume` passes
 `openProject.digest()` (no last-conversation note: the conversation has its own history). `AssistantSystemPrompt.withProject`
-takes `isResumed: Boolean` and then says "The project as it is now, as this conversation goes on from an earlier time"
-instead of "as it was when this conversation started". `seenRevision` stays as it is.
+takes `isResumed: Boolean = false` and then says "The project as it is now, as this conversation goes on from an earlier
+time" instead of "as it was when this conversation started". `Assistant`'s `systemPrompt` becomes
+`(projectContext: String?, isResumed: Boolean) -> String?`, called with `false` by `newConversation` and `true` by
+`resumeConversation`; `AppGraph` and `LiveSession` pass `AssistantSystemPrompt::withProject` unchanged (a reference to
+a function with a defaulted parameter fits either shape), while `ClaudeAgentLiveTest`'s `{ AssistantSystemPrompt.text }`
+and `AssistantTest`'s `{ projectContext -> … }` take the second parameter. On resume only the `_meta` reaches the agent
+(`openingOf(…).meta`): an agent that takes the system prompt as its first prompt's lead text has it in its history
+already and gets nothing new, as today. `seenRevision` stays as it is.
 
 ### Tests
 
 `AssistantTest.aResumedConversationHearsTheDigestAsItIsNow` (the `_meta` of `loadedSessionParameters` holds the digest;
 update `anAgentAdvertisingAnAppendedSystemPromptGetsItWithItsFileToolsOffThroughEveryConversationsMeta`, whose expectation
-changes) and an `AssistantControllerTest` case that `resume` passes the digest.
+changes), an `AssistantControllerTest` case that `resume` passes the digest, and a `ClaudeAgentTest` case for the
+resumed wording of `withProject`.
 
 ## A7: An agent that never answers `initialize` fails after a while, and closing the agent stops it while it starts
 
+**Challenged:** amended — a process stopped by `close()` ends `connect` through its `info == null` path, which throws
+`AgentStartException` and sets `Failed` before `connected()` ever checks `isClosed`, so that path checks it itself; a
+`close()` between the launch and storing the channel is caught as `connected()` catches one for `connection`; the timeout
+wraps the `select` alone, inside the `try`, with an outcome that tells it from an exit; a prompt's restart maps the
+timeout too.
 **Kind:** bug  ·  **Severity:** medium
 **Files:** `ai/…/ai/assistant/AcpAgent.kt`, `ai/…/ai/assistant/AgentStartException.kt`, `ai/…/ai/assistant/FailureReason.kt`,
 `ai/…/ai/assistant/AssistantChat.kt`, `src/main/kotlin/…/ui/assistant/AssistantTranscriptList.kt`, `src/main/composeResources/values/strings.xml`,
@@ -346,20 +381,29 @@ nothing else does, and the chat shows Starting for as long as the agent hangs.
 ### Fix
 
 1. Keep the starting channel in `@Volatile private var starting: AgentChannel?`, set right after `launcher.launch` and
-   cleared when `connect` returns or fails; `close()` stops it too (`channel.stop()`, as for `connection`). The stopped
-   process ends the `select` through `exit`, and `connected()` already throws `AgentClosedException` once `isClosed`.
+   cleared when `connect` returns or fails; `close()` stops it too (`channel.stop()`, as for `connection`). Stored
+   before checking, as `connected()` does for `connection`: right after setting it, `connect` stops it and throws
+   `AgentClosedException` if `isClosed`, so a `close()` that ran between the launch and the store isn't missed. The
+   stopped process ends the `select` through `exit`, which today leads to `info == null`, `AgentState.Failed`, and an
+   `AgentStartException`, before `connected()`'s own `isClosed` check is reached; so that path checks `isClosed` first
+   and, when set, shuts down and throws `AgentClosedException`, leaving the state `Stopped` as `close()` set it.
 2. Add `initializeTimeout: Duration = INITIALIZE_TIMEOUT` to the constructor (3 minutes, since `npx` agents download
-   themselves before answering) and wrap the `select` in `withTimeoutOrNull`; on timeout, shut down as for `info == null`
-   and throw `AgentStartException(exitCode = null, errorOutput, isTimedOut = true)`.
+   themselves before answering). Inside the existing `try`, the `select` alone runs in `withTimeoutOrNull` and returns a
+   private outcome (answered with the info, exited, or null for timed out), so the timeout's own cancellation never
+   reaches the `catch (CancellationException)` that shuts the connection scope down (after which `exit.await()` would
+   throw). On timeout, shut down as for `info == null` (the `EXIT_WAIT` for `exit` then finds it still running, and
+   `shutDown` stops it) and throw `AgentStartException(exitCode = null, errorOutput, isTimedOut = true)`.
 3. `AssistantChat.connect` maps `isTimedOut` to a new `FailureReason.AGENT_NOT_ANSWERING`, shown with
    `assistant_failure_agent_not_answering` ("The agent didn't answer when it started. Try again, or choose another agent.")
-   beside `AGENT_NOT_STARTED`'s mapping. Retry already restarts a failed chat.
+   beside `AGENT_NOT_STARTED`'s mapping in `AssistantTranscriptList`, and the prompt's `catch (AgentStartException)`
+   (a restart after a crash) records the same reason in the transcript. Retry already restarts a failed chat.
 
 ### Tests
 
 `AcpAgentTest.anAgentThatNeverAnswersInitializeFailsAfterTheTimeout` (a `FakeAgent` option that never answers
-`initialize`, a short timeout) and `closingWhileStartingStopsTheProcess` (the launcher's channel is stopped, the call
-throws `AgentClosedException`); an `AssistantChatTest` case for the failure reason.
+`initialize`, a short timeout; the channel is stopped and the state is `Failed`) and
+`closingWhileStartingStopsTheProcess` (the launcher's channel is stopped, the call throws `AgentClosedException`, and
+the state stays `Stopped`); an `AssistantChatTest` case for the failure reason.
 
 ## A12: Turn tracking walks and checks the project as rarely as it can, and keeps a bounded number of turns undoable
 
@@ -418,6 +462,7 @@ reload count of the fake block types), `onlyTheNewestTurnsOfAConversationStayUnd
 
 ## A10: An outside MCP client working in another folder is told which project Creator has open, instead of changing it
 
+**Challenged:** sound
 **Kind:** bug  ·  **Severity:** medium
 **Files:** `ai/…/mcp/McpToolServer.kt`, `ai/src/test/…/mcp/McpToolServerTest.kt`, `ai/…/mcp/CLAUDE.md`
 
@@ -445,8 +490,13 @@ during a call over this streamable HTTP transport; if it doesn't, list roots rig
 
 ## C9: Discarding files' changes drops only the undo steps that touch them
 
+**Challenged:** amended — steps name targets with Event and Block indexes or Actor IDs, so they are matched by the
+normalized targets their `contentHashes` keep, not by equality; `targetOf` goes to a file of its own, since C1 may
+delete `TurnFiles.kt`; `CompositeCommand` merges the paths; the pruning lives outside `CommandExecutor.kt`, which
+C1, A1, and C3 also grow.
 **Kind:** UX  ·  **Severity:** low
 **Files:** `commands/…/commands/git/DiscardChanges.kt`, `commands/…/commands/Applied.kt`, `commands/…/commands/CommandExecutor.kt`,
+`commands/…/commands/CompositeCommand.kt`, `commands/…/commands/HistoryPruning.kt` (new), `commands/…/commands/PathTargets.kt` (new),
 `commands/…/commands/AssistantTurns.kt` (`targetOf`), `commands/src/test/…/commands/git/DiscardChangesTest.kt`, `commands/…/commands/CLAUDE.md`
 
 ### Problem
@@ -458,21 +508,37 @@ discarding one file loses the undo steps of every other file.
 ### Fix
 
 `Applied` gains `rewrittenPaths: Set<String>?` (null: everything, as today for `SetTarget`, `UpgradeProject`, and
-`ConvertToCode`). `DiscardChanges` sets it to its paths. `applyChange` then drops, from undoable and redoable, the steps
-whose `revert` or `reapply` targets include a target of those paths, or `CommandTarget.Project` (which may have written
-anything), and, as `withoutNewestAndItsTargets` does, every step touching what a dropped one touches. Paths become targets
-through `targetOf`, moved out of `AssistantTurns` into `TurnFiles.kt` as `CommandContext.targetOfPath`. A discarded file
-that no step names (generated code, Kotlin) drops nothing.
+`ConvertToCode`); `isRewritingFiles` stays the switch, and `CompositeCommand` merges its parts' paths (a union, null if
+any part's is null). `DiscardChanges` sets it to its paths. `applyChange` then drops, from undoable and redoable, the
+steps that touch a target of those paths, and, as `withoutNewestAndItsTargets` does, every step touching what a dropped
+one touches (walking each list from its newest end). Matching is by normalized target, since steps name theirs with
+Event and Block indexes (`BlockType(name, eventIndex)`) or Actor IDs (`Scene(name, actorIds)`): a step touches a path's
+target when its `contentHashes` keys (already `BlockType(name)`, `Scene(name)`, `Page`, `Document`, `CustomEvent`) hold
+it, or, for targets that aren't hashed, when `revert.targets(context) + reapply.targets(context)` hold the same
+`CommandTarget.File`, or `CommandTarget.Project` (which may have written anything: `ReplaceFiles`, `SaveSprite`), so
+every Project step goes with any discard. The pruning is a function of its own in `HistoryPruning.kt` beside
+`withoutNewestAndItsTargets`'s rule, so `CommandExecutor.kt` (464 lines, which C1, A1, and C3 also grow) gains only the
+call. Paths become targets through `targetOf`, moved out of `AssistantTurns` into a new `PathTargets.kt` as
+`CommandContext.targetOfPath` (not `TurnFiles.kt`, which C1 may delete). A discarded file that no step names (generated
+code, Kotlin) drops nothing.
 
 ### Tests
 
-`DiscardChangesTest.discardingAFileKeepsTheStepsOfOtherFiles` and `stepsSharingADroppedStepsTargetsAreDroppedToo`.
+`DiscardChangesTest.discardingAFileKeepsTheStepsOfOtherFiles`, `stepsSharingADroppedStepsTargetsAreDroppedToo`, and
+`aStepNamingAnEventOfTheDiscardedTypeIsDropped` (a step targeting `BlockType(name, eventIndex = 0)` and one targeting
+`Scene(name, actorIds)` are dropped by discarding that type's and that Scene's files).
 
 ## A11: The in-app assistant's tools can't be shadowed by the user's own `kubriko-creator` server
 
+**Challenged:** amended — AI connections write the same name into Codex's configuration (`AiClient.CODEX`) and the
+config-file clients' (`AiClientsController`), and `ConversationToolServer` is shared by every in-app agent, so the
+rename (when taken) applies to all of them, Codex's precedence, which no live test here can settle, is written down as
+unsettled, and so is an agent that would then see the user's copy beside it; the second name's pattern and the hiding
+are tested.
 **Kind:** bug  ·  **Severity:** low
 **Files:** `ai/…/ai/assistant/ConversationToolServer.kt`, `ai/…/ai/assistant/ClaudeAgentOptions.kt`, `ai/…/ai/assistant/CreatorToolName.kt`,
-`ai/src/test/…/ai/assistant/LiveSession.kt` and the live test beside it, `ai/…/ai/assistant/CLAUDE.md`
+`ai/src/test/…/ai/assistant/LiveSession.kt` and `ClaudeAgentLiveTest.kt`, `ai/src/test/…/ai/assistant/CreatorToolNameTest.kt`,
+`ai/…/ai/assistant/CLAUDE.md`
 
 ### Problem
 
@@ -486,19 +552,30 @@ turns can't tell its changes apart and Undo misses them, and they fail while the
 ### Fix
 
 1. Settle it with the opt-in real-agent test: a scratch config folder with a user-scope `kubriko-creator` pointing to a
-   decoy, then a conversation whose tool call must arrive on the conversation's address.
-2. If the conversation's server wins, write that into `ai/assistant/CLAUDE.md` and stop.
-3. If not: name the in-app server `kubriko-creator-chat` (`ConversationToolServer`, `CreatorToolName`'s pattern accepting
-   both names, `ClaudeAgentOptions.allowedTools`), and add `disallowedTools: ["mcp__kubriko-creator"]` to Claude Agent's
-   `_meta.claudeCode.options`, so the user's copy isn't offered twice.
+   decoy, then a conversation whose tool call must arrive on the conversation's address. Creator's AI connections write
+   `kubriko-creator` into Codex's `~/.codex/config.toml` too, and every in-app agent gets its server from the shared
+   `ConversationToolServer`, but there is no Codex live test here, so Codex's precedence stays unsettled.
+2. If the conversation's server wins, write that into `ai/assistant/CLAUDE.md`, with Codex's case as unsettled, and stop.
+3. If not: name the in-app server `kubriko-creator-chat` for every agent (`ConversationToolServer`,
+   `CreatorToolName`'s pattern accepting both names, so tool titles and `PermissionHandler.allowingCreatorTools` keep
+   recognizing either; `ClaudeAgentOptions.allowedTools`), and add `disallowedTools: ["mcp__kubriko-creator"]` to Claude
+   Agent's `_meta.claudeCode.options`, so the user's copy isn't offered twice. The outside server's own name, which AI
+   connections register and look for (`AiClient`, `AiClientsController`), stays `kubriko-creator`. An agent with no way
+   to hide the user's copy (Codex, unless its live test finds one) then sees both, and a call to the outside copy
+   carries no origin, so its turn's Undo misses it: `ai/assistant/CLAUDE.md` says so beside the Undo rule.
 
 ### Tests
 
-The live test of step 1 (skipped without its switch, as the others there); `CreatorToolNameTest` for the second name if
-step 3 is taken.
+The live test of step 1 (skipped without its switch, as the others there; with step 3 taken, it also asserts no
+`mcp__kubriko-creator__` tool is offered); `CreatorToolNameTest` for both names, including that
+`kubriko-creator-chat_read_console` isn't read as the outside server's, if step 3 is taken.
 
 ## C12: Putting several types back is one model update
 
+**Challenged:** amended — `EditProperty` has no `put` loop: each change after the first reads the types the earlier
+ones put, so batching it unchanged would compute later changes from stale definitions and lose earlier ones; it now
+reads through what it has changed. `put` delegates to `putAll` so `BlockTypesController.kt` (484 lines) barely grows;
+a name given twice keeps its last definition.
 **Kind:** performance  ·  **Severity:** low
 **Files:** `core/…/actors/store/BlockTypes.kt`, `core/…/actors/store/BlockTypesController.kt`, `commands/…/commands/ReplaceTypes.kt`,
 `commands/…/commands/actorTypes/EditProperty.kt`, `commands/…/commands/actorTypes/SetCarriedActor.kt`,
@@ -514,13 +591,27 @@ on the main thread, and the intermediate states are observable.
 
 `BlockTypes.putAll(definitions: Collection<BlockTypeDefinition>)` with the default `definitions.forEach(::put)`;
 `BlockTypesController` overrides it with one `setTypes`, the folders noted once, one `queue(PendingWrite.Save(…))` per
-definition, and the project's custom Blocks (`ProjectCustomBlocks.TYPE_NAME`) split off to `putProjectBlocks` as `put`
-does. Use it in the four callers listed.
+definition, and the project's custom Blocks (`ProjectCustomBlocks.TYPE_NAME`, which `ReplaceTypes` may hold) split off to
+`putProjectBlocks` as `put` does; a name given twice keeps its last definition (`associateBy`). The controller's `put`
+becomes `putAll(listOf(definition))`, so the file (484 of 500 lines, which C1 and M5 also touch) grows by a few lines
+only; M4 moves `reportFailure` out, and whichever lands later rechecks the count.
+
+Callers:
+- `ReplaceTypes`, `SetCarriedActor`, and `FollowKotlinWords` put lists computed before any put: swap the loop for
+  `putAll`.
+- `EditProperty.apply` puts through its local `put(type, changed)`, and each later change reads the store again
+  (`renameInDescendants`' `requireActorType`, `typesWithProject()`), seeing what earlier puts changed: the edited type
+  itself comes back through `typesWithProject()` already holding its replaced Property. So `put` collects into a
+  `LinkedHashMap` of changed types instead, every change is made on `changed[name] ?: type`, and one `putAll` runs before
+  `changeSceneStates` (its failure path puts `previousTypes` back with one `putAll` too). The inherited-Property branch
+  keeps its single `put`. C4 changes the same function's Scene step and inverse; either lands first.
 
 ### Tests
 
-`BlockTypesControllerTest.puttingSeveralTypesUpdatesTheTypesOnce` (an undispatched collector counts one emission) and
-`puttingSeveralTypesWritesEachOfThem`.
+`BlockTypesControllerTest.puttingSeveralTypesUpdatesTheTypesOnce` (an undispatched collector counts one emission),
+`puttingSeveralTypesWritesEachOfThem`, and `aNameGivenTwiceKeepsItsLastDefinition`; the existing `EditProperty` rename
+tests (`PropertyCommandsTest`, `FamilyPropertyCommandsTest`, `RenamingFollowsReferencesTest`) stay green, which is what
+catches a change computed from a stale type.
 
 ## Dropped after verification
 

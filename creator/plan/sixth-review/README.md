@@ -29,11 +29,14 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
    - `5bb3352de`: a custom Event can no longer be renamed to a name differing only in capital letters.
    - `506670fec`: generated code changed by hand is kept when its type is deleted, renamed, or replaced.
    - `fdad7cb53`: consecutive edits merge into one undo step only while the same fields change.
-3. **The plans** for the complex findings are written and verified against the code: `workspace-and-shell.md`,
-   `editors.md`, `assistant-and-commands.md`, and `generated-code-and-store.md` here, each opening with the order its
-   plans go in. Still owed is their challenge: fresh read-only agents that did not write them try to break each fix
-   (`codebase-review` skill, section 1, step 7), and a plan they amend says so under its header. Across the files:
-   A12 lands before or with I5, I8 before M14, and S5 and S9 after fix-5's S1 and S8.
+3. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
+   under its header): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
+   `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
+   user says to carry them out; then they go by the `codebase-review` skill's execution (section 4), a few plans per
+   agent, re-checking each quoted snippet first, since the fix batches change code after the plans were written.
+   Across the files: A12 lands before or with I5, I8 before M14, and S5 and S9 after fix-5's S1 and S8. Several files
+   the plans add to are at or near the 500-line limit (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`,
+   `BlockTypesController.kt`, `CommandExecutor.kt`); the plans say where the new code goes.
 4. **The decisions** under Decisions are asked of the user, and the user is asked whether to carry out the plans.
 5. The memory note `sixth-review.md` (date 2026-12-09, commit `d987efa4c`, the range of the fixes, the plans, and the
    decisions), with its line in `MEMORY.md`.
