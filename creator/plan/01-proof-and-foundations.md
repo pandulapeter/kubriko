@@ -135,7 +135,7 @@ missed the new place, or the new thing missed by an old place.
 Agents work on the project's files, and a command is a tool only for what files can't do (`../CLAUDE.md` → Principle 5,
 the commands package's `CLAUDE.md`). The tool list is nonetheless at its budget (`TokenBudgetTest`), a rename that
 follows references is a tool for some kinds and not for others (`rename_state` is, `rename_routine` isn't, for want of
-room), and the plans written before that principle still promise a tool with every command.
+room).
 
 - **One rule for what is a tool,** written into the commands package's `CLAUDE.md` and checked by `CommandRegistryTest`:
   what runs or reads the game (build, play, the game tools), what needs Creator's knowledge (the checks, the Kubriko
@@ -152,10 +152,6 @@ room), and the plans written before that principle still promise a tool with eve
 - **The budget** is lowered to what the list then takes plus room for the tools the plans still add (the rehearsals' run
   and results, the debugger's game tools, entry points' play), each named in `TokenBudgetTest` with its share, so the
   next one that doesn't fit is noticed when it is planned.
-- **The plans say the same.** Wherever a plan file says an addition lands "with its AI tool", or lists tools for what is
-  a file (`02-reuse-and-traits.md`, `03-gameplay-in-words.md`, `04-story.md` → The AI, `05-project-upkeep.md` → Commands
-  and AI, `07-rehearsals.md` → Writing them, `14-traits-and-templates.md`), it is rewritten to: the command, its files
-  described for the AI, a line in the digest, and a tool only by the rule above.
 
 ## Order
 

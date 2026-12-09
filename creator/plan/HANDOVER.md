@@ -49,7 +49,7 @@ done, and until its last part is done no plan item adds an AI tool (`README.md` 
 3. **Naming things once,** with its matrix test. It replaces working code, so it goes in steps that each keep
    `:creator:allTests` green: the traversal first, beside the functions it replaces, then one kind of name at a time moved
    onto it, then the old functions deleted.
-4. **The AI's tools,** ending with the rewrite of the other plan files' "with its AI tool".
+4. **The AI's tools.**
 
 Each of the four is reviewed as a plan item is (`README.md`), and deleted from the plan file once done.
 

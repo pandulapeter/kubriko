@@ -14,7 +14,8 @@ generated into ordinary Kotlin like everything else. It builds on `03-gameplay-i
 the page) and on custom Events (`02-reuse-and-traits.md`), and is proven on the Village fixture before Tesselar gets its
 first storyline (`08-tesselar-gameplay.md`). A game without a story never sees any of it.
 
-Each part lands with its commands, AI tools, generator tests, golden code, and a line in the digest.
+Each part lands with its commands, its files described for the AI (`@Description`), generator tests, golden code, and a line in
+the digest.
 
 ## The cast
 
@@ -97,8 +98,8 @@ A character the story names is more than an Actor type: "the smith" is one parti
 
 ## The AI
 
-Tools to read and change the cast, conversations, facts, and beats through the same commands; the digest lists them in a
-line each. The system prompt says a character the story names is a cast member, something said is a conversation, and
+The cast, conversations, and story files are described for the AI where they are defined, and renamed and deleted through the
+one rename and delete of `01-proof-and-foundations.md` → The AI's tools; the digest lists them in a line each. The system prompt says a character the story names is a cast member, something said is a conversation, and
 something the story waits for is a beat, never a toggle and an If. `EvalSet` gains requests that should end in each
 ("the baker asks for three apples and thanks you when you bring them").
 

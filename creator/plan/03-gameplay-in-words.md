@@ -19,7 +19,7 @@ Everything is generated into ordinary Kotlin, as now: no interpreter, no event b
 a way of showing and entering the Block model, never a language of their own: the files stay the JSON they are, and a sentence
 that matches nothing is never kept as text that silently does nothing.
 
-Every addition lands with its command, AI tool, generator tests, a case in `EveryBlockTypes`, and `GeneratedCodeGoldenTest`
+Every addition lands with its command, its files described for the AI (`@Description`), a line in the digest, a tool only by `01-proof-and-foundations.md` → The AI's tools, generator tests, a case in `EveryBlockTypes`, and `GeneratedCodeGoldenTest`
 pinning its code, as every Block does (the actors package's `CLAUDE.md`).
 
 ## States

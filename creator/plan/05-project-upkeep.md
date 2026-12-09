@@ -53,7 +53,7 @@ for layouts Creator can't interpret.
     Parent types follow the same rule.
   - **Scenes.** A Scene is named by its path within its module's Scenes folder, so names repeat across modules: `SceneStore` keys
     Scenes by module and path (`tools/sandbox` written as `tools:sandbox` wherever a module is named, the game's needing none), commands
-    and AI tools take that name, and placing an Actor checks that the Scene's module can reach the type's. Today two modules with a Scene
+    and the tools that take a Scene take that name, and placing an Actor checks that the Scene's module can reach the type's. Today two modules with a Scene
     of the same name show both in the sidebar, but every command acts on the first file found; this removes that ambiguity.
   - **Commands and AI.** The commands creating a type, a Scene, or a folder take an optional `module` (absent: the game's), and the
     digest names each item's module only in a project of several, with what each module may refer to.
@@ -142,7 +142,7 @@ IntelliJ is read as it is, its run configurations included, without Creator chan
   computer's); on Android the flavor and the launch activity; on iOS the scheme and the configuration. A value that is this
   computer's only says so in the row, and one that can't play says why rather than being left out. Targets keeps turning the
   template's targets on and off; what each one turned on adds shows here.
-- **Adding one.** New entry point (Project settings → Entry points, and the `create_entry_point` command and AI tool) makes one of
+- **Adding one.** New entry point (Project settings → Entry points, and the `create_entry_point` command) makes one of
   three, the simplest first, each with its own short explanation in the dialog:
   - **A variation:** an existing entry point under a name of its own with other arguments ("Desktop, starting in Scene `boss`",
     "Desktop with cheats", a Gradle property the build reads), so trying a setup is one Play instead of a code change. Only a run
@@ -156,8 +156,8 @@ IntelliJ is read as it is, its run configurations included, without Creator chan
     and found from there.
 - **Commands and AI.** The digest lists the entry points by kind (only in a project of more than one per target), `play`
   and `start_game` take an optional `entryPoint` and `edition` beside `target`, keeping today's rule that a call with none plays the
-  same place every time, and `create_entry_point`, `set_entry_point` (its settings, as Project settings shows them), and `run_tool`
-  join them, with the same diffs and confirmations as the panel.
+  same place every time, `create_entry_point` and `set_entry_point` (its settings, as Project settings shows them) are commands whose files are
+  described for the AI, with the same diffs and confirmations as the panel, and `run_tool` joins the tools, since it runs the project.
 - **Checked** against the Showcase's `app/` modules and Tesselar's (the same layout) with unit tests over recorded Gradle models,
   run configuration files written by IntelliJ (not by hand; Tesselar's four among them), `workspace.xml`, and `xcodebuild -list`
   output, the round trip of an edited `.run.xml` byte for byte apart from the change, and one end-to-end scenario playing a

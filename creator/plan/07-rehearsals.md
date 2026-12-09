@@ -140,23 +140,22 @@ class BallRehearsal {
 
 ## Writing them
 
-Test files are Kotlin the user may also write by hand, so Creator writes them only through commands, which the AI shares.
+Test files are Kotlin the user and agents edit as files, as they do every other file (`../CLAUDE.md` → Principle 5).
 
-- **Ownership:** test source folders become a row of `../core/.../project/CLAUDE.md` → Files and ownership: Shared. Creator changes them only through the
-  rehearsal commands and when a rename follows into them; the user writes them anywhere. A change the assistant makes to a test file
-  shows as a diff in the turn's card with Keep and Undo, which is how Principle 3 holds for them.
-- **Commands** (`:creator:commands`, each with its AI tool, validation, apply, and the inverse round trip): `create_rehearsal_file`,
-  `edit_rehearsal_file` (exact text replaced, as an editor's Edit does, so a small change costs few tokens), `delete_rehearsal_file`,
-  and the read and action commands `list_rehearsals` (paged), `read_rehearsal_file`, `rehearse` (a filter by module, file, rehearsal,
-  or "what touches this type"; waits for the run and returns the counts and each failure in short), and `read_rehearsal_results` (one
-  rehearsal's failure in full, with the compiler's messages when it doesn't compile). Writes are refused outside a test source folder,
-  for anything but a `.kt` file, for a package that doesn't match its folder, and in a project that opened read-only.
+- **Ownership:** test source folders become a Shared row of `../core/.../project/CLAUDE.md` → Files and ownership. Creator itself
+  writes them only for New rehearsal and when a rename follows into them; the user writes them anywhere. A change the assistant makes
+  to a test file shows as a diff in the turn's card with Keep and Undo, which is how Principle 3 holds for them.
+- **Tools, by `01-proof-and-foundations.md` → The AI's tools:** `rehearse` (a filter by module, file, rehearsal, or "what touches
+  this type"; waits for the run and returns the counts and each failure in short) and `read_rehearsal_results` (one rehearsal's
+  failure in full, with the compiler's messages when it doesn't compile), since they run and read the game. Listing, reading, and
+  writing test files is the files.
 - **Rehearsals the user wrote:** a Creator setting beside the other AI activity settings (`LocalAiActivitySettings`), "The assistant
-  may change rehearsals I wrote", on by default. Off, an AI's edit or delete of a test file Creator didn't create (the files it
-  created are listed in `.kubriko/rehearsals.json`, Creator-owned and committed, so everyone working on the project agrees) waits in
-  the assistant panel with its diff for the user's Allow or Reject, and a rejection reaches the agent as the command's rejection;
-  outside clients over MCP are rejected outright, naming the setting, since they have no panel to ask in. Rehearsals the AI created
-  are never held back, and the user's own edits never are.
+  may change rehearsals I wrote", on by default. Off, the in-app assistant's edit or delete of a test file Creator didn't create (the
+  files it created are listed in `.kubriko/rehearsals.json`, Creator-owned and committed, so everyone working on the project agrees)
+  is asked about through the permission handler (`PermissionHandler`, `UndoableEdits`) with its diff, and a rejection reaches the
+  agent as a refused tool call. An outside agent can't be asked, so its change shows in the next turn's summary (`ChangesSummary`),
+  and the health checks name a failing rehearsal it changed. Rehearsals the AI created are never held back, and the user's own edits
+  never are. Unit tests hold an edit of a hand-written file with the setting off, allowed, rejected, and cancelled with its turn.
 - **New rehearsal without the assistant:** the Rehearsals group's "New rehearsal" picks an Actor type, a Manager type, or a Scene and
   writes a file with one example rehearsal filled in from it (its first Property, its Scene), so a beginner edits a working one instead
   of starting from a blank file.
@@ -187,10 +186,9 @@ Test files are Kotlin the user may also write by hand, so Creator writes them on
 - **Outside agents** get the same tools over MCP; one that writes files itself (Claude Code in a terminal) is picked up by the watcher.
   The template's `AGENTS.md` says what rehearsals are, where they go, which kit they use, and how to run them (`./gradlew desktopTest`).
 - **Guards:** `EvalSet` requests that write, run, and fix rehearsals ("the ball sometimes goes through the paddle"),
-  `TokenBudgetTest` budgets for the new tools and the digest line, `AiFeaturesOffTest` covers the new setting and the assistant's
-  entries, and a live scenario (`AssistantLiveScenariosTest`) on the Breakout fixture: asked to make a brick take two hits, the agent
-  changes the type, adds a rehearsal of it, runs it, and ends with every rehearsal passing. Unit tests hold an edit of a hand-written
-  file with the setting off, allowed, rejected, and cancelled with its turn.
+  `TokenBudgetTest` budgets for `rehearse`, `read_rehearsal_results`, and the digest line, `AiFeaturesOffTest` covers the new
+  setting and the assistant's entries, and a live scenario (`AssistantLiveScenariosTest`) on the Breakout fixture: asked to make a
+  brick take two hits, the agent changes the type, adds a rehearsal of it, runs it, and ends with every rehearsal passing.
 
 ## Custom Blocks' tests
 

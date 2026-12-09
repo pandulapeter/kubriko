@@ -13,7 +13,7 @@ What GameMaker had for games past a few objects: parent objects and scripts. Wit
 same Blocks, and a growing game leaves Creator for Kotlin. It comes first because everything that lets gameplay be written in
 words (`03-gameplay-in-words.md`, `04-story.md`) is built from it; Kubriko's Traits and the templates built on them are
 `14-traits-and-templates.md`.
-Every addition lands with its command, AI tool, generator tests, and a case in the integration test's every-Block types, as every
+Every addition lands with its command, its files described for the AI (`@Description`), a line in the digest, a tool only by `01-proof-and-foundations.md` → The AI's tools, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
 **Order:** what is left here (turning Blocks into a custom Block, sharing between projects, and keeping Actors between Scenes)
@@ -64,7 +64,7 @@ loops refused, their commands, editor, health findings, and quick open; see `cor
 still asks of them:
 
 - **Folders:** custom Events sit in no folder; once a project has more than a handful, the editor's list wants folders like a
-  type's, with a move tool for the AI.
+  type's, moved by the one folder move of `01-proof-and-foundations.md` → The AI's tools.
 
 ## More for bigger games
 
