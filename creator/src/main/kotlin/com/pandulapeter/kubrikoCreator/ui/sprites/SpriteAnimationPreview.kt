@@ -81,6 +81,7 @@ internal fun SpriteAnimationPreview(
             label = Res.string.sprite_editor_preview_speed,
             value = sheet.framesPerSecond,
             onValueChange = onSpeedChange,
+            isValid = { it > 0f && it <= SpriteSheet.MAXIMUM_FRAMES_PER_SECOND },
         )
     }
 }

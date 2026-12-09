@@ -76,8 +76,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param offersEdges False for a field that is no position (a direction or a speed), which offers no edges.
  * @param offersRandom False for a field read on every frame, where a random number would change on every frame.
  * @param offersResults False for a field a text's condition compares with, which only follows Compose state.
- * @param limits Which numbers the field takes; a number typed outside them isn't reported, and a kind chosen for it starts
- *   within them.
+ * @param limits Which numbers the field takes; a number typed outside them is shown as an error and isn't reported, and a
+ *   kind chosen for it starts within them.
  * @param numberWidth How wide each number is, its field growing by its label's width.
  */
 @Composable
@@ -113,7 +113,8 @@ internal fun NumberValueField(
             textWidth = numberWidth,
             label = label,
             value = value.value,
-            onValueChange = { if (isAccepted(it)) onValueChange(NumberValue.Fixed(it)) },
+            onValueChange = { onValueChange(NumberValue.Fixed(it)) },
+            isValid = ::isAccepted,
         )
         is NumberValue.Random -> {
             FieldName(label)
@@ -121,13 +122,15 @@ internal fun NumberValueField(
                 textWidth = numberWidth,
                 label = Res.string.number_value_from,
                 value = value.from,
-                onValueChange = { if (isAccepted(it)) onValueChange(value.copy(from = it)) },
+                onValueChange = { onValueChange(value.copy(from = it)) },
+                isValid = ::isAccepted,
             )
             NumberField(
                 textWidth = numberWidth,
                 label = Res.string.number_value_to,
                 value = value.to,
-                onValueChange = { if (isAccepted(it)) onValueChange(value.copy(to = it)) },
+                onValueChange = { onValueChange(value.copy(to = it)) },
+                isValid = ::isAccepted,
             )
         }
         is NumberValue.Property -> {

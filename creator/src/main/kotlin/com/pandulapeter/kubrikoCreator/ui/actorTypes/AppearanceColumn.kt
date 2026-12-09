@@ -200,13 +200,15 @@ private fun SizeFields(
         modifier = Modifier.fillMaxWidth(),
         label = Res.string.actor_type_width,
         value = appearance.width,
-        onValueChange = { if (it > 0f) onWidthChange(it) },
+        onValueChange = onWidthChange,
+        isValid = { it > 0f },
     )
     NumberField(
         modifier = Modifier.fillMaxWidth(),
         label = Res.string.actor_type_height,
         value = appearance.height,
-        onValueChange = { if (it > 0f) onHeightChange(it) },
+        onValueChange = onHeightChange,
+        isValid = { it > 0f },
     )
 }
 

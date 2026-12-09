@@ -22,10 +22,12 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A field for a number that keeps whatever is being typed, and reports the value whenever it is a valid number; a value
- * changed elsewhere shows at once, while the field's own reports coming back late leave what is typed alone.
+ * A field for a number that keeps whatever is being typed, and reports the value whenever it is a number the field takes;
+ * a value changed elsewhere shows at once, while the field's own reports coming back late leave what is typed alone.
  *
  * @param textWidth How wide the number is, for a field as wide as its label and that (see [CompactTextField]).
+ * @param isValid Which numbers the field takes: one it doesn't is shown as an error, as text that is no number is, and
+ *   isn't reported.
  */
 @Composable
 public fun NumberField(
@@ -34,14 +36,19 @@ public fun NumberField(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     textWidth: Dp? = null,
+    isValid: (Float) -> Boolean = { true },
 ): Unit = NumberField(
     label = stringResource(label),
     value = value,
     onValueChange = onValueChange,
     modifier = modifier,
     textWidth = textWidth,
+    isValid = isValid,
 )
 
+/**
+ * A [NumberField] whose [label] is put together at the call site.
+ */
 @Composable
 public fun NumberField(
     label: String,
@@ -49,6 +56,7 @@ public fun NumberField(
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
     textWidth: Dp? = null,
+    isValid: (Float) -> Boolean = { true },
 ) {
     var text by remember { mutableStateOf(formatNumber(value)) }
     var isFocused by remember { mutableStateOf(false) }
@@ -67,13 +75,13 @@ public fun NumberField(
         value = text,
         onValueChange = { newText ->
             text = newText
-            parseNumber(newText)?.let {
+            acceptedNumber(newText, isValid)?.let {
                 sentValues.add(it)
                 onValueChange(it)
             }
         },
         label = label,
-        isError = parseNumber(text) == null,
+        isError = acceptedNumber(text, isValid) == null,
         textWidth = textWidth,
     )
 }
@@ -81,3 +89,8 @@ public fun NumberField(
 internal fun formatNumber(value: Float) = if (value == value.toLong().toFloat()) value.toLong().toString() else value.toString()
 
 internal fun parseNumber(text: String) = text.trim().replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() }
+
+/**
+ * The number [text] is, if it is one [isValid] takes.
+ */
+internal fun acceptedNumber(text: String, isValid: (Float) -> Boolean) = parseNumber(text)?.takeIf(isValid)

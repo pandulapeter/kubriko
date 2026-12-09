@@ -88,4 +88,39 @@ class NumberFieldTest {
         waitForIdle()
         onNodeWithText("5").assertExists()
     }
+
+    @Test
+    fun aNumberTheFieldDoesNotTakeStaysAsTypedAndIsNotReported() = uiTest {
+        var value by mutableStateOf(5f)
+        val changes = mutableListOf<Float>()
+        showing {
+            NumberField(
+                label = "Width",
+                value = value,
+                onValueChange = {
+                    changes += it
+                    value = it
+                },
+                isValid = { it > 0f },
+            )
+        }
+        val field = onNode(hasSetTextAction())
+        field.requestFocus()
+        field.performTextReplacement("0")
+        waitForIdle()
+        onNodeWithText("0").assertExists()
+        assertEquals(5f, value)
+        saveSnapshot("number-field-invalid")
+        field.performTextReplacement("3")
+        waitForIdle()
+        assertEquals(listOf(3f), changes)
+    }
+
+    @Test
+    fun onlyANumberTheFieldTakesIsAccepted() {
+        val isPositive: (Float) -> Boolean = { it > 0f }
+        assertEquals(2.5f, acceptedNumber("2,5", isPositive))
+        assertEquals(null, acceptedNumber("-1", isPositive))
+        assertEquals(null, acceptedNumber("x", isPositive))
+    }
 }

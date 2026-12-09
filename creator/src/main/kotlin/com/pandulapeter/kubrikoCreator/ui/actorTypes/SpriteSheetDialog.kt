@@ -191,7 +191,8 @@ private fun WholeNumberField(
     modifier = Modifier.width(FIELD_WIDTH),
     label = label,
     value = value.toFloat(),
-    onValueChange = { if (it == it.toInt().toFloat()) onValueChange(it.toInt()) },
+    onValueChange = { onValueChange(it.toInt()) },
+    isValid = { it == it.toInt().toFloat() },
 )
 
 /**

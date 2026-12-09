@@ -102,5 +102,6 @@ private fun WholeNumber(label: String, value: Int, onValueChange: (Int) -> Unit)
     modifier = Modifier.width(150.dp),
     label = label,
     value = value.toFloat(),
-    onValueChange = { if (it == it.toInt().toFloat()) onValueChange(it.toInt()) },
+    onValueChange = { onValueChange(it.toInt()) },
+    isValid = { it == it.toInt().toFloat() },
 )

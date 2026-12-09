@@ -14,9 +14,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.requestFocus
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
@@ -137,5 +140,31 @@ class NumberValueFieldTest {
             block,
         )
         saveSnapshot("number-value-between-edges")
+    }
+
+    @Test
+    fun aFractionTypedIntoAWholeNumberIsShownAsAnErrorAndNotTaken() = uiTest(width = 640, height = 200) {
+        var block by mutableStateOf<BlockDefinition>(BlockDefinition.Repeat(times = NumberValue.Fixed(3f)))
+        showing {
+            BlockRow(
+                block = block,
+                nesting = BlockNesting(0, BlockNesting.Role.OPENS),
+                scope = scope,
+                index = 0,
+                dragState = BlockDragState(onDrop = { _, _ -> }),
+                onBlockChange = { block = it },
+                onRemove = {},
+            )
+        }
+        val field = onNode(hasSetTextAction())
+        field.requestFocus()
+        field.performTextReplacement("2.5")
+        waitForIdle()
+        assertEquals(BlockDefinition.Repeat(times = NumberValue.Fixed(3f)), block)
+        onNodeWithText("2.5").assertExists()
+        saveSnapshot("number-value-not-whole")
+        field.performTextReplacement("4")
+        waitForIdle()
+        assertEquals(BlockDefinition.Repeat(times = NumberValue.Fixed(4f)), block)
     }
 }

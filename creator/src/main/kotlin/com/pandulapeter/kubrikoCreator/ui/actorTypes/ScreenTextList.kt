@@ -212,7 +212,8 @@ private fun ScreenTextRow(
                 textWidth = 40.dp,
                 label = Res.string.manager_type_text_size,
                 value = text.size,
-                onValueChange = { if (it > 0f) onChange(text.copy(size = it)) },
+                onValueChange = { onChange(text.copy(size = it)) },
+                isValid = { it > 0f },
             )
             TextFontChoice(text = text, fonts = fonts, onChange = onChange)
             MenuButton(

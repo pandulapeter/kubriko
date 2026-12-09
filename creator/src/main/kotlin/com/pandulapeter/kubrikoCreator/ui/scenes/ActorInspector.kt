@@ -86,10 +86,11 @@ internal fun ActorInspector(
         NumberPair(
             firstLabel = stringResource(Res.string.actor_type_width),
             first = width,
-            onFirstChange = { if (it > 0f) onChange { copy(width = it) } },
+            onFirstChange = { onChange { copy(width = it) } },
             secondLabel = stringResource(Res.string.actor_type_height),
             second = height,
-            onSecondChange = { if (it > 0f) onChange { copy(height = it) } },
+            onSecondChange = { onChange { copy(height = it) } },
+            isValid = { it > 0f },
         )
         NumberField(
             modifier = Modifier.fillMaxWidth(),
@@ -136,9 +137,10 @@ private fun NumberPair(
     secondLabel: String,
     second: Float,
     onSecondChange: (Float) -> Unit,
+    isValid: (Float) -> Boolean = { true },
 ) = Row(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    NumberField(modifier = Modifier.weight(1f), label = firstLabel, value = first, onValueChange = onFirstChange)
-    NumberField(modifier = Modifier.weight(1f), label = secondLabel, value = second, onValueChange = onSecondChange)
+    NumberField(modifier = Modifier.weight(1f), label = firstLabel, value = first, onValueChange = onFirstChange, isValid = isValid)
+    NumberField(modifier = Modifier.weight(1f), label = secondLabel, value = second, onValueChange = onSecondChange, isValid = isValid)
 }

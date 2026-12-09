@@ -61,8 +61,8 @@ internal fun SceneSettingsFields(
         NumberField(modifier = Modifier.weight(1f), label = Res.string.scene_settings_center_y, value = values.y, onValueChange = { onChange { copy(y = it) } })
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        NumberField(modifier = Modifier.weight(1f), label = Res.string.actor_type_width, value = values.width, onValueChange = { if (it > 0f) onChange { copy(width = it) } })
-        NumberField(modifier = Modifier.weight(1f), label = Res.string.actor_type_height, value = values.height, onValueChange = { if (it > 0f) onChange { copy(height = it) } })
+        NumberField(modifier = Modifier.weight(1f), label = Res.string.actor_type_width, value = values.width, onValueChange = { onChange { copy(width = it) } }, isValid = { it > 0f })
+        NumberField(modifier = Modifier.weight(1f), label = Res.string.actor_type_height, value = values.height, onValueChange = { onChange { copy(height = it) } }, isValid = { it > 0f })
     }
     ColorField(
         color = values.backgroundColor,
