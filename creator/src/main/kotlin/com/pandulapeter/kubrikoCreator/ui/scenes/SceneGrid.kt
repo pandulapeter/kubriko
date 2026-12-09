@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -37,6 +38,22 @@ internal data class SceneGrid(
      * [point] moved to the nearest crossing of the grid.
      */
     fun snap(point: Offset): Offset = Offset(snap(point.x), snap(point.y))
+
+    /**
+     * [value] moved [distance] scene units along the grid, as an arrow key moves it: from the line it is on, or from the
+     * nearest one behind it when it is between lines, so a step never goes past the next line.
+     */
+    fun stepped(value: Float, distance: Float): Float {
+        if (distance == 0f) return value
+        val lines = value / size
+        val nearest = lines.roundToInt()
+        val behind = when {
+            abs(lines - nearest) < ON_LINE_TOLERANCE -> nearest.toFloat()
+            distance > 0f -> floor(lines)
+            else -> ceil(lines)
+        }
+        return behind * size + distance
+    }
 
     /**
      * How far apart the lines drawn are, in scene units: the grid's own, or for a view zoomed out so far that they would
@@ -81,3 +98,5 @@ internal fun DrawScope.drawSceneGrid(grid: SceneGrid, color: Color, minimumSpaci
  * than added up, since far from the origin adding the spacing to a float can leave it as it was.
  */
 internal fun gridLineIndices(start: Float, end: Float, spacing: Float): LongRange = ceil(start.toDouble() / spacing).toLong()..floor(end.toDouble() / spacing).toLong()
+
+private const val ON_LINE_TOLERANCE = 0.001f

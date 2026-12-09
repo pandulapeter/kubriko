@@ -188,20 +188,23 @@ internal class SceneCanvasGestures(
 
     /**
      * @param onMove Where the move is reported: the Scene's it started in, even if the canvas shows another by then.
+     * @param grid The grid the first Actor steps along, which the others keep their distance to, or null while snapping
+     * is off.
      */
-    private class Nudge(val actorIds: List<String>, val onMove: (List<ActorMove>) -> Unit) {
+    private class Nudge(val actorIds: List<String>, val onMove: (List<ActorMove>) -> Unit, val grid: SceneGrid?) {
         var dx = 0f
         var dy = 0f
     }
 
     /**
      * Moves the selected Actors that can be moved by [dx] and [dy] scene units at once, as an arrow key does, every
-     * repeat of a held key moving them further; whether it moved any. They are reported only by [commitNudge], once the
+     * repeat of a held key moving them further (the first of them along the grid while snapping is on); whether it moved
+     * any. They are reported only by [commitNudge], once the
      * key is let go, so holding one is one undo step.
      */
     fun nudge(dx: Float, dy: Float): Boolean {
         val current = callbacks()
-        val nudge = nudged ?: current.selectedIds.filter { !view.isBackground(it) && view.isPickable(it) && current.canDrag(it) }.takeIf { it.isNotEmpty() }?.let { Nudge(it, current.onMove) } ?: return false
+        val nudge = nudged ?: current.selectedIds.filter { !view.isBackground(it) && view.isPickable(it) && current.canDrag(it) }.takeIf { it.isNotEmpty() }?.let { Nudge(it, current.onMove, current.grid.takeIf { current.isSnapping }) } ?: return false
         nudge.dx += dx
         nudge.dy += dy
         nudged = nudge
@@ -232,8 +235,12 @@ internal class SceneCanvasGestures(
     /**
      * Where [nudge] moves its Actors that are still in the Scene: from where the Scene file has them, as the reports go.
      */
-    private fun movesOf(nudge: Nudge) = nudge.actorIds.mapNotNull { id ->
-        view.entryOf(id)?.state?.let(SceneDocument::positionOf)?.let { (x, y) -> ActorMove(id, x + nudge.dx, y + nudge.dy) }
+    private fun movesOf(nudge: Nudge): List<ActorMove> {
+        val starts = nudge.actorIds.mapNotNull { id -> view.entryOf(id)?.state?.let(SceneDocument::positionOf)?.let { id to it } }
+        val (leadX, leadY) = starts.firstOrNull()?.second ?: return emptyList()
+        val dx = nudge.grid?.let { it.stepped(leadX, nudge.dx) - leadX } ?: nudge.dx
+        val dy = nudge.grid?.let { it.stepped(leadY, nudge.dy) - leadY } ?: nudge.dy
+        return starts.map { (id, position) -> ActorMove(id, position.first + dx, position.second + dy) }
     }
 
     private fun place(nudge: Nudge) = movesOf(nudge).forEach { move -> view.actorOf(move.actorId)?.body?.position = SceneOffset(move.x.sceneUnit, move.y.sceneUnit) }
