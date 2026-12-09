@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui.sprites
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.unit.IntRect
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -60,6 +61,22 @@ class SpriteDraftTest {
         state.undo()
         state.draw(0, listOf(Pixel(3, 3, red)))
         assertFalse(state.draft!!.canRedo, "a new step drops what was undone")
+    }
+
+    @Test
+    fun undoingWhilePixelsFloatOnlyDropsThem() {
+        state.draw(0, listOf(Pixel(0, 0, red)))
+        state.selection = IntRect(0, 0, 2, 1)
+        state.copy(shown())
+        state.liftSelection(shown())
+        assertTrue(state.undo())
+        assertNull(state.floating)
+        assertEquals(red, shown()[0, 0], "the stroke before the lift stays")
+        state.undo()
+        assertTrue(state.paste())
+        assertTrue(state.undo(), "pasted pixels float even with no step left to undo, so the workspace's undo waits")
+        assertNull(state.floating)
+        assertFalse(state.undo())
     }
 
     @Test

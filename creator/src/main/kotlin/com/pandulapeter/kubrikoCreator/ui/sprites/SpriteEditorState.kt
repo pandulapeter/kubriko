@@ -204,19 +204,20 @@ internal class SpriteEditorState : EditorHistory {
      */
     var isShown by mutableStateOf(false)
 
-    override val canUndo: Boolean get() = isShown && draft?.canUndo == true
+    override val canUndo: Boolean get() = isShown && (floating != null || draft?.canUndo == true)
 
-    override val canRedo: Boolean get() = isShown && draft?.canRedo == true
-
-    /**
-     * Undoes the draft's last step, letting go of the selection and what floats first.
-     */
-    override fun undo(): Boolean = canUndo.also { if (it) draft = draft?.undone().also { letGo() } }
+    override val canRedo: Boolean get() = isShown && (floating != null || draft?.canRedo == true)
 
     /**
-     * Redoes the draft's last undone step, letting go of the selection and what floats first.
+     * Drops what floats, leaving lifted pixels where they were, as a step of its own; otherwise undoes the draft's last
+     * step, letting go of the selection first.
      */
-    override fun redo(): Boolean = canRedo.also { if (it) draft = draft?.redone().also { letGo() } }
+    override fun undo(): Boolean = canUndo.also { if (it) if (floating != null) letGo() else draft = draft?.undone().also { letGo() } }
+
+    /**
+     * Drops what floats, as [undo] does; otherwise redoes the draft's last undone step, letting go of the selection first.
+     */
+    override fun redo(): Boolean = canRedo.also { if (it) if (floating != null) letGo() else draft = draft?.redone().also { letGo() } }
 
     private fun letGo() {
         floating = null

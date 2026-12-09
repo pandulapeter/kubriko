@@ -243,7 +243,7 @@ internal fun SpriteEditorState.save(
 
 /**
  * What a key does to the draft, with Ctrl or Cmd held when [isShortcut]: saving it ([onSave]), and undoing and redoing its
- * steps, which let go of the selection and what floats first. Returns whether the key did something, so undo and redo go
+ * steps, which let go of the selection first, and drop what floats as a step of its own. Returns whether the key did something, so undo and redo go
  * on to the workspace once the draft has no steps left.
  */
 internal fun SpriteEditorState.onDraftKey(key: Key, isShortcut: Boolean, isShift: Boolean, onSave: () -> Unit): Boolean {
