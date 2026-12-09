@@ -14,6 +14,14 @@ The rules are in `../CLAUDE.md` and each package's own, what is planned in the o
 `git log`. A session that stopped before an item's review (`README.md`) says so under Next, so the next session starts
 with it; a finished item leaves here only what the next session has to do because of it.
 
+## First: the sixth review
+
+Before anything under Next: finish the review `sixth-review/README.md` describes, following its Order from the first
+step that still has something left (the fix batches, then the regression read, the plans, the decisions, and the
+memory note). It was stopped on 2026-12-09 with the tree clean and every landed fix tested; the work left is in that
+folder and nowhere else. It builds a lot (the full tests on every commit), so it runs one agent at a time, and only
+when the user's Mac is free for it; writing its plans (step 3) reads code and builds nothing.
+
 ## Status
 
 - Ask before every push (`git log origin/main..HEAD` shows what would go).
