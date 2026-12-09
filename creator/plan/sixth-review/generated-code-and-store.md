@@ -9,33 +9,561 @@
 -->
 # Sixth review: generated code, infrastructure, and the type store
 
-Findings to turn into plans (`README.md` → Order, step 3). Unverified, as found at `d987efa4c`.
+Plans for the findings of `README.md` → Order, step 3, verified against `main` at `6cf9e992e`. Paths are under
+`creator/`. G14 (nothing runs the generated code) is `../01-proof-and-foundations.md` → Generated code that runs, and is
+not repeated here; several plans below name the behavior test they add once that harness exists.
 
-- **G4** MED C DECISION: ActorClassCode.kt:37, GeneratedMovement.kt:56 movement delta capped coerceAtMost(33) -> slower at low fps, out of step with timers. Sub-step or cap only hitches (>100 ms).
-- **G5** LOW C: RoutineCode.kt:168-175 Wait drops overshoot; periodic routines drift vs Timers.
-- **G11** LOW S: ConditionCode.kt:107,152,153 inconsistent fallback for unchosen key / impossible state; make false.
-- **G12** LOW S(lifecycle? treat C): ScenesCodeGenerator template ~175-237: currentScene/loading unsynchronised across tick + batch threads; lock load.
-- **I1** MED C: template/ProjectUpgrader.kt:94-103 + commands/project/UpgradeProject.kt:39-45: upgrade re-computes changes instead of applying the confirmed diff; per-file writes with no rollback; skipped files silent. Pass confirmed ProposedFileChange list, applyAll, reject if changed.
-- **I5** LOW-MED C: core/project/FileCheckpoints.kt:64-84 copies whole project on first AI turn (readBytes), never pruned in session.
-- **I8** LOW-MED C: Windows reserved names (CON, PRN, AUX, NUL, COM1-9, LPT1-9) accepted (NameFlaw.of shared by SceneNaming.kt:22-33, DocumentNaming partProblemOf, PageNaming, BlockTypeNaming).
-- **I17** LOW C: templates/starter/build.gradle.kts.template:77 packageName = gameName unsanitized (template version bump).
-- **I21** LOW ? C: gradle/ToolingOutcome.kt:31 stopTimeout INFINITE.
-- **M4** MED S(sync)/C(logic): BlockTypeStore.kt:297 regenerate not @Synchronized vs convertToCode/save/delete/load (BlockTypesController.kt:304-315).
-- **M5** MED C: BlockTypeStore.kt:343-361,368-373 hand edits to generated support files (registry etc.) never reported, can't be discarded (found() filters to typeNames; DiscardChangesMadeByHand).
-- **M10** MED C perf: whole project regenerated + walked per 100 ms batch (BlockTypeStore.kt:299,324-342, KotlinWordFiles.kt:38); memoize per type, stamp-check folders.
-- **M14** LOW C: case-only type rename refused as TYPE_TAKEN (BlockTypeNaming.kt:63) (with C7: message fix is simple).
+**Order.** The store plans touch the same files and go M4, M5, M10, then M14. `BlockTypeStore.kt` is at 449 of its 500
+lines and `BlockTypesController.kt` at 484, so new logic goes into the store's helpers (`GeneratedCodeFiles`, new small
+classes), never into those two files. G4, G5, and G12 each change generated text, so each updates
+`GeneratedCodeGoldenTest`'s golden files (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. I8 goes before M14,
+since both change naming validation.
 
-Narrowed by what already landed:
+## I1: Apply exactly the upgrade the user confirmed, all files or none, and refuse one whose files changed since
 
-- G11: the fallbacks for a key not chosen and a Result a custom Block lacks are deliberate and pinned by tests
-  (`anyComposeKeyIsHandledAndUnknownOnesAreLeftOut`, `aResultACustomBlockDoesNotHaveIsItsKindsDefault`). Left is one
-  inconsistency: a state that doesn't exist reads false even under "not in". Choose one rule for broken references.
-- G12, with what the fix of G6 (`1c9be9846`) left: an Actor of the old Scene whose added Event runs on the batch thread
-  after the queues were cleared, but before `removeAll` took effect, can still queue a custom Event into the new Scene.
-  Stamp each queued send with `sceneChanges`, in the same change that synchronizes `currentScene` and `loading`.
-- M4: `regenerate` is synchronized with the writes (`b58c54209`); what is left is whatever the logic still gets wrong
-  when a regeneration and a conversion or a load interleave.
-- M14: a rename differing only in capital letters is refused with an honest reason (`5bb3352de`), for types, custom
-  Events, and folders. Left is making it work: `BlockTypes.rename` saves the new file and deletes the old, which on a
-  disk that ignores capital letters is the same file.
-- G14 (nothing runs the generated code) is `01-proof-and-foundations.md`'s first item, not repeated here.
+**Kind:** bug  ·  **Severity:** medium
+**Files:** `template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/ProjectUpgrader.kt`,
+`template/.../template/ProposedFileChanges.kt`, `template/.../template/CLAUDE.md`,
+`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/project/UpgradeProject.kt`,
+`commands/.../commands/CommandProblem.kt`, `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/texts/CommandProblemTexts.kt`,
+`src/main/composeResources/values/strings.xml`, `template/src/test/.../template/ProjectUpgraderTest.kt`,
+`commands/src/test/.../commands/project/ProjectUpgradeCommandsTest.kt`
+
+### Problem
+The upgrade dialog (`ui/WorkspaceDialogs.kt` → `ProjectUpgradeDialog`) shows the diff of `WorkspaceController.projectUpgrade`,
+but the command it runs ignores that and computes the changes again, then writes file by file:
+
+```kotlin
+// ProjectUpgrader.apply()
+val upgrade = check()
+if (upgrade is TemplateUpgrade.Needed) {
+    upgrade.changes.forEach { change ->
+        val file = File(rootDirectory, change.path)
+        val raw = if (file.isFile) file.readText() else ""
+        if (raw.withUnixLineBreaks() == change.before) change.writeTo(file, raw)
+    }
+}
+```
+
+So a template file edited (in IntelliJ, by git, or by the AI) after the dialog opened gets changes the user never saw;
+a file that changed between that `check()` and its write is skipped without a word; and a write that fails halfway
+leaves some of the user's build files upgraded and the rest not, with no rollback. These are files that belong to the
+user (`template/CLAUDE.md` → Template upgrades), which Principle 3 says are changed only as a confirmed diff.
+
+### Fix
+- `ProjectUpgrader.apply(confirmed: TemplateUpgrade.Needed): Boolean` replaces `apply()`: it makes exactly
+  `confirmed.changes` through the existing `applyAll(rootDirectory, changes)` (`ProposedFileChanges.kt`), which checks
+  every file against `before` first, writes none if one differs, and puts back what it wrote when a later write throws;
+  it records the template version only when `check()` afterwards is `UpToDate` (as now). It returns false when
+  `applyAll` found a file changed.
+- `check()` marks a file created from nothing as such: the `WhenMissing.CREATE_EMPTY` case builds its change with
+  `isNew = true` (today `before = ""` with `isNew = false`, which `applyAll` would refuse because the file doesn't exist).
+- `UpgradeProject.apply` reads `context.buildFiles.current()` (the `Needed` the dialog shows and `validate` already
+  checked), calls `upgrader.apply(it)` on `ioDispatcher`, and on false returns
+  `Applied.failed(Rejection(CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN))` after `context.buildFiles.onUpgraded()`, which
+  refreshes the check so the dialog shows the new diff. An `IOException` from a failed write becomes a failure naming
+  the file (`applyAll` has already put the others back).
+- New `CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN("The template files changed since the upgrade was shown: review it
+  again.")`, its line in `CommandProblemTexts.kt`, and its string.
+- `template/CLAUDE.md` → Template upgrades gains: an upgrade applies the diff that was shown, all files or none.
+
+The AI calling `upgrade_project` applies the same last check, which is what `validate` has always trusted
+(`validatingTrustsTheLastCheckInsteadOfReadingTheFiles`).
+
+### Tests
+- `ProjectUpgraderTest`: the existing `apply()` cases call `apply(check() as Needed)`; add
+  `aFileChangedAfterTheCheckLeavesEveryFileAsItWas` and `aFailingWritePutsBackTheFilesWrittenBeforeIt` (a read-only
+  target file, skipped with `Assume` where the file system ignores the flag), and `aMissingGradlePropertiesIsCreated`.
+- `ProjectUpgradeCommandsTest.applyingChecksAgainWhenTheLastCheckIsStale` now expects `UPGRADE_CHANGED_SINCE_SHOWN` and an
+  `onUpgraded` call; add `theUpgradeShownIsTheOneApplied` (a file changed after the check gets none of the new changes).
+
+## M5: Report hand edits to the generated support files, and let them be discarded
+
+**Kind:** bug  ·  **Severity:** medium
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/RegeneratedCode.kt`,
+`core/.../actors/store/GeneratedCodeFiles.kt`, `core/.../actors/store/BlockTypeStore.kt` (the `found` and write calls
+only), `core/.../actors/store/BlockTypes.kt`, `core/.../actors/store/BlockTypesController.kt`,
+`core/.../actors/store/BlockTypesListener.kt`, `core/.../actors/store/CLAUDE.md`,
+`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/BlockTypesReport.kt`, `workspace/.../WorkspaceStatus.kt`,
+`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/actorTypes/DiscardGeneratedFileChanges.kt` (new),
+`commands/.../commands/CommandRegistry.kt`, `commands/.../commands/CommandProblem.kt`,
+`commands/.../context/HandWrittenKotlin.kt`, `commands/src/testFixtures/.../commands/CommandTesting.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceNotices.kt`, `ui/GeneratedCodeNotice.kt` (new),
+`ui/CommandTitles.kt`, `ui/texts/CommandProblemTexts.kt`, `src/main/composeResources/values/strings.xml` (and the
+workspace module's), tests named below
+
+### Problem
+`GeneratedCodeFiles.writeUnlessChangedByHand` stops updating any generated file changed by hand, support files
+included (`GeneratedScenes`, `GeneratedActorTypes`, `KubrikoWiring`, `GeneratedAudio`, `GeneratedSprites`, and every
+`GeneratedNames.ALL` file). But only types' names get out:
+
+```kotlin
+// BlockTypeStore.found
+changedByHand = generatedCode.changedByHand.filterTo(HashSet()) { it in typeNames },
+```
+
+So a stray edit to `GeneratedScenes.kt` silently freezes Scene loading and custom Event delivery at that version; only
+`KubrikoWiring` says anything, and only when it misses a Manager (`managersNotCreated`). Nothing can bring such a file
+back: `PendingWrite.Overwrite(name)` reaches `writeUnlessChangedByHand(isOverwriting = …)` only for types' files, and
+`DiscardChangesMadeByHand` validates its input as a type (`context.validateType`).
+
+### Fix
+- `RegeneratedCode` gains `supportFilesChangedByHand: Set<String>` (the names in `GeneratedNames.ALL` among
+  `generatedCode.changedByHand`), filled by `found`.
+- `BlockTypeStore.regenerate` passes `isOverwriting = name in overwriting` to every support file's
+  `writeUnlessChangedByHand` (the registry, Scenes, the `GeneratedFile.RESOURCES` loop, the interfaces, settings, wiring,
+  audio, and sprites), so `PendingWrite.Overwrite(<support name>)` discards it. Keep the store within its limit by
+  moving the support files' writes into a `GeneratedSupportFiles` helper beside `GeneratedCodeFiles`.
+- `BlockTypes` gains `supportFilesChangedByHand: StateFlow<Set<String>>` (with a default returning an empty flow, so
+  the fakes keep compiling), and `discardChangesMadeByHand` accepts these names. `BlockTypesListener` gains
+  `onSupportFileChangedByHand(name)`, called once per name until it is no longer changed;
+  `BlockTypesReport` appends a `WorkspaceStatus.SUPPORT_FILE_CHANGED_BY_HAND` error ("%1$s.kt was changed by hand, so
+  Kubriko Creator no longer updates it, and the game may not follow your changes. Discard the changes to bring it
+  back."). `KubrikoWiring`'s existing Managers message stays.
+- A new command `DiscardGeneratedFileChanges` (`discard_generated_file_changes`, input `file`, one of
+  `GeneratedNames.ALL`, `CommandTarget.Project`, `isDestructive = true`, no inverse, as `DiscardChangesMadeByHand`),
+  rejected with the existing `CommandProblem.NOT_CHANGED_BY_HAND` when the file isn't changed by hand, and with a new
+  `CommandProblem.NOT_A_GENERATED_FILE` for a name outside that list. A separate command
+  keeps `DiscardChangesMadeByHand`'s type validation honest.
+- UI: a `GeneratedCodeNotice` bar in `WorkspaceNotices`, shaped like `ProjectUpgradeNotice` (same motion, `NoticeEnter`
+  / `NoticeExit`), listing the files with a Discard changes button per file (which shows the hand-made diff in a
+  `CreatorDialog` with `FileDiff`, the same as the type's discard) and a dismiss. Strings in the app's `strings.xml`.
+- `HandWrittenKotlin.generatedKotlinChangedByHand` includes the support files, so the AI sees them too.
+- `actors/store/CLAUDE.md`: the support files changed by hand are reported and can be discarded like a type's.
+
+### Tests
+- `BlockTypeStoreTest`: `aSupportFileChangedByHandIsReportedAndKept`, `overwritingASupportFileDiscardsItsChanges`.
+- `BlockTypesControllerTest`: `aSupportFileChangedByHandIsReportedOnce`.
+- `DiscardGeneratedFileChangesTest` against the fakes (`CommandTesting.kt`): accepted for a changed file, refused for an
+  unchanged one or a name that isn't a support file.
+- A `WorkspaceScreenTest` snapshot of the notice.
+
+## G4: Move generated Actors by the frame's real time, capping only hitches
+
+**Kind:** bug  ·  **Severity:** medium
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ActorClassCode.kt`,
+`core/src/main/resources/codegen/GeneratedMovement.kt`, `core/.../actors/codegen/CLAUDE.md`,
+`core/src/test/.../actors/codegen/ActorTypeCodeGeneratorTest.kt`, `core/src/test/.../actors/codegen/MovingCodeTest.kt`,
+`scene-runtime/src/test/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/generated/GeneratedMovementTest.kt`, the golden files
+
+**Decision:** cap a frame's movement at 100 ms (recommended: Actors move in step with Timers and animations down to 10
+frames per second, and a real hitch still can't throw them far), at 33 ms as now, or not at all.
+
+### Problem
+Every generated Actor moves by its velocity times the frame's time, capped at 33 ms:
+
+```kotlin
+// ActorClassCode.kt
+private const val MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS = 33
+const val MOVEMENT_LINE = "        body.position += velocity * (deltaTimeInMilliseconds.coerceAtMost($MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS) / 1000f)"
+```
+
+`GeneratedMovement.MAXIMUM_STEP_IN_MILLISECONDS = 33` caps the moving Blocks the same way. The engine hands the real
+time since the last tick (up to 2 s, `engine/CLAUDE.md` → Tick Dispatch), and Timers, routines, and animations use all
+of it. Below 30 frames per second (a slow Android phone, the web, a busy laptop) Actors move slower than their speed
+says, and out of step with everything timed: a platform that should reach its edge as a Timer fires arrives late. The
+cap doesn't even give what its KDoc promises, since collisions are checked once per frame, not per step.
+
+### Fix
+Raise both constants to 100 (`MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS` and `MAXIMUM_STEP_IN_MILLISECONDS`), keeping
+them equal, since `velocityTowards` lands on its place by dividing by the same capped time the update moves by. Reword
+the KDoc of each ("so that a hitch, not a slow frame rate, is what is capped") and the codegen `CLAUDE.md` line "Movement
+steps at most 33 ms at a time…" to say 100 ms and why. Sub-stepping is not worth it: nothing else in a frame (collision,
+Timers) sub-steps.
+
+### Tests
+- `MovingCodeTest.theMovementCapIsTheSameInTheUpdateAndInGeneratedMovement`: reads `/codegen/GeneratedMovement.kt` from
+  the classpath and checks its `MAXIMUM_STEP_IN_MILLISECONDS` value is the number in `ActorClassCode.MOVEMENT_LINE`.
+- `GeneratedMovementTest` and `ActorTypeCodeGeneratorTest` replace the literal 33 with 100; add
+  `GeneratedMovementTest.aSlowFrameMovesAsFarAsItsTime` (an 80 ms frame at speed 100 moves 8 units).
+- The behavior test for moving Blocks in `01-proof-and-foundations.md` covers a 50 ms frame once it lands.
+
+## M4: Keep a regeneration from writing the class of a type being converted to code
+
+**Kind:** bug  ·  **Severity:** low
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypesController.kt`,
+`core/.../actors/store/CLAUDE.md`, `core/src/test/.../actors/store/BlockTypesControllerTest.kt`
+
+### Problem
+`regenerate` is synchronized with the store's writes (`b58c54209`), and a reload that read the files before a conversion
+is read again (`typeGeneration`), so what is left is one interleaving. `convertToCode` waits for the writes, then
+converts on the IO dispatcher, and only after that takes the type out of `_types`:
+
+```kotlin
+// BlockTypesController.convertToCode
+if (!awaitWrites()) throw IOException("The changes before converting $name couldn't be saved.")
+withContext(ioDispatcher) { repository.convertToCode(definition) }
+typeGeneration++
+...
+setTypes(_types.value.filter { it.name != name })
+```
+
+While it is suspended, the write loop can start a batch for anything queued meanwhile (a Scene change queues
+`PendingWrite.Regenerate`, another type's edit a save). That batch snapshots `_types.value`, which still holds the type,
+and if its `regenerate` gets the store's lock after the conversion, it writes the generated class again beside the
+converted one. The next batch removes it, but until then the project has the class twice (a build or the Scene
+preview in that window compiles the block-built one), and the console reports a leftover removal nobody caused.
+
+### Fix
+Give the controller a `Mutex` (`writing`) held by `writePending` for its whole body, from the snapshot of the types to
+the handling of the result, and by `convertToCode` from just after `awaitWrites()` until `setTypes` (the conversion's IO
+included). A batch queued while the conversion runs then waits and snapshots the types without the converted one. Not
+around `awaitWrites()` itself, which waits for `writePending` and would deadlock. Both run on the main thread
+(`creator/CLAUDE.md` → Everywhere), so the mutex only orders suspensions. Make room in the file by moving
+`reportFailure` and the retry delays into a small `WriteRetries` class. `actors/store/CLAUDE.md`: a conversion and a
+batch never overlap.
+
+### Tests
+`BlockTypesControllerTest.aBatchQueuedWhileATypeIsConvertedDoesNotGenerateItsClassAgain`: a repository fake whose
+`convertToCode` suspends on a latch, a `regenerate()` queued meanwhile, then the latch released; assert the batch's
+`regenerate` received the types without the converted one, asserting only after `awaitIdle` on the dispatchers given.
+
+## M10: Regenerate only what a batch's changes reach, and stop reading every sprite file per batch
+
+**Kind:** performance  ·  **Severity:** medium
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypeStore.kt`,
+`core/.../actors/store/GeneratedTypeCode.kt` (new), `core/.../sprites/SpriteSheetFiles.kt`,
+`core/.../actors/codegen/CLAUDE.md`, `core/.../actors/store/CLAUDE.md`,
+`src/test/kotlin/com/pandulapeter/kubrikoCreator/benchmark/CreatorBenchmarkTest.kt`, tests named below
+
+### Problem
+Every batch (100 ms after the last edit) that changes a type runs `BlockTypeStore.regenerate` over the whole project:
+it walks the sources and stats every Kotlin file (`KotlinWordFiles.read`), walks the sprite folder and reads every
+sprite's JSON again (`SpriteSheetFiles.sheetsOf` → `SpriteFolderStore.textOf(file)` on each file, every time), and runs
+`ActorTypeCodeGenerator.generateActorType` or `ManagerTypeCodeGenerator.generateManagerType` for every type, only to
+compare each text with the one written last (`GeneratedCodeFiles.writeUnlessChangedByHand`). The `lastGeneration`
+short cut helps only batches that changed no type. On a Tesselar-sized project, each Block added costs a full
+generation.
+
+### Fix
+1. **Measure first:** `CreatorBenchmarkTest` gains a step timing `regenerate` alone after one Block is added to one
+   type of the 200-type project, reported beside "Add a Block … (until written)".
+2. **Sprites:** `SpriteSheetFiles` keeps each file's `FileStamp` (`project/FileStamp`) with its text and sheet, and
+   reads a file again only when its stamp changed, as `SceneMusicCache` does.
+3. **Per-type text:** a `GeneratedTypeCode` cache in the store keeps, per type, its generated text and the key it was
+   made from: the type's own definition, plus a `ProjectShape` value holding only what a type's code reads of the rest
+   of the project: every type's name, kind, parent, Properties, states, Timers, routines' names, custom Blocks'
+   signatures (name, parameters, result, whether it takes time), sprite and collision settings, the families, the
+   collidable types, sprite sheets, Kubriko version, custom Events, and the Kotlin words and parents (never another
+   type's Event bodies). Write `ProjectShape` from an audit of what `ActorTypeCodeGenerator`, `ManagerTypeCodeGenerator`,
+   `BlockScope`, and `GeneratedFamilies` read of `actorTypes`, `managerTypes`, and `families`; anything the audit can't
+   pin goes into the shape. A type whose definition and the shape are unchanged reuses its text. The support files
+   (registry, Scenes, wiring) are generated as now, since they read everything.
+4. Only if the measurement still shows the source walk: let the workspace's watcher (`ProjectChanges`) tell the store
+   whether a source file changed, rather than walking per batch.
+
+`regenerate` stays synchronized and the cache lives under the same lock. An `Overwrite` (M5) bypasses the cache for its
+file. `actors/store/CLAUDE.md` gains the cache rule; `codegen/CLAUDE.md` gains: what a type's code reads of other types
+goes into `ProjectShape`, or the cache serves stale code.
+
+### Tests
+- `GeneratedTypeCodeTest.everyTypesCodeIsTheSameWithAndWithoutTheCache`: over `EveryBlockTypes` (core's test fixtures),
+  for every pair of types T and U, change U's Event bodies without changing its shape, and assert T's cached text equals
+  a fresh generation; then change U's shape and assert T is generated again. This is what catches an input missing from
+  the shape.
+- `SpriteSheetFilesTest.anUnchangedFileIsNotReadAgain` (new, in `core/src/test/.../sprites`: a file made unreadable
+  after the first read, its stamp kept, still gives its sheet).
+
+## G12: Load Scenes one at a time, and keep the last Scene's Actors from reaching the next
+
+**Kind:** bug  ·  **Severity:** low
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ScenesCodeGenerator.kt`,
+`core/.../actors/codegen/CustomEventDelivery.kt`, `core/.../actors/codegen/CameraCode.kt`,
+`core/.../actors/codegen/ActorLifecycleEmitter.kt`, `core/.../actors/codegen/CLAUDE.md`,
+`core/src/test/.../actors/codegen/ScenesCodeGeneratorTest.kt`, `CustomEventCodeTest.kt`, `CameraCodeTest.kt`, the golden files
+
+### Problem
+In the generated `GeneratedScenes`, `goTo` and `restart` run on whichever thread a Block runs on: the frame's, or
+Kubriko's batch thread for an Actor's added Event. `load` reads and writes `currentScene` and `loading` with no
+synchronization (neither is `@Volatile`):
+
+```kotlin
+private fun load(scene: String, isFirst: Boolean) {
+    currentScene = scene
+    loading?.cancel()
+    loading = scope.launch { ... actorManager.removeAll(); actorManager.add(managerActors) ... }
+}
+```
+
+Two concurrent calls can both cancel the old job and both launch, so two Scenes load into one; and a cancelled job past
+its last suspension point still removes and adds. Left from G6 (`1c9be9846`, which drops queued custom Events at a
+Scene change): the queues are cleared in the job, but an Actor of the old Scene whose add was queued before the
+`removeAll` gets its `onAdded` on the batch thread after the clear, so its added Event's send reaches the new Scene.
+The same Actor also reads the new `sceneChanges` in `onAdded`, so when `removeAll` removes it, its removed Event runs
+as if it were removed while the Scene plays (`ActorLifecycleEmitter.appendOnRemoved`'s `leftWithScene`), and it may
+move the camera of the new Scene.
+
+### Fix
+In the generated class (common code, so no `synchronized`; the spin lock pattern of `_withQueueLock` and
+`withCameraLock`, through `AtomicsCode`):
+- A `_loadLock` held by `goTo`, `restart`, and `load` for their bookkeeping, and by the job for its apply step.
+  `currentScene` becomes `@Volatile`, written only under it; `load` increments a `_loads` counter and the job captures
+  it, then applies (`startScene`, `removeAll`, the adds) under the lock only if `_loads` is still its number. `restart`'s
+  `loading?.isActive` check is made under the lock too.
+- A batch-ordered Scene start: the apply step adds, right after `removeAll`, a fresh instance of a private
+  `SceneStart(number)` Actor (never serialized, invisible, no traits), whose `onAdded` sets a `@Volatile sceneStarted =
+  number`. The engine runs `onAdded` in the order the operations were queued (`engine/CLAUDE.md` → Actor Batch
+  Processing), so every Actor queued before the Scene change gets its `onAdded` before it, and every Actor of the new
+  Scene after. A fresh instance each time, since re-adding one already present calls nothing.
+- Actors stamp `sceneChangesWhenAdded = scenes.sceneStarted` (`ActorLifecycleEmitter.appendOnAdded`), not
+  `sceneChanges`; `leftWithScene` and the camera's `isOfSceneShown` keep comparing with `sceneChanges`, which the apply
+  step still increments before `removeAll`. An old Actor whose `onAdded` runs late is then stamped with the old number
+  and counts as having left with its Scene.
+- Each queued custom Event send gets a stamp column (`IntArray`) holding `sceneStarted` at queue time
+  (`CustomEventDelivery.columnsOf`), and `_sendQueued…` drops a send whose stamp isn't `sceneChanges`. The clear in the
+  job stays as memory hygiene.
+- The first Scene adds no `SceneStart` and changes no number, as now.
+
+The window this can't close: an Actor a Manager adds from the frame thread exactly between the apply step's
+`removeAll` and its `SceneStart` add is stamped with the old number; the codegen `CLAUDE.md` says so. Update its lines on
+"Added and removed Events" and "Custom Events" for the stamps.
+
+### Tests
+- `ScenesCodeGeneratorTest`: the load lock, the `_loads` check, and the `SceneStart` add after `removeAll`.
+- `CustomEventCodeTest.aQueuedSendCarriesTheSceneItWasQueuedIn` and `aSendFromAnEndedSceneIsDropped` (generated text).
+- `CameraCodeTest`, `ActorTypeCodeGeneratorTest`: the stamp reads `sceneStarted`.
+- Once `01-proof-and-foundations.md`'s harness lands: a behavior test where an old Scene's Actor added during a Go to
+  Scene sends a custom Event from its added Event, which no Actor or Manager of the new Scene receives, and whose removed
+  Event doesn't run.
+
+## I5: Delete the checkpoint contents no assistant turn holds any longer
+
+**Kind:** bug  ·  **Severity:** low
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/FileCheckpoints.kt`,
+`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/AssistantTurns.kt`, `core/.../project/CLAUDE.md`,
+`core/src/test/.../project/FileCheckpointsTest.kt`, `commands/src/test/.../commands/TurnUndoTest.kt`
+
+### Problem
+`FileCheckpoints.take()` keeps every distinct content of every project file under `.kubriko/local/checkpoints`
+(`keep(file.readBytes())`), and nothing ever deletes one until the next session's first `take`. Since `3a5ad25a7`,
+`AssistantTurns.keep`, `forget`, and an undo drop a turn's `FileCheckpoint`s from memory, but their content files stay on
+disk: a long session of AI turns over a project with large sprites or music grows the folder by every version of every
+file a turn touched. The first `take` copying the whole project is what undo needs and stays; when it is taken belongs
+with A12 (`assistant-and-commands.md`), which moves it off the turn's start.
+
+### Fix
+- `FileCheckpoint` gets an internal `isReleased` flag; `FileCheckpoints` counts, per content hash, the unreleased
+  checkpoints holding it (incremented in `take`).
+- `FileCheckpoints.release(checkpoint)`: marks it and decrements its hashes' counts, in memory only, so it is cheap on
+  any thread (`@Synchronized`, as the class's functions are); a second release does nothing.
+- `take()` first deletes the content files whose count is 0 and that `known` doesn't name (the next `take` reuses
+  `known`'s hashes without reading the file again, so those must stay).
+- `AssistantTurns` releases a turn's `before` and whatever later checkpoints it holds wherever it drops the turn (`keep`,
+  `forget`, `undo`'s `forgetSteps`), and those `newPageMistakes` and `filesOthersChanged` take for one look.
+- `project/CLAUDE.md`: checkpoint contents live as long as a turn holds them.
+
+### Tests
+`FileCheckpointsTest.aReleasedCheckpointsContentIsDeletedByTheNextTake`,
+`contentStillKnownIsKeptAfterItsCheckpointIsReleased`, `restoringFromAnUnreleasedCheckpointStillWorks`;
+`TurnUndoTest.keepingATurnReleasesItsCheckpoints` (the store folder holds no file only that turn's checkpoint named).
+
+## I8: Refuse the names Windows keeps for devices wherever a name becomes a file or a folder
+
+**Kind:** bug  ·  **Severity:** low
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/NameFlaw.kt`, `core/.../actors/NameProblem.kt`,
+`core/.../actors/BlockTypeNaming.kt` (types and, through it, custom Events), `core/.../actors/FolderPaths.kt` (folders and
+pages), `core/.../scenes/SceneNaming.kt`, `core/.../actors/ResourceKind.kt`, `core/.../screenplay/DocumentNaming.kt`,
+`core/.../actors/codegen/ManagerComposables.kt`, `template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/ProjectNaming.kt`,
+`template/.../template/TemplateProblem.kt`, `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/texts/NameProblemTexts.kt`,
+the app's and template's `strings.xml`, the matching tests
+
+### Problem
+`CON`, `PRN`, `AUX`, `NUL`, `COM0` to `COM9`, and `LPT0` to `LPT9`, in any case and with any extension, can't be file
+or folder names on Windows. Every naming rule built on `NameFlaw.of` accepts them, e.g. `SceneNaming.validate("con")`,
+an Actor type `Aux` (`.kubriko/actors/Aux.json`, `Aux.kt`), a page or folder `nul`, a sprite `com1`, a Composable
+`con` (`ManagerComposables.pathOf` → `con.kt`), and a new project named "Con", whose `ProjectNaming.projectId` folder is
+`con`. The project then can't be checked out or built on Windows, and Creator's own write there fails.
+
+### Fix
+- `NameFlaw.isReservedOnWindows(part: String): Boolean`: the part before its first `.`, trailing spaces dropped,
+  compared ignoring case with the list above. A separate function rather than a new `NameFlaw` entry, since names that
+  never become files (Properties, states, Timers, routines, rule groups) mustn't be refused.
+- `NameProblem.NAME_RESERVED_ON_WINDOWS("Windows keeps that name for a device, so no file or folder can have it. Try
+  another one.")`, with its `NameProblemTexts` line and string, checked in the `null ->` branch of `BlockTypeNaming`,
+  `FolderPaths.validateName`, `SceneNaming.validate` (each part), `ResourceKind`'s `validateParts`, and
+  `DocumentNaming.partProblemOf`; `ManagerComposables.isValidFunctionName` returns false for one.
+- `ProjectNaming.projectId` appends `-game` to an id that is reserved ("con" becomes "con-game"), and
+  `validatePackageName` refuses a reserved segment with `TemplateProblem.PACKAGE_NAME_RESERVED_ON_WINDOWS` (its string in
+  the template module).
+
+### Tests
+`NameFlawTest.theNamesWindowsKeepsAreFoundInAnyCaseAndWithAnyExtension` (and `console`, `COM10`, `conference` are not);
+one case per validator (`BlockTypeNamingTest`, `ResourceKindTest`, `DocumentNamingTest`, `ManagerComposablesTest`,
+`ProjectNamingTest`, and new `SceneNamingTest` and `FolderPathsTest` in `core/src/test`, which have none yet).
+
+## G5: Carry a routine's Wait overshoot into the next Wait reached on the same frame
+
+**Kind:** bug  ·  **Severity:** low
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/RoutineCode.kt`,
+`core/.../actors/codegen/CLAUDE.md`, `core/src/test/.../actors/codegen/RoutineCodeTest.kt`,
+`CustomBlockTakingTimeCodeTest.kt`, `NamedRoutineCodeTest.kt`, the golden files
+
+### Problem
+A Wait counts down and ends once it reaches zero, throwing away how far past zero the frame took it:
+
+```kotlin
+// RoutineCode.emitTimed, TimeBlock.Wait
+current += "${prefix}Wait = ${NumberValueCode.milliseconds(block.seconds, scope)}"
+...
+current += "${prefix}Wait -= $DELTA_TIME"
+current += "if (${prefix}Wait > 0) return"
+```
+
+A routine of Repeat forever, Wait 0.1 seconds, and Spawn at 60 frames per second spawns every 112 ms, not 100, and
+drifts against a repeating Timer of 0.1 seconds, which carries its overshoot (`ActorClassCode.appendTimerCountdown`).
+
+### Fix
+In a routine whose Blocks hold a Wait (`waits`), declare a local `var _waitOvershoot = 0` beside `_run`. A Wait that
+ends sets `_waitOvershoot = -${prefix}Wait`; a Wait that starts sets
+`${prefix}Wait = (<milliseconds> - _waitOvershoot).coerceAtLeast(0)` and then `_waitOvershoot = 0`. A local rather than
+a field, so the overshoot only carries within the frame it happened in: a Wait reached on a later frame (after a Wait
+until, a moving Block, a custom Block taking time, or a Repeat forever's round) starts whole, and a routine restarted or
+stopped meanwhile carries nothing. A Wait still takes at least one frame (its start still yields), so the carry is at
+most one frame's time, as a Timer's. The codegen `CLAUDE.md` line on routines says so.
+
+### Tests
+`RoutineCodeTest.aWaitCarriesWhatTheLastWaitOvershotOnTheSameFrame` (the generated lines), and the existing Wait
+expectations updated. The behavior test for Wait and Repeat forever in `01-proof-and-foundations.md` checks a 100 ms
+Wait at 16 ms frames averages 100 ms over ten rounds.
+
+## I17: Name the desktop installers after the game with only characters every file system takes
+
+**Kind:** bug  ·  **Severity:** low
+**Files:** `template/src/main/resources/templates/starter/build.gradle.kts.template`,
+`template/src/main/resources/upgrades/GameIdentity-9.gradle.kts.template`,
+`template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/InstallerNameUpgrade.kt` (new),
+`template/.../template/TemplateSteps.kt`, `template/.../template/CLAUDE.md`, `template/src/test/.../template/ProjectUpgraderTest.kt`
+
+### Problem
+The game's name may hold any characters (`template/CLAUDE.md` → New projects), and the build hands it straight to
+jpackage as the installer's and the app's file name:
+
+```kotlin
+// starter/build.gradle.kts.template
+compose.desktop.application.nativeDistributions {
+    packageName = gameName.get()
+```
+
+A game called "Space: The Return" or "AC/DC Tribute" can't be packaged on Windows (`:`, `/`, `\`, `*`, `?`, `"`, `<`,
+`>`, `|`, and a trailing dot or space are refused there) or on macOS (`/`, `:`).
+
+### Fix
+In both templates, `packageName = gameName.get().replace(Regex("[\\\\/:*?\"<>|]"), " ").replace(Regex(" +"), " ").trim().trimEnd('.').ifEmpty { rootProject.name }`,
+the window title and web page keeping the name as it is. A new template version: `InstallerNameUpgrade.BuildFileStep`
+(version one above `ProjectUpgrader.CURRENT_VERSION`), added to the `build.gradle.kts` entry of `TemplateSteps.FILES`;
+`isDone` when the line `    packageName = gameName.get()` isn't there, `change` replacing exactly that line, and null
+(by hand) when it is there more than once. What a Linux package name has to be is left to `13-export.md`'s Linux export.
+
+### Tests
+`ProjectUpgraderTest.anInstallerNamedAfterTheGameIsUpgradedToItsSafeName` and `aChangedPackageNameLineIsLeftAlone`;
+`ProjectTemplateIntegrationTest` (nightly) builds a template whose game name holds `:` and `/` with `createDistributable`.
+
+## I21: Stop waiting for Gradle to confirm a cancelled operation after 30 seconds
+
+**Kind:** bug  ·  **Severity:** low
+**Files:** `gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/gradle/GradleProjectConnection.kt`,
+`gradle-session/.../gradle/ToolingOutcome.kt`, `gradle-session/.../gradle/CLAUDE.md`,
+`gradle-session/src/test/.../gradle/ToolingOutcomeTest.kt`
+
+### Problem
+`GradleProjectConnection.model` and `run` create `ToolingOutcome(cancel = cancellation::cancel)` with the default
+`stopTimeout = Duration.INFINITE`, so a cancelled wait returns only once Gradle confirms the stop. A daemon that never
+confirms (stuck in a task that ignores cancellation, or wedged) leaves every waiter hanging for good: Play after Stop
+(`WorkspaceRunner.stopAndAwait` joins the session), and closing the project, whose `processes.build.close()` then blocks
+an IO thread forever, since `ProjectConnection.close` waits for pending operations. `GradleWrapperInstaller` already
+uses a 30 s limit and skips `close` for an operation that never confirmed.
+
+### Fix
+`GradleProjectConnection` passes `stopTimeout = 30.seconds` (a shared `ToolingOutcome.DEFAULT_STOP_TIMEOUT`, which
+`GradleWrapperInstaller` uses too). When the wait gives up (`!outcome.hasEnded` after the timeout), `run` reports a
+`GradleBuildEvent.Output` error ("Gradle didn't stop the build within 30 seconds; it may still be running.") and the
+connection remembers that an operation is unconfirmed; `close()` then leaves the connection open instead of blocking,
+as the wrapper installer does. Later operations keep using the connection (the Tooling API runs them on another daemon
+while one is busy). `gradle/CLAUDE.md`'s first rule says "until Gradle stopped it, or 30 seconds".
+
+### Tests
+`ToolingOutcomeTest.aWaitGivesUpAfterTheDefaultStopTimeout` (with a short timeout injected) and
+`anOperationThatNeverConfirmedHasNotEnded`. The close decision is a small function (`shouldClose(unconfirmed: Boolean)`
+on the connection) with its own test, since the connection itself needs a real Gradle.
+
+## G11: Read a condition that names a deleted Actor type's state as false, as every broken reference does
+
+**Kind:** bug  ·  **Severity:** low
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ConditionCode.kt`,
+`core/.../actors/codegen/CLAUDE.md`, `core/src/test/.../actors/codegen/StateCodeTest.kt`
+
+### Problem
+A condition naming something that doesn't exist reads `false`, whatever its comparison: a missing Property, a deleted
+type in the distance and actor count conditions, and a state the type checked doesn't have. The deliberate exceptions,
+pinned by tests, are a key not chosen (`anyComposeKeyIsHandledAndUnknownOnesAreLeftOut`) and a Result a custom Block lacks
+(`aResultACustomBlockDoesNotHaveIsItsKindsDefault`), and an Actor that isn't another Actor's type is in none of its
+states (`theOtherActorsStateIsCheckedThroughItsClassAndTheConstantsOfItsFamilysTopmostClass`). One case breaks the
+rule: an "is in state" of a type that was deleted reads `true` under "not in", because the deleted type fails
+`canOtherBe`, which is the check for "can't be of it":
+
+```kotlin
+// ConditionCode.stateCheckOf
+val family = scope.family
+if (family == null || !scope.canOtherBe(actorType)) return (!condition.isIn).toString()
+```
+
+### Fix
+Before that line: `if (actorType !in scope.actorTypeNames) return "false"`. The codegen `CLAUDE.md` gains the rule in one
+line: a condition naming a Property, type, or state that doesn't exist is false under every comparison; a key not
+chosen, a missing Result, and an Actor that can't be of a type are the exceptions, each for its reason.
+
+### Tests
+`StateCodeTest.aStateOfADeletedActorTypeIsNeverTrue`, for both "in" and "not in", inside a With Actors section.
+
+## M14: Let a type or a custom Event be renamed to a name differing only in capital letters
+
+**Kind:** UX  ·  **Severity:** low
+**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/PendingWrite.kt`,
+`core/.../actors/store/BlockTypeBatchWriter.kt`, `core/.../actors/store/BlockTypeRepository.kt`,
+`core/.../actors/store/BlockTypeStore.kt`, `core/.../actors/store/CaseRenames.kt` (new),
+`core/.../actors/store/NamedDefinitionFiles.kt`, `core/.../actors/store/BlockTypesController.kt`,
+`core/.../actors/store/ProjectDefinitions.kt`,
+`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/actorTypes/RenameActorType.kt`,
+`commands/.../commands/managerTypes/RenameManagerType.kt`, `commands/.../commands/customEvents/RenameCustomEvent.kt`,
+`commands/.../commands/CLAUDE.md`, `git/src/main/.../git/JGitRepository.kt`,
+`git/src/test/kotlin/com/pandulapeter/kubrikoCreator/testing/GitRepositoryContract.kt`, tests named below
+
+**Decision:** make case-only renames work for types and custom Events, and keep folders refused with today's honest
+reason (recommended: a type's or Event's name is code, where the case is the point, while a folder's only orders the
+tree, and its rename touches Scenes, sprites, audio, and pages through `relocateFolder`), or do folders too.
+
+### Problem
+Since `5bb3352de` such a rename is refused with `NAME_DIFFERS_ONLY_IN_CASE` ("Rename it to another name first"). The
+reason is real: `BlockTypesController.rename` queues `Save(new)` then `Delete(old)`, and on a disk that ignores case
+`Player.json` and `PLAYER.json` are one file, so the delete would remove the type just written; the custom Events'
+`NamedDefinitionFiles.delete(fileOf(old))` would do the same. Even without the delete, `writeTextAtomically` keeps the
+old entry's case, so the file would stay `Player.json` holding `PLAYER`, which the next load reports as named other than
+its file.
+
+### Fix
+- A `PendingWrite.RenameCase(kind, oldName, newName)` (and one for custom Events), queued by the controller's rename in
+  place of `Delete(old)` when the names differ only in case, before the saves. The batch writer calls a new
+  `BlockTypeRepository.renameCase`, which moves the definition file and the generated class to the new case through
+  `File.moveWithoutReplacing` (foundation, which goes through a temporary name for a case-only move), updates
+  `filesByName` and `GeneratedCodeFiles.forget(old)`, and then lets the save write over the moved file. A failed move
+  throws, so the batch stops there with the type as it was (the store's failed-write path). On a disk that tells case
+  apart it is an ordinary move. `PendingWrite.withoutOverwrittenSaves` keeps it in place (it is an "other" write).
+- The commands drop `isCaseOnlyRefused` for types and custom Events and validate the new name against the taken names
+  minus the old one (`BlockTypeNaming.validate(newName, takenTypeNames() - oldName)`), so `TYPE_TAKEN` doesn't fire on
+  the type itself. Undo is the same rename back.
+- Git: on a case-insensitive disk git may keep the old case in its index. The `git` module stages a rename whose paths
+  differ only in case as a removal of the old path and an addition of the new one; `GitRepositoryContract` gains the
+  case.
+- `commands/CLAUDE.md`: case-only renames are refused only for folders, Scenes, and resources.
+
+### Tests
+- `BlockTypeStoreTest.aCaseOnlyRenameLeavesOneFileNamedTheNewWay` (the directory listing holds exactly `PLAYER.json`
+  and the generated `PLAYER.kt`), and the same for a custom Event.
+- `BlockTypesControllerTest.aCaseOnlyRenameIsWrittenWithoutDeletingTheType`.
+- `RenamingTest`: types and custom Events accept a case-only rename; folders still refuse it.
+- `GitRepositoryContract.aCaseOnlyRenameIsCommittedWithTheNewCase`, run by the JGit repository and its fake.
+
+## Dropped after verification
+
+None: every finding of this file still holds at `6cf9e992e`, G11, G12, M4, and M14 in the narrowed form the landed
+commits left.

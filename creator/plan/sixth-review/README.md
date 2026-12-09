@@ -29,10 +29,11 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
    - `5bb3352de`: a custom Event can no longer be renamed to a name differing only in capital letters.
    - `506670fec`: generated code changed by hand is kept when its type is deleted, renamed, or replaced.
    - `fdad7cb53`: consecutive edits merge into one undo step only while the same fields change.
-3. **The plans** for the complex findings: `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
-   `generated-code-and-store.md` here hold them as one-line findings. Each becomes a plan the `codebase-review` skill
-   describes (Problem with the quoted code, Fix, Tests), verified against the code first, then challenged by fresh
-   read-only agents that did not write it. A finding that does not hold is deleted.
+3. **The plans** for the complex findings are written and verified against the code: `workspace-and-shell.md`,
+   `editors.md`, `assistant-and-commands.md`, and `generated-code-and-store.md` here, each opening with the order its
+   plans go in. Still owed is their challenge: fresh read-only agents that did not write them try to break each fix
+   (`codebase-review` skill, section 1, step 7), and a plan they amend says so under its header. Across the files:
+   A12 lands before or with I5, I8 before M14, and S5 and S9 after fix-5's S1 and S8.
 4. **The decisions** under Decisions are asked of the user, and the user is asked whether to carry out the plans.
 5. The memory note `sixth-review.md` (date 2026-12-09, commit `d987efa4c`, the range of the fixes, the plans, and the
    decisions), with its line in `MEMORY.md`.
@@ -154,7 +155,9 @@ Asked of the user when the review is reported, recommendation first:
   edits to build scripts are asked about already (the user may want them gated too). The web player's rebuild on
   every edit (W16, in the fix batches) runs such code in the browser, and belongs under the same gate.
 - **G4** (`generated-code-and-store.md`): generated movement caps a frame at 33 ms, so Actors move slower below
-  30 frames per second and fall out of step with Timers. Recommended: cap only hitches (over 100 ms).
+  30 frames per second and fall out of step with Timers. Recommended: cap a frame at 100 ms, so only hitches are cut.
+- **M14** (`generated-code-and-store.md`): renames differing only in capital letters. Recommended: make them work for
+  types and custom Events, and keep refusing them for folders.
 - **T23** (`editors.md`): Cmd+Z in a focused text field never reaches the project's undo. Recommended: send it to the
   project's undo while a field whose every edit is already a command is focused.
 - **T17** (`editors.md`): one way to rename everywhere. Recommended: a click on the name (or F2) for everything that
@@ -165,8 +168,8 @@ Asked of the user when the review is reported, recommendation first:
   a menu bar row would sit under the extended title bar; macOS uses the system menu bar.
 - Decisions the plans review already applied to this folder as recommended, for the user to confirm or reverse:
   Map Properties moved to `16-later.md`; saved facts name Properties by a stable ID; no "Advanced" fold;
-  `CLAUDE.md` rules are written into a project only for agents that don't load them; checkpoints are no longer taken
-  before AI changes; the debugger's pause, step, and time scale are a public `TickSource` addition (a published API,
+  `CLAUDE.md` rules are written into a project only for agents that don't load them; `09-git.md`'s commit before risky operations no longer
+  covers AI changes (an assistant turn still takes its own checkpoint for Undo); the debugger's pause, step, and time scale are a public `TickSource` addition (a published API,
   so it needs the user's yes); the debug menu's retirement stays, with iOS added; the Codex date is dropped; Editions
   and Tesselar's last check moved to `13-export.md`; the files were renumbered (gameplay in words 02, story 03,
   reuse 04).
