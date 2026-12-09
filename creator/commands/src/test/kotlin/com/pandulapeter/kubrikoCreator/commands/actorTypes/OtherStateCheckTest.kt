@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -28,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.context.UsageEffect
 import com.pandulapeter.kubrikoCreator.context.UsagePlace
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -115,6 +117,20 @@ class OtherStateCheckTest {
         )
         val after = context.assertRoundTrip(Invocation(RenameState, RenameState.Input("Animal", "fleeing", "running"))) { context.blockTypes!!.types.value }
         assertEquals(dangling, after.single { it.name == "Tracker" })
+    }
+
+    @Test
+    @OptIn(EditorMutation::class)
+    fun renamingAStateReachesTheChecksOfItInTheSharedCustomBlocks() = runTest {
+        val context = commandContext(animal, dog, stranger)
+        fun checksIn(state: String) = listOf(BlockDefinition.WithActors("Dog"), check(state, "Dog"), BlockDefinition.End, BlockDefinition.End)
+        context.blockTypes!!.putProjectBlock(EventDefinition(EventType.CUSTOM_BLOCK, name = "flee", blocks = checksIn("fleeing")))
+        assertEquals(
+            setOf(CommandTarget.BlockType("Animal"), CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME)),
+            RenameState.targets(context, RenameState.Input("Animal", "fleeing", "running")),
+        )
+        val renamed = context.assertRoundTrip(Invocation(RenameState, RenameState.Input("Animal", "fleeing", "running"))) { context.blockTypes.projectBlocks.value.single().blocks }
+        assertEquals(checksIn("running"), renamed)
     }
 
     @Test

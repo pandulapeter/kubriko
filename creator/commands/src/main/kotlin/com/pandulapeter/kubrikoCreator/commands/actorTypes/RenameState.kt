@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
@@ -66,7 +67,7 @@ public object RenameState : WriteCommand<RenameState.Input> {
     private fun renamedOf(context: CommandContext, input: Input): List<Pair<BlockTypeDefinition, BlockTypeDefinition>> {
         val family = context.actorTypeFamily()
         val members = family.familyOf(family.rootOf(input.actorType)).toSet()
-        return context.requireBlockTypes.types.value.mapNotNull { definition ->
+        return context.typesWithProject().mapNotNull { definition ->
             val renamed = if (definition is ActorTypeDefinition && definition.name in members) {
                 definition.withStateRenamed(input.oldName, input.newName, members)
             } else {
