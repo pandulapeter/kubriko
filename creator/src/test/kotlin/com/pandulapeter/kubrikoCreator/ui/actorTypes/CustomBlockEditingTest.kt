@@ -239,14 +239,14 @@ class CustomBlockEditingTest {
     }
 
     @Test
-    fun thePaletteOffersACallOfEveryCustomBlockButTheOneItIsIn() {
+    fun thePaletteOffersSendEventAndACallOfEveryCustomBlockButTheOneItIsIn() {
         val callables = callableCustomBlocks(scope)
         assertEquals(
             listOf(CallableCustomBlock(CustomBlockSignature("Enemy", "explode", listOf(strength, isLoud), "Blows it up"), null), CallableCustomBlock(CustomBlockSignature("Game", "reset", emptyList(), null), "Game")),
             callables,
         )
         assertEquals(
-            listOf(BlockDefinition.CallBlock("explode"), BlockDefinition.CallBlock("reset", manager = "Game")),
+            listOf(BlockDefinition.SendEvent(), BlockDefinition.CallBlock("explode"), BlockDefinition.CallBlock("reset", manager = "Game")),
             paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.CUSTOM), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables),
         )
         assertTrue(callables.first().isCalledFrom(explode))
@@ -306,7 +306,7 @@ class CustomBlockEditingTest {
         assertEquals(tabs.indexOf(PaletteTab.BuiltIn(BlockCategory.CUSTOM)) + 1, tabs.indexOf(PaletteTab.Own("Combat")))
         assertEquals(listOf(BlockDefinition.CallBlock("hit")), paletteEntriesOf(PaletteTab.Own("Combat"), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables))
         assertEquals(BlockDefinition.CallBlock("dash"), paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.MOVEMENT), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables).last())
-        assertEquals(callables.map { it.toCall() }, paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.CUSTOM), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables))
+        assertEquals(listOf(BlockDefinition.SendEvent()) + callables.map { it.toCall() }, paletteEntriesOf(PaletteTab.BuiltIn(BlockCategory.CUSTOM), EventType.EVERY_FRAME, BlockTypeKind.ACTOR, callables))
     }
 
     @Test

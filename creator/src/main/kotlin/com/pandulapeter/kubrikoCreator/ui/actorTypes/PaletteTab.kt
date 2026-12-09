@@ -63,7 +63,7 @@ internal val CallableCustomBlock.ownCategory: String? get() = signature.category
  * Block only for a custom Block with its [result], those about the other Actor only if a place in the Event [hasOther], and
  * those that take time only where something [canWait] for them),
  * then a call of each of [customBlocks] in it; the Custom Blocks tab
- * lists every custom Block, wherever it is.
+ * lists a call of every custom Block, wherever it is, since a call is only ever made of one.
  */
 internal fun paletteEntriesOf(
     tab: PaletteTab,
@@ -74,11 +74,10 @@ internal fun paletteEntriesOf(
     hasOther: Boolean = false,
     canWait: Boolean = true,
 ): List<BlockDefinition> = when (tab) {
-    is PaletteTab.BuiltIn -> if (tab.category == BlockCategory.CUSTOM) {
-        customBlocks.map(CallableCustomBlock::toCall)
-    } else {
-        tab.category.kinds.filter { it.isAvailableIn(eventType, typeKind, hasOther) && it.givesResultOf(result) && (canWait || it.routines != RoutinePlacement.ONLY_IN_ROUTINES) }.map { it.createDefaultIn(typeKind) } +
-            customBlocks.filter { it.signature.paletteCategory == tab.category.id }.map(CallableCustomBlock::toCall)
+    is PaletteTab.BuiltIn -> {
+        val kinds = tab.category.kinds.filter { it != BlockKind.CALL_BLOCK && it.isAvailableIn(eventType, typeKind, hasOther) && it.givesResultOf(result) && (canWait || it.routines != RoutinePlacement.ONLY_IN_ROUTINES) }
+        val calls = if (tab.category == BlockCategory.CUSTOM) customBlocks else customBlocks.filter { it.signature.paletteCategory == tab.category.id }
+        kinds.map { it.createDefaultIn(typeKind) } + calls.map(CallableCustomBlock::toCall)
     }
     is PaletteTab.Own -> customBlocks.filter { it.ownCategory == tab.name }.map(CallableCustomBlock::toCall)
 }
