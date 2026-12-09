@@ -134,6 +134,12 @@ of trying it on every call, gives the request a timeout, and answers a search wi
 libraries' sources could not be read, so `get_kubriko_api` reads the project's Kubriko version and says "couldn't read
 the sources" rather than "No class found".
 
+### Seen while writing the plans, unverified
+
+- `SelectionController.openSprite` keeps the sprite's path in `WorkspaceSelection.Sprite`, and nothing seems to update
+  it when the open sprite is renamed or moved, so the sprite editor may point at a path that is gone (its unsaved
+  draft included). Verify, then fix or plan it.
+
 ## Decisions
 
 Asked of the user when the review is reported, recommendation first:
@@ -143,8 +149,10 @@ Asked of the user when the review is reported, recommendation first:
   or resources changed since the last approved run.
 - **G4** (`generated-code-and-store.md`): generated movement caps a frame at 33 ms, so Actors move slower below
   30 frames per second and fall out of step with Timers. Recommended: cap only hitches (over 100 ms).
-- **T23** (`editors.md`): Cmd+Z in a focused text field never reaches the project's undo. Recommended: route it to
-  the project when the field has no edit of its own that isn't committed yet.
+- **T23** (`editors.md`): Cmd+Z in a focused text field never reaches the project's undo. Recommended: send it to the
+  project's undo while a field whose every edit is already a command is focused.
+- **T17** (`editors.md`): one way to rename everywhere. Recommended: a click on the name (or F2) for everything that
+  titles something.
 - Decisions the plans review already applied to this folder as recommended, for the user to confirm or reverse:
   Map Properties moved to `16-later.md`; saved facts name Properties by a stable ID; no "Advanced" fold;
   `CLAUDE.md` rules are written into a project only for agents that don't load them; checkpoints are no longer taken
