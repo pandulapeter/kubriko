@@ -82,7 +82,7 @@ public class SceneDescriptions(
         @SerialName("descriptions") val descriptions: Map<String, String> = emptyMap(),
     )
 
-    private companion object {
-        const val FILE = ".kubriko/scenes.json"
+    public companion object {
+        public const val FILE: String = ".kubriko/scenes.json"
     }
 }

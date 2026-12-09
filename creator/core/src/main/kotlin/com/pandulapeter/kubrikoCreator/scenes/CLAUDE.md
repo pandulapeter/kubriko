@@ -32,5 +32,6 @@ The Scene files, read and written by `SceneStore`, without the project's classes
   values as the Scene starts, after the Managers' game-started Events, and which the Scene editor neither draws, hits,
   nor frames. A Kubriko without that class skips the entry, so an older Creator shows it as an Actor it can't create and
   loses nothing.
-- `.kubriko/scenes.json` (Scene descriptions) is read again whenever it is used, and a file that can't be read holds
-  none but is never written over (`JsonFileStore`).
+- `.kubriko/scenes.json` (Scene descriptions) is read again whenever it is used and whenever the Scenes are refreshed,
+  which a change to it outside Creator does, and a file that can't be read holds none but is never written over
+  (`JsonFileStore`).

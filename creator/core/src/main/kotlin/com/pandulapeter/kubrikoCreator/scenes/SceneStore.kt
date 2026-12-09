@@ -99,7 +99,7 @@ public class SceneStore(
 
     /**
      * Finds every Scene again for [names], and reads each whose file changed since it was last read, so that commands
-     * validated afterwards read nothing. Blocks, so callers run it off the main thread.
+     * validated afterwards read nothing, and the [descriptions] again. Blocks, so callers run it off the main thread.
      */
     public fun refresh(): Unit = synchronized(refreshLock) {
         synchronized(indexLock) {
@@ -113,6 +113,7 @@ public class SceneStore(
         synchronized(indexLock) {
             knownNames = (walked - removedDuringWalk + addedDuringWalk).distinct().sorted()
         }
+        descriptions.all()
     }
 
     private fun onWritten(name: String) = synchronized(indexLock) {

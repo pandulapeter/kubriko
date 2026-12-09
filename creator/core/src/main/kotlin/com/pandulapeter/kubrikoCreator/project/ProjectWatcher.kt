@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.project
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.foundation.ATOMIC_WRITE_SUFFIX
+import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.screenplay.ScreenplaySettings
 import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
@@ -112,6 +113,7 @@ public class ProjectWatcher(
             path.endsWith(ATOMIC_WRITE_SUFFIX) -> null
             path == BlockTypeStore.SETTINGS_FILE -> ProjectChange.SETTINGS
             path == GradlePropertiesFile.NAME -> ProjectChange.GAME_SETTINGS
+            path == SceneDescriptions.FILE -> ProjectChange.SCENE_DESCRIPTIONS
             path.startsWith(".kubriko/actors/") || path.startsWith(".kubriko/managers/") || path.startsWith(DefinitionPaths.CONVERTED_DIRECTORY + "/") ||
                 path.startsWith(DefinitionPaths.PROJECT_BLOCKS_DIRECTORY + "/") || path.startsWith(DefinitionPaths.CUSTOM_EVENTS_DIRECTORY + "/") ->
                 ProjectChange.BLOCK_TYPE_DEFINITIONS

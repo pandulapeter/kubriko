@@ -34,6 +34,15 @@ class SceneDescriptionsTest {
     }
 
     @Test
+    fun descriptionsChangedOutsideCreatorAreReadWhenTheScenesAreRefreshed() {
+        val scenes = SceneStore(root) { emptyList() }
+        scenes.descriptions.set("level", "the first level")
+        file.writeText("""{ "descriptions": { "level": "the cave" } }""")
+        scenes.refresh()
+        assertEquals(mapOf("level" to "the cave"), scenes.descriptions.current.value)
+    }
+
+    @Test
     fun aFileThatCanNotBeReadIsNotWrittenOver() {
         file.parentFile.mkdirs()
         file.writeText("""{ "descriptions": { "menu": "the menu" } }""")

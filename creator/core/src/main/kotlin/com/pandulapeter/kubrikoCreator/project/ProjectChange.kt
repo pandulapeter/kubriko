@@ -40,6 +40,11 @@ public enum class ProjectChange {
     SCENES,
 
     /**
+     * `.kubriko/scenes.json`, the Scenes' descriptions.
+     */
+    SCENE_DESCRIPTIONS,
+
+    /**
      * Anything else in the project's source folders (code and resources), apart from Creator's generated code.
      */
     SOURCES,

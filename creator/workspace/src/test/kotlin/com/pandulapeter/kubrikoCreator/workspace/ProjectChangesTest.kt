@@ -271,6 +271,14 @@ class ProjectChangesTest {
     }
 
     @Test
+    fun theWatchersSceneDescriptionChangesOnlyRescanTheResources() = runTest {
+        val snapshot = ProjectSnapshot(mapOf(".kubriko/scenes.json" to FileStamp(1, 1)))
+        router().onProjectChanged(setOf(ProjectChange.SCENE_DESCRIPTIONS), snapshot)
+        assertEquals(listOf("git"), calls)
+        assertEquals(listOf<ProjectSnapshot?>(snapshot), scannedSnapshots)
+    }
+
+    @Test
     fun aWatcherChangeIsScannedFromItsSnapshotWithoutAWalk() = runTest {
         val snapshot = ProjectSnapshot(mapOf("src/commonMain/kotlin/Game.kt" to FileStamp(1, 1)))
         router().onProjectChanged(setOf(ProjectChange.SOURCES), snapshot)
