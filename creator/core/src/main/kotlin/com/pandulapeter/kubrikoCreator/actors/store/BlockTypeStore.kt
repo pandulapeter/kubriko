@@ -223,7 +223,7 @@ public class BlockTypeStore private constructor(
     @Synchronized
     override fun convertToCode(definition: ActorTypeDefinition) {
         converted.convert(definition, convertedClass(definition.name))
-        BlockTypeKind.entries.forEach { kind -> deleteDefinitionFiles(kind, definition.name) }
+        BlockTypeKind.entries.forEach { kind -> tryDeletingDefinitionFiles(kind, definition.name) }
         if (BlockTypeKind.entries.any { kind -> definitionFilesNamed(kind, definition.name).any(File::exists) }) {
             // Left half deleted, it would come back as a block-built type beside the converted class.
             converted.undo(definition.name)
@@ -392,19 +392,29 @@ public class BlockTypeStore private constructor(
 
     /**
      * Deletes the readable definition files of [name] and [kind] other than [except], keeping the index in step.
+     *
+     * @throws IOException If one of them is still there (a file another program holds open).
      */
     private fun deleteDefinitionFiles(kind: BlockTypeKind, name: String, except: File? = null) {
-        val deleted = definitionFilesNamed(kind, name).filter { it != except && it !in unreadableFiles }.onEach { file ->
+        tryDeletingDefinitionFiles(kind, name, except).firstOrNull()?.let { throw IOException("${it.path} couldn't be deleted.") }
+    }
+
+    /**
+     * Deletes what [deleteDefinitionFiles] does, and returns the files that are still there.
+     */
+    private fun tryDeletingDefinitionFiles(kind: BlockTypeKind, name: String, except: File? = null): List<File> {
+        val attempted = definitionFilesNamed(kind, name).filter { it != except && it !in unreadableFiles }.onEach { file ->
             file.delete()
             ownWrites.record(file)
         }
-        if (isIndexed && deleted.isNotEmpty()) {
+        if (isIndexed && attempted.isNotEmpty()) {
             val index = filesByName.getValue(kind)
             index[name]?.let { files ->
-                files.removeAll { it in deleted && !it.exists() }
+                files.removeAll { it in attempted && !it.exists() }
                 if (files.isEmpty()) index.remove(name)
             }
         }
+        return attempted.filter(File::exists)
     }
 
     private fun folderOf(kind: BlockTypeKind, file: File) = file.parentFile.relativeTo(definitionsDirectory(kind)).invariantSeparatorsPath

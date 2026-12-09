@@ -33,12 +33,14 @@ import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import org.junit.Assume.assumeFalse
 import java.io.File
+import java.io.IOException
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -678,6 +680,27 @@ class BlockTypeStoreTest {
         store.delete("Ball")
         assertFalse(File(root, ".kubriko/actors/Ball.json").exists())
         assertFalse(File(root, ".kubriko/managers/Ball.json").exists())
+    }
+
+    @Test
+    fun aDefinitionThatCantBeDeletedFailsTheDeleteAndTheMove() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.load()
+        store.saveAndRegenerate(ball.withFolder("toys"))
+        val folder = File(root, ".kubriko/actors/toys")
+        folder.setWritable(false)
+        try {
+            assumeFalse(folder.canWrite())
+            assertFailsWith<IOException> { store.delete("Ball") }
+            assertFailsWith<IOException> { store.save(ball) }
+        } finally {
+            folder.setWritable(true)
+        }
+        assertTrue(File(folder, "Ball.json").isFile)
+        assertTrue(File(generated, "Ball.kt").isFile)
+        store.delete("Ball")
+        assertEquals(emptyList(), store.load().types)
     }
 
     @Test
