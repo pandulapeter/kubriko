@@ -66,6 +66,7 @@ class AssistantChatTest {
     private suspend fun readyChat() = newChat().also { chat -> chat.state.first { it == ChatState.Ready } }
 
     private val undoneTurns = CopyOnWriteArrayList<Pair<String, Int>>()
+    private val keptTurns = CopyOnWriteArrayList<Pair<String, Int>>()
     private val endedTurns = CopyOnWriteArrayList<Triple<String, String?, String?>>()
 
     private suspend fun newChat(changeLog: ChangeLog? = null, planAwaitingApproval: List<String> = emptyList()) = withContext(mainThread) {
@@ -117,8 +118,12 @@ class AssistantChatTest {
 
                 override fun planOf(toolsId: String) = plans.of(toolsId)
 
-                override fun forgetPlan(toolsId: String) {
-                    forgottenPlans += toolsId
+                override fun keepTurn(toolsId: String, sinceRevision: Int) {
+                    keptTurns += toolsId to sinceRevision
+                }
+
+                override fun forgetConversation(toolsId: String) {
+                    forgottenConversations += toolsId
                     plans.forget(toolsId)
                 }
             },
@@ -137,7 +142,7 @@ class AssistantChatTest {
      */
     private val endedTurnPrompts = CopyOnWriteArrayList<Int>()
     private val plans = ConversationPlans()
-    private val forgottenPlans = CopyOnWriteArrayList<String>()
+    private val forgottenConversations = CopyOnWriteArrayList<String>()
     private val endedPlans = CopyOnWriteArrayList<List<String>>()
 
     private suspend fun AssistantChat.sendAndWait(text: String) {
@@ -230,7 +235,7 @@ class AssistantChatTest {
         plans.set("tools", listOf(PlanStep("Add lives", PlanStepStatus.COMPLETED), PlanStep("Lose a life", PlanStepStatus.IN_PROGRESS)))
         withTimeout(10.seconds) { chat.transcript.first { it.plan.firstOrNull()?.status == PlanEntryStatus.COMPLETED } }
         withContext(mainThread) { chat.close() }
-        assertEquals(listOf("tools"), forgottenPlans)
+        assertEquals(listOf("tools"), forgottenConversations)
     }
 
     @Test
@@ -465,6 +470,14 @@ class AssistantChatTest {
         withContext(mainThread) { chat.undoChanges(changes.sinceRevision) }
         chat.transcript.first { transcript -> transcript.items.any { it is TranscriptItem.TurnReview && it.state == TranscriptItem.TurnReview.State.UNDONE } }
         assertEquals(listOf("tools" to 1), undoneTurns)
+    }
+
+    @Test
+    fun aKeptTurnIsForgotten() = blockingTest {
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("hello")
+        withContext(mainThread) { chat.keepChanges(0) }
+        assertEquals(listOf("tools" to 0), keptTurns)
     }
 
     @Test

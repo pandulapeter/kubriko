@@ -335,7 +335,10 @@ public class AssistantChat(
     /**
      * Keeps what the turn that began at [sinceRevision] changed.
      */
-    public fun keepChanges(sinceRevision: Int): Unit = _transcript.update { it.withTurnReviewState(sinceRevision, TranscriptItem.TurnReview.State.KEPT) }
+    public fun keepChanges(sinceRevision: Int) {
+        _transcript.update { it.withTurnReviewState(sinceRevision, TranscriptItem.TurnReview.State.KEPT) }
+        _toolsId.value?.let { project.keepTurn(it, sinceRevision) }
+    }
 
     /**
      * Reverts what the turn that began at [sinceRevision] changed, up to a later change of someone else's.
@@ -398,7 +401,7 @@ public class AssistantChat(
         isClosed = true
         pendingAnswer?.complete(RequestPermissionOutcome.Cancelled)
         scope.coroutineContext.job.cancelAndJoin()
-        _toolsId.value?.let(project::forgetPlan)
+        _toolsId.value?.let(project::forgetConversation)
         conversation?.let { end(it) }
         conversation = null
     }

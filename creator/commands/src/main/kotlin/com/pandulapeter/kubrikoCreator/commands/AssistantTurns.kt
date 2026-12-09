@@ -171,6 +171,21 @@ public class AssistantTurns internal constructor(
     }
 
     /**
+     * Forgets the turn that began at [revision] once it ended, since the user kept its changes, so that its checkpoints
+     * aren't held any longer.
+     */
+    public fun keep(conversationId: String, revision: Int) {
+        if (turns[conversationId to revision]?.isRunning == false) turns -= conversationId to revision
+    }
+
+    /**
+     * Forgets every turn of the conversation, which ended, so their checkpoints aren't held any longer.
+     */
+    public fun forget(conversationId: String) {
+        turns.keys.removeAll { it.first == conversationId }
+    }
+
+    /**
      * What the page [page] held before the turn, as undoing the turn brings it back: an empty text for a page the turn
      * created, and null for one that undoing it leaves as it is. A page the turn moved is followed back to where it was.
      */

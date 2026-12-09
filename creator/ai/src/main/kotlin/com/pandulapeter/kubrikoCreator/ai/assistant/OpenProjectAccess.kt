@@ -46,14 +46,17 @@ public interface OpenProjectAccess {
     /** Undoes the turn that began at a revision ([AssistantChat]'s Undo); how many files were left as they are. */
     public suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int
 
+    /** Forgets the turn that began at a revision, whose changes the user kept ([AssistantChat]'s Keep). */
+    public fun keepTurn(toolsId: String, sinceRevision: Int)
+
     /** What the conversation at a tool address noted for the next one since it last took it ([ConversationSummaries]). */
     public fun takeSummary(toolsId: String): String?
 
     /** The plan the conversation at a tool address lays out with Kubriko Creator's tool, each time it sets one ([ConversationPlans]). */
     public fun planOf(toolsId: String): Flow<List<PlanStep>>
 
-    /** Forgets the plan of the conversation at a tool address, once it ended. */
-    public fun forgetPlan(toolsId: String)
+    /** Forgets the plan and the turns of the conversation at a tool address, once it ended. */
+    public fun forgetConversation(toolsId: String)
 
     public companion object {
         /** No project, ever. */
@@ -72,11 +75,13 @@ public interface OpenProjectAccess {
 
             override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int = 0
 
+            override fun keepTurn(toolsId: String, sinceRevision: Int) = Unit
+
             override fun takeSummary(toolsId: String): String? = null
 
             override fun planOf(toolsId: String): Flow<List<PlanStep>> = emptyFlow()
 
-            override fun forgetPlan(toolsId: String) = Unit
+            override fun forgetConversation(toolsId: String) = Unit
         }
 
         /** The project whose commands [executor] gives, if one is open. */
@@ -101,12 +106,19 @@ public interface OpenProjectAccess {
 
             override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int = executor()?.turns?.undo(toolsId, sinceRevision) ?: 0
 
+            override fun keepTurn(toolsId: String, sinceRevision: Int) {
+                executor()?.turns?.keep(toolsId, sinceRevision)
+            }
+
             override fun takeSummary(toolsId: String): String? = executor()?.context?.summaries?.take(toolsId)
 
             override fun planOf(toolsId: String): Flow<List<PlanStep>> = executor()?.context?.plans?.of(toolsId) ?: emptyFlow()
 
-            override fun forgetPlan(toolsId: String) {
-                executor()?.context?.plans?.forget(toolsId)
+            override fun forgetConversation(toolsId: String) {
+                executor()?.let { executor ->
+                    executor.context.plans.forget(toolsId)
+                    executor.turns.forget(toolsId)
+                }
             }
         }
     }

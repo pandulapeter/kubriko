@@ -77,6 +77,25 @@ class TurnUndoTest {
     }
 
     @Test
+    fun aKeptTurnAndTheTurnsOfAnEndedConversationAreForgotten() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.turns.end("conversation", revision)
+        executor.turns.keep("conversation", revision)
+        executor.turns.undo("conversation", revision)
+        assertEquals(20f, executor.widthOf("Ball"))
+        val nextRevision = executor.changeLog.revision
+        executor.turns.begin("other", nextRevision)
+        executor.setWidth("Bat", 30, AiStepOrigin(conversationId = "other"))
+        executor.turns.end("other", nextRevision)
+        executor.turns.forget("other")
+        executor.turns.undo("other", nextRevision)
+        assertEquals(30f, executor.widthOf("Bat"))
+    }
+
+    @Test
     fun onlyMistakesTheTurnMadeAreItsOwn() = runTest {
         val executor = executor()
         File(root, ".kubriko/actors/Old.json").writeText("{")
