@@ -61,7 +61,7 @@ import org.jetbrains.compose.resources.stringResource
  * Actor type, Timer, state, or the custom Event it receives, or renames its routine.
  *
  * @param listIdentity What the Blocks belong to (the type and the Event), so that a change of it starts over instead of
- *   animating from the Blocks shown before.
+ *   animating from the Blocks shown before, and leaves behind a name being typed in the header or the section above.
  * @param addedBlock The last Block added by a click in the palette, which the list scrolls to so that it is seen.
  */
 @Composable
@@ -96,55 +96,57 @@ internal fun EventBlocks(
         )
         return@Column
     }
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(start = 12.dp, end = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            modifier = Modifier.size(16.dp),
-            painter = painterResource(event.type.icon),
-            contentDescription = null,
-            tint = Accent.EVENT.color,
-        )
-        Text(
-            text = stringResource(event.type.title),
-            style = MaterialTheme.typography.titleSmall,
-        )
-        when (event.type) {
-            EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> KeyChoiceButton(
-                key = event.key ?: KeyChoice.SPACE,
-                onSelected = onKeyChange,
+    key(listIdentity) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(start = 12.dp, end = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                modifier = Modifier.size(16.dp),
+                painter = painterResource(event.type.icon),
+                contentDescription = null,
+                tint = Accent.EVENT.color,
             )
-            EventType.TIMER_FINISHED -> (event.timer ?: TimerNaming.DEFAULT_NAME).let { timer ->
-                TimerChoice(
-                    timer = timer,
-                    timerNames = scope.timerNames,
-                    onSelected = onTimerChange,
-                    onRename = { onTimerRename(timer, it) },
-                    onDelete = { onTimerDelete(timer) },
-                )
-            }
-            EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> ActorTypeChoice(
-                actorType = event.otherActorType.orEmpty(),
-                actorTypeNames = scope.actorTypeNames,
-                onSelected = onOtherActorTypeChange,
-            )
-            EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), scope.kotlinEvents, onCustomEventChange)
-            EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> StateChoice(event.state.orEmpty(), scope.stateNames, onStateChange)
-            EventType.ROUTINE -> event.routine.orEmpty().let { routine -> RoutineName(routine, scope.routineNames, scope.typeName, onRename = { onRoutineRename(routine, it) }) }
-            else -> Unit
-        }
-        if (event.type.canBeLimitedToState && (scope.stateNames.isNotEmpty() || event.state != null)) {
             Text(
-                text = stringResource(Res.string.event_while),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = stringResource(event.type.title),
+                style = MaterialTheme.typography.titleSmall,
             )
-            StateChoice(event.state.orEmpty(), scope.stateNames, { onStateChange(it.ifEmpty { null }) }, isEveryStateOffered = true)
+            when (event.type) {
+                EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> KeyChoiceButton(
+                    key = event.key ?: KeyChoice.SPACE,
+                    onSelected = onKeyChange,
+                )
+                EventType.TIMER_FINISHED -> (event.timer ?: TimerNaming.DEFAULT_NAME).let { timer ->
+                    TimerChoice(
+                        timer = timer,
+                        timerNames = scope.timerNames,
+                        onSelected = onTimerChange,
+                        onRename = { onTimerRename(timer, it) },
+                        onDelete = { onTimerDelete(timer) },
+                    )
+                }
+                EventType.COLLISION, EventType.ACTOR_ADDED, EventType.ACTOR_REMOVED -> ActorTypeChoice(
+                    actorType = event.otherActorType.orEmpty(),
+                    actorTypeNames = scope.actorTypeNames,
+                    onSelected = onOtherActorTypeChange,
+                )
+                EventType.CUSTOM_EVENT -> CustomEventChoice(event.customEvent.orEmpty(), scope.customEvents.keys.sorted(), scope.kotlinEvents, onCustomEventChange)
+                EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> StateChoice(event.state.orEmpty(), scope.stateNames, onStateChange)
+                EventType.ROUTINE -> event.routine.orEmpty().let { routine -> RoutineName(routine, scope.routineNames, scope.typeName, onRename = { onRoutineRename(routine, it) }) }
+                else -> Unit
+            }
+            if (event.type.canBeLimitedToState && (scope.stateNames.isNotEmpty() || event.state != null)) {
+                Text(
+                    text = stringResource(Res.string.event_while),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                StateChoice(event.state.orEmpty(), scope.stateNames, { onStateChange(it.ifEmpty { null }) }, isEveryStateOffered = true)
+            }
         }
+        eventSection(event)
     }
-    eventSection(event)
     HorizontalDivider()
     BlockList(
         blocks = event.blocks,
