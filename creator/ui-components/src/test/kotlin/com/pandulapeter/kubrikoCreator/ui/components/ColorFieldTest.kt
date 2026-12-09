@@ -12,10 +12,20 @@ package com.pandulapeter.kubrikoCreator.ui.components
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -54,5 +64,23 @@ class ColorFieldTest {
         color = 0xFFFF0000
         waitForIdle()
         onNodeWithText("#FF0000").assertExists()
+    }
+
+    @Test
+    fun theSwatchIsAButtonThatEnterOpensAndTheMiddleButtonDoesNot() = uiTest {
+        showing { ColorField(color = 0xFFFF0000, onColorChange = {}) }
+        val swatch = onNodeWithContentDescription("Choose a color")
+        swatch.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        swatch.performMouseInput {
+            moveTo(center)
+            press(MouseButton.Tertiary)
+            release(MouseButton.Tertiary)
+        }
+        waitForIdle()
+        onNodeWithText("Done").assertDoesNotExist()
+        swatch.requestFocus()
+        swatch.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        onNodeWithText("Done").assertExists()
     }
 }

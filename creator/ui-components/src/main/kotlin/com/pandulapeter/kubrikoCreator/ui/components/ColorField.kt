@@ -31,6 +31,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
@@ -73,8 +76,9 @@ public fun ColorField(
         }
     }
     var isPickerOpen by remember { mutableStateOf(false) }
+    val pickerTitle = stringResource(Res.string.color_picker_title)
     WithTooltip(
-        label = stringResource(Res.string.color_picker_title),
+        label = pickerTitle,
     ) {
         Box(
             Modifier
@@ -84,7 +88,8 @@ public fun ColorField(
                 .background(Color(shownColor))
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                 .pointerHoverIcon(PointerIcon.Hand)
-                .clickable { isPickerOpen = true },
+                .clickable(role = Role.Button) { isPickerOpen = true }
+                .semantics { contentDescription = pickerTitle },
         )
     }
     if (isPickerOpen) {
