@@ -99,4 +99,10 @@ internal fun DrawScope.drawSceneGrid(grid: SceneGrid, color: Color, minimumSpaci
  */
 internal fun gridLineIndices(start: Float, end: Float, spacing: Float): LongRange = ceil(start.toDouble() / spacing).toLong()..floor(end.toDouble() / spacing).toLong()
 
+/**
+ * [value] rounded to a tenth of a scene unit: where a drag that doesn't snap to the grid leaves an Actor, so its position
+ * and size read as typed rather than as wherever the pointer's pixel fell.
+ */
+internal fun roundedToTenth(value: Float): Float = (value * 10f).roundToInt() / 10f
+
 private const val ON_LINE_TOLERANCE = 0.001f

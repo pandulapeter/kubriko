@@ -40,10 +40,11 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
  * What the Scene canvas does with the pointer: a press on a handle of the only selected Actor resizes or rotates it
  * (Shift keeping a corner's proportions, or turning in steps of [ROTATION_STEP_IN_DEGREES]); one on an Actor selects it
  * (with Ctrl or Cmd, adds it to the selection or takes it out), and dragging moves every selected Actor with it (both
- * snapping to the grid while [Callbacks.isSnapping] is on, or with Alt held while it is off); with Shift, a click adds
- * the Actor under it to the selection or takes it out, and a drag, wherever it starts, selects those its box touches too
- * ([marquee]), so a big Actor underneath never gets in its way; and dragging elsewhere (or with another button, or on an
- * Actor that can't be moved) moves the camera, while a click on empty space selects nothing. What changes the Scene is reported only when the pointer is let go.
+ * snapping to the grid while [Callbacks.isSnapping] is on, or with Alt held while it is off, and landing on a tenth of a
+ * scene unit otherwise); with Shift, a click adds the Actor under it to the selection or takes it out, and a drag,
+ * wherever it starts, selects those its box touches too ([marquee]), so a big Actor underneath never gets in its way;
+ * and dragging elsewhere (or with another button, or on an Actor that can't be moved) moves the camera, while a click on
+ * empty space selects nothing. What changes the Scene is reported only when the pointer is let go.
  */
 internal class SceneCanvasGestures(
     private val view: SceneView,
@@ -246,12 +247,13 @@ internal class SceneCanvasGestures(
     private fun place(nudge: Nudge) = movesOf(nudge).forEach { move -> view.actorOf(move.actorId)?.body?.position = SceneOffset(move.x.sceneUnit, move.y.sceneUnit) }
 
     /**
-     * Rounds to [Callbacks.grid] while snapping is on, which Alt turns the other way while it is held, or null.
+     * Rounds to [Callbacks.grid] while snapping is on, which Alt turns the other way while it is held, or otherwise to a
+     * tenth of a scene unit.
      */
-    private fun snapping(current: Callbacks, modifiers: PointerKeyboardModifiers): ((Float) -> Float)? =
-        if (current.isSnapping != modifiers.isAltPressed) current.grid::snap else null
+    private fun snapping(current: Callbacks, modifiers: PointerKeyboardModifiers): (Float) -> Float =
+        if (current.isSnapping != modifiers.isAltPressed) current.grid::snap else ::roundedToTenth
 
-    private operator fun ((Float) -> Float)?.invoke(point: Offset) = if (this == null) point else Offset(this(point.x), this(point.y))
+    private operator fun ((Float) -> Float).invoke(point: Offset) = Offset(this(point.x), this(point.y))
 
     /**
      * Moves the camera with the pointer until it is let go; whether it dragged.

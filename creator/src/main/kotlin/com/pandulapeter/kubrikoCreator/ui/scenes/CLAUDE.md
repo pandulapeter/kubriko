@@ -19,7 +19,8 @@ The Scene editor's panel, canvas, and inspector. Every edit is a command.
   saved one, or rotating it around its pivot, as one `set_actors_values` when let go, which never merges, so each drag
   is an undo step of its own. Moving, resizing, placing, and nudging snap to a grid (`SceneGrid`) whose size and default
   are Creator settings, since they are the user's habit rather than the project's; the header's switch holds for the
-  open Scene only, and Alt turns it the other way while a drag lasts.
+  open Scene only, and Alt turns it the other way while a drag lasts; a drag that doesn't snap lands on a tenth of a
+  scene unit.
 - A placed or duplicated Actor is selected, and so are those the user's undo or redo brings back
   (`CommandExecutor.broughtBack`, which an AI turn's undo leaves alone), since the selection is the editor's own state,
   which no command restores. `SceneSelection` selects them once the Scene shows them, and drops those the next load

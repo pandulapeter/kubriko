@@ -25,6 +25,12 @@ class SceneGridTest {
     }
 
     @Test
+    fun aDragThatDoesntSnapLandsOnATenth() {
+        assertEquals(10.3f, roundedToTenth(10.2866f))
+        assertEquals(-4f, roundedToTenth(-3.98f))
+    }
+
+    @Test
     fun aViewZoomedFarOutDrawsEverySecondFourthAndSoOnLine() {
         assertEquals(16f, grid.drawnSpacing(pixelsPerUnit = 1f, minimumSpacingInPixels = 8f))
         assertEquals(32f, grid.drawnSpacing(pixelsPerUnit = 0.4f, minimumSpacingInPixels = 8f))
