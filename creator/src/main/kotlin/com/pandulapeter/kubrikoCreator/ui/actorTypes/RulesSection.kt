@@ -83,10 +83,21 @@ internal fun RulesSection(
     val currentRules by rememberUpdatedState(rules)
     val currentDrops by rememberUpdatedState(drops)
     val currentOnMoved by rememberUpdatedState(onMoved)
-    val dragState = remember { ListDragState<Int>(onDrop = { index, gap -> currentDrops.of(index, gap)?.let { currentOnMoved(currentRules[index], it) } }) }
+    val itemKeys = remember { ListItemKeys<ListedRule>() }
+    val keys = remember(itemKeys, rules) { itemKeys.update(rules) }
+    val currentKeys by rememberUpdatedState(keys)
+    val dragState = remember {
+        ListDragState<Long>(
+            onDrop = { key, gap ->
+                val index = currentKeys.indexOf(key)
+                if (index >= 0) currentDrops.of(index, gap)?.let { currentOnMoved(currentRules[index], it) }
+            },
+        )
+    }
     val spans = remember { HashMap<Int, ClosedFloatingPointRange<Float>>() }
     dragState.laidOutRows = { LaidOutRows(0, currentRules.indices.mapNotNull(spans::get)) }
-    val dropGap = dragState.dragged?.let { dragged -> dragState.gap?.takeIf { drops.of(dragged, it) != null } }
+    val draggedIndex = dragState.dragged?.let(keys::indexOf)?.takeIf { it >= 0 }
+    val dropGap = draggedIndex?.let { dragged -> dragState.gap?.takeIf { drops.of(dragged, it) != null } }
     Box(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).onGloballyPositioned { dragState.listBounds = it.boundsInRoot() },
     ) {
@@ -105,7 +116,7 @@ internal fun RulesSection(
                         modifier = Modifier.onGloballyPositioned { spans[index] = it.boundsInRoot().let { bounds -> bounds.top..bounds.bottom } },
                         title = rule.titleIn(blocks, parent),
                         conditions = rule.conditionsIn(blocks),
-                        index = index,
+                        key = keys[index],
                         isSelected = rule.eventIndex == selectedEventIndex,
                         dragState = dragState,
                         isDropAbove = dropGap == index,
@@ -117,7 +128,7 @@ internal fun RulesSection(
                 }
             }
         }
-        dragState.dragged?.let(rules::getOrNull)?.let { dragged ->
+        draggedIndex?.let(rules::getOrNull)?.let { dragged ->
             DragPreviewChip(
                 modifier = Modifier.matchParentSize(),
                 pointer = { dragState.pointer },
@@ -156,9 +167,9 @@ private fun InheritedRulesRow(parent: String) = Text(
 private fun RuleRow(
     title: String,
     conditions: String,
-    index: Int,
+    key: Long,
     isSelected: Boolean,
-    dragState: ListDragState<Int>,
+    dragState: ListDragState<Long>,
     isDropAbove: Boolean,
     isDropBelow: Boolean,
     onClick: () -> Unit,
@@ -176,11 +187,11 @@ private fun RuleRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 36.dp)
-            .alpha(if (dragState.dragged == index) 0.4f else 1f)
+            .alpha(if (dragState.dragged == key) 0.4f else 1f)
             .fullBleed(12.dp)
             .then(if (isSelected) Modifier.background(Accent.EVENT.container) else Modifier)
             .dropLines(isDropAbove, isDropBelow)
-            .listDragSource(dragState) { index }
+            .listDragSource(dragState) { key }
             .clickable { if (!dragState.isClickAfterDrag) onClick() }
             .hoverReveal(hover)
             .rightClickMenu(menu)

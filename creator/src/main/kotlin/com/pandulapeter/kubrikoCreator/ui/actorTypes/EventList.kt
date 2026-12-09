@@ -108,9 +108,17 @@ internal fun EventList(
     }
     key(listIdentity) {
         val currentOnMoved by rememberUpdatedState(onMoved)
-        val dragState = remember { ListDragState<Int>(onDrop = { index, gap -> moveTarget(index, gap)?.let { currentOnMoved?.invoke(index, it) } }) }
+        val currentKeys by rememberUpdatedState(keys)
+        val dragState = remember {
+            ListDragState<Long>(
+                onDrop = { key, gap ->
+                    val index = currentKeys.indexOf(key)
+                    if (index >= 0) moveTarget(index, gap)?.let { currentOnMoved?.invoke(index, it) }
+                },
+            )
+        }
         val listState = rememberLazyListState()
-        val draggedKey = rememberDraggedKey(dragState.dragged, keys)
+        val draggedKey = rememberLastDraggedKey(dragState.dragged)
         val gap = dragState.gap
         Box {
             LazyColumn(
@@ -123,7 +131,7 @@ internal fun EventList(
                         modifier = Modifier.animateItem().zIndex(if (eventKey == draggedKey) 1f else 0f).blockDropRow(blockDrop, eventKey),
                         event = events[index],
                         scope = scope,
-                        index = index,
+                        key = eventKey,
                         isSelected = index == selectedIndex,
                         dragState = dragState.takeIf { onMoved != null },
                         isDropAbove = gap == index,
@@ -148,7 +156,7 @@ internal fun EventList(
                     items(inheritedEvents) { event -> InheritedEventItem(event = event, scope = scope, isFaded = blockDrop?.dragState?.dragged != null, onOverride = { onOverride(event) }) }
                 }
             }
-            EventDragPreview(dragState, events, scope)
+            EventDragPreview(dragState, events, keys, scope)
         }
     }
 }
@@ -157,8 +165,8 @@ internal fun EventList(
  * The Event being dragged, following the pointer.
  */
 @Composable
-private fun BoxScope.EventDragPreview(dragState: ListDragState<Int>, events: List<EventDefinition>, scope: BlockScope) {
-    val event = dragState.dragged?.let(events::getOrNull) ?: return
+private fun BoxScope.EventDragPreview(dragState: ListDragState<Long>, events: List<EventDefinition>, keys: List<Long>, scope: BlockScope) {
+    val event = dragState.dragged?.let { events.getOrNull(keys.indexOf(it)) } ?: return
     DragPreviewChip(
         pointer = { dragState.pointer },
         icon = event.type.icon,

@@ -86,8 +86,15 @@ private class DragPin(private val container: PinnableContainer?) {
  * drag), so that the list draws it above the others while it moves to its new place.
  */
 @Composable
-internal fun rememberDraggedKey(draggedIndex: Int?, keys: List<Long>): Long? {
-    var draggedKey by remember { mutableStateOf<Long?>(null) }
-    SideEffect { draggedIndex?.let { draggedKey = keys.getOrNull(it) } }
-    return draggedKey
+internal fun rememberDraggedKey(draggedIndex: Int?, keys: List<Long>): Long? = rememberLastDraggedKey(draggedIndex?.let(keys::getOrNull))
+
+/**
+ * The last [draggedKey] that wasn't null (while its row is dragged, and after it is dropped, until the next drag), so that
+ * the list draws that row above the others while it moves to its new place.
+ */
+@Composable
+internal fun rememberLastDraggedKey(draggedKey: Long?): Long? {
+    var lastDraggedKey by remember { mutableStateOf<Long?>(null) }
+    SideEffect { draggedKey?.let { lastDraggedKey = it } }
+    return lastDraggedKey
 }

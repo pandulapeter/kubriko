@@ -50,6 +50,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * One Event of the Event list: selected by a click, and dragged to where it should run among the others.
  *
+ * @param key The Event's [ListItemKeys] key, which a drag carries, since its index may change before it is dropped.
+ *
  * @param isDropAbove Whether a dragged Event would land right before this one, which a line above it shows.
  * @param isDropBelow Whether a dragged Event would land right after this one (the last), which a line below it shows.
  * @param blockDropLook How it shows a Block dragged in the editor: outlined while it would go into this Event, faded while
@@ -59,9 +61,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun EventListItem(
     event: EventDefinition,
     scope: BlockScope,
-    index: Int,
+    key: Long,
     isSelected: Boolean,
-    dragState: ListDragState<Int>?,
+    dragState: ListDragState<Long>?,
     isDropAbove: Boolean,
     isDropBelow: Boolean,
     onClick: () -> Unit,
@@ -76,12 +78,12 @@ internal fun EventListItem(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 36.dp)
-            .alpha(if (dragState?.dragged == index || blockDropLook == BlockDropLook.REFUSED) 0.4f else 1f)
+            .alpha(if (dragState?.dragged == key || blockDropLook == BlockDropLook.REFUSED) 0.4f else 1f)
             .then(if (isSelected) Modifier.background(Accent.EVENT.container) else Modifier)
             .then(if (blockDropLook == BlockDropLook.HOVERED) Modifier.border(DROP_LINE_THICKNESS, MaterialTheme.colorScheme.primary) else Modifier)
             .flashBackground(flashKey, Accent.EVENT.color)
             .dropLines(isDropAbove, isDropBelow)
-            .then(if (dragState == null) Modifier else Modifier.listDragSource(dragState) { index })
+            .then(if (dragState == null) Modifier else Modifier.listDragSource(dragState) { key })
             .clickable { if (dragState?.isClickAfterDrag != true) onClick() }
             .hoverReveal(hover)
             .rightClickMenu(menu)
