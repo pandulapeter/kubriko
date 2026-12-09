@@ -1163,6 +1163,7 @@
     <string name="sprite_editor_frame_delete">Delete the frame</string>
     <string name="sprite_editor_onion_skin">Onion skin</string>
     <string name="sprite_editor_onion_skin_opacity">How strongly the frames around show</string>
+    <string name="sprite_editor_onion_skin_strength">Strength</string>
     <plurals name="sprite_editor_onion_skin_reach">
         <item quantity="one">%1$d frame each way</item>
         <item quantity="other">%1$d frames each way</item>

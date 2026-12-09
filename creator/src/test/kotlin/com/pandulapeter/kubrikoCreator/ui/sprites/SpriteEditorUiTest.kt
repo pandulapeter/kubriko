@@ -107,6 +107,7 @@ class SpriteEditorUiTest {
         onNodeWithText("Onion skin").performClick()
         assertTrue(state.isOnionSkinOn)
         onNodeWithText("1 frame each way").assertExists()
+        onNodeWithText("Strength").assertExists()
         saveSnapshot("sprite-editor-onion-skin")
         onNodeWithContentDescription("Pause on the frame being drawn").performClick()
         assertFalse(state.isPreviewPlaying)
