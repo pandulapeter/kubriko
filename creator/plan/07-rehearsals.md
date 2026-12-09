@@ -31,7 +31,7 @@ Keep and Undo for a turn's changes (`TurnChangesCard`), the AI activity settings
 `awaitProcessed`).
 
 It comes before Tesselar's gameplay moves into Creator (`08-tesselar-gameplay.md`), since each behavior moved is pinned by a
-rehearsal first; the kit grows the story's steps with `04-story.md` → Trying a story out.
+rehearsal first.
 
 ## Finding the tests a project has
 
@@ -129,9 +129,11 @@ class BallRehearsal {
 }
 ```
 
-- **The project's side** (a `TemplateStep`, so existing projects get it as an upgrade, and the starter from the start): `Game.kt`'s
-  Manager list moves into `createGameManagers(firstScene)`, which `Game()` and the user-owned
-  `src/desktopTest/kotlin/<package>/Rehearsal.kt` (`rehearse { }`, over the kit's `gameTest`) both call, so a rehearsal plays the same
+- **The project's side** (a `TemplateStep`, so existing projects get it as an upgrade, and the starter from the start): the
+  `ViewportManager` the template's `Game.kt` builds from `GameSettings` moves into the generated wiring
+  (`KubrikoWiring.createGameManagers(firstScene)`, which also takes the `SerializationManager` from the user-owned
+  `GameSerialization`), so fewer upgrades are needed later, and `Game()` and the user-owned
+  `src/desktopTest/kotlin/<package>/Rehearsal.kt` (`rehearse { }`, over the kit's `gameTest`) both call it, so a rehearsal plays the same
   game the window shows; `kotlin-test` and the kit in `desktopTest`'s dependencies; and one example rehearsal of the Ball. The Kubriko
   dependency sync (`KubrikoBuildFiles`) learns test source sets, so the kit comes and goes with what the tests name, in the test
   dependencies, never the game's.
@@ -190,6 +192,13 @@ Test files are Kotlin the user and agents edit as files, as they do every other 
   setting and the assistant's entries, and a live scenario (`AssistantLiveScenariosTest`) on the Breakout fixture: asked to make a
   brick take two hits, the agent changes the type, adds a rehearsal of it, runs it, and ends with every rehearsal passing.
 
+## The story's rehearsals
+
+The generated story gains test helpers in the project's own `desktopTest` (`Rehearsal.kt`'s side, never the library kit, which knows
+nothing of Creator): `startAt(beat)`, `choose(index)`, and `storyReaches(beat)` over the generated Story Manager
+(`04-story.md`), so a storyline's path is a rehearsal the assistant writes. Tested in `ProjectTemplateIntegrationTest` with the
+Village's storyline.
+
 ## Custom Blocks' tests
 
 Custom Blocks (`02-reuse-and-traits.md`) are where a project's reusable logic lives, so each can have rehearsals of its own, shown
@@ -204,19 +213,14 @@ on its editor's header as a type's are.
 - **Tested:** the command's file against the template, a passing and a failing test of a Kotlin body in
   `ProjectTemplateIntegrationTest`, and an `EvalSet` request that writes a Kotlin body and its test.
 
-## Later
+## Other targets
 
 - **The other targets' rehearsals:** the web's in the headless Chrome Creator already finds (`HeadlessChrome`), iOS's on a simulator,
   and Android's instrumented tests on the devices and emulators Play lists.
-- **Rehearsing on every change,** as a Creator setting, off by default, once runs are fast enough not to compete with the Scene editor's
-  builds.
-- **A CI workflow** offered once in Project settings (a GitHub Actions file running the rehearsals on every push), shown as a diff like
-  any file outside Creator's own.
-- **Screenshot rehearsals:** a Scene drawn offscreen and compared with an image kept in the project, once the kit can draw; decide first
-  whether they can be made stable across the three desktop systems.
 
 ## Order
 
 Finding the tests first, then running them with the panel, the sidebar group, and the read and run tools, which together serve every
 project that already has tests. Then the project's rehearsals (the template step), then writing rehearsals, the setting, and the
-AI's side of them, then custom Blocks' tests, then the writers' room's and the screenplay's part.
+AI's side of them, then the story's rehearsals, custom Blocks' tests, the writers' room's and the screenplay's part, and the other
+targets' rehearsals last.

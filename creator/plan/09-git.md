@@ -13,8 +13,10 @@ Kept to what a beginner needs, while the project stays an ordinary repository ot
 
 - **Change markers** in the sidebar for new and changed Actor types, Scenes, and files.
 - **Restore** an Actor type or Scene from any commit in the history; show what a commit changed.
-- **Branches:** create and switch from a menu. Merging is left to other tools at first.
-- **Checkpoints:** offer to commit before risky operations (Convert to code, deleting an Actor type, upgrading Kubriko, and AI changes).
+- **Branches:** create and switch from a menu, and merge one into the current one: a fast-forward, or a merge commit when
+  histories diverged, stopping before any change when files clash (Conflicts below).
+- **Checkpoints:** offer to commit before risky operations (Convert to code, deleting an Actor type, and upgrading Kubriko); an
+  AI turn has its own Undo.
 - **Remotes:** publish to a new GitHub repository, push, and pull (fast-forward only, explaining when histories diverged), credentials in the OS
   keychain. A generated GitHub Actions workflow building every platform comes with exporting (`13-export.md`).
 - **Conflicts:** never write conflict markers into Creator's JSON; stop before changing anything and explain which files clash. Since every
@@ -26,6 +28,8 @@ Kept to what a beginner needs, while the project stays an ordinary repository ot
   paths shown relative to the project); Start version control and new projects offer to use the enclosing repository, and only
   create a nested one when asked. Git worktrees and submodules (a `.git` file rather than a folder) open the same way, and a project
   whose repository root is above it says so in the version control panel.
+
+- **Tested** against real temporary repositories (`GitRepositoryContract`), nested, worktree, and submodule layouts among them.
 
 ## Cloning
 

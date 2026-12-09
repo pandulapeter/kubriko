@@ -45,9 +45,11 @@ game takes.
 
 - **While the game plays**, a saved Kotlin change reloads as a Block change does (`GameReloader`), so tuning a shader
   or a drawing function is: change a number, save, look.
-- **Tuning values:** a constant marked for it in Kotlin (an annotation of `tool-creator-api`, as the words are) shows as
-  a slider or color beside the running game, changes it live through the session, and is written back to its line when
-  kept. This is how the graphics stay Kotlin and are still edited without typing.
+- **Tuning values:** a top-level or `object` `var` marked for it in Kotlin (an annotation of `tool-creator-api`, as the
+  words are; never a `const val`, which Kotlin inlines, so the word reader refuses the annotation on one) shows as a slider
+  or color beside the running game, is set by the session on the game's tick thread between ticks, and is written back to
+  its line when kept. This is how the graphics stay Kotlin and are still edited without typing. Tested with the session's
+  unit tests and a round trip of the written-back line.
 
 ## The AI and hand-written Kotlin
 
@@ -56,8 +58,9 @@ its own still needs from them:
 
 - **After a change** to Kotlin the assistant builds and reads the compiler's errors (the system prompt and `check_project`
   say so) before it says it is done.
-- **The project's rules:** every `CLAUDE.md` and `AGENTS.md` on the way from a file to the project's root is given to the
-  assistant with that file, so a module's own rules (Tesselar's renderer and gameplay notes) reach it when it works there,
+- **The project's rules:** for agents that don't load them themselves (`AgentProfile`; Claude Agent does), every
+  `CLAUDE.md` and `AGENTS.md` on the way from a file to the project's root is given to the assistant with that file, tested
+  over `FakeAgent`, so a module's own rules (Tesselar's renderer and gameplay notes) reach it when it works there,
   and it is told to keep them in step with what it changes.
 - **The ladder:** the system prompt keeps Blocks first for what a type does, a word for mechanics Blocks call, and Kotlin
   for drawing, UI, and performance-critical code, and says that Kotlin called every frame follows the engine's

@@ -19,7 +19,8 @@ Everything is generated into ordinary Kotlin, as now: no interpreter, no event b
 a way of showing and entering the Block model, never a language of their own: the files stay the JSON they are, and a sentence
 that matches nothing is never kept as text that silently does nothing.
 
-Every addition lands with its command, its files described for the AI (`@Description`), a line in the digest, a tool only by `01-proof-and-foundations.md` → The AI's tools, generator tests, a case in `EveryBlockTypes`, and `GeneratedCodeGoldenTest`
+Every addition lands with its command, its files described for the AI (`@Description`), a line in the digest, a tool only by
+`01-proof-and-foundations.md` → The AI's tools, generator tests, a case in `EveryBlockTypes`, and `GeneratedCodeGoldenTest`
 pinning its code, as every Block does (the actors package's `CLAUDE.md`).
 
 ## States
@@ -28,23 +29,31 @@ Most characters are in one of a few states, and the question "what is it doing n
 as a sealed interface and a first-match ladder resolved once a frame; GameMaker users write it as a number and a switch.
 What exists (states, rules, routines, and the rest) is in the actors and codegen packages' `CLAUDE.md`. What is left:
 
-- **The state while playing:** the state each Actor is in, shown on it while the game plays (`10-debugger.md` shows why a
-  rule won). The game runs in its own process, so this needs the session to read the states (a published change to
-  `tool-creator-session`, and the generated classes telling their state through an interface the session knows) and
-  draws nothing in a game played outside Creator.
-- **Maybe later:** states of Manager types, and custom Events limited to a state, once a game asks for them.
+- **The state while playing:** shown over each Actor while the game plays, toggled from Play's menu.
+  - Session protocol 5 adds a `ReadActors` command answered on the game's tick thread, between ticks, at most ten times a
+    second. For each Actor of every running instance (`CreatorEntryPoint.getRunningInstances`) it gives the ID, type,
+    position, state name, and the index of the rule that decided it (the generated Decide the state code keeps that index,
+    one `Int` write a frame).
+  - It reads them through a new `CreatorEntryPoint` member with a default implementation (`describeActor(actor):
+    Map<String, String>?`), which the template's `GameEntryPoint` hands to generated `KubrikoWiring.describe`. The generated
+    classes gain no interface.
+  - While the toggle is on, the session adds one `Overlay` Actor to each instance that draws each state name above its Actor,
+    from text layouts cached per state name, so nothing is allocated per frame.
+  - A game played outside Creator has no session and draws nothing.
+  - `10-debugger.md`'s Actors panel, its Inspector (which shows the rule that won), and its game tool read the same command.
+  - Tested with the session's unit tests over a manual-tick instance, and once end to end on the Village.
 
 ## Moving, sensing, and reacting
 
 Built-in Blocks for what characters do in most games, working without any Kotlin in a game made from the template; a project
 with mechanics of its own (Tesselar) uses its words for the same things instead.
 
-- **Facing for sight:** Turn towards turns the Actor's body. Sight that looks only ahead (a guard's cone) would want a
-  facing number of its own, apart from how the Actor is drawn, once a game asks for one.
 - **Getting around obstacles:** find out first what the collision plugin's masks give a path search and a steering step. If a
   grid search over the solid Actors of a Scene fits the engine's rules, it becomes a published plugin of its own
   (navigation: a clearance grid rebuilt when the solid Actors change, one budgeted search a frame, and steering along the
   route), so the moving Blocks go around walls; until then they go straight and stop at what blocks them, and say so.
+  Whichever way it goes, it says what a moving Block does when no route exists, when its target is inside a solid Actor, and
+  when solid Actors move every frame, each with a behavior test.
 
 ## Reading and writing in words
 
@@ -63,14 +72,27 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
 - **Every sentence reads as one.** A pass over the built-in Blocks, conditions, values, and Events so each is a plain
   sentence with its fields in place, said the same way on the card, on the page, in the Rules section (whose rows name
   a condition by its kind and subject until then, `RuleTexts`), and to the AI, and pinned by a test listing them all.
+- **Tested:** the matcher over every sentence (each built-in Block's sentence typed back yields that Block, from the list the
+  sentence pass pins); a page copied as plain text and pasted back yields the same Blocks; notes counted by the health checks;
+  and offscreen snapshots of the page, a match list, and the paste preview.
 
 ## At Tesselar's scale
 
-- **Sleeping while far off screen** ("Sleep while far off screen", moved here from the Traits): generated Actors are always
-  active today, which a streamed world can't afford.
+- **Sleeping while far off screen:** an Actor type setting, off by default, that leaves `isAlwaysActive` off (generated
+  Actors are always active today, which a streamed world can't afford), so `ActorManager`'s far-away sleep applies.
+  - Asleep, an Actor runs nothing: no rules, routines, Timers, watches, or sensing. When it wakes, its routine carries on
+    where it waited, and its Timers and time in its state go on from where they stopped (the game time it slept doesn't
+    count). The setting's sentence says so.
+  - It is still counted and found by others (the by-type lists keep it), receives custom Events sent to it, and leaves an
+    interactor's reach as an Actor removed from the game does.
+  - Tested by behavior tests moving the camera away and back, and by the benchmark with most of its 500 Actors asleep.
 - **Actors made by the game itself.** A game that spawns its Actors from its own records (Tesselar's chunks) creates a
   generated type through the generated registry by its name with its Property values, and reads them back to save where a
-  mover ended up, without a Scene file.
+  mover ended up, without a Scene file. `GeneratedActorTypes.create(name, values)` returns null for an unknown type or a
+  value of the wrong kind, and logs it once rather than throwing in a running game; `valuesOf(actor)` gives back the
+  Properties, the state, and the position. Both are called where the game adds and removes Actors, never per frame, so a map
+  per call is allowed and its KDoc says so. A routine's progress and Timers aren't kept: an Actor created again starts its
+  state's routine afresh. Tested with a behavior test creating, reading back, and creating again.
 
 ## The Village fixture
 
@@ -79,5 +101,5 @@ it lands, with a behavior test of what it added, and `04-story.md` adds its conv
 
 ## Order
 
-The navigation plugin's question first, then the page, typing a line, and the sentence pass, and the far-off sleep and
-Actors made by the game itself before `08-tesselar-gameplay.md` starts.
+The navigation plugin's question first, then the state while playing, then the page, typing a line, and the sentence pass,
+and the far-off sleep and Actors made by the game itself before `08-tesselar-gameplay.md` starts.

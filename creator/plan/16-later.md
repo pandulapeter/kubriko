@@ -21,6 +21,14 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
   text beside its translations, and the assistant translating them, once a game with a story asks for it.
 - **A map of a type's states** as a diagram beside the rules, if the list of rules turns out not to be enough to see a
   large machine.
+- **Sight that looks only ahead** (a guard's cone): a facing number apart from how the Actor is drawn, once a game asks for one
+  (Turn towards turns the Actor's body today, `03-gameplay-in-words.md`).
+- **States of Manager types, and custom Events limited to a state,** once a game asks for them.
+- **Map Properties:** values kept by name (how many of each item), as list Properties keep them by position, once a game asks for
+  one; none of the reference projects keeps an inventory. Keys are text and values one Property kind, kept as parallel arrays so
+  nothing is boxed per frame.
+- **Screenshot rehearsals:** a Scene drawn offscreen and compared with an image kept in the project, once the game test kit can
+  draw; decide first whether they can be made stable across the three desktop systems.
 - **"Don't ask again"** on confirmations, listed in Creator settings so they can be turned back on, once a confirmation is asked often
   enough to need it.
 
@@ -32,5 +40,7 @@ Each waits for the benchmarks (`benchmark/CreatorBenchmarkTest`, and `CreatorBui
   text stays expensive off the main thread.
 - Splitting shared generated files (`GeneratedActorTypes`, `KubrikoWiring`) per type or per family, if the build benchmark shows a
   warm compile after one type change growing with the number of types.
+- Rehearsing on every change, as a Creator setting, off by default (`07-rehearsals.md`), once runs are fast enough not to compete
+  with the Scene editor's builds.
 - Fingerprinting per folder in `ProjectWatcher` (a folder's modification time and entry count), if a watcher pass over thousands of
   files costs too much.

@@ -25,7 +25,8 @@ flattened Tesselar game replaces it.
 
 Its `:app:web`, `:app:android`, and `app/ios/iosApp` (with the shared `[iOS] Tesselar` scheme) and its four shared IntelliJ run
 configurations play from Creator through Entry points (`05-project-upkeep.md`), which tells `:editor:model` and `:editor:region` apart
-as tools that run from the Tools menu. Checked by playing each target and running each tool from Creator.
+as tools that run from the Tools menu. Checked by end-to-end scenarios under Xvfb playing the desktop and web targets and running each tool, and nightly on
+macOS by playing an Android emulator and an iOS simulator from Creator's tools (`CreatorTools`).
 
 ## Its editors inside Creator
 
@@ -58,25 +59,7 @@ atlases) takes three steps, each of which is engine work first where Tesselar's 
 
 Its cuboid, terrain, shadow, water, and weather code stays its own.
 
-## All of its development
-
-The last check, repeated until it passes: an agent does each of these on Tesselar through Creator alone (its UI and its
-assistant's tools, headlessly), and anything that sends it to another tool becomes an item of the plan file it belongs to,
-done before the check runs again.
-
-- A new species, from its model and animations to its behavior and where the region places it.
-- A new side story with its cast, conversations, and beats, tried from each beat, with its rehearsals.
-- A change to how something is drawn (a shader's look, the grass, a light), tuned while the game plays.
-- A change to a mechanic behind a word (the path search, the car's handling), with its unit tests and a measurement.
-- A new settings entry in its Compose UI, with its strings.
-- A region painted and populated, and a model's variation added.
-- A Kubriko version raise through its version catalog.
-- The tests run, a failure read and fixed, the change committed on a branch, pushed, and merged.
-- The game played on the desktop, the web, an Android emulator, and an iOS simulator, with a problem found on one of them
-  looked into through the debugger.
-- Release builds exported for every target.
-
 ## Order
 
-Playing it first, then the asset editor extension point, then the rendering steps in order, then the check of all of its
-development, once `13-export.md` is done.
+Playing it first, then the asset editor extension point, then the rendering steps in order. The check of all of its
+development is `13-export.md`'s last section, since it needs the exports and the emulator setup.

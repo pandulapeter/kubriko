@@ -57,11 +57,6 @@ Each of the four is reviewed as a plan item is (`README.md`), and deleted from t
 
 - `03-gameplay-in-words.md` → Getting around obstacles (the navigation plugin's question), then the rest of that file in
   its Order.
-- The state shown on each Actor while the game plays (`03-gameplay-in-words.md` → States) needs the session to read the
-  states, a published `tool-creator-session` change: decide its shape together with `10-debugger.md`'s game tool reading
-  states.
-- No eval request (`EvalSet`) asks for an Actor's name, a value for a new Actor, a Block acting on the other Actor, a
-  list, or states yet; add them when a live run (`EvalSetLiveTest`) is spent on the next items.
 
 ## Working with the live app
 

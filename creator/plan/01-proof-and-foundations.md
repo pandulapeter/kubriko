@@ -58,8 +58,10 @@ late, or a rule that never lets a state go, is found only by someone reading the
 
 ## The Village, played
 
-A small top-down game kept beside the Breakout fixture (`VillageFixture`, built through the commands as `BreakoutFixture`
-is, so the commands are what makes it), using every part of gameplay in words that exists:
+A small top-down game kept beside the Breakout fixture (`VillageFixture`, in `:creator:commands`' test fixtures beside
+`BreakoutFixture`, made by applying the commands a user's clicks would to an empty project made from the template, so the
+commands are what makes it; its fixture module runs that writer as `:creator:fixture-every-block` runs `FixtureProjectWriter`,
+with `testFixtures(projects.creator.commands)` on the writer's classpath), using every part of gameplay in words that exists:
 
 - **Who is in it:** a player moved with keys who interacts; villagers with states, rules, and a routine (working by day,
   walking to a Marker and waiting, going home at night, sleeping); a guard that patrols Markers, chases the player it can
@@ -82,9 +84,11 @@ game's starting point.
 
 ## At scale
 
-- **Hundreds of Actors with states and rules:** a benchmark of `CreatorBenchmarkTest`'s kind runs 500 of the Village's
-  villagers, guards, and animals on a manual tick. Allocation per frame fails it on every push; the time per frame is
-  recorded with the benchmark's switch and fails it above its budget.
+- **Hundreds of Actors with states and rules:** a game benchmark in `:creator:scene-runtime`'s tests, on the Village's
+  fixture module, runs 500 of its villagers, guards, and animals on `gameTest` (`CreatorBenchmarkTest` times the editor and
+  runs no engine). Its allocation check (`measureAllocatedBytesPerFrame`) is an ordinary test that fails on every push; its
+  time per frame runs only with `KUBRIKO_CREATOR_BENCHMARK=true` and fails above its budget, described in
+  `benchmark/CLAUDE.md` beside the editor's.
 - **Sensing is the first suspect:** the nearest Actor of a type, a count within a distance, and sight each go through a
   type's whole list for every Actor that asks, every frame. If the benchmark shows it, the by-type lists gain a grid of
   cells kept as Actors move (in `GeneratedActorLists`, so every reader has it) before anything else is tried, and the
@@ -149,6 +153,8 @@ room).
 - **What the agent changed in the files is held to the same rules:** `check_project` reports a name that names nothing
   after a turn renamed or deleted in the files, saying which tool would have followed it, and an eval request
   (`EvalSet`) renames something used in five places.
+- **Eval requests for what exists:** `EvalSet` gains requests naming an Actor, giving a new Actor's values, acting on the
+  other Actor, changing a list, and using states, tried by `EvalSetLiveTest` with the next live run.
 - **The budget** is lowered to what the list then takes plus room for the tools the plans still add (the rehearsals' run
   and results, the debugger's game tools, entry points' play), each named in `TokenBudgetTest` with its share, so the
   next one that doesn't fit is noticed when it is planned.

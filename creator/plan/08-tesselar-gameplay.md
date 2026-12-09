@@ -102,8 +102,8 @@ rest; the copy's script learns the generated package, and the Showcase needs not
 ## Done when
 
 No decision about what a character, animal, or enemy does is left in Tesselar's hand-written Kotlin, a new species with
-its behavior and a new side story can each be added in Creator without opening a Kotlin file, and a person who has
-never seen the code can read a species' page and say what it does.
+its behavior and a new side story can each be added in Creator without opening a Kotlin file, and an agent given
+only a species' page, with no code, describes what it does in words that each of that species' rehearsals agrees with.
 
 ## Order
 

@@ -21,7 +21,7 @@ Each starts when what it waits for happens; nothing is built for it before.
 - **ACP's `systemPrompt` field**, once the Kotlin SDK has it: Claude moves to it from `_meta.systemPrompt`, and any agent that
   advertises `sessionCapabilities.systemPrompt` gets it there instead of as leading text, tested with a `FakeAgent` variant that
   advertises it.
-- **Codex's profile** (`codex-acp`), once Codex has quota again (after Nov 21, 2026). Known: it takes client MCP servers over HTTP;
+- **Codex's profile** (`codex-acp`), once Codex has quota again. Known: it takes client MCP servers over HTTP;
   ChatGPT login, `CODEX_API_KEY` or `OPENAI_API_KEY`, or a custom gateway; `INITIAL_AGENT_MODE=read-only` and a sandbox mode;
   `CODEX_CONFIG` merged into its session config. To check in a real session: the system prompt through `CODEX_CONFIG` (its developer
   instructions) or leading text, whether read-only still lets MCP tools run, and that a `codex-work` alias's account

@@ -39,6 +39,11 @@ types. `Overlay` HUD pieces draw onto the screen, outside the runs.
 | `Shader` | Scene effects, as Actors placed in a Scene with the built-in shaders' settings. |
 | `Disposable`, `Serializable`, `Editable` | Generated as needed; never shown. |
 
+- `RigidBody`'s and collision's shapes follow every Block that changes size or scale (the masks' sizes change in place, and a
+  body's mass follows them), pinned by behavior tests.
+- `Group` (prefabs) is designed before it is built: where its children are edited, how a Scene saves one, and what removing a
+  child alone does.
+
 ## Templates
 
 **Platformer** and **top-down** starters (physics or collision, keyboard and gamepad input), built on the Traits above, and a **village** starter from the Village fixture

@@ -50,7 +50,7 @@ waits for happens.
 4. [Story](04-story.md) - the cast, conversations written like a script, storylines made of beats, saved progress, and
    starting a game from any beat.
 5. [Project upkeep](05-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry
-   point (IntelliJ's run configurations included), opting existing projects in, Kubriko versions, editions, and template drift.
+   point (IntelliJ's run configurations included), opting existing projects in, Kubriko versions, and incremental builds.
 6. [Kotlin in Creator](06-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, tuning values while
    the game plays, and the AI working on hand-written Kotlin.
 7. [Rehearsals](07-rehearsals.md) - automated tests: the ones a project already has found, listed, and run with one click,
@@ -63,11 +63,11 @@ waits for happens.
 10. [Debugger](10-debugger.md) - pausing, stepping, and slowing the game for the user and the AI, the debug agent and its panels, other
    targets, and retiring the debug menu.
 11. [Tesselar in Creator](11-tesselar.md) - every target played, its model and region editors hosted through the asset editor
-    extension point, its rendering on the engine's batched looks, and the check that all of its development is done in Creator.
+    extension point, and its rendering on the engine's batched looks.
 12. [Installing Creator](12-installing-creator.md) - first-run setup that downloads the JDK, Gradle, and the Android SDK with progress,
     a new Android emulator from Play's menu, installers, and updates.
-13. [Export](13-export.md) - release builds stripped of Creator, Release, Icons, and Signing settings, exports for every target, and
-    Play on an iOS device.
+13. [Export](13-export.md) - release builds stripped of Creator, editions, Release, Icons, and Signing settings, exports for every
+    target, Play on an iOS device, and the check that all of Tesselar's development is done in Creator.
 14. [Traits and templates](14-traits-and-templates.md) - Kubriko's Traits as settings of an Actor type, and the platformer,
     top-down, and village templates.
 15. [Demo games](15-demo-games.md) - five bundled games of increasing complexity, each built entirely in Creator, improving Creator
