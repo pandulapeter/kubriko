@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -65,13 +66,15 @@ internal fun ManagerSceneValuesSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             managerType.properties.forEach { property ->
-                SceneValueRow(
-                    property = property,
-                    choices = choices,
-                    value = values[managerType.name]?.get(property.name),
-                    onSet = { onSet(managerType.name, it) },
-                    onClear = { onClear(managerType.name, property.name) },
-                )
+                key(property.name) {
+                    SceneValueRow(
+                        property = property,
+                        choices = choices,
+                        value = values[managerType.name]?.get(property.name),
+                        onSet = { onSet(managerType.name, it) },
+                        onClear = { onClear(managerType.name, property.name) },
+                    )
+                }
             }
         }
     }

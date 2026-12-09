@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorAppearance
@@ -113,12 +114,14 @@ internal fun ActorInspector(
             )
         }
         definition.properties.forEach { property ->
-            PropertyValueField(
-                property = property,
-                value = ActorStateEdits.propertyOf(state, property.name),
-                onChange = { value -> onChange { copy(properties = listOf(value)) } },
-                choices = choices,
-            )
+            key(property.name) {
+                PropertyValueField(
+                    property = property,
+                    value = ActorStateEdits.propertyOf(state, property.name),
+                    onChange = { value -> onChange { copy(properties = listOf(value)) } },
+                    choices = choices,
+                )
+            }
         }
     } else if (!isMarker) {
         HandWrittenStateFields(state = state, onValueChange = onStateValueChange)

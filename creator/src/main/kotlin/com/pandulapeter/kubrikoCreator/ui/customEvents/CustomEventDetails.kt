@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -41,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetai
 import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.CommittedNameField
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.ListItemKeys
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.NamedValueRow
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.icon
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.title
@@ -152,15 +155,19 @@ private fun Parameters(
     if (customEvent.parameters.isEmpty()) {
         Text(text = stringResource(Res.string.custom_event_parameters_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    customEvent.parameters.forEach { parameter ->
-        val otherParameterNames = customEvent.parameters.map { it.name }.filter { it != parameter.name }
-        NamedValueRow(
-            parameter = parameter,
-            isValidName = { PropertyNaming.validateLocal(it, otherParameterNames, BlockTypeKind.ACTOR) == null },
-            onChange = { onCommand(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, it))) {} },
-            onRename = { onCommandIfValid(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, parameter.withName(it)))) },
-            onRemove = { onCommand(Invocation(RemoveCustomEventParameter, RemoveCustomEventParameter.Input(name, parameter.name))) {} },
-        )
+    val itemKeys = remember { ListItemKeys<PropertyDefinition>() }
+    val keys = remember(itemKeys, customEvent.parameters) { itemKeys.update(customEvent.parameters) }
+    customEvent.parameters.forEachIndexed { index, parameter ->
+        key(keys[index]) {
+            val otherParameterNames = customEvent.parameters.map { it.name }.filter { it != parameter.name }
+            NamedValueRow(
+                parameter = parameter,
+                isValidName = { PropertyNaming.validateLocal(it, otherParameterNames, BlockTypeKind.ACTOR) == null },
+                onChange = { onCommand(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, it))) {} },
+                onRename = { onCommandIfValid(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, parameter.withName(it)))) },
+                onRemove = { onCommand(Invocation(RemoveCustomEventParameter, RemoveCustomEventParameter.Input(name, parameter.name))) {} },
+            )
+        }
     }
 }
 
