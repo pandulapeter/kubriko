@@ -81,11 +81,11 @@ back to Creator's generator first, and to a word only when the generator can't c
   beside the kinds it has today, and the region editor's instance list offers the project's types from the generated
   registry. Run as a tool until Creator hosts it (`11-tesselar.md`).
 - **Streaming them.** `EntityRecord` gains the same generic kind, created and written back through the registry
-  (`03-gameplay-in-words.md` → Actors made by the game itself), with the cast's states told to it (`04-story.md`).
+  (`02-gameplay-in-words.md` → Actors made by the game itself), with the cast's states told to it (`03-story.md`).
 
 ## Its story
 
-Tesselar has no story yet, so this proves `04-story.md` on a streamed world rather than moving anything over.
+Tesselar has no story yet, so this proves `03-story.md` on a streamed world rather than moving anything over.
 
 - **The cast and conversations:** named villagers placed in a region, the passing chat's place taken by lines they say,
   and a conversation with choices shown by a Composable in Tesselar's `ui`, in its own style.

@@ -196,12 +196,12 @@ Test files are Kotlin the user and agents edit as files, as they do every other 
 
 The generated story gains test helpers in the project's own `desktopTest` (`Rehearsal.kt`'s side, never the library kit, which knows
 nothing of Creator): `startAt(beat)`, `choose(index)`, and `storyReaches(beat)` over the generated Story Manager
-(`04-story.md`), so a storyline's path is a rehearsal the assistant writes. Tested in `ProjectTemplateIntegrationTest` with the
+(`03-story.md`), so a storyline's path is a rehearsal the assistant writes. Tested in `ProjectTemplateIntegrationTest` with the
 Village's storyline.
 
 ## Custom Blocks' tests
 
-Custom Blocks (`02-reuse-and-traits.md`) are where a project's reusable logic lives, so each can have rehearsals of its own, shown
+Custom Blocks (`04-reuse-and-traits.md`) are where a project's reusable logic lives, so each can have rehearsals of its own, shown
 on its editor's header as a type's are.
 
 - **A Kotlin body comes with a test:** its creation command writes a test file beside it (`src/desktopTest/kotlin/<package>/blocks/

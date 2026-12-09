@@ -13,7 +13,7 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
 
 - **Resources changed while playing:** decide what a Scene, sprite, or sound changed during a play session does (Hot Reload's copy
   holds the resources too, so a reload may not bring them), then make it do that.
-- **A shared collection of custom Blocks** beyond the user's own My Blocks (`02-reuse-and-traits.md`): bundled with Creator, or
+- **A shared collection of custom Blocks** beyond the user's own My Blocks (`04-reuse-and-traits.md`): bundled with Creator, or
   published by others, once enough users ask; decide first how a shared one's Kotlin body is trusted.
 - **More of the sprite editor:** layers per frame (flattened into the sheet when saved), color replacement, and outline and
   shading helpers, once people draw enough in it to ask.
@@ -22,7 +22,7 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
 - **A map of a type's states** as a diagram beside the rules, if the list of rules turns out not to be enough to see a
   large machine.
 - **Sight that looks only ahead** (a guard's cone): a facing number apart from how the Actor is drawn, once a game asks for one
-  (Turn towards turns the Actor's body today, `03-gameplay-in-words.md`).
+  (Turn towards turns the Actor's body today, `02-gameplay-in-words.md`).
 - **States of Manager types, and custom Events limited to a state,** once a game asks for them.
 - **Map Properties:** values kept by name (how many of each item), as list Properties keep them by position, once a game asks for
   one; none of the reference projects keeps an inventory. Keys are text and values one Property kind, kept as parallel arrays so

@@ -26,7 +26,7 @@ numbers the rest again and rewrites every reference to them, in the same commit;
 
 **What the order serves:** Creator becoming the editor Tesselar's gameplay is written in, and then the only tool its
 development needs, while staying a tool for any game. So what lets mechanics, characters, and a story be written close to
-how a person would say them comes first (2 to 4), each part proven on a small game made from the template before Tesselar
+how a person would say them comes first (2 and 3), each part proven on a small game made from the template before Tesselar
 uses it (8), and nothing is added that only Tesselar could use: what is particular to a game stays that game's Kotlin, given
 sentences of its own. Installers, export, and the beginner's templates and demo games follow, since Creator isn't published
 before these plans are done. Ahead of all of it comes what everything else is built on (1): generated code run by tests
@@ -43,12 +43,12 @@ waits for happens.
 
 1. [Proof and foundations](01-proof-and-foundations.md) - generated code run by tests, the Village
    fixture played, a benchmark of hundreds of Actors, one model of what names what, and the AI's tools within their budget.
-2. [Reuse and bigger games](02-reuse-and-traits.md) - turning Blocks into a custom Block, custom Blocks shared between projects,
-   custom Event folders, and Actors kept between Scenes.
-3. [Gameplay in words](03-gameplay-in-words.md) - the state shown while playing, getting around obstacles, reading and
+2. [Gameplay in words](02-gameplay-in-words.md) - the state shown while playing, getting around obstacles, reading and
    typing a type as a page of sentences, sleeping far off screen, and Actors made by the game itself.
-4. [Story](04-story.md) - the cast, conversations written like a script, storylines made of beats, saved progress, and
+3. [Story](03-story.md) - the cast, conversations written like a script, storylines made of beats, saved progress, and
    starting a game from any beat.
+4. [Reuse and bigger games](04-reuse-and-traits.md) - turning Blocks into a custom Block, custom Blocks shared between projects,
+   custom Event folders, and Actors kept between Scenes.
 5. [Project upkeep](05-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry
    point (IntelliJ's run configurations included), opting existing projects in, Kubriko versions, and incremental builds.
 6. [Kotlin in Creator](06-kotlin-in-creator.md) - the code editor, the links between Blocks and Kotlin, tuning values while

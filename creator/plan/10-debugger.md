@@ -38,7 +38,7 @@ older Kubriko keep working (`SessionProtocol`'s rules).
 - **Panels in Creator:** Actors, Inspector, and a frame-time graph, next to Play; the console already shows the logs. The
   Inspector shows an Actor's state and the rule that decided it this frame.
 - **For the AI:** a game tool reading Actors' positions and states from the running game, through the session's `ReadActors`
-  (`03-gameplay-in-words.md` → The state while playing), used in place of screenshots and logs where
+  (`02-gameplay-in-words.md` → The state while playing), used in place of screenshots and logs where
   those say enough, which the system prompt and `take_screenshot`'s description say.
 
 ## Other targets

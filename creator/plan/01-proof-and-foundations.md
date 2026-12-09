@@ -12,7 +12,7 @@
 What has to hold before more is built on it. States, rules, routines, sensing, the moving Blocks, and interacting are
 checked by the text generated for them and by a build that compiles it, but no test runs that code and no game plays it;
 every new feature is found, in its review, to have missed a rename, a delete, an undo, or a usage of something older; and
-the AI's tool list has no room left. Each of those costs more with every feature added, and `04-story.md` adds five new
+the AI's tool list has no room left. Each of those costs more with every feature added, and `03-story.md` adds five new
 kinds of things to name (cast members, conversations, facts, beats, and saves), so all four are put right first.
 
 Nothing here adds a feature to games. No other plan file's item starts before this file is done, except a bug found on
@@ -79,7 +79,7 @@ with `testFixtures(projects.creator.commands)` on the writer's classpath), using
   Creator before the fixture goes on, as the demo games are made (`15-demo-games.md`), and whatever it shows broken is
   fixed with the behavior test that would have found it.
 
-It then grows with each part of `03-gameplay-in-words.md` and `04-story.md` as that part lands, and becomes the fifth demo
+It then grows with each part of `02-gameplay-in-words.md` and `03-story.md` as that part lands, and becomes the fifth demo
 game's starting point.
 
 ## At scale
@@ -118,7 +118,7 @@ missed the new place, or the new thing missed by an old place.
   parent's, a Manager type, the shared custom Blocks (`project`), a custom Event's parameters, the values Scenes save,
   Kotlin Blocks and Kotlin bodies (`KotlinIdentifiers`), and the screenplay's pages (`mentionedIn`).
 - **A new kind costs one entry.** Adding a kind of thing to name is its entry and its owner rule; adding a place that
-  names one is one declaration. `04-story.md`'s cast members, conversations, facts, and beats are the proof: each lands
+  names one is one declaration. `03-story.md`'s cast members, conversations, facts, and beats are the proof: each lands
   as a kind, with no rename, delete, usage, or health code of its own.
 - **Undo that can't be wrong.** A command whose inverse is worked out by hand can lose what the command didn't think of
   (a removed Event's undo once lost its state and local values). Every command changing a type, a custom Event, or a

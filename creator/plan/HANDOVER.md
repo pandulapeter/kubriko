@@ -30,7 +30,7 @@ with it; a finished item leaves here only what the next session has to do becaus
 ## Next
 
 `01-proof-and-foundations.md`, from its start, in its Order. It was put first because the features of
-`03-gameplay-in-words.md` (states, rules, routines, watching, sensing, the moving Blocks, places, Markers, and
+`02-gameplay-in-words.md` (states, rules, routines, watching, sensing, the moving Blocks, places, Markers, and
 interacting) all landed with generator tests, golden code, and a build of the integration project, but none of their
 generated code is run by a test, the Village fixture they were to be proven on was never made, and nearly every review's
 findings were a rename, a delete, an undo, or a usage missing something. No other plan file's item starts before it is
@@ -55,7 +55,7 @@ Each of the four is reviewed as a plan item is (`README.md`), and deleted from t
 
 ## After that
 
-- `03-gameplay-in-words.md` → Getting around obstacles (the navigation plugin's question), then the rest of that file in
+- `02-gameplay-in-words.md` → Getting around obstacles (the navigation plugin's question), then the rest of that file in
   its Order.
 
 ## Working with the live app

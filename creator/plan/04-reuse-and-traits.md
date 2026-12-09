@@ -71,5 +71,5 @@ What custom Events are today is in `core/.../actors/CLAUDE.md`. What the plan st
     Timers, and Properties carry on.
   - A Scene that places Actors of such a type places them only while none of that type is in the game, so going back to the
     first Scene never makes a second player.
-  - A Remove Block removes them as any Actor. A cast member (`04-story.md`) of such a type moves with them.
+  - A Remove Block removes them as any Actor. A cast member (`03-story.md`) of such a type moves with them.
   - Tested by behavior tests going to a Scene and back, with a routine running across the change.

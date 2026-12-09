@@ -97,7 +97,7 @@ with mechanics of its own (Tesselar) uses its words for the same things instead.
 ## The Village fixture
 
 The fixture and its checks are `01-proof-and-foundations.md` → The Village, played. Each part of this file adds to it as
-it lands, with a behavior test of what it added, and `04-story.md` adds its conversations and its storyline.
+it lands, with a behavior test of what it added, and `03-story.md` adds its conversations and its storyline.
 
 ## Order
 

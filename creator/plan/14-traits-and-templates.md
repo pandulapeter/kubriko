@@ -10,7 +10,7 @@
 # Traits and templates
 
 Kubriko's own Traits as settings of an Actor type, and the templates built on them. What gameplay in words needed of them is
-done by then: sleeping while far off screen (`03-gameplay-in-words.md`) and the named Actor (`ActorNames`). A Trait
+done by then: sleeping while far off screen (`02-gameplay-in-words.md`) and the named Actor (`ActorNames`). A Trait
 is one more feature `BlockCode` reports, and every addition lands with its command, its files described for the AI (`@Description`), a line in the digest, a tool only by `01-proof-and-foundations.md` → The AI's tools, generator tests, and a case in
 the integration test's every-Block types.
 

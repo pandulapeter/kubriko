@@ -9,7 +9,7 @@
 -->
 # Kotlin in Creator
 
-A game's graphics, its UI, and the mechanics behind its own words (`03-gameplay-in-words.md`) are Kotlin, and a project like
+A game's graphics, its UI, and the mechanics behind its own words (`02-gameplay-in-words.md`) are Kotlin, and a project like
 Tesselar is mostly that: its renderer alone is tens of thousands of lines. Working on such a game entirely in Creator means
 reading, changing, and understanding that Kotlin there, for the user and for the AI. The project stays a plain Gradle
 project that opens in IntelliJ, and Creator doesn't try to be a general Kotlin IDE: it covers what working on a Kubriko
