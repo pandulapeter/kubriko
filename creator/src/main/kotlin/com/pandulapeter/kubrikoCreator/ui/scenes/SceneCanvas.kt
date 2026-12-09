@@ -15,7 +15,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -64,12 +67,16 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.components.FLASH_MAXIMUM_ALPHA
+import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.scene_zoom
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 /**
  * The Scene as the game draws it, with the selected Actors outlined along their boxes. The pointer selects, moves
  * ([onMove] when it is let go, so only Actors whose positions the Scene file saves, [canDragActor]), resizes, and
  * rotates them ([onTransform]), as [SceneCanvasGestures] says, scrolling moves the camera, and with Ctrl or Cmd,
- * zooms. While [isSnapping], the [grid] is drawn, and moving, resizing, placing, and the arrow keys' steps snap to it.
+ * zooms around the pointer, the zoom shown in a corner. While [isSnapping], the [grid] is drawn, and moving, resizing, placing, and the arrow keys' steps snap to it.
  * The keys remove, duplicate ([onDuplicate]), select, and move the selected Actors ([SceneKeyAction]), and an Actor type
  * dragged in from the sidebar is placed where it is dropped ([onPlace], in scene units), if it can be ([canPlace]).
  *
@@ -168,9 +175,10 @@ internal fun SceneCanvas(
                 )
             }
             .onPointerEvent(PointerEventType.Scroll) { event ->
-                val delta = event.changes.first().scrollDelta
+                val change = event.changes.first()
+                val delta = change.scrollDelta
                 if (event.keyboardModifiers.isCtrlPressed || event.keyboardModifiers.isMetaPressed) {
-                    view.viewportManager.multiplyScaleFactor(1f - delta.y * ZOOM_PER_SCROLL)
+                    gestures.zoomAt(change.position, 1f - delta.y * ZOOM_PER_SCROLL)
                 } else {
                     view.viewportManager.addToCameraPosition(delta * PAN_PER_SCROLL)
                 }
@@ -179,7 +187,25 @@ internal fun SceneCanvas(
     ) {
         SceneViewport(view.kubriko, pictureHost, background = emptySceneBrush)
         SceneOverlay(gestures = gestures, view = view, selectedIds = selectedIds, flash = flash, dragRevision = dragRevision, handleMetrics = handleMetrics, grid = grid.takeIf { isSnapping })
+        SceneZoomReadout(view = view, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp))
     }
+}
+
+/**
+ * How far the canvas is zoomed in, as a percentage.
+ */
+@Composable
+private fun SceneZoomReadout(
+    view: SceneView,
+    modifier: Modifier = Modifier,
+) {
+    val scaleFactor by view.viewportManager.rawScaleFactor.collectAsState()
+    Text(
+        modifier = modifier,
+        text = stringResource(Res.string.scene_zoom, (scaleFactor.horizontal * 100).roundToInt()),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /**

@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.ui.scenes
 
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
@@ -64,6 +66,19 @@ class SceneCanvasGesturesTest {
         assertEquals(listOf(listOf(ActorMove("ball", 32f, 20f)), listOf(ActorMove("ball", 10f, 16f))), moves)
         assertEquals(48f, SceneGrid(16f, isSnappingByDefault = true).stepped(32f, 16f), "from a line, a whole step")
         assertEquals(-16f, SceneGrid(16f, isSnappingByDefault = true).stepped(-3f, -16f))
+    }
+
+    @Test
+    fun zoomingKeepsTheScenePointUnderThePointerWhereItIs() {
+        view.viewportManager.setHeadlessSize(Size(800f, 600f))
+        val gestures = SceneCanvasGestures(view, FocusRequester()) { callbacks(onMove = {}) }
+        val pointer = Offset(650f, 120f)
+        val before = view.toScene(pointer)
+        gestures.zoomAt(pointer, 2f)
+        val after = view.toScene(pointer)
+        assertEquals(2f, view.viewportManager.rawScaleFactor.value.horizontal, 0.001f)
+        assertEquals(before.x.raw, after.x.raw, 0.01f)
+        assertEquals(before.y.raw, after.y.raw, 0.01f)
     }
 
     private fun callbacks(onMove: (List<ActorMove>) -> Unit, isSnapping: Boolean = false) = SceneCanvasGestures.Callbacks(

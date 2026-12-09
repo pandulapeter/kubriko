@@ -161,6 +161,7 @@ class SceneEditorPaneTest {
         onRoot().performMouseInput { click(Offset(BALL_X.toFloat(), BALL_Y.toFloat())) }
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(REMOVE)).fetchSemanticsNodes().isNotEmpty() }
         saveSnapshot("scene-editor-handles")
+        onNodeWithText("100%").assertExists()
         onRoot().performMouseInput { dragBy(Offset(BALL_X + 80f, BALL_Y.toFloat()), Offset(40f, 0f)) }
         waitForIdle()
         val resize = (commands.single().input as SetActorsValues.Input).actors.single()

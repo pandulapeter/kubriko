@@ -1172,6 +1172,7 @@
     <string name="sprite_editor_preview_play">Play the animation</string>
     <string name="sprite_editor_preview_pause">Pause on the frame being drawn</string>
     <string name="sprite_editor_zoom">%1$dx</string>
+    <string name="scene_zoom">%1$d%</string>
     <string name="sprite_editor_zoom_in">Zoom in</string>
     <string name="sprite_editor_zoom_out">Zoom out</string>
     <string name="sprite_editor_zoom_fit">Fit the frame in view</string>

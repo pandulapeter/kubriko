@@ -284,6 +284,16 @@ internal class SceneCanvasGestures(
     }
 
     /**
+     * Zooms by [factor], keeping the point of the Scene at [screenOffset], in pixels, where it is on the screen.
+     */
+    fun zoomAt(screenOffset: Offset, factor: Float) {
+        val before = view.toScene(screenOffset)
+        view.viewportManager.multiplyScaleFactor(factor)
+        val after = view.toScene(screenOffset)
+        view.viewportManager.setCameraPosition(view.viewportManager.cameraPosition.value + before - after)
+    }
+
+    /**
      * Where [screenOffset], in pixels, is in the Scene, in scene units.
      */
     fun toScene(screenOffset: Offset): Offset = view.toScene(screenOffset).let { Offset(it.x.raw, it.y.raw) }
