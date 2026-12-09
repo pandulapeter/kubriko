@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_parameter
@@ -78,7 +80,7 @@ internal fun CustomBlockSection(
     ownCategories: List<String> = emptyList(),
     modifier: Modifier = Modifier,
 ) = Column(
-    modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+    modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp).animateContentSize(CreatorMotion.medium()),
     verticalArrangement = Arrangement.spacedBy(6.dp),
 ) {
     val name = event.name ?: return@Column
@@ -121,6 +123,7 @@ internal fun CustomBlockSection(
     val propertyNames = scope.properties.map { it.name }
     val itemKeys = remember { ListItemKeys<PropertyDefinition>() }
     val keys = remember(itemKeys, event.parameters) { itemKeys.update(event.parameters) }
+    val arrivals = rememberArrivals()
     event.parameters.forEachIndexed { index, parameter ->
         key(keys[index]) {
             val otherParameterNames = event.parameters.map { it.name }.filter { it != parameter.name }
@@ -132,6 +135,7 @@ internal fun CustomBlockSection(
                 onRemove = { actions.removeParameter(name, parameter.name) },
                 choices = ReferenceChoices(scope.actorTypeNames, scope.audioFiles, scope.sceneNames),
                 isParameter = true,
+                modifier = Modifier.fadesInOnArrival(arrivals),
             )
         }
     }

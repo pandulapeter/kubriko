@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_move_down
@@ -104,7 +106,8 @@ internal fun RulesSection(
     Box(
         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).scrolledListDropTarget(dragState, scrollState),
     ) {
-        Column {
+        Column(modifier = Modifier.animateContentSize(CreatorMotion.medium())) {
+            val arrivals = rememberArrivals()
             val hasNone = groups.none { it.rules.isNotEmpty() || it.inheritedFrom != null }
             if (hasNone) RulesHint(Res.string.rules_empty)
             val showsGroups = groups.size > 1 || groups.any { it.group != null }
@@ -116,7 +119,7 @@ internal fun RulesSection(
                     val index = rules.indexOf(rule)
                     val blocks = definition.events[rule.eventIndex].blocks
                     RuleRow(
-                        modifier = Modifier.onGloballyPositioned { spans[index] = it.boundsInRoot().let { bounds -> bounds.top..bounds.bottom } },
+                        modifier = Modifier.fadesInOnArrival(arrivals).onGloballyPositioned { spans[index] = it.boundsInRoot().let { bounds -> bounds.top..bounds.bottom } },
                         title = rule.titleIn(blocks, parent),
                         conditions = rule.conditionsIn(blocks),
                         key = keys[index],

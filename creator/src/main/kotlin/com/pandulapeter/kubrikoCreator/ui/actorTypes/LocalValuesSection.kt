@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.components.rememberMenuAnchor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
+import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_first_local_value
 import kubriko.creator.generated.resources.action_add_local_value
@@ -64,7 +66,7 @@ internal fun LocalValuesSection(
     actions: BlockTypeEditorActions,
     modifier: Modifier = Modifier,
 ) = Column(
-    modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp),
+    modifier = modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp).animateContentSize(CreatorMotion.medium()),
     verticalArrangement = Arrangement.spacedBy(6.dp),
 ) {
     val takenNames = event.parameters.map { it.name } + scope.properties.map { it.name }
@@ -95,6 +97,7 @@ internal fun LocalValuesSection(
         )
     }
     val keys = remember(itemKeys, event.locals) { itemKeys.update(event.locals) }
+    val arrivals = rememberArrivals()
     event.locals.forEachIndexed { index, local ->
         key(keys[index]) {
             val otherNames = takenNames + event.locals.map { it.name }.filter { it != local.name }
@@ -104,6 +107,7 @@ internal fun LocalValuesSection(
                 onChange = { actions.editLocalValue(eventIndex, local.name, it) },
                 onRename = { actions.renameLocalValue(eventIndex, local, it) },
                 onRemove = { actions.removeLocalValue(eventIndex, local.name) },
+                modifier = Modifier.fadesInOnArrival(arrivals),
             )
         }
     }

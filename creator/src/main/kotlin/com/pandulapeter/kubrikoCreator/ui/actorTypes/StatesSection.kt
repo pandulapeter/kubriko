@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add
@@ -92,7 +94,8 @@ internal fun StatesSection(
     PanelHeader(icon = Res.drawable.ic_toggle, accent = Accent.EVENT, title = stringResource(Res.string.states)) {
         IconActionButton(icon = Res.drawable.ic_add, label = Res.string.action_add_state, onClick = { isAdding = true })
     }
-    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp).animateContentSize(CreatorMotion.medium())) {
+        val arrivals = rememberArrivals()
         if (own.isEmpty() && inherited.isEmpty() && !isAdding) {
             Text(
                 text = stringResource(Res.string.states_empty),
@@ -104,6 +107,7 @@ internal fun StatesSection(
         inherited.forEach { state ->
             key(state) {
                 StateRow(
+                    modifier = Modifier.fadesInOnArrival(arrivals),
                     state = state,
                     isInherited = true,
                     carrying = Carrying(carriedActors[state], actorTypeNames, canCarry = state != first) { actorType, name -> onCarriedChanged(state, actorType, name) },
@@ -116,6 +120,7 @@ internal fun StatesSection(
         own.forEachIndexed { index, state ->
             key(keys[index]) {
                 StateRow(
+                    modifier = Modifier.fadesInOnArrival(arrivals),
                     state = state,
                     isInherited = false,
                     carrying = Carrying(carriedActors[state], actorTypeNames, canCarry = state != first) { actorType, name -> onCarriedChanged(state, actorType, name) },
@@ -182,6 +187,7 @@ private fun StateRow(
     onMoved: (offset: Int) -> Unit = {},
     onDeleted: () -> Unit = {},
     onFindUsages: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     var isRenaming by remember(state) { mutableStateOf(false) }
     var isRenamingCarried by remember(state) { mutableStateOf(false) }
@@ -228,7 +234,7 @@ private fun StateRow(
         )
     }
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp).hoverReveal(hover).rightClickMenu(menu),
+        modifier = modifier.fillMaxWidth().heightIn(min = 32.dp).hoverReveal(hover).rightClickMenu(menu),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

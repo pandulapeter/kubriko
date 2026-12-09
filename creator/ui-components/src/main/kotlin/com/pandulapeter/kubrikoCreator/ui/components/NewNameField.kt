@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Names something new (an Actor type, a Scene, a folder), or names something again: Enter creates or renames it, Escape
- * cancels, and a rejected name shows why.
+ * cancels, and a rejected name shows why. It fades in, since it always takes the place of a row or a name.
  *
  * @param initialName The name it starts with, for renaming.
  * @param confirmLabel What its confirming button is called.
@@ -61,7 +61,7 @@ public fun NewNameField(
     icon: DrawableResource? = null,
     iconTint: Color = Color.Unspecified,
 ): Unit = Column(
-    modifier = Modifier.fillMaxWidth().padding(start = indent, end = 4.dp, bottom = 4.dp),
+    modifier = Modifier.fadeInOnChange(Unit).fillMaxWidth().padding(start = indent, end = 4.dp, bottom = 4.dp),
 ) {
     var name by remember { mutableStateOf(initialName) }
     var error by remember { mutableStateOf<FieldError?>(null) }

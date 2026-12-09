@@ -59,12 +59,13 @@ internal fun NamedValueRow(
     onRemove: () -> Unit,
     choices: ReferenceChoices = ReferenceChoices(),
     isParameter: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
     var renameRejection by remember(parameter.name) { mutableStateOf<Rejection?>(null) }
     Column(
-        modifier = Modifier.fillMaxWidth().hoverReveal(hover).rightClickMenu(menu),
+        modifier = modifier.fillMaxWidth().hoverReveal(hover).rightClickMenu(menu),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(

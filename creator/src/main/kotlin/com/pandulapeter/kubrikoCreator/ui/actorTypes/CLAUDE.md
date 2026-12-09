@@ -26,3 +26,5 @@ The editor of Actor types and Manager types.
 - A kind of value that is fixed or a Property's is edited through `FixedOrPropertyField`.
 - The Rules section offers only the places `RuleList.moved` accepts (`RuleDrops`), and its Move up and down go to the
   nearest such place, since the next gap may be inside a section holding several rules.
+- Rows of the lists that aren't lazy (States, rules, local values, parameters, a Block's values) fade in through
+  `Arrivals` and their list grows with `animateContentSize`, so only rows added after the list was shown fade.

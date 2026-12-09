@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_property
@@ -111,7 +113,7 @@ internal fun LazyListScope.propertyListItems(
     itemsIndexed(inheritedProperties, key = { _, inherited -> inherited.property.name }) { index, inherited ->
         val name = inherited.property.name
         InheritedPropertyRow(
-            modifier = Modifier
+            modifier = propertyItemMotion()
                 .flashBackground(flashedProperty?.takeIf { it.second == name }?.first)
                 .propertyItemPadding(isFirst = index == 0),
             inherited = inherited,
@@ -124,7 +126,7 @@ internal fun LazyListScope.propertyListItems(
     if (properties.isEmpty() && inheritedProperties.isEmpty()) {
         item {
             Text(
-                modifier = Modifier.propertyItemPadding(isFirst = true),
+                modifier = propertyItemMotion().propertyItemPadding(isFirst = true),
                 text = stringResource(emptyHint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -136,7 +138,7 @@ internal fun LazyListScope.propertyListItems(
     val ownProperties = properties.zip(propertyKeys).filter { (property, _) -> property.name !in inheritedNames }
     itemsIndexed(ownProperties, key = { _, (_, key) -> key }) { index, (property, _) ->
         PropertyRow(
-            modifier = Modifier
+            modifier = propertyItemMotion()
                 .flashBackground(flashedProperty?.takeIf { it.second == property.name }?.first)
                 .propertyItemPadding(isFirst = index == 0 && inheritedProperties.isEmpty()),
             property = property,
@@ -153,6 +155,15 @@ internal fun LazyListScope.propertyListItems(
         Spacer(modifier = Modifier.height(PROPERTY_LIST_VERTICAL_PADDING))
     }
 }
+
+/**
+ * How a Property's row comes, goes, and moves, at [CreatorMotion]'s pace.
+ */
+private fun LazyItemScope.propertyItemMotion() = Modifier.animateItem(
+    fadeInSpec = CreatorMotion.medium(),
+    placementSpec = CreatorMotion.medium(),
+    fadeOutSpec = CreatorMotion.short(),
+)
 
 private fun Modifier.propertyItemPadding(isFirst: Boolean) = padding(
     start = 12.dp,

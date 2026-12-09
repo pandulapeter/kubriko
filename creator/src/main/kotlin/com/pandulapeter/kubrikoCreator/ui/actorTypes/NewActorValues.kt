@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
@@ -39,10 +40,11 @@ internal fun NewActorValues(
     onBlockChange: (BlockDefinition) -> Unit,
 ) {
     val properties = scope.propertiesOfNew(block)
+    val arrivals = rememberArrivals()
     block.arguments.forEachIndexed { index, argument ->
         key(argument.parameter) {
             val property = properties.firstOrNull { it.name == argument.parameter && PropertyKind.of(it) == argument.kind }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.fadesInOnArrival(arrivals), verticalAlignment = Alignment.CenterVertically) {
                 if (property == null) {
                     Text(
                         text = missingChoiceLabel(argument.parameter),
