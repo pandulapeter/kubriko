@@ -465,6 +465,7 @@
     <string name="block_on_carried">The %1$s</string>
     <string name="block_other_missing">This does nothing: there's no other Actor here. Put it in a With Actors section.</string>
     <string name="block_end">End</string>
+    <string name="block_end_of">End of %1$s</string>
     <string name="block_parameter_frame">Frame</string>
     <string name="block_parameter_times">Times</string>
     <string name="block_else_stray">This Else does nothing: it belongs right after an If's Blocks, once.</string>

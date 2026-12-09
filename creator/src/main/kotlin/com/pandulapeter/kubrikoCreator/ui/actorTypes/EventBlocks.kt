@@ -192,6 +192,7 @@ private fun BlockList(
         val draggedKey = rememberDraggedKey((dragState.dragged as? DraggedBlock.Existing)?.index, keys)
         val gap = dragState.gap
         val nesting = remember(blocks) { BlockNesting.of(blocks).first }
+        val endedSections = remember(blocks, nesting) { endedSectionsOf(blocks, nesting) }
         val scopes = remember(scope, blocks) { scope.scopesOf(blocks) }
         LazyColumn(
             modifier = Modifier
@@ -227,6 +228,7 @@ private fun BlockList(
                         onBlockChange = { onBlockChange(index, it) },
                         onRemove = { onBlockRemoved(index) },
                         flashKey = highlight?.key?.takeIf { highlight.blockIndex == index } ?: keys[index].takeIf(itemKeys::isRecentlyAdded),
+                        endedSection = endedSections[index],
                     )
                 }
             }

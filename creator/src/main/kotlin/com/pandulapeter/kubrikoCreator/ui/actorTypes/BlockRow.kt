@@ -64,6 +64,7 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_drag_block
 import kubriko.creator.generated.resources.action_remove
 import kubriko.creator.generated.resources.block_else_stray
+import kubriko.creator.generated.resources.block_end_of
 import kubriko.creator.generated.resources.block_end_stray
 import kubriko.creator.generated.resources.block_other_missing
 import kubriko.creator.generated.resources.block_parameter_by
@@ -84,6 +85,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * One Block of an Event: its icon and name with the buttons that rearrange it, and its parameters under them.
+ *
+ * @param endedSection The kind of the Block whose section this one ends, if it is an end Block, which names it.
  */
 @Composable
 internal fun BlockRow(
@@ -96,6 +99,7 @@ internal fun BlockRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
     flashKey: Any? = null,
+    endedSection: BlockKind? = null,
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
@@ -134,7 +138,7 @@ internal fun BlockRow(
             )
             Text(
                 modifier = Modifier.weight(1f),
-                text = blockTitleIn(kind, scope),
+                text = endedSection?.let { stringResource(Res.string.block_end_of, blockTitleIn(it, scope)) } ?: blockTitleIn(kind, scope),
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (block is ActingBlock) ActedOnChoice(block, scope, onBlockChange)
