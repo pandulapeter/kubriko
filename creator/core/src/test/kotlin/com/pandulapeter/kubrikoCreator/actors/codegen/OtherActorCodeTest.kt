@@ -107,7 +107,7 @@ class OtherActorCodeTest {
     @Test
     fun aParentsActorMovingTowardsTheNearestChildNeverFindsItself() {
         val code = lines(BlockScope.of(enemy, types), BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Boss"))).joinToString("\n")
-        assertEquals(true, "candidate === this" in code, code)
+        assertEquals(true, "_candidate === this" in code, code)
     }
 
     @Test

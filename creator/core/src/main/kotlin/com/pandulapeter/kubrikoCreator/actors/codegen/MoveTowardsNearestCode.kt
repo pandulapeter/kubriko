@@ -42,8 +42,7 @@ internal object MoveTowardsNearestCode {
     }
 
     /**
-     * The speed is read first, while no local of the Block is in scope yet, so a Property named like one of them is
-     * still the Property.
+     * Its locals start with an underscore, which no Property's name does, so the speed still reads the Properties.
      */
     fun of(block: BlockDefinition.MoveTowardsNearest, scope: BlockScope): BlockCode {
         val actorType = when (val type = block.actorType) {
@@ -54,21 +53,21 @@ internal object MoveTowardsNearestCode {
         return BlockCode(
             lines = listOf(
                 "run {",
-                "    val speed = ${NumberValueCode.float(block.speed, scope)}",
-                "    val actors = ${ActorListsCode.of(actorClass)}",
-                "    var nearest: $actorClass? = null",
-                "    var nearestDistanceSquared = Float.MAX_VALUE",
-                "    for (index in actors.indices) {",
-                "        val candidate = actors[index]",
-                "        if (${if (scope.mayBeThis(actorType)) "candidate === this || " else ""}candidate.$REMOVED_FIELD) continue",
-                "        val offset = candidate.body.position - body.position",
-                "        val distanceSquared = offset.x.raw * offset.x.raw + offset.y.raw * offset.y.raw",
-                "        if (distanceSquared < nearestDistanceSquared) {",
-                "            nearest = candidate",
-                "            nearestDistanceSquared = distanceSquared",
+                "    val _speed = ${NumberValueCode.float(block.speed, scope)}",
+                "    val _actors = ${ActorListsCode.of(actorClass)}",
+                "    var _nearest: $actorClass? = null",
+                "    var _nearestDistanceSquared = Float.MAX_VALUE",
+                "    for (_index in _actors.indices) {",
+                "        val _candidate = _actors[_index]",
+                "        if (${if (scope.mayBeThis(actorType)) "_candidate === this || " else ""}_candidate.$REMOVED_FIELD) continue",
+                "        val _offset = _candidate.body.position - body.position",
+                "        val _distanceSquared = _offset.x.raw * _offset.x.raw + _offset.y.raw * _offset.y.raw",
+                "        if (_distanceSquared < _nearestDistanceSquared) {",
+                "            _nearest = _candidate",
+                "            _nearestDistanceSquared = _distanceSquared",
                 "        }",
                 "    }",
-                "    if (nearest != null) velocity = (nearest.body.position - body.position).normalized() * speed",
+                "    if (_nearest != null) velocity = (_nearest.body.position - body.position).normalized() * _speed",
                 "}",
             ),
             needs = setOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_LISTS),

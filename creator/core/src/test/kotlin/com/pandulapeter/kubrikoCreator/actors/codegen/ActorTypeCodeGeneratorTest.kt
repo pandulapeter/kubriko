@@ -752,12 +752,12 @@ class ActorTypeCodeGeneratorTest {
         )
         assertFalse("distanceTo" in code)
         assertContains(code, "import com.pandulapeter.kubriko.helpers.extensions.normalized\n")
-        assertContains(code, "            for (index in actors.indices) {\n                val candidate = actors[index]\n                if (candidate.isRemoved) continue\n")
-        assertContains(code, "                val distanceSquared = offset.x.raw * offset.x.raw + offset.y.raw * offset.y.raw\n                if (distanceSquared < nearestDistanceSquared) {\n")
-        assertContains(code, "        run {\n            val speed = 150f\n            val actors = _actorLists.of<Coin>(\"Coin\")\n")
-        assertContains(code, "            if (nearest != null) velocity = (nearest.body.position - body.position).normalized() * speed\n")
+        assertContains(code, "            for (_index in _actors.indices) {\n                val _candidate = _actors[_index]\n                if (_candidate.isRemoved) continue\n")
+        assertContains(code, "                val _distanceSquared = _offset.x.raw * _offset.x.raw + _offset.y.raw * _offset.y.raw\n                if (_distanceSquared < _nearestDistanceSquared) {\n")
+        assertContains(code, "        run {\n            val _speed = 150f\n            val _actors = _actorLists.of<Coin>(\"Coin\")\n")
+        assertContains(code, "            if (_nearest != null) velocity = (_nearest.body.position - body.position).normalized() * _speed\n")
         val towardsItsOwnType = BlockCodeGenerator.blockCode(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Player")), EventType.EVERY_FRAME, BlockScope("Player")).lines
-        assertTrue(towardsItsOwnType.any { "if (candidate === this || candidate.isRemoved) continue" in it })
+        assertTrue(towardsItsOwnType.any { "if (_candidate === this || _candidate.isRemoved) continue" in it })
     }
 
     @Test
@@ -813,10 +813,10 @@ class ActorTypeCodeGeneratorTest {
     }
 
     @Test
-    fun aSpeedPropertyNamedLikeALocalOfMovingTowardsTheNearestIsReadBeforeTheLocalsExist() {
+    fun aSpeedPropertyNamedLikeALocalOfMovingTowardsTheNearestIsStillTheProperty() {
         val scope = BlockScope("Player", actorTypeNames = listOf("Player", "Coin"), properties = listOf(PropertyDefinition.Number("nearest")))
         val lines = BlockCodeGenerator.blockCode(BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Coin"), NumberValue.Property("nearest")), EventType.EVERY_FRAME, scope).lines
-        assertEquals(listOf("run {", "    val speed = nearest", "    val actors = _actorLists.of<Coin>(\"Coin\")"), lines.take(3))
+        assertEquals(listOf("run {", "    val _speed = nearest", "    val _actors = _actorLists.of<Coin>(\"Coin\")"), lines.take(3))
     }
 
     @Test
