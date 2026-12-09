@@ -63,9 +63,9 @@ class GameProcessTest {
         val game = async(Dispatchers.Default) {
             process.run(launch, mapOf(GameProcessTestGame.MODE_PROPERTY to "sleep", GameProcessTestGame.PID_FILE_PROPERTY to pidFile.path))
         }
-        withTimeout(10_000) { while (pidFile.length() == 0L) delay(20) }
+        withTimeout(GAME_START_TIMEOUT_IN_MILLISECONDS) { while (pidFile.length() == 0L) delay(20) }
         val pid = pidFile.readText().toLong()
-        withTimeout(10_000) { game.cancelAndJoin() }
+        withTimeout(GAME_STOP_TIMEOUT_IN_MILLISECONDS) { game.cancelAndJoin() }
         assertTrue(game.isCancelled)
         assertFalse(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false))
         assertEquals(emptyList(), snapshots.listFiles().orEmpty().toList())
@@ -77,9 +77,9 @@ class GameProcessTest {
         val game = async(Dispatchers.Default) {
             process.run(launch, mapOf(GameProcessTestGame.MODE_PROPERTY to "spawn", GameProcessTestGame.PID_FILE_PROPERTY to pidFile.path))
         }
-        withTimeout(10_000) { while (pidFile.length() == 0L) delay(20) }
+        withTimeout(GAME_START_TIMEOUT_IN_MILLISECONDS) { while (pidFile.length() == 0L) delay(20) }
         val pids = pidFile.readText().split(' ').map(String::toLong)
-        withTimeout(20_000) { game.cancelAndJoin() }
+        withTimeout(GAME_STOP_TIMEOUT_IN_MILLISECONDS) { game.cancelAndJoin() }
         pids.forEach { pid -> assertFalse(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false), "process $pid is still alive") }
     }
 
@@ -89,10 +89,10 @@ class GameProcessTest {
         val game = async(Dispatchers.Default) {
             process.run(launch, mapOf(GameProcessTestGame.MODE_PROPERTY to "sleep", GameProcessTestGame.PID_FILE_PROPERTY to pidFile.path))
         }
-        withTimeout(10_000) { while (pidFile.length() == 0L) delay(20) }
+        withTimeout(GAME_START_TIMEOUT_IN_MILLISECONDS) { while (pidFile.length() == 0L) delay(20) }
         val pid = pidFile.readText().toLong()
         assertTrue(pid in LiveGameProcesses)
-        withTimeout(10_000) { game.cancelAndJoin() }
+        withTimeout(GAME_STOP_TIMEOUT_IN_MILLISECONDS) { game.cancelAndJoin() }
         assertFalse(pid in LiveGameProcesses)
     }
 
@@ -109,5 +109,19 @@ class GameProcessTest {
         assertEquals("ball", File(snapshot, "0/game/Ball.class").readText())
         assertTrue(!File(snapshot, "0/files").exists())
         assertEquals("jar", File(snapshot, "1/game.jar").readText())
+    }
+
+    private companion object {
+        /**
+         * How long a game's JVM may take to start and write its process ID: only waited for, so it is generous, since a
+         * machine busy with other builds starts one slowly.
+         */
+        const val GAME_START_TIMEOUT_IN_MILLISECONDS = 60_000L
+
+        /**
+         * How long cancelling may take to stop the game: a guard against hanging, well past the most stopping takes
+         * ([GameProcess.STOP_TIMEOUT_IN_MILLISECONDS]); whether the game is gone is checked after it.
+         */
+        const val GAME_STOP_TIMEOUT_IN_MILLISECONDS = GameProcess.STOP_TIMEOUT_IN_MILLISECONDS * 5
     }
 }
