@@ -50,6 +50,7 @@ import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheetFiles
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 /**
  * Reads and writes the block-built Actor types and Manager types of a project, keeping their generated Kotlin in sync.
@@ -190,8 +191,8 @@ public class BlockTypeStore private constructor(
     /**
      * Writes [definition], without regenerating any code ([regenerate] does that, once for many changes), and deletes the
      * other files of its name and kind that the last [load] found or this store wrote since (those of a type moved to
-     * another folder). A file of the same name copied into another folder after that load is left alone, and the next
-     * load reports both as the same name held twice.
+     * another folder), only once it is written, so a failed write leaves the type where it was. A file of the same name
+     * copied into another folder after that load is left alone, and the next load reports both as the same name held twice.
      */
     @Synchronized
     override fun save(definition: BlockTypeDefinition, isReplacing: Boolean) {
@@ -201,11 +202,11 @@ public class BlockTypeStore private constructor(
         }
         val file = File(rootDirectory, definitionPath(definition))
         if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
-        deleteDefinitionFiles(definition.kind, definition.name, except = file)
         file.parentFile.mkdirs()
         file.writeTextAtomically(text)
         ownWrites.record(file)
         if (isIndexed) filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file
+        deleteDefinitionFiles(definition.kind, definition.name, except = file)
         if (isReplacing) {
             BlockTypeKind.entries.filter { it != definition.kind }.forEach { kind -> deleteDefinitionFiles(kind, definition.name) }
             deleteGeneratedCode(definition.name)
@@ -391,7 +392,8 @@ public class BlockTypeStore private constructor(
     }
 
     /**
-     * Deletes the readable definition files of [name] and [kind] other than [except], keeping the index in step.
+     * Deletes the readable definition files of [name] and [kind] other than [except] (also when one names it in another
+     * case, as on a file system that ignores case), keeping the index in step.
      *
      * @throws IOException If one of them is still there (a file another program holds open).
      */
@@ -403,7 +405,7 @@ public class BlockTypeStore private constructor(
      * Deletes what [deleteDefinitionFiles] does, and returns the files that are still there.
      */
     private fun tryDeletingDefinitionFiles(kind: BlockTypeKind, name: String, except: File? = null): List<File> {
-        val attempted = definitionFilesNamed(kind, name).filter { it != except && it !in unreadableFiles }.onEach { file ->
+        val attempted = definitionFilesNamed(kind, name).filter { it !in unreadableFiles && !it.isSameFileAs(except) }.onEach { file ->
             file.delete()
             ownWrites.record(file)
         }
@@ -416,6 +418,8 @@ public class BlockTypeStore private constructor(
         }
         return attempted.filter(File::exists)
     }
+
+    private fun File.isSameFileAs(other: File?) = other != null && (this == other || (exists() && other.exists() && Files.isSameFile(toPath(), other.toPath())))
 
     private fun folderOf(kind: BlockTypeKind, file: File) = file.parentFile.relativeTo(definitionsDirectory(kind)).invariantSeparatorsPath
 

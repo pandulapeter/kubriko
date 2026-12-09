@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.project.VersionCatalog
 import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
@@ -701,6 +702,28 @@ class BlockTypeStoreTest {
         assertTrue(File(generated, "Ball.kt").isFile)
         store.delete("Ball")
         assertEquals(emptyList(), store.load().types)
+    }
+
+    @Test
+    fun aMoveThatCantBeWrittenLeavesTheTypeWhereItWas() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.load()
+        store.save(ball.withFolder("a"))
+        File(root, ".kubriko/actors/b").writeText("not a folder")
+        assertFails { store.save(ball.withFolder("b")) }
+        assertEquals(listOf(ball.withFolder("a")), store.load().types)
+    }
+
+    @Test
+    fun aMoveToTheSameFolderInAnotherCaseKeepsTheType() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.save(ball.withFolder("Toys"))
+        assumeTrue("This file system tells names apart by case.", File(root, ".kubriko/actors/toys/Ball.json").isFile)
+        store.load()
+        store.save(ball.withFolder("toys"))
+        assertEquals(listOf("Ball"), store.load().types.map { it.name })
     }
 
     @Test
