@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.BlockTypeEditorColumns.Folded
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.actor_type_events
 import kubriko.creator.generated.resources.block_palette
 import kubriko.creator.generated.resources.type_editor_details
 import org.jetbrains.compose.resources.StringResource
@@ -53,12 +52,14 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The type editor's columns as [columns] arranges them: side by side when there is room, otherwise with the [details]
  * (and then the [palette]) as tabs beside the [events], so the selected Event's [blocks] always keep theirs. The tab
- * shown is kept per type ([typeName]). The project's own custom Blocks have no [details] (null).
+ * shown is kept per type ([typeName]), and the Events' tab reads [eventsTitle], as their list does. The project's own
+ * custom Blocks have no [details] (null).
  */
 @Composable
 internal fun BlockTypeEditorBody(
     columns: BlockTypeEditorColumns,
     typeName: String,
+    eventsTitle: StringResource,
     details: (@Composable (Modifier) -> Unit)?,
     events: @Composable (Modifier) -> Unit,
     blocks: @Composable (Modifier) -> Unit,
@@ -77,6 +78,7 @@ internal fun BlockTypeEditorBody(
         TabbedColumn(
             modifier = Modifier.width(columns.events).fillMaxHeight(),
             typeName = typeName,
+            eventsTitle = eventsTitle,
             tabs = EditorTab.entries.filter { tab -> (tab != EditorTab.PALETTE || columns.folded != Folded.DETAILS) && (tab != EditorTab.DETAILS || details != null) },
         ) { tab, tabModifier ->
             when (tab) {
@@ -94,8 +96,8 @@ internal fun BlockTypeEditorBody(
     }
 }
 
-private enum class EditorTab(val title: StringResource) {
-    EVENTS(Res.string.actor_type_events),
+private enum class EditorTab(val title: StringResource?) {
+    EVENTS(null),
     DETAILS(Res.string.type_editor_details),
     PALETTE(Res.string.block_palette),
 }
@@ -103,6 +105,7 @@ private enum class EditorTab(val title: StringResource) {
 @Composable
 private fun TabbedColumn(
     typeName: String,
+    eventsTitle: StringResource,
     tabs: List<EditorTab>,
     modifier: Modifier = Modifier,
     content: @Composable (EditorTab, Modifier) -> Unit,
@@ -116,7 +119,7 @@ private fun TabbedColumn(
     ) {
         tabs.forEach { tab ->
             EditorTabButton(
-                title = stringResource(tab.title),
+                title = stringResource(tab.title ?: eventsTitle),
                 isSelected = tab == shown,
                 onClick = { selected = tab },
             )

@@ -9,7 +9,12 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -34,19 +39,7 @@ class ProjectCustomBlocksEditorTest {
     @Test
     fun theProjectsCustomBlocksShowNoTypeDetailsAndOnlyCustomBlocksCanBeAdded() = uiTest(width = 1200, height = 700) {
         val dispatched = mutableListOf<Invocation<*>>()
-        showing {
-            BlockTypeEditor(
-                definition = standIn,
-                scope = BlockScope.of(standIn, emptyList()),
-                sprites = SpriteChoices(),
-                inheritance = Inheritance(),
-                isChangedByHand = false,
-                onCommand = { invocation, _ -> dispatched += invocation },
-                currentDefinition = { standIn },
-                onCommandIfValid = { null },
-                onTypeSelected = {},
-            )
-        }
+        showingEditor { invocation -> dispatched += invocation }
         onNodeWithText("Spinning").assertExists()
         assertEquals(2, onAllNodesWithText("spin").fetchSemanticsNodes().size)
         onNodeWithText("spin()").assertDoesNotExist()
@@ -57,5 +50,27 @@ class ProjectCustomBlocksEditorTest {
         waitForIdle()
         assertEquals(0, onAllNodesWithText("Every frame").fetchSemanticsNodes().size)
         assertEquals(listOf<Any>(AddEvent), dispatched.map { it.command })
+    }
+
+    @Test
+    fun theFoldedLayoutsTabReadsAsTheListDoes() = uiTest(width = 600, height = 500) {
+        showingEditor()
+        assertEquals(0, onAllNodesWithText("Events").fetchSemanticsNodes().size)
+        onNode(hasText("Custom Blocks") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).assertExists()
+        saveSnapshot("project-custom-blocks-folded")
+    }
+
+    private fun ComposeUiTest.showingEditor(onCommand: (Invocation<*>) -> Unit = {}) = showing {
+        BlockTypeEditor(
+            definition = standIn,
+            scope = BlockScope.of(standIn, emptyList()),
+            sprites = SpriteChoices(),
+            inheritance = Inheritance(),
+            isChangedByHand = false,
+            onCommand = { invocation, _ -> onCommand(invocation) },
+            currentDefinition = { standIn },
+            onCommandIfValid = { null },
+            onTypeSelected = {},
+        )
     }
 }

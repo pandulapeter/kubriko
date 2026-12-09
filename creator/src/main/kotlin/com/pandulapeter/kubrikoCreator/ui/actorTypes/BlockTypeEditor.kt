@@ -30,7 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
@@ -109,6 +108,7 @@ internal fun BlockTypeEditor(
     val paletteTabChoice = remember { PaletteTabChoice() }
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
     val isProject = name == ProjectCustomBlocks.TYPE_NAME
+    val eventListLabels = if (isProject) EventListLabels.SHARED_CUSTOM_BLOCKS else EventListLabels.TYPE
     Column {
         if (isProject) {
             ProjectCustomBlocksHeader()
@@ -131,6 +131,7 @@ internal fun BlockTypeEditor(
                 modifier = Modifier.fillMaxSize(),
                 columns = columns,
                 typeName = name,
+                eventsTitle = eventListLabels.title,
                 details = if (isProject) null else { columnModifier -> DetailsColumn(columnModifier, definition, scope, sprites, fonts, propertyKeys, inheritance, actions, highlight, ShownEvent(eventIndex) { eventSelection.select(eventKeys[it]) }) },
                 events = { columnModifier ->
                     EventList(
@@ -144,7 +145,7 @@ internal fun BlockTypeEditor(
                         inheritedEvents = inheritance.events,
                         onOverride = { event -> actions.overrideEvent(event, selectAddedEvent) },
                         blockDrop = blockDrop,
-                        labels = if (isProject) EventListLabels.SHARED_CUSTOM_BLOCKS else EventListLabels.TYPE,
+                        labels = eventListLabels,
                         selectedIndex = eventIndex,
                         onSelected = { eventSelection.select(eventKeys[it]) },
                         onAdded = { added -> actions.addEvent(added.type, added.customEvent, selectAddedEvent) },
@@ -181,13 +182,7 @@ internal fun BlockTypeEditor(
                     )
                 },
                 palette = { columnModifier ->
-                    EditorPalette(columnModifier, event, scope, blockDrop.dragState, paletteTabChoice) { block ->
-                        if (eventIndex != null && event != null) {
-                            val gap = scope.gapFor(block, event)
-                            actions.addBlock(eventIndex, block, gap)
-                            addedBlock = AddedBlock(gap ?: event.blocks.size)
-                        }
-                    }
+                    EditorPalette(columnModifier, eventIndex, event, scope, blockDrop.dragState, paletteTabChoice, actions) { addedBlock = it }
                 },
             )
         }
@@ -197,16 +192,19 @@ internal fun BlockTypeEditor(
 
 /**
  * The palette of the Blocks [event] (none while no Event is shown) can use, offering every custom Block of [scope] but the
- * one [event] is, which would run itself.
+ * one [event] is, which would run itself. A Block picked from it is added to the Event at [eventIndex] through [actions],
+ * and where it went is told to [onBlockAdded].
  */
 @Composable
 private fun EditorPalette(
     modifier: Modifier,
+    eventIndex: Int?,
     event: EventDefinition?,
     scope: BlockScope,
     dragState: BlockDragState,
     tabChoice: PaletteTabChoice,
-    onBlockSelected: (BlockDefinition) -> Unit,
+    actions: BlockTypeEditorActions,
+    onBlockAdded: (AddedBlock) -> Unit,
 ) = BlockPalette(
     modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
     eventType = event?.type,
@@ -214,7 +212,13 @@ private fun EditorPalette(
     typeKind = scope.kind,
     customBlocks = remember(scope, event) { callableCustomBlocks(scope).filter { it.isBlock && (event == null || (!it.isCalledFrom(event) && scope.forEvent(event).canWaitFor(it))) } },
     dragState = dragState,
-    onBlockSelected = onBlockSelected,
+    onBlockSelected = { block ->
+        if (eventIndex != null && event != null) {
+            val gap = scope.gapFor(block, event)
+            actions.addBlock(eventIndex, block, gap)
+            onBlockAdded(AddedBlock(gap ?: event.blocks.size))
+        }
+    },
     tabChoice = tabChoice,
     takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,
     hasOther = remember(scope, event) { event != null && scope.forEvent(event).indexWithOther(event.blocks) != null },
