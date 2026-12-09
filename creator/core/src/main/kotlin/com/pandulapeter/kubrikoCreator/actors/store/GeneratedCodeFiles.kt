@@ -32,9 +32,14 @@ internal class GeneratedCodeFiles(
 
     /**
      * The types whose generated code was changed by hand, as last found: one whose code didn't change since stays here.
+     * Each has the length and modification time its file had then, so that one changed again is read again.
      */
-    private val _changedByHand = HashSet<String>()
-    val changedByHand: Set<String> get() = _changedByHand
+    private val _changedByHand = HashMap<String, FileStamp>()
+    val changedByHand: Set<String> get() = _changedByHand.keys
+
+    private data class FileStamp(val length: Long, val lastModified: Long)
+
+    private val File.stamp get() = FileStamp(length(), lastModified())
 
     /**
      * The generated files the last [removeLeftovers] kept because they were changed by hand, by path from the project root.
@@ -74,12 +79,12 @@ internal class GeneratedCodeFiles(
     }
 
     /**
-     * Whether every generated file this store knows is still as it left it.
+     * Whether every generated file this store knows, those changed by hand included, is still as it last found it.
      */
     fun areAsLeft() = generatedTexts.all { (name, known) ->
         val file = fileOf(name)
         known.length == file.length() && known.lastModified == file.lastModified()
-    }
+    } && _changedByHand.all { (name, stamp) -> fileOf(name).stamp == stamp }
 
     /**
      * Writes the generated file [name], or deletes it if [text] is null, unless it was changed by hand (and isn't being
@@ -92,11 +97,11 @@ internal class GeneratedCodeFiles(
         if (!isOverwriting && known != null && known.text == text && known.length == file.length() && known.lastModified == file.lastModified()) return
         val current = if (file.isFile) file.readText() else null
         if (current != null && !isOverwriting && !GeneratedFile.isUnchanged(current)) {
-            _changedByHand += name
+            _changedByHand[name] = file.stamp
             generatedTexts.remove(name)
             return
         }
-        _changedByHand -= name
+        _changedByHand.remove(name)
         if (text == null) {
             file.delete()
             generatedTexts.remove(name)

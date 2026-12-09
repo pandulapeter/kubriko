@@ -242,6 +242,19 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun generatedCodeWhoseChangesByHandWereUndoneIsNoLongerReported() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ball)
+        val file = File(generated, "Ball.kt")
+        val generatedText = file.readText()
+        file.writeText("$generatedText// tuned\n")
+        assertEquals(setOf("Ball"), store.regenerateAll().changedByHand)
+        file.writeText(generatedText)
+        assertEquals(emptySet(), store.regenerateAll().changedByHand)
+    }
+
+    @Test
     fun generatedCodeCheckedOutWithWindowsLineBreaksIsNeitherReportedNorRewritten() {
         optIn()
         val store = BlockTypeStore.open(root)!!
