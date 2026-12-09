@@ -51,4 +51,12 @@ public object MenuStyle {
      * The menu's shadow.
      */
     public val elevation: Dp = 12.dp
+
+    /**
+     * The background of the entry a submenu is open beside, or the arrow keys reached.
+     */
+    public val highlight: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
 }

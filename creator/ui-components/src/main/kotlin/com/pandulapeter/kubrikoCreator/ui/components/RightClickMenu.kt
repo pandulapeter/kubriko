@@ -146,7 +146,7 @@ private fun MenuEntry(
 ) = Row(
     modifier = modifier
         .fillMaxWidth()
-        .background(if (isExpanded) MaterialTheme.colorScheme.onSurface.copy(alpha = EXPANDED_ENTRY_ALPHA) else Color.Transparent)
+        .background(if (isExpanded) MenuStyle.highlight else Color.Transparent)
         .heightIn(min = MENU_ENTRY_HEIGHT)
         .clickable(onClick = onClick)
         .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -199,4 +199,3 @@ private fun MenuEntry(
 private val MENU_MINIMUM_WIDTH = 140.dp
 private val MENU_MAXIMUM_WIDTH = 300.dp
 private val MENU_ENTRY_HEIGHT = 30.dp
-private const val EXPANDED_ENTRY_ALPHA = 0.08f

@@ -159,6 +159,52 @@ class SearchableChoiceButtonTest {
         saveSnapshot("searchable-choice-hint-long")
     }
 
+    @Test
+    fun thePanelOpensUnderTheButtonRatherThanOverIt() = uiTest(width = 400, height = 500) {
+        showChoice(shortList) {}
+        val button = onNodeWithText("Choose").fetchSemanticsNode()
+        val buttonBottom = button.positionInWindow.y + button.size.height
+        onNodeWithText("Choose").performClick()
+        assertTrue(onNodeWithText("Ball").fetchSemanticsNode().positionInWindow.y >= buttonBottom)
+    }
+
+    @Test
+    fun theArrowKeysReachAnOptionThatEnterPicks() = uiTest(width = 400, height = 500) {
+        var selected: String? = null
+        showChoice(shortList) { selected = it }
+        onNodeWithText("Choose").performClick()
+        onNodeWithText("Ball").performKeyInput {
+            pressKey(Key.DirectionDown)
+            pressKey(Key.DirectionDown)
+        }
+        saveSnapshot("searchable-choice-arrow-keys")
+        onNodeWithText("Ball").performKeyInput { pressKey(Key.Enter) }
+        assertEquals("Bat", selected)
+    }
+
+    @Test
+    fun theArrowKeysMoveThroughWhatTheSearchMatches() = uiTest(width = 400, height = 500) {
+        var selected: String? = null
+        showChoice(longList) { selected = it }
+        onNodeWithText("Choose").performClick()
+        onNode(hasSetTextAction()).performTextInput("enemy")
+        onNode(hasSetTextAction()).performKeyInput {
+            pressKey(Key.DirectionDown)
+            pressKey(Key.DirectionDown)
+            pressKey(Key.Enter)
+        }
+        assertEquals("Enemy02", selected)
+    }
+
+    @Test
+    fun theArrowKeysStopAtEitherEnd() {
+        assertEquals(0, steppedChoice(null, 1, 3))
+        assertEquals(2, steppedChoice(null, -1, 3))
+        assertEquals(2, steppedChoice(2, 1, 3))
+        assertEquals(0, steppedChoice(0, -1, 3))
+        assertNull(steppedChoice(null, 1, 0))
+    }
+
     private fun ComposeUiTest.showChoice(options: List<String>, onSelected: (String) -> Unit) = showChoice({ options }, hint = null, onSelected)
 
     private fun ComposeUiTest.showChoice(options: () -> List<String>, hint: String?, onSelected: (String) -> Unit) = showing {
