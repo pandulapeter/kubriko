@@ -43,7 +43,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
  * snapping to the grid while [Callbacks.isSnapping] is on, or with Alt held while it is off); with Shift, a click adds
  * the Actor under it to the selection or takes it out, and a drag, wherever it starts, selects those its box touches too
  * ([marquee]), so a big Actor underneath never gets in its way; and dragging elsewhere (or with another button, or on an
- * Actor that can't be moved) moves the camera. What changes the Scene is reported only when the pointer is let go.
+ * Actor that can't be moved) moves the camera, while a click on empty space selects nothing. What changes the Scene is reported only when the pointer is let go.
  */
 internal class SceneCanvasGestures(
     private val view: SceneView,
@@ -92,10 +92,7 @@ internal class SceneCanvasGestures(
         val pickedId = view.actorIdAt(down.position)?.takeUnless(view::isBackground)
         when {
             modifiers.isShiftPressed -> selectWithin(current, down, pickedId)
-            pickedId == null -> {
-                current.onSelectionChange(emptyList())
-                pan(down)
-            }
+            pickedId == null -> if (!pan(down)) current.onSelectionChange(emptyList())
             modifiers.isCtrlPressed || modifiers.isMetaPressed -> {
                 val toggled = if (pickedId in current.selectedIds) current.selectedIds - pickedId else current.selectedIds + pickedId
                 current.onSelectionChange(toggled)
@@ -169,7 +166,7 @@ internal class SceneCanvasGestures(
      * be moved pans instead.
      */
     private suspend fun AwaitPointerEventScope.move(current: Callbacks, actorIds: List<String>, pressedId: String, down: PointerInputChange): Boolean {
-        val pressed = view.actorOf(pressedId)?.takeIf { current.canDrag(pressedId) } ?: return pan(down)
+        val pressed = view.actorOf(pressedId)?.takeIf { current.canDrag(pressedId) } ?: return false.also { pan(down) }
         val moved = actorIds.filter { !view.isBackground(it) && view.isPickable(it) && current.canDrag(it) }.mapNotNull { id -> view.actorOf(id)?.let { id to it } }
         val starts = moved.map { (_, actor) -> actor.body.position }
         val pressedStart = pressed.body.position
@@ -249,13 +246,15 @@ internal class SceneCanvasGestures(
 
     private operator fun ((Float) -> Float)?.invoke(point: Offset) = if (this == null) point else Offset(this(point.x), this(point.y))
 
+    /**
+     * Moves the camera with the pointer until it is let go; whether it dragged.
+     */
     private suspend fun AwaitPointerEventScope.pan(down: PointerInputChange): Boolean {
         var lastPosition = down.position
-        dragging(down.id, down.position) { change, _ ->
+        return dragging(down.id, down.position) { change, _ ->
             view.viewportManager.addToCameraPosition(lastPosition - change.position)
             lastPosition = change.position
         }
-        return false
     }
 
     /**

@@ -280,6 +280,19 @@ class SceneEditorPaneTest {
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("2 Actors")).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    @Test
+    fun panningFromEmptySpaceKeepsTheSelectionAndAClickThereClearsIt() = uiTest(width = 900, height = 600) {
+        showPane(MutableSharedFlow(), actors = { listOf(bigBall) }, previews = mapOf("Ball" to blue))
+        waitUntil(timeoutMillis = 5_000) { ballColor() == Color(blue.color) }
+        onRoot().performMouseInput { click(Offset(BALL_X.toFloat(), BALL_Y.toFloat())) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(REMOVE)).fetchSemanticsNodes().isNotEmpty() }
+        onRoot().performMouseInput { dragBy(Offset(BALL_X - 120f, BALL_Y - 80f), Offset(60f, 40f)) }
+        waitForIdle()
+        onNodeWithContentDescription(REMOVE).assertExists()
+        onRoot().performMouseInput { click(Offset(BALL_X - 120f, BALL_Y - 80f)) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText(INSPECTOR_HINT)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
     private fun MouseInjectionScope.dragBy(start: Offset, by: Offset) {
         moveTo(start)
         press()
