@@ -70,8 +70,8 @@ internal class ShownEvent(
 )
 
 /**
- * The column of [definition]'s appearance (for an Actor type), its Properties, and (for a Manager type) the texts and Kotlin UI
- * it shows.
+ * The column of [definition]'s appearance (for an Actor type) and Properties, then its movement, interactions, States, and
+ * rules (for an Actor type) or the texts and Kotlin UI it shows (for a Manager type).
  */
 @Composable
 private fun PropertiesColumn(
@@ -103,6 +103,29 @@ private fun PropertiesColumn(
                     onSheetChange = actions::setSpriteSheet,
                 )
                 HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+    propertyListItems(
+        properties = definition.properties,
+        propertyKeys = propertyKeys,
+        typeKind = definition.kind,
+        inheritedProperties = inheritedProperties,
+        emptyHint = if (definition is ManagerTypeDefinition) Res.string.manager_type_properties_empty else Res.string.actor_type_properties_empty,
+        onAdded = actions::addProperty,
+        onChanged = actions::editProperty,
+        onRenamed = actions::renameProperty,
+        onRemoved = actions::removeProperty,
+        flashedProperty = flashedProperty,
+        onFindUsages = findUsages?.let { find ->
+            { name -> find(RelationSubject.Property(inheritedProperties.firstOrNull { it.property.name == name && !it.hasOwnValue }?.owner ?: definition.name, name)) }
+        },
+        choices = ReferenceChoices(scope.actorTypeNames, scope.audioFiles),
+    )
+    if (definition is ActorTypeDefinition) {
+        item {
+            Column {
+                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 MovementColumn(
                     definition = definition,
                     onChange = actions::setMovement,
@@ -128,8 +151,8 @@ private fun PropertiesColumn(
                     onCarriedChanged = actions::setCarriedActor,
                     eventLinks = StateEventLinks(definition.events, scope, shownEvent.selectedEventIndex, shownEvent.onSelected),
                 )
-                HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 if (scope.stateNames.isNotEmpty()) {
+                    HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                     RulesSection(
                         groups = remember(definition, scope.family) { RuleList.of(definition, scope.family) },
                         definition = definition,
@@ -138,27 +161,10 @@ private fun PropertiesColumn(
                         onRuleSelected = shownEvent.onSelected,
                         onMoved = { rule, drop -> actions.moveRule(rule.eventIndex, rule.blockIndex, drop.targetEventIndex, drop.targetBlockIndex, drop.isAfter) },
                     )
-                    HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }
     }
-    propertyListItems(
-        properties = definition.properties,
-        propertyKeys = propertyKeys,
-        typeKind = definition.kind,
-        inheritedProperties = inheritedProperties,
-        emptyHint = if (definition is ManagerTypeDefinition) Res.string.manager_type_properties_empty else Res.string.actor_type_properties_empty,
-        onAdded = actions::addProperty,
-        onChanged = actions::editProperty,
-        onRenamed = actions::renameProperty,
-        onRemoved = actions::removeProperty,
-        flashedProperty = flashedProperty,
-        onFindUsages = findUsages?.let { find ->
-            { name -> find(RelationSubject.Property(inheritedProperties.firstOrNull { it.property.name == name && !it.hasOwnValue }?.owner ?: definition.name, name)) }
-        },
-        choices = ReferenceChoices(scope.actorTypeNames, scope.audioFiles),
-    )
     if (definition is ManagerTypeDefinition) {
         item {
             Column {
