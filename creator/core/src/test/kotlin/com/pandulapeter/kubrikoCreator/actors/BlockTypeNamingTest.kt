@@ -47,7 +47,7 @@ class BlockTypeNamingTest {
     fun kotlinsOwnTypesAndEveryClassTheGeneratedCodeImportsAreReserved() {
         val imported = listOf(
             "Color", "DrawScope", "BoxBody", "Visible", "Editable", "EditableMetadata", "Exposed", "Serializable", "SerializableBoxBody",
-            "SerializableColor", "SceneSize", "SerialName", "Json", "FilterQuality", "IntSize", "SpriteManager", "Key", "KeyboardInputAware",
+            "SerializableColor", "SceneSize", "SerialName", "Json", "FilterQuality", "IntSize", "SpriteManager", "AnimatedSprite", "Key", "KeyboardInputAware",
             "KeyboardInputManager",
         )
         (imported + listOf("Float", "String", "Unit", "CollisionManager")).forEach {

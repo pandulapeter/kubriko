@@ -20,7 +20,7 @@ public object BlockTypeNaming {
      */
     internal const val BASE_SUFFIX = "Base"
     private val reservedNames = GeneratedNames.ALL + setOf(
-        "MusicManager", "SoundManager", "SpriteManager", "Res", "IntSize", "FilterQuality",
+        "MusicManager", "SoundManager", "SpriteManager", "AnimatedSprite", "Res", "IntSize", "FilterQuality",
         "State", "Color", "Key", "Kubriko", "SceneOffset", "SceneSize", "Manager", "ActorManager", "ViewportManager", "StateManager", "Logger", "Random",
         "Box", "BasicText", "Composable", "Modifier", "Alignment", "TextStyle", "WindowInsets",
         "Actor", "Dynamic", "Unique", "Visible", "Batched", "EllipseLook", "RectangleLook", "SpriteLook", "BoxBody", "PointBody", "DrawScope", "SceneUnit", "Collidable", "CollisionDetector", "CollisionManager",
