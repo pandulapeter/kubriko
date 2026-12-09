@@ -106,7 +106,7 @@ internal fun BlockTypeEditor(
     val propertyItemKeys = remember(name) { ListItemKeys<PropertyDefinition>() }
     val propertyKeys = remember(propertyItemKeys, definition.properties) { propertyItemKeys.update(definition.properties) }
     val blockDrop = rememberBlockEventDrop(name, definition, scope, eventIndex, eventKeys, actions)
-    val dragState = blockDrop.dragState
+    val paletteTabChoice = remember { PaletteTabChoice() }
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
     val isProject = name == ProjectCustomBlocks.TYPE_NAME
     Column {
@@ -168,7 +168,7 @@ internal fun BlockTypeEditor(
                         onOtherActorTypeChange = { other -> eventIndex?.let { actions.setEventOtherActorType(it, other) } },
                         onCustomEventChange = { customEvent -> eventIndex?.let { actions.setEventCustomEvent(it, customEvent) } },
                         onBlockChange = { blockIndex, block -> eventIndex?.let { actions.editBlock(it, blockIndex, block) } },
-                        dragState = dragState,
+                        dragState = blockDrop.dragState,
                         onBlockRemoved = { blockIndex -> eventIndex?.let { actions.removeBlock(it, blockIndex) } },
                         highlight = highlight?.takeIf { it.eventIndex == eventIndex },
                         listIdentity = name to eventIndex?.let(eventKeys::get),
@@ -181,7 +181,7 @@ internal fun BlockTypeEditor(
                     )
                 },
                 palette = { columnModifier ->
-                    EditorPalette(columnModifier, event, scope, dragState) { block ->
+                    EditorPalette(columnModifier, event, scope, blockDrop.dragState, paletteTabChoice) { block ->
                         if (eventIndex != null && event != null) {
                             val gap = scope.gapFor(block, event)
                             actions.addBlock(eventIndex, block, gap)
@@ -192,7 +192,7 @@ internal fun BlockTypeEditor(
             )
         }
     }
-    DragPreview(dragState)
+    DragPreview(blockDrop.dragState)
 }
 
 /**
@@ -205,6 +205,7 @@ private fun EditorPalette(
     event: EventDefinition?,
     scope: BlockScope,
     dragState: BlockDragState,
+    tabChoice: PaletteTabChoice,
     onBlockSelected: (BlockDefinition) -> Unit,
 ) = BlockPalette(
     modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
@@ -214,6 +215,7 @@ private fun EditorPalette(
     customBlocks = remember(scope, event) { callableCustomBlocks(scope).filter { it.isBlock && (event == null || (!it.isCalledFrom(event) && scope.forEvent(event).canWaitFor(it))) } },
     dragState = dragState,
     onBlockSelected = onBlockSelected,
+    tabChoice = tabChoice,
     takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,
     hasOther = remember(scope, event) { event != null && scope.forEvent(event).indexWithOther(event.blocks) != null },
     canWait = remember(scope, event) { event != null && scope.forEvent(event).waitProblem == null },

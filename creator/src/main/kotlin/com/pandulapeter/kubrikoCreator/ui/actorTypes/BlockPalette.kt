@@ -25,11 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,7 +73,7 @@ import org.jetbrains.compose.resources.stringResource
  * [customBlocks] is offered as a call in its category, and in the Custom Blocks one, which lists them all. The timer
  * Blocks are offered only where Blocks [takesTimers], which the project's own custom Blocks don't, and
  * the Blocks about the other Actor only if a place in the Event [hasOther], and those that take time only where something
- * [canWait] for them.
+ * [canWait] for them. The tab shown is the one last chosen in [tabChoice].
  */
 @Composable
 internal fun BlockPalette(
@@ -91,10 +87,10 @@ internal fun BlockPalette(
     takesTimers: Boolean = true,
     hasOther: Boolean = false,
     canWait: Boolean = true,
+    tabChoice: PaletteTabChoice = remember { PaletteTabChoice() },
 ) = Column(
     modifier = modifier,
 ) {
-    var requestedTab by rememberSaveable { mutableStateOf(PaletteTab.BuiltIn(BlockCategory.MOVEMENT).key) }
     PanelHeader(
         icon = Res.drawable.ic_block,
         title = stringResource(Res.string.block_palette),
@@ -109,11 +105,11 @@ internal fun BlockPalette(
         return@Column
     }
     val tabs = remember(eventType, typeKind, customBlocks, takesTimers, hasOther) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers, hasOther) }
-    val tab = tabs.firstOrNull { it.key == requestedTab } ?: tabs.first()
+    val tab = tabs.firstOrNull { it.key == tabChoice.requested } ?: tabs.first()
     CategoryTabs(
         tabs = tabs,
         selected = tab,
-        onSelected = { requestedTab = it.key },
+        onSelected = { tabChoice.requested = it.key },
     )
     Text(
         modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 2.dp),
