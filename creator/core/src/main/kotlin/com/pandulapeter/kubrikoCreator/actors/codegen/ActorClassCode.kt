@@ -145,11 +145,12 @@ internal object ActorClassCode {
     }
 
     /**
-     * Turns a number into text without its ".0" when it is a whole number, for [NUMBER_TEXT_FUNCTION].
+     * Turns a number into text without its ".0" when it is a whole number, for [NUMBER_TEXT_FUNCTION]; one too large for a
+     * `Long` to hold exactly stays as `Float` writes it.
      */
     fun StringBuilder.appendNumberTextFunction(visibility: String) {
         appendLine()
-        appendLine("    $visibility fun Float.$NUMBER_TEXT_FUNCTION() = if (this % 1f == 0f) toLong().toString() else toString()")
+        appendLine("    $visibility fun Float.$NUMBER_TEXT_FUNCTION() = if (this % 1f == 0f && this > -1e15f && this < 1e15f) toLong().toString() else toString()")
     }
 
     /**

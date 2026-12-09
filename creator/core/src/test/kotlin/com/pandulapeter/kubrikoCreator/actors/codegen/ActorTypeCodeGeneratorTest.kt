@@ -616,7 +616,7 @@ class ActorTypeCodeGeneratorTest {
     @Test
     fun wholeNumbersAreShownWithoutAFractionByAFunctionOnlyGeneratedWhenNeeded() {
         val withScore = ActorTypeDefinition(name = "Player", properties = listOf(PropertyDefinition.Number("score"), PropertyDefinition.Text("title")))
-        val helper = "    private fun Float.asText() = if (this % 1f == 0f) toLong().toString() else toString()"
+        val helper = "    private fun Float.asText() = if (this % 1f == 0f && this > -1e15f && this < 1e15f) toLong().toString() else toString()"
         fun code(message: String) = ActorTypeCodeGenerator.generateActorType(withScore.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Log(message))))), packageName)
         assertContains(code("Score: {score}"), helper)
         assertFalse(helper in code("Title: {title}"))
