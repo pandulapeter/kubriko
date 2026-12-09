@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -118,16 +119,20 @@ internal fun CustomBlockSection(
         )
     }
     val propertyNames = scope.properties.map { it.name }
-    event.parameters.forEach { parameter ->
-        val otherParameterNames = event.parameters.map { it.name }.filter { it != parameter.name }
-        NamedValueRow(
-            parameter = parameter,
-            isValidName = { PropertyNaming.validateLocal(it, otherParameterNames + propertyNames, scope.kind) == null },
-            onChange = { actions.editParameter(name, parameter.name, it) },
-            onRename = { actions.renameParameter(name, parameter, it) },
-            onRemove = { actions.removeParameter(name, parameter.name) },
-            choices = ReferenceChoices(scope.actorTypeNames, scope.audioFiles, scope.sceneNames),
-        )
+    val itemKeys = remember { ListItemKeys<PropertyDefinition>() }
+    val keys = remember(itemKeys, event.parameters) { itemKeys.update(event.parameters) }
+    event.parameters.forEachIndexed { index, parameter ->
+        key(keys[index]) {
+            val otherParameterNames = event.parameters.map { it.name }.filter { it != parameter.name }
+            NamedValueRow(
+                parameter = parameter,
+                isValidName = { PropertyNaming.validateLocal(it, otherParameterNames + propertyNames, scope.kind) == null },
+                onChange = { actions.editParameter(name, parameter.name, it) },
+                onRename = { actions.renameParameter(name, parameter, it) },
+                onRemove = { actions.removeParameter(name, parameter.name) },
+                choices = ReferenceChoices(scope.actorTypeNames, scope.audioFiles, scope.sceneNames),
+            )
+        }
     }
 }
 

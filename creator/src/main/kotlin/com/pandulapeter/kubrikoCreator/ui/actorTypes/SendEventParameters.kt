@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
@@ -74,10 +75,12 @@ internal fun SendEventParameters(
         ActorTypeChoice(block.actorType.orEmpty(), scope.actorTypeNames) { onBlockChange(block.copy(actorType = it)) }
     }
     chosen?.parameters?.forEach { parameter ->
-        val argument = block.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
-        argument?.let {
-            ArgumentField(parameter, it, scope) { changed ->
-                onBlockChange(block.copy(arguments = block.arguments.filter { argument -> argument.parameter != parameter.name } + changed))
+        key(parameter.name) {
+            val argument = block.arguments.firstOrNull { it.parameter == parameter.name && it.kind == PropertyKind.of(parameter) } ?: BlockArgument.defaultOf(parameter)
+            argument?.let {
+                ArgumentField(parameter, it, scope) { changed ->
+                    onBlockChange(block.copy(arguments = block.arguments.filter { argument -> argument.parameter != parameter.name } + changed))
+                }
             }
         }
     }

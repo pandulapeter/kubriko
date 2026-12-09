@@ -17,12 +17,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.LocalValues
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import kubriko.creator.generated.resources.Res
@@ -75,14 +78,18 @@ internal fun LocalValuesSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    event.locals.forEach { local ->
-        val otherNames = takenNames + event.locals.map { it.name }.filter { it != local.name }
-        NamedValueRow(
-            parameter = local,
-            isValidName = { PropertyNaming.validateLocal(it, otherNames, scope.kind) == null },
-            onChange = { actions.editLocalValue(eventIndex, local.name, it) },
-            onRename = { actions.renameLocalValue(eventIndex, local, it) },
-            onRemove = { actions.removeLocalValue(eventIndex, local.name) },
-        )
+    val itemKeys = remember { ListItemKeys<PropertyDefinition>() }
+    val keys = remember(itemKeys, event.locals) { itemKeys.update(event.locals) }
+    event.locals.forEachIndexed { index, local ->
+        key(keys[index]) {
+            val otherNames = takenNames + event.locals.map { it.name }.filter { it != local.name }
+            NamedValueRow(
+                parameter = local,
+                isValidName = { PropertyNaming.validateLocal(it, otherNames, scope.kind) == null },
+                onChange = { actions.editLocalValue(eventIndex, local.name, it) },
+                onRename = { actions.renameLocalValue(eventIndex, local, it) },
+                onRemove = { actions.removeLocalValue(eventIndex, local.name) },
+            )
+        }
     }
 }

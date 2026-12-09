@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -101,27 +102,33 @@ internal fun StatesSection(
         }
         val first = (inherited + own).firstOrNull()
         inherited.forEach { state ->
-            StateRow(
-                state = state,
-                isInherited = true,
-                carrying = Carrying(carriedActors[state], actorTypeNames, canCarry = state != first) { actorType, name -> onCarriedChanged(state, actorType, name) },
-            )
-            eventLinks?.EventsOf(state)
+            key(state) {
+                StateRow(
+                    state = state,
+                    isInherited = true,
+                    carrying = Carrying(carriedActors[state], actorTypeNames, canCarry = state != first) { actorType, name -> onCarriedChanged(state, actorType, name) },
+                )
+                eventLinks?.EventsOf(state)
+            }
         }
+        val itemKeys = remember { ListItemKeys<String>() }
+        val keys = remember(itemKeys, own) { itemKeys.update(own) }
         own.forEachIndexed { index, state ->
-            StateRow(
-                state = state,
-                isInherited = false,
-                carrying = Carrying(carriedActors[state], actorTypeNames, canCarry = state != first) { actorType, name -> onCarriedChanged(state, actorType, name) },
-                takenNames = familyStates - state,
-                canMoveUp = index > 0,
-                canMoveDown = index < own.lastIndex,
-                onRenamed = { onRenamed(state, it) },
-                onMoved = { offset -> onMoved(state, index + offset) },
-                onDeleted = { onDeleted(state) },
-                onFindUsages = onFindUsages?.let { find -> { find(state) } },
-            )
-            eventLinks?.EventsOf(state)
+            key(keys[index]) {
+                StateRow(
+                    state = state,
+                    isInherited = false,
+                    carrying = Carrying(carriedActors[state], actorTypeNames, canCarry = state != first) { actorType, name -> onCarriedChanged(state, actorType, name) },
+                    takenNames = familyStates - state,
+                    canMoveUp = index > 0,
+                    canMoveDown = index < own.lastIndex,
+                    onRenamed = { onRenamed(state, it) },
+                    onMoved = { offset -> onMoved(state, index + offset) },
+                    onDeleted = { onDeleted(state) },
+                    onFindUsages = onFindUsages?.let { find -> { find(state) } },
+                )
+                eventLinks?.EventsOf(state)
+            }
         }
         if (isAdding) {
             NewNameField(

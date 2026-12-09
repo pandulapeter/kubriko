@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
@@ -39,23 +40,25 @@ internal fun NewActorValues(
 ) {
     val properties = scope.propertiesOfNew(block)
     block.arguments.forEachIndexed { index, argument ->
-        val property = properties.firstOrNull { it.name == argument.parameter && PropertyKind.of(it) == argument.kind }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (property == null) {
-                Text(
-                    text = missingChoiceLabel(argument.parameter),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+        key(argument.parameter) {
+            val property = properties.firstOrNull { it.name == argument.parameter && PropertyKind.of(it) == argument.kind }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (property == null) {
+                    Text(
+                        text = missingChoiceLabel(argument.parameter),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else {
+                    ArgumentField(property, argument, scope) { changed -> onBlockChange(block.copy(arguments = block.arguments.mapIndexed { i, it -> if (i == index) changed else it })) }
+                }
+                IconActionButton(
+                    icon = Res.drawable.ic_close,
+                    label = stringResource(Res.string.action_remove_new_actor_value, argument.parameter),
+                    onClick = { onBlockChange(block.copy(arguments = block.arguments.filterIndexed { i, _ -> i != index })) },
+                    isSmall = true,
                 )
-            } else {
-                ArgumentField(property, argument, scope) { changed -> onBlockChange(block.copy(arguments = block.arguments.mapIndexed { i, it -> if (i == index) changed else it })) }
             }
-            IconActionButton(
-                icon = Res.drawable.ic_close,
-                label = stringResource(Res.string.action_remove_new_actor_value, argument.parameter),
-                onClick = { onBlockChange(block.copy(arguments = block.arguments.filterIndexed { i, _ -> i != index })) },
-                isSmall = true,
-            )
         }
     }
     val remaining = properties.filter { property -> BlockArgument.defaultOf(property) != null && block.arguments.none { it.parameter == property.name } }

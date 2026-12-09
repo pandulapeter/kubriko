@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
@@ -41,21 +43,25 @@ internal fun SetColorParameters(
     verticalArrangement = Arrangement.spacedBy(4.dp),
     itemVerticalAlignment = Alignment.CenterVertically,
 ) {
+    val itemKeys = remember { ListItemKeys<ColorValue>() }
+    val keys = remember(itemKeys, block.colors) { itemKeys.update(block.colors) }
     block.colors.forEachIndexed { index, color ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ColorValueField(
-                value = color,
-                scope = scope,
-                onValueChange = { changed -> onBlockChange(block.copy(colors = block.colors.toMutableList().also { it[index] = changed })) },
-                fallback = BlockDefinition.SetColor.DEFAULT_COLOR,
-                isAlphaEnabled = false,
-            )
-            if (block.colors.size > 1) {
-                IconActionButton(
-                    icon = Res.drawable.ic_close,
-                    label = Res.string.block_color_remove,
-                    onClick = { onBlockChange(block.copy(colors = block.colors.filterIndexed { other, _ -> other != index })) },
+        key(keys[index]) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ColorValueField(
+                    value = color,
+                    scope = scope,
+                    onValueChange = { changed -> onBlockChange(block.copy(colors = block.colors.toMutableList().also { it[index] = changed })) },
+                    fallback = BlockDefinition.SetColor.DEFAULT_COLOR,
+                    isAlphaEnabled = false,
                 )
+                if (block.colors.size > 1) {
+                    IconActionButton(
+                        icon = Res.drawable.ic_close,
+                        label = Res.string.block_color_remove,
+                        onClick = { onBlockChange(block.copy(colors = block.colors.filterIndexed { other, _ -> other != index })) },
+                    )
+                }
             }
         }
     }
