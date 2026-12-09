@@ -47,8 +47,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * One value an Event's Blocks read like a Property (a custom Block's parameter, or a local value): its kind, its name
- * (renamed with what reads it once it is typed), and what it starts as.
+ * One value an Event's Blocks read like a Property (a parameter, or a local value): its kind, its name (renamed with what
+ * reads it once it is typed), and what it starts as, or for a parameter ([isParameter]) what it is when it isn't given.
  */
 @Composable
 internal fun NamedValueRow(
@@ -58,6 +58,7 @@ internal fun NamedValueRow(
     onRename: (String) -> Rejection?,
     onRemove: () -> Unit,
     choices: ReferenceChoices = ReferenceChoices(),
+    isParameter: Boolean = false,
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
@@ -92,7 +93,7 @@ internal fun NamedValueRow(
         }
         renameRejection?.let { FieldErrorText(it.toFieldError(), Modifier.padding(start = 22.dp)) }
         Box(modifier = Modifier.padding(start = 22.dp)) {
-            InitialValueField(parameter, choices, onChange)
+            InitialValueField(parameter, choices, onChange, isParameter)
         }
     }
 }

@@ -166,6 +166,7 @@ private fun Parameters(
                 onChange = { onCommand(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, it))) {} },
                 onRename = { onCommandIfValid(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, parameter.withName(it)))) },
                 onRemove = { onCommand(Invocation(RemoveCustomEventParameter, RemoveCustomEventParameter.Input(name, parameter.name))) {} },
+                isParameter = true,
             )
         }
     }

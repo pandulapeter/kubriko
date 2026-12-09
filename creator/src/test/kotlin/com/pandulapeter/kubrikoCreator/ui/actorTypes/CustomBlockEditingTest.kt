@@ -222,6 +222,8 @@ class CustomBlockEditingTest {
         onNodeWithText("Blows it up").assertExists()
         onNodeWithText("Parameters").assertExists()
         onNodeWithText("3").assertExists()
+        onNodeWithText("If not given").assertExists()
+        onNodeWithText("On if not given").assertExists()
         saveSnapshot("custom-block-section")
     }
 
@@ -326,7 +328,7 @@ class CustomBlockEditingTest {
     }
 
     @Test
-    fun aValueCanReadACustomBlocksResultAndTheSectionSaysWhatItWorksOut() = uiTest(width = 640) {
+    fun aValueCanReadACustomBlocksResultAndTheSectionSaysWhatItGivesBack() = uiTest(width = 640) {
         val half = EventDefinition(EventType.CUSTOM_BLOCK, name = "half", parameters = listOf(strength), result = CustomBlockResult.NUMBER, sentence = "Half of {strength}")
         val withResult = enemy.copy(events = listOf(explode, half))
         val resultScope = BlockScope.of(withResult, listOf(withResult, game))
@@ -347,6 +349,7 @@ class CustomBlockEditingTest {
         assertEquals(2, onAllNodesWithText("half").fetchSemanticsNodes().size, "The call names it, and so does its section.")
         onNodeWithText("Half of").assertExists()
         onNodeWithText("6").assertExists()
+        onNodeWithText("Gives back").assertExists()
         onNodeWithText("A number").assertExists()
         saveSnapshot("custom-block-result")
         assertEquals(
@@ -365,6 +368,8 @@ class CustomBlockEditingTest {
         onNodeWithText("Local values").assertExists()
         onNodeWithText("count").assertExists()
         onNodeWithText("isDone").assertExists()
+        onNodeWithText("Starts as").assertExists()
+        onNodeWithText("If not given").assertDoesNotExist()
         saveSnapshot("local-values")
     }
 

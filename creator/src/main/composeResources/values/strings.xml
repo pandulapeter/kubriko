@@ -569,6 +569,8 @@
     <string name="property_name">Name</string>
     <string name="property_initial_value">Starts as</string>
     <string name="property_toggle_initially_on">Starts on</string>
+    <string name="parameter_if_not_given">If not given</string>
+    <string name="parameter_toggle_on_if_not_given">On if not given</string>
     <string name="property_kind_number">Number</string>
     <string name="property_kind_text">Text</string>
     <string name="property_kind_toggle">Toggle</string>
@@ -1911,7 +1913,7 @@
     <string name="custom_block_category_new">New category…</string>
     <string name="custom_block_category_name">Name of the category</string>
     <string name="custom_block_icon">Icon</string>
-    <string name="custom_block_result">Works out</string>
+    <string name="custom_block_result">Gives back</string>
     <string name="custom_block_result_none">Nothing</string>
     <string name="custom_block_result_number">A number</string>
     <string name="custom_block_result_text">A text</string>

@@ -22,24 +22,27 @@ import kubriko.creator.generated.resources.audio_music_none_yet
 import kubriko.creator.generated.resources.audio_sounds_none_yet
 import kubriko.creator.generated.resources.block_music_choose
 import kubriko.creator.generated.resources.block_sound_choose
+import kubriko.creator.generated.resources.parameter_if_not_given
+import kubriko.creator.generated.resources.parameter_toggle_on_if_not_given
 import kubriko.creator.generated.resources.property_initial_items
 import kubriko.creator.generated.resources.property_initial_value
 import kubriko.creator.generated.resources.property_toggle_initially_on
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The field of what [property] starts as (a Property's starting value, or a custom Block parameter's when a call gives it
- * nothing), of its kind.
+ * The field of what [property] starts as (a Property's or a local value's starting value), or, for a parameter
+ * ([isParameter]), what it is when a call or a Send gives it nothing, of its kind.
  */
 @Composable
 internal fun InitialValueField(
     property: PropertyDefinition,
     choices: ReferenceChoices,
     onChange: (PropertyDefinition) -> Unit,
+    isParameter: Boolean = false,
 ) = when (property) {
         is PropertyDefinition.Number -> NumberField(
             modifier = Modifier.fillMaxWidth(),
-            label = Res.string.property_initial_value,
+            label = if (isParameter) Res.string.parameter_if_not_given else Res.string.property_initial_value,
             value = property.initialValue,
             onValueChange = { onChange(property.copy(initialValue = it)) },
         )
@@ -47,11 +50,11 @@ internal fun InitialValueField(
             modifier = Modifier.fillMaxWidth(),
             value = property.initialValue,
             onValueChange = { onChange(property.copy(initialValue = it)) },
-            label = stringResource(Res.string.property_initial_value),
+            label = stringResource(if (isParameter) Res.string.parameter_if_not_given else Res.string.property_initial_value),
         )
         is PropertyDefinition.Toggle -> LabeledSwitch(
             modifier = Modifier.fillMaxWidth(),
-            label = stringResource(Res.string.property_toggle_initially_on),
+            label = stringResource(if (isParameter) Res.string.parameter_toggle_on_if_not_given else Res.string.property_toggle_initially_on),
             checked = property.initialValue,
             onCheckedChange = { onChange(property.copy(initialValue = it)) },
         )

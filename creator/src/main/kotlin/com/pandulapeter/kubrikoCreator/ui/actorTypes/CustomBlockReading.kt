@@ -82,7 +82,7 @@ internal fun CustomBlockReading(
 }
 
 /**
- * What the custom Block works out for its callers, if anything, refused while what it would leave behind still needs it.
+ * What the custom Block gives back to its callers, if anything, refused while what it would leave behind still needs it.
  */
 @Composable
 private fun ResultChoice(
