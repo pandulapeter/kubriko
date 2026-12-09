@@ -37,6 +37,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,6 +54,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -71,12 +73,14 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * @param executor The command executor of the open project, or null if none is open.
  * @param callDispatcher Where tool calls run: the main thread, which the command history is confined to.
+ * @param ioDispatcher Where the guide is written into a project a tool call works on.
  * @param beforeEngineStart Runs right before the engine starts listening; tests use it to stop the server meanwhile.
  */
 public class McpToolServer(
     private val executor: () -> CommandExecutor?,
     private val callDispatcher: CoroutineDispatcher,
     private val version: String,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val tools: List<ToolDefinition> = CommandRegistry.editor.tools,
     private val beforeEngineStart: suspend () -> Unit = {},
 ) {
@@ -90,6 +94,7 @@ public class McpToolServer(
     private var generation = 0
     private var server: EmbeddedServer<*, *>? = null
     private val conversationTokens = ConcurrentHashMap<String, ByteArray>()
+    private val projectsWithGuide = ConcurrentHashMap.newKeySet<File>()
 
     /**
      * An address of the tools for one conversation of the assistant.
@@ -188,14 +193,17 @@ public class McpToolServer(
         MessageDigest.isEqual(authorization.orEmpty().toByteArray(), "Bearer ".toByteArray() + expectedToken) ||
             MessageDigest.isEqual(queryToken.orEmpty().toByteArray(), expectedToken)
 
+    private fun guidedRootOf(executor: CommandExecutor?) = executor?.context?.takeIf { it.blockTypes != null }?.project?.rootDirectory
+
     /**
-     * Writes the guide ([FileGuide]) the instructions name into the open project. Without it, agents still have the files
-     * themselves to go by.
+     * Writes the guide ([FileGuide]) the instructions name into the project at [rootDirectory], once per project, since its
+     * pages only change with Creator. Without it, agents still have the files themselves to go by.
      */
-    private fun writeGuide() {
-        val context = executor()?.context?.takeIf { it.blockTypes != null } ?: return
+    private fun writeGuide(rootDirectory: File) {
+        if (rootDirectory in projectsWithGuide) return
         try {
-            FileGuide.write(context.project.rootDirectory)
+            FileGuide.write(rootDirectory)
+            projectsWithGuide += rootDirectory
         } catch (_: IOException) {
         }
     }
@@ -205,7 +213,7 @@ public class McpToolServer(
         options = ServerOptions(capabilities = ServerCapabilities(tools = ServerCapabilities.Tools(listChanged = false))),
         instructions = INSTRUCTIONS,
     ) {
-        writeGuide()
+        guidedRootOf(executor())?.let(::writeGuide)
         val server = this
         this@McpToolServer.tools.forEach { tool ->
             addTool(
@@ -227,6 +235,7 @@ public class McpToolServer(
 
     private suspend fun runTool(toolName: String, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?): CallToolResult {
         val outcome = try {
+            withContext(callDispatcher) { guidedRootOf(executor()) }?.let { withContext(ioDispatcher) { writeGuide(it) } }
             withContext(callDispatcher) { executor()?.call(toolName, arguments, origin, clientName) }
         } catch (exception: CancellationException) {
             throw exception

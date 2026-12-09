@@ -143,6 +143,20 @@ class McpToolServerTest {
     }
 
     @Test
+    fun aProjectOpenedAfterTheClientConnectedGetsTheGuideWithTheFirstToolCall() = runTest {
+        var executor: CommandExecutor? = null
+        val port = start { executor }
+        val opened = CommandExecutor(commandContext(), testScope())
+        val guide = File(opened.context.project.rootDirectory, "${FileGuide.FOLDER}/README.md")
+        connected(port) {
+            executor = opened
+            assertTrue(!guide.exists())
+            callTool("read_console", emptyMap())
+        }
+        assertTrue(guide.isFile)
+    }
+
+    @Test
     fun toolCallsChangeTheOpenProjectAndCanBeUndone() = runTest {
         val context = commandContext()
         val executor = CommandExecutor(context, testScope())
