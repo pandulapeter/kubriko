@@ -82,9 +82,8 @@ public object SetSceneSettings : WriteCommand<SetSceneSettings.Input> {
         )
     }
 
-    override fun mergeKey(input: Input): Any? = listOf(
+    override fun mergeKey(input: Input): Any? = if (input.music != null || input.fitsView != null) null else listOf(
         input.scene, input.x != null, input.y != null, input.width != null, input.height != null, input.backgroundColor != null, input.cameraX != null, input.cameraY != null,
-        input.music != null, input.fitsView != null,
     )
 
     @Serializable

@@ -30,10 +30,12 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   knowledge says `readsProject = false`, so a download doesn't hold up edits).
 - **`CommandExecutor`** (one per workspace) applies changes one at a time, none before the block-built types were first
   read (`BlockTypes.awaitLoaded`), since an AI client may call as the project opens. Consecutive changes with the same
-  `mergeKey` (typing into one field) are one undo step; steps of different conversations, or of an AI client and the
-  user, never merge. A step that no longer validates, or whose type or Scene changed outside Kubriko Creator since (each
-  step keeps a hash of what it touches; a Scene that can't be read right now isn't compared), is dropped, with the older
-  steps that touch what it touches, whose hashes it would otherwise fail.
+  `mergeKey` and `Applied.mergePart` (typing into one field: the fields a whole edited value differs in,
+  `changedFieldsOf`, or a list's item) are one undo step, while a choice (a switch, a menu) never merges; steps of
+  different conversations, or of an AI client and the user, never merge. A step that no longer validates, or whose type
+  or Scene changed outside Kubriko Creator since (each step keeps a hash of what it touches; a Scene that can't be read
+  right now isn't compared), is dropped, with the older steps that touch what it touches, whose hashes it would
+  otherwise fail.
 - A command that throws is rejected with the reason (an undo step that throws is dropped), and commands that change
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched

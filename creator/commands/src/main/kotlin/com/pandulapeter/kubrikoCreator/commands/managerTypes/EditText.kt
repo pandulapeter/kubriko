@@ -20,10 +20,12 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateText
+import com.pandulapeter.kubrikoCreator.commands.changedFieldsOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object EditText : WriteCommand<EditText.Input> {
@@ -40,15 +42,21 @@ public object EditText : WriteCommand<EditText.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireManagerType(input.managerType)
         context.requireBlockTypes.put(definition.withTextReplaced(input.index, input.text))
-        return Applied(inverse = Invocation(EditText, input.copy(text = definition.texts[input.index])))
+        val previous = definition.texts[input.index]
+        return Applied(inverse = Invocation(EditText, input.copy(text = previous)), mergePart = changedFieldsOf(ScreenTextDefinition.serializer(), previous, input.text))
     }
 
-    override fun mergeKey(input: Input): Any? = Triple(input.managerType, input.index, name)
+    override fun mergeKey(input: Input): Any? = if (input.isTyped) Triple(input.managerType, input.index, name) else null
 
+    /**
+     * @param isTyped Whether the change is typed, which merges with what was typed into the same fields of the text before
+     *   it, unlike a choice, each of which is a step.
+     */
     @Serializable
     public data class Input(
         @SerialName("managerType") val managerType: String,
         @SerialName("index") val index: Int,
         @SerialName("text") val text: ScreenTextDefinition,
+        @Transient val isTyped: Boolean = true,
     )
 }

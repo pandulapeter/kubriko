@@ -17,10 +17,12 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.changedFieldsOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object EditBlock : WriteCommand<EditBlock.Input> {
@@ -42,16 +44,21 @@ public object EditBlock : WriteCommand<EditBlock.Input> {
         val definition = context.requireType(input.actorType)
         val previous = definition.events[input.eventIndex].blocks[input.blockIndex]
         context.requireBlockTypes.put(definition.withBlockReplaced(input.eventIndex, input.blockIndex, input.block))
-        return Applied(inverse = Invocation(EditBlock, input.copy(block = previous)))
+        return Applied(inverse = Invocation(EditBlock, input.copy(block = previous)), mergePart = changedFieldsOf(BlockDefinition.serializer(), previous, input.block))
     }
 
-    override fun mergeKey(input: Input): Any? = Triple(input.actorType, input.eventIndex, input.blockIndex)
+    override fun mergeKey(input: Input): Any? = if (input.isTyped) Triple(input.actorType, input.eventIndex, input.blockIndex) else null
 
+    /**
+     * @param isTyped Whether the change is typed, which merges with what was typed into the same fields of the Block before
+     *   it, unlike a choice, each of which is a step.
+     */
     @Serializable
     public data class Input(
         @SerialName("actorType") val actorType: String,
         @SerialName("eventIndex") val eventIndex: Int,
         @SerialName("blockIndex") val blockIndex: Int,
         @SerialName("block") val block: BlockDefinition,
+        @Transient val isTyped: Boolean = true,
     )
 }
