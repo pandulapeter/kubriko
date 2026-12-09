@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
+import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
 import java.io.File
@@ -206,10 +207,11 @@ public class SceneStore(
     private fun writeFile(name: String, content: String, actors: List<SceneActorEntry>?): SceneChange.Written {
         val existing = file(name)
         val file = existing ?: File(sceneDirectory, "$name.$EXTENSION")
+        val text = if (actors == null) content else existing?.let { cached(it) }?.text?.let(content::withLineBreaksOf) ?: content
         file.parentFile.mkdirs()
-        writeText(file, content)
+        writeText(file, text)
         ownWrites.record(file)
-        cache[file] = CachedScene(content, file.length(), file.lastModified(), actors)
+        cache[file] = CachedScene(text, file.length(), file.lastModified(), actors)
         onWritten(name)
         return SceneChange.Written(name, isNew = existing == null)
     }

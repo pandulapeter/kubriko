@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.CONVERTED_DIRECTOR
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import java.io.File
 import java.io.IOException
 
@@ -77,7 +78,7 @@ internal class ConvertedTypes(
         ownWrites.record(classFile)
         try {
             directory.mkdirs()
-            record.writeTextAtomically(DefinitionJson.encode(ActorTypeDefinition.serializer(), definition.withFolder("")))
+            record.writeTextAtomically(DefinitionJson.encode(ActorTypeDefinition.serializer(), definition.withFolder("")).withLineBreaksOf(record))
             ownWrites.record(record)
         } catch (exception: IOException) {
             classFile.delete()

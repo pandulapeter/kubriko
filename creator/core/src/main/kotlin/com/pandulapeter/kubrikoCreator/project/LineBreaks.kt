@@ -9,6 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import java.io.File
+import java.io.IOException
+
 /**
  * [this] with Unix line breaks, the only ones the build file editors write.
  */
@@ -18,3 +21,13 @@ public fun String.withUnixLineBreaks(): String = replace("\r\n", "\n")
  * [this] (with Unix line breaks) with Windows ones if [original] has them, so that an edited file keeps its line breaks.
  */
 public fun String.withLineBreaksOf(original: String): String = if ("\r\n" in original) withUnixLineBreaks().replace("\n", "\r\n") else this
+
+/**
+ * [this] (with Unix line breaks) with Windows ones if [file] has them now, so that a file written again keeps its line
+ * breaks; as it is when [file] is missing or can't be read. Blocks.
+ */
+public fun String.withLineBreaksOf(file: File): String = try {
+    if (file.isFile) withLineBreaksOf(file.readText()) else this
+} catch (_: IOException) {
+    this
+}

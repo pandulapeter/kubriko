@@ -42,6 +42,15 @@ class SceneStoreTest {
     }
 
     @Test
+    fun aSceneWithWindowsLineBreaksKeepsThemWhenItsActorsAreWritten() {
+        levels.mkdirs()
+        val file = File(levels, "main.json").apply { writeText(SceneDocument.format(listOf(SceneActorEntry("Ball", "{}", "ball"))).replace("\n", "\r\n")) }
+        scan(file)
+        store.writeAll(mapOf("main" to listOf(SceneActorEntry("Ball", "{}", "ball"), SceneActorEntry("Puck", "{}", "puck"))))
+        assertEquals(SceneDocument.format(listOf(SceneActorEntry("Ball", "{}", "ball"), SceneActorEntry("Puck", "{}", "puck"))).replace("\n", "\r\n"), file.readText())
+    }
+
+    @Test
     fun writeAllPutsBackWhatItWroteWhenOneSceneFails() {
         val failing = SceneStore(root, writeText = { file, text -> if (file.name == "b.json") throw IOException("Locked.") else file.writeTextAtomically(text) }) { scanned }
         levels.mkdirs()

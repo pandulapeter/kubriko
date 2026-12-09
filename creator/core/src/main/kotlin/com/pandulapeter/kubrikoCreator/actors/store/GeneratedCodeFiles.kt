@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.store
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import java.io.File
 
 /**
@@ -106,7 +107,7 @@ internal class GeneratedCodeFiles(
             file.delete()
             generatedTexts.remove(name)
         } else {
-            if (current?.replace("\r\n", "\n") != text) file.writeTextAtomically(text)
+            if (current?.replace("\r\n", "\n") != text) file.writeTextAtomically(current?.let(text::withLineBreaksOf) ?: text)
             generatedTexts[name] = KnownFile(text, file.length(), file.lastModified())
         }
     }

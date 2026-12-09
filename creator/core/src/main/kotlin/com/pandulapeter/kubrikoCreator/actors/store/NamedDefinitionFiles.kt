@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import kotlinx.serialization.KSerializer
 import java.io.File
 import java.io.IOException
@@ -81,7 +82,7 @@ internal class NamedDefinitionFiles<T : Any>(
 
     fun write(file: File, definition: T) {
         file.parentFile.mkdirs()
-        file.writeTextAtomically(DefinitionJson.encode(serializer, definition))
+        file.writeTextAtomically(DefinitionJson.encode(serializer, definition).withLineBreaksOf(file))
         ownWrites.record(file)
     }
 

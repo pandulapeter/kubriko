@@ -47,6 +47,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.SpritesCodeGenerator
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.VersionCatalog
+import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheetFiles
 import java.io.File
@@ -204,7 +205,7 @@ public class BlockTypeStore private constructor(
         val file = File(rootDirectory, definitionPath(definition))
         if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
         file.parentFile.mkdirs()
-        file.writeTextAtomically(text)
+        file.writeTextAtomically(text.withLineBreaksOf(file))
         ownWrites.record(file)
         if (isIndexed) filesByName.getValue(definition.kind).getOrPut(definition.name) { HashSet() } += file
         deleteDefinitionFiles(definition.kind, definition.name, except = file)

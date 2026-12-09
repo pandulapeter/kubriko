@@ -267,6 +267,21 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun aDefinitionAndGeneratedCodeWithWindowsLineBreaksKeepThemWhenWrittenAgain() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ball)
+        val definition = File(root, ".kubriko/actors/Ball.json")
+        val code = File(generated, "Ball.kt")
+        val before = listOf(definition, code).map { file -> file.readText().replace("\n", "\r\n").also(file::writeText) }
+        store.saveAndRegenerate(ball.copy(events = ball.events + EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RemoveSelf))))
+        listOf(definition, code).zip(before).forEach { (file, text) ->
+            assertTrue(file.readText() != text, file.name)
+            assertFalse(Regex("(?<!\r)\n").containsMatchIn(file.readText()), file.name)
+        }
+    }
+
+    @Test
     fun theGeneratedCodeOfATypeDeletedOutsideCreatorIsDeleted() {
         optIn()
         val store = BlockTypeStore.open(root)!!
