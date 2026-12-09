@@ -286,6 +286,10 @@ public class BlockTypeStore private constructor(
         val kotlin: ProjectKotlin,
     )
 
+    /**
+     * Synchronized with the writes, since [delete] and [convertToCode] change what it knows of the generated files.
+     */
+    @Synchronized
     override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, customEvents: List<CustomEventDefinition>): RegeneratedCode {
         val typeNames = definitions.mapTo(HashSet()) { it.name }
         val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion(), customEvents, wordFiles.read())
