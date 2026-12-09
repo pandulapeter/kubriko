@@ -26,6 +26,8 @@ public object PageImages {
      */
     public const val MAXIMUM_WIDTH: Int = 1600
 
+    private const val MAXIMUM_DECODED_PIXELS = 25_000_000L
+
     /**
      * The file extensions of the images a page can show.
      */
@@ -46,10 +48,46 @@ public object PageImages {
      */
     public fun encoded(bytes: ByteArray, extension: String): Encoded? {
         val lowercase = extension.lowercase()
-        val image = runCatching { ImageIO.read(bytes.inputStream()) }.getOrNull() ?: return Encoded(bytes, lowercase).takeIf { lowercase == "webp" && isWebP(bytes) }
-        if (image.width <= MAXIMUM_WIDTH && lowercase in EXTENSIONS) return Encoded(bytes, lowercase)
+        val decoded = runCatching { decodedWithin(bytes, MAXIMUM_DECODED_PIXELS) }.getOrNull() ?: return Encoded(bytes, lowercase).takeIf { lowercase == "webp" && isWebP(bytes) }
+        if (decoded.width <= MAXIMUM_WIDTH && lowercase in EXTENSIONS) return Encoded(bytes, lowercase)
         val isPhoto = lowercase == "jpg" || lowercase == "jpeg"
-        return Encoded(scaledDown(image, MAXIMUM_WIDTH, asJpeg = isPhoto), if (isPhoto) "jpg" else "png")
+        return Encoded(scaledDown(decoded.image, MAXIMUM_WIDTH, asJpeg = isPhoto), if (isPhoto) "jpg" else "png")
+    }
+
+    /**
+     * An image as it was decoded, and the [width] of the file, which [image] is narrower than when it was subsampled.
+     */
+    internal class Decoded(
+        val image: BufferedImage,
+        val width: Int,
+    )
+
+    /**
+     * The image in [bytes], subsampled while it is decoded so it has no more than [maximumPixels] pixels, since an
+     * image is only read to be kept no wider than [MAXIMUM_WIDTH]; null if it isn't an image Java can read. Its size is
+     * read from its header first, so a huge image never fills the memory.
+     */
+    internal fun decodedWithin(bytes: ByteArray, maximumPixels: Long): Decoded? = ImageIO.createImageInputStream(bytes.inputStream())?.use { input ->
+        val reader = ImageIO.getImageReaders(input).asSequence().firstOrNull() ?: return null
+        try {
+            reader.setInput(input, true, true)
+            val width = reader.getWidth(0)
+            val step = subsamplingOf(width, reader.getHeight(0), maximumPixels)
+            val parameters = reader.defaultReadParam.apply { if (step > 1) setSourceSubsampling(step, step, 0, 0) }
+            Decoded(reader.read(0, parameters), width)
+        } finally {
+            reader.dispose()
+        }
+    }
+
+    /**
+     * The smallest step of rows and columns to read an image of [width] by [height] pixels at, so it has no more than
+     * [maximumPixels] pixels.
+     */
+    internal fun subsamplingOf(width: Int, height: Int, maximumPixels: Long): Int {
+        var step = 1
+        while (((width + step - 1L) / step) * ((height + step - 1L) / step) > maximumPixels) step++
+        return step
     }
 
     /**

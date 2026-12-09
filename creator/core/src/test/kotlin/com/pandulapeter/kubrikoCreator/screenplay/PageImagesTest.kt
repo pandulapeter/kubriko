@@ -19,6 +19,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PageImagesTest {
     private fun png(width: Int, height: Int) = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB), "png", it) }.toByteArray()
@@ -44,6 +45,17 @@ class PageImagesTest {
         val encoded = assertNotNull(PageImages.encoded(jpeg, "jpeg"))
         assertEquals("jpg", encoded.extension)
         assertEquals(PageImages.MAXIMUM_WIDTH, ImageIO.read(encoded.bytes.inputStream()).width)
+    }
+
+    @Test
+    fun `a huge image is subsampled while it is decoded, and still scaled down to the limit`() {
+        val bytes = ByteArrayOutputStream().also { ImageIO.write(BufferedImage(6000, 3000, BufferedImage.TYPE_BYTE_BINARY), "png", it) }.toByteArray()
+        val decoded = assertNotNull(PageImages.decodedWithin(bytes, maximumPixels = 1_000_000))
+        assertEquals(6000, decoded.width)
+        assertTrue(decoded.image.width.toLong() * decoded.image.height <= 1_000_000)
+        assertEquals(1, PageImages.subsamplingOf(1000, 1000, 1_000_000))
+        assertEquals(2, PageImages.subsamplingOf(1001, 1000, 1_000_000))
+        assertEquals(PageImages.MAXIMUM_WIDTH, ImageIO.read(assertNotNull(PageImages.encoded(bytes, "png")).bytes.inputStream()).width)
     }
 
     @Test
