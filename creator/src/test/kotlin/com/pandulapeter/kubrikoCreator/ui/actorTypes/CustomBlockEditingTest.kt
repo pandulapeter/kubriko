@@ -367,4 +367,19 @@ class CustomBlockEditingTest {
         onNodeWithText("isDone").assertExists()
         saveSnapshot("local-values")
     }
+
+    @Test
+    fun anEventWithoutLocalValuesOffersOnlyAQuietButtonForTheFirst() = uiTest(width = 520, height = 200) {
+        val dispatched = mutableListOf<Invocation<*>>()
+        showing {
+            LocalValuesSection(EventDefinition(EventType.EVERY_FRAME), 0, scope, BlockTypeEditorActions(enemy, onCommand = { invocation, _ -> dispatched += invocation }, onCommandIfValid = { null }))
+        }
+        onNodeWithText("Local values").assertDoesNotExist()
+        saveSnapshot("local-values-none")
+        onNodeWithText("Local value").performClick()
+        waitForIdle()
+        onNodeWithText("Toggle").performClick()
+        waitForIdle()
+        assertEquals(1, dispatched.size)
+    }
 }

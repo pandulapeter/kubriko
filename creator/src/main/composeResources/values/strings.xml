@@ -1872,7 +1872,8 @@
     <string name="custom_block_name">Name</string>
     <string name="custom_block_description">What it does</string>
     <string name="local_values">Local values</string>
-    <string name="local_values_none">None yet: the + adds a number, text, or toggle only this Event uses, starting over each time it runs.</string>
+    <string name="local_values_hint">Numbers, texts, and toggles only this Event uses, starting over each time it runs.</string>
+    <string name="action_add_first_local_value">Local value</string>
     <string name="action_add_local_value">Add a local value</string>
     <string name="command_set_local_value">Change local value</string>
     <string name="command_set_custom_block_kotlin_body">Write custom Block in Kotlin</string>
