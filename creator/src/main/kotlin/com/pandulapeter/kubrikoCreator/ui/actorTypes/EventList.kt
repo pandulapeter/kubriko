@@ -46,6 +46,7 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_override_event
 import kubriko.creator.generated.resources.actor_type_inherited_events
 import kubriko.creator.generated.resources.ic_add
+import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_event
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -224,7 +225,7 @@ private fun InheritedEventItem(
         }
     }
     IconActionButton(
-        icon = Res.drawable.ic_add,
+        icon = Res.drawable.ic_edit,
         label = Res.string.action_override_event,
         onClick = onOverride,
     )

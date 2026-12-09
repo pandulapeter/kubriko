@@ -47,7 +47,6 @@ import kubriko.creator.generated.resources.event_state_routine
 import kubriko.creator.generated.resources.event_state_started
 import kubriko.creator.generated.resources.event_timer_finished
 import kubriko.creator.generated.resources.ic_actor_type
-import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_add_actor
 import kubriko.creator.generated.resources.ic_animation
 import kubriko.creator.generated.resources.ic_aspect_ratio
@@ -63,6 +62,7 @@ import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_direction
 import kubriko.creator.generated.resources.ic_edge
 import kubriko.creator.generated.resources.ic_end
+import kubriko.creator.generated.resources.ic_enter
 import kubriko.creator.generated.resources.ic_keyboard
 import kubriko.creator.generated.resources.ic_leave
 import kubriko.creator.generated.resources.ic_list
@@ -78,6 +78,7 @@ import kubriko.creator.generated.resources.ic_open_with
 import kubriko.creator.generated.resources.ic_palette
 import kubriko.creator.generated.resources.ic_pause
 import kubriko.creator.generated.resources.ic_play
+import kubriko.creator.generated.resources.ic_plus_minus
 import kubriko.creator.generated.resources.ic_refresh
 import kubriko.creator.generated.resources.ic_remove_other
 import kubriko.creator.generated.resources.ic_scene
@@ -148,7 +149,7 @@ internal val EventType.title: StringResource
 internal val EventType.icon: DrawableResource
     get() = when (this) {
         EventType.GAME_STARTED -> Res.drawable.ic_play
-        EventType.ADDED_TO_SCENE -> Res.drawable.ic_add
+        EventType.ADDED_TO_SCENE -> Res.drawable.ic_enter
         EventType.EVERY_FRAME -> Res.drawable.ic_loop
         EventType.KEY_PRESSED, EventType.KEY_RELEASED, EventType.KEY_HELD -> Res.drawable.ic_keyboard
         EventType.EDGE_TOUCHED -> Res.drawable.ic_edge
@@ -188,7 +189,7 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.BOUNCE_OFF_OTHER -> Res.drawable.ic_bounce
         BlockKind.REMOVE_OTHER -> Res.drawable.ic_remove_other
         BlockKind.SET_NUMBER -> Res.drawable.ic_number
-        BlockKind.CHANGE_NUMBER -> Res.drawable.ic_add
+        BlockKind.CHANGE_NUMBER -> Res.drawable.ic_plus_minus
         BlockKind.SET_TEXT -> Res.drawable.ic_text
         BlockKind.SET_TOGGLE -> Res.drawable.ic_toggle
         BlockKind.SET_COLOR_PROPERTY -> Res.drawable.ic_palette
