@@ -37,16 +37,20 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
+import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.NewNameField
+import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
+import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_convert_to_code
 import kubriko.creator.generated.resources.action_delete_actor_type
 import kubriko.creator.generated.resources.action_delete_manager_type
+import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.action_rename_actor_type
 import kubriko.creator.generated.resources.action_rename_manager_type
@@ -62,7 +66,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The top of a type's editor, on one line: its name, renamed in place, what it is based on, and for an Actor type
- * the ones based on it (a click opens one), then converting an Actor type to code and deleting it.
+ * the ones based on it (a click opens one), then a menu converting an Actor type to code and deleting it.
  *
  * @param onRename Renames the type, or returns why the name can't be used.
  * @param onTypeSelected Opens another type's editor.
@@ -142,17 +146,18 @@ internal fun BlockTypeHeader(
         }
     }
     Spacer(Modifier.weight(1f))
-    if (definition is ActorTypeDefinition) {
-        IconActionButton(
-            icon = Res.drawable.ic_code,
-            label = Res.string.action_convert_to_code,
-            onClick = onConvertToCode,
-        )
-    }
-    IconActionButton(
-        icon = Res.drawable.ic_delete,
-        label = if (definition is ManagerTypeDefinition) Res.string.action_delete_manager_type else Res.string.action_delete_actor_type,
-        onClick = onDelete,
+    RowActionsButton(
+        menu = rememberRightClickMenuState(),
+        actions = listOfNotNull(
+            ContextAction(stringResource(Res.string.action_convert_to_code), Res.drawable.ic_code, onClick = onConvertToCode).takeIf { definition is ActorTypeDefinition },
+            ContextAction(
+                label = stringResource(if (definition is ManagerTypeDefinition) Res.string.action_delete_manager_type else Res.string.action_delete_actor_type),
+                icon = Res.drawable.ic_delete,
+                isDestructive = true,
+                onClick = onDelete,
+            ),
+        ),
+        label = Res.string.action_more_options,
     )
 }
 

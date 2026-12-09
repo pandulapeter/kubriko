@@ -80,11 +80,15 @@ class BlockTypeHeaderTest {
                 onDelete = {},
             )
         }
-        onNodeWithContentDescription("Convert to code").performClick()
+        onNodeWithContentDescription("More options").performClick()
+        saveSnapshot("type-header-menu")
+        onNodeWithText("Convert to code").performClick()
         assertEquals(1, convertedCount)
         definition = ManagerTypeDefinition(name = "Hud")
         waitForIdle()
-        onNodeWithContentDescription("Convert to code").assertDoesNotExist()
+        onNodeWithContentDescription("More options").performClick()
+        onNodeWithText("Delete Manager type").assertExists()
+        onNodeWithText("Convert to code").assertDoesNotExist()
     }
 
     @Test
