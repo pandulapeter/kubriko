@@ -355,6 +355,18 @@ class BlockTypesControllerTest {
     }
 
     @Test
+    fun reloadingAfterPuttingATypeInANewFolderOrDeletingItChangesNothing() = runTest {
+        val repository = FakeBlockTypeRepository()
+        val controller = createController(repository)
+        controller.put(ball.withFolder("toys"))
+        controller.reloadFromDisk()
+        controller.delete("Ball")
+        controller.reloadFromDisk()
+        assertEquals(listOf("regenerate", "save Ball", "regenerate", "delete Ball", "regenerate"), repository.writes)
+        assertEquals(mapOf(BlockTypeKind.ACTOR to setOf("toys"), BlockTypeKind.MANAGER to emptySet()), controller.folders.value)
+    }
+
+    @Test
     fun reloadingWaitsForCreatorsOwnPendingWrites() = runTest {
         val repository = FakeBlockTypeRepository(listOf(ball))
         val controller = createController(repository, ioDispatcher = StandardTestDispatcher(testScheduler))

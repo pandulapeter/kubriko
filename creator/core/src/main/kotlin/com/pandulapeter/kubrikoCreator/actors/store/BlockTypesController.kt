@@ -92,9 +92,10 @@ public class BlockTypesController(
     override val unreadableFiles: StateFlow<List<UnreadableBlockTypeFile>> = _unreadableFiles.asStateFlow()
 
     /**
-     * The folders that exist without a type in them, by the kind of type they hold.
+     * The folders on disk, by the kind of type they hold, with a type in them or not: as the last load found them and
+     * this controller's changes left them since, so that a reload finds them the same.
      */
-    private var emptyFolders = emptyMap<BlockTypeKind, Set<String>>()
+    private var knownFolders = emptyMap<BlockTypeKind, Set<String>>()
     private val _folders = MutableStateFlow(emptyMap<BlockTypeKind, Set<String>>())
     override val folders: StateFlow<Map<BlockTypeKind, Set<String>>> = _folders.asStateFlow()
     private val _isLoaded = MutableStateFlow(false)
@@ -155,7 +156,7 @@ public class BlockTypesController(
         scope.launch {
             try {
                 val loaded = withContext(ioDispatcher) { repository.load() }
-                emptyFolders = withContext(ioDispatcher) { BlockTypeKind.entries.associateWith(repository::folders) }
+                knownFolders = withContext(ioDispatcher) { BlockTypeKind.entries.associateWith(repository::folders) }
                 setUnreadableFiles(loaded.unreadableFiles)
                 _convertedNames.value = loaded.convertedNames
                 definitions.setLoaded(loaded)
@@ -248,30 +249,29 @@ public class BlockTypesController(
     @EditorMutation
     override fun put(definition: BlockTypeDefinition) {
         if (definition.name == ProjectCustomBlocks.TYPE_NAME) return definitions.putProjectBlocks(definition.events)
-        // A type moved out of a folder leaves the folder behind, empty or not.
-        get(definition.name)?.takeIf { it.folder.isNotEmpty() && it.folder != definition.folder }?.let { previous ->
-            emptyFolders = emptyFolders.withFolder(previous.kind, previous.folder)
-        }
+        if (definition.folder.isNotEmpty()) knownFolders = knownFolders.withFolder(definition.kind, definition.folder)
         setTypes(_types.value.filter { it.name != definition.name } + definition)
         queue(PendingWrite.Save(definition))
     }
 
     @EditorMutation
     override fun createFolder(kind: BlockTypeKind, path: String) {
-        emptyFolders = emptyFolders.withFolder(kind, path)
+        knownFolders = knownFolders.withFolder(kind, path)
         setTypes(_types.value)
         queue(PendingWrite.CreateFolder(kind, path), haveTypesChanged = false)
     }
 
     @EditorMutation
     override fun deleteFolder(kind: BlockTypeKind, path: String) {
-        emptyFolders = emptyFolders + (kind to emptyFolders[kind].orEmpty().filterTo(mutableSetOf()) { it != path && !it.startsWith("$path/") })
+        knownFolders = knownFolders + (kind to knownFolders[kind].orEmpty().filterTo(mutableSetOf()) { it != path && !it.startsWith("$path/") })
         setTypes(_types.value)
         queue(PendingWrite.DeleteFolder(kind, path), haveTypesChanged = false)
     }
 
     @EditorMutation
     override fun delete(name: String) {
+        // A deleted type leaves its folder behind, as a type moved out of it does.
+        get(name)?.takeIf { it.folder.isNotEmpty() }?.let { deleted -> knownFolders = knownFolders.withFolder(deleted.kind, deleted.folder) }
         setTypes(_types.value.filter { it.name != name })
         if (_selectedName.value == name) _selectedName.value = null
         queue(PendingWrite.Delete(name))
@@ -355,8 +355,8 @@ public class BlockTypesController(
                 return false
             }
             if (generation == typeGeneration && pendingWrites.none { it.subject != null }) {
-                if (loaded.types != _types.value || storedFolders != emptyFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
-                    emptyFolders = storedFolders
+                if (loaded.types != _types.value || storedFolders != knownFolders || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
+                    knownFolders = storedFolders
                     setUnreadableFiles(loaded.unreadableFiles)
                     _convertedNames.value = loaded.convertedNames
                     definitions.reload(loaded)
@@ -384,11 +384,11 @@ public class BlockTypesController(
         _actorTypes.value = sorted.filterIsInstance<ActorTypeDefinition>()
         _managerTypes.value = sorted.filterIsInstance<ManagerTypeDefinition>()
         _folders.value = BlockTypeKind.entries.associateWith { kind ->
-            sorted.filter { it.kind == kind && it.folder.isNotEmpty() }.fold(emptyFolders[kind].orEmpty().withParents()) { folders, type -> folders + setOf(type.folder).withParents() }
+            sorted.filter { it.kind == kind && it.folder.isNotEmpty() }.fold(knownFolders[kind].orEmpty().withParents()) { folders, type -> folders + setOf(type.folder).withParents() }
         }
     }
 
-    private fun Map<BlockTypeKind, Set<String>>.withFolder(kind: BlockTypeKind, path: String) = this + (kind to get(kind).orEmpty() + path)
+    private fun Map<BlockTypeKind, Set<String>>.withFolder(kind: BlockTypeKind, path: String) = this + (kind to (get(kind).orEmpty() + path).withParents())
 
     private fun queue(write: PendingWrite, haveTypesChanged: Boolean = true) {
         pendingWrites += write
