@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.schema.Description
@@ -42,7 +43,7 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Project
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateExistingResource(input.path)
-        ?: Rejection(CommandProblem.RESOURCE_UNCHANGED, input.path).takeIf { input.newPath == input.path }
+        ?: validateRenamed(input.path, input.newPath)
         ?: validateRestoring(context, input)
         ?: context.validateNewResource(input.newPath, except = input.path)
 

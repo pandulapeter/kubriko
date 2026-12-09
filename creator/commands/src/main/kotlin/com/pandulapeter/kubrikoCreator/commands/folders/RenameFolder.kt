@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
@@ -35,7 +36,7 @@ public object RenameFolder : WriteCommand<RenameFolder.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateFolder(input.group, input.path) ?: when {
         input.path.isEmpty() -> Rejection(CommandProblem.FOLDER_TOP)
-        else -> FolderPaths.validateName(input.newName)?.let(::Rejection) ?: context.validateFolderRelocation(input.group, input.path, input.newPath)
+        else -> validateRenamed(input.path, input.newPath, isCaseOnlyRefused = true) ?: FolderPaths.validateName(input.newName)?.let(::Rejection) ?: context.validateFolderRelocation(input.group, input.path, input.newPath)
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

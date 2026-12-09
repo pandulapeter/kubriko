@@ -82,7 +82,7 @@ class ResourceEdgeCasesTest {
     @Test
     fun renamingToTheSameNameIsRefused() = runTest {
         val context = scanned("src/commonMain/composeResources/drawable/ball.png")
-        assertEquals(Rejection(CommandProblem.RESOURCE_UNCHANGED, "drawable/ball.png"), Invocation(RenameResource, RenameResource.Input("drawable/ball.png", "drawable/ball.png")).validate(context))
+        assertEquals(Rejection(CommandProblem.NAME_UNCHANGED, "drawable/ball.png"), Invocation(RenameResource, RenameResource.Input("drawable/ball.png", "drawable/ball.png")).validate(context))
     }
 
     @Test

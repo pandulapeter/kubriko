@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -44,7 +45,7 @@ public object RenameRoutine : WriteCommand<RenameRoutine.Input> {
         when {
             input.oldName !in routineNames && !context.namesARoutineEvent(input.actorType, input.oldName) ->
                 SimilarNames.rejection(LookupProblem.ROUTINE_UNKNOWN, LookupProblem.ROUTINE_UNKNOWN_SIMILAR, input.oldName, routineNames, input.actorType, input.oldName)
-            else -> RoutineNaming.validate(input.newName)?.let(::Rejection) ?: if (input.newName in routineNames) Rejection(CommandProblem.ROUTINE_NAME_TAKEN, input.newName, input.actorType) else null
+            else -> validateRenamed(input.oldName, input.newName) ?: RoutineNaming.validate(input.newName)?.let(::Rejection) ?: if (input.newName in routineNames) Rejection(CommandProblem.ROUTINE_NAME_TAKEN, input.newName, input.actorType) else null
         }
     }
 

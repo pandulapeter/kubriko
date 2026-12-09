@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
@@ -33,6 +34,7 @@ public object RenameCustomEvent : WriteCommand<RenameCustomEvent.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.newName)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEvent(input.oldName)
+        ?: validateRenamed(input.oldName, input.newName, isCaseOnlyRefused = true)
         ?: CustomEventNaming.validate(input.newName, context.requireBlockTypes.takenNames.filter { it != input.oldName })?.let(::Rejection)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.changeCustomEvent(

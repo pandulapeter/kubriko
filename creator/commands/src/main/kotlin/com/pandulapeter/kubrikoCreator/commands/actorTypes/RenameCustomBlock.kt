@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
@@ -36,7 +37,7 @@ public object RenameCustomBlock : WriteCommand<RenameCustomBlock.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomBlock(input.actorType, input.oldName) ?: run {
         // Through its owner, so a shared custom Block renamed through one of its callers is checked against every type.
         val owner = context.customBlockTarget(input.actorType, input.oldName).owner
-        CustomBlockNaming.validate(input.newName, context.familyCustomBlockNames(owner).filter { it != input.oldName })?.let(::Rejection)
+        validateRenamed(input.oldName, input.newName) ?: CustomBlockNaming.validate(input.newName, context.familyCustomBlockNames(owner).filter { it != input.oldName })?.let(::Rejection)
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

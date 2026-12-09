@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.takenTypeNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
 import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
@@ -37,6 +38,7 @@ public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(if (context.blockTypes?.managerType(input.newName) != null) input.newName else input.managerType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
+        ?: validateRenamed(input.managerType, input.newName, isCaseOnlyRefused = true)
         ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames(), BlockTypeKind.MANAGER)?.let(::Rejection)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {

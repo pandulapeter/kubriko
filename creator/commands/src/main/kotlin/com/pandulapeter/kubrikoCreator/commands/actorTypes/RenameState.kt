@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.schema.Description
@@ -44,7 +45,7 @@ public object RenameState : WriteCommand<RenameState.Input> {
         if (input.oldName !in states) {
             SimilarNames.rejection(LookupProblem.STATE_UNKNOWN, LookupProblem.STATE_UNKNOWN_SIMILAR, input.oldName, states, input.actorType, input.oldName)
         } else {
-            StateNaming.validate(input.newName, states - input.oldName)?.let(::Rejection)
+            validateRenamed(input.oldName, input.newName) ?: StateNaming.validate(input.newName, states - input.oldName)?.let(::Rejection)
         }
     }
 

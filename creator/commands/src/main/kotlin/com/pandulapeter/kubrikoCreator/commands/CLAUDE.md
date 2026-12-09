@@ -45,6 +45,9 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
 - **Undo and redo restore:** their steps are `isRestoring` and validated by `WriteCommand.validateRestoring`, since what
   they bring back may name types, Scenes, or sounds deleted since; restoring checks only the structure (the type, Event,
   or Block exists, the name is free).
+- **Renames** check `validateRenamed` first: the same name is refused in one way everywhere, and so is a name differing
+  only in capital letters where it names a file saved before the old one is deleted, or a folder (types, custom Events,
+  and folders), which a disk ignoring capital letters takes for the same one.
 - **The AI's own rules:** the pages an agent's turn changed are held to the screenplay's writing rules
   (`newStyleMistakes`, handed back with the turn's other mistakes), which the user sees only as quiet hints, since the
   design is theirs. A write tool's result names the pages mentioning what it changed (`mentionedIn`), looked up before

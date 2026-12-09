@@ -91,6 +91,8 @@ import kubriko.creator.generated.resources.error_command_local_still_checked
 import kubriko.creator.generated.resources.error_command_local_taken
 import kubriko.creator.generated.resources.error_command_markdown_missing
 import kubriko.creator.generated.resources.error_command_mentions_not_followed
+import kubriko.creator.generated.resources.error_command_name_differs_only_in_case
+import kubriko.creator.generated.resources.error_command_name_unchanged
 import kubriko.creator.generated.resources.error_command_new_actor_value_of_other_kind
 import kubriko.creator.generated.resources.error_command_new_actor_value_repeated
 import kubriko.creator.generated.resources.error_command_new_actor_values_without_type
@@ -147,7 +149,6 @@ import kubriko.creator.generated.resources.error_command_resource_path_invalid
 import kubriko.creator.generated.resources.error_command_resource_source_extension
 import kubriko.creator.generated.resources.error_command_resource_source_unreadable
 import kubriko.creator.generated.resources.error_command_resource_taken
-import kubriko.creator.generated.resources.error_command_resource_unchanged
 import kubriko.creator.generated.resources.error_command_result_blocks_left
 import kubriko.creator.generated.resources.error_command_result_called_in_kotlin
 import kubriko.creator.generated.resources.error_command_result_not_given
@@ -256,6 +257,8 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.NO_ACTOR_TYPES -> Res.string.error_command_no_actor_types
     CommandProblem.NO_REPOSITORY -> Res.string.error_command_no_repository
     CommandProblem.NOT_CHANGED_BY_HAND -> Res.string.error_command_not_changed_by_hand
+    CommandProblem.NAME_UNCHANGED -> Res.string.error_command_name_unchanged
+    CommandProblem.NAME_DIFFERS_ONLY_IN_CASE -> Res.string.error_command_name_differs_only_in_case
     CommandProblem.NOTHING_TO_COMMIT -> Res.string.error_command_nothing_to_commit
     CommandProblem.DOCUMENT_NOT_MOVED -> Res.string.error_command_document_not_moved
     CommandProblem.DOCUMENT_TAKEN -> Res.string.error_command_document_taken
@@ -296,7 +299,6 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.RESOURCE_SOURCE_EXTENSION -> Res.string.error_command_resource_source_extension
     CommandProblem.RESOURCE_SOURCE_UNREADABLE -> Res.string.error_command_resource_source_unreadable
     CommandProblem.RESOURCE_TAKEN -> Res.string.error_command_resource_taken
-    CommandProblem.RESOURCE_UNCHANGED -> Res.string.error_command_resource_unchanged
     CommandProblem.SIZE_INVALID -> Res.string.error_command_size_invalid
     CommandProblem.TEXT_SIZE_INVALID -> Res.string.error_command_text_size_invalid
     CommandProblem.TEXT_CONDITION_NOT_ALLOWED -> Res.string.error_command_text_condition_not_allowed

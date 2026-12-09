@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
+import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
 import com.pandulapeter.kubrikoCreator.schema.Description
@@ -39,7 +40,7 @@ public object RenameScene : WriteCommand<RenameScene.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         !context.scenes.exists(input.scene) -> context.missingScene(input.scene)
-        else -> SceneNaming.validate(input.newName)?.let(::Rejection) ?: validateFreeName(context, input)
+        else -> validateRenamed(input.scene, input.newName) ?: SceneNaming.validate(input.newName)?.let(::Rejection) ?: validateFreeName(context, input)
     }
 
     private fun validateFreeName(context: CommandContext, input: Input): Rejection? = when {
