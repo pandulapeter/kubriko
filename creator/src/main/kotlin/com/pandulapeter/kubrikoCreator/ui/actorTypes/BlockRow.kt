@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -98,7 +99,7 @@ internal fun BlockRow(
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
-    val customBlocks = if (block is BlockDefinition.CallBlock) callableCustomBlocks(scope) else emptyList()
+    val customBlocks = if (block is BlockDefinition.CallBlock) remember(scope) { callableCustomBlocks(scope) } else emptyList()
     val accent = blockAccent(block, customBlocks)
     Column(
         modifier = modifier

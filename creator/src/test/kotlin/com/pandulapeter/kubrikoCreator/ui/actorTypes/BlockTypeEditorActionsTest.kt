@@ -9,6 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ExperimentalTestApi
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockKind
@@ -37,6 +42,8 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
+import com.pandulapeter.kubrikoCreator.testing.showing
+import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -212,5 +219,21 @@ class BlockTypeEditorActionsTest {
             validDispatches,
         )
         assertEquals(emptyList<Invocation<*>>(), dispatched)
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun theEditorsActionsOutliveAnEditAndActOnTheTypeAsItIsNow() = uiTest {
+        var shown by mutableStateOf<BlockTypeDefinition>(ball)
+        val remembered = mutableListOf<BlockTypeEditorActions>()
+        showing {
+            val actions = rememberBlockTypeEditorActions(shown, onCommand = { invocation, _ -> dispatched += invocation }, onCommandIfValid = { null })
+            SideEffect { remembered += actions }
+        }
+        shown = ActorTypeDefinition("Bat")
+        waitForIdle()
+        remembered.last().setEventKey(0, KeyChoice.SPACE)
+        assertEquals(1, remembered.distinct().size)
+        assertEquals<List<Invocation<*>>>(listOf(Invocation(SetEventKey, SetEventKey.Input("Bat", 0, KeyChoice.SPACE))), dispatched)
     }
 }

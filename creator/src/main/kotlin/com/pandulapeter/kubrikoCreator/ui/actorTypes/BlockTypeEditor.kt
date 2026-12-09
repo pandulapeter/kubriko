@@ -100,7 +100,7 @@ internal fun BlockTypeEditor(
     val currentOnEventShown by rememberUpdatedState(onEventShown)
     LaunchedEffect(eventIndex, event?.type) { currentOnEventShown(eventIndex, event?.type) }
     DisposableEffect(Unit) { onDispose { currentOnEventShown(null, null) } }
-    val actions = remember(definition, onCommand, onCommandIfValid) { BlockTypeEditorActions(definition, onCommand, onCommandIfValid) }
+    val actions = rememberBlockTypeEditorActions(definition, onCommand, onCommandIfValid)
     val selectAddedEvent: () -> Unit = { currentDefinition()?.let { eventSelection.selectAdded(it.events) } }
     var addedBlock by remember(name) { mutableStateOf<AddedBlock?>(null) }
     val propertyItemKeys = remember(name) { ListItemKeys<PropertyDefinition>() }

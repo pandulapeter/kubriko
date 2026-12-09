@@ -9,6 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -81,15 +85,22 @@ import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 
 /**
- * The commands the type editor of [definition] dispatches through [onCommand], one function per thing it changes.
- * [onCommand] calls its `onSuccess` once the command was applied, never when it was rejected. Renames go through
- * [onCommandIfValid] instead, which returns why one was rejected, so the field typed into can say it.
+ * The commands the type editor of the type [shownDefinition] returns dispatches through [onCommand], one function per
+ * thing it changes. [onCommand] calls its `onSuccess` once the command was applied, never when it was rejected. Renames
+ * go through [onCommandIfValid] instead, which returns why one was rejected, so the field typed into can say it.
  */
 internal class BlockTypeEditorActions(
-    private val definition: BlockTypeDefinition,
+    private val shownDefinition: () -> BlockTypeDefinition,
     private val onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     private val onCommandIfValid: (Invocation<*>) -> Rejection?,
 ) {
+    constructor(
+        definition: BlockTypeDefinition,
+        onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
+        onCommandIfValid: (Invocation<*>) -> Rejection?,
+    ) : this({ definition }, onCommand, onCommandIfValid)
+
+    private val definition get() = shownDefinition()
     private val name get() = definition.name
 
     private fun dispatch(invocation: Invocation<*>, onSuccess: () -> Unit = {}) = onCommand(invocation, onSuccess)
@@ -289,4 +300,21 @@ internal class BlockTypeEditorActions(
     fun editBlock(eventIndex: Int, blockIndex: Int, block: BlockDefinition) = dispatch(Invocation(EditBlock, EditBlock.Input(name, eventIndex, blockIndex, block)))
 
     fun removeBlock(eventIndex: Int, blockIndex: Int) = dispatch(Invocation(RemoveBlock, RemoveBlock.Input(name, eventIndex, blockIndex)))
+}
+
+/**
+ * The [BlockTypeEditorActions] of the editor showing [definition], one for as long as the editor is shown, acting on the
+ * latest [definition] through the latest [onCommand] and [onCommandIfValid], so that an edit doesn't hand every row
+ * new callbacks.
+ */
+@Composable
+internal fun rememberBlockTypeEditorActions(
+    definition: BlockTypeDefinition,
+    onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
+    onCommandIfValid: (Invocation<*>) -> Rejection?,
+): BlockTypeEditorActions {
+    val currentDefinition by rememberUpdatedState(definition)
+    val currentOnCommand by rememberUpdatedState(onCommand)
+    val currentOnCommandIfValid by rememberUpdatedState(onCommandIfValid)
+    return remember { BlockTypeEditorActions({ currentDefinition }, { invocation, onSuccess -> currentOnCommand(invocation, onSuccess) }, { currentOnCommandIfValid(it) }) }
 }
