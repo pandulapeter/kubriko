@@ -44,8 +44,9 @@ internal class ConvertedTypes(
         types = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.sortedBy { it.name }.mapNotNull { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             try {
-                DefinitionJson.decode(ActorTypeDefinition.serializer(), file.readText()).takeIf { it.name == file.nameWithoutExtension }
-                    ?: null.also { unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.NameMismatch(file.nameWithoutExtension)) }
+                val decoded = DefinitionJson.decode(ActorTypeDefinition.serializer(), file.readText())
+                decoded.takeIf { it.name == file.nameWithoutExtension }
+                    ?: null.also { unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.NameMismatch(decoded.name)) }
             } catch (exception: Exception) {
                 unreadable += UnreadableBlockTypeFile(path, BlockTypeFileProblem.Unparsable(exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim().orEmpty()))
                 null

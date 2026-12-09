@@ -153,4 +153,15 @@ class ConvertedTypesTest {
         assertEquals(listOf(".kubriko/converted/Bolt.json"), loaded.unreadableFiles.map { it.path })
         assertEquals(RegeneratedCode(), store.regenerateAll())
     }
+
+    @Test
+    fun aRecordOfAConvertedTypeNamedOtherThanItsFileNamesTheTypeInside() {
+        val store = store().withSparkAndWall()
+        store.convertToCode(spark)
+        File(root, ".kubriko/converted/Spark.json").renameTo(File(root, ".kubriko/converted/Bolt.json"))
+        assertEquals(
+            listOf(UnreadableBlockTypeFile(".kubriko/converted/Bolt.json", BlockTypeFileProblem.NameMismatch("Spark"))),
+            store.load().unreadableFiles,
+        )
+    }
 }
