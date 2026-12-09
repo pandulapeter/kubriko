@@ -143,6 +143,15 @@ class McpToolServerTest {
     }
 
     @Test
+    fun clientsAreToldToKeepTheProjectOrganizedWithToolsThatExist() = runTest {
+        val instructions = connected(start(executor = null)) { serverInstructions }.orEmpty()
+        assertContains(instructions, "Keep the project organized")
+        val named = Regex("\\b[a-z]+(?:_[a-z]+)+\\b").findAll(instructions).map { it.value }.toSet()
+        assertTrue("rename_folder" in named)
+        assertEquals(emptySet(), named - CommandRegistry.editor.tools.map { it.name }.toSet())
+    }
+
+    @Test
     fun aProjectOpenedAfterTheClientConnectedGetsTheGuideWithTheFirstToolCall() = runTest {
         var executor: CommandExecutor? = null
         val port = start { executor }

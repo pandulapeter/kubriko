@@ -300,7 +300,13 @@ public class McpToolServer(
             in .kubriko/ or a Scene, read ${FileGuide.FOLDER}/README.md, which says which page has what: the format is strict. After
             editing them, call check_project and fix what it lists. Rename and delete what others refer to with these tools, which
             change every reference too. Try changes in the game with start_game, press_keys, take_screenshot, and stop_game, with
-            several moves in one press_keys.
+            several moves in one press_keys. Keep the project organized as part of every change, never as something to be asked
+            for: Actor types, Manager types, Scenes, pages, sprites, fonts, sounds, and music go in folders named for what they
+            are for in the game (enemies, levels/world-1) once a group holds more than a handful, and are named like their
+            neighbors. File each new thing in its folder, split a folder that grows past a dozen or so, and move what is
+            misplaced (a type by moving its file, a Scene with rename_scene, a page with move_page, a file with rename_resource,
+            and a whole folder with rename_folder). When a group you work in is cluttered, tidy it in the same plan, saying what
+            moves where.
         """.trimIndent().replace("\n", " ")
     }
 }
