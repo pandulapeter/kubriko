@@ -9,7 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.sprites
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.nativeKeyCode
 import com.pandulapeter.kubrikoCreator.sprites.pixels.CanvasAnchor
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.canvas_anchor_bottom
@@ -37,10 +39,15 @@ import kubriko.creator.generated.resources.sprite_editor_tool_pencil
 import kubriko.creator.generated.resources.sprite_editor_tool_picker
 import kubriko.creator.generated.resources.sprite_editor_tool_rectangle
 import kubriko.creator.generated.resources.sprite_editor_tool_select
+import kubriko.creator.generated.resources.sprite_editor_tool_select_hint
+import kubriko.creator.generated.resources.sprite_editor_tool_with_key
+import kubriko.creator.generated.resources.sprite_editor_tool_with_key_and_hint
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import java.awt.event.KeyEvent
 
-internal val SpriteTool.title: StringResource
+private val SpriteTool.title: StringResource
     get() = when (this) {
         SpriteTool.PENCIL -> Res.string.sprite_editor_tool_pencil
         SpriteTool.ERASER -> Res.string.sprite_editor_tool_eraser
@@ -65,7 +72,21 @@ internal val SpriteTool.icon: DrawableResource
     }
 
 /**
- * The key that chooses the tool, as its title says.
+ * The tool's name with the key that chooses it, and for a tool that needs it, how it is used.
+ */
+@Composable
+internal fun SpriteTool.label(): String = when (this) {
+    SpriteTool.SELECT -> stringResource(Res.string.sprite_editor_tool_with_key_and_hint, stringResource(title), keyText, stringResource(Res.string.sprite_editor_tool_select_hint))
+    else -> stringResource(Res.string.sprite_editor_tool_with_key, stringResource(title), keyText)
+}
+
+/**
+ * How the keyboard names [key], as [label] shows it.
+ */
+internal val SpriteTool.keyText: String get() = KeyEvent.getKeyText(key.nativeKeyCode)
+
+/**
+ * The key that chooses the tool.
  */
 internal val SpriteTool.key: Key
     get() = when (this) {

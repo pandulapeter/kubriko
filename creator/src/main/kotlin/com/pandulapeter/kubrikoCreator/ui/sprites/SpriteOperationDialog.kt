@@ -44,7 +44,7 @@ import kubriko.creator.generated.resources.sprite_operation_width
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Asks for the numbers of [action] (one that [SpriteImageAction.isAsking]): how far to shift, the canvas's new size and
+ * Asks for the numbers of [action] (one without an [SpriteImageAction.operation]): how far to shift, the canvas's new size and
  * what keeps its place, or how much to scale, starting from a frame of [frameWidth] by [frameHeight] pixels.
  *
  * @param isEveryFrame Whether [action] changes every frame of the sheet or only the one shown, said in the title; null for

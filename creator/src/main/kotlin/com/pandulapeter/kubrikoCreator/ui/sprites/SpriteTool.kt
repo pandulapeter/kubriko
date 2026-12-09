@@ -21,10 +21,4 @@ internal enum class SpriteTool {
     FILL,
     PICKER,
     SELECT,
-    ;
-
-    /**
-     * Whether the tool draws what it covers while the pointer is held, and only then, when it is let go, as one step.
-     */
-    val isStroke: Boolean get() = this != PICKER && this != SELECT
 }

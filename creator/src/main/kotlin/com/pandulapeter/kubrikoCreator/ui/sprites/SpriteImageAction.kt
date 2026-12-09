@@ -22,7 +22,7 @@ import org.jetbrains.compose.resources.StringResource
 
 /**
  * The entries of the sprite editor's Image menu: each an operation on a whole frame, or each of them; those that take
- * numbers ([isAsking]) open a dialog for them first ([SpriteOperationDialog]).
+ * numbers (those without an [operation]) open a dialog for them first ([SpriteOperationDialog]).
  */
 internal enum class SpriteImageAction(
     val title: StringResource,
@@ -35,7 +35,4 @@ internal enum class SpriteImageAction(
     SHIFT(Res.string.sprite_editor_shift),
     RESIZE_CANVAS(Res.string.sprite_editor_resize_canvas),
     SCALE(Res.string.sprite_editor_scale),
-    ;
-
-    val isAsking: Boolean get() = operation == null
 }

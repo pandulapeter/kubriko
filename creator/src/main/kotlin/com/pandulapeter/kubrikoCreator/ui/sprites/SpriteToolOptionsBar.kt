@@ -42,7 +42,7 @@ internal fun SpriteToolOptionsBar(
 ) {
     Text(
         modifier = Modifier.weight(1f, fill = false),
-        text = stringResource(state.tool.title),
+        text = state.tool.label(),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,

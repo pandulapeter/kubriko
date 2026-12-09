@@ -41,7 +41,7 @@ internal fun SpriteToolColumn(
                 .clip(RoundedCornerShape(6.dp))
                 .background(if (state.tool == tool) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
             icon = tool.icon,
-            label = tool.title,
+            label = tool.label(),
             onClick = { state.tool = tool },
         )
     }

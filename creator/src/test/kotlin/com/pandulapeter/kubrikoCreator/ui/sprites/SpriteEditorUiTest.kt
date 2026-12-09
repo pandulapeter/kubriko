@@ -100,6 +100,7 @@ class SpriteEditorUiTest {
         }
         waitUntil(timeoutMillis = 5_000) { state.draft != null }
         onNodeWithText("Filled").assertExists()
+        onNodeWithText("Rectangle (R)").assertExists()
         saveSnapshot("sprite-editor")
         onNodeWithText("2").performClick()
         assertEquals(1, state.frameIndex)
