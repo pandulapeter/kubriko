@@ -117,7 +117,7 @@ internal fun EventListItem(
         }
         Box {
             IconActionButton(
-                modifier = Modifier.revealedWhen(hover.isActive || isSelected),
+                modifier = Modifier.revealedWhen(hover.isActive),
                 icon = Res.drawable.ic_close,
                 label = Res.string.action_remove_event,
                 onClick = onRemove,
