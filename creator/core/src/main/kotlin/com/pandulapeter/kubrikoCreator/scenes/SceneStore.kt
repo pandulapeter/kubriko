@@ -255,6 +255,11 @@ public class SceneStore(
         val isValid by lazy { actors != null && problem == null }
     }
 
+    /**
+     * Deletes the Scene [name] and its description.
+     *
+     * @throws IOException When its file is there but can't be deleted.
+     */
     @EditorMutation
     public fun delete(name: String) {
         if (deleteFile(name)) recordedChanges += SceneChange.Deleted(name)
@@ -266,6 +271,7 @@ public class SceneStore(
      * since the last scan).
      *
      * @return Whether there was a file to delete.
+     * @throws IOException When the file is there but can't be deleted.
      */
     private fun deleteFile(name: String): Boolean {
         val file = file(name)
@@ -273,7 +279,7 @@ public class SceneStore(
             onRemoved(name)
             return false
         }
-        file.delete()
+        if (!file.delete() && file.exists()) throw IOException("Couldn't delete $file.")
         cache.remove(file)
         ownWrites.record(file)
         onRemoved(name)

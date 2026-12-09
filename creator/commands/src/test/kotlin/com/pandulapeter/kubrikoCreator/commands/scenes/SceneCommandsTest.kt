@@ -33,9 +33,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SceneCommandsTest {
     private val ball = ActorTypeDefinition(name = "Ball", width = 30f, height = 40f)
@@ -68,6 +70,20 @@ class SceneCommandsTest {
         val before = context.scenes.read("main")
         DeleteScene.apply(context, DeleteScene.Input("main")).inverse!!.apply(context)
         assertEquals(before, context.scenes.read("main"))
+    }
+
+    @Test
+    fun aSceneThatCantBeReadIsNotDeleted() = runTest {
+        var isReadable = true
+        val context = commandContext(ball, sceneReadText = { file -> if (isReadable) file.readText() else throw IOException("Locked.") })
+        @OptIn(EditorMutation::class)
+        context.scenes.write("main", "[]")
+        val file = context.scenes.fileOf("main")
+        file.setLastModified(file.lastModified() + 2_000)
+        isReadable = false
+        assertEquals(Rejection(CommandProblem.DOCUMENT_UNREADABLE, "main"), DeleteScene.apply(context, DeleteScene.Input("main", keepsUsages = true)).failure)
+        assertTrue(file.isFile)
+        assertEquals(listOf("main"), context.scenes.names())
     }
 
     @Test

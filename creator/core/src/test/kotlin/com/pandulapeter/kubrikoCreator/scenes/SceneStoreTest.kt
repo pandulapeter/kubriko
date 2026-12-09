@@ -181,6 +181,22 @@ class SceneStoreTest {
     }
 
     @Test
+    fun aSceneFileThatCantBeDeletedFailsTheDeleteAndStays() {
+        levels.mkdirs()
+        val main = File(levels, "main.json").apply { writeText("[]") }
+        scan(main)
+        levels.setWritable(false)
+        try {
+            assumeFalse(levels.canWrite())
+            assertFailsWith<IOException> { store.delete("main") }
+            assertTrue(main.exists())
+            assertTrue(store.exists("main"))
+        } finally {
+            levels.setWritable(true)
+        }
+    }
+
+    @Test
     fun renamingATypeIdFollowsTheSavedReferencesToItInTheSameWrite() {
         store.write("one", """[{"typeId":"Ball","state":"{}"},{"typeId":"Spawner","state":"{\"spawned\":\"Ball\",\"label\":\"Ball\"}"}]""")
         store.write("two", """[{"typeId":"Spawner","state":"{\"spawned\":\"Wall\"}"}]""")

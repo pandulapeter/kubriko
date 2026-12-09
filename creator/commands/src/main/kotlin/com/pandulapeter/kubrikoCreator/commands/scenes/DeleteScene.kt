@@ -46,8 +46,13 @@ public object DeleteScene : DeletingCommand<DeleteScene.Input> {
             return context.deleteWithUsages(subject(input), Invocation(DeleteScene, input.copy(keepsUsages = true)))
         }
         val (content, description) = withContext(context.ioDispatcher) {
-            (context.scenes.read(input.scene).orEmpty() to context.scenes.descriptions.of(input.scene)).also { context.scenes.delete(input.scene) }
-        }
+            val content = context.scenes.read(input.scene)
+            if (content == null && context.scenes.fileOf(input.scene).exists()) {
+                null
+            } else {
+                (content.orEmpty() to context.scenes.descriptions.of(input.scene)).also { context.scenes.delete(input.scene) }
+            }
+        } ?: return Applied.failed(Rejection(CommandProblem.DOCUMENT_UNREADABLE, input.scene))
         return Applied(inverse = Invocation(CreateScene, CreateScene.Input(input.scene, content, description)))
     }
 
