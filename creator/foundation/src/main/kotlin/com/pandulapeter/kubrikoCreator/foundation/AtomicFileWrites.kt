@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.foundation
 
 import java.io.File
+import java.nio.channels.FileChannel
 import java.nio.file.AccessDeniedException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.CopyOption
@@ -17,6 +18,7 @@ import java.nio.file.FileSystemException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.PosixFilePermission
 import java.util.UUID
 
@@ -26,11 +28,11 @@ import java.util.UUID
 public const val ATOMIC_WRITE_SUFFIX: String = ".creator-write.tmp"
 
 /**
- * Replaces this file's content with [text] in one step, so a crash, a kill, or a full disk mid-write leaves either the old
- * content or the new one, never a truncated file. A link is followed, so it stays a link, and the file keeps its
- * permissions; a new one gets the usual ones, or, when [isPrivate], is readable by its owner only. Where the file system
- * can't move atomically, the file is replaced plainly. A move Windows refuses because another program has the file open is
- * tried again a few times first.
+ * Replaces this file's content with [text] in one step, so a crash, a kill, a power loss, or a full disk mid-write leaves
+ * either the old content or the new one, never a truncated file: the new content reaches the disk before it takes the
+ * file's place. A link is followed, so it stays a link, and the file keeps its permissions; a new one gets the usual ones,
+ * or, when [isPrivate], is readable by its owner only. Where the file system can't move atomically, the file is replaced
+ * plainly. A move Windows refuses because another program has the file open is tried again a few times first.
  */
 public fun File.writeTextAtomically(text: String, isPrivate: Boolean = false): Unit = writeAtomically(isPrivate) { it.writeText(text) }
 
@@ -53,6 +55,7 @@ private fun File.writeAtomically(isPrivate: Boolean, write: (File) -> Unit) {
             }
         }
         write(temporary)
+        FileChannel.open(path, StandardOpenOption.WRITE).use { it.force(true) }
         moveReplacing(path, target.toPath())
     } finally {
         temporary.delete()
