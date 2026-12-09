@@ -81,6 +81,16 @@ class BlockTypeEditsTest {
     }
 
     @Test
+    fun kotlinCodeNamingARenamedParentsBaseClassFollowsTheRename() {
+        val paddle = ActorTypeDefinition(
+            name = "Paddle",
+            events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("(other as? BrickBase)?.let { bricks += it as Brick }")))),
+        )
+        val renamed = paddle.withOtherActorTypeRenamed("Brick", "Block")
+        assertEquals(BlockDefinition.Kotlin("(other as? BlockBase)?.let { bricks += it as Block }"), renamed.events.single().blocks.single())
+    }
+
+    @Test
     fun outOfRangeIndicesChangeNothing() {
         assertSame(definition, definition.withEventRemoved(5))
         assertSame(definition, definition.withEventMoved(5, 0))
