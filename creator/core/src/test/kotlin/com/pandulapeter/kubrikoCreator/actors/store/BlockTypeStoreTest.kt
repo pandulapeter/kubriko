@@ -312,6 +312,33 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun deletingATypeKeepsItsGeneratedCodeChangedByHand() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ActorTypeDefinition(name = "Wall"))
+        val file = File(generated, "Wall.kt").apply { appendText("// mine\n") }
+        val editedByHand = file.readText()
+        store.delete("Wall")
+        assertEquals(editedByHand, file.readText())
+        assertEquals(setOf("src/commonMain/kotlin/com/example/game/generated/Wall.kt"), store.regenerateAll().leftoversChangedByHand)
+    }
+
+    @Test
+    fun renamingATypeKeepsItsOldGeneratedCodeChangedByHand() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ActorTypeDefinition(name = "Wall"))
+        val file = File(generated, "Wall.kt").apply { appendText("// mine\n") }
+        val editedByHand = file.readText()
+        store.save(ActorTypeDefinition(name = "Fence"))
+        store.delete("Wall")
+        val regenerated = store.regenerateAll()
+        assertEquals(editedByHand, file.readText())
+        assertTrue(File(generated, "Fence.kt").isFile)
+        assertEquals(setOf("src/commonMain/kotlin/com/example/game/generated/Wall.kt"), regenerated.leftoversChangedByHand)
+    }
+
+    @Test
     fun theAudioFileIsntALeftover() {
         optIn()
         val store = BlockTypeStore.open(root)!!
@@ -672,7 +699,7 @@ class BlockTypeStoreTest {
         replaced.store.save(ball.withFolder("toys"), isReplacing = true)
         assertEquals(deletedAndSaved.store.regenerateAll(), replaced.store.regenerateAll())
         assertEquals(deletedAndSaved.files(), replaced.files())
-        assertEquals(ActorTypeCodeGenerator.generateActorType(ball.withFolder("toys"), "com.example.game"), File(replaced.directory, "src/commonMain/kotlin/com/example/game/generated/Ball.kt").readText())
+        assertContains(File(replaced.directory, "src/commonMain/kotlin/com/example/game/generated/Ball.kt").readText(), "// tuned\n")
         assertEquals(listOf(ball.withFolder("toys"), ActorTypeDefinition(name = "Wall")), replaced.store.load().types)
     }
 

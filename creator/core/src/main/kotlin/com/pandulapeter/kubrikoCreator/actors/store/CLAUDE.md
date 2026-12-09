@@ -23,7 +23,8 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
   nothing is regenerated or synced until it is fixed, its name stays taken, and `BlockTypeStore` never writes over or
   deletes it.
 - `BlockTypeStore` writes only files whose code changed, never writes over a generated file changed by hand, and deletes
-  the generated files of types that no longer exist unless they were changed by hand; the console names both.
+  the generated files of types that no longer exist unless they were changed by hand, even a type it deletes or renames
+  itself; the console names both.
 - A converted type (`.kubriko/converted`) keeps its definition as it was converted, since the generated code still
   counts it in what it gives the game (its sprites, sounds, plugins' Managers, collidable types, and counts) without
   generating a class for it; without it the class, now the user's, would silently lose them at the next regeneration.

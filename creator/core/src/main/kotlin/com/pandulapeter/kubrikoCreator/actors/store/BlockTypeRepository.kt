@@ -35,12 +35,13 @@ public interface BlockTypeRepository {
     /**
      * Writes [definition], leaving its code to [regenerate]. When [isReplacing], it stands for a [delete] of its name
      * followed by this save, which leaves the same files: every other definition file of the name, of either kind, goes,
-     * and so does its generated code, changes made by hand included.
+     * and so does its generated code, unless it was changed by hand.
      */
     public fun save(definition: BlockTypeDefinition, isReplacing: Boolean = false)
 
     /**
-     * Deletes the type called [name] and its generated code.
+     * Deletes the type called [name] and its generated code, unless that was changed by hand: [regenerate] keeps it and
+     * reports it as a leftover.
      */
     public fun delete(name: String)
 

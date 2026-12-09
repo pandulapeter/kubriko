@@ -231,7 +231,7 @@ public class BlockTypeStore private constructor(
             throw IOException("The definition of ${definition.name} couldn't be deleted, so it isn't converted.")
         }
         ownWrites.record(generatedFile(definition.name))
-        deleteGeneratedCode(definition.name)
+        deleteGeneratedCode(definition.name, evenIfChangedByHand = true)
     }
 
     @Synchronized
@@ -255,10 +255,15 @@ public class BlockTypeStore private constructor(
         deleteGeneratedCode(name)
     }
 
-    private fun deleteGeneratedCode(name: String) {
-        generatedFile(name).delete()
+    /**
+     * Deletes the generated code of [name], unless it was changed by hand and isn't [evenIfChangedByHand]: the next
+     * [regenerate] keeps that and reports it as a leftover.
+     */
+    private fun deleteGeneratedCode(name: String, evenIfChangedByHand: Boolean = false) {
+        val file = generatedFile(name)
+        if (evenIfChangedByHand || !file.isFile || GeneratedFile.isUnchanged(file.readText())) file.delete()
         generatedCode.forget(name)
-        // Its code is gone, so the next regeneration writes it even from the same types, as after an undone delete.
+        // Its code may be gone, so the next regeneration writes it even from the same types, as after an undone delete.
         lastGeneration = null
     }
 
