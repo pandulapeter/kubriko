@@ -9,22 +9,19 @@
 -->
 # Project upkeep
 
-## Template drift
-
-Moving more out of hand-owned files into generated ones (the Managers from project settings, a Scene registry), so that fewer upgrades
-are needed.
-
 ## Kubriko versions
 
-Opted-in projects follow Creator's own Kubriko version. Left: a link to the release notes of the versions a raise skipped, suggesting a
-Creator update for a project on a newer version than Creator's, and refusing to raise a project to a version that isn't published (a
-packaged Creator built from `main` after a version bump would otherwise break the project's build).
+Opted-in projects follow Creator's own Kubriko version. Left: a link to the release notes of the versions a raise skipped, and the
+status line for a project on a newer Kubriko than Creator's offering `12-installing-creator.md`'s update once Creator updates itself.
 
 ## Incremental builds
 
 Creator's builds turn on Kotlin's internal incremental compilation of common code (`IncrementalCompilationPolicy`, around KT-62686).
-Once projects are on Kotlin 2.5, use its separate compilation of common code instead, and remove the policy (waits for that
-Kotlin release).
+Projects are on Kotlin 2.5.0 now, which ships a separate compilation of common code as an experimental opt-in
+(`kotlin.kmp.separateCompilation=true`) that compiles common source sets incrementally. Turn it on through Creator's build arguments
+in place of the policy, measure it with `CreatorBuildBenchmarkTest` against the policy, and remove the policy once it holds: a
+project with an `expect` declaration and a failed build followed by a fixed one are the cases to test first, and a module with a
+single target, which it doesn't cover yet, keeps a clean build after a failed one.
 
 ## Kubriko dependencies
 
@@ -105,7 +102,7 @@ IntelliJ is read as it is, its run configurations included, without Creator chan
   playing on another target never builds its classes again. Today's toolbar choice of the game's module becomes this, and is offered
   only when the game has several desktop entry points, which is rare once tools are told apart.
 - **Choosing which to play.** For each kind, the entry point Play starts is this computer's choice (`.kubriko/local/module.json`
-  becomes `entry-points.json`, read from the old file once), offered in Play's menu only when a kind has several. The project names
+  is replaced by `entry-points.json`), offered in Play's menu only when a kind has several. The project names
   a default for each kind in `.kubriko/project.json`, so a fresh clone plays the same one as everyone else; until it names one, the
   first in Gradle's order is the default, as today.
 - **From IntelliJ.** Shared run configurations (`.run/*.run.xml` and `.idea/runConfigurations/*.xml`) and this computer's own (the
@@ -135,7 +132,7 @@ IntelliJ is read as it is, its run configurations included, without Creator chan
   once an entry point needs more than the build gives it, so a beginner's project gains no file; what only Creator needs (game or
   tool, the edition, the default for each kind, hidden) is in `.kubriko/project.json` under the entry point's ID; and what is this
   computer's only (a path on this machine, a secret in an environment variable) goes to `.kubriko/local/entry-points.json`, merged
-  over the shared one. Format raise with an empty migration.
+  over the shared one. No format version change (one format until the first release, `../core/.../project/CLAUDE.md`).
 - **Project settings → Entry points:** the entry points found in the build, IntelliJ's, and Creator's own, as a master-detail page
   grouped into the game's and the tools, each by platform, with a filter by edition once there are several. A beginner's project
   shows one row per target and a New entry point button, nothing else. A row's detail shows where it comes from (the build,
@@ -200,6 +197,5 @@ A demo and a full version, a free and a paid one, a build for an event: the same
 
 Kubriko dependencies and the code's module first, since every multi-module layout needs them, then a game with Kubriko
 instances of its own and the rest of opting existing projects in, Entry points, types and Scenes in every module, every
-resource, and Kubriko versions, which together are what `08-tesselar-gameplay.md` opens Tesselar with. Editions and template
-drift come after it. Incremental
-builds wait for Kotlin 2.5.
+resource, and Kubriko versions, which together are what `08-tesselar-gameplay.md` opens Tesselar with, then incremental
+builds.

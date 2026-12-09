@@ -48,7 +48,7 @@ late, or a rule that never lets a state go, is found only by someone reading the
   - **Moving, sensing, and interacting:** each moving Block arriving, losing its Actor, and leaving the velocity as the
     Blocks after it set it; sight blocked and not; the nearest offering within reach offered, and told when it leaves
     reach by any way an Actor can leave a game.
-  - **The rest of the model:** Timers, custom Events delivered to a type and to a Scene (and never to an Actor removed in
+  - **The rest of the model:** Timers, custom Events delivered to everyone, to a type, to the other Actor, and to itself (and never to an Actor removed in
     the same frame), a custom Block's result, list Properties, Run the parent's Event, and every Block that adds or
     removes Actors.
   - **No allocation:** each of the above that runs every frame is measured, and fails on a byte allocated per frame.
@@ -102,7 +102,7 @@ missed the new place, or the new thing missed by an old place.
 - **One traversal of references** in the model, beside `withValues`: every place that names something declares it once,
   as what it names (the kind and the name, with the owner a state, Timer, routine, or custom Block needs) and what a
   delete does there (leaves it unchosen, takes the Block or the check with it, drops it from a list, or keeps the delete
-  from happening). Reading the references, renaming, deleting, the usages (`RelationSubject`, `find_usages`), the health
+  from happening). Reading the references, renaming, deleting, the usages (`RelationSubject`, `ProjectReferences`), the health
   check for a name nothing has, and the relations the AI is told are each written once on top of it, for every kind. The
   per-place functions (`measuredActorTypes`, `stateCheckedActorTypes`, `seenActorTypes`, `sightBlockingActorTypes`,
   `timedActorTypes`, `sensedActorTypes`, `placeActorTypes`, `otherStateChecks`, `unchoosingGoneRoutines`, and their
@@ -142,7 +142,7 @@ room), and the plans written before that principle still promise a tool with eve
   API, usages), what asks the user, what changes files an agent can't edit as text (sprites, sounds), and a change that
   has to follow references across files. Everything else is the files, described where they are defined
   (`@Description`).
-- **One tool per verb, for every kind.** With references named once (above), `rename`, `delete`, and `find_usages` each
+- **One tool per verb, for every kind.** With references named once (above), `rename`, `delete`, and a usages tool (`find_usages`, new) each
   take the kind and the name, in place of a tool per kind of thing. The commands stay one per kind, since the UI and undo
   name them; the tools are generated from the kinds, so a new kind costs the list nothing. The same for moving into
   folders.

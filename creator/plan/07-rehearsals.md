@@ -35,8 +35,8 @@ rehearsal first; the kit grows the story's steps with `04-story.md` → Trying a
 
 ## Finding the tests a project has
 
-The priority, since every existing project (Tesselar has 66 test files across nine modules, in both `src/commonTest` and plain
-`src/test` folders) should show its rehearsals the moment it opens, opted in or not, before Creator writes a single one.
+The priority, since every existing project (Tesselar has about seventy test files across eight modules, in `src/commonTest`,
+`src/desktopTest`, and plain `src/test` folders) should show its rehearsals the moment it opens, opted in or not, before Creator writes a single one.
 
 - **From the files first** (`rehearsals/ProjectRehearsals`, a new package of `:creator:core`, so `PackageLayeringTest` gives it a
   layer): every module's test source folders, found without Gradle, so opening never waits: Kotlin Multiplatform's
@@ -96,8 +96,7 @@ yet, and come later (below).
   what a beginner needs first: the failure in plain words ("Expected 3, but it was 2"), expected and actual side by side when the
   failure has them, the rehearsal's own lines around the failing one, highlighted, and the stack trace shortened to the project's
   frames, each a link to its file and line. What the rehearsal printed is a fold away.
-- **A test file in the center** opens read-only with Kotlin highlighting, its rehearsals' results in the gutter, until the code editor
-  (`06-kotlin-in-creator.md`) makes it editable; "Open in IntelliJ" is in its header.
+- **A test file in the center** opens in the code editor (`06-kotlin-in-creator.md`) with its rehearsals' results in the gutter.
 - **Next to what they rehearse:** an Actor type's, Manager type's, or Scene's header lists the rehearsals that touch it and their state,
   and its right-click menu offers "Write a rehearsal with the assistant".
 - **Committing** (`ui/git`): when rehearsals are failing, or game code changed since the last run, the commit form says so with
@@ -118,14 +117,14 @@ class BallRehearsal {
     fun `the ball bounces off the left wall`() = rehearse(scene = "main") {
         val ball = actor<Ball>()
         ball.horizontalSpeed = -5f
-        advanceBy(seconds = 2)
+        advanceBy(milliseconds = 2_000)
         assertTrue(ball.horizontalSpeed > 0)
     }
 
     @Test
     fun `pressing space starts the game`() = rehearse {
         press(Key.Spacebar)
-        advanceUntil(seconds = 1) { manager<GameStateManager>().isPlaying }
+        advanceUntil(timeoutInMilliseconds = 1_000) { manager<GameStateManager>().isPlaying }
     }
 }
 ```
@@ -176,8 +175,7 @@ Test files are Kotlin the user may also write by hand, so Creator writes them on
   screenplay's pages do, so the agent knows what to run without listing every one; `ChangesSummary` tells it about runs the user
   started and their results.
 - **The turn's card** marks a rehearsal that was failing and was changed in the turn, so loosening one never passes unseen.
-- **The context:** the digest gains one line (how many rehearsals, how many failing, and when they last ran), and `get_kubriko_api`
-  the kit.
+- **The context:** the digest gains one line (how many rehearsals, how many failing, and when they last ran).
 - **Asking the assistant:** "Ask the assistant to fix it" on a failed rehearsal and "Write a rehearsal with the assistant" on a type or
   Scene send their prompt to the conversation the assistant shows (`WriteDescriptionButton`'s way), so the work is seen and reviewed
   like any other turn. The fix prompt asks the agent to decide first whether the game or the rehearsal is wrong, and to ask the user

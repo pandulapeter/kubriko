@@ -26,28 +26,13 @@ pinning its code, as every Block does (the actors package's `CLAUDE.md`).
 
 Most characters are in one of a few states, and the question "what is it doing now" has one answer. Tesselar writes this
 as a sealed interface and a first-match ladder resolved once a frame; GameMaker users write it as a number and a switch.
-An Actor type already has an ordered list of states (the first is the starting one), Events about a state starting and
-ending, any Event of what happens to its Actors limited to a state, a Switch to Block, an "it is {state}" condition (of the
-Actor or of the other Actor), a number of the seconds the Actor or the other Actor has been in its state, and states
-carrying an Actor that their Events reach as the other Actor, and rules deciding the state in a Decide the state
-Event (each with an optional minimum time, in groups a child puts its own rules before, after, or in place of), generated
-as an `Int` per state (the actors and codegen packages' `CLAUDE.md`). The type editor lists the rules by group, moved by
-a drag or a menu without changing what they check, and opens each state's Events from under it. What is left:
+What exists (states, rules, routines, and the rest) is in the actors and codegen packages' `CLAUDE.md`. What is left:
 
 - **The state while playing:** the state each Actor is in, shown on it while the game plays (`10-debugger.md` shows why a
   rule won). The game runs in its own process, so this needs the session to read the states (a published change to
   `tool-creator-session`, and the generated classes telling their state through an interface the session knows) and
   draws nothing in a game played outside Creator.
 - **Maybe later:** states of Manager types, and custom Events limited to a state, once a game asks for them.
-
-## Things that take time
-
-"Walk to the well, wait two seconds, look around, then walk home" is four lines to say and a state machine to write.
-
-States have routines ("While Patrolling: …", restarted when the state starts and ended with it), and types have named
-ones that Start and Stop routine Blocks run, all built from Wait, Wait until, Repeat forever, the moving Blocks, and if and
-repeat sections around them, custom Blocks holding those, and the project's own words naming a step; a Block that takes
-time anywhere else names the fix.
 
 ## Moving, sensing, and reacting
 

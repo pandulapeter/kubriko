@@ -23,8 +23,7 @@ game takes.
 - **What the compiler says:** the errors and warnings of the last build at their lines and in the file's tab, and from the
   console to the line.
 - **Understanding code:** go to a declaration, find usages, rename, completion, and errors while typing, through a Kotlin
-  language server (`kotlin-lsp`) downloaded on first use like the other tools (`12-installing-creator.md` makes it part of
-  the first-run setup), running against the Gradle model Creator already fetches. Find out first how it holds up on
+  language server (`kotlin-lsp`) downloaded on first use like the other tools, running against the Gradle model Creator already fetches. Find out first how it holds up on
   Tesselar's module graph and what it costs in memory beside a build; where it falls short, the editor still edits,
   highlights, and shows the compiler's errors.
 - **The project's formatting:** format on save through the project's own formatter where its build has one (Spotless,
@@ -52,12 +51,11 @@ game takes.
 
 ## The AI and hand-written Kotlin
 
-Today the assistant is told to write only Composable files. In a project with Kotlin of its own it works on all of it.
+Agents already read and edit every file with their own tools, under the turn's Keep and Undo. What a project with Kotlin of
+its own still needs from them:
 
-- **Tools** to read a file or a range, search, and change Kotlin and the other text files, each change a diff the turn's
-  Keep and Undo cover (`TurnChangesCard`), confirmed as Principle 3 asks, with the read-only mode refusing them.
-- **After a change** the assistant builds, reads the compiler's errors, and runs the rehearsals that touch what it changed
-  (`07-rehearsals.md`), before it says it is done.
+- **After a change** to Kotlin the assistant builds and reads the compiler's errors (the system prompt and `check_project`
+  say so) before it says it is done.
 - **The project's rules:** every `CLAUDE.md` and `AGENTS.md` on the way from a file to the project's root is given to the
   assistant with that file, so a module's own rules (Tesselar's renderer and gameplay notes) reach it when it works there,
   and it is told to keep them in step with what it changes.
@@ -68,5 +66,5 @@ Today the assistant is told to write only Composable files. In a project with Ko
 
 ## Order
 
-The editor with the compiler's errors first, then the AI's tools and rules, then the links between Blocks and Kotlin, the
+The editor with the compiler's errors first, then the AI's rules, then the links between Blocks and Kotlin, the
 language server, formatting, and tuning values.

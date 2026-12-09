@@ -28,7 +28,8 @@ console.
 
 - **One setup screen** on first launch, before the project list, listing what Creator needs and what each costs: a JDK 21 (a full
   one, with `jmods`, since desktop release builds need it), the Gradle distribution the templates use, and optionally the Android SDK
-  (only for Android targets and exports). Each has its size, a progress bar with speed and time left, and a cancel button; required
+  (only for Android targets and exports) and the Kotlin language server (`kotlin-lsp`, for the code editor of
+  `06-kotlin-in-creator.md`). Each has its size, a progress bar with speed and time left, and a cancel button; required
   parts start at once, optional ones on a click.
 - **AI features** are asked about on the same screen, once, defaulting to on; the setup and any later AI hints read
   `LocalIsAiEnabled` like the rest.

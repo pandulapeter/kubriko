@@ -69,7 +69,7 @@ application ID, and the check of what a release has stripped also looks for what
 
 ## Project settings
 
-New sections of the Project settings dialog (`ProjectSettingsDialog`), beside Identity, Game, and Targets:
+New sections of the Project settings dialog (`ProjectSettingsDialog`), beside its other pages:
 
 - **Release:** whether release builds are obfuscated (on by default), and extra shrinker rules for hand-written code, both read by the
   build (above).

@@ -43,10 +43,10 @@ waits for happens.
 
 1. [Proof and foundations](01-proof-and-foundations.md) - generated code run by tests, the Village
    fixture played, a benchmark of hundreds of Actors, one model of what names what, and the AI's tools within their budget.
-2. [Reuse and bigger games](02-reuse-and-traits.md) - custom Blocks (with sentences, results, and Kotlin bodies), custom
-   Events sent between types, parent types, and acting on many Actors.
-3. [Gameplay in words](03-gameplay-in-words.md) - states with rules, things that take time, moving, sensing, and interacting, and
-   reading and typing a type as a page of sentences.
+2. [Reuse and bigger games](02-reuse-and-traits.md) - turning Blocks into a custom Block, custom Blocks shared between projects,
+   custom Event folders, and Actors kept between Scenes.
+3. [Gameplay in words](03-gameplay-in-words.md) - the state shown while playing, getting around obstacles, reading and
+   typing a type as a page of sentences, sleeping far off screen, and Actors made by the game itself.
 4. [Story](04-story.md) - the cast, conversations written like a script, storylines made of beats, saved progress, and
    starting a game from any beat.
 5. [Project upkeep](05-project-upkeep.md) - multi-module projects, games with Kubriko instances of their own, every entry
@@ -83,7 +83,7 @@ allow, once something in it can be worked on.
 
 ## Structure
 
-Each item's code goes into the lowest of Creator's ten modules that can hold it (`../CLAUDE.md` → Modules): the model, code
+Each item's code goes into the lowest of Creator's modules that can hold it (`../CLAUDE.md` → Modules): the model, code
 generation, and project files in `:creator:core`, a command in `:creator:commands`, the open project's wiring in
 `:creator:workspace` (with every change routed through `ProjectChanges`), and screen state in a tested holder such as
 `WorkspaceUiState` rather than in a Composable.

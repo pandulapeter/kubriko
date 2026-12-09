@@ -36,8 +36,7 @@ Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_
 - **Shared custom Blocks, what is left:** they exist (`.kubriko/blocks`, generated into each Actor type calling one, edited
   through the Actor types group's "Shared custom Blocks" row and the `project` stand-in; see `actors/CLAUDE.md`). Still
   refused in them: timers (each calling type would need its own) and Kotlin bodies (an extension of every calling class,
-  or of an interface they all implement). The sidebar opens them as one page rather than listing each, and
-  find usages doesn't take `project` yet.
+  or of an interface they all implement). The sidebar opens them as one page rather than listing each.
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
 - **Placement:** today a Block that needs what only one Event knows (`other`, the edge) is a comment inside a custom Block,
@@ -46,7 +45,7 @@ Block of a type in no family may be written in Kotlin (`set_custom_block_kotlin_
 - **From existing Blocks:** "Turn into a Block" on a selected run of Blocks (the editor's multi-select) moves them into a new custom
   Block, offers the values the user picks as parameters, and offers to replace the same run wherever else it appears, in one undo
   step. "Put the Blocks back" reverses it at one call or every one.
-- **The AI:** the digest names the shared custom Blocks (done). When it writes Kotlin it writes a Kotlin body with parameters and a test rather than a Kotlin Block, unless the code is used once.
+- **The AI:** when it writes Kotlin it writes a Kotlin body with parameters and a test rather than a Kotlin Block, unless the code is used once.
   `EvalSet` gains requests that should end in a custom Block ("make all three enemies explode the same way") and one that should
   end in a Kotlin body rather than a Kotlin Block (tried by `EvalSetLiveTest` once a live run can be spent on it).
 - **Tested:** each of the above lands with generator tests, `EveryBlockTypes` using it, and `GeneratedCodeGoldenTest` pinning it.
@@ -66,8 +65,6 @@ still asks of them:
 
 - **Folders:** custom Events sit in no folder; once a project has more than a handful, the editor's list wants folders like a
   type's, with a move tool for the AI.
-- **Delivering to a type:** a Send to the Actors of a type walks every Actor with a type check; once the by-type lists exist
-  (`03-gameplay-in-words.md` → Moving, sensing, and reacting), it walks only those.
 
 ## More for bigger games
 

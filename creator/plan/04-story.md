@@ -84,7 +84,6 @@ A character the story names is more than an Actor type: "the smith" is one parti
 - **Saves outlive changes to the story:** facts, beats, and cast members are saved under IDs that a rename keeps, a deleted
   one is dropped on load, and a new one starts at its starting value, pinned by tests that load a save written before each
   kind of change.
-- This is where "Saving the game" of the bigger-games list (`02-reuse-and-traits.md`) is done.
 
 ## Trying a story out
 
