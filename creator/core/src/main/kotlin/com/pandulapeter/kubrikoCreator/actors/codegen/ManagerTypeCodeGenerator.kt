@@ -192,7 +192,7 @@ public object ManagerTypeCodeGenerator {
                 }
                 callOf(frameEvents)?.let { appendLine("        $it") }
                 if (customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
-                with(RoutineCode) { appendCalls(routines.mapNotNull { routine -> callOf(routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }, isActor = false) }
+                with(RoutineCode) { appendNotesAndCalls(routines.mapNotNull { routine -> callOf(routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }) }
                 appendHeldKeyCalls(keys.held, ::callOf, indent = "        ")
                 appendLine("    }")
             }

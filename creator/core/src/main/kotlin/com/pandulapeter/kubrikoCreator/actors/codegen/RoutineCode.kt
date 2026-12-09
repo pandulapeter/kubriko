@@ -329,16 +329,31 @@ internal class RoutineCode(
         }
 
         /**
+         * The lines of the update noting the run of each of [routines] before any routine runs (the state's too), which
+         * [appendCalls] then checks, so one that a routine starts, stops, or starts again begins on the next frame,
+         * whatever their names' order.
+         */
+        fun StringBuilder.appendNotes(routines: List<String>) {
+            routines.forEach { routine -> appendLine("        val ${runBeforeOf(routine)} = ${RoutineNaming.runFieldOf(routine)}") }
+        }
+
+        /**
          * The lines of the update running each of [routines] that runs, through its function's call, unless an earlier
-         * one removed the Actor (where there is one: [isActor]). Each one's run is noted before any runs, so one that
-         * another starts, stops, or starts again begins on the next frame, whatever their names' order.
+         * one removed the Actor (where there is one: [isActor]), and its run is still the one [appendNotes] noted.
          */
         fun StringBuilder.appendCalls(routines: List<Pair<String, String>>, isActor: Boolean) {
-            routines.forEach { (routine, _) -> appendLine("        val ${runBeforeOf(routine)} = ${RoutineNaming.runFieldOf(routine)}") }
             routines.forEach { (routine, call) ->
                 val isRunning = "${RoutineNaming.stepFieldOf(routine)} != $ENDED && ${RoutineNaming.runFieldOf(routine)} == ${runBeforeOf(routine)}"
                 appendLine("        if ($isRunning${if (isActor) " && !$REMOVED_FIELD" else ""}) $call")
             }
+        }
+
+        /**
+         * [appendNotes] then [appendCalls], where no other routine runs in between (a Manager type's update).
+         */
+        fun StringBuilder.appendNotesAndCalls(routines: List<Pair<String, String>>) {
+            appendNotes(routines.map { it.first })
+            appendCalls(routines, isActor = false)
         }
 
         private fun runBeforeOf(routine: String) = "${RoutineNaming.runFieldOf(routine)}Before"

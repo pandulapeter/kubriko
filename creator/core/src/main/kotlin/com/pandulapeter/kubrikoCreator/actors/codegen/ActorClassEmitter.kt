@@ -354,8 +354,10 @@ internal class ActorClassEmitter(
         }
         val everyFrameCall = callOf(features.everyFrameEvents)?.also { appendLine("        $it") }
         if (features.customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
+        val routineCalls = features.routines.mapNotNull { routine -> callOf(features.routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }
+        with(RoutineCode) { appendNotes(routineCalls.map { it.first }) }
         stateCode?.run { appendRoutines(isAfterEvents = everyFrameCall != null) }
-        with(RoutineCode) { appendCalls(features.routines.mapNotNull { routine -> callOf(features.routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }, isActor = true) }
+        with(RoutineCode) { appendCalls(routineCalls, isActor = true) }
         if (features.walks || features.keepsDistance) MovingCode.UPDATE_LINES.forEach(::appendLine)
         if (features.interactor != null) {
             // An earlier Event of this frame may have removed the Actor, which then interacts no more.

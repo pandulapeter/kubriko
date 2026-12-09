@@ -109,4 +109,17 @@ class NamedRoutineCodeTest {
             assertTrue(code.indexOf("val ${field}RunBefore") < code.indexOf("if (_run${starter.replaceFirstChar { it.uppercase() }}RoutineStep != -1"), "Noted before $starter runs.")
         }
     }
+
+    @Test
+    fun aRoutineTheStatesRoutineStartsBeginsOnTheNextFrame() {
+        val code = generate(
+            ActorTypeDefinition(
+                "Guard",
+                states = listOf("idle"),
+                events = listOf(patrol, EventDefinition(EventType.STATE_ROUTINE, state = "idle", blocks = listOf(RoutineBlock.StartRoutine("patrol"), TimeBlock.Wait()))),
+            ),
+        )
+        val update = code.substringAfter("override fun update(")
+        assertTrue(update.indexOf("val _runPatrolRoutineRunBefore = _runPatrolRoutineRun") in 0..<update.indexOf("routineWhileIdle(deltaTimeInMilliseconds)"), "Noted before the state's routine runs.")
+    }
 }
