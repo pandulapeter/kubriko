@@ -108,7 +108,7 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 - **S26** LOW-MED S: KubrikoCreatorApp.kt:96 key(recoveries) encloses WorkspaceScreen; uiState remember(controller) (ui/WorkspaceScreen.kt:99) lost on recovery.
 - **S6** MED S each: panel-local input lost when panel closes (AnimatedSidePanel disposes): AssistantComposer.kt:70 draft (also not per chat), ui/git/GitPanel.kt:119 commit message, ui/WorkspaceConsole.kt:40 expanded, ui/ProjectSidebar.kt:107 filter. Move to WorkspaceUiState (ui/CLAUDE.md rule).
 - **S12** MED S: ui/FolderPicker.kt:18, ui/ResourceActions.kt:92,103 JFileChooser Metal, null parent; java.awt.FileDialog(window).
-Of S5 only the quitting screen that ignores input; its guard is planned in `shell.md`.
+Of S5 only the quitting screen that ignores input; its guard is planned in `workspace-and-shell.md`.
 
 ### fix-6 (app shell)
 
@@ -139,6 +139,8 @@ the sources" rather than "No class found".
 - `SelectionController.openSprite` keeps the sprite's path in `WorkspaceSelection.Sprite`, and nothing seems to update
   it when the open sprite is renamed or moved, so the sprite editor may point at a path that is gone (its unsaved
   draft included). Verify, then fix or plan it.
+- `ProjectFormatState.refresh()`'s KDoc says it is "migrating an older one". With one project format and no support
+  for older ones, that is either stale wording or migration code that shouldn't exist: check `ProjectFormat.prepare()`.
 
 ## Decisions
 
@@ -153,6 +155,10 @@ Asked of the user when the review is reported, recommendation first:
   project's undo while a field whose every edit is already a command is focused.
 - **T17** (`editors.md`): one way to rename everywhere. Recommended: a click on the name (or F2) for everything that
   titles something.
+- **S3** (`workspace-and-shell.md`): two Creators on one project. Recommended: a lock per project, rather than a
+  single instance that hands its folder to the running one.
+- **S9** (`workspace-and-shell.md`): the menu on Windows and Linux. Recommended: a menu button in the title bar, since
+  a menu bar row would sit under the extended title bar; macOS uses the system menu bar.
 - Decisions the plans review already applied to this folder as recommended, for the user to confirm or reverse:
   Map Properties moved to `16-later.md`; saved facts name Properties by a stable ID; no "Advanced" fold;
   `CLAUDE.md` rules are written into a project only for agents that don't load them; checkpoints are no longer taken
