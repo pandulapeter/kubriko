@@ -51,6 +51,19 @@ class PageEditorStateTest {
     }
 
     @Test
+    fun anEarlierSaveComingBackLateKeepsTyping() {
+        state.edit(1)
+        state.session!!.draft.setTextAndPlaceCursorAtEnd("A knight.\n\nWho")
+        state.save()
+        state.session!!.draft.setTextAndPlaceCursorAtEnd("A knight.\n\nWho jumps.")
+        state.save()
+        state.onPageChanged(saved.first())
+        state.onPageChanged(saved.last())
+        assertEquals("A knight.\n\nWho jumps.", state.session?.draft?.text?.toString())
+        assertEquals(saved.last(), state.text)
+    }
+
+    @Test
     fun aChangeMadeElsewhereWhileTypingEndsTyping() {
         state.edit(0)
         state.onPageChanged("# Changed by the AI\n")

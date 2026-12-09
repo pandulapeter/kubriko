@@ -17,6 +17,7 @@ import androidx.compose.ui.text.TextRange
 import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import com.pandulapeter.kubrikoCreator.screenplay.PageChunks
 import com.pandulapeter.kubrikoCreator.screenplay.PageText
+import com.pandulapeter.kubrikoCreator.ui.components.SentValues
 
 /**
  * What the page editor edits: the page as last known, and the one chunk being typed into ([Session]), framed by the text
@@ -43,16 +44,16 @@ internal class PageEditorState(
         private set
     var text: String by mutableStateOf(text.withUnixLineBreaks())
         private set
-    private var lastSaved: String? = null
+    private val savedPages = SentValues<String>()
 
     /**
      * Follows the page as it is on disk: a change made elsewhere while a chunk is being typed into ends that, since the
-     * frame around it no longer matches.
+     * frame around it no longer matches. The page's own saves coming back, even late, change nothing.
      */
     fun onPageChanged(changed: String) {
         val page = changed.withUnixLineBreaks()
-        if (page == text) return
-        if (session != null && page != lastSaved) session = null
+        if (savedPages.isEcho(page) || page == text) return
+        session = null
         text = page
     }
 
@@ -84,7 +85,7 @@ internal class PageEditorState(
         if (current.isNew) session = current.copy(isNew = false)
         if (composed == text) return
         text = composed
-        lastSaved = composed
+        savedPages.add(composed)
         onTextChange(composed)
     }
 

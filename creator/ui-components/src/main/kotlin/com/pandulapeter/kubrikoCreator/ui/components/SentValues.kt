@@ -10,21 +10,27 @@
 package com.pandulapeter.kubrikoCreator.ui.components
 
 /**
- * The values a buffered field reported and hasn't seen come back from the model yet, telling its own late echoes from
+ * The values a buffered field (or the page editor) reported and hasn't seen come back from the model yet, telling its own late echoes from
  * changes made elsewhere (by undo, by the AI, or by another item taking its place).
  */
-internal class SentValues<T> {
+public class SentValues<T> {
     private val pending = ArrayDeque<T>()
 
-    fun add(value: T) = pending.addLast(value)
+    /**
+     * Remembers [value] as reported, until it comes back.
+     */
+    public fun add(value: T): Unit = pending.addLast(value)
 
-    fun clear() = pending.clear()
+    /**
+     * Forgets every value reported.
+     */
+    public fun clear(): Unit = pending.clear()
 
     /**
      * Whether [value] is one the field reported, forgetting it and everything reported before it; forgets all of them
      * when it isn't.
      */
-    fun isEcho(value: T): Boolean {
+    public fun isEcho(value: T): Boolean {
         val index = pending.indexOf(value)
         if (index < 0) {
             pending.clear()
