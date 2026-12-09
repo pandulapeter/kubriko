@@ -33,6 +33,7 @@ import kubriko.creator.generated.resources.error_command_block_section_unended_n
 import kubriko.creator.generated.resources.error_command_carried_actor_used
 import kubriko.creator.generated.resources.error_command_category_invalid
 import kubriko.creator.generated.resources.error_command_change_missing
+import kubriko.creator.generated.resources.error_command_change_partly_undone
 import kubriko.creator.generated.resources.error_command_changed_outside
 import kubriko.creator.generated.resources.error_command_changes_not_written
 import kubriko.creator.generated.resources.error_command_choice_unknown
@@ -245,6 +246,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.ALREADY_UNDER_VERSION_CONTROL -> Res.string.error_command_already_under_version_control
     CommandProblem.AUDIO_FOLDER_RESERVED -> Res.string.error_audio_folder_reserved
     CommandProblem.BLOCKS_NOTHING_TO_REPLACE -> Res.string.error_blocks_nothing_to_replace
+    CommandProblem.CHANGE_PARTLY_UNDONE -> Res.string.error_command_change_partly_undone
     CommandProblem.CHANGE_MISSING -> Res.string.error_command_change_missing
     CommandProblem.CHANGED_OUTSIDE -> Res.string.error_command_changed_outside
     CommandProblem.CHANGES_NOT_WRITTEN -> Res.string.error_command_changes_not_written

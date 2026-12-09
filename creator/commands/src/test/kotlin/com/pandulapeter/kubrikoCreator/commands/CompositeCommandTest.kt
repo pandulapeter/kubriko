@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -95,6 +96,55 @@ class CompositeCommandTest {
         val applied = composite(width(10f), Invocation(EditProperty, EditProperty.Input("Ball", "x", PropertyDefinition.Number("y")))).apply(context)
         assertEquals(Rejection(LookupProblem.PROPERTY_UNKNOWN, "Ball", "x"), applied.failure)
         assertNull(applied.inverse)
+        assertEquals(ball, context.blockTypes!!["Ball"])
+    }
+
+    private fun undoneBy(undo: (CommandContext) -> Applied, validateUndo: Rejection? = null) = Invocation(
+        object : WriteCommand<NoInput> {
+            override val name = "stuck"
+            override val description = "Can't be undone."
+            override val inputSerializer = NoInput.serializer()
+
+            override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+            override suspend fun apply(context: CommandContext, input: NoInput) = Applied(
+                inverse = Invocation(
+                    object : WriteCommand<NoInput> {
+                        override val name = "unstuck"
+                        override val description = "Undoes it."
+                        override val inputSerializer = NoInput.serializer()
+
+                        override fun validate(context: CommandContext, input: NoInput): Rejection? = validateUndo
+
+                        override suspend fun apply(context: CommandContext, input: NoInput) = undo(context)
+                    },
+                    NoInput,
+                ),
+            )
+        },
+        NoInput,
+    )
+
+    @Test
+    fun aPartWhoseUndoIsRejectedFailsTheChangeForWhatStaysAndReportsWhyItFailed() = runTest {
+        val console = mutableListOf<ConsoleEntry>()
+        val context = commandContext(ball, report = { console += it })
+        val stuck = undoneBy(undo = { Applied(inverse = null) }, validateUndo = Rejection(CommandProblem.NO_REPOSITORY))
+        val applied = composite(width(10f), stuck, Invocation(EditProperty, EditProperty.Input("Ball", "x", PropertyDefinition.Number("y")))).apply(context)
+        assertEquals(Rejection(CommandProblem.CHANGE_PARTLY_UNDONE, "stuck"), applied.failure)
+        assertNull(applied.inverse)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(LookupProblem.PROPERTY_UNKNOWN, isError = true, arguments = listOf("Ball", "x"))), console)
+        assertEquals(ball, context.blockTypes!!["Ball"], "The parts before it are still undone.")
+    }
+
+    @Test
+    fun aPartWhoseUndoFailsIsReportedWhenALaterPartThrows() = runTest {
+        val console = mutableListOf<ConsoleEntry>()
+        val context = commandContext(ball, report = { console += it })
+        val stuck = undoneBy(undo = { Applied(inverse = null, failure = Rejection(CommandProblem.NO_REPOSITORY)) })
+        val exception = assertFailsWith<IOException> { composite(stuck, width(10f), Invocation(throwing, NoInput)).apply(context) }
+        assertEquals(1, exception.suppressed.size)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(CommandProblem.CHANGE_PARTLY_UNDONE, isError = true, arguments = listOf("stuck"))), console)
         assertEquals(ball, context.blockTypes!!["Ball"])
     }
 

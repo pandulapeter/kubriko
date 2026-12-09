@@ -40,7 +40,8 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched
   changes and undo steps go to the console.
-- `CompositeCommand` makes several invocations one undo step and rolls back the done ones when a later one fails; like
+- `CompositeCommand` makes several invocations one undo step and rolls back the done ones when a later one fails; a part
+  the rollback can't undo fails the change as `CHANGE_PARTLY_UNDONE`, since it stays with no undo step. Like
   `ReplaceTypes` and `ReplaceScenes`, it isn't a tool.
 - **Undo and redo restore:** their steps are `isRestoring` and validated by `WriteCommand.validateRestoring`, since what
   they bring back may name types, Scenes, or sounds deleted since; restoring checks only the structure (the type, Event,

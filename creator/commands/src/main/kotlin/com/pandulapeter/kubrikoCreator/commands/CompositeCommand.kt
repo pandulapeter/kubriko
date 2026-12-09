@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -44,20 +45,15 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
         val details = LinkedHashMap<String, JsonElement>()
         val broughtBack = ArrayList<ActorsBroughtBack>()
         input.parts.forEach { part ->
-            part.validate(context)?.let { rejection ->
-                rollBack(context, inverses)
-                return Applied.failed(rejection)
-            }
+            part.validate(context)?.let { rejection -> return failedRollingBack(context, input, inverses, rejection) }
             val applied = try {
                 part.apply(context)
             } catch (exception: Exception) {
-                rollBack(context, inverses, exception)
+                val notUndone = rollBack(context, input, inverses, exception)
+                if (notUndone.isNotEmpty()) context.report(partlyUndone(notUndone))
                 throw exception
             }
-            applied.failure?.let { failure ->
-                rollBack(context, inverses)
-                return Applied.failed(failure)
-            }
+            applied.failure?.let { failure -> return failedRollingBack(context, input, inverses, failure) }
             inverses += applied.inverse?.copy(isRestoring = true)
             isRewritingFiles = isRewritingFiles || applied.isRewritingFiles
             result = applied.result
@@ -78,18 +74,37 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     }
 
     /**
-     * Reverts the parts already made, newest first. One that can't be reverted leaves the change partial; what made it
-     * throw is added to [cause], if there is one.
+     * Rolls back the parts already made because of [reason]: the change fails for it, or, if a part stays, for that, with
+     * [reason] in the console, so that neither is lost.
      */
-    private suspend fun rollBack(context: CommandContext, inverses: List<Invocation<*>?>, cause: Exception? = null) {
-        inverses.asReversed().forEach { inverse ->
-            if (inverse == null) return@forEach
-            try {
-                if (inverse.validate(context) == null) inverse.apply(context)
-            } catch (exception: Exception) {
-                cause?.addSuppressed(exception)
-            }
+    private suspend fun failedRollingBack(context: CommandContext, input: Input, inverses: List<Invocation<*>?>, reason: Rejection): Applied {
+        val notUndone = rollBack(context, input, inverses)
+        if (notUndone.isEmpty()) return Applied.failed(reason)
+        context.report(ConsoleEntry.Status(reason.reason, isError = true, arguments = reason.arguments))
+        return Applied.failed(Rejection(CommandProblem.CHANGE_PARTLY_UNDONE, notUndone.joinToString()))
+    }
+
+    private fun partlyUndone(notUndone: List<String>) = ConsoleEntry.Status(CommandProblem.CHANGE_PARTLY_UNDONE, isError = true, arguments = listOf(notUndone.joinToString()))
+
+    /**
+     * Reverts the parts already made, newest first, and returns the names of those that stay: one with no inverse, or
+     * whose inverse is rejected, fails, or throws. Why each failed is added to [cause], if there is one.
+     */
+    private suspend fun rollBack(context: CommandContext, input: Input, inverses: List<Invocation<*>?>, cause: Exception? = null): List<String> {
+        val notUndone = ArrayList<String>()
+        inverses.indices.reversed().forEach { index ->
+            if (inverses[index]?.let { inverse -> undo(context, inverse, cause) } != true) notUndone += input.parts[index].commandName
         }
+        return notUndone
+    }
+
+    private suspend fun undo(context: CommandContext, inverse: Invocation<*>, cause: Exception?): Boolean = try {
+        val problem = inverse.validate(context) ?: inverse.apply(context).failure
+        problem?.let { cause?.addSuppressed(IllegalStateException("${inverse.commandName} couldn't be undone: $it")) }
+        problem == null
+    } catch (exception: Exception) {
+        cause?.addSuppressed(exception)
+        false
     }
 
     data class Input(
