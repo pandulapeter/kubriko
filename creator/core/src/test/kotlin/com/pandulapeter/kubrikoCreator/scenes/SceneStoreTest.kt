@@ -318,4 +318,19 @@ class SceneStoreTest {
         assertEquals(listOf("a", "b"), counting.actors("main")?.map { it.id })
         assertEquals(readsAfterTheFirstRefresh + 1, readCount)
     }
+
+    @Test
+    fun refreshAndWritesParseTheScenesSoThatValidatingParsesNothing() {
+        var parseCount = 0
+        val counting = SceneStore(root, parse = { text -> parseCount++; SceneDocument.parse(text) }) { scanned }
+        val file = File(root, "${SceneStore.DEFAULT_SCENE_DIRECTORY}/main.json").apply { parentFile.mkdirs() }
+        file.writeText(SceneDocument.format(listOf(SceneActorEntry("Ball", "{}", "a"))))
+        counting.refresh()
+        assertEquals(1, parseCount)
+        counting.write("main", SceneDocument.format(listOf(SceneActorEntry("Wall", "{}", "b"))))
+        assertEquals(2, parseCount)
+        assertTrue(counting.isValid("main"))
+        assertEquals(listOf("b"), counting.actors("main")?.map { it.id })
+        assertEquals(2, parseCount)
+    }
 }

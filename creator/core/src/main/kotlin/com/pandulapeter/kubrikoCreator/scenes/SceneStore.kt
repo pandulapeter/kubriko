@@ -39,6 +39,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
  *   (the screenplay's pages) record into too.
  * @param writeText Writes a Scene file, replaceable so that tests can make one fail.
  * @param readText Reads a Scene file, replaceable so that tests can make one fail.
+ * @param parse Parses a Scene file's text, replaceable so that tests can count when it happens.
  * @param beforeIndexing Runs between a [refresh]'s walk through the Scenes and its update of the names, so that tests can
  *   write meanwhile.
  */
@@ -47,6 +48,7 @@ public class SceneStore(
     public val ownWrites: OwnWrites = OwnWrites(),
     private val writeText: (File, String) -> Unit = { file, text -> file.writeTextAtomically(text) },
     private val readText: (File) -> String = { file -> file.readText() },
+    private val parse: (String) -> List<SceneActorEntry> = SceneDocument::parse,
     private val beforeIndexing: () -> Unit = {},
     private val homeDirectory: File? = null,
     private val sceneResources: () -> List<ProjectResource>,
@@ -98,8 +100,9 @@ public class SceneStore(
         .filter { it.isFile }
 
     /**
-     * Finds every Scene again for [names], and reads each whose file changed since it was last read, so that commands
-     * validated afterwards read nothing, and the [descriptions] again. Blocks, so callers run it off the main thread.
+     * Finds every Scene again for [names], and reads and parses each whose file changed since it was last read, so that
+     * commands validated afterwards read and parse nothing, and the [descriptions] again. Blocks, so callers run it off
+     * the main thread.
      */
     public fun refresh(): Unit = synchronized(refreshLock) {
         synchronized(indexLock) {
@@ -107,7 +110,7 @@ public class SceneStore(
             removedDuringWalk.clear()
         }
         val files = sceneFiles()
-        files.forEach { cached(it) }
+        files.forEach { cached(it)?.parseNow() }
         val walked = files.map(::nameOf)
         beforeIndexing()
         synchronized(indexLock) {
@@ -212,7 +215,7 @@ public class SceneStore(
         file.parentFile.mkdirs()
         writeText(file, text)
         ownWrites.record(file)
-        cache[file] = CachedScene(text, file.length(), file.lastModified(), actors)
+        cache[file] = CachedScene(text, file.length(), file.lastModified(), parse, actors).apply { parseNow() }
         onWritten(name)
         return SceneChange.Written(name, isNew = existing == null)
     }
@@ -226,19 +229,26 @@ public class SceneStore(
         val lastModified = file.lastModified()
         return cache[file]?.takeIf { it.length == length && it.lastModified == lastModified }
             ?: try {
-                CachedScene(readText(file), length, lastModified).also { cache[file] = it }
+                CachedScene(readText(file), length, lastModified, parse).also { cache[file] = it }
             } catch (_: IOException) {
                 null
             }
     }
 
     /**
-     * A Scene file's [text] as it was read or written, parsed once, when first needed (unless [knownActors] are given).
+     * A Scene file's [text] as it was read or written, parsed with [parse] once (unless [knownActors] are given): when
+     * first needed, or ahead of that by [parseNow].
      */
-    private class CachedScene(val text: String, val length: Long, val lastModified: Long, knownActors: List<SceneActorEntry>? = null) {
+    private class CachedScene(
+        val text: String,
+        val length: Long,
+        val lastModified: Long,
+        parse: (String) -> List<SceneActorEntry>,
+        knownActors: List<SceneActorEntry>? = null,
+    ) {
         private val parsed by lazy {
             knownActors?.let { Result.success(it) } ?: try {
-                Result.success(SceneDocument.parse(text))
+                Result.success(parse(text))
             } catch (exception: SerializationException) {
                 Result.failure(exception)
             } catch (exception: IllegalArgumentException) {
@@ -253,6 +263,13 @@ public class SceneStore(
             )
         }
         val isValid by lazy { actors != null && problem == null }
+
+        /**
+         * Parses the Scene and checks it now, off the main thread, so that validating a command there doesn't.
+         */
+        fun parseNow() {
+            isValid
+        }
     }
 
     /**
