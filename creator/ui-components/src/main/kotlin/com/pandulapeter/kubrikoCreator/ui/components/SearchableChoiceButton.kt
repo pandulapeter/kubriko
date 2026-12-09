@@ -10,15 +10,19 @@
 package com.pandulapeter.kubrikoCreator.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -36,12 +41,15 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.choice_none_found
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.choice_search
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -54,6 +62,7 @@ import org.jetbrains.compose.resources.stringResource
  *   instead of an empty panel.
  * @param face What opens the panel when clicked, in place of the outlined button: an icon button, say, for a choice that
  *   acts rather than shows what is chosen.
+ * @param optionIcon The icon shown before an option, as a menu shows one, or null for options without icons.
  */
 @Composable
 public fun <T> SearchableChoiceButton(
@@ -64,6 +73,7 @@ public fun <T> SearchableChoiceButton(
     isMissing: Boolean = false,
     hint: String? = null,
     face: (@Composable (onClick: () -> Unit) -> Unit)? = null,
+    optionIcon: ((T) -> DrawableResource?)? = null,
 ): Unit = Box {
     var isExpanded by remember { mutableStateOf(false) }
     if (face != null) {
@@ -84,6 +94,7 @@ public fun <T> SearchableChoiceButton(
             ChoicePanel(
                 label = label,
                 titles = titles,
+                icons = optionIcon?.let { iconOf -> options.map(iconOf) },
                 hint = hint,
                 onSelected = { index ->
                     isExpanded = false
@@ -104,6 +115,7 @@ internal const val SEARCH_THRESHOLD = 8
 private fun ChoicePanel(
     label: String,
     titles: List<String>,
+    icons: List<DrawableResource?>?,
     hint: String?,
     onSelected: (index: Int) -> Unit,
     onDismissed: () -> Unit,
@@ -137,20 +149,46 @@ private fun ChoicePanel(
                 contentPadding = PaddingValues(vertical = 4.dp),
             ) {
                 items(matches, key = { it }) { index ->
-                    Text(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelected(index) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ChoiceRow(
                         text = highlightedMatch(titles[index], query, highlightStyle),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (titles[index] == label) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        icon = icons?.get(index),
+                        hasIcons = icons != null,
+                        isChosen = titles[index] == label,
+                        onClick = { onSelected(index) },
                     )
                 }
             }
         }
         hint?.let { PanelMessage(it, Modifier.padding(start = 12.dp, end = 12.dp, top = if (titles.isEmpty()) 8.dp else 0.dp, bottom = 8.dp)) }
     }
+}
+
+@Composable
+private fun ChoiceRow(
+    text: AnnotatedString,
+    icon: DrawableResource?,
+    hasIcons: Boolean,
+    isChosen: Boolean,
+    onClick: () -> Unit,
+) = Row(
+    modifier = Modifier
+        .fillMaxWidth()
+        .clickable(onClick = onClick)
+        .padding(horizontal = 12.dp, vertical = 6.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    val color = if (isChosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    if (hasIcons) {
+        Box(Modifier.size(16.dp)) {
+            icon?.let { Icon(modifier = Modifier.size(16.dp), painter = painterResource(it), contentDescription = null, tint = color) }
+        }
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = color,
+    )
 }
 
 @Composable

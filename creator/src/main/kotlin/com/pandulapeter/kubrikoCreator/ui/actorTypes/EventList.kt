@@ -40,8 +40,8 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.DragPreviewChip
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
-import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
+import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_override_event
 import kubriko.creator.generated.resources.actor_type_inherited_events
@@ -90,13 +90,13 @@ internal fun EventList(
     ) {
         addableEvents.singleOrNull()?.let { only ->
             IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = { onAdded(only) })
-        } ?: MenuIconButton(
-            icon = Res.drawable.ic_add,
-            label = labels.addLabel,
+        } ?: SearchableChoiceButton(
+            label = stringResource(labels.addLabel),
             options = addableEvents,
             optionText = { it.title },
             optionIcon = { it.type.icon },
             onSelected = onAdded,
+            face = { onClick -> IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = onClick) },
         )
     }
     if (events.isEmpty()) {

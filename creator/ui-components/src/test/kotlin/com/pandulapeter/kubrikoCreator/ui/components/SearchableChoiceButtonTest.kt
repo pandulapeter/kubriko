@@ -29,6 +29,8 @@ import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
+import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.ic_check
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -85,6 +87,25 @@ class SearchableChoiceButtonTest {
         onNode(hasSetTextAction()).performTextInput("  ")
         onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
         assertNull(selected)
+    }
+
+    @Test
+    fun optionsShowTheirIconsWithTheirTextsLinedUp() = uiTest(width = 400, height = 500) {
+        var selected: String? = null
+        showing {
+            SearchableChoiceButton(
+                label = "Choose",
+                options = shortList,
+                optionText = { it },
+                onSelected = { selected = it },
+                optionIcon = { if (it == "Ball") Res.drawable.ic_check else null },
+            )
+        }
+        onNodeWithText("Choose").performClick()
+        assertEquals(onNodeWithText("Ball").fetchSemanticsNode().boundsInRoot.left, onNodeWithText("Bat").fetchSemanticsNode().boundsInRoot.left)
+        saveSnapshot("searchable-choice-icons")
+        onNodeWithText("Brick").performClick()
+        assertEquals("Brick", selected)
     }
 
     @Test
