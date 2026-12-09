@@ -22,24 +22,25 @@ public val BlockDefinition.propertyReference: PropertyReference?
 /**
  * Every Actor type [this] Block names by its name, of those chosen: the one it adds, moves towards, sends a custom
  * Event to, or runs a section for, those its condition (and every condition it combines) counts, measures the distance
- * to, looks for or past, or checks the state of, those whose time in their state it reads or whose Actors it senses, and
- * those whose nearest Actor is a place it takes.
+ * to, looks for or past, or checks the state of, those whose time in their state it reads or whose Actors it senses,
+ * those whose nearest Actor is a place it takes, and those any of its values names, as an argument of a custom Block too.
  */
 public val BlockDefinition.actorTypeReferences: List<String>
     get() = when (this) {
-        is ConditionBlock -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.measuredActorTypes + condition.stateCheckedActorTypes + condition.seenActorTypes + condition.sightBlockingActorTypes
-        is BlockDefinition.WithActors -> listOfNotNull(actorType.ifEmpty { null })
+        is ConditionBlock -> condition.actorTypeReferences.filter { it.isNotEmpty() } + condition.stateCheckedActorTypes + condition.seenActorTypes + condition.sightBlockingActorTypes + values.actorTypes.mapNotNull { it.fixedName }
+        is BlockDefinition.WithActors -> listOfNotNull(actorType.ifEmpty { null }) + values.actorTypes.mapNotNull { it.fixedName }
         is BlockDefinition.SendEvent -> listOfNotNull(actorType?.takeIf { to == EventReceivers.ACTORS_OF_TYPE && it.isNotEmpty() }) + values.actorTypes.mapNotNull { it.fixedName }
         else -> values.actorTypes.mapNotNull { it.fixedName }
     } + timedActorTypes + sensedActorTypes + placeActorTypes
 
 /**
- * [this] Block with the Actor type it adds, moves towards, counts, measures the distance to, checks the state of, or
- * reads the time in the state of renamed from [oldName] to [newName], if it is that one.
+ * [this] Block with the Actor type it adds, moves towards, runs a section for, counts, measures the distance to, checks
+ * the state of, reads the time in the state of, or names in any of its values renamed from [oldName] to [newName], if it
+ * is that one.
  */
 internal fun BlockDefinition.withActorTypeRenamed(oldName: String, newName: String): BlockDefinition = when (this) {
     is ConditionBlock -> withCondition(condition.withActorTypeRenamed(oldName, newName)).withCheckedEvery(actorTypeRenaming(oldName, newName))
-    is BlockDefinition.WithActors -> if (actorType == oldName) copy(actorType = newName) else this
+    is BlockDefinition.WithActors -> (if (actorType == oldName) copy(actorType = newName) else this).withValues(actorTypeRenaming(oldName, newName))
     is BlockDefinition.SendEvent -> (if (actorType == oldName) copy(actorType = newName) else this).withValues(actorTypeRenaming(oldName, newName))
     else -> withValues(actorTypeRenaming(oldName, newName))
 }
