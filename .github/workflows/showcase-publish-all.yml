@@ -136,6 +136,7 @@ jobs:
     uses: ./.github/workflows/showcase-publish-desktop.yml
     permissions:
       contents: read
+      actions: read
     with:
       steam_branch: ${{ inputs.steam_branch }}
     secrets: inherit

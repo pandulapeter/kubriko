@@ -141,6 +141,8 @@ jobs:
     needs: verify
     runs-on: ${{ matrix.runner }}
     strategy:
+      # A leg that got no runner is tried again below, which the others being cancelled with it would rule out.
+      fail-fast: false
       matrix:
         include:
           - platform: windows
@@ -160,7 +162,7 @@ jobs:
             content_root: 'Kubriko Showcase'
             launcher: 'bin/Kubriko Showcase'
             icon: 'lib/Kubriko Showcase.png'
-    steps:
+    steps: &build
       - name: Disable line ending conversion
         if: matrix.platform == 'windows'
         run: |
@@ -318,6 +320,8 @@ jobs:
           path: distribution.tar
           if-no-files-found: error
           retention-days: 7
+          # A third try runs every leg of the second again, some of which may have uploaded theirs.
+          overwrite: true
       - name: Clean up credentials
         if: always() && matrix.platform == 'macos'
         run: |
@@ -326,9 +330,62 @@ jobs:
           fi
           rm -f "$RUNNER_TEMP"/AuthKey_*.p8
 
+  # A leg that got no runner (macOS runners run short) gets a second and a third try (find-unacquired.yml, which also
+  # waits before each); the third runs every leg of the second again, as only the first names its legs.
+  build-unacquired:
+    name: Find the builds that got no runner
+    needs: build
+    if: ${{ !cancelled() && needs.build.result != 'success' && needs.build.result != 'skipped' }}
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/find-unacquired.yml
+    with:
+      wait_minutes: 20
+      # The legs of build's matrix, with the titles their jobs are named by.
+      plan: '[{"platform":"windows","name":"Windows","runner":"windows-latest","content_root":"Kubriko Showcase","launcher":"Kubriko Showcase.exe","title":"Build for Windows"},{"platform":"macos","name":"macOS","runner":"macos-latest","content_root":".","launcher":"Kubriko Showcase.app/Contents/MacOS/Kubriko Showcase","icon":"Kubriko Showcase.app/Contents/Resources/Kubriko Showcase.icns","title":"Build for macOS"},{"platform":"linux","name":"Linux","runner":"ubuntu-latest","content_root":"Kubriko Showcase","launcher":"bin/Kubriko Showcase","icon":"lib/Kubriko Showcase.png","title":"Build for Linux"}]'
+
+  build-again:
+    # Not matrix.name: a skipped job's matrix is never expanded, and GitHub would show the expression itself. A leg that
+    # runs has its matrix values added to the name.
+    name: Build, again
+    needs: build-unacquired
+    if: ${{ !cancelled() && needs.build-unacquired.outputs.retry == 'true' }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.build-unacquired.outputs.include) }}
+    steps: *build
+
+  build-again-unacquired:
+    name: Ask whether the second try got a runner
+    needs: build-again
+    if: ${{ !cancelled() && needs.build-again.result != 'success' && needs.build-again.result != 'skipped' }}
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/find-unacquired.yml
+    with:
+      title: Build, again
+      wait_minutes: 60
+
+  build-third:
+    name: Build, a third time
+    needs: [ build-unacquired, build-again-unacquired ]
+    if: ${{ !cancelled() && needs.build-again-unacquired.outputs.retry == 'true' }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.build-unacquired.outputs.include) }}
+    steps: *build
+
   publish:
     name: Publish to Steam
-    needs: build
+    # Once every platform's build went through, on whichever try.
+    needs: [ build, build-again, build-third ]
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build-again.result == 'success' || needs.build-third.result == 'success') }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository

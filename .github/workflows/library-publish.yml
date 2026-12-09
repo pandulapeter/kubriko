@@ -44,6 +44,10 @@ jobs:
 
   tests:
     name: Tests
+    # To ask whether a job got a runner (find-unacquired.yml).
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/tests.yml
 
   publish:

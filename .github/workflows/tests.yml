@@ -127,7 +127,7 @@ jobs:
     # another platform before a release does.
     runs-on: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.unit_tests_only && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 120
-    steps:
+    steps: &publish-check
       - name: Check out repository
         uses: actions/checkout@v7
       - name: Set up JDK 21 and Gradle
@@ -154,6 +154,48 @@ jobs:
             creator/template/build/reports/tests/
             creator/template/build/web-game/*.png
             creator/template/build/web-game/console.txt
+
+  # On macOS, a run that got no runner gets a second and a third try (find-unacquired.yml, which also waits before each).
+  # The tries after the first run only on macOS, as only the nightly run asks for it.
+  publish-check-unacquired:
+    name: Ask whether the published artifacts check got a runner
+    needs: publish-check
+    if: ${{ !cancelled() && needs.publish-check.result != 'success' && needs.publish-check.result != 'skipped' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && !inputs.unit_tests_only }}
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/find-unacquired.yml
+    with:
+      title: Build every published artifact
+      wait_minutes: 20
+
+  publish-check-again:
+    name: Build every published artifact, again
+    needs: publish-check-unacquired
+    if: ${{ !cancelled() && needs.publish-check-unacquired.outputs.retry == 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps: *publish-check
+
+  publish-check-again-unacquired:
+    name: Ask whether the second try got a runner
+    needs: publish-check-again
+    if: ${{ !cancelled() && needs.publish-check-again.result != 'success' && needs.publish-check-again.result != 'skipped' }}
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/find-unacquired.yml
+    with:
+      title: Build every published artifact, again
+      wait_minutes: 60
+
+  publish-check-third:
+    name: Build every published artifact, a third time
+    needs: publish-check-again-unacquired
+    if: ${{ !cancelled() && needs.publish-check-again-unacquired.outputs.retry == 'true' }}
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps: *publish-check
 
   creator-end-to-end:
     name: Kubriko Creator end to end

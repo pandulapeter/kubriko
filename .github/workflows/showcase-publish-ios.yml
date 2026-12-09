@@ -68,7 +68,7 @@ jobs:
   build:
     name: Build and Publish
     runs-on: macos-latest
-    steps:
+    steps: &build
       - name: Check the signing secrets
         env:
           ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -335,3 +335,43 @@ jobs:
             while read -r PROFILE; do rm -f "$PROFILE"; done < "$RUNNER_TEMP/installed-profiles.txt"
           fi
           rm -f "$HOME/.appstoreconnect/private_keys/"*.p8 "$RUNNER_TEMP/apple-signing-key.pem"
+
+  # A run that got no runner gets a second and a third try (find-unacquired.yml, which also waits before each). Nothing
+  # it does is done twice, since it never started.
+  build-unacquired:
+    name: Ask whether the build got a runner
+    needs: build
+    if: ${{ !cancelled() && needs.build.result != 'success' && needs.build.result != 'skipped' }}
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/find-unacquired.yml
+    with:
+      title: Build and Publish
+      wait_minutes: 20
+
+  build-again:
+    name: Build and Publish, again
+    needs: build-unacquired
+    if: ${{ !cancelled() && needs.build-unacquired.outputs.retry == 'true' }}
+    runs-on: macos-latest
+    steps: *build
+
+  build-again-unacquired:
+    name: Ask whether the second try got a runner
+    needs: build-again
+    if: ${{ !cancelled() && needs.build-again.result != 'success' && needs.build-again.result != 'skipped' }}
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/find-unacquired.yml
+    with:
+      title: Build and Publish, again
+      wait_minutes: 60
+
+  build-third:
+    name: Build and Publish, a third time
+    needs: build-again-unacquired
+    if: ${{ !cancelled() && needs.build-again-unacquired.outputs.retry == 'true' }}
+    runs-on: macos-latest
+    steps: *build
