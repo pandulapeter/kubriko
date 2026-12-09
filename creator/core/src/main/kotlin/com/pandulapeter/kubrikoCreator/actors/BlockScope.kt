@@ -319,7 +319,7 @@ public data class BlockScope(
         ): BlockScope {
             val actorTypes = types.filterIsInstance<ActorTypeDefinition>()
             val sharers = if (definition is ActorTypeDefinition) timerSharersOf(definition.name, types, family).toSet().let { names -> actorTypes.filter { it.name in names } } else listOf(definition)
-            return scopeOf(definition, actorTypes.map { it.name }, types.filterIsInstance<ManagerTypeDefinition>(), sceneNames, audioFiles, family, sharers)
+            return scopeOf(definition, NameList(actorTypes.map { it.name }), types.filterIsInstance<ManagerTypeDefinition>(), sceneNames, audioFiles, family, sharers)
                 .copy(
                     customBlocks = customBlocksCalledBy(definition, family).let { declared ->
                         if (definition is ActorTypeDefinition && definition.name != ProjectCustomBlocks.TYPE_NAME) declared + ProjectCustomBlocks.signaturesCalledBy(declared, projectBlocks) else declared
@@ -345,7 +345,7 @@ public data class BlockScope(
             words: List<KotlinWord> = emptyList(),
         ): Map<String, BlockScope> {
             val customEventsByName = customEvents.associateBy { it.name }
-            val actorTypeNames = types.filterIsInstance<ActorTypeDefinition>().map { it.name }
+            val actorTypeNames = NameList(types.filterIsInstance<ActorTypeDefinition>().map { it.name })
             val managerTypes = types.filterIsInstance<ManagerTypeDefinition>()
             val timeWords = KotlinWord.takingTime(words)
             return members.associate {

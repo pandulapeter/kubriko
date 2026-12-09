@@ -28,6 +28,8 @@ public class CustomBlockCalls(
         val name: String,
     )
 
+    private val typesByName: Map<String, BlockTypeDefinition> by lazy { types.reversed().associateBy { it.name } }
+
     private val calls: Map<Key, Set<Key>> by lazy {
         buildMap<Key, MutableSet<Key>> {
             types.forEach { type ->
@@ -43,7 +45,7 @@ public class CustomBlockCalls(
     /**
      * The custom Block [name] as the Blocks of [typeName] reach it without naming a Manager type.
      */
-    public fun keyOf(typeName: String, name: String): Key = Key(customBlockOwnerOf(typeName, name, types, family), name)
+    public fun keyOf(typeName: String, name: String): Key = Key(customBlockOwnerOf(typeName, name, family, typesByName::get), name)
 
     /**
      * The custom Block [call] calls from the type [typeName], if it names one.

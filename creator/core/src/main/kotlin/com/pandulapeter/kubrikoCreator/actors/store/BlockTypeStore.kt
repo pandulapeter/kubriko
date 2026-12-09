@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameList
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActedOnCode
@@ -298,7 +299,7 @@ public class BlockTypeStore private constructor(
         val receivable = CustomEventCode.withReceivable(KotlinParent.applyTo(definitions, generation.kotlin.parents), customEvents, generation.kotlin.words)
         val actorTypes = receivable.filterIsInstance<ActorTypeDefinition>()
         val family = ActorTypeFamily(actorTypes)
-        val actorTypeNames = actorTypes.map { it.name }
+        val actorTypeNames = NameList(actorTypes.map { it.name })
         val managerTypes = receivable.filterIsInstance<ManagerTypeDefinition>()
         // Converted types get no class, but what the others' code gives the game (sprites, sounds, plugins, counts) still
         // counts them, since their classes, now the user's, still use it.

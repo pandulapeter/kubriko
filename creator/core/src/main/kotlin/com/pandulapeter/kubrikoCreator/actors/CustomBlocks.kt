@@ -89,12 +89,18 @@ public fun haveSameSignature(parameters: List<PropertyDefinition>, other: List<P
  * does, the stand-in of the project custom Blocks when [types] hold one declaring it ([ProjectCustomBlocks.withStandIn]);
  * [typeName] otherwise. A hand-written function's is [KotlinWord.OWNER].
  */
-public fun customBlockOwnerOf(typeName: String, name: String, types: List<BlockTypeDefinition>, family: ActorTypeFamily): String {
+public fun customBlockOwnerOf(typeName: String, name: String, types: List<BlockTypeDefinition>, family: ActorTypeFamily): String =
+    customBlockOwnerOf(typeName, name, family) { wanted -> types.firstOrNull { it.name == wanted } }
+
+/**
+ * [customBlockOwnerOf], finding the types by their names through [typeNamed].
+ */
+internal fun customBlockOwnerOf(typeName: String, name: String, family: ActorTypeFamily, typeNamed: (String) -> BlockTypeDefinition?): String {
     if (KotlinWord.isNamedBy(name)) return KotlinWord.OWNER
-    val definition = types.firstOrNull { it.name == typeName } as? ActorTypeDefinition ?: return typeName
+    val definition = typeNamed(typeName) as? ActorTypeDefinition ?: return typeName
     return (family.ancestorsOf(definition.name).reversed() + definition.name)
         .firstOrNull { candidate -> (if (candidate == typeName) definition else family.definitionOf(candidate))?.customBlocks?.any { it.name == name } == true }
-        ?: ProjectCustomBlocks.TYPE_NAME.takeIf { types.any { type -> type.name == ProjectCustomBlocks.TYPE_NAME && type.customBlocks.any { it.name == name } } }
+        ?: ProjectCustomBlocks.TYPE_NAME.takeIf { typeNamed(it)?.customBlocks?.any { block -> block.name == name } == true }
         ?: typeName
 }
 
