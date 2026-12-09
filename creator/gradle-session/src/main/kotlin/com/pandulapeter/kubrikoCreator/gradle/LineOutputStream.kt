@@ -13,7 +13,8 @@ import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 
 /**
- * Splits a UTF-8 byte stream into lines, without their line breaks.
+ * Splits a UTF-8 byte stream into lines, without their line breaks. Closing it hands over a last line that no line break
+ * ended.
  */
 internal class LineOutputStream(
     private val onLine: (String) -> Unit,
@@ -26,6 +27,13 @@ internal class LineOutputStream(
             buffer.reset()
         } else {
             buffer.write(byte)
+        }
+    }
+
+    override fun close() {
+        if (buffer.size() > 0) {
+            onLine(buffer.toString(Charsets.UTF_8).trimEnd('\r'))
+            buffer.reset()
         }
     }
 }

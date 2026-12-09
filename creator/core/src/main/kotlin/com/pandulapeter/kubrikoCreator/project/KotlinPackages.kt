@@ -29,12 +29,12 @@ internal object KotlinPackages {
 
     /**
      * The package the [lines] of a Kotlin file declare: what follows `package` on the first line that isn't blank, a
-     * comment, or a file annotation, or empty when that line is something else.
+     * comment, or a file annotation, or empty when that line is something else. A byte order mark is skipped.
      */
     fun declaredPackage(lines: Sequence<String>): String {
         var isInBlockComment = false
-        for (rawLine in lines) {
-            var line = rawLine.trim()
+        for ((index, rawLine) in lines.withIndex()) {
+            var line = (if (index == 0) rawLine.removePrefix("\uFEFF") else rawLine).trim()
             while (line.isNotEmpty()) {
                 if (isInBlockComment) {
                     val end = line.indexOf("*/")

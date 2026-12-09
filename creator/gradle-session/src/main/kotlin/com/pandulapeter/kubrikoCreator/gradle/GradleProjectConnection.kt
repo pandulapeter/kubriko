@@ -44,12 +44,14 @@ public class GradleProjectConnection(
         val cancellation = GradleConnector.newCancellationTokenSource()
         // Until Gradle stops a cancelled build, its daemon is busy, and the next build would start another one.
         val outcome = ToolingOutcome<Void?>(cancel = cancellation::cancel)
+        val output = LineOutputStream { onEvent(GradleBuildEvent.Output(it, isError = false)) }
+        val errors = LineOutputStream { onEvent(GradleBuildEvent.Output(it, isError = true)) }
         connection.newBuild()
             .forTasks(taskPath)
             .withArguments(arguments)
             .withCancellationToken(cancellation.token())
-            .setStandardOutput(LineOutputStream { onEvent(GradleBuildEvent.Output(it, isError = false)) })
-            .setStandardError(LineOutputStream { onEvent(GradleBuildEvent.Output(it, isError = true)) })
+            .setStandardOutput(output)
+            .setStandardError(errors)
             .addProgressListener({ event ->
                 if (event is SingleProblemEvent) {
                     event.toBuildEvent()?.let(onEvent)
@@ -57,7 +59,12 @@ public class GradleProjectConnection(
             }, setOf(OperationType.PROBLEMS))
             .run(outcome)
         return try {
-            outcome.await()
+            try {
+                outcome.await()
+            } finally {
+                output.close()
+                errors.close()
+            }
             true
         } catch (failure: GradleConnectionException) {
             // A failed build has printed why, but Gradle failing to start (offline, an unusable JDK) prints nothing.

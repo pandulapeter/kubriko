@@ -22,6 +22,16 @@ class LineOutputStreamTest {
     }
 
     @Test
+    fun closingHandsOverTheLastUnfinishedLineOnce() {
+        val lines = mutableListOf<String>()
+        val stream = LineOutputStream(lines::add)
+        stream.write("first\nunfinished\r".toByteArray())
+        stream.close()
+        stream.close()
+        assertEquals(listOf("first", "unfinished"), lines)
+    }
+
+    @Test
     fun multiByteCharactersSurviveBeingWrittenOneByteAtATime() {
         val lines = mutableListOf<String>()
         val stream = LineOutputStream(lines::add)

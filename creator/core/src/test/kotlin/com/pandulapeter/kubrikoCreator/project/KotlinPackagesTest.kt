@@ -38,6 +38,7 @@ class KotlinPackagesTest {
     @Test
     fun aSemicolonBackticksAndWindowsLineBreaksDoNotEndUpInThePackage() {
         assertEquals("game.in.level", KotlinPackages.declaredPackage(sequenceOf("package game.`in`.level;\r")))
+        assertEquals("game", KotlinPackages.declaredPackage(sequenceOf("\uFEFFpackage game")))
     }
 
     @Test
