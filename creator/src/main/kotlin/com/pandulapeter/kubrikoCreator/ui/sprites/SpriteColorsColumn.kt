@@ -90,6 +90,7 @@ internal fun SpriteColorsColumn(
     pickedSlot?.let { isSecondary ->
         ColorPickerDialog(
             initialColor = (if (isSecondary) state.secondaryColor else state.primaryColor).toLong() and 0xFFFFFFFFL,
+            palette = palette,
             onColorSelected = { color ->
                 if (isSecondary) state.secondaryColor = color.toInt() else state.primaryColor = color.toInt()
                 pickedSlot = null

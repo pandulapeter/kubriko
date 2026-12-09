@@ -11,13 +11,15 @@ package com.pandulapeter.kubrikoCreator.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.foundation.ColorHex
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.action_cancel
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.action_done
@@ -50,6 +58,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param initialColor As `0xAARRGGBB`.
  * @param onColorSelected Called with the picked color, as `0xAARRGGBB`.
  * @param isAlphaEnabled Whether the color may be translucent.
+ * @param palette Colors offered as swatches above the sliders, each `0xAARRGGBB`; a click on one takes it.
  */
 @Composable
 public fun ColorPickerDialog(
@@ -57,13 +66,14 @@ public fun ColorPickerDialog(
     onColorSelected: (Long) -> Unit,
     onDismiss: () -> Unit,
     isAlphaEnabled: Boolean = true,
+    palette: List<Long> = emptyList(),
 ) {
     var value by remember { mutableStateOf(ColorPickerValue.of(initialColor, isAlphaEnabled)) }
     val hsv = value.color
-    AlertDialog(
-        modifier = Modifier.width(420.dp),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.color_picker_title)) },
+    CreatorDialog(
+        title = stringResource(Res.string.color_picker_title),
+        maxWidth = 420.dp,
+        onDismiss = onDismiss,
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -77,6 +87,9 @@ public fun ColorPickerDialog(
                         .background(Color(value.argb))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small),
                 )
+                if (palette.isNotEmpty()) {
+                    PaletteSwatches(palette = palette, onPicked = { value = ColorPickerValue.of(it, isAlphaEnabled) })
+                }
                 CompactTextField(
                     modifier = Modifier.fillMaxWidth(),
                     value = value.text,
@@ -120,6 +133,33 @@ public fun ColorPickerDialog(
             Button(onClick = { onColorSelected(value.argb) }) { Text(stringResource(Res.string.action_done)) }
         },
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PaletteSwatches(
+    palette: List<Long>,
+    onPicked: (Long) -> Unit,
+) = FlowRow(
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    verticalArrangement = Arrangement.spacedBy(4.dp),
+) {
+    palette.forEach { color ->
+        val hex = ColorHex.format(color)
+        WithTooltip(hex) {
+            Box(
+                Modifier
+                    .size(20.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .checkerboard(4.dp)
+                    .background(Color(color))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraSmall)
+                    .pointerHoverIcon(PointerIcon.Hand)
+                    .clickable(role = Role.Button) { onPicked(color) }
+                    .semantics { contentDescription = hex },
+            )
+        }
+    }
 }
 
 private val HUES = listOf(0f, 60f, 120f, 180f, 240f, 300f, 360f)
