@@ -77,7 +77,7 @@ public class KubrikoBuildFiles(
     private val artifactsBySource = HashMap<File, SourceArtifacts>()
 
     private fun usedArtifacts(): Set<KubrikoArtifact> {
-        val sources = File(rootDirectory, SOURCE_DIRECTORY).walkTopDown().filter { it.isFile && it.extension == "kt" }.toSet()
+        val sources = ProjectTree.walkWithinSources(File(rootDirectory, SOURCE_DIRECTORY)).filter { it.isFile && it.extension == "kt" }.toSet()
         artifactsBySource.keys.retainAll(sources)
         return sources.flatMapTo(mutableSetOf()) { file ->
             val length = file.length()
