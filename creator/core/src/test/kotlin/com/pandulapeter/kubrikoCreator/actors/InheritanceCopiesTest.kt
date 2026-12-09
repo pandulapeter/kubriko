@@ -68,6 +68,7 @@ class InheritanceCopiesTest {
         assertNull(copiedEvent(log, everyFrame(BlockDefinition.WithActors("Ball"), run)))
         assertNotNull(copiedEvent(log, everyFrame(BlockDefinition.WithActors("Ball"), BlockDefinition.End, run)))
         assertNull(copiedEvent(local, everyFrame(BlockDefinition.Repeat(), run)))
+        assertNull(copiedEvent(local, everyFrame(TimeBlock.RepeatForever, run)))
         assertNull(copiedEvent(local, everyFrame(run, run)))
         assertNotNull(copiedEvent(log, everyFrame(BlockDefinition.Repeat(), run)))
         assertNull(copiedEvent(everyFrame(BlockDefinition.Kotlin("if (isAngry) return")), everyFrame(run)))

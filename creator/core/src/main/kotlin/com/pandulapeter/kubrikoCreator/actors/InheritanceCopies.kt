@@ -68,7 +68,7 @@ private fun inRuleGroupOrder(events: List<EventDefinition>, groups: List<String?
 private fun EventDefinition.withParentEventCopied(inherited: EventDefinition, parameters: List<String>, takenNames: List<String>): EventDefinition? {
     val calls = blocks.indices.filter { blocks[it] == BlockDefinition.RunParentEvent }
     val sections = calls.flatMap { call -> blocks.indices.filter { it < call && blocks[it].opensSection && call in BlockNesting.sectionOf(blocks, it) } }.map { blocks[it] }
-    val runsAgain = calls.size > 1 || sections.any { it is BlockDefinition.Repeat }
+    val runsAgain = calls.size > 1 || sections.any { it.isRepeating }
     if (sections.any { it is BlockDefinition.WithActors } || (runsAgain && inherited.locals.isNotEmpty()) || inherited.mayEndEarly) return null
     if ((runsAgain || calls.single() < blocks.lastIndex) && parameters.any(inherited::changesOwnValue)) return null
     val names = (takenNames + locals.map { it.name } + parameters).mapTo(HashSet()) { it.lowercase() }

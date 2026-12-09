@@ -104,4 +104,7 @@ public fun BlockScope.indexWhere(blocks: List<BlockDefinition>, fits: (BlockScop
  */
 public fun BlockScope.scopeAfter(blocks: List<BlockDefinition>): BlockScope = scopesOf(blocks + BlockDefinition.Stop()).last()
 
-private val BlockDefinition.isRepeating get() = this is BlockDefinition.Repeat || this is BlockDefinition.WithActors || this == TimeBlock.RepeatForever
+/**
+ * Whether the section this Block opens may run its Blocks more than once.
+ */
+internal val BlockDefinition.isRepeating: Boolean get() = this is BlockDefinition.Repeat || this is BlockDefinition.WithActors || this == TimeBlock.RepeatForever
