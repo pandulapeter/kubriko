@@ -19,6 +19,7 @@ public object VersionCatalog {
     public const val LIBRARIES: String = "[libraries]"
     public const val PLUGINS: String = "[plugins]"
     private const val BUNDLES = "[bundles]"
+    private val headerPattern = Regex("""^\s*\[\s*([A-Za-z0-9_-]+)\s*]\s*(#.*)?$""")
     private val entryPattern = Regex("""^\s*([A-Za-z0-9_-]+)\s*=""")
     private const val VERSION_NAME = "kubriko"
     private val versionPattern = Regex("""^\s*$VERSION_NAME\s*=\s*"([^"]*)"\s*$""")
@@ -60,14 +61,14 @@ public object VersionCatalog {
         val lines = text.lines().filterIndexed { index, line ->
             index !in libraries || libraryPattern.find(line)?.groupValues?.get(1) !in removed
         }.toMutableList()
-        if (lines.none { it.trim() == LIBRARIES }) lines.addAll(listOf("", LIBRARIES))
+        if (lines.none { isHeader(it, LIBRARIES) }) lines.addAll(listOf("", LIBRARIES))
         added.forEach { artifact ->
             val entries = section(lines, LIBRARIES).filter { libraryPattern.matches(lines[it]) }
             val alias = aliasOf(artifact)
             val line = "$alias = { group = \"${KubrikoArtifact.GROUP}\", name = \"${artifact.artifactId}\", version.ref = \"$VERSION_NAME\" }"
             val aliases = entries.map { libraryPattern.find(lines[it])!!.groupValues[1] }
             val position = when {
-                entries.isEmpty() -> lines.indexOfFirst { it.trim() == LIBRARIES } + 1
+                entries.isEmpty() -> lines.indexOfFirst { isHeader(it, LIBRARIES) } + 1
                 aliases == aliases.sorted() -> entries.firstOrNull { libraryPattern.find(lines[it])!!.groupValues[1] > alias } ?: (entries.last() + 1)
                 else -> entries.last() + 1
             }
@@ -121,7 +122,7 @@ public object VersionCatalog {
     public fun withEntry(text: String, header: String, alias: String, value: String): String {
         if (hasEntry(text, header, alias)) return text
         val lines = text.lines().toMutableList()
-        if (lines.none { it.trim() == header }) {
+        if (lines.none { isHeader(it, header) }) {
             val end = lines.indexOfLast { it.isNotBlank() } + 1
             lines.subList(end, lines.size).clear()
             lines.addAll(listOf("", header, ""))
@@ -129,7 +130,7 @@ public object VersionCatalog {
         val entries = section(lines, header).filter { entryPattern.containsMatchIn(lines[it]) }
         val aliases = entries.map { entryPattern.find(lines[it])!!.groupValues[1] }
         val position = when {
-            entries.isEmpty() -> lines.indexOfFirst { it.trim() == header } + 1
+            entries.isEmpty() -> lines.indexOfFirst { isHeader(it, header) } + 1
             aliases == aliases.sorted() -> entries.firstOrNull { entryPattern.find(lines[it])!!.groupValues[1] > alias } ?: (entries.last() + 1)
             else -> entries.last() + 1
         }
@@ -156,10 +157,15 @@ public object VersionCatalog {
     }
 
     /**
+     * Whether [line] is [header] (such as [LIBRARIES]), however it is spaced, and with or without a comment after it.
+     */
+    private fun isHeader(line: String, header: String) = headerPattern.matchEntire(line)?.groupValues?.get(1) == header.removeSurrounding("[", "]")
+
+    /**
      * The indices of the lines in the section with [header], without the header itself.
      */
     private fun section(lines: List<String>, header: String): IntRange {
-        val start = lines.indexOfFirst { it.trim() == header }
+        val start = lines.indexOfFirst { isHeader(it, header) }
         if (start < 0) return IntRange.EMPTY
         val end = (start + 1 until lines.size).firstOrNull { lines[it].trimStart().startsWith("[") } ?: lines.size
         return start + 1 until end

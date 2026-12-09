@@ -28,6 +28,14 @@ class VersionCatalogTest {
     }
 
     @Test
+    fun aSectionHeaderWithSpacesOrACommentIsFound() {
+        val catalog = "[ versions ]\nkubriko = \"0.9.0\"\n\n[libraries] # Kubriko\nkubriko-engine = { module = \"io.github.pandulapeter.kubriko:engine\", version.ref = \"kubriko\" }\n"
+        assertEquals("0.9.0", VersionCatalog.kubrikoVersion(catalog))
+        assertEquals(mapOf(KubrikoArtifact.ENGINE to "kubriko-engine"), VersionCatalog.kubrikoLibraries(catalog))
+        assertEquals(catalog, VersionCatalog.withEntry(catalog, VersionCatalog.VERSIONS, "kubriko", "\"1.0.0\""))
+    }
+
+    @Test
     fun anEntryGoesWhereItKeepsItsSectionSorted() {
         val catalog = "[versions]\nkotlin = \"2.4.21\"\n\n[plugins]\ncompose = { id = \"a\" }\nkotlin-multiplatform = { id = \"b\" }\n"
         assertEquals(
