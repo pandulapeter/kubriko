@@ -12,6 +12,9 @@
 Commands on Actor types and, since they take either kind of type, the Events, Blocks, Properties, and custom Blocks of
 Manager types too.
 
+- A type created or renamed takes no type ID of a loaded Actor type written by hand (`takenTypeNames`), whose Actors in
+  Scenes would otherwise pass for the type's and be renamed or deleted with it.
+
 - Removing a Property keeps its Scene values (undo brings them back); adding one drops a leftover value of another kind,
   which wouldn't load; a Property's kind can't change. Renaming a Property renames it through the family of the Actor
   type that declares it, and is refused on one that only inherits it; adding a Property or a parent is refused when a

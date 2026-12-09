@@ -18,7 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.renameTypeWithItsSceneEntries
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.takenTypeNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
 import com.pandulapeter.kubrikoCreator.commands.screenplay.typeMoves
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
@@ -37,7 +37,7 @@ public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(if (context.blockTypes?.managerType(input.newName) != null) input.newName else input.managerType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
-        ?: BlockTypeNaming.validate(input.newName, context.requireBlockTypes.takenNames, BlockTypeKind.MANAGER)?.let(::Rejection)
+        ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames(), BlockTypeKind.MANAGER)?.let(::Rejection)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val moves = context.typeMoves(input.managerType, newName = input.newName)

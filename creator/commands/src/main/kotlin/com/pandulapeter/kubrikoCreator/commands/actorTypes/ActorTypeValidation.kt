@@ -119,9 +119,16 @@ internal fun CommandContext.validateType(name: String, allowsProject: Boolean = 
  * Why a new Actor type or Manager type can't be called [name].
  */
 internal fun CommandContext.validateNewTypeName(name: String, kind: BlockTypeKind): Rejection? {
-    val types = blockTypes ?: return Rejection(CommandProblem.NO_ACTOR_TYPES)
-    return BlockTypeNaming.validate(name, types.takenNames, kind)?.let(::Rejection)
+    if (blockTypes == null) return Rejection(CommandProblem.NO_ACTOR_TYPES)
+    return BlockTypeNaming.validate(name, takenTypeNames(), kind)?.let(::Rejection)
 }
+
+/**
+ * The names a type created or renamed can't take: those of the block-built types and custom Events, and the type IDs of
+ * the Actor types written by hand, whose Actors in Scenes would otherwise pass for the type's and be renamed or deleted
+ * with it.
+ */
+internal fun CommandContext.takenTypeNames(): Collection<String> = requireBlockTypes.takenNames + handWrittenActorTypes.typeIds
 
 internal fun CommandContext.validateActorType(name: String): Rejection? = when {
     blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
