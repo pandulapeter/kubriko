@@ -16,7 +16,6 @@ import com.agentclientprotocol.model.PlanEntry
 import com.agentclientprotocol.model.PlanEntryPriority
 import com.agentclientprotocol.model.PlanEntryStatus
 import com.agentclientprotocol.model.PromptResponse
-import com.agentclientprotocol.model.RequestPermissionOutcome
 import com.agentclientprotocol.model.SessionConfigId
 import com.agentclientprotocol.model.SessionConfigOption
 import com.agentclientprotocol.model.SessionConfigOptionValue
@@ -28,7 +27,6 @@ import com.pandulapeter.kubrikoCreator.commands.ChangeLog
 import com.pandulapeter.kubrikoCreator.commands.PlanStepStatus
 import com.pandulapeter.kubrikoCreator.context.ChangesSummary
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -104,12 +102,12 @@ public class AssistantChat(
      * Whether a prompt runs, until the agent ends its turn.
      */
     public val isBusy: StateFlow<Boolean> = _isBusy.asStateFlow()
-    private val _permissionRequest = MutableStateFlow<PermissionRequest?>(null)
+    private val permissions = PermissionRequests()
 
     /**
-     * What the agent waits for the user to allow or reject.
+     * What the agent waits for the user to allow or reject, one request at a time.
      */
-    public val permissionRequest: StateFlow<PermissionRequest?> = _permissionRequest.asStateFlow()
+    public val permissionRequest: StateFlow<PermissionRequest?> = permissions.current
     private val _availableCommands = MutableStateFlow(emptyList<AvailableCommand>())
 
     /**
@@ -152,28 +150,12 @@ public class AssistantChat(
     private var conversation: AgentConversation? = null
     private val toolCalls = RunningToolCalls()
     private var seenRevision = 0
-    private var pendingAnswer: CompletableDeferred<RequestPermissionOutcome>? = null
     private var isClosed = false
     private var isStopRequested = false
     private var lastContext = emptyList<ContentBlock>()
     private var lastModel: SmallerModel? = null
     private var turnGatheringContext: Job? = null
     private val turnsBeingUndone = HashSet<Int>()
-
-    private val permissions = PermissionHandler { toolCall, options ->
-        val answer = CompletableDeferred<RequestPermissionOutcome>()
-        pendingAnswer?.complete(RequestPermissionOutcome.Cancelled)
-        pendingAnswer = answer
-        _permissionRequest.value = PermissionRequest(toolCall, options)
-        try {
-            answer.await()
-        } finally {
-            if (pendingAnswer === answer) {
-                pendingAnswer = null
-                _permissionRequest.value = null
-            }
-        }
-    }
 
     init {
         connect()
@@ -368,7 +350,7 @@ public class AssistantChat(
      * Asks the agent to stop its turn, rejecting what it waits to be allowed.
      */
     public fun stop() {
-        pendingAnswer?.complete(RequestPermissionOutcome.Cancelled)
+        permissions.cancelAll()
         val conversation = conversation ?: return
         if (!_isBusy.value) return
         isStopRequested = true
@@ -386,7 +368,7 @@ public class AssistantChat(
      * Answers the agent's [permissionRequest] with [option].
      */
     public fun answer(option: PermissionOption) {
-        pendingAnswer?.complete(RequestPermissionOutcome.Selected(option.optionId))
+        permissions.answer(option)
     }
 
     /**
@@ -411,7 +393,7 @@ public class AssistantChat(
      */
     internal suspend fun close() {
         isClosed = true
-        pendingAnswer?.complete(RequestPermissionOutcome.Cancelled)
+        permissions.cancelAll()
         scope.coroutineContext.job.cancelAndJoin()
         _toolsId.value?.let(project::forgetConversation)
         conversation?.let { end(it) }
@@ -434,7 +416,7 @@ public class AssistantChat(
         _state.value = ChatState.Starting
         scope.launch {
             val started = try {
-                start(permissions) { update -> _transcript.update { it.withUpdate(update) } }
+                start(permissions.handler) { update -> _transcript.update { it.withUpdate(update) } }
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: NodeMissingException) {
