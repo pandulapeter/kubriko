@@ -124,15 +124,20 @@ public class ScreenplayStore(
      */
     public fun scanExistingName(name: String): String? = scanNames().firstOrNull { it.equals(name, ignoreCase = true) }
 
-    public fun read(name: String): String? = fileOf(name).takeIf { it.isFile }?.readText()
+    /**
+     * The text of the page [name], or null if there is no such page or it isn't UTF-8 text, which writing it back would
+     * change.
+     */
+    public fun read(name: String): String? = fileOf(name).takeIf { it.isFile }?.readUtf8Text()
 
     /**
-     * Writes the page [name] with [text], keeping the line breaks the file has, and creating its folders.
+     * Writes the page [name] with [text], keeping the line breaks the file has, and creating its folders; refuses a page
+     * that isn't UTF-8 text, which would be replaced rather than edited.
      */
     @EditorMutation
     public fun write(name: String, text: String) {
         val file = fileOf(name)
-        val previous = file.takeIf { it.isFile }?.readText()
+        val previous = if (file.isFile) file.readUtf8Text() ?: throw IOException("${file.path} isn't UTF-8 text.") else null
         file.parentFile.mkdirs()
         file.writeTextAtomically(previous?.let(text::withLineBreaksOf) ?: text)
         ownWrites.record(file)

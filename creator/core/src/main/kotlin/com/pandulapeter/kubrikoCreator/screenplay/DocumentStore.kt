@@ -21,9 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.File
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
-import java.nio.charset.CodingErrorAction
 
 /**
  * The project's Markdown files that aren't pages (`ResourceGroup.DOCUMENTS`), by their paths from the project's root
@@ -83,13 +80,7 @@ public class DocumentStore(
     public fun read(path: String): String? {
         val file = fileOf(path).takeIf { it.isFile } ?: return null
         return try {
-            Charsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-                .decode(ByteBuffer.wrap(file.readBytes()))
-                .toString()
-        } catch (_: CharacterCodingException) {
-            null
+            file.readUtf8Text()
         } catch (_: IOException) {
             null
         }

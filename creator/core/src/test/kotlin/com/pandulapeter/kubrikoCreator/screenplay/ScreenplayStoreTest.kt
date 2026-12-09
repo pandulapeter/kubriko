@@ -13,8 +13,11 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -51,6 +54,16 @@ class ScreenplayStoreTest {
         store.refresh()
         assertEquals("Hero", store.existingName("hero"))
         assertTrue(store.revision.value > revision)
+    }
+
+    @Test
+    fun aPageThatIsntUtf8TextIsNeitherReadNorWritten() {
+        val bytes = byteArrayOf(0x23, 0x20, 0xC3.toByte(), 0x28)
+        val file = File(root, "screenplay/README.md").apply { parentFile.mkdirs() }
+        file.writeBytes(bytes)
+        assertNull(store.read("README"))
+        assertFailsWith<IOException> { store.write("README", "# New\n") }
+        assertContentEquals(bytes, file.readBytes())
     }
 
     @Test
