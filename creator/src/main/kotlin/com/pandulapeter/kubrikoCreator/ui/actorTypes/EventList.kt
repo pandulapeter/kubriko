@@ -43,10 +43,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_add_event
 import kubriko.creator.generated.resources.action_override_event
-import kubriko.creator.generated.resources.actor_type_events
-import kubriko.creator.generated.resources.actor_type_events_empty
 import kubriko.creator.generated.resources.actor_type_inherited_events
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_event
@@ -81,17 +78,20 @@ internal fun EventList(
     inheritedEvents: List<EventDefinition> = emptyList(),
     onOverride: (EventDefinition) -> Unit = {},
     blockDrop: BlockEventDrop? = null,
+    labels: EventListLabels = EventListLabels.TYPE,
 ) = Column(
     modifier = modifier,
 ) {
     PanelHeader(
         icon = Res.drawable.ic_event,
-        title = stringResource(Res.string.actor_type_events),
+        title = stringResource(labels.title),
         accent = Accent.EVENT,
     ) {
-        MenuIconButton(
+        addableEvents.singleOrNull()?.let { only ->
+            IconActionButton(icon = Res.drawable.ic_add, label = labels.addLabel, onClick = { onAdded(only) })
+        } ?: MenuIconButton(
             icon = Res.drawable.ic_add,
-            label = Res.string.action_add_event,
+            label = labels.addLabel,
             options = addableEvents,
             optionText = { it.title },
             optionIcon = { it.type.icon },
@@ -101,7 +101,7 @@ internal fun EventList(
     if (events.isEmpty()) {
         Text(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            text = stringResource(Res.string.actor_type_events_empty),
+            text = stringResource(labels.emptyText),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -21,10 +21,11 @@ import kubriko.creator.generated.resources.state_choose
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What an Event of the type [scope] is about reacts to: what its kind is called, or the sentence of a hand-written parent's.
+ * What an Event of the type [scope] is about reacts to: what its kind is called, the sentence of a hand-written parent's,
+ * or a custom Block's name.
  */
 @Composable
-internal fun EventDefinition.titleIn(scope: BlockScope): String = scope.kotlinEventOf(this)?.title ?: stringResource(type.title)
+internal fun EventDefinition.titleIn(scope: BlockScope): String = scope.kotlinEventOf(this)?.title ?: name?.takeIf { type == EventType.CUSTOM_BLOCK } ?: stringResource(type.title)
 
 /**
  * What tells apart Events of the same type: the key, the other Actor type, the Timer, the state, the group of rules, or
@@ -37,7 +38,8 @@ internal fun EventDefinition.detailIn(scope: BlockScope): String? {
 }
 
 /**
- * What tells this Event apart from others of its type: its key, other Actor type, Timer, state, group of rules, or custom Event.
+ * What tells this Event apart from others of its type: its key, other Actor type, Timer, state, group of rules, or custom
+ * Event, or what a custom Block, which its name already tells apart, takes.
  */
 @Composable
 internal fun EventDefinition.subjectIn(scope: BlockScope): String? = when (type) {
@@ -48,6 +50,6 @@ internal fun EventDefinition.subjectIn(scope: BlockScope): String? = when (type)
     EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> state ?: stringResource(Res.string.state_choose)
     EventType.DECIDE_STATE -> group
     EventType.CUSTOM_EVENT -> if (scope.kotlinEventOf(this) != null) null else customEvent ?: stringResource(Res.string.custom_event_choose)
-    EventType.CUSTOM_BLOCK -> name?.let { name -> parameters.joinToString(prefix = "$name(", postfix = ")") { it.name } }
+    EventType.CUSTOM_BLOCK -> parameters.joinToString { it.name }.ifEmpty { null }
     else -> null
 }

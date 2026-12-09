@@ -1883,6 +1883,7 @@
     <string name="action_new_shared_custom_block">New shared custom Block</string>
     <string name="project_custom_blocks">Shared custom Blocks</string>
     <string name="project_custom_blocks_hint">Every Actor type can call these as its own. Their Blocks reach what every Actor has and the Managers, but no type's own Properties: hand those in as parameters.</string>
+    <string name="project_custom_blocks_empty">No shared custom Blocks yet. Add one with the +, and every Actor type can call it.</string>
     <string name="error_command_project_takes_custom_blocks">The project's own Blocks are custom Blocks only: add other Events to an Actor type or a Manager type.</string>
     <string name="error_command_project_block_not_moved">The shared custom Blocks keep their order, sorted by name.</string>
     <string name="error_command_project_block_timer">A project custom Block can't start or stop a timer, which would be each calling type's own: give the timer to a type's custom Block instead.</string>

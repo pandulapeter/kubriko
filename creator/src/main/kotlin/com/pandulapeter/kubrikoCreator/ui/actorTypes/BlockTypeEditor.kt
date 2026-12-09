@@ -110,7 +110,9 @@ internal fun BlockTypeEditor(
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
     val isProject = name == ProjectCustomBlocks.TYPE_NAME
     Column {
-        if (!isProject) {
+        if (isProject) {
+            ProjectCustomBlocksHeader()
+        } else {
             TypeDetails(
                 definition = definition,
                 inheritance = inheritance,
@@ -119,11 +121,8 @@ internal fun BlockTypeEditor(
                 onTypeSelected = onTypeSelected,
                 actions = actions,
             )
-            HorizontalDivider()
-        } else {
-            ProjectCustomBlocksHeader()
-            HorizontalDivider()
         }
+        HorizontalDivider()
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().weight(1f),
         ) {
@@ -145,6 +144,7 @@ internal fun BlockTypeEditor(
                         inheritedEvents = inheritance.events,
                         onOverride = { event -> actions.overrideEvent(event, selectAddedEvent) },
                         blockDrop = blockDrop,
+                        labels = if (isProject) EventListLabels.SHARED_CUSTOM_BLOCKS else EventListLabels.TYPE,
                         selectedIndex = eventIndex,
                         onSelected = { eventSelection.select(eventKeys[it]) },
                         onAdded = { added -> actions.addEvent(added.type, added.customEvent, selectAddedEvent) },
