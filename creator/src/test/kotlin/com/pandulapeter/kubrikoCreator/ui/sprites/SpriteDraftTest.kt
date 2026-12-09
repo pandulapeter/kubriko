@@ -102,10 +102,34 @@ class SpriteDraftTest {
     @Test
     fun imageOperationsChangeTheDraftAsTheCommandWouldAndSayWhyTheyCant() {
         state.draw(0, listOf(Pixel(0, 0, red)))
-        assertNull(state.edit(path, EditSprite.Operation.Flip(isVertical = false), frameIndex = null))
+        assertNull(state.edit(path, EditSprite.Operation.Flip(isVertical = false), frameIndex = null, shownFrameIndex = 0))
         assertEquals(red, shown()[3, 0])
-        assertNotNull(state.edit(path, EditSprite.Operation.Scale(EditSprite.MAXIMUM_SCALE + 1), frameIndex = null))
+        assertNotNull(state.edit(path, EditSprite.Operation.Scale(EditSprite.MAXIMUM_SCALE + 1), frameIndex = null, shownFrameIndex = 0))
         assertEquals(red, shown()[3, 0], "a refused operation changes nothing")
+    }
+
+    @Test
+    fun floatingPixelsPutDownByAnOperationAreOneStepWithIt() {
+        pasteARedPixel()
+        assertNull(state.edit(path, EditSprite.Operation.Flip(isVertical = false), frameIndex = null, shownFrameIndex = 0))
+        assertNull(state.floating)
+        assertEquals(red, shown()[3, 0])
+        assertTrue(state.undo())
+        assertFalse(state.hasChanges, "the paste and the flip are undone at once")
+        pasteARedPixel()
+        assertNull(state.editFrames(path, EditSpriteFrames.Operation.Duplicate(0), shownFrameIndex = 0))
+        assertEquals(listOf(red, red), state.draft!!.current.frames.map { it[0, 0] })
+        assertTrue(state.undo())
+        assertFalse(state.hasChanges)
+        pasteARedPixel()
+        assertNotNull(state.edit(path, EditSprite.Operation.Scale(EditSprite.MAXIMUM_SCALE + 1), frameIndex = null, shownFrameIndex = 0))
+        assertEquals(red, shown()[0, 0], "a refused operation still puts the pixels down")
+    }
+
+    private fun pasteARedPixel() {
+        state.selection = IntRect(0, 0, 1, 1)
+        state.copy(PixelImage(1, 1).with(listOf(Pixel(0, 0, red))))
+        assertTrue(state.paste())
     }
 
     @Test
@@ -216,13 +240,13 @@ class SpriteDraftTest {
     @Test
     fun framesChangeInTheDraftAndTheFrameShownFollowsThem() {
         state.draw(0, listOf(Pixel(0, 0, red)))
-        assertNull(state.editFrames(path, EditSpriteFrames.Operation.Duplicate(0)))
+        assertNull(state.editFrames(path, EditSpriteFrames.Operation.Duplicate(0), shownFrameIndex = 0))
         assertEquals(1, state.frameIndex)
         assertEquals(listOf(red, red), state.draft!!.current.frames.map { it[0, 0] })
         assertEquals(2, state.draft!!.current.sheet?.frameCount)
-        assertNull(state.editFrames(path, EditSpriteFrames.Operation.Delete(1)))
+        assertNull(state.editFrames(path, EditSpriteFrames.Operation.Delete(1), shownFrameIndex = 0))
         assertEquals(0, state.frameIndex)
-        assertEquals(SpriteProblem.SPRITE_FRAME_LAST, state.editFrames(path, EditSpriteFrames.Operation.Delete(0))?.reason)
+        assertEquals(SpriteProblem.SPRITE_FRAME_LAST, state.editFrames(path, EditSpriteFrames.Operation.Delete(0), shownFrameIndex = 0)?.reason)
         assertTrue(state.undo())
         assertEquals(2, state.draft!!.current.frames.size, "a frame change is a step of the draft")
     }
@@ -236,7 +260,7 @@ class SpriteDraftTest {
 
     @Test
     fun theSpeedTypedIsOneStepAndOnlyASpeedTheSheetCanHave() {
-        state.editFrames(path, EditSpriteFrames.Operation.Add())
+        state.editFrames(path, EditSpriteFrames.Operation.Add(), shownFrameIndex = 0)
         state.setFramesPerSecond(1f)
         state.setFramesPerSecond(12f)
         state.setFramesPerSecond(0f)

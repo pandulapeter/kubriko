@@ -124,8 +124,7 @@ internal fun SpriteEditor(
         onDispose { editing.onGuardLeaving(null) }
     }
     val editImage: (EditSprite.Operation) -> Unit = {
-        draw(state.settle(frame))
-        problem = state.edit(path, it, frameIndex = if (state.isEveryFrame) null else frameIndex)
+        problem = state.edit(path, it, frameIndex = if (state.isEveryFrame) null else frameIndex, shownFrameIndex = frameIndex)
     }
     val save: (onSaved: () -> Unit) -> Unit = { onSaved -> problem = state.save(path, frame, frameIndex, editing.onCommand, onSaved) }
     Column(
@@ -176,7 +175,7 @@ internal fun SpriteEditor(
                 frames = frames.frames,
                 shownIndex = frameIndex,
                 onShow = { index -> state.frameIndex = index.also { draw(state.settle(frame)) } },
-                onEdit = { operation -> problem = state.editFrames(path, operation.also { draw(state.settle(frame)) }) },
+                onEdit = { operation -> problem = state.editFrames(path, operation, shownFrameIndex = frameIndex) },
             )
             if (frames.frames.size > 1) SpriteOnionSkinControls(state = state)
         }

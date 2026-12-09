@@ -163,30 +163,40 @@ internal class SpriteEditorState : EditorHistory {
     }
 
     /**
-     * Applies [operation] to frame [frameIndex] of the draft (each frame for null), as `edit_sprite` would, returning why
-     * it can't be, or null once it is applied.
+     * Applies [operation] to frame [frameIndex] of the draft (each frame for null), as `edit_sprite` would, after
+     * [settling][settle] frame [shownFrameIndex], all as one step to undo, returning why it can't be, or null once it is
+     * applied.
      */
-    fun edit(path: String, operation: EditSprite.Operation, frameIndex: Int?): Rejection? {
+    fun edit(path: String, operation: EditSprite.Operation, frameIndex: Int?, shownFrameIndex: Int): Rejection? {
         val current = draft ?: return null
-        return when (val edited = EditSprite.edited(current.current, path, operation, frameIndex)) {
+        val settled = settled(current.current, shownFrameIndex)
+        return when (val edited = EditSprite.edited(settled, path, operation, frameIndex)) {
             is SpriteEdit.Edited -> null.also { draft = current.with(edited.frames) }
-            is SpriteEdit.Rejected -> edited.rejection
+            is SpriteEdit.Rejected -> edited.rejection.also { draft = current.with(settled) }
         }
     }
 
     /**
-     * Applies [operation] to the draft's frames, as `edit_sprite_frames` would, showing the frame it added or moved (or
-     * the one in a deleted one's place), returning why it can't be, or null once it is applied.
+     * Applies [operation] to the draft's frames, as `edit_sprite_frames` would, after [settling][settle] frame
+     * [shownFrameIndex], all as one step to undo, showing the frame it added or moved (or the one in a deleted one's
+     * place), returning why it can't be, or null once it is applied.
      */
-    fun editFrames(path: String, operation: EditSpriteFrames.Operation): Rejection? {
+    fun editFrames(path: String, operation: EditSpriteFrames.Operation, shownFrameIndex: Int): Rejection? {
         val current = draft ?: return null
-        return when (val edited = EditSpriteFrames.edited(current.current, path, operation)) {
+        val settled = settled(current.current, shownFrameIndex)
+        return when (val edited = EditSpriteFrames.edited(settled, path, operation)) {
             is SpriteEdit.Edited -> null.also {
                 draft = current.with(edited.frames)
                 frameIndex = operation.frameShownAfter(edited.frames.frames.size)
             }
-            is SpriteEdit.Rejected -> edited.rejection
+            is SpriteEdit.Rejected -> edited.rejection.also { draft = current.with(settled) }
         }
+    }
+
+    private fun settled(frames: SpriteFrames, shownFrameIndex: Int): SpriteFrames {
+        val shown = frames.frames.getOrNull(shownFrameIndex) ?: return frames.also { letGo() }
+        val pixels = settle(shown)
+        return if (pixels.isEmpty()) frames else frames.withFrame(shownFrameIndex, shown.with(pixels))
     }
 
     /**
