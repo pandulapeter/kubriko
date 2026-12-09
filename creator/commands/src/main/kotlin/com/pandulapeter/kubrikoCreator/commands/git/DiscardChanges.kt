@@ -48,5 +48,9 @@ public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
     @Serializable
     public data class Input(
         @SerialName("paths") val paths: List<String>,
-    )
+    ) {
+        init {
+            require(paths.isNotEmpty()) { "Discarding changes needs at least one file." }
+        }
+    }
 }

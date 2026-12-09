@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -114,6 +115,11 @@ class GitCommandsTest {
         assertIs<CommandOutcome.Success>(outcome)
         assertEquals(listOf<Collection<String>>(listOf("README.md")), repository.discarded)
         assertTrue(assertIs<GitState.Ready>(context.git.state.value).changes.none { it.title == "README.md" })
+    }
+
+    @Test
+    fun discardingNamesAtLeastOneFile() {
+        assertFailsWith<IllegalArgumentException> { DiscardChanges.Input(emptyList()) }
     }
 
     @Test
