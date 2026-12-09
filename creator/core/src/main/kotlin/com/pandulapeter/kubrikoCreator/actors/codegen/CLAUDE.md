@@ -112,7 +112,7 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   where it is, and never for a Scene change's `removeAll`.
 - Neither Managers' Events nor an Actor's added Event runs in the Scene editor, which adds a changed Actor again. A
   Manager with key Events is an Actor too, which `GeneratedScenes` adds back after each `removeAll`. A request for the
-  Scene already loading is ignored, so goToScene every frame doesn't restart it.
+  Scene shown or loading is ignored, so goToScene every frame doesn't restart it; only restartScene loads it again.
 - **The camera's** state changes only under one lock. A Scene fitting the view shows its whole bounds and keeps the
   aspect ratio from before (`fitsView`); settings may be added before the last Scene's are removed, so an ending Scene
   unfits the view only while its settings are the current ones.

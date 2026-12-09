@@ -242,7 +242,7 @@ public sealed interface BlockDefinition {
 
     @Serializable
     @SerialName("goToScene")
-    @Description("Removes every Actor from the game and adds the Actors of another Scene instead. Manager types keep their Property values.")
+    @Description("Removes every Actor from the game and adds the Actors of another Scene instead. Manager types keep their Property values. Going to the Scene already shown or being loaded does nothing; restartScene loads it again.")
     public data class GoToScene(
         @Description("The Scene.")
         @SerialName("scene") val scene: SceneValue = SceneValue.Fixed(""),

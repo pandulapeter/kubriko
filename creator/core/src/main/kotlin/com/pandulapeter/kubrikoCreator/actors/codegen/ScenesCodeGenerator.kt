@@ -204,21 +204,21 @@ public object ScenesCodeGenerator {
             |
             |    /**
             |     * Removes every Actor and adds the Actors of [scene] instead, once its file is read. Asking for the Scene that is
-            |     * being loaded again (from an Event that runs every frame, for example) doesn't start it over.
+            |     * shown or being loaded again (from an Event that runs every frame, for example) doesn't start it over.
             |     */
             |    fun goTo(scene: String) {
-            |        if (!isInSceneEditor) load(scene, isFirst = false)
+            |        if (!isInSceneEditor && scene != currentScene) load(scene, isFirst = false)
             |    }
             |
             |    /**
-            |     * Loads the current Scene again, as it was placed.
+            |     * Loads the current Scene again, as it was placed, unless it is still being loaded.
             |     */
             |    fun restart() {
-            |        currentScene?.let(::goTo)
+            |        val scene = currentScene ?: return
+            |        if (!isInSceneEditor && loading?.isActive != true) load(scene, isFirst = false)
             |    }
             |
             |    private fun load(scene: String, isFirst: Boolean) {
-            |        if (scene == currentScene && loading?.isActive == true) return
             |        currentScene = scene
             |        loading?.cancel()
             |        loading = scope.launch {

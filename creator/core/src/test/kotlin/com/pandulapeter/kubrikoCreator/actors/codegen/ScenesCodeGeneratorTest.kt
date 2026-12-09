@@ -27,8 +27,9 @@ class ScenesCodeGeneratorTest {
     }
 
     @Test
-    fun goingToTheSceneBeingLoadedDoesNotStartItOverAndTheSettingsAreSharedBetweenThreads() {
-        assertContains(code, "        if (scene == currentScene && loading?.isActive == true) return\n        currentScene = scene\n        loading?.cancel()\n")
+    fun goingToTheSceneShownOrBeingLoadedDoesNotStartItOverAndTheSettingsAreSharedBetweenThreads() {
+        assertContains(code, "    fun goTo(scene: String) {\n        if (!isInSceneEditor && scene != currentScene) load(scene, isFirst = false)\n    }\n")
+        assertContains(code, "    private fun load(scene: String, isFirst: Boolean) {\n        currentScene = scene\n        loading?.cancel()\n")
         assertContains(code, "    @Volatile\n    var settings: SceneSettings? = null\n")
         assertContains(code, "import kotlin.concurrent.Volatile\n")
     }
@@ -39,7 +40,7 @@ class ScenesCodeGeneratorTest {
         assertContains(code, "if (!isFirst) {\n                startScene()\n                actorManager.removeAll()\n                actorManager.add(managerActors)\n            }\n")
         assertContains(code, "            actorManager.add(actors.sortedBy { it !is SceneSettings })\n")
         assertContains(code, "if (!isInSceneEditor && firstScene != null) load(firstScene, isFirst = true)")
-        assertContains(code, "if (!isInSceneEditor) load(scene, isFirst = false)")
+        assertContains(code, "    fun restart() {\n        val scene = currentScene ?: return\n        if (!isInSceneEditor && loading?.isActive != true) load(scene, isFirst = false)\n    }\n")
     }
 
     @Test
