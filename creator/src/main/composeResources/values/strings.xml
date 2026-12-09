@@ -815,11 +815,14 @@
     <string name="scene_actor_count_filtered">Actors: %1$d of %2$d</string>
     <string name="action_show_scene_actors">Show the list of the Scene's Actors</string>
     <string name="action_hide_scene_actors">Hide the list of the Scene's Actors</string>
+    <string name="scene_settings_bounds">Bounds</string>
     <string name="scene_settings_center_x">Center X</string>
     <string name="scene_settings_center_y">Center Y</string>
+    <string name="scene_settings_camera">Camera</string>
     <string name="scene_settings_camera_x">Camera X</string>
     <string name="scene_settings_camera_y">Camera Y</string>
     <string name="scene_settings_fits_view">Fit the game's view to the bounds</string>
+    <string name="scene_settings_background_and_music">Background and music</string>
     <string name="scene_settings_music">Music</string>
     <string name="scene_settings_music_none">None</string>
     <string name="action_zoom_out">Zoom out</string>

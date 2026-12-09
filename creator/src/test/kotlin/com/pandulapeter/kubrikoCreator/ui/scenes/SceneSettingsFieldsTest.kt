@@ -85,6 +85,9 @@ class SceneSettingsFieldsTest {
             )
         }
         onNodeWithText("Camera X").assertExists()
+        onNodeWithText("Bounds").assertExists()
+        onNodeWithText("Camera").assertExists()
+        saveSnapshot("scene-settings-sections")
         onNodeWithText("Fit the game's view to the bounds").performClick()
         waitForIdle()
         onNodeWithText("Camera X").assertDoesNotExist()

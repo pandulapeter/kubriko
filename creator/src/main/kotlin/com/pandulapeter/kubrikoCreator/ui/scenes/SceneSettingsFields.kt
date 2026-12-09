@@ -30,6 +30,9 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.actor_type_height
 import kubriko.creator.generated.resources.actor_type_width
 import kubriko.creator.generated.resources.audio_music_none_yet
+import kubriko.creator.generated.resources.scene_settings_background_and_music
+import kubriko.creator.generated.resources.scene_settings_bounds
+import kubriko.creator.generated.resources.scene_settings_camera
 import kubriko.creator.generated.resources.scene_settings_camera_x
 import kubriko.creator.generated.resources.scene_settings_camera_y
 import kubriko.creator.generated.resources.scene_settings_center_x
@@ -37,11 +40,12 @@ import kubriko.creator.generated.resources.scene_settings_center_y
 import kubriko.creator.generated.resources.scene_settings_fits_view
 import kubriko.creator.generated.resources.scene_settings_music
 import kubriko.creator.generated.resources.scene_settings_music_none
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A Scene's settings: its bounds, background color, where the camera starts (or whether the game's view fits the bounds),
- * and its music.
+ * A Scene's settings, each group under a title of its own: its bounds, where the camera starts (or whether the game's view
+ * fits the bounds), and its background color and music.
  *
  * @param music The music files the project has, by their path from `composeResources`, or null while they aren't known.
  * @param onChange Called with the values to change, as `set_scene_settings` takes them (without the Scene).
@@ -56,6 +60,7 @@ internal fun SceneSettingsFields(
     modifier = modifier,
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
+    SectionTitle(Res.string.scene_settings_bounds)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         NumberField(modifier = Modifier.weight(1f), label = Res.string.scene_settings_center_x, value = values.x, onValueChange = { onChange { copy(x = it) } })
         NumberField(modifier = Modifier.weight(1f), label = Res.string.scene_settings_center_y, value = values.y, onValueChange = { onChange { copy(y = it) } })
@@ -64,10 +69,7 @@ internal fun SceneSettingsFields(
         NumberField(modifier = Modifier.weight(1f), label = Res.string.actor_type_width, value = values.width, onValueChange = { onChange { copy(width = it) } }, isValid = { it > 0f })
         NumberField(modifier = Modifier.weight(1f), label = Res.string.actor_type_height, value = values.height, onValueChange = { onChange { copy(height = it) } }, isValid = { it > 0f })
     }
-    ColorField(
-        color = values.backgroundColor,
-        onColorChange = { onChange { copy(backgroundColor = it) } },
-    )
+    SectionTitle(Res.string.scene_settings_camera)
     LabeledSwitch(
         modifier = Modifier.fillMaxWidth(),
         label = stringResource(Res.string.scene_settings_fits_view),
@@ -81,6 +83,11 @@ internal fun SceneSettingsFields(
             NumberField(modifier = Modifier.weight(1f), label = Res.string.scene_settings_camera_y, value = values.cameraY, onValueChange = { onChange { copy(cameraY = it) } })
         }
     }
+    SectionTitle(Res.string.scene_settings_background_and_music)
+    ColorField(
+        color = values.backgroundColor,
+        onColorChange = { onChange { copy(backgroundColor = it) } },
+    )
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -100,3 +107,10 @@ internal fun SceneSettingsFields(
         )
     }
 }
+
+@Composable
+private fun SectionTitle(title: StringResource) = Text(
+    text = stringResource(title),
+    style = MaterialTheme.typography.labelMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
