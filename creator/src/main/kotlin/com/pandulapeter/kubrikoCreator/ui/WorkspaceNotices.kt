@@ -20,11 +20,14 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiActivityBar
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
+import java.io.File
 
 /**
- * The bars under the workspace's toolbar: the AI's activity, why the project can't be changed, what about its settings
- * keeps the game from starting, and its template upgrade.
+ * The bars under the workspace's toolbar: the AI's activity, that the project's folder is gone, why the project can't be
+ * changed, what about its settings keeps the game from starting, and its template upgrade.
  *
+ * @param goneFolder The project's folder, while it is gone (deleted, or moved while open).
+ * @param onOpenProject Opens a project, closing this one first: where the gone folder was moved, once the user locates it.
  * @param readOnlyReason Why the project may not be changed, if it may not.
  * @param isUpgradeNeeded Whether the project's template files can be upgraded.
  */
@@ -32,6 +35,9 @@ import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 internal fun WorkspaceNotices(
     uiState: WorkspaceUiState,
     aiSteps: List<AiStep>,
+    goneFolder: File?,
+    onOpenProject: (File) -> Unit,
+    onCloseProject: () -> Unit,
     readOnlyReason: Rejection?,
     isUpgradeNeeded: Boolean,
 ) {
@@ -42,6 +48,14 @@ internal fun WorkspaceNotices(
         onFollowingChange = aiActivitySettings.onFollowingChange,
         onClick = uiState::showAiPanel,
     )
+    val shownGoneFolder = rememberLast(goneFolder)
+    AnimatedVisibility(
+        visible = goneFolder != null,
+        enter = NoticeEnter,
+        exit = NoticeExit,
+    ) {
+        shownGoneFolder?.let { ProjectFolderGoneNotice(folder = it, onLocate = onOpenProject, onCloseProject = onCloseProject) }
+    }
     val shownReadOnlyReason = rememberLast(readOnlyReason)
     AnimatedVisibility(
         visible = readOnlyReason != null,

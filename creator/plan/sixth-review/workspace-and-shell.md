@@ -14,91 +14,13 @@ Plans for the complex findings of the sixth review (`README.md` → Order, step 
 They run after the fix batches, which touch the same files (fix-5's S1 quit handler and S8 shortcut helper, fix-3's
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
-The plans are ordered by severity, data loss first, with these dependencies: W17, S2, and S3 all change the close
+The plans are ordered by severity, data loss first, with these dependencies: W17 and S3 both change the close
 sequence in `WorkspaceClosing.kt`; S11 after S24 (both change `ui/Console.kt`); S7 and S9 after S5 (all change
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group); S21's
 second half belongs to S9. S28 follows, moved here from fix-7; it stands alone, and so do W19 and W20. S29, the last,
 goes after S9.
-
-## S2: Stop writing, and say so, when the project's folder is deleted or moved while it is open
-
-**Kind:** bug  ·  **Severity:** high
-**Challenged:** amended — closing a workspace whose folder is gone no longer waits the full write timeout for type
-writes that can't land; the new state lives outside `WorkspaceController.kt` (at its 500-line limit) and is created
-before `blockTypes`, whose `isReadOnly` lambda reads it; a folder that comes back asks for the queued writes at once.
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/ProjectWatcher.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/ProjectRoot.kt` (new),
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/ProjectProblem.kt` (and core's strings),
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/LocalProjectStore.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypeStore.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/ConvertedTypes.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypesController.kt` (`retryWritesNow`, 484 lines),
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/ProjectFolderPresence.kt` (new),
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceClosing.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/scenes/SceneStore.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/screenplay/ScreenplayStore.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/screenplay/DocumentStore.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/CLAUDE.md`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceFiles.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceController.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/GradleWorkspaceOpener.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/CLAUDE.md`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceNotices.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProjectFolderGoneNotice.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceScreen.kt`, `src/main/composeResources/values/strings.xml`,
-tests: `core/src/test/.../project/ProjectWatcherTest.kt`, `core/src/test/.../actors/store/BlockTypeStoreTest.kt`,
-`workspace/src/test/.../workspace/WorkspaceControllerTest.kt`, `src/test/.../ui/WorkspaceScreenTest.kt`
-
-### Problem
-Nothing notices that the project's folder went away (moved to the Trash, renamed in Finder). The watcher's walk of a
-missing root finds no files, so every area is reported changed and the types, Scenes, and pages are reloaded as if
-deleted. Every write then creates the folders it needs again: `writeTextAtomically` and `JsonFileStore.update` call
-`parentFile.mkdirs()`, and so do `BlockTypeStore` (`File(definitionsDirectory(kind), path).mkdirs()`,
-`file.parentFile.mkdirs()`, `generatedDirectory.mkdirs()`), `ConvertedTypes` (`classFile.parentFile.mkdirs()`,
-`directory.mkdirs()`), `SceneStore`, and `LocalProjectStore.keepFolderOutOfGit()`. The next edit, delayed type write,
-or sidebar choice builds a ghost project at the old path holding only that change, while the real project lives on
-elsewhere without it.
-
-### Fix
-1. `ProjectWatcher.start` takes a second callback, `onRootPresence: (isPresent: Boolean) -> Unit`. Each round first
-   checks `rootDirectory.isDirectory` on the I/O dispatcher; when it is gone it reports `false` once and skips the
-   snapshot and diff, keeping `previous`, so the round after the folder comes back (restored from the Trash, renamed
-   back) diffs against the last real snapshot and reports `true`.
-2. `ProjectRoot` (core, `project`): `fun requirePresent(root: File)` throwing `ProjectFolderGoneException`
-   (an `IOException`) when `!root.isDirectory`. Call it before the first `mkdirs` or write in `BlockTypeStore`'s write,
-   delete, and move paths, `ConvertedTypes`' writes, `SceneStore`'s writes, `ScreenplayStore`/`DocumentStore` writes,
-   and `LocalProjectStore.write` (which then returns false). These run on I/O threads, so the check closes the second
-   between a deletion and the watcher's next round; a failed type write is retried by `BlockTypesController` as any
-   failed write, so it lands if the folder comes back.
-3. `WorkspaceController`: `private val isFolderGone = MutableStateFlow(false)`, set by the watcher's callback
-   (`WorkspaceFiles.startWatching` passes it through; `GradleWorkspaceOpener` wires it). `rejectChanges` becomes
-   `{ folderGoneRejection() ?: formatRejection() }` with `Rejection(ProjectProblem.FOLDER_GONE, root path)`; expose
-   `public val isFolderGone: StateFlow<Boolean>`. While gone, `onProjectChanged` is not called (step 1 already
-   withholds it), and `BlockTypesController`'s `isReadOnly` lambda also returns true, so it regenerates nothing.
-   `WorkspaceController.kt` is at its 500-line limit: keep the flag and its rejection in a small internal
-   `ProjectFolderPresence` (workspace) that `WorkspaceController` creates before `blockTypes` (the `isReadOnly` lambda
-   reads it), exposing it in one line. When the folder comes back, ask `BlockTypesController` to write now (a new
-   `retryWritesNow()`, which cancels `retryJob` and sends a write request), rather than waiting up to the 30 s retry
-   delay its failures have reached.
-   Closing (`closeWorkspace` in `WorkspaceClosing.kt`) skips `awaitWritten()` while the folder is gone: those writes can't land, so the
-   wait would only hold Locate and Close project for `CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS`.
-4. UI: `ProjectFolderGoneNotice` in `WorkspaceNotices`, styled as `ReadOnlyProjectNotice`: "The folder of this project
-   is gone: <path>. Nothing is saved until it is back." with **Locate…** (a folder picker, through the same picker as
-   Open; on a choice, `onOpenProject(chosen)`, which closes this workspace first) and **Close project**. It fades out
-   when the folder comes back. Strings in `strings.xml`.
-5. `core/.../project/CLAUDE.md` and `workspace/CLAUDE.md`: one line each (writes require the root; the watcher reports
-   presence rather than a deletion of everything).
-
-The pending type writes that never land when the user chooses Locate are lost; the notice says nothing is saved, and
-the write delay keeps that to the last moment's change.
-
-### Tests
-- `ProjectWatcherTest.aRootThatIsGoneIsReportedOnceAndChangesNothing` and `.aRootThatComesBackIsDiffedAgainstTheLastSnapshot`.
-- `BlockTypeStoreTest.aWriteAfterTheRootIsGoneFailsWithoutCreatingIt` (also for `LocalProjectStore`, `SceneStore`).
-- `WorkspaceControllerTest.aGoneFolderRejectsChangesUntilItIsBack` and `.closingWithTheFolderGoneDoesNotWaitForWrites`.
-- `WorkspaceScreenTest.theFolderGoneNoticeOffersLocateAndClose` (snapshot).
 
 ## S3: Keep two Kubriko Creators from opening one project, and from losing each other's settings
 
@@ -1018,7 +940,7 @@ tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`, `src/test/.../ui/AiPan
 - The header's title, "Assistant" beside the AI icon, repeats what the panel's toggle already says, and is the only
   part of the header with room to give.
 - S9 already gives Close project a home on every system (File → Close project on macOS, the title bar's menu button on
-  Windows and Linux) and a shortcut, and S2's notice offers it where a project's folder is gone.
+  Windows and Linux) and a shortcut, and the folder-gone notice (`ProjectFolderGoneNotice`) offers it where a project's folder is gone.
   `WorkspaceToolbarTest.theButtonsAtTheEndStayInPlaceWhileTheGameRuns` measures the X, and has to measure the gear
   once the X is gone.
 

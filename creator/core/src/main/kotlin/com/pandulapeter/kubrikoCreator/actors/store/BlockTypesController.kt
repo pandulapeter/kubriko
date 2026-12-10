@@ -190,6 +190,14 @@ public class BlockTypesController(
     }
 
     /**
+     * Tries the changes left to write again now rather than after the retry's delay, as once the project's folder is back.
+     */
+    public fun retryWritesNow() {
+        retryJob?.cancel()
+        writeRequests.trySend(Unit)
+    }
+
+    /**
      * Returns once no change is left to write, however many times a failed one has to be tried again.
      */
     public suspend fun awaitWritten() {

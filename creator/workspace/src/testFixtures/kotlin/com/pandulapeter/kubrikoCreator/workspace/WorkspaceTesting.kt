@@ -51,7 +51,7 @@ public fun workspaceController(
     runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = GameProcess(project.rootDirectory, SessionInitScript.playDirectoryOf(project.rootDirectory))::run,
     ownWrites: OwnWrites = OwnWrites(),
     scanResources: (File, ProjectSnapshot?) -> Map<ResourceGroup, List<ProjectResource>> = { root, snapshot -> ResourceScanner.scan(root, snapshot = snapshot) },
-    startWatching: (onChange: (Set<ProjectChange>, ProjectSnapshot) -> Unit) -> AutoCloseable = { AutoCloseable {} },
+    startWatching: (onChange: (Set<ProjectChange>, ProjectSnapshot) -> Unit, onRootPresence: (Boolean) -> Unit) -> AutoCloseable = { _, _ -> AutoCloseable {} },
     blockTypeRepository: BlockTypeRepository? = null,
     generatedPath: String? = null,
     syncBuildFiles: () -> KubrikoBuildFileChanges? = { null },

@@ -20,7 +20,7 @@ import java.io.IOException
  * ignores itself in git, since a project Creator didn't make doesn't ignore it. Every call blocks.
  */
 public class LocalProjectStore<T>(
-    rootDirectory: File,
+    private val rootDirectory: File,
     fileName: String,
     serializer: KSerializer<T>,
 ) {
@@ -33,9 +33,10 @@ public class LocalProjectStore<T>(
     }
 
     /**
-     * Writes [value], returning false when the file was left as it was.
+     * Writes [value], returning false when the file was left as it was, as it is while the project's folder is gone.
      */
     public fun write(value: T): Boolean {
+        if (!ProjectRoot.isPresent(rootDirectory)) return false
         keepFolderOutOfGit()
         return store.write(value)
     }

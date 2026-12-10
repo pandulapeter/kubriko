@@ -204,6 +204,7 @@ private fun ScreenContent(
             aiClients = aiClients,
             assistant = assistant,
             panelLayout = panelLayout,
+            onOpenProject = onOpenProject,
             onCloseProject = onCloseProject,
             onOpenSettings = onOpenSettings,
             writersRoom = screen.writersRoom,

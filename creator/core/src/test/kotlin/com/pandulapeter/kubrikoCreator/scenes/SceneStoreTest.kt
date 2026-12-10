@@ -13,6 +13,7 @@ package com.pandulapeter.kubrikoCreator.scenes
 
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
+import com.pandulapeter.kubrikoCreator.project.ProjectFolderGoneException
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import kotlinx.serialization.json.JsonObject
@@ -39,6 +40,15 @@ class SceneStoreTest {
     @AfterTest
     fun tearDown() {
         root.deleteRecursively()
+    }
+
+    @Test
+    fun aWriteAfterTheRootIsGoneFailsWithoutCreatingIt() {
+        root.deleteRecursively()
+        assertFailsWith<ProjectFolderGoneException> { store.write("main", "[]") }
+        assertFailsWith<ProjectFolderGoneException> { store.create("other", "[]", "A level.") }
+        assertFailsWith<ProjectFolderGoneException> { store.createFolder("levels") }
+        assertFalse(root.exists())
     }
 
     @Test

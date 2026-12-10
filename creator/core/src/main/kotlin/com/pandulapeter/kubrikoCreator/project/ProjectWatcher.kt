@@ -45,17 +45,31 @@ public class ProjectWatcher(
 ) {
 
     /**
-     * Starts watching, calling [onChange] with the areas that changed and the snapshot that found them.
+     * Starts watching, calling [onChange] with the areas that changed and the snapshot that found them, and
+     * [onRootPresence] whenever the project's folder goes away (deleted, or moved elsewhere) or comes back. While it is
+     * gone nothing is compared, so its files don't count as deleted, and the first look after it came back compares with
+     * the last one before it went.
      */
-    public fun start(onChange: (changes: Set<ProjectChange>, snapshot: ProjectSnapshot) -> Unit): AutoCloseable {
+    public fun start(
+        onRootPresence: (isPresent: Boolean) -> Unit = {},
+        onChange: (changes: Set<ProjectChange>, snapshot: ProjectSnapshot) -> Unit,
+    ): AutoCloseable {
         val job = scope.launch {
             var previous: ProjectSnapshot? = null
+            var wasPresent = true
             while (isActive) {
                 try {
-                    val current = withContext(ioDispatcher) { snapshot(rootDirectory, hiddenDirectory, ownWrites.generation) }
+                    // A folder that went away during the walk would leave a snapshot missing files that are only elsewhere.
+                    val current = withContext(ioDispatcher) {
+                        if (ProjectRoot.isPresent(rootDirectory)) snapshot(rootDirectory, hiddenDirectory, ownWrites.generation).takeIf { ProjectRoot.isPresent(rootDirectory) } else null
+                    }
+                    if ((current != null) != wasPresent) {
+                        wasPresent = current != null
+                        onRootPresence(wasPresent)
+                    }
                     val last = previous
-                    previous = current
-                    if (last != null) {
+                    if (current != null) previous = current
+                    if (last != null && current != null) {
                         val changes = changedAreas(last, current) { path, stamp -> ownWrites.isOwn(File(rootDirectory, path), stamp) }
                         if (changes.isNotEmpty()) onChange(changes, current)
                     }

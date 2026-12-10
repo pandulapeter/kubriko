@@ -17,6 +17,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -49,6 +50,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * The whole workspace screen on the Breakout fixture, with no Gradle, git, or AI tool behind it, at the sizes a window can
@@ -71,6 +73,12 @@ class WorkspaceScreenTest {
         override fun delete(name: String) = Unit
     }
 
+    /**
+     * Tells the workspace shown whether its folder is there, as its watcher would.
+     */
+    private var onRootPresence: (Boolean) -> Unit = {}
+    private var closings = 0
+
     private fun showingTheBall(width: Int, height: Int, isAiPanelOpen: Boolean = true, block: ComposeUiTest.() -> Unit) = uiTest(width, height) {
         val directory = testDirectory()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -80,6 +88,10 @@ class WorkspaceScreenTest {
             ioDispatcher = Dispatchers.IO,
             blockTypeRepository = FakeBlockTypeRepository(BreakoutFixture.types),
             openGitRepository = { null },
+            startWatching = { _, presence ->
+                onRootPresence = presence
+                AutoCloseable {}
+            },
         )
         val mcp = McpController(
             server = McpToolServer(executor = { null }, callDispatcher = Dispatchers.Default, version = "1.0.0"),
@@ -111,7 +123,8 @@ class WorkspaceScreenTest {
                     aiClients = AiClientsController(mcp = mcp, runner = NoProcesses, scope = scope, ioDispatcher = Dispatchers.IO),
                     assistant = assistant,
                     panelLayout = PanelLayout(emptyMap(), { _, _ -> }, {}),
-                    onCloseProject = {},
+                    onOpenProject = {},
+                    onCloseProject = { closings++ },
                     onOpenSettings = {},
                 )
             }
@@ -180,5 +193,18 @@ class WorkspaceScreenTest {
         awaitText("Lives: {lives}")
         onNodeWithText("Lives: {lives}").performClick()
         awaitText("the score and the lives")
+    }
+
+    @Test
+    fun theFolderGoneNoticeOffersLocateAndClose() = showingTheBall(1600, 1000, isAiPanelOpen = false) {
+        val notice = "The folder of this project is gone"
+        runOnIdle { onRootPresence(false) }
+        awaitText(notice, substring = true)
+        onNodeWithText("Locate…").assertExists()
+        saveSnapshot("workspace-folder-gone")
+        onAllNodesWithText("Close project").onLast().performClick()
+        runOnIdle { assertEquals(1, closings) }
+        runOnIdle { onRootPresence(true) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(notice, substring = true).fetchSemanticsNodes().isEmpty() }
     }
 }

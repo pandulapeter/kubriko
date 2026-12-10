@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -142,6 +143,7 @@ public class ScreenplayStore(
      */
     @EditorMutation
     public fun write(name: String, text: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         val file = fileOf(name)
         val previous = if (file.isFile) file.readUtf8Text() ?: throw IOException("${file.path} isn't UTF-8 text.") else null
         file.parentFile.mkdirs()
@@ -155,6 +157,7 @@ public class ScreenplayStore(
      */
     @EditorMutation
     public fun restore(name: String, bytes: ByteArray) {
+        ProjectRoot.requirePresent(rootDirectory)
         val file = fileOf(name)
         file.parentFile.mkdirs()
         file.writeBytesAtomically(bytes)
@@ -167,6 +170,7 @@ public class ScreenplayStore(
      */
     @EditorMutation
     public fun createFolder(path: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         if (File(folder, path).mkdirs()) refresh()
     }
 
@@ -184,6 +188,7 @@ public class ScreenplayStore(
      */
     @EditorMutation
     public fun delete(name: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         val file = fileOf(name)
         if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
         ownWrites.record(file)
@@ -197,6 +202,7 @@ public class ScreenplayStore(
      */
     @EditorMutation
     public fun move(oldName: String, newName: String): Boolean {
+        ProjectRoot.requirePresent(rootDirectory)
         val source = fileOf(oldName)
         val target = fileOf(newName)
         if (!source.moveWithoutReplacing(target)) return false

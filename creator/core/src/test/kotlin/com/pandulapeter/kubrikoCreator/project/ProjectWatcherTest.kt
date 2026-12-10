@@ -22,6 +22,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -160,6 +161,48 @@ class ProjectWatcherTest {
         advanceTimeBy(1_000)
         runCurrent()
         assertEquals(ownWrites.generation, snapshots.single().ownWriteGeneration)
+        watching.close()
+    }
+
+    @Test
+    fun aRootThatIsGoneIsReportedOnceAndChangesNothing() = runTest {
+        val project = File(root, "game").apply { mkdirs() }
+        File(project, ".kubriko/actors/Ball.json").apply { parentFile.mkdirs() }.writeText("{}")
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val changes = mutableListOf<Set<ProjectChange>>()
+        val presence = mutableListOf<Boolean>()
+        val watching = ProjectWatcher(project, generated, CoroutineScope(backgroundScope.coroutineContext + dispatcher), dispatcher, intervalInMilliseconds = 1_000)
+            .start(onRootPresence = { presence += it }) { change, _ -> changes += change }
+        advanceTimeBy(500)
+        assertTrue(project.renameTo(File(root, "moved")))
+        advanceTimeBy(3_000)
+        runCurrent()
+        assertEquals(listOf(false), presence)
+        assertEquals(emptyList(), changes)
+        assertFalse(project.exists())
+        watching.close()
+    }
+
+    @Test
+    fun aRootThatComesBackIsDiffedAgainstTheLastSnapshot() = runTest {
+        val project = File(root, "game").apply { mkdirs() }
+        File(project, ".kubriko/actors/Ball.json").apply { parentFile.mkdirs() }.writeText("{}")
+        File(project, "src/commonMain/kotlin/game/Game.kt").apply { parentFile.mkdirs() }.writeText("fun main() = Unit")
+        val moved = File(root, "moved")
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val changes = mutableListOf<Set<ProjectChange>>()
+        val presence = mutableListOf<Boolean>()
+        val watching = ProjectWatcher(project, generated, CoroutineScope(backgroundScope.coroutineContext + dispatcher), dispatcher, intervalInMilliseconds = 1_000)
+            .start(onRootPresence = { presence += it }) { change, _ -> changes += change }
+        advanceTimeBy(500)
+        assertTrue(project.renameTo(moved))
+        advanceTimeBy(1_000)
+        File(moved, "src/commonMain/kotlin/game/Game.kt").writeText("fun main() = println()")
+        assertTrue(moved.renameTo(project))
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(listOf(false, true), presence)
+        assertEquals(listOf(setOf(ProjectChange.SOURCES)), changes)
         watching.close()
     }
 

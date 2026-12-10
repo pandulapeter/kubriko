@@ -19,12 +19,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onKeyEvent
@@ -35,7 +33,6 @@ import com.pandulapeter.kubrikoCreator.WritersRoomRequest
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantController
 import com.pandulapeter.kubrikoCreator.commands.AiStep
-import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.screenplay.unusedImagesOf
 import com.pandulapeter.kubrikoCreator.mcp.McpController
@@ -79,6 +76,7 @@ import com.pandulapeter.kubrikoCreator.workspace.captureGameScreen
 import com.pandulapeter.kubrikoCreator.workspace.toRejection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * An open project: the toolbar, the sidebar with the project's contents, the editor of what is selected, and the console.
@@ -94,6 +92,7 @@ internal fun WorkspaceScreen(
     aiClients: AiClientsController,
     assistant: AssistantController,
     panelLayout: PanelLayout,
+    onOpenProject: (File) -> Unit,
     onCloseProject: () -> Unit,
     onOpenSettings: () -> Unit,
     writersRoom: WritersRoomRequest? = null,
@@ -115,6 +114,7 @@ internal fun WorkspaceScreen(
             aiClients = aiClients,
             assistant = assistant,
             panelLayout = panelLayout,
+            onOpenProject = onOpenProject,
             onCloseProject = onCloseProject,
             onOpenSettings = onOpenSettings,
         )
@@ -129,6 +129,7 @@ private fun WorkspaceContent(
     aiClients: AiClientsController,
     assistant: AssistantController,
     panelLayout: PanelLayout,
+    onOpenProject: (File) -> Unit,
     onCloseProject: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -145,13 +146,12 @@ private fun WorkspaceContent(
     val followedAiStep = rememberFollowedAiStep(aiSteps, LocalAiActivitySettings.current.followDelayInMillis)
     val shownAiStep = shownAiStep(followedAiStep, uiState.revisitedAiStep, aiSteps.newestChange()?.id)?.takeIf { isAiEnabled }
     val projectUpgrade = controller.projectUpgrade.collectAsState().value as? TemplateUpgrade.Needed
-    val readOnlyReason = (controller.formatStatus.collectAsState().value as? ProjectFormatStatus.ReadOnly)?.toRejection()
     val sidebarDragState = rememberSidebarDragState(controller.commands, controller.creation)
     val sceneNames = remember(resources) { resources[ResourceGroup.SCENES].orEmpty().map { SceneStore.nameOf(it.file) }.distinct().sorted() }
     val openSceneName = (selection as? WorkspaceSelection.Scene)?.name
     val markdown = rememberOpenMarkdown(controller.commands.context, controller.selection, selection)
     WorkspaceDialogsOf(controller = controller, uiState = uiState, projectUpgrade = projectUpgrade)
-    FollowingAiSteps(controller = controller, followedAiStep = followedAiStep, selection = selection)
+    FollowingAiSteps(selectionController = controller.selection, followedAiStep = followedAiStep, selection = selection)
     RefreshingGitOnWindowFocus(controller.git::refresh)
     var columnHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
@@ -175,7 +175,7 @@ private fun WorkspaceContent(
                 onCloseProject = onCloseProject,
             )
             HorizontalDivider()
-            WorkspaceNotices(uiState = uiState, aiSteps = aiSteps, readOnlyReason = readOnlyReason, isUpgradeNeeded = projectUpgrade != null)
+            WorkspaceNoticesOf(controller, uiState, aiSteps, projectUpgrade, onOpenProject, onCloseProject)
             val shownPanel = uiState.openPanel?.takeIf { it != SidePanel.AI || isAiEnabled }
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -297,6 +297,27 @@ private fun rememberFolderTreeGroupsOf(
 }
 
 /**
+ * Hands the bars under the toolbar what they show and do from [controller].
+ */
+@Composable
+private fun WorkspaceNoticesOf(
+    controller: WorkspaceController,
+    uiState: WorkspaceUiState,
+    aiSteps: List<AiStep>,
+    projectUpgrade: TemplateUpgrade.Needed?,
+    onOpenProject: (File) -> Unit,
+    onCloseProject: () -> Unit,
+) = WorkspaceNotices(
+    uiState = uiState,
+    aiSteps = aiSteps,
+    goneFolder = controller.project.rootDirectory.takeIf { controller.isFolderGone.collectAsState().value },
+    onOpenProject = onOpenProject,
+    onCloseProject = onCloseProject,
+    readOnlyReason = (controller.formatStatus.collectAsState().value as? ProjectFormatStatus.ReadOnly)?.toRejection(),
+    isUpgradeNeeded = projectUpgrade != null,
+)
+
+/**
  * Hands the workspace's dialogs what they show and do from [controller].
  */
 @Composable
@@ -413,33 +434,6 @@ private fun WorkspaceAiSidePanelOf(
     questions = controller.commands.context.questions,
     row = row,
 )
-
-/**
- * Goes to each Actor type, Manager type, or Scene the AI changes, while the user follows the AI.
- */
-@Composable
-private fun FollowingAiSteps(
-    controller: WorkspaceController,
-    followedAiStep: AiStep?,
-    selection: WorkspaceSelection,
-) {
-    val isAiEnabled by rememberUpdatedState(LocalIsAiEnabled.current)
-    val isFollowing by rememberUpdatedState(LocalAiActivitySettings.current.isFollowing)
-    val currentSelection by rememberUpdatedState(selection)
-    val target = followedAiStep?.selectionToFollow()
-    LaunchedEffect(followedAiStep?.id, target) {
-        if (!isAiEnabled || !isFollowing || target == currentSelection || controller.selection.isLeaveGuarded) return@LaunchedEffect
-        when (target) {
-            is WorkspaceSelection.BlockType -> controller.selection.selectType(target.name)
-            is WorkspaceSelection.Scene -> controller.selection.openScene(target.name)
-            is WorkspaceSelection.Page -> controller.selection.openPage(target.name)
-            is WorkspaceSelection.Document -> controller.selection.openDocument(target.path)
-            is WorkspaceSelection.Sprite -> controller.selection.openSprite(target.path)
-            WorkspaceSelection.CustomEvents -> controller.selection.openCustomEvents((followedAiStep?.target as? CommandTarget.CustomEvent)?.name)
-            WorkspaceSelection.None, null -> Unit
-        }
-    }
-}
 
 /**
  * Hands the workspace's center what it shows and does from [controller].

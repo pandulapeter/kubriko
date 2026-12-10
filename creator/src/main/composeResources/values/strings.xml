@@ -771,6 +771,8 @@
     <string name="action_forget_recent_project">Remove from the list</string>
     <string name="action_open_recent_project">Open</string>
     <string name="action_locate_recent_project">Locate…</string>
+    <string name="project_folder_gone_notice">The folder of this project is gone: %1$s. Nothing is saved until it is back.</string>
+    <string name="error_project_folder_gone">The folder of this project is gone: %1$s. Nothing can be changed until it is back.</string>
     <string name="status_scene_opened">The Scene is open, in %1$s seconds.</string>
     <string name="error_entry_point_missing">The project has no CreatorEntryPoint, so its Scenes can't be edited.</string>
     <string name="error_entry_point_multiple">The project registers more than one CreatorEntryPoint.</string>

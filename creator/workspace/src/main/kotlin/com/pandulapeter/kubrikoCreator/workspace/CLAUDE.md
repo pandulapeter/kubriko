@@ -20,6 +20,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   (`CLOSE_GAME_TIMEOUT_IN_MILLISECONDS`, as long as `GameProcess` can take); the pending writes are done, a failed one
   getting up to 10 seconds of retries; and only then is the scope cancelled. Opening a project waits for the previous
   one to close, and an opening that fails or is cancelled closes what it started.
+- While the project's folder is gone (`ProjectFolderPresence`), every change is refused and nothing regenerates;
+  closing doesn't wait for the writes, which can't land, and a folder that comes back gets them at once.
 - Builds and git commands wait for the writes too (`awaitWrites`): while one fails, git commands are refused and builds
   go ahead with a console warning naming what isn't saved.
 - `ProjectChanges` is the one table routing changes, Creator's own and the watcher's. The watcher's walk is the only

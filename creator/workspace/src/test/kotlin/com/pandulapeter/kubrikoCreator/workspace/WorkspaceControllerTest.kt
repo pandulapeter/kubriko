@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.UpgradeProject
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -96,7 +97,7 @@ class WorkspaceControllerTest {
         ioDispatcher: CoroutineDispatcher? = null,
         scanResources: (File, ProjectSnapshot?) -> Map<ResourceGroup, List<ProjectResource>> = { _, _ -> emptyMap() },
         blockTypeRepository: FakeBlockTypeRepository? = null,
-        startWatching: (onChange: (Set<ProjectChange>, ProjectSnapshot) -> Unit) -> AutoCloseable = { AutoCloseable {} },
+        startWatching: (onChange: (Set<ProjectChange>, ProjectSnapshot) -> Unit, onRootPresence: (Boolean) -> Unit) -> AutoCloseable = { _, _ -> AutoCloseable {} },
         rootDirectory: File = this@WorkspaceControllerTest.rootDirectory,
         entryPointLoader: EntryPointLoader = ClassLoaderEntryPointLoader(rootDirectory),
         runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = { _, _ -> GameProcess.Exit(0, emptyList()) },
@@ -344,6 +345,39 @@ class WorkspaceControllerTest {
         assertTrue(closing.isCompleted)
         assertTrue(controller.scenes.fileOf("level").isFile)
         assertEquals(emptyList(), controller.statuses.filter { it == WorkspaceStatus.UNEXPECTED_PROBLEM })
+    }
+
+    @Test
+    fun aGoneFolderRejectsChangesUntilItIsBackAndThenWritesAtOnce() = runTest {
+        var onRootPresence: (Boolean) -> Unit = {}
+        val repository = FakeBlockTypeRepository()
+        val controller = createController(blockTypeRepository = repository, startWatching = { _, presence -> onRootPresence = presence; AutoCloseable {} })
+        repository.failingNames += "Player"
+        assertNull(controller.creation.createActorType("Player"))
+        val scene = Invocation(CreateScene, CreateScene.Input("level"))
+        onRootPresence(false)
+        assertTrue(controller.isFolderGone.value)
+        assertEquals(Rejection(ProjectProblem.FOLDER_GONE, rootDirectory.path), controller.commands.validate(scene))
+        repository.failingNames.clear()
+        onRootPresence(true)
+        runCurrent()
+        assertFalse(controller.isFolderGone.value)
+        assertNull(controller.commands.validate(scene))
+        assertContains(repository.writes, "save Player", "written before the retry's delay")
+    }
+
+    @Test
+    fun closingWithTheFolderGoneDoesNotWaitForWrites() = runTest {
+        var onRootPresence: (Boolean) -> Unit = {}
+        val repository = FakeBlockTypeRepository()
+        val controller = createController(blockTypeRepository = repository, startWatching = { _, presence -> onRootPresence = presence; AutoCloseable {} })
+        repository.failingNames += "Player"
+        assertNull(controller.creation.createActorType("Player"))
+        onRootPresence(false)
+        val closing = controller.close()
+        runCurrent()
+        assertTrue(closing.isCompleted)
+        assertTrue(build.isClosed)
     }
 
     @Test
@@ -726,7 +760,7 @@ class WorkspaceControllerTest {
     @Test
     fun theProjectIsWatchedUntilTheWorkspaceCloses() = runTest {
         var isWatching = false
-        val controller = createController(startWatching = { isWatching = true; AutoCloseable { isWatching = false } })
+        val controller = createController(startWatching = { _, _ -> isWatching = true; AutoCloseable { isWatching = false } })
         assertTrue(isWatching)
         controller.close()
         assertFalse(isWatching)

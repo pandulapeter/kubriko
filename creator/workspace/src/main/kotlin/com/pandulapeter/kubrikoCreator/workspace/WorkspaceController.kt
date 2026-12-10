@@ -151,6 +151,11 @@ public class WorkspaceController(
         report = ::appendToConsole,
     )
 
+    private val folder = ProjectFolderPresence(project.rootDirectory) { blockTypes?.retryWritesNow() }
+
+    /** Whether the project's folder is gone (deleted, or moved while open), which leaves every change refused until it is back. */
+    public val isFolderGone: StateFlow<Boolean> = folder.isGone
+
     /**
      * Whether each batch of block type writes changed the types, handed to [changes] once it exists.
      */
@@ -167,7 +172,7 @@ public class WorkspaceController(
             listener = BlockTypesReport(consoleLog) { haveTypesChanged -> savedTypeBatches.trySend(haveTypesChanged) },
             syncBuildFiles = setup.syncBuildFiles,
             writeDelayInMilliseconds = setup.writeDelayInMilliseconds,
-            isReadOnly = { format.isReadOnly },
+            isReadOnly = { format.isReadOnly || folder.isGone.value },
         )
     }
     private val tasks = CreatorTaskRunner(
@@ -315,7 +320,7 @@ public class WorkspaceController(
 
                 override val targets = files.targets
             },
-            rejectChanges = { (format.status.value as? ProjectFormatStatus.ReadOnly)?.toRejection() },
+            rejectChanges = { folder.rejection() ?: (format.status.value as? ProjectFormatStatus.ReadOnly)?.toRejection() },
             handWrittenActorTypes = sceneEditing.actorTypes,
         ),
         scope = scope,
@@ -361,7 +366,7 @@ public class WorkspaceController(
     )
     private val missingReferences = MissingReferencesReport.of(blockTypes, resources, commands, scope, ::appendToConsole, ::reportUnexpectedProblem)
 
-    private val watching = files.startWatching(::onProjectChanged)
+    private val watching = files.startWatching(::onProjectChanged, folder::onRootPresence)
 
     init {
         scope.launch {
@@ -489,6 +494,6 @@ public class WorkspaceController(
     public fun close(): Job {
         watching.close()
         sceneEditing.dispose()
-        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, sessions, blockTypes, scope, processes, ioDispatcher) }
+        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, sessions, blockTypes.takeUnless { folder.isGone.value }, scope, processes, ioDispatcher) }
     }
 }

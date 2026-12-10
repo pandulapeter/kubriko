@@ -55,7 +55,7 @@ class WorkspaceOpeningTest {
             ioDispatcher = UnconfinedTestDispatcher(testScheduler),
             files = WorkspaceFiles(
                 scanResources = { _, _ -> emptyMap() },
-                startWatching = { opening.track(AutoCloseable { isWatcherClosed = true }) },
+                startWatching = { _, _ -> opening.track(AutoCloseable { isWatcherClosed = true }) },
             ),
             blockTypeSetup = BlockTypesSetup(FakeBlockTypeRepository()),
             gitRepositories = GitRepositories(open = { null }, create = { error("No repository is created here.") }),

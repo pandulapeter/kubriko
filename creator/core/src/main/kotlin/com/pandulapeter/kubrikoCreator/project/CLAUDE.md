@@ -49,7 +49,10 @@ details are.
   and nothing regenerates code, syncs the build files, or offers an upgrade, while browsing,
   building, and playing still work.
 - **The watcher** skips generated code and output folders outside `src` (any name inside it). Files as Creator left them
-  (`OwnWrites`) don't count as changed. What follows a change is `ProjectChanges`' table.
+  (`OwnWrites`) don't count as changed. What follows a change is `ProjectChanges`' table. A project folder that is gone
+  (deleted, or moved while open) is reported as gone rather than as every file deleted.
+- **Every write requires the project's folder** (`ProjectRoot.requirePresent`, in each store's writes, moves, and
+  deletes), since a write creates the folders it needs and would build a project at the old path holding only itself.
 - **Kubriko dependencies** (`KubrikoBuildFiles`): the build depends on exactly the Kubriko libraries the sources name
   (the engine and `tool-creator-api` always), and its `kubriko` version is raised to Creator's, since the generated code
   relies on the library's batched drawing (a newer one is kept and reported once). A catalog entry stays while anything

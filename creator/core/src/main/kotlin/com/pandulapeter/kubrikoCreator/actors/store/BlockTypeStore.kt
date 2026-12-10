@@ -46,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SpritesCodeGenerator
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.VersionCatalog
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
@@ -144,22 +145,26 @@ public class BlockTypeStore private constructor(
     }
 
     override fun saveProjectBlock(block: EventDefinition) {
+        requireRoot()
         val file = projectBlockFiles.fileOf(checkNotNull(block.name))
         if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
         projectBlockFiles.write(file, block)
     }
 
     override fun deleteProjectBlock(name: String) {
+        requireRoot()
         projectBlockFiles.delete(projectBlockFiles.fileOf(name))
     }
 
     override fun saveCustomEvent(event: CustomEventDefinition) {
+        requireRoot()
         val file = customEventFiles.fileOf(event.name)
         if (file in unreadableFiles) throw IOException("${file.path} couldn't be read, so it isn't written over.")
         customEventFiles.write(file, event)
     }
 
     override fun deleteCustomEvent(name: String) {
+        requireRoot()
         customEventFiles.delete(customEventFiles.fileOf(name))
     }
 
@@ -182,10 +187,12 @@ public class BlockTypeStore private constructor(
         .mapTo(sortedSetOf()) { it.relativeTo(definitionsDirectory(kind)).invariantSeparatorsPath }
 
     override fun createFolder(kind: BlockTypeKind, path: String) {
+        requireRoot()
         File(definitionsDirectory(kind), path).mkdirs()
     }
 
     override fun deleteFolder(kind: BlockTypeKind, path: String) {
+        requireRoot()
         val folder = File(definitionsDirectory(kind), path)
         if (folder.walkTopDown().none { it.isFile }) folder.deleteRecursively()
     }
@@ -198,6 +205,7 @@ public class BlockTypeStore private constructor(
      */
     @Synchronized
     override fun save(definition: BlockTypeDefinition, isReplacing: Boolean) {
+        requireRoot()
         val text = when (definition) {
             is ActorTypeDefinition -> DefinitionJson.encode(ActorTypeDefinition.serializer(), definition)
             is ManagerTypeDefinition -> DefinitionJson.encode(ManagerTypeDefinition.serializer(), definition)
@@ -225,6 +233,7 @@ public class BlockTypeStore private constructor(
      */
     @Synchronized
     override fun convertToCode(definition: ActorTypeDefinition) {
+        requireRoot()
         converted.convert(definition, convertedClass(definition.name))
         BlockTypeKind.entries.forEach { kind -> tryDeletingDefinitionFiles(kind, definition.name) }
         if (BlockTypeKind.entries.any { kind -> definitionFilesNamed(kind, definition.name).any(File::exists) }) {
@@ -254,6 +263,7 @@ public class BlockTypeStore private constructor(
 
     @Synchronized
     override fun delete(name: String) {
+        requireRoot()
         BlockTypeKind.entries.forEach { kind -> deleteDefinitionFiles(kind, name) }
         deleteGeneratedCode(name)
     }
@@ -293,6 +303,7 @@ public class BlockTypeStore private constructor(
      */
     @Synchronized
     override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, customEvents: List<CustomEventDefinition>): RegeneratedCode {
+        requireRoot()
         val typeNames = definitions.mapTo(HashSet()) { it.name }
         val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), VersionCatalog.kubrikoVersionIn(rootDirectory), customEvents, wordFiles.read())
         if (overwriting.isEmpty() && lastGeneration == generation && generatedCode.areAsLeft()) return found(typeNames, generatedCode.removeLeftovers(typeNames))
@@ -425,6 +436,11 @@ public class BlockTypeStore private constructor(
     private fun folderOf(kind: BlockTypeKind, file: File) = file.parentFile.relativeTo(definitionsDirectory(kind)).invariantSeparatorsPath
 
     private fun generatedFile(name: String) = generatedCode.fileOf(name)
+
+    /**
+     * Called before every write, move, and delete, which would otherwise build a project of folders at the old path.
+     */
+    private fun requireRoot() = ProjectRoot.requirePresent(rootDirectory)
 
     private fun reasonOf(exception: Exception) = exception.message?.lineSequence()?.firstOrNull { it.isNotBlank() }?.trim() ?: exception::class.simpleName.orEmpty()
 

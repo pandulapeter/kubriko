@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SpritesCodeGenerator
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectFolderGoneException
 import com.pandulapeter.kubrikoCreator.project.VersionCatalog
 import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
@@ -79,6 +80,19 @@ class BlockTypeStoreTest {
         assertTrue(File(root, ".kubriko/actors/Ball.json").isFile)
         assertEquals(ActorTypeCodeGenerator.generateActorType(ball, "com.example.game"), File(generated, "Ball.kt").readText())
         assertContains(File(generated, "GeneratedActorTypes.kt").readText(), "Ball.metadata,")
+    }
+
+    @Test
+    fun aWriteAfterTheRootIsGoneFailsWithoutCreatingIt() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.load()
+        root.deleteRecursively()
+        assertFailsWith<ProjectFolderGoneException> { store.save(ball) }
+        assertFailsWith<ProjectFolderGoneException> { store.delete("Ball") }
+        assertFailsWith<ProjectFolderGoneException> { store.regenerate(listOf(ball)) }
+        assertFailsWith<ProjectFolderGoneException> { store.createFolder(BlockTypeKind.ACTOR, "toys") }
+        assertFalse(root.exists())
     }
 
     @Test

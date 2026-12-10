@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.ResourceScanner
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,6 +109,7 @@ public class DocumentStore(
      */
     @EditorMutation
     public fun restore(path: String, bytes: ByteArray): Boolean {
+        ProjectRoot.requirePresent(rootDirectory)
         val file = fileOf(path)
         if (file.exists()) return false
         file.parentFile?.mkdirs()
@@ -123,6 +125,7 @@ public class DocumentStore(
      */
     @EditorMutation
     public fun write(path: String, text: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         val file = fileOf(path)
         val previous = if (file.isFile) file.readUtf8Text() ?: throw IOException("${file.path} isn't UTF-8 text.") else null
         file.writeTextAtomically(previous?.let(text::withLineBreaksOf) ?: text)
@@ -135,6 +138,7 @@ public class DocumentStore(
      */
     @EditorMutation
     public fun delete(path: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         val file = fileOf(path)
         if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
         ownWrites.record(file)
@@ -150,6 +154,7 @@ public class DocumentStore(
      */
     @EditorMutation
     public fun move(from: String, to: String): Boolean {
+        ProjectRoot.requirePresent(rootDirectory)
         val source = fileOf(from)
         val target = fileOf(to)
         if (!source.moveWithoutReplacing(target)) return false

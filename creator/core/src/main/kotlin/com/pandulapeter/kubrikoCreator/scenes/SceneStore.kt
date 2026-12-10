@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
+import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
@@ -138,6 +139,7 @@ public class SceneStore(
 
     @EditorMutation
     public fun createFolder(path: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         if (File(sceneDirectory, path).mkdirs()) recordedChanges += SceneChange.FoldersChanged
     }
 
@@ -159,6 +161,7 @@ public class SceneStore(
      */
     @EditorMutation
     public fun move(oldName: String, newName: String): Boolean {
+        ProjectRoot.requirePresent(rootDirectory)
         val source = file(oldName) ?: return false
         val target = File(rootOf(source) ?: sceneDirectory, "$newName.$EXTENSION")
         val previous = descriptions.all()
@@ -212,6 +215,7 @@ public class SceneStore(
      */
     @EditorMutation
     public fun create(name: String, content: String, description: String?) {
+        ProjectRoot.requirePresent(rootDirectory)
         val previous = descriptions.all()
         descriptions.set(name, description)
         try {
@@ -231,6 +235,7 @@ public class SceneStore(
     }
 
     private fun writeFile(name: String, content: String, actors: List<SceneActorEntry>?): SceneChange.Written {
+        ProjectRoot.requirePresent(rootDirectory)
         val existing = file(name)
         val file = existing ?: File(sceneDirectory, "$name.$EXTENSION")
         val text = if (actors == null) content else existing?.let { cached(it) }?.text?.let(content::withLineBreaksOf) ?: content
@@ -301,6 +306,7 @@ public class SceneStore(
      */
     @EditorMutation
     public fun delete(name: String) {
+        ProjectRoot.requirePresent(rootDirectory)
         val previous = descriptions.all()
         descriptions.set(name, null)
         val isDeleted = try {

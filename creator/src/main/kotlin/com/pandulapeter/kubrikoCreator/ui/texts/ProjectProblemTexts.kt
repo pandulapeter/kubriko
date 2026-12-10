@@ -23,6 +23,7 @@ import kubriko.creator.generated.resources.error_project_file_value_missing
 import kubriko.creator.generated.resources.error_project_file_value_not_number
 import kubriko.creator.generated.resources.error_project_file_value_not_text
 import kubriko.creator.generated.resources.error_project_file_value_too_large
+import kubriko.creator.generated.resources.error_project_folder_gone
 import kubriko.creator.generated.resources.error_project_format_not_upgraded
 import kubriko.creator.generated.resources.error_project_format_not_upgraded_on_open
 import kubriko.creator.generated.resources.error_project_newer_format
@@ -35,6 +36,7 @@ import org.jetbrains.compose.resources.StringResource
 internal fun ProjectProblem.toResource(): StringResource = when (this) {
     ProjectProblem.NO_DESKTOP_MODULE -> Res.string.error_no_desktop_module
     ProjectProblem.NOT_A_GRADLE_PROJECT -> Res.string.error_not_a_gradle_project
+    ProjectProblem.FOLDER_GONE -> Res.string.error_project_folder_gone
     ProjectProblem.FORMAT_NOT_UPGRADED -> Res.string.error_project_format_not_upgraded
     ProjectProblem.FORMAT_NOT_UPGRADED_ON_OPEN -> Res.string.error_project_format_not_upgraded_on_open
     ProjectProblem.NEWER_FORMAT -> Res.string.error_project_newer_format

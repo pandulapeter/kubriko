@@ -84,8 +84,8 @@ public class GradleWorkspaceOpener(
                 files = WorkspaceFiles(
                     ownWrites = ownWrites,
                     scanResources = { root, snapshot -> ResourceScanner.scan(root, hiddenDirectory = blockTypeStore?.generatedPath, snapshot = snapshot) },
-                    startWatching = { onChange ->
-                        opening.track(ProjectWatcher(directory, blockTypeStore?.generatedPath, opening.scope, Dispatchers.IO, ownWrites = ownWrites).start(onChange))
+                    startWatching = { onChange, onRootPresence ->
+                        opening.track(ProjectWatcher(directory, blockTypeStore?.generatedPath, opening.scope, Dispatchers.IO, ownWrites = ownWrites).start(onRootPresence, onChange))
                     },
                     targets = GameTargets(directory, configuration.android),
                 ),
