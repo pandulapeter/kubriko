@@ -9,6 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
+import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
+import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.JavaArgumentFile
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
@@ -16,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -31,11 +35,14 @@ import kotlin.test.assertIs
 class GameBuildsTest {
     private val rootDirectory = testDirectory()
     private val playClasspathFile = SessionInitScript.playClasspathFileOf(rootDirectory)
+    private val reloadClasspathFile = SessionInitScript.reloadClasspathFileOf(rootDirectory)
+    private val channel = FakeSessionChannel()
+    private lateinit var sessions: SessionController
     private val console = ConsoleLog()
     private val tasks = mutableListOf<Pair<String, Map<String, String>>>()
 
     /**
-     * What the classpath build writes into [playClasspathFile], or null for a build that fails.
+     * What the classpath build writes into the file it is given, or null for a build that fails.
      */
     private var classpath: String? = "kubrikoVersion=1.0.0\n"
 
@@ -44,11 +51,12 @@ class GameBuildsTest {
         val scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
         val runTask: suspend (String, Map<String, String>) -> Boolean = { taskName, properties ->
             tasks += taskName to properties
-            classpath?.let(playClasspathFile::writeText) != null
+            classpath?.also { content -> properties["kubrikoCreatorClasspathFile"]?.let { File(it).writeText(content) } } != null
         }
+        sessions = SessionController(channel, runTask, console, scope, runGame = { _, _ -> awaitCancellation() })
         return GameBuilds(
             rootDirectory = rootDirectory,
-            sessions = SessionController(FakeSessionChannel(), runTask, console, scope),
+            sessions = sessions,
             runTask = runTask,
             console = console,
             scope = scope,
@@ -58,8 +66,9 @@ class GameBuildsTest {
     }
 
     @AfterTest
-    fun deletePlayClasspathFile() {
+    fun deleteClasspathFiles() {
         playClasspathFile.delete()
+        reloadClasspathFile.delete()
     }
 
     @Test
@@ -94,15 +103,40 @@ class GameBuildsTest {
         val ownClasses = File(rootDirectory, "build/classes").apply { mkdirs() }
         val otherClasses = File(testDirectory(), "classes").apply { mkdirs() }
         File(otherClasses, "Library.class").writeText("Not a class file.")
-        val argumentFile = File(rootDirectory, "build/run/game.argfile").apply { parentFile.mkdirs() }
-        argumentFile.writeText(JavaArgumentFile.format(listOf("-cp", File(rootDirectory, "build/run/classes").path, "game.MainKt")))
-        classpath = "kubrikoVersion=1.0.0\n${ownClasses.path}\n${otherClasses.path}\nlaunch.java=/jdk/bin/java\nlaunch.mainClass=game.MainKt\n" +
-            "launch.workingDir=${rootDirectory.path}\nlaunch.classpath=${ownClasses.path}\nlaunch.hotJava=/jbr/bin/java\n" +
-            "launch.hotArgumentFile=${argumentFile.path}\nlaunch.hotReloadTask=hotReloadDesktopMain\nlaunch.hotLibrary=/libs/session.jar\n"
+        classpath = hotReloadClasspathOf(ownClasses, otherClasses)
         val gameBuilds = createGameBuilds()
         val preparation = assertIs<GameLaunchPreparation.Ready>(gameBuilds.prepareLaunch(), "the folder outside the project isn't read")
         assertEquals("hotReloadDesktopMain", preparation.launch.reloadTaskName)
         File(ownClasses, "Ball.class").writeText("Not a class file.")
         assertFailsWith<IOException>("the project's own folder is read") { gameBuilds.prepareLaunch() }
+    }
+
+    @Test
+    fun aChangeWhileTheGamePlaysBuildsIntoAClasspathFileTheSceneEditorDoesntDelete() = runTest {
+        classpath = hotReloadClasspathOf(File(rootDirectory, "build/classes").apply { mkdirs() })
+        val gameBuilds = createGameBuilds()
+        sessions.play(prepareLaunch = gameBuilds::prepareLaunch)
+        channel.receive(SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY))
+        tasks.clear()
+        gameBuilds.onCodeChanged()
+        assertEquals(
+            listOf(
+                SessionInitScript.CLASSPATH_TASK_NAME to mapOf("kubrikoCreatorMode" to "classpath", "kubrikoCreatorClasspathFile" to reloadClasspathFile.absolutePath),
+                "hotReloadDesktopMain" to mapOf("kubrikoCreatorMode" to "reload"),
+            ),
+            tasks,
+        )
+    }
+
+    /**
+     * The classpath of a project that plays with Compose Hot Reload, whose class folders are [classFolders], the first
+     * its own.
+     */
+    private fun hotReloadClasspathOf(vararg classFolders: File): String {
+        val argumentFile = File(rootDirectory, "build/run/game.argfile").apply { parentFile.mkdirs() }
+        argumentFile.writeText(JavaArgumentFile.format(listOf("-cp", File(rootDirectory, "build/run/classes").path, "game.MainKt")))
+        return "kubrikoVersion=1.0.0\n${classFolders.joinToString("\n") { it.path }}\nlaunch.java=/jdk/bin/java\nlaunch.mainClass=game.MainKt\n" +
+            "launch.workingDir=${rootDirectory.path}\nlaunch.classpath=${classFolders.first().path}\nlaunch.hotJava=/jbr/bin/java\n" +
+            "launch.hotArgumentFile=${argumentFile.path}\nlaunch.hotReloadTask=hotReloadDesktopMain\nlaunch.hotLibrary=/libs/session.jar\n"
     }
 }

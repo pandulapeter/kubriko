@@ -74,6 +74,13 @@ public object SessionInitScript {
         .apply { parentFile.mkdirs() }
 
     /**
+     * Where the classpath task writes the classpath of the project in [rootDirectory] for a build that brings the game
+     * that plays up to date, which the Scene editor's builds, deleting theirs once read, don't touch.
+     */
+    public fun reloadClasspathFileOf(rootDirectory: File): File = File(directory, "reload-classpath-${hashOf(rootDirectory.absoluteFile.normalize().path.toByteArray())}.txt")
+        .apply { parentFile.mkdirs() }
+
+    /**
      * Where the games played from the project in [rootDirectory] keep their copies of its classes ([GameProcess]).
      */
     public fun playDirectoryOf(rootDirectory: File): File = File(directory, "play-${hashOf(rootDirectory.absoluteFile.normalize().path.toByteArray())}")

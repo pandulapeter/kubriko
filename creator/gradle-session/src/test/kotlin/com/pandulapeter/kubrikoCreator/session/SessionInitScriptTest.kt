@@ -60,6 +60,17 @@ class SessionInitScriptTest {
         assertNotEquals(SessionInitScript.classpathFileOf(project), SessionInitScript.classpathFileOf(File("/projects/other")))
         assertEquals(SessionInitScript.buildClasspathFileOf(project), SessionInitScript.buildClasspathFileOf(File("/projects/other/../game")))
         assertNotEquals(SessionInitScript.classpathFileOf(project), SessionInitScript.buildClasspathFileOf(project))
+        assertEquals(SessionInitScript.reloadClasspathFileOf(project), SessionInitScript.reloadClasspathFileOf(File("/projects/other/../game")))
+        assertEquals(
+            4,
+            setOf(
+                SessionInitScript.classpathFileOf(project),
+                SessionInitScript.buildClasspathFileOf(project),
+                SessionInitScript.playClasspathFileOf(project),
+                SessionInitScript.reloadClasspathFileOf(project),
+            ).size,
+            "each kind of build has a file of its own",
+        )
     }
 
     @Test

@@ -73,7 +73,7 @@ internal class GameBuilds(
     fun onCodeChanged() = reloader.onCodeChanged()
 
     private suspend fun buildProjectClasses(): List<File>? {
-        val file = SessionInitScript.classpathFileOf(rootDirectory)
+        val file = SessionInitScript.reloadClasspathFileOf(rootDirectory)
         if (!runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file))) return null
         return withContext(ioDispatcher) { file.takeIf { it.isFile }?.readText()?.let(ProjectClasspath::parse).ownClassFolders() }
     }

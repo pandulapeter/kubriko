@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-3 (workspace, Scene runtime)
 
-- **W4** MED-LOW S: GameBuilds.kt:75-78 and SceneEditingController :213,:360-366 share SessionInitScript.classpathFileOf(root), read outside classpathBuildLock, scene editor deletes it. Give GameBuilds its own file (as WorkspaceRunner buildClasspathFileOf), read inside lock.
 - **W5** MED-LOW S: SessionController.kt:165-169: Hello after Stop sets Running forever. Ignore Hello unless job active.
 - **W7** LOW-MED S: ClassLoaderEntryPointLoader.kt:36 temp dir kubriko-creator-classes leaks on quit/crash; clean stale at startup or keep under cache folder.
 - **W10** LOW-MED S: SharedLibraries.kt:63-65 gate kotlinx-serialization/coroutines like Compose/stdlib, or name library in uncreated notice on LinkageError.
