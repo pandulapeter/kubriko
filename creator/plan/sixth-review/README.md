@@ -45,6 +45,8 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 - One build at a time on this Mac, and never while the user says the machine is busy: one agent, one Gradle run,
   waited for, with a timeout (25 minutes at most). Never `./gradlew --stop`. Leave no background process behind.
+  Every Gradle run, a commit's hook included, has `GRADLE_OPTS="-Dorg.gradle.priority=low -Dorg.gradle.workers.max=2"`
+  exported in its shell command, so Android Studio stays usable beside it; there is no hurry, and nothing is skipped.
 - Per finding: verify it against the code as it is now; load `code-style` before the first edit and read the
   `CLAUDE.md` of every package changed; fix it with the test its logic needs (a test that pins a defect is run once
   without the fix and seen failing, which only the report says); update the `CLAUDE.md` lines, KDoc, and strings the
@@ -121,6 +123,11 @@ S27 is unverified: check it first.
   long line, so a project with thousands of them may lose its whole type list rather than part of it.
 - `KubrikoSources` leaves a partial `*.download` file in the cache folder when a download fails midway (the next try
   overwrites it): delete it on failure.
+- The encoding arguments `GameLaunch.command` gives a game don't reach the fallback through the Gradle session task
+  (a classpath file without `launch.` lines): check how that path's output is decoded.
+- Stale game snapshot folders are swept only when a game starts, per project, so a crashed Creator's snapshot of a
+  project never played again stays in `settings/session/play-<hash>/`: sweep at startup too.
+- `PlayCommandHandler.handle` runs `send(carryOut(…))` on its worker; when `send` throws, the exception is lost.
 
 ## Decisions
 
