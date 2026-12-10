@@ -82,9 +82,10 @@ public data class ActorFrame(
     /**
      * The box resized by dragging [handle] to [pointer] (in the Scene), with the opposite edge or corner staying where it
      * is, every side at least [minimumSize] long, and the pivot where it was in proportion to the size. [keepsProportions]
-     * keeps a corner's width and height in proportion. [snap] rounds to a grid: an unrotated box's dragged edge or corner
-     * lands on its lines, and a rotated box's sides, which can't, are as long as a number of its squares; a box keeping
-     * its proportions snaps only the side that leads, the other following it.
+     * keeps a corner's width and height in proportion. [snap] rounds to a grid: the dragged edge or corner of a box whose
+     * sides run along the grid's lines (one not turned, or turned by quarter turns) lands on them, and the sides of a box
+     * turned otherwise, which can't, are as long in the Scene, scaled, as a number of its squares; a box keeping its
+     * proportions snaps only the side that leads, the other following it.
      */
     public fun resized(
         handle: FrameHandle,
@@ -93,7 +94,7 @@ public data class ActorFrame(
         minimumSize: Float = MINIMUM_SIZE,
         snap: ((Float) -> Float)? = null,
     ): ActorFrame {
-        val isAxisAligned = rotation == 0f
+        val isAxisAligned = abs(sin(2 * rotation)) < AXIS_ALIGNED_TOLERANCE
         val inBox = toBox(if (snap != null && isAxisAligned) Offset(snap(pointer.x), snap(pointer.y)) else pointer)
         var width = edgeLength(handle.fractionX, inBox.x, size.x)
         var height = edgeLength(handle.fractionY, inBox.y, size.y)
@@ -101,12 +102,12 @@ public data class ActorFrame(
         if (keepsProportions && handle.isCorner) {
             val isWidthLeading = width / size.x >= height / size.y
             var factor = if (isWidthLeading) width / size.x else height / size.y
-            if (lengthSnap != null) factor = if (isWidthLeading) lengthSnap(width) / size.x else lengthSnap(height) / size.y
+            if (lengthSnap != null) factor = if (isWidthLeading) lengthSnap.scaled(width, scaleHorizontal) / size.x else lengthSnap.scaled(height, scaleVertical) / size.y
             width = size.x * factor
             height = size.y * factor
         } else if (lengthSnap != null) {
-            if (handle.fractionX != 0.5f) width = lengthSnap(width)
-            if (handle.fractionY != 0.5f) height = lengthSnap(height)
+            if (handle.fractionX != 0.5f) width = lengthSnap.scaled(width, scaleHorizontal)
+            if (handle.fractionY != 0.5f) height = lengthSnap.scaled(height, scaleVertical)
         }
         width = max(minimumSize, width)
         height = max(minimumSize, height)
@@ -136,6 +137,11 @@ public data class ActorFrame(
         body.rotation = rotation.rad
         body.position = SceneOffset(position.x.sceneUnit, position.y.sceneUnit)
     }
+
+    /**
+     * [length], a side of the box, snapped where it is as long as the Scene shows it: scaled by [scale].
+     */
+    private fun ((Float) -> Float).scaled(length: Float, scale: Float) = this(length * abs(scale)) / abs(scale)
 
     private fun angleAround(point: Offset) = atan2(point.y - position.y, point.x - position.x)
 
@@ -178,6 +184,12 @@ public data class ActorFrame(
         private fun radiansOf(degrees: Float) = (degrees * Math.PI / 180).toFloat()
 
         private const val FULL_TURN = 360f
+
+        /**
+         * How far the sine of twice a rotation may be from zero for a box that was turned in steps to count as turned by
+         * quarter turns.
+         */
+        private const val AXIS_ALIGNED_TOLERANCE = 1e-4f
     }
 }
 

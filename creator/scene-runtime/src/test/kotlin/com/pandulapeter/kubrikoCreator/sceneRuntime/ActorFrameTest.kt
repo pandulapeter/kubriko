@@ -89,7 +89,27 @@ class ActorFrameTest {
     @Test
     fun snappingRoundsOnlyTheEdgesTheHandleMoves() {
         val resized = frame.resized(FrameHandle.BOTTOM, frame.toScene(Offset(3f, 27f)), snap = { (it / 8f).toInt() * 8f })
-        assertNear(Offset(40f, 24f), resized.size)
+        assertNear(Offset(40f, 40f / 1.5f), resized.size)
+    }
+
+    @Test
+    fun aRotatedBoxsSidesSnapToTheLengthTheSceneShowsThem() {
+        val grid = { value: Float -> Math.round(value / 16f) * 16f }
+        val resized = frame.resized(FrameHandle.BOTTOM_RIGHT, frame.toScene(Offset(27f, 27f)), snap = grid)
+        assertNear(Offset(24f, 32f), resized.size)
+        val mirrored = frame.copy(scaleHorizontal = -2f)
+        assertNear(24f, mirrored.resized(FrameHandle.RIGHT, mirrored.toScene(Offset(27f, 3f)), snap = grid).size.x)
+    }
+
+    @Test
+    fun aBoxTurnedByQuarterTurnsLandsItsDraggedCornerOnTheGrid() {
+        val grid = { value: Float -> Math.round(value / 16f) * 16f }
+        listOf(PI / 2, PI, 3 * PI / 2, 2 * PI).forEach { rotation ->
+            val turned = ActorFrame(position = Offset(5f, 5f), size = Offset(10f, 30f), pivot = Offset(5f, 15f), scaleHorizontal = 1.5f, rotation = rotation.toFloat())
+            val pointer = turned.toScene(Offset(13f, 37f))
+            val snapped = turned.resized(FrameHandle.BOTTOM_RIGHT, pointer, snap = grid)
+            assertNear(Offset(grid(pointer.x), grid(pointer.y)), snapped.pointOf(FrameHandle.BOTTOM_RIGHT))
+        }
     }
 
     @Test
