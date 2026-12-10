@@ -123,7 +123,7 @@
     <string name="action_commit_first">Commit first</string>
     <string name="action_not_now">Not now</string>
     <string name="workspace_hint_title">Lights, camera, action!</string>
-    <string name="workspace_hint_subtitle">Think of your game as a film. Pick something on the left to work on, or make something new with its + button.</string>
+    <string name="workspace_hint_subtitle">Think of your game as a film. Pick something on the left to work on, or make something new with the + at the top of the list.</string>
     <string name="workspace_hint_cast_title">The cast</string>
     <string name="workspace_hint_cast">Actor types are the characters of your game. Each one plays its role: Events say when it acts, and Blocks say what it does.</string>
     <string name="workspace_hint_crew_title">The crew</string>

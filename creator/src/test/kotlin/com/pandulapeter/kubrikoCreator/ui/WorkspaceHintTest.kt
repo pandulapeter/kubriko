@@ -40,6 +40,7 @@ class WorkspaceHintTest {
         val scenes = bounds("The scenes")
         assertEquals(cast.top, scenes.top)
         assertTrue(scenes.left > cast.right)
+        onNodeWithText("make something new with the + at the top of the list", substring = true).assertIsDisplayed()
         saveSnapshot("workspace-hint-side-by-side")
     }
 

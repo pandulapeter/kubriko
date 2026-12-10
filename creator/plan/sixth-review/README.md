@@ -65,7 +65,7 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-7 (app shell)
 
-- **S28** COSMETIC S: "Interface size" label wraps, "85%" default; hint wording "+ button".
+- **S28** COSMETIC S: "Interface size" label wraps, "85%" default.
 S27 is unverified: check it first.
 
 ### Seen while writing the plans, unverified
