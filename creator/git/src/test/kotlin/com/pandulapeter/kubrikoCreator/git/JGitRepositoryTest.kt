@@ -117,4 +117,19 @@ class JGitRepositoryTest {
         assertFalse(File(root, "staged.txt").exists())
         assertTrue(repository.status().changes.isEmpty())
     }
+
+    @Test
+    fun discardingInARepositoryWithoutACommitRemovesStagedAndNewFiles() {
+        org.eclipse.jgit.api.Git.init().setDirectory(root).setInitialBranch("main").call().use { git ->
+            write("staged.txt", "a")
+            write("kept.txt", "b")
+            git.add().addFilepattern(".").call()
+        }
+        write("new.txt", "c")
+        val repository = assertNotNull(JGitRepository.open(root))
+        repository.discard(listOf("staged.txt", "new.txt"))
+        assertFalse(File(root, "staged.txt").exists())
+        assertFalse(File(root, "new.txt").exists())
+        assertEquals(listOf(FileChange("kept.txt", ChangeKind.ADDED)), repository.status().changes)
+    }
 }

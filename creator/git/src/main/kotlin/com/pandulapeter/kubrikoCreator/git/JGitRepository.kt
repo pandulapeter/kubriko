@@ -63,8 +63,12 @@ public class JGitRepository private constructor(
         val headTree = head?.let { git.repository.parseCommit(it).tree }
         val committed = paths.filter { path -> headTree != null && TreeWalk.forPath(git.repository, path, headTree) != null }
         val uncommitted = paths - committed.toSet()
-        if (uncommitted.isNotEmpty() && head != null) {
-            git.reset().apply { uncommitted.forEach(::addPath) }.call()
+        if (uncommitted.isNotEmpty()) {
+            if (head != null) {
+                git.reset().apply { uncommitted.forEach(::addPath) }.call()
+            } else {
+                git.rm().setCached(true).apply { uncommitted.forEach(::addFilepattern) }.call()
+            }
         }
         uncommitted.forEach { File(rootDirectory, it).delete() }
         if (committed.isNotEmpty()) {

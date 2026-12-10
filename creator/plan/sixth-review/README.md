@@ -63,7 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-2 (infrastructure)
 
-- **I20** LOW S: git/JGitRepository.kt:66-69 discard with no HEAD leaves file staged; rm --cached when head == null; contract test.
 - **I23** `gradle/IncrementalCompilationPolicy.kt` KDoc is stale ("Kotlin 2.4 only…", "Remove this with Kotlin 2.5"): Kotlin 2.5 made separate compilation opt-in, so say what holds now.
 
 ### fix-3 (workspace, Scene runtime)
