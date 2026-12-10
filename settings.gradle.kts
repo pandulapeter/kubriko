@@ -60,6 +60,7 @@ include(
     ":creator:foundation",
     ":creator:core",
     ":creator:fixture-every-block",
+    ":creator:fixture-playable",
     ":creator:gradle-session",
     ":creator:git",
     ":creator:template",

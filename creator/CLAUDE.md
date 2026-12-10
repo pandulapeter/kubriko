@@ -62,7 +62,10 @@ Creator is split into Gradle modules, lowest first:
 Beside them, `:creator:fixture-every-block` compiles the code generated for `EveryBlockTypes` (core's test fixtures,
 written by `FixtureProjectWriter`) against this repository's engine and plugins, so every `:creator:allTests` builds
 every Block's code, which `ProjectTemplateIntegrationTest` otherwise does only nightly. Its types put every Block into
-every Event, so they are compiled, never played. Nothing depends on it.
+every Event, so they are compiled, never played: its game spawns Actors without end. Nothing depends on it.
+`:creator:fixture-playable` compiles `PlayableTypes` the same way, a project of types made to be played, each subject's
+in an object of its own, and only `:creator:scene-runtime`'s tests depend on it: they tick its classes on the game test
+kit (`scene-runtime/src/test/.../sceneRuntime/played`), which is where generated code is run rather than read.
 
 A module depends only on lower ones, and `PackageLayeringTest` keeps each file in its module's layer, gives every new
 package a layer, and catches an upward import inside one module. What another module uses is `public` under the explicit

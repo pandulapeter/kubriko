@@ -34,6 +34,9 @@ dependencies {
     api(projects.tools.creatorApi)
     testImplementation(testFixtures(projects.creator.foundation))
     testImplementation(projects.tools.testFixtures)
+    // The game generated for the playable fixture, which the tests in the played package tick.
+    testImplementation(projects.creator.fixturePlayable)
+    testImplementation(projects.tools.gameTesting)
     // Skia's native library, which decoding a sprite needs; the app brings its own through compose.desktop.currentOs.
     testRuntimeOnly(org.jetbrains.compose.ComposePlugin.DesktopDependencies.currentOs)
 }

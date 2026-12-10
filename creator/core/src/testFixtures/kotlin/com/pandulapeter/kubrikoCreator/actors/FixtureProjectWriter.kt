@@ -9,11 +9,13 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import java.io.File
 
 /**
  * Writes a fixture project and generates its code, for the Gradle modules that compile it (`creator/fixture-<fixture>`):
- * `<fixture> <directory>`, the directory emptied first. The fixtures are `every-block` ([EveryBlockProject]).
+ * `<fixture> <directory>`, the directory emptied first. The fixtures are `every-block` ([EveryBlockProject]) and `playable`
+ * ([PlayableProject]).
  */
 object FixtureProjectWriter {
 
@@ -27,9 +29,19 @@ object FixtureProjectWriter {
         }
         when (fixture) {
             EVERY_BLOCK -> EveryBlockProject.create(directory)
+            PLAYABLE -> PlayableProject.create(directory)
             else -> throw IllegalArgumentException("There is no fixture called $fixture.")
         }
     }
 
+    /**
+     * Makes [directory] a project whose game is in [packageName], and opens it.
+     */
+    fun openProject(directory: File, packageName: String): BlockTypeStore {
+        File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "$packageName" }""")
+        return checkNotNull(BlockTypeStore.open(directory)) { "No project in ${directory.absolutePath}." }
+    }
+
     const val EVERY_BLOCK = "every-block"
+    const val PLAYABLE = "playable"
 }

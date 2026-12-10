@@ -36,8 +36,7 @@ object EveryBlockProject {
      * Creates the project in [directory], which holds no project yet, and generates its code.
      */
     fun create(directory: File): BlockTypeStore {
-        File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "$PACKAGE_NAME" }""")
-        val store = checkNotNull(BlockTypeStore.open(directory)) { "No project in ${directory.absolutePath}." }
+        val store = FixtureProjectWriter.openProject(directory, PACKAGE_NAME)
         writeHandWrittenFiles(directory, store.codeLocation)
         save(directory, store)
         store.regenerateAll()
