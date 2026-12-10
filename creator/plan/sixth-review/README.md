@@ -63,10 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ## The fix batches
 
-### fix-4 (workspace, Scene runtime)
-
-- **W19** COSMETIC S: LayerFilterManager.kt:30 conditional collectAsState; call unconditionally.
-
 ### fix-5 (app shell)
 
 - **S1** HIGH S macOS: KubrikoCreatorApp.kt:77-86 Cmd+Q/Dock Quit/logout skip orderly quit (no QuitHandler; JDK default System.exit) -> queued BlockTypesController writes, sprite unsaved prompt, settings save, agent children lost. Desktop.getDesktop().setQuitHandler { cancelQuit; same leaving/shutdown path }. Test shared path.
