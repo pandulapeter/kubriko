@@ -101,7 +101,7 @@ internal class PlayCommandHandler(
                 )
                 holds.forEach { (keyCodes, duration) -> pressKeys(window, keyCodes, duration) }
                 command.screenshotWidth?.let { width ->
-                    SessionMessage.Screenshot(command.id, Base64.getEncoder().encodeToString(onEventThread { encode(grab(window), width) }))
+                    SessionMessage.Screenshot(command.id, Base64.getEncoder().encodeToString(onEventThread { capture(window, width) }))
                 } ?: SessionMessage.CommandDone(command.id)
             }
             is SessionCommand.CaptureActors -> {
@@ -109,8 +109,9 @@ internal class PlayCommandHandler(
                 val window = requireWindow()
                 // On the thread the game ticks on, so the Actors are where the image shows them, and reading their bounds races nothing.
                 val (png, region) = onEventThread {
-                    val image = grab(window)
-                    encode(image, command.maximumWidth) to locateActors(command.actorTypes.toSet(), IntSize(image.width, image.height))
+                    grab(window).use { image ->
+                        encode(image, command.maximumWidth) to locateActors(command.actorTypes.toSet(), IntSize(image.width, image.height))
+                    }
                 }
                 SessionMessage.ActorsCaptured(command.id, Base64.getEncoder().encodeToString(png), region)
             }
@@ -119,6 +120,9 @@ internal class PlayCommandHandler(
         SessionMessage.CommandFailed(command.id, exception.message.orEmpty())
     } catch (exception: Exception) {
         SessionMessage.CommandFailed(command.id, exception.message ?: exception.toString())
+    } catch (error: Error) {
+        // A class the game's Kubriko version lacks, say: Kubriko Creator would otherwise wait for an answer that never comes.
+        SessionMessage.CommandFailed(command.id, error.toString())
     }
 
     /**
@@ -174,28 +178,26 @@ internal class PlayCommandHandler(
         Toolkit.getDefaultToolkit().getAWTEventListeners(AWTEvent.KEY_EVENT_MASK).forEach { it.eventDispatched(event) }
     }
 
-    private fun capture(window: Window, maximumWidth: Int) = encode(grab(window), maximumWidth)
+    private fun capture(window: Window, maximumWidth: Int) = grab(window).use { encode(it, maximumWidth) }
 
     private fun grab(window: Window): Image {
         val layer = window.descendants().filterIsInstance<SkiaLayer>().maxByOrNull { it.width * it.height }
             ?: throw CommandException("The game's window has nothing to capture.")
-        return Image.makeFromBitmap(layer.screenshot() ?: throw CommandException("The game hasn't drawn anything yet."))
+        return (layer.screenshot() ?: throw CommandException("The game hasn't drawn anything yet.")).use(Image::makeFromBitmap)
     }
 
     private fun encode(image: Image, maximumWidth: Int): ByteArray {
         val scale = (maximumWidth.toFloat() / image.width).coerceAtMost(1f)
-        val scaled = if (scale < 1f) {
-            val width = (image.width * scale).toInt().coerceAtLeast(1)
-            val height = (image.height * scale).toInt().coerceAtLeast(1)
-            Surface.makeRasterN32Premul(width, height).run {
-                canvas.drawImageRect(image, Rect.makeWH(width.toFloat(), height.toFloat()))
-                makeImageSnapshot()
-            }
-        } else {
-            image
+        if (scale >= 1f) return image.toPng()
+        val width = (image.width * scale).toInt().coerceAtLeast(1)
+        val height = (image.height * scale).toInt().coerceAtLeast(1)
+        return Surface.makeRasterN32Premul(width, height).use { surface ->
+            surface.canvas.drawImageRect(image, Rect.makeWH(width.toFloat(), height.toFloat()))
+            surface.makeImageSnapshot().use { it.toPng() }
         }
-        return scaled.encodeToData(EncodedImageFormat.PNG)?.bytes ?: throw CommandException("The screenshot couldn't be encoded.")
     }
+
+    private fun Image.toPng() = encodeToData(EncodedImageFormat.PNG)?.use { it.bytes } ?: throw CommandException("The screenshot couldn't be encoded.")
 
     private fun <T> onEventThread(action: () -> T): T {
         if (EventQueue.isDispatchThread()) return action()

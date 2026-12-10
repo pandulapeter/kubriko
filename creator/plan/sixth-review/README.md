@@ -63,7 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-2 (infrastructure)
 
-- **I10** LOW S: tools/creator-session PlayCommandHandler.kt:120 catches Exception only (Errors unanswered); :182,:190 Skia Surface/Image/Bitmap not closed. (published lib, internal behaviour)
 - **I11** COSMETIC S (public KDoc, decision-ish): tools/creator-api CreatorEntryPoint.kt:52 getRunningInstances KDoc says background thread; also called on AWT event thread.
 - **I12** LOW S: session/SessionInitScript.kt:55-57 own temp+move; use writeBytesAtomically.
 - **I14** LOW S: session/GameProcess.kt:75 decodes game output as UTF-8; add -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 (GameLaunch.command).

@@ -117,6 +117,15 @@ class PlayCommandHandlerTest {
     }
 
     @Test
+    fun anErrorIsAnsweredToo() {
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, sleep = { sleeps += it }, hasActorsInView = { throw NoClassDefFoundError("com/example/Missing") })
+        assertEquals(
+            SessionMessage.CommandFailed(1, "java.lang.NoClassDefFoundError: com/example/Missing"),
+            handler.carryOut(SessionCommand.AwaitActorsDrawn(1, 5000)),
+        )
+    }
+
+    @Test
     fun gamesThatDontReportTheirInstancesAreNotWaitedFor() {
         val handler = PlayCommandHandler(send = {}, findWindow = { null }, sleep = { sleeps += it }, hasActorsInView = { null })
         assertEquals(
