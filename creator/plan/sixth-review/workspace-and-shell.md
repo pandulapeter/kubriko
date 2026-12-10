@@ -19,8 +19,8 @@ the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceControll
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 with decisions to make first; S21's second half belongs to S9.
-S28 follows, moved here from fix-7 with a decision of its own; it stands alone, and so does W19, the last, moved here
-from the README's unverified notes.
+S28 follows, moved here from fix-7 with a decision of its own; it stands alone, and so do W19 and W20, the last, moved
+here from the README's unverified notes.
 
 ## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
 
@@ -1278,3 +1278,71 @@ a main class for the session task itself to work, and then the classpath task wr
   the task is gone.
 - `ProjectTemplateIntegrationTest` (opt-in): a game played through the session task with the daemon started on
   `-Dfile.encoding=ISO-8859-1` logs an accented line that arrives whole.
+
+## W20: Read the Scene editor's classpath file before the next build can write it, and say why it couldn't be read
+
+**Kind:** bug  ·  **Severity:** low
+**Challenged:** not yet (moved here from the README's unverified notes: reading under the build lock changes what
+`SceneClassesBuild` hands the Scene runtime, a contract between two modules, and there are several reasonable designs).
+**Files:** `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneEditingController.kt`
+(`buildAndLoad`, `readClasspath`), `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneClassesBuild.kt`,
+`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneProblem.kt`,
+`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceSceneEditing.kt`,
+`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/CreatorTaskRunner.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/texts/SceneProblemTexts.kt`, `src/main/composeResources/values/strings.xml`,
+tests below
+
+### Problem
+1. Every build of the Scene editor's classes writes the same file (`SessionInitScript.classpathFileOf`), and
+   `CreatorTaskRunner` keeps those builds from overlapping (`classpathBuildLock`). The file is read, and then
+   deleted, after the lock is released:
+
+   ```kotlin
+   val isBuilt = classes.runTask(SessionInitScript.CLASSPATH_TASK_NAME, mapOf(…, "kubrikoCreatorClasspathFile" to classes.classpathFile.absolutePath))
+   val classpath = if (isBuilt) withContext(ioDispatcher) { readClasspath(classes.classpathFile) } else null
+   ```
+
+   ```kotlin
+   private fun readClasspath(file: File) = try {
+       ProjectClasspath.parse(file.readText())
+   } catch (_: Exception) {
+       null
+   } finally {
+       file.delete()
+   }
+   ```
+
+   A second build can already wait for the lock while the first runs (`prepare()` followed by `reload()`, or `update()`
+   after a change), and starts the moment the first returns. Its task has to finish between the first build's
+   `readText` and `delete` for the delete to take the second build's file, which then reads nothing and fails the
+   Scene with `CLASSPATH_NOT_READ`; a Gradle task takes far longer than that gap, so this needs a starved IO thread,
+   but nothing rules it out. On Windows a read overlapping the next write can also fail either of them.
+2. `SceneProblem.CLASSPATH_NOT_READ` says only that the classes couldn't be read: `readClasspath` swallows the
+   exception, and the file is gone by the time anyone could look at it, so neither the cause (missing, unreadable, not
+   a classpath) nor the path reaches the console.
+
+### Fix
+Several designs are reasonable:
+
+1. **Read under the lock (recommended):** `SceneClassesBuild` gains `suspend fun buildClasspath(): ClasspathBuild`
+   (built and read, built but not read with the cause, or not built) in place of `classpathFile` and the
+   `runTask` call for the classpath task; `WorkspaceSceneClasses` implements it through a new
+   `CreatorTaskRunner.run` overload that takes what to do with the lock still held after a successful build, where the
+   file is read on the IO dispatcher and deleted. `SceneEditingController.buildAndLoad` keeps only the verdicts.
+2. **A file per build:** the controller passes a fresh file name (a counter beside the project's hash, in the same
+   settings folder) for every build, and deletes its own after reading. No contract change, but a Creator that is
+   killed leaves files behind, so `SessionInitScript` would have to sweep them when a workspace opens.
+3. **Never delete:** the file is overwritten by every build. Smallest, but a build that succeeds without writing (an
+   init script that is out of date) would then load the classpath of an earlier build without a word.
+
+With any of them, `CLASSPATH_NOT_READ` gets the file's path and the cause as arguments (the exception's text, "the
+file is missing", or "it isn't a classpath"), shown in the console entry and the Scene's notice, as `VIEW_FAILED`
+shows its exception.
+
+### Tests
+- `SceneEditingControllerTest`: `aBuildWhoseClasspathCantBeReadSaysSoRatherThanThatTheBuildFailed` also expects the
+  path and the cause among the arguments, for a missing file and for one that isn't a classpath; with the first
+  design, a second build queued behind the first reads its own classpath (the fake holds the first read at a gate
+  while the second build writes, on the injected dispatchers, with `awaitIdle`).
+- `CreatorTaskRunnerTest` (first design): what runs after a successful build runs before the next build starts, and
+  not at all after a failed one.
