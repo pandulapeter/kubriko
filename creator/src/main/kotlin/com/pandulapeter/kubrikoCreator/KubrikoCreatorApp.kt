@@ -35,14 +35,13 @@ import com.pandulapeter.kubrikoCreator.window.ProvideTrackpadPinches
 import com.pandulapeter.kubrikoCreator.window.TitleBarAppearance
 import com.pandulapeter.kubrikoCreator.window.TitleBarInsets
 import com.pandulapeter.kubrikoCreator.window.extendContentIntoTitleBar
+import com.pandulapeter.kubrikoCreator.window.handleSystemQuit
 import com.pandulapeter.kubrikoCreator.window.rememberIsFullscreen
-import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_icon
 import org.jetbrains.compose.resources.painterResource
 import java.awt.Dimension
 import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Starts Kubriko Creator. A project folder passed as the first argument is opened right away.
@@ -52,7 +51,6 @@ fun main(args: Array<String>) {
     // A Gradle or IDE run has no app bundle, so macOS would show the Java launcher's name in the menu bar.
     System.setProperty("apple.awt.application.name", "Kubriko Creator")
     val graph = AppGraph.create()
-    val isQuitting = AtomicBoolean(false)
     application {
         val controller = graph.controller
         val settings by graph.creatorSettings.settings.collectAsState()
@@ -67,6 +65,14 @@ fun main(args: Array<String>) {
         LaunchedEffect(Unit) {
             args.firstOrNull()?.let { controller.openProject(File(it)) }
         }
+        val quit = remember {
+            AppQuit(
+                scope = graph.scope,
+                leaving = { proceed -> (controller.screen.value as? AppScreen.Workspace).leaving(proceed) },
+                shutdown = { graph.shutdown() },
+                exit = { exitApplication() },
+            ).also { handleSystemQuit(it::request) }
+        }
         var recoveries by remember { mutableIntStateOf(0) }
         val exceptionHandler = remember { CreatorWindowExceptionHandler(report = controller::reportUnexpectedProblem, onRecover = { recoveries++ }) }
         CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides exceptionHandler.factory) {
@@ -74,16 +80,7 @@ fun main(args: Array<String>) {
                 title = screen.windowTitle(),
                 icon = painterResource(Res.drawable.ic_icon),
                 state = windowState,
-                onCloseRequest = {
-                    (screen as? AppScreen.Workspace).leaving {
-                        if (isQuitting.compareAndSet(false, true)) {
-                            graph.scope.launch {
-                                graph.shutdown()
-                                exitApplication()
-                            }
-                        }
-                    }
-                },
+                onCloseRequest = quit::request,
                 init = { window ->
                     titleBar = window.extendContentIntoTitleBar()
                     window.minimumSize = Dimension(960, 600)

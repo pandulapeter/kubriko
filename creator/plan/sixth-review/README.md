@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-5 (app shell)
 
-- **S1** HIGH S macOS: KubrikoCreatorApp.kt:77-86 Cmd+Q/Dock Quit/logout skip orderly quit (no QuitHandler; JDK default System.exit) -> queued BlockTypesController writes, sprite unsaved prompt, settings save, agent children lost. Desktop.getDesktop().setQuitHandler { cancelQuit; same leaving/shutdown path }. Test shared path.
 - **S5** MED S(quit screen)/C(guard): KubrikoCreatorApp.kt:133 leaving only checks sprite leaveGuard; AssistantController.setProject (:156-159) endChats mid-turn; AppGraph.shutdown -> closeProject shows clickable Welcome for up to 21 s (AppController.kt:229). Quitting screen ignoring input; guard "assistant still working".
 - **S8** MED S: ui/SearchShortcuts.kt:80, ui/HistoryShortcuts.kt:33 `isMetaPressed || isCtrlPressed`; one isPrimaryModifier helper (Meta on macOS, Ctrl elsewhere).
 - **S25** LOW S: settings/CreatorSettingsStore.kt Json without coerceInputValues: one bad enum resets all settings.
