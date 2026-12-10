@@ -328,6 +328,7 @@ private fun WorkspaceNoticesOf(
     onCloseProject = onCloseProject,
     readOnlyReason = (controller.formatStatus.collectAsState().value as? ProjectFormatStatus.ReadOnly)?.toRejection(),
     isUpgradeNeeded = projectUpgrade != null,
+    generatedFiles = rememberGeneratedFilesChangedByHand(controller.blockTypes, controller.commands),
 )
 
 /**

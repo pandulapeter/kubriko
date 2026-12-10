@@ -73,6 +73,13 @@ internal class WorkspaceUiState {
         private set
     var isUpgradeNoticeDismissed by mutableStateOf(false)
         private set
+
+    /**
+     * The generated files changed by hand that were listed when the user dismissed their notice, which shows again once
+     * another one is changed.
+     */
+    var dismissedGeneratedFiles by mutableStateOf(emptySet<String>())
+        private set
     var isReviewingUpgrade by mutableStateOf(false)
         private set
     var isShowingProjectSettings by mutableStateOf(false)
@@ -212,6 +219,10 @@ internal class WorkspaceUiState {
 
     fun dismissUpgradeNotice() {
         isUpgradeNoticeDismissed = true
+    }
+
+    fun dismissGeneratedFilesNotice(files: Collection<String>) {
+        dismissedGeneratedFiles = files.toSet()
     }
 
     /**

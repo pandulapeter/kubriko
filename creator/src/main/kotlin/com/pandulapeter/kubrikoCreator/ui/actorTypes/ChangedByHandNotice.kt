@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -30,14 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.ui.DiscardEditsConfirmation
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_cancel
 import kubriko.creator.generated.resources.action_convert_to_code
-import kubriko.creator.generated.resources.action_discard
 import kubriko.creator.generated.resources.action_discard_changes_made_by_hand
 import kubriko.creator.generated.resources.actor_type_changed_by_hand
 import kubriko.creator.generated.resources.discard_changes_made_by_hand_message
-import kubriko.creator.generated.resources.discard_changes_made_by_hand_title
 import kubriko.creator.generated.resources.ic_warning
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -93,8 +90,9 @@ internal fun ChangedByHandNotice(
             Text(stringResource(Res.string.action_discard_changes_made_by_hand))
         }
         if (isConfirming) {
-            DiscardConfirmation(
-                actorTypeName = actorTypeName,
+            DiscardEditsConfirmation(
+                fileName = actorTypeName,
+                message = stringResource(Res.string.discard_changes_made_by_hand_message),
                 onConfirm = {
                     isConfirming = false
                     onDiscard()
@@ -104,26 +102,3 @@ internal fun ChangedByHandNotice(
         }
     }
 }
-
-@Composable
-private fun DiscardConfirmation(
-    actorTypeName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) = AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(Res.string.discard_changes_made_by_hand_title, actorTypeName)) },
-    text = { Text(stringResource(Res.string.discard_changes_made_by_hand_message)) },
-    confirmButton = {
-        Button(
-            onClick = onConfirm,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.error,
-                contentColor = MaterialTheme.colorScheme.onError,
-            ),
-        ) {
-            Text(stringResource(Res.string.action_discard))
-        }
-    },
-    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
-)

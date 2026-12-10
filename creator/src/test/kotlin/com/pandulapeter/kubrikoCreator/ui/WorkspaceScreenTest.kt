@@ -78,6 +78,7 @@ class WorkspaceScreenTest {
      */
     private var onRootPresence: (Boolean) -> Unit = {}
     private var closings = 0
+    private val repository = FakeBlockTypeRepository(BreakoutFixture.types)
 
     private fun showingTheBall(width: Int, height: Int, isAiPanelOpen: Boolean = true, block: ComposeUiTest.() -> Unit) = uiTest(width, height) {
         val directory = testDirectory()
@@ -86,7 +87,7 @@ class WorkspaceScreenTest {
             project = CreatorProject(rootDirectory = directory, name = "Breakout"),
             parentScope = scope,
             ioDispatcher = Dispatchers.IO,
-            blockTypeRepository = FakeBlockTypeRepository(BreakoutFixture.types),
+            blockTypeRepository = repository,
             openGitRepository = { null },
             startWatching = { _, presence ->
                 onRootPresence = presence
@@ -206,5 +207,31 @@ class WorkspaceScreenTest {
         runOnIdle { assertEquals(1, closings) }
         runOnIdle { onRootPresence(true) }
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(notice, substring = true).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun aGeneratedFileChangedByHandIsNamedInANoticeThatDiscardsItsEditsOnceConfirmed() {
+        repository.supportFilesChangedByHand = setOf("GeneratedScenes")
+        showingTheBall(1600, 1000, isAiPanelOpen = false) {
+            val notice = "GeneratedScenes.kt was changed outside Kubriko Creator"
+            awaitText(notice, substring = true)
+            saveSnapshot("workspace-generated-file-changed")
+            onNodeWithText("Discard the edits").performClick()
+            awaitText("Discard the edits to GeneratedScenes.kt?")
+            onNodeWithText("Discard").performClick()
+            waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(notice, substring = true).fetchSemanticsNodes().isEmpty() }
+            assertEquals("regenerate overwriting GeneratedScenes", repository.writes.last())
+        }
+    }
+
+    @Test
+    fun theNoticeOfGeneratedFilesChangedByHandCanBeDismissed() {
+        repository.supportFilesChangedByHand = setOf("GeneratedScenes")
+        showingTheBall(1600, 1000, isAiPanelOpen = false) {
+            val notice = "GeneratedScenes.kt was changed outside Kubriko Creator"
+            awaitText(notice, substring = true)
+            onNodeWithText("Not now").performClick()
+            waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(notice, substring = true).fetchSemanticsNodes().isEmpty() }
+        }
     }
 }

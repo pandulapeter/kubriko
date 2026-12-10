@@ -24,12 +24,14 @@ import java.io.File
 
 /**
  * The bars under the workspace's toolbar: the AI's activity, that the project's folder is gone, why the project can't be
- * changed, what about its settings keeps the game from starting, and its template upgrade.
+ * changed, what about its settings keeps the game from starting, its template upgrade, and its generated files changed by
+ * hand.
  *
  * @param goneFolder The project's folder, while it is gone (deleted, or moved while open).
  * @param onOpenProject Opens a project, closing this one first: where the gone folder was moved, once the user locates it.
  * @param readOnlyReason Why the project may not be changed, if it may not.
  * @param isUpgradeNeeded Whether the project's template files can be upgraded.
+ * @param generatedFiles The generated files every project has that were changed by hand.
  */
 @Composable
 internal fun WorkspaceNotices(
@@ -40,6 +42,7 @@ internal fun WorkspaceNotices(
     onCloseProject: () -> Unit,
     readOnlyReason: Rejection?,
     isUpgradeNeeded: Boolean,
+    generatedFiles: GeneratedFilesChangedByHand,
 ) {
     val aiActivitySettings = LocalAiActivitySettings.current
     AiActivityBar(
@@ -81,6 +84,19 @@ internal fun WorkspaceNotices(
         ProjectUpgradeNotice(
             onReview = uiState::reviewUpgrade,
             onDismiss = uiState::dismissUpgradeNotice,
+        )
+    }
+    val changedFiles = generatedFiles.names
+    val shownChangedFiles = rememberLast(changedFiles.takeIf { it.isNotEmpty() }) ?: changedFiles
+    AnimatedVisibility(
+        visible = changedFiles.any { it !in uiState.dismissedGeneratedFiles },
+        enter = NoticeEnter,
+        exit = NoticeExit,
+    ) {
+        GeneratedCodeNotice(
+            files = shownChangedFiles,
+            onDiscard = generatedFiles.onDiscard,
+            onDismiss = { uiState.dismissGeneratedFilesNotice(changedFiles) },
         )
     }
 }

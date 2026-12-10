@@ -1,0 +1,51 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.ui
+
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_cancel
+import kubriko.creator.generated.resources.action_discard
+import kubriko.creator.generated.resources.discard_changes_made_by_hand_title
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Asks before the edits made by hand to the generated file [fileName] (without `.kt`) are thrown away, saying in
+ * [message] what it is written again from.
+ */
+@Composable
+internal fun DiscardEditsConfirmation(
+    fileName: String,
+    message: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(Res.string.discard_changes_made_by_hand_title, fileName)) },
+    text = { Text(message) },
+    confirmButton = {
+        Button(
+            onClick = onConfirm,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ),
+        ) {
+            Text(stringResource(Res.string.action_discard))
+        }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+)

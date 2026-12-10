@@ -13,7 +13,7 @@ Plans for the findings of `README.md` → Order, step 2, verified against `main`
 `creator/`. G14 (nothing runs the generated code) is `../01-proof-and-foundations.md` → Generated code that runs, and is
 not repeated here; several plans below name the behavior test they add once that harness exists.
 
-**Order.** The store plans touch the same files and go M5, M10, then M14. `BlockTypeStore.kt` is at 464 of its 500
+**Order.** The store plans touch the same files and go M10, then M14. `BlockTypeStore.kt` is at 464 of its 500
 lines and `BlockTypesController.kt` at 476, so new logic goes into the store's helpers (`GeneratedCodeFiles`, new small
 classes), never into those two files. G4, G5, and G12 each change generated text, so each updates
 `GeneratedCodeGoldenTest`'s golden files (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. I8 goes before M14,
@@ -84,81 +84,6 @@ The AI calling `upgrade_project` applies the same last check, which is what `val
   applies what `check()` returns and asserts `check()` is `UpToDate` afterwards.
 - `ProjectUpgradeCommandsTest.applyingChecksAgainWhenTheLastCheckIsStale` now expects `UPGRADE_CHANGED_SINCE_SHOWN` and an
   `onUpgraded` call; add `theUpgradeShownIsTheOneApplied` (a file changed after the check gets none of the new changes).
-
-## M5: Report hand edits to the generated support files, and let them be discarded
-
-**Challenged:** amended — a type's discard shows no diff (`ChangedByHandNotice` confirms in an `AlertDialog`, and the
-UI has no generated text to compare with), so the support file's discard confirms the same way; the `unregenerated`
-result `writePending` builds while files are unreadable or the project is read-only carries the new set, or it would
-be cleared and reported again; the controller's line budget; neither discard command is a tool.
-**Kind:** bug  ·  **Severity:** medium
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/RegeneratedCode.kt`,
-`core/.../actors/store/GeneratedCodeFiles.kt`, `core/.../actors/store/BlockTypeStore.kt` (the `found` and write calls
-only), `core/.../actors/store/BlockTypes.kt`, `core/.../actors/store/BlockTypesController.kt`,
-`core/.../actors/store/BlockTypesListener.kt`, `core/.../actors/store/CLAUDE.md`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/BlockTypesReport.kt`, `workspace/.../WorkspaceStatus.kt`,
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/actorTypes/DiscardGeneratedFileChanges.kt` (new),
-`commands/.../commands/CommandRegistry.kt`, `commands/.../commands/CommandProblem.kt`,
-`commands/.../context/HandWrittenKotlin.kt`, `commands/src/testFixtures/.../commands/CommandTesting.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceNotices.kt`, `ui/GeneratedCodeNotice.kt` (new),
-`ui/actorTypes/ChangedByHandNotice.kt` (its confirmation shared),
-`ui/CommandTitles.kt`, `ui/texts/CommandProblemTexts.kt`, `src/main/composeResources/values/strings.xml` (and the
-workspace module's), tests named below
-
-### Problem
-`GeneratedCodeFiles.writeUnlessChangedByHand` stops updating any generated file changed by hand, support files
-included (`GeneratedScenes`, `GeneratedActorTypes`, `KubrikoWiring`, `GeneratedAudio`, `GeneratedSprites`, and every
-`GeneratedNames.ALL` file). But only types' names get out:
-
-```kotlin
-// BlockTypeStore.found
-changedByHand = generatedCode.changedByHand.filterTo(HashSet()) { it in typeNames },
-```
-
-So a stray edit to `GeneratedScenes.kt` silently freezes Scene loading and custom Event delivery at that version; only
-`KubrikoWiring` says anything, and only when it misses a Manager (`managersNotCreated`). Nothing can bring such a file
-back: `PendingWrite.Overwrite(name)` reaches `writeUnlessChangedByHand(isOverwriting = …)` only for types' files, and
-`DiscardChangesMadeByHand` validates its input as a type (`context.validateType`).
-
-### Fix
-- `RegeneratedCode` gains `supportFilesChangedByHand: Set<String>` (the names in `GeneratedNames.ALL` among
-  `generatedCode.changedByHand`), filled by `found`.
-- `BlockTypeStore.regenerate` passes `isOverwriting = name in overwriting` to every support file's
-  `writeUnlessChangedByHand` (the registry, Scenes, the `GeneratedFile.RESOURCES` loop, the interfaces, settings, wiring,
-  audio, and sprites), so `PendingWrite.Overwrite(<support name>)` discards it. Keep the store within its limit by
-  moving the support files' writes into a `GeneratedSupportFiles` helper beside `GeneratedCodeFiles`.
-- `BlockTypes` gains `supportFilesChangedByHand: StateFlow<Set<String>>` (with a default returning an empty flow, so
-  the fakes keep compiling), and `discardChangesMadeByHand` accepts these names. `BlockTypesListener` gains
-  `onSupportFileChangedByHand(name)`, called once per name until it is no longer changed;
-  `BlockTypesReport` appends a `WorkspaceStatus.SUPPORT_FILE_CHANGED_BY_HAND` error ("%1$s.kt was changed by hand, so
-  Kubriko Creator no longer updates it, and the game may not follow your changes. Discard the changes to bring it
-  back."). `KubrikoWiring`'s existing Managers message stays. In `writePending`, the `unregenerated` `RegeneratedCode`
-  (built while a definition file is unreadable or the project is read-only) carries the current set as it carries
-  `changedByHand`, so such a batch neither clears it nor reports its files again later. `BlockTypesController.kt` is at
-  476 of 500 lines: it gains only the flow (two lines), the carried field, and the listener calls beside
-  `leftoversChangedByHand`'s, which are in `RegenerationFindings`.
-- A new command `DiscardGeneratedFileChanges` (`discard_generated_file_changes`, input `file`, one of
-  `GeneratedNames.ALL`, `CommandTarget.Project`, `isDestructive = true`, no inverse, as `DiscardChangesMadeByHand`),
-  rejected with the existing `CommandProblem.NOT_CHANGED_BY_HAND` when the file isn't changed by hand, and with a new
-  `CommandProblem.NOT_A_GENERATED_FILE` for a name outside that list. A separate command
-  keeps `DiscardChangesMadeByHand`'s type validation honest. Like that one it has no `description`, so it is no tool:
-  the AI sees the changed files (below) and tells the user, who discards them.
-- UI: a `GeneratedCodeNotice` bar in `WorkspaceNotices`, shaped like `ProjectUpgradeNotice` (same motion, `NoticeEnter`
-  / `NoticeExit`), listing the files with a Discard changes button per file, which asks first in the same confirmation
-  as the type's discard (`ChangedByHandNotice`'s `DiscardConfirmation`, made shared and given the file's name; neither
-  shows a diff, since the UI holds no generated text to compare with), and a dismiss. Strings in the app's
-  `strings.xml`.
-- `HandWrittenKotlin.generatedKotlinChangedByHand` includes the support files, so the AI sees them too.
-- `actors/store/CLAUDE.md`: the support files changed by hand are reported and can be discarded like a type's.
-
-### Tests
-- `BlockTypeStoreTest`: `aSupportFileChangedByHandIsReportedAndKept`, `overwritingASupportFileDiscardsItsChanges`.
-- `BlockTypesControllerTest`: `aSupportFileChangedByHandIsReportedOnce` and
-  `aSupportFileStaysReportedWhileADefinitionFileIsUnreadable` (the set survives an `unregenerated` batch, and the
-  listener isn't called again).
-- `DiscardGeneratedFileChangesTest` against the fakes (`CommandTesting.kt`): accepted for a changed file, refused for an
-  unchanged one or a name that isn't a support file.
-- A `WorkspaceScreenTest` snapshot of the notice.
 
 ## G4: Move generated Actors by the frame's real time, capping only hitches
 
@@ -241,7 +166,7 @@ generation.
 4. Only if the measurement still shows the source walk: let the workspace's watcher (`ProjectChanges`) tell the store
    whether a source file changed, rather than walking per batch.
 
-`regenerate` stays synchronized and the cache lives under the same lock. An `Overwrite` (M5) bypasses the cache for its
+`regenerate` stays synchronized and the cache lives under the same lock. An `Overwrite` (of a type or a support file) bypasses the cache for its
 file. `actors/store/CLAUDE.md` gains the cache rule; `codegen/CLAUDE.md` gains: what a type's code reads of other types
 goes into `ProjectShape`, or the cache serves stale code.
 
