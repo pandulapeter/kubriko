@@ -34,7 +34,6 @@ import com.pandulapeter.kubrikoCreator.WritersRoomRequest
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantController
 import com.pandulapeter.kubrikoCreator.commands.AiStep
-import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.screenplay.unusedImagesOf
 import com.pandulapeter.kubrikoCreator.mcp.McpController
 import com.pandulapeter.kubrikoCreator.mcp.McpServerState
@@ -189,7 +188,7 @@ private fun WorkspaceContent(
                     ProjectSidebar(
                         modifier = Modifier.sidePanel(sidebarWidth.widthIn(row)),
                         resources = resources,
-                        folderGroups = rememberFolderTreeGroupsOf(controller, blockTypes, selectedBlockTypeName, sceneNames, openSceneName, selection),
+                        folderGroups = rememberFolderTreeGroupsOf(controller.blockTypes, controller.layout, controller.commands.context.screenplay, blockTypes, selectedBlockTypeName, sceneNames, openSceneName, selection),
                         folderActions = rememberFolderTreeActions(controller.creation, controller.commands, controller.selection, uiState),
                         dragState = sidebarDragState,
                         documentActions = rememberDocumentActions(controller.creation, controller.commands, controller.selection, uiState),
@@ -288,26 +287,6 @@ private fun WorkspaceToolbarOf(
     onOpenSettings = onOpenSettings,
     onCloseProject = onCloseProject,
 )
-
-/**
- * What the sidebar's groups with folders show for [controller]'s project, from its folders.
- */
-@Composable
-private fun rememberFolderTreeGroupsOf(
-    controller: WorkspaceController,
-    types: List<BlockTypeDefinition>,
-    selectedTypeName: String?,
-    sceneNames: List<String>,
-    openSceneName: String?,
-    selection: WorkspaceSelection,
-): Map<FolderGroup, FolderTreeGroupState> {
-    val blockTypesController = controller.blockTypes
-    val typeFolders = blockTypesController?.folders?.collectAsState()?.value.orEmpty()
-    val sceneFolders = controller.layout.collectAsState().value.sceneFolders
-    val screenplay = controller.commands.context.screenplay
-    val pages = pageGroupState(screenplay.current.collectAsState().value, screenplay.currentFolders.collectAsState().value, (selection as? WorkspaceSelection.Page)?.name)
-    return rememberFolderTreeGroups(types.takeIf { blockTypesController != null }, typeFolders, selectedTypeName, sceneNames, sceneFolders, openSceneName, pages, selection == WorkspaceSelection.CustomEvents)
-}
 
 /**
  * Hands the bars under the toolbar what they show and do from [controller].
