@@ -66,8 +66,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- A setting of the wrong type in `settings.json` (`"isAiEnabled": "maybe"`) still resets every setting (S25 covers
-  only unknown enum values and nulls): read each setting leniently.
 - `check_doc_names.py` run on everything lists names in `plugins/persistence/CLAUDE.md`, `plugins/physics/CLAUDE.md`,
   and `plugins/pointer-input/CLAUDE.md`: check whether they are stale or platform API names the script can't know.
 - `RecentProjectsList`'s path line asks for `TextOverflow.StartEllipsis`, but its snapshot shows the end of the path

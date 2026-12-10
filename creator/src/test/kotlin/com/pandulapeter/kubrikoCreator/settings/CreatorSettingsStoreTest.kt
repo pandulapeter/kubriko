@@ -42,7 +42,7 @@ class CreatorSettingsStoreTest {
 
     @Test
     fun unreadableSettingsAreTheDefaults() {
-        listOf("{ nope", """{"isAiEnabled":"maybe"}""").forEach { content ->
+        listOf("{ nope", "[1]").forEach { content ->
             file.parentFile.mkdirs()
             file.writeText(content)
             assertEquals(CreatorSettings(), store.load())
@@ -54,6 +54,15 @@ class CreatorSettingsStoreTest {
         file.parentFile.mkdirs()
         file.writeText("""{"isAiEnabled": false, "theme": "SEPIA", "sceneGridSize": 32}""")
         assertEquals(CreatorSettings(isAiEnabled = false, sceneGridSize = 32), store.load())
+    }
+
+    @Test
+    fun aSettingOfTheWrongTypeIsItsDefaultAndKeepsTheOtherSettings() {
+        file.parentFile.mkdirs()
+        file.writeText("""{"isAiEnabled": "maybe", "theme": "DARK", "sceneGridSize": 32, "panelWidths": {"sidebar": "wide"}, "isSnappingToGrid": null}""")
+        assertEquals(CreatorSettings(theme = ThemeChoice.DARK, sceneGridSize = 32), store.load())
+        store.save(store.load().copy(isFollowingAi = false))
+        assertEquals(CreatorSettings(theme = ThemeChoice.DARK, sceneGridSize = 32, isFollowingAi = false), CreatorSettingsStore(file).load())
     }
 
     @Test
