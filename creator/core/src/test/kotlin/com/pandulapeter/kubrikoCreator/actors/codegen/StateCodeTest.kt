@@ -155,6 +155,32 @@ class StateCodeTest {
     }
 
     @Test
+    fun aStateOfADeletedActorTypeIsNeverTrue() {
+        val animal = ActorTypeDefinition("Animal", states = listOf("idle"))
+        val checks = listOf(
+            BlockDefinition.If(ConditionDefinition.InState("idle", actorType = "Ghost")),
+            log,
+            BlockDefinition.End,
+            BlockDefinition.If(ConditionDefinition.InState("idle", isIn = false, actorType = "Ghost")),
+            log,
+            BlockDefinition.End,
+        )
+        val hunter = ActorTypeDefinition(
+            "Hunter",
+            events = listOf(
+                EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.WithActors("Animal")) + checks + BlockDefinition.End),
+                EventDefinition(
+                    EventType.EVERY_FRAME,
+                    blocks = checks + listOf(BlockDefinition.If(ConditionDefinition.InState("idle", isIn = false, actorType = "Animal")), log, BlockDefinition.End),
+                ),
+            ),
+        )
+        val code = generate(hunter, listOf(animal))
+        assertEquals(4, code.split("if (false) {").size - 1, "In a With Actors section and outside one, in it or not.")
+        assertEquals(1, code.split("if (true) {").size - 1, "Without another Actor, none is in a state of a type that exists.")
+    }
+
+    @Test
     fun aChildsEventAboutAStateItsFamilyLacksOverridesNothing() {
         val animal = ActorTypeDefinition("Animal", states = listOf("idle"))
         val dog = ActorTypeDefinition(

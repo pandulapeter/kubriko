@@ -195,42 +195,6 @@ API runs them on another daemon while one is busy). `gradle/CLAUDE.md`'s first r
 (`shouldClose(unconfirmed: Collection<ToolingOutcome<*>>)`: true when every one has ended) with its own test, an
 outcome completed after giving up included, since the connection itself needs a real Gradle.
 
-## G11: Read a condition that names a deleted Actor type's state as false, as every broken reference does
-
-**Challenged:** amended — the fix is right; it also turns a type converted to code into a missing one here (converted
-types aren't in `actorTypeNames`), which the plan now says, and the test pins that an existing type outside a With
-Actors section keeps today's answer.
-**Kind:** bug  ·  **Severity:** low
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ConditionCode.kt`,
-`core/.../actors/codegen/CLAUDE.md`, `core/src/test/.../actors/codegen/StateCodeTest.kt`
-
-### Problem
-A condition naming something that doesn't exist reads `false`, whatever its comparison: a missing Property, a deleted
-type in the distance and actor count conditions, and a state the type checked doesn't have. The deliberate exceptions,
-pinned by tests, are a key not chosen (`anyComposeKeyIsHandledAndUnknownOnesAreLeftOut`) and a Result a custom Block lacks
-(`aResultACustomBlockDoesNotHaveIsItsKindsDefault`), and an Actor that isn't another Actor's type is in none of its
-states (`theOtherActorsStateIsCheckedThroughItsClassAndTheConstantsOfItsFamilysTopmostClass`). One case breaks the
-rule: an "is in state" of a type that was deleted reads `true` under "not in", because the deleted type fails
-`canOtherBe`, which is the check for "can't be of it":
-
-```kotlin
-// ConditionCode.stateCheckOf
-val family = scope.family
-if (family == null || !scope.canOtherBe(actorType)) return (!condition.isIn).toString()
-```
-
-### Fix
-Before that line: `if (actorType !in scope.actorTypeNames) return "false"`. `actorTypeNames` is the block-built Actor
-types (`BlockTypeStore.regenerate`'s `actorTypeNames`, passed by both generators, the Manager UI's conditions
-included), so a type converted to code counts as missing here too, as it already does for With Actors (`runsFor`), and
-its "not in" reads false as well. The codegen `CLAUDE.md` gains the rule in one line: a condition naming a Property,
-type, or state that doesn't exist (a type converted to code included) is false under every comparison; a key not
-chosen, a missing Result, and an Actor that can't be of a type are the exceptions, each for its reason.
-
-### Tests
-`StateCodeTest.aStateOfADeletedActorTypeIsNeverTrue`, for both "in" and "not in", inside a With Actors section, and
-outside one (no other Actor), where "not in" of an existing type still reads true.
-
 ## G15: Say once that a Scene couldn't be loaded when an Event asks for it every frame
 
 **Challenged:** amended — reporting once leaves the retry itself running (a coroutine, a read, and an exception every
@@ -268,5 +232,5 @@ Chosen: 1.
 
 ## Dropped after verification
 
-None: every finding of this file still holds at `6cf9e992e`, G11, G12, and M4 in the narrowed form the landed
+None: every finding of this file still holds at `6cf9e992e`, G12 and M4 in the narrowed form the landed
 commits left.

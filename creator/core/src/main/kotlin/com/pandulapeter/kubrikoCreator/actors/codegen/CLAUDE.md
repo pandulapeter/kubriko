@@ -14,6 +14,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - **It compiles for every combination of Events and Blocks:** unknown collision targets are left out, and misplaced
   Blocks and unchosen choices become comments, which need no plugin (`GeneratedCode` decides). A Kotlin Block gets its
   own `run { }` in a function per kind of Event, so a `return` ends only that Event's Blocks.
+- A condition naming a Property, type, or state that doesn't exist (a type converted to code included) is false under
+  every comparison. The exceptions, each for its reason: a key not chosen, a missing Result (its kind's default), and an
+  Actor that can't be of a type (in none of its states).
 - **It allocates nothing per frame.** Every value is one operand, a lookup is a `when`, and nothing goes through a
   nullable `SceneOffset`, which would box every frame. Timers are two `Long` fields, since Kubriko's `Timer` has a fixed
   duration, and Manager Properties are Compose state that doesn't box.
