@@ -66,9 +66,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- `ProjectFormatState.refresh()`'s KDoc says it is "migrating an older one". With one project format and no support
-  for older ones, that is either stale wording or migration code that shouldn't exist: check `ProjectFormat.prepare()`.
-- `PlayCommandHandler.handle` runs `send(carryOut(…))` on its worker; when `send` throws, the exception is lost.
 - The Scene editor deletes its classpath file after reading it (`readClasspath`), outside the build lock: `prepare()`
   with a quick `reload()` may overlap a read with the next build's write.
   The same delete leaves `SceneProblem.CLASSPATH_NOT_READ` (W18) with neither the cause nor the path to show.
