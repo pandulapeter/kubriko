@@ -18,7 +18,7 @@ The plans are ordered by severity, data loss first, with these dependencies: W17
 the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceController.kt` is at its 500-line limit); S11 after S24 (both change `ui/Console.kt`); S7 and S9 after S5 (all change
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
-S18 follows it, moved here from fix-6 with a decision to make first.
+S18, S21, and S22 follow it, moved here from fix-6 with decisions to make first; S21's second half belongs to S9.
 
 ## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
 
@@ -1015,7 +1015,7 @@ Custom Events are sent and received by Manager types as well, so someone working
 under Actor types, and both rows scroll away with a long list of Actor types collapsed or filtered.
 
 ### What was learned
-- The two rows are not alike. The shared custom Blocks are called by Actor types only (`BlockScope.forType` adds
+- The two rows are not alike. The shared custom Blocks are called by Actor types only (`BlockScope.of` adds
   `ProjectCustomBlocks.signaturesCalledBy` only when `definition is ActorTypeDefinition`, and their editor says "Every
   Actor type can call these as its own"), so their place under Actor types is accurate. Only Custom Events belong to
   every type.
@@ -1047,3 +1047,133 @@ Three designs, to be chosen when this is challenged:
 - `ProjectSidebarTest`: Custom Events shows once, outside the Actor types group, in the module holding the game only;
   it is selected while the center shows the custom Events; the filter finds it by its title and hides its group
   otherwise; a module that isn't creating shows neither row.
+
+## S21: Tell the assistant's setup from the app's settings, and take Close project out of the toolbar
+
+**Kind:** UX  ·  **Severity:** low
+**Challenged:** not yet (moved here from the fix batch fix-6: both halves have several reasonable designs, and the
+second depends on S9's decision).
+**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/AssistantHeaderActions.kt` (`SetupButton`),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AiPanelHeader.kt` (`AssistantHeader`),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceToolbar.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/CLAUDE.md`, `src/main/composeResources/values/strings.xml`,
+tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`, `src/test/.../ui/AiPanelPartsTest.kt`,
+`src/test/.../ui/WorkspaceToolbarTest.kt`
+
+### Problem
+1. With the AI panel open, the window shows two gears a few buttons apart: the toolbar's (`MenuIconButton` with
+   `ic_settings`: Project settings and Kubriko Creator settings) and the AI panel header's (`SetupButton`):
+
+   ```kotlin
+   IconActionButton(
+       modifier = anchor.modifier,
+       icon = Res.drawable.ic_settings,
+       label = stringResource(Res.string.action_assistant_setup, summary),
+       onClick = anchor::open,
+   )
+   ```
+
+   Which agent and model answer is only in that gear's tooltip, though it is what a user most wants to know before
+   asking.
+2. The toolbar ends in an X (`IconActionButton(icon = Res.drawable.ic_close, label = Res.string.action_close_project,
+   …)`), in the window's corner, where it reads as closing a panel or the window; one click on it leaves the project.
+
+### What was learned
+- The setup stays a `Popover` (`ui/assistant/CLAUDE.md`: it grows to its widest row); only its button is in question.
+  Its KDoc says the choices "rarely change, so they stay out of sight and are named in the button's tooltip", and that
+  the buttons sit in the panel's header "rather than beside the conversation's title, which needs the room".
+- The header's title, "Assistant" beside the AI icon, repeats what the panel's toggle already says, and is the only
+  part of the header with room to give.
+- S9 already gives Close project a home on every system (File → Close project on macOS, the title bar's menu button on
+  Windows and Linux) and a shortcut, and S2's notice offers it where a project's folder is gone.
+  `WorkspaceToolbarTest.theButtonsAtTheEndStayInPlaceWhileTheGameRuns` measures the X, and has to measure the gear
+  once the X is gone.
+
+### Fix
+**The two gears,** three designs:
+
+1. **A chip in place of the title (recommended):** the header reads `[✦ Claude Agent · Opus ▾]  [+] [⋮]`: the agent's
+   name and the current choices (the `summary` the tooltip has now) as a `MenuButtonFace`-like chip that opens the same
+   `Popover`, cut short with an ellipsis and never wrapping, in place of the "Assistant" title and the gear. The Game
+   map's and the own tool's headers keep their titles.
+2. **Another icon:** keep an icon-only button but not a gear (a new sliders drawable). The smallest change; the agent
+   and model stay in a tooltip.
+3. **The chip beside the composer's Send button,** as other assistants show their model. Nearest to where it matters,
+   but the composer's row has the least room in a narrow panel.
+
+**Close project,** three designs:
+
+1. **With S9 (recommended):** the commit that gives S9's menus their Close project entry removes the toolbar's X, so
+   it never has two homes or none. Until then it stays.
+2. **Into the toolbar's gear menu** as a third, separated entry. Quick, but "Settings" then holds something that isn't
+   one, and S9 would move it again.
+3. **Keep the X and ask first.** S5 asks only while the assistant is working; asking always would slow down the one
+   safe way of leaving.
+
+**Decision:** one design for each half.
+
+### Tests
+- `AiPanelPartsTest`: the header names the agent and its choices, opens the setup on a click, and cuts a long model name
+  short at a panel's narrowest width (snapshot); with AI features off nothing of it shows (`AiFeaturesOffTest` already
+  renders the toolbar; add the header).
+- `WorkspaceToolbarTest`: no "Close project" in the toolbar, and the buttons at its end stay in place while the game
+  runs (measured on the gear).
+
+## S22: Make the Game map easy to find, and give an empty conversation prompts to start from
+
+**Kind:** UX  ·  **Severity:** low
+**Challenged:** not yet (moved here from the fix batch fix-6: where the Game map lives is S18's question too, and what
+the first prompts are has several reasonable answers).
+**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AiPanelHeader.kt` (`MoreAiOptions`),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/AssistantPanel.kt` (`Hint`, 436 lines),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/StarterPrompts.kt` (new),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceUiState.kt` (`assistantDrafts`),
+`src/main/composeResources/values/strings.xml`, tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`,
+`src/test/.../ui/AiPanelPartsTest.kt`, `src/test/.../ui/AiFeaturesOffTest.kt`
+
+### Problem
+1. The Game map (the game's digest and its health findings) opens only from the AI panel's ⋮ menu (`MoreAiOptions`),
+   under the title "What the AI knows about your game", so its findings, which need no AI, are two clicks into a panel
+   a user may never open, and are out of reach with AI features off.
+2. A conversation with nothing in it shows the agent's name and one sentence (`Hint(stringResource(Res.string.assistant_empty))`):
+   "Ask for a change to your game, like a new character, a rule, or a Scene, or ask how something in it works." Nothing
+   can be clicked, so a first-time user has to invent a first prompt.
+
+### What was learned
+- The finding's "Write the screenplay only in the overflow" doesn't hold: a game with no screenplay is offered it once
+  by `ScreenplayOfferCard` at the top of the AI panel, and `ScreenplayReminder` offers it above the commit form. It
+  stays in the ⋮ menu as the way back to it; nothing is owed there.
+- What the user is writing to the assistant is kept per conversation in `WorkspaceUiState.assistantDrafts`
+  (`cf427dfed`), so a starter that fills the composer writes there.
+- The workspace's empty hint now says where the assistant is (fix-6); S9 rewords that hint again.
+
+### Fix
+**The Game map,** three designs:
+
+1. **A button in the AI panel's header (smallest):** an `IconActionButton` with `ic_map` beside New conversation,
+   leaving the ⋮ menu to the rarely used entries. It stays an AI surface, hidden with AI features off.
+2. **A row in the sidebar's Game group (recommended, with S18's first design):** the map opens in the center, where its
+   lists have room, titled "Game map", and stays with AI features off, since the digest and the findings are the
+   workspace's (`GameMapState`); the AI panel's menu entry then leads to the same place.
+3. **A side panel of its own** with a toolbar toggle beside Search. Always one click away, but one more toggle in a
+   toolbar that is already full at narrow widths.
+
+**The first prompts,** three designs:
+
+1. **Examples that fill the composer (recommended):** under the hint, three or four quiet rows (`StarterPrompts`), such
+   as "Add a player that moves with the arrow keys", "Explain how this game works", and "What should I do next?"; a
+   click writes the text into the conversation's draft and focuses the composer, so the user reads, changes, and sends
+   it. Nothing is sent by a click.
+2. **The prepared actions as buttons:** Write the screenplay, Continue the writers' room, and Plan a feature from the ⋮
+   menu, shown in the empty conversation too. No new texts, but they are about the screenplay only, and each sends a
+   long prompt at once.
+3. **Prompts that follow the project:** an empty project is offered a first Scene, one with findings "Fix what the Game
+   map lists". The most helpful and the most work, and it can grow out of the first design later.
+
+**Decision:** one design for each half.
+
+### Tests
+- `AssistantPanelTest`: an empty conversation lists the starters; a click puts the text into that conversation's draft
+  and sends nothing; a conversation with a message shows none; the starters join `AiFeaturesOffTest`.
+- For the Game map, by the design chosen: `AiPanelPartsTest` (the header's button opens the map) or
+  `ProjectSidebarTest` (the row opens it, with AI features off too).
