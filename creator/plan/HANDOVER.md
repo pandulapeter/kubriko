@@ -16,9 +16,16 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## The sixth review's plans
 
-The review in `sixth-review/README.md` has its fixes, its regression read, and its plans done, and the user's decisions
-are written into the plans. The plans are being carried out now, batch by batch in the order of that `README.md`'s
-Execution section, by its rules for a fix agent, before anything under Next that isn't already under way.
+Stopped by the user on 2026-12-10, for its cost: batches 1 to 9 of `sixth-review/README.md` → Execution are carried
+out (each plan committed, tested, and deleted from its file), batches 10 to 21 are left, 42 plans. **Start none of them
+unasked.** When the user says to go on, that `README.md` → Order says how: one fresh agent on Opus per batch, briefed
+with `sixth-review/BATCH-BRIEF.md`, one at a time, then its step 3. A batch took 20 to 35 minutes and a few hundred
+thousand tokens. Most of what is left is how the UI behaves (menus, renaming, the sidebar, the editors); the user may
+ask for a few of them only.
+
+Asked of the user on 2026-12-10, unanswered: whether to release Kubriko 0.9.1 (the engine and the keyboard, pointer,
+and particle plugins no longer allocate per frame, which is worth a release by itself; it carries new public API, so
+it could be 0.10.0), and the question under Next, item 1.
 
 ## Status
 

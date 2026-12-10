@@ -25,14 +25,20 @@ module otherwise.
    two reads of `d987efa4c..HEAD` found was fixed or planned the same way.
 2. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
    under its header): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
-   `generated-code-and-store.md` here, each opening with the order its plans go in. They are carried out now, by the
-   `codebase-review` skill's execution (section 4), a few plans per agent in the batches under Execution, one building
-   agent at a time by the rules below, re-checking each quoted snippet first, since fixes changed code after the plans
-   were written.
+   `generated-code-and-store.md` here, each opening with the order its plans go in. Batches 1 to 9 of Execution are carried out; the
+   rest were stopped by the user on 2026-12-10 for their cost, and go on only when the user says so, with the batch
+   the user names or the next one listed. A batch goes to one fresh agent on Opus, whose whole brief is
+   `BATCH-BRIEF.md` here plus the batch's line and what the batches before it changed under its plans (the last
+   reports said: `ui/WorkspaceScreen.kt` 479 lines, `AssistantChat.kt` 496, `BlockTypesController.kt` 477,
+   `CommandExecutor.kt` about 470, `SceneView.kt` 493); one building agent at a time, by the rules below.
    Across the files: S9 builds on `AppQuit`, `QuittingScreen`, `LeavingGuard`, and `ui/PrimaryModifier.kt`. Several files the plans add to are at or near the 500-line limit
    (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`, `BlockTypesController.kt`, `CommandExecutor.kt`, and the Scene
    runtime's `SceneView.kt`); the plans say where the new code goes.
-3. **The decisions** the plans asked for were taken by the user on 2026-12-10 and are written into the plans, each
+3. **After the last batch:** one agent verifies the bullets under "Seen while carrying out the plans", as a fix agent
+   does; one read-only agent reads `git diff 056d40aec..HEAD -- creator engine plugins tools` for a change that breaks a
+   caller, a documented usage, or another change, and what it finds is fixed; then this folder is deleted, and the
+   memory note `sixth-review.md` and `../HANDOVER.md` say so.
+4. **The decisions** the plans asked for were taken by the user on 2026-12-10 and are written into the plans, each
    stating only the design chosen.
 
 ## Rules for a fix agent
@@ -96,3 +102,9 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   comparison takes about 29 seconds in every `:creator:allTests`: see whether it can check the same with less.
 - Discarding a generated support file's changes while a definition file is unreadable or the project is read-only is
   dropped without a word, as a type's is: say why nothing happened.
+- `AssistantController.isWorking` lags one main-thread dispatch behind a chat's `isBusy` (`stateIn`), so a turn
+  starting in that instant lets the user leave without `AssistantBusyDialog` (`stopAll` still stops it).
+- The engine's `MetadataManager` boxes two `Long`s a tick for its public runtime `StateFlow`s, and
+  `ParticleEmitter.Mode.Continuous(() -> Float)` boxes a `Float` a call: both are public API, so removing either is
+  the user's decision (a primitive-returning `fun interface` beside the lambda, as the root `CLAUDE.md` asks of new
+  providers).
