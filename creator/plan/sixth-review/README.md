@@ -63,7 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ## The fix batches
 
-
 ### fix-4 (workspace, Scene runtime)
 
 - **W12** LOW-MED S: SceneView.kt:431 isSceneValues reflective enclosingClass per call per redraw; cache per class.
