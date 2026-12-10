@@ -10,10 +10,9 @@
 package com.pandulapeter.kubrikoCreator.session
 
 import com.pandulapeter.kubrikoCreator.foundation.settingsDirectory
+import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.gradle.CompilationMode
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 /**
@@ -50,12 +49,7 @@ public object SessionInitScript {
         val content = SessionInitScript::class.java.classLoader.getResourceAsStream(RESOURCE_NAME)?.use { it.readBytes() }
             ?: error("$RESOURCE_NAME is missing from the app's resources.")
         File(directory, "session-${hashOf(content)}.init.gradle.kts").apply {
-            if (!isFile || !readBytes().contentEquals(content)) {
-                parentFile.mkdirs()
-                val written = File.createTempFile(name, ".tmp", parentFile)
-                written.writeBytes(content)
-                Files.move(written.toPath(), toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-            }
+            if (!isFile || !readBytes().contentEquals(content)) writeBytesAtomically(content)
         }
     }
 
