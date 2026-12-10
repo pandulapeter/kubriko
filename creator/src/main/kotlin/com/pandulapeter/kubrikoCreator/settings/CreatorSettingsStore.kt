@@ -22,7 +22,7 @@ import kotlin.math.abs
 
 /**
  * Keeps [CreatorSettings] in [file]. A missing or unreadable file means the defaults, a choice this version doesn't know
- * (a theme of a later one) or a value that isn't of its setting's kind (a text where a number goes) its own default,
+ * (a theme of a later one) or a value that isn't of its setting's kind (a text where a number goes) its own default (one panel's size only that panel's),
  * and an interface scale, AI follow delay, or Scene grid size that isn't offered the closest one that is. A save that can't be written leaves the settings applying until Kubriko Creator quits.
  */
 internal class CreatorSettingsStore(
@@ -43,10 +43,21 @@ internal class CreatorSettingsStore(
     }
 
     /**
-     * Reads the settings without the values that can't be read as their setting, so that one of them resets only itself.
+     * Reads the settings without the values that can't be read as their setting, so that one of them resets only itself,
+     * and a setting that holds a value per name (the panel sizes) without only the ones that can't be read.
      */
     private object SettingBySettingSerializer : JsonTransformingSerializer<CreatorSettings>(CreatorSettings.serializer()) {
-        override fun transformDeserialize(element: JsonElement) = if (element is JsonObject) JsonObject(element.filter { (name, value) -> isReadable(name, value) }) else element
+        override fun transformDeserialize(element: JsonElement) = if (element is JsonObject) {
+            JsonObject(element.mapNotNull { (name, value) -> readablePartOf(name, value)?.let { name to it } }.toMap())
+        } else {
+            element
+        }
+
+        private fun readablePartOf(name: String, value: JsonElement): JsonElement? = when {
+            isReadable(name, value) -> value
+            value is JsonObject -> JsonObject(value.filter { entry -> isReadable(name, JsonObject(mapOf(entry.toPair()))) }).takeIf { isReadable(name, it) }
+            else -> null
+        }
 
         private fun isReadable(name: String, value: JsonElement) = try {
             json.decodeFromJsonElement(CreatorSettings.serializer(), JsonObject(mapOf(name to value)))

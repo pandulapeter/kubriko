@@ -66,6 +66,13 @@ class CreatorSettingsStoreTest {
     }
 
     @Test
+    fun aPanelSizeThatCantBeReadResetsOnlyThatPanel() {
+        file.parentFile.mkdirs()
+        file.writeText("""{"theme": "DARK", "panelWidths": {"sidebar": "wide", "assistant": 420, "console": null, "inspector": 280.5}}""")
+        assertEquals(CreatorSettings(theme = ThemeChoice.DARK, panelWidths = mapOf("assistant" to 420f, "inspector" to 280.5f)), store.load())
+    }
+
+    @Test
     fun aFileWithoutAnInterfaceScaleHasCampfiresScale() {
         file.parentFile.mkdirs()
         file.writeText("""{"theme":"DARK"}""")
