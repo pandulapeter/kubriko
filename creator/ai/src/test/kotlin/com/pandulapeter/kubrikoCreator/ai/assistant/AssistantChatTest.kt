@@ -104,9 +104,10 @@ class AssistantChatTest {
                     return mistakes
                 }
 
-                override suspend fun endTurn(toolsId: String, revision: Int) {
+                override suspend fun endTurn(toolsId: String, revision: Int): List<Int> {
                     endedTurnPrompts += launcher.agents.first().prompts.size
                     turnEdits.forEach { changeLog?.record("edit_files", it, AiStepOrigin(toolsId), isByAi = true) }
+                    return turnsForgotten
                 }
 
                 override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int? {
@@ -133,6 +134,7 @@ class AssistantChatTest {
 
     private var mistakes = emptyList<String>()
     private var turnEdits = emptyList<CommandTarget>()
+    private var turnsForgotten = emptyList<Int>()
     private var turnBeginning: CompletableDeferred<Unit>? = null
     private var turnUndoing: CompletableDeferred<Unit>? = null
     private var filesLeftByUndo: Int? = 0
@@ -514,6 +516,21 @@ class AssistantChatTest {
         withContext(mainThread) { chat.undoChanges(first) }
         assertEquals(listOf("tools" to first), undoneTurns)
         assertEquals(listOf("tools" to second), keptTurns)
+    }
+
+    @Test
+    fun aForgottenTurnIsNoLongerOffered() = blockingTest {
+        turnEdits = listOf(CommandTarget.File("Notes.kt"))
+        val chat = newChat(ChangeLog()).also { chat -> chat.state.first { it == ChatState.Ready } }
+        chat.sendAndWait("hello")
+        val first = chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().single().sinceRevision
+        turnsForgotten = listOf(first)
+        chat.sendAndWait("hello")
+        val states = chat.transcript.value.items.filterIsInstance<TranscriptItem.TurnReview>().associate { it.sinceRevision to it.state }
+        assertEquals(TranscriptItem.TurnReview.State.NOT_UNDONE, states.getValue(first))
+        assertEquals(TranscriptItem.TurnReview.State.OFFERED, states.getValue(states.keys.single { it != first }))
+        withContext(mainThread) { chat.undoChanges(first) }
+        assertEquals(emptyList(), undoneTurns)
     }
 
     @Test

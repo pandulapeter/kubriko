@@ -414,7 +414,8 @@ with A12 (`assistant-and-commands.md`), which moves it off the turn's start.
 `contentStillKnownIsKeptAfterItsCheckpointIsReleased`, `restoringFromAnUnreleasedCheckpointStillWorks`,
 `releasingWhileATakeRunsDoesNotWaitForIt` (a release from another thread returns while `take` is held in its walk),
 `aComparingCopyNeverHoldsContent`; `TurnUndoTest.keepingATurnReleasesItsCheckpoints` (the store folder holds no file only
-that turn's checkpoint named) and `aFailedUndoKeepsItsCheckpoints`.
+that turn's checkpoint named), `aFailedUndoKeepsItsCheckpoints`, and A12's
+`keepingTheTurnAfterTheLastCheckStillLetsTheNextTurnBeUndone`.
 
 ## I8: Refuse the names Windows keeps for devices wherever a name becomes a file or a folder
 

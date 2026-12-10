@@ -58,14 +58,14 @@ class TurnUndoTest {
         root.deleteRecursively()
     }
 
-    private suspend fun TestScope.executor(): CommandExecutor {
+    private suspend fun TestScope.executor(rescan: suspend () -> Unit = {}): CommandExecutor {
         File(root, ".kubriko").mkdirs()
         File(root, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
         val ownWrites = OwnWrites()
         val store = BlockTypeStore.open(root, ownWrites)!!
         listOf("Ball", "Bat").forEach { store.save(ActorTypeDefinition(name = it), isReplacing = false) }
         val types = blockTypesController(repository = store)
-        return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root, ownWrites = ownWrites), testScope()).also { it.context.blockTypes!!.awaitWrites() }
+        return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root, rescan = rescan, ownWrites = ownWrites), testScope()).also { it.context.blockTypes!!.awaitWrites() }
     }
 
     private suspend fun CommandExecutor.setWidth(type: String, width: Int, origin: AiStepOrigin?) = call(SetAppearance.name, buildJsonObject { put("actorType", type); put("width", width) }, origin)
@@ -127,6 +127,68 @@ class TurnUndoTest {
         executor.turns.forget("other")
         executor.turns.undo("other", nextRevision)
         assertEquals(30f, executor.widthOf("Bat"))
+    }
+
+    @Test
+    fun aTurnBeginsWithoutCheckingWhenNothingChangedSinceTheLastCheck() = runTest {
+        var checks = 0
+        val executor = executor(rescan = { checks += 1 })
+        File(root, ".kubriko/actors/Old.json").writeText("{")
+        suspend fun turn(change: () -> Unit = {}): List<String> {
+            val revision = executor.changeLog.revision
+            executor.turns.begin("conversation", revision)
+            change()
+            return executor.turns.newMistakes("conversation", revision).also { executor.turns.end("conversation", revision) }
+        }
+        assertEquals(emptyList(), turn())
+        assertEquals(2, checks)
+        assertEquals(emptyList(), turn())
+        assertEquals(3, checks)
+        File(root, "Notes.kt").writeText("new")
+        assertEquals(emptyList(), turn { File(root, "More.kt").writeText("more") })
+        assertEquals(5, checks)
+    }
+
+    @Test
+    fun aTurnEndingRightAfterItsMistakesWereCheckedWalksTheProjectOnce() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        File(root, "Notes.kt").writeText("new")
+        assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
+        File(root, "Late.kt").writeText("after the check")
+        executor.turns.end("conversation", revision)
+        assertEquals(listOf("Notes.kt"), executor.changeLog.since(revision).map { it.target?.notation() })
+        val next = executor.changeLog.revision
+        executor.turns.begin("conversation", next)
+        assertEquals(emptyList(), executor.turns.newMistakes("conversation", next))
+        executor.setWidth("Bat", 30, origin = null)
+        File(root, "Later.kt").writeText("after the user's change")
+        executor.turns.end("conversation", next)
+        assertEquals(listOf("Later.kt"), executor.changeLog.since(next).filter { it.origin != null }.map { it.target?.notation() })
+    }
+
+    @Test
+    fun onlyTheNewestTurnsOfAConversationStayUndoable() = runTest {
+        val executor = executor()
+        fun notes(index: Int) = File(root, "Notes$index.kt")
+        val forgotten = mutableListOf<Int>()
+        val revisions = List(AssistantTurns.UNDOABLE_TURNS + 2) { index ->
+            executor.changeLog.revision.also { revision ->
+                executor.turns.begin("conversation", revision)
+                notes(index).writeText("new")
+                forgotten += executor.turns.end("conversation", revision)
+            }
+        }
+        val otherRevision = executor.changeLog.revision
+        executor.turns.begin("other", otherRevision)
+        File(root, "Other.kt").writeText("other")
+        assertEquals(emptyList(), executor.turns.end("other", otherRevision))
+        assertEquals(revisions.take(2), forgotten)
+        assertNull(executor.turns.undo("conversation", revisions[1]))
+        assertEquals(0, executor.turns.undo("conversation", revisions[2]))
+        assertFalse(notes(2).exists())
+        assertTrue(notes(1).exists())
     }
 
     @Test

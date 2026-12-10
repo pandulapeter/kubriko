@@ -40,8 +40,11 @@ public interface OpenProjectAccess {
     /** The mistakes in the project's files that weren't there when the turn that began at [revision] did, each on a line. */
     public suspend fun newMistakes(toolsId: String, revision: Int): List<String>
 
-    /** Notes that the turn that began at [revision] ended, adding what it changed in files to the [changeLog]. */
-    public suspend fun endTurn(toolsId: String, revision: Int)
+    /**
+     * Notes that the turn that began at [revision] ended, adding what it changed in files to the [changeLog], and returns the
+     * revisions at which the conversation's oldest turns began, which can no longer be undone since.
+     */
+    public suspend fun endTurn(toolsId: String, revision: Int): List<Int>
 
     /**
      * Undoes the turn that began at a revision ([AssistantChat]'s Undo); how many files were left as they are, or null if
@@ -74,7 +77,7 @@ public interface OpenProjectAccess {
 
             override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = emptyList()
 
-            override suspend fun endTurn(toolsId: String, revision: Int) = Unit
+            override suspend fun endTurn(toolsId: String, revision: Int): List<Int> = emptyList()
 
             override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int? = null
 
@@ -103,9 +106,7 @@ public interface OpenProjectAccess {
 
             override suspend fun newMistakes(toolsId: String, revision: Int): List<String> = executor()?.turns?.newMistakes(toolsId, revision).orEmpty()
 
-            override suspend fun endTurn(toolsId: String, revision: Int) {
-                executor()?.turns?.end(toolsId, revision)
-            }
+            override suspend fun endTurn(toolsId: String, revision: Int): List<Int> = executor()?.turns?.end(toolsId, revision).orEmpty()
 
             override suspend fun undoTurn(toolsId: String, sinceRevision: Int): Int? = executor()?.turns?.undo(toolsId, sinceRevision)
 

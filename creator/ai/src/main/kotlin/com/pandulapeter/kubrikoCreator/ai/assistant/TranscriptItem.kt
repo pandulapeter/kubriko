@@ -90,8 +90,8 @@ public sealed interface TranscriptItem {
             PARTLY_UNDONE,
 
             /**
-             * Left as it is, since the turn could no longer be undone: its saved files were gone, or it was kept or undone
-             * already.
+             * Left as it is, since the turn could no longer be undone: its saved files were gone, it was kept or undone
+             * already, or newer turns of the conversation took its place.
              */
             NOT_UNDONE,
         }

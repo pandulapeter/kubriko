@@ -272,7 +272,8 @@ public class AssistantChat(
             if (mistakes.isEmpty() || conversation == null || isStopRequested) return response
             return listOf(ContentBlock.Text(MISTAKES_LEAD + mistakes.joinToString("\n"))).sendTo(conversation, revision)
         } finally {
-            withContext(NonCancellable) { endTurn(toolsId, revision) }
+            val forgotten = withContext(NonCancellable) { endTurn(toolsId, revision) }
+            forgotten.forEach { old -> _transcript.update { it.withTurnReviewState(old, TranscriptItem.TurnReview.State.NOT_UNDONE) } }
         }
     }
 

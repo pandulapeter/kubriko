@@ -12,9 +12,7 @@
 Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `commands/…` means
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. Order: C4
 and C12 in either order (both touch `EditProperty.apply`: C4 its Scene step and inverse, C12 its local `put`), C9's
-`targetOfPath` in a file of its own. A12 holds checkpoints only to compare them, as `RunApprovals`' baseline does: if
-A12 lands after I5 (`generated-code-and-store.md`) it uses its `forComparing()` copies, and I5, if it lands after A12,
-converts its holder. A16 stands alone and goes last. C13 and C9 both add to `Applied` and to
+`targetOfPath` in a file of its own. A16 stands alone and goes last. C13 and C9 both add to `Applied` and to
 `CompositeCommand`'s merge, so whichever lands second merges both.
 
 ## C4: Renaming a Property onto a value left over in the Scenes is undone with that value back
@@ -204,62 +202,6 @@ nothing else does, and the chat shows Starting for as long as the agent hangs.
 `initialize`, a short timeout; the channel is stopped and the state is `Failed`) and
 `closingWhileStartingStopsTheProcess` (the launcher's channel is stopped, the call throws `AgentClosedException`, and
 the state stays `Stopped`); an `AssistantChatTest` case for the failure reason.
-
-## A12: Turn tracking walks and checks the project as rarely as it can, and keeps a bounded number of turns undoable
-
-**Challenged:** amended — joined to I5's release instead of a `heldCheckpoints()` I5 never uses; a checkpoint shared by
-two holders (`lastChecked` and a turn's `before`, the look shared by `newPageMistakes` and `end`) is never released
-under the one that still needs its content.
-**Kind:** performance  ·  **Severity:** medium
-**Files:** `commands/…/commands/AssistantTurns.kt`, `ai/…/ai/assistant/AssistantChat.kt`, `ai/…/ai/assistant/OpenProjectAccess.kt`,
-`commands/src/test/…/commands/TurnUndoTest.kt`, `ai/src/test/…/ai/assistant/AssistantChatTest.kt`, `ai/…/ai/assistant/CLAUDE.md`
-
-### Problem
-
-Each turn walks the project three times (`checkpoint()` in `begin`, in `newPageMistakes`, and in `end`) and runs the
-whole health check twice (`mistakes()` in `begin` and in `newFileMistakes`: `rescanFiles`, `reloadTypes`, and every
-type's mistakes), each under the change lock, so the user's edits wait, and `begin` delays the prompt being sent:
-
-```kotlin
-public suspend fun begin(conversationId: String, revision: Int) {
-    val before = checkpoint() ?: return
-    …
-    turn.mistakes = mistakes()
-}
-```
-
-And turns are forgotten only when kept, undone, or their conversation ends (`3a5ad25a7`), so a long conversation in
-which the user never presses Keep or Undo holds every turn's checkpoints (a map of every project file's hash, twice per
-turn), each still offered for Undo.
-
-### Fix
-
-1. Remember the last health check with the checkpoint it was made at (`lastChecked: Pair<FileCheckpoint, List<ProjectMistake>>`,
-   set by `newFileMistakes` and `begin`). `begin` reuses its list when `lastChecked.first.changesUntil(before)` is empty
-   (consecutive turns with nothing changed between, the common case) and checks again only otherwise. `lastChecked` only
-   compares, so once I5 lands it keeps a comparison-only copy (`forComparing()`), never the turn's `before` itself, which
-   releasing it would otherwise free while the turn still needs it for Undo.
-2. `newMistakes` takes one checkpoint, kept on the `Turn` (`lastLook`), and hands it to both `newPageMistakes` and `end`
-   when `end` follows with no change in between (`ownWrites.generation` and `changeLog.revision` as they were, and no
-   further prompt sent for mistakes, which `trackingTurn` decides: `end` follows at once when the mistakes are empty);
-   otherwise `end` takes its own and releases `lastLook` (I5). A `lastLook` that becomes the turn's `after` is not released
-   then, since `pageBefore` reads content from `after`. `end` also hands its checkpoint to `RunApprovals.onTurnEnded`, which
-   only compares it, so it needs no checkpoint of its own there.
-3. Keep at most `UNDOABLE_TURNS = 20` turns per conversation: when a turn ends beyond that, the oldest is forgotten and
-   reported, so `AssistantChat` marks its `TurnReview` `NOT_UNDONE` (whose card already says its changes stay).
-   `AssistantTurns.end` returns the forgotten revisions; `OpenProjectAccess.endTurn` passes them on. A forgotten turn's
-   checkpoints are released as `keep` releases them (I5, `generated-code-and-store.md`); other turns' `overlapping` sets
-   still reach it, but only for its `editedPaths`, which they need, never for its checkpoints.
-4. While here: `turns` is a plain `HashMap`; it is only used from the chat's scope today, so leave it, but say so in its
-   KDoc.
-
-### Tests
-
-`TurnUndoTest.aTurnBeginsWithoutCheckingWhenNothingChangedSinceTheLastCheck` (a counting `projectMistakes` seam, or the
-reload count of the fake block types), `onlyTheNewestTurnsOfAConversationStayUndoable`,
-`aTurnEndingRightAfterItsMistakesWereCheckedWalksTheProjectOnce`, and, once I5 is in,
-`keepingTheTurnAfterTheLastCheckStillLetsTheNextTurnBeUndone`;
-`AssistantChatTest.aForgottenTurnIsNoLongerOffered`.
 
 ## A10: An outside MCP client working in another folder is told which project Creator has open, instead of changing it
 

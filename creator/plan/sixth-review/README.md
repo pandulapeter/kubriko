@@ -29,7 +29,7 @@ module otherwise.
    `codebase-review` skill's execution (section 4), a few plans per agent in the batches under Execution, one building
    agent at a time by the rules below, re-checking each quoted snippet first, since fixes changed code after the plans
    were written.
-   Across the files: A12 lands before or with I5, I8 before M14, and S5 and S9 build on `AppQuit`, `QuittingScreen`,
+   Across the files: I8 before M14, and S5 and S9 build on `AppQuit`, `QuittingScreen`,
    and `ui/PrimaryModifier.kt`. Several files the plans add to are at or near the 500-line limit
    (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`, `BlockTypesController.kt`, `CommandExecutor.kt`, and the Scene
    runtime's `SceneView.kt`); the plans say where the new code goes.
@@ -63,7 +63,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-3. **Turns, checkpoints, and the history:** A12, I5, C3.
+3. **Turns, checkpoints, and the history:** I5, C3.
 4. **Commands:** C4, C12, C9, C13.
 5. **The type store:** M4, M5, M10.
 6. **Names:** I8, M14, I17.

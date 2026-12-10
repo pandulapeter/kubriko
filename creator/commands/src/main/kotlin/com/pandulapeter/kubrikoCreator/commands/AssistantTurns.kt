@@ -45,12 +45,28 @@ public class AssistantTurns internal constructor(
     private val runApprovals: RunApprovals,
     private val forgetSteps: (conversationId: String, sinceRevision: Int) -> Unit,
 ) {
+    /**
+     * The turns that can still be undone, by conversation and revision. A plain map, since only the assistant's chats use it,
+     * from their scope.
+     */
     private val turns = HashMap<Pair<String, Int>, Turn>()
 
-    private class Turn(val before: FileCheckpoint) {
-        var mistakes: List<ProjectMistake>? = null
+    /**
+     * The project's last health check, with the files as they were when it was made, so a turn beginning with nothing
+     * changed since doesn't check again. Only compared.
+     */
+    private var lastChecked: Pair<FileCheckpoint, List<ProjectMistake>>? = null
+
+    private class Turn(val before: FileCheckpoint, val mistakes: List<ProjectMistake>?) {
         var after: FileCheckpoint? = null
         var isRunning = true
+
+        /**
+         * The files as the last check for the turn's mistakes found them, when it found none, and the change log's revision
+         * then: the turn's [after] if nothing changed before it ended.
+         */
+        var lastLook: FileCheckpoint? = null
+        var lastLookRevision = 0
 
         /**
          * The turns of other conversations that ran at any time during this one.
@@ -73,22 +89,16 @@ public class AssistantTurns internal constructor(
      * Keeps the files as they are before a turn. If they can't be kept (a full disk), the turn goes on and can't be undone.
      */
     public suspend fun begin(conversationId: String, revision: Int) {
-        val before = checkpoint()
+        val look = lookBeforeTurn()
+        val before = look.checkpoint
         runApprovals.onTurnBegun(conversationId, revision, before)
-        try {
-            if (before == null) return
-            val turn = Turn(before)
-            turns.filter { (key, other) -> other.isRunning && key.first != conversationId }.values.forEach { other ->
-                other.overlapping += turn
-                turn.overlapping += other
-            }
-            turns[conversationId to revision] = turn
-            turn.mistakes = mistakes()
-        } catch (throwable: Throwable) {
-            // The turn doesn't run, so it never ends.
-            runApprovals.onTurnLeft(conversationId, revision)
-            throw throwable
+        if (before == null) return
+        val turn = Turn(before, look.mistakes)
+        turns.filter { (key, other) -> other.isRunning && key.first != conversationId }.values.forEach { other ->
+            other.overlapping += turn
+            turn.overlapping += other
         }
+        turns[conversationId to revision] = turn
     }
 
     /**
@@ -106,12 +116,17 @@ public class AssistantTurns internal constructor(
      */
     public suspend fun newMistakes(conversationId: String, revision: Int): List<String> {
         val turn = turns[conversationId to revision] ?: return emptyList()
-        return turn.newFileMistakes().map { it.toString() } + turn.newPageMistakes(conversationId)
+        val look = lookChecked()
+        val mistakes = turn.newFileMistakes(look.mistakes).map { it.toString() } + look.checkpoint?.let { turn.newPageMistakes(conversationId, it) }.orEmpty()
+        // Mistakes found are sent back, and the agent's own edits that follow raise neither number `end` compares.
+        turn.lastLook = look.checkpoint.takeIf { mistakes.isEmpty() }
+        turn.lastLookRevision = look.revision
+        return mistakes
     }
 
-    private suspend fun Turn.newFileMistakes(): List<ProjectMistake> {
+    private suspend fun Turn.newFileMistakes(now: List<ProjectMistake>?): List<ProjectMistake> {
         val known = mistakes ?: return emptyList()
-        val now = mistakes() ?: return emptyList()
+        if (now == null) return emptyList()
         val moved = (known - now.toSet()).toMutableList()
         return withContext(context.ioDispatcher) {
             val othersEdits = filesOtherTurnsEdited()
@@ -124,9 +139,8 @@ public class AssistantTurns internal constructor(
 
     private fun Turn.isRenamed(oldPath: String, newPath: String) = newPath !in before && !File(context.project.rootDirectory, oldPath).exists()
 
-    private suspend fun Turn.newPageMistakes(conversationId: String): List<String> {
-        val now = checkpoint() ?: return emptyList()
-        return withContext(context.ioDispatcher) {
+    private suspend fun Turn.newPageMistakes(conversationId: String, now: FileCheckpoint): List<String> =
+        withContext(context.ioDispatcher) {
             val changed = before.changesUntil(now)
             (changed.filter { PageNaming.nameOf(it) != null } - filesOthersChanged(conversationId)).flatMap { path ->
                 try {
@@ -138,19 +152,28 @@ public class AssistantTurns internal constructor(
                 }
             }
         }
-    }
 
     /**
      * Keeps the files as the turn left them, and records what it changed without a command as changes of the conversation's.
+     * At most [UNDOABLE_TURNS] of a conversation's turns stay undoable: the oldest beyond them are forgotten.
+     *
+     * @return The revisions at which the turns forgotten for it began, whose changes can no longer be undone.
      */
-    public suspend fun end(conversationId: String, revision: Int) {
+    public suspend fun end(conversationId: String, revision: Int): List<Int> {
         val turn = turns[conversationId to revision]
-        val after = checkpoint()
+        val after = turn?.lastLook?.takeIf { it.ownWritesGeneration == context.scenes.ownWrites.generation && turn.lastLookRevision == changeLog.revision } ?: checkpoint()
         try {
-            if (turn != null) keepEnded(turn, conversationId, revision, after)
+            if (turn == null) return emptyList()
+            keepEnded(turn, conversationId, revision, after)
+            return forgetOldest(conversationId)
         } finally {
             runApprovals.onTurnEnded(conversationId, revision, after)
         }
+    }
+
+    private fun forgetOldest(conversationId: String): List<Int> {
+        val ended = turns.filter { (key, turn) -> key.first == conversationId && !turn.isRunning }.keys.map { it.second }.sorted()
+        return ended.dropLast(UNDOABLE_TURNS).onEach { turns -= conversationId to it }
     }
 
     private suspend fun keepEnded(turn: Turn, conversationId: String, revision: Int, after: FileCheckpoint?) {
@@ -289,20 +312,47 @@ public class AssistantTurns internal constructor(
     }
 
     /**
-     * Null if they can't be read, so that none is taken for new.
+     * The files as a turn begins, and the mistakes in them, checked only when they changed since [lastChecked], in one hold
+     * of the change lock.
      */
-    private suspend fun mistakes(): List<ProjectMistake>? = changes.withLock {
+    private suspend fun lookBeforeTurn(): Look = changes.withLock {
+        val checkpoint = takeCheckpoint() ?: return@withLock Look(null, null, changeLog.revision)
+        val last = lastChecked
+        val mistakes = if (last != null && withContext(context.ioDispatcher) { last.first.changesUntil(checkpoint).isEmpty() }) last.second else checkMistakes()
+        if (mistakes !== last?.second) mistakes?.let { lastChecked = checkpoint to it }
+        Look(checkpoint, mistakes, changeLog.revision)
+    }
+
+    /**
+     * The mistakes in the files and the files as they are now, in one hold of the change lock, checked first so that the
+     * checkpoint holds the code the check regenerated.
+     */
+    private suspend fun lookChecked(): Look = changes.withLock {
+        val mistakes = checkMistakes()
+        val checkpoint = takeCheckpoint()
+        if (checkpoint != null && mistakes != null) lastChecked = checkpoint to mistakes
+        Look(checkpoint, mistakes, changeLog.revision)
+    }
+
+    /**
+     * @param mistakes Null if they can't be read, so that none is taken for new.
+     */
+    private class Look(val checkpoint: FileCheckpoint?, val mistakes: List<ProjectMistake>?, val revision: Int)
+
+    private suspend fun checkMistakes(): List<ProjectMistake>? {
         context.blockTypes?.awaitWrites()
-        try {
+        return try {
             context.projectMistakes()
         } catch (_: IOException) {
             null
         }
     }
 
-    private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {
+    private suspend fun checkpoint(): FileCheckpoint? = changes.withLock { takeCheckpoint() }
+
+    private suspend fun takeCheckpoint(): FileCheckpoint? {
         context.blockTypes?.awaitWrites()
-        try {
+        return try {
             withContext(context.ioDispatcher) { context.checkpoints.take() }
         } catch (_: IOException) {
             null
@@ -325,6 +375,11 @@ public class AssistantTurns internal constructor(
          * What [end] calls the changes it records, which no command made.
          */
         public const val EDIT_FILES: String = "edit_files"
+
+        /**
+         * How many of a conversation's turns stay undoable ([end]).
+         */
+        public const val UNDOABLE_TURNS: Int = 20
         private const val GENERATED_PACKAGE = "generated"
         private const val SCENES_FOLDER = "/files/scenes/"
     }
