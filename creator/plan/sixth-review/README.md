@@ -112,6 +112,19 @@ S27 is unverified: check it first.
 - `WorkspaceWebPlayTest` runs on the web player's real one-second settling time (W16): give it 0 as `WebPlayerTest` does.
 - `ActorFrame.resized` (W13) divides by the scale when it snaps a rotated box's side, so a box scaled to nothing
   divides by zero, as `toBox` does: check every caller looks at `isInvertible` first, or guard it.
+- The macOS quit handler (`window/SystemQuit.kt`, S1) answers with `cancelQuit()`, which also cancels a logout or
+  restart that asked Creator to quit: Creator quits in order, but the logout has to be asked for again. Holding the
+  `QuitResponse` and calling `performQuit()` after the shutdown would let it go on.
+- Key handlers that still read `isMetaPressed || isCtrlPressed` instead of `isPrimaryModifierPressed` (S8):
+  `ui/screenplay/PageChunkField.kt`, `ui/scenes/SceneCanvas.kt`, `ui/sprites/SpriteEditor.kt` (`SceneEditorPaneTest`
+  presses `Key.MetaLeft`, so it has to choose the key by system).
+- UI state still `remember`ed where it is lost: the console's expanded state and the sidebar's filter (when the
+  window's content is rebuilt after an exception, S26), `AssistantForms` and `ConversationSearchState` (when the AI
+  panel closes). Move them to `WorkspaceUiState`.
+- A setting of the wrong type in `settings.json` (`"isAiEnabled": "maybe"`) still resets every setting (S25 covers
+  only unknown enum values and nulls): read each setting leniently.
+- `check_doc_names.py` run on everything lists names in `plugins/persistence/CLAUDE.md`, `plugins/physics/CLAUDE.md`,
+  and `plugins/pointer-input/CLAUDE.md`: check whether they are stale or platform API names the script can't know.
 
 ## Decisions
 
