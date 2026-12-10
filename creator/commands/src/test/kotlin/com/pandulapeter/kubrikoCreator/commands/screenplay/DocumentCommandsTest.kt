@@ -61,13 +61,30 @@ class DocumentCommandsTest {
     }
 
     @Test
-    fun aDocumentThatIsntTextIsLeftAlone() = runTest {
+    fun aDocumentThatIsntUtf8TextIsDeletedAndComesBackByteForByteButIsntEdited() = runTest {
         val context = commandContext()
-        File(context.project.rootDirectory, "notes.md").writeBytes(byteArrayOf(0x23, 0xC3.toByte(), 0x28))
+        val latin1 = "# Café\n".toByteArray(Charsets.ISO_8859_1)
+        val file = File(context.project.rootDirectory, "notes.md")
+        file.writeBytes(latin1)
         context.documents.refresh(listOf("notes.md"))
-        assertEquals(Rejection(CommandProblem.DOCUMENT_UNREADABLE, "notes.md"), DeleteDocument.apply(context, DeleteDocument.Input("notes.md")).failure)
         assertEquals(Rejection(CommandProblem.DOCUMENT_UNREADABLE, "notes.md"), EditDocument.apply(context, EditDocument.Input("notes.md", "# Notes")).failure)
-        assertEquals(3, File(context.project.rootDirectory, "notes.md").length())
+        assertContentEquals(latin1, file.readBytes())
+        val bytes = { file.takeIf { it.isFile }?.readBytes()?.toList() }
+        assertNull(context.assertRoundTrip(Invocation(DeleteDocument, DeleteDocument.Input("notes.md")), bytes))
+    }
+
+    @Test
+    fun aDeletedDocumentIsNeverBroughtBackOverAFileMadeSince() = runTest {
+        val context = commandContext()
+        val file = File(context.project.rootDirectory, "notes.md")
+        file.writeText("# Notes\n")
+        context.documents.refresh(listOf("notes.md"))
+        val inverse = DeleteDocument.apply(context, DeleteDocument.Input("notes.md")).inverse!!.copy(isRestoring = true)
+        file.writeText("# Newer\n")
+        assertEquals(Rejection(CommandProblem.DOCUMENT_TAKEN, "notes.md"), inverse.apply(context).failure)
+        assertEquals("# Newer\n", file.readText())
+        context.documents.refresh(listOf("notes.md"))
+        assertEquals(Rejection(CommandProblem.DOCUMENT_TAKEN, "notes.md"), inverse.validate(context))
     }
 
     @Test

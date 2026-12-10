@@ -47,13 +47,22 @@ class DocumentStoreTest {
     }
 
     @Test
-    fun aFileThatIsntUtf8TextIsNeitherReadNorWritten() {
+    fun aFileThatIsntUtf8TextIsNeitherReadNorWrittenButDeletedAndRestoredByItsBytes() {
         val latin1 = "# Café\n".toByteArray(Charsets.ISO_8859_1)
         File(root, "README.md").writeBytes(latin1)
         assertNull(store.read("README.md"))
         assertFailsWith<IOException> { store.write("README.md", "# Game\n") }
         assertContentEquals(latin1, File(root, "README.md").readBytes())
         assertEquals(scanned, store.revision.value)
+        assertContentEquals(latin1, store.readBytes("README.md"))
+        store.delete("README.md")
+        assertNull(store.readBytes("README.md"))
+        assertFalse(store.isKnown("README.md"))
+        assertTrue(store.restore("README.md", latin1))
+        assertContentEquals(latin1, File(root, "README.md").readBytes())
+        assertTrue(store.isKnown("README.md"))
+        assertFalse(store.restore("README.md", byteArrayOf(0x23)))
+        assertContentEquals(latin1, File(root, "README.md").readBytes())
     }
 
     @Test

@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.commands.screenplay
 
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -32,12 +31,12 @@ public object DeleteDocument : WriteCommand<DeleteDocument.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateDocument(input.document)
 
     /**
-     * Refuses a file that isn't UTF-8 text, which undo couldn't bring back byte for byte.
+     * Undo writes the document's bytes back ([RestoreDocument]), so one that isn't UTF-8 text can be deleted too.
      */
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
-        val text = context.documents.read(input.document) ?: return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_UNREADABLE, input.document))
+        val bytes = context.documents.readBytes(input.document) ?: return@withContext Applied.failed(context.missingDocument(input.document))
         context.documents.delete(input.document)
-        Applied(inverse = Invocation(CreateDocument, CreateDocument.Input(input.document, text)))
+        Applied(inverse = Invocation(RestoreDocument, RestoreDocument.Input(input.document, bytes)))
     }
 
     @Serializable

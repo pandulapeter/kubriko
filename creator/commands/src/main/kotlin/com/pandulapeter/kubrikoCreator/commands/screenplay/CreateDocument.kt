@@ -17,7 +17,6 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.screenplay.DocumentNaming
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -31,12 +30,6 @@ public object CreateDocument : WriteCommand<CreateDocument.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.Document(input.document)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateNewDocumentPath(input.document) ?: validateDocumentText(input.text)
-
-    /**
-     * Brings back a deleted document whatever its name and length, which the user may have given it.
-     */
-    override fun validateRestoring(context: CommandContext, input: Input): Rejection? =
-        DocumentNaming.kindProblemOf(input.document)?.let(::Rejection) ?: context.validateFreeDocumentPath(input.document)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         if (!context.documents.create(input.document, input.text)) return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_TAKEN, input.document))

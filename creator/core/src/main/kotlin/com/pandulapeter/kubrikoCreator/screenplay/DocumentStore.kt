@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.screenplay
 
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
+import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ResourceScanner
@@ -87,16 +88,30 @@ public class DocumentStore(
     }
 
     /**
+     * The bytes of the document at [path], whatever they are, or null if there is no such file: what deleting a
+     * document keeps.
+     */
+    public fun readBytes(path: String): ByteArray? = fileOf(path).takeIf { it.isFile }?.readBytes()
+
+    /**
      * Creates the document at [path] with [text] as it is, and the folders it needs.
      *
      * @return Whether it was created: never over a file that is there, whatever its case.
      */
     @EditorMutation
-    public fun create(path: String, text: String): Boolean {
+    public fun create(path: String, text: String): Boolean = restore(path, text.toByteArray())
+
+    /**
+     * Writes the deleted document at [path] back with the [bytes] it had, and the folders it needs.
+     *
+     * @return Whether it was written: never over a file that is there, whatever its case.
+     */
+    @EditorMutation
+    public fun restore(path: String, bytes: ByteArray): Boolean {
         val file = fileOf(path)
         if (file.exists()) return false
         file.parentFile?.mkdirs()
-        file.writeTextAtomically(text)
+        file.writeBytesAtomically(bytes)
         ownWrites.record(file)
         updatePaths(OwnChange(ownWrites.generation, path, exists = true))
         return true

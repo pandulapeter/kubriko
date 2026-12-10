@@ -25,11 +25,13 @@ internal const val DOCUMENT_MAXIMUM_LENGTH = 200_000
 /**
  * Why there is no document at [path], or null if there is one.
  */
-internal fun CommandContext.validateDocument(path: String): Rejection? = if (documents.isKnown(path)) {
-    null
-} else {
+internal fun CommandContext.validateDocument(path: String): Rejection? = if (documents.isKnown(path)) null else missingDocument(path)
+
+/**
+ * That there is no document at [path], naming the ones close to it.
+ */
+internal fun CommandContext.missingDocument(path: String): Rejection =
     SimilarNames.rejection(LookupProblem.DOCUMENT_MISSING, LookupProblem.DOCUMENT_MISSING_SIMILAR, path, documents.paths(), path)
-}
 
 /**
  * Why no new document can go to [path] (or [moved] be moved there), or null if one can.
