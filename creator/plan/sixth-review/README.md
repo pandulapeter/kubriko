@@ -117,6 +117,12 @@ S27 is unverified: check it first.
   empty corner of a turned Actor's bounds selects it; picking uses `ActorFrame.contains` since W3.
 - The Scene editor deletes its classpath file after reading it (`readClasspath`), outside the build lock: `prepare()`
   with a quick `reload()` may overlap a read with the next build's write.
+  The same delete leaves `SceneProblem.CLASSPATH_NOT_READ` (W18) with neither the cause nor the path to show.
+- A preview sprite's file changed on disk is read again only at the next `SceneView.load` (W14): check that saving a
+  sprite loads the open Scene whose previews show it.
+- `WorkspaceWebPlayTest` runs on the web player's real one-second settling time (W16): give it 0 as `WebPlayerTest` does.
+- `ActorFrame.resized` (W13) divides by the scale when it snaps a rotated box's side, so a box scaled to nothing
+  divides by zero, as `toBox` does: check every caller looks at `isInvertible` first, or guard it.
 
 ## Decisions
 
