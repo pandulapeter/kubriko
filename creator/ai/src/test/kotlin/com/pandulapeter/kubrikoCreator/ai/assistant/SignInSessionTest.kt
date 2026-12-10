@@ -60,6 +60,14 @@ class SignInSessionTest {
     }
 
     @Test
+    fun linesTypedOneAfterTheOtherReachTheCommandInThatOrder() = blockingTest {
+        val session = session()
+        val lines = List(500) { "line $it" }
+        withContext(mainThread) { lines.forEach(session::send) }
+        assertEquals(lines, List(lines.size) { channel.readTypedLine() })
+    }
+
+    @Test
     fun aCommandFailingForWantOfATerminalDeviceSaysSo() = blockingTest {
         val session = session()
         channel.write("ERROR Raw mode is not supported on the current process.stdin, which Ink uses as input stream by default.\n")

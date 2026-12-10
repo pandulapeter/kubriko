@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,9 +66,21 @@ public class SignInSession(
      * should run it instead.
      */
     public val needsTerminalDevice: StateFlow<Boolean> = _needsTerminalDevice.asStateFlow()
-    private val writer = channel.toAgent.bufferedWriter()
+    private val typedLines = Channel<String>(Channel.UNLIMITED)
 
     init {
+        this.scope.launch(ioDispatcher) {
+            val writer = channel.toAgent.bufferedWriter()
+            for (line in typedLines) {
+                try {
+                    writer.write(line)
+                    writer.newLine()
+                    writer.flush()
+                } catch (_: IOException) {
+                    // The command ended meanwhile, which exitCode shows.
+                }
+            }
+        }
         this.scope.launch {
             listOf(read(channel.fromAgent), read(channel.errors)).joinAll()
             val exitCode = withContext(ioDispatcher) { channel.awaitExit() }
@@ -93,19 +106,11 @@ public class SignInSession(
     }
 
     /**
-     * Types [line] into the command, followed by Enter.
+     * Types [line] into the command, followed by Enter. Lines reach it in the order they were typed in.
      */
     public fun send(line: String) {
         if (_exitCode.value != null) return
-        scope.launch(ioDispatcher) {
-            try {
-                writer.write(line)
-                writer.newLine()
-                writer.flush()
-            } catch (_: IOException) {
-                // The command ended meanwhile, which exitCode shows.
-            }
-        }
+        typedLines.trySend(line)
     }
 
     /**
