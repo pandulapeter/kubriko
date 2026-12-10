@@ -494,6 +494,6 @@ public class WorkspaceController(
     public fun close(): Job {
         watching.close()
         sceneEditing.dispose()
-        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, sessions, blockTypes.takeUnless { folder.isGone.value }, scope, processes, ioDispatcher) }
+        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playTargets::flush, sidebarExpansion::flush), scope, processes, ioDispatcher) }
     }
 }

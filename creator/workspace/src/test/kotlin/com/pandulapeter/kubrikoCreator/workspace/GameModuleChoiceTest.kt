@@ -19,6 +19,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -178,5 +179,17 @@ class GameModuleChoiceTest {
     fun theLocalFolderIgnoresItselfInGit() = runTest {
         choice().choose(":editor:model")
         assertEquals("*\n", File(localFolder, ".gitignore").readText())
+    }
+
+    @Test
+    fun aChoiceMadeJustBeforeClosingIsKept() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(backgroundScope.coroutineContext + Job() + dispatcher)
+        val choice = GameModuleChoice(directory, scope, dispatcher, { paths }) {}
+        choice.await()
+        choice.choose(":editor:model")
+        choice.flush()
+        scope.cancel()
+        assertEquals("""{"module":":editor:model"}""", file.readText().filterNot { it.isWhitespace() })
     }
 }

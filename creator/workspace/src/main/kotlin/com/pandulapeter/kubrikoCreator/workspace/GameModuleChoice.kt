@@ -18,14 +18,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -52,7 +50,7 @@ public class GameModuleChoice internal constructor(
     private val onChosen: () -> Unit,
 ) {
     private val store = LocalProjectStore(rootDirectory, FILE_NAME, LocalModuleSettings.serializer())
-    private val saves = Channel<String>(Channel.CONFLATED)
+    private val saves = LatestValueSaver<String>(scope, ioDispatcher) { path -> store.write(LocalModuleSettings(module = path)) }
     private val _modules = MutableStateFlow<GameModules?>(null)
 
     /**
@@ -63,9 +61,6 @@ public class GameModuleChoice internal constructor(
 
     init {
         lookup.get().start()
-        scope.launch(ioDispatcher) {
-            for (path in saves) store.write(LocalModuleSettings(module = path))
-        }
     }
 
     private fun lookUp(): Deferred<GameModules> = scope.async(ioDispatcher, start = CoroutineStart.LAZY) {
@@ -102,8 +97,15 @@ public class GameModuleChoice internal constructor(
     public fun choose(path: String) {
         val previous = _modules.getAndUpdate { modules -> modules?.takeIf { path in it.available }?.copy(chosen = path) ?: modules }
         if (previous == null || previous.chosen == path || path !in previous.available) return
-        saves.trySend(path)
+        saves.save(path)
         onChosen()
+    }
+
+    /**
+     * Writes the choice not written yet, which closing the workspace does before it stops.
+     */
+    internal suspend fun flush() {
+        saves.closeAndFlush()
     }
 
     /**

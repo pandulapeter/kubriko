@@ -18,7 +18,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,7 +43,7 @@ public class PlayTargetChoice internal constructor(
 
     @Volatile
     private var configured = setOf(PlayTarget.Kind.DESKTOP)
-    private val saves = Channel<String>(Channel.CONFLATED)
+    private val saves = LatestValueSaver<String>(scope, ioDispatcher) { id -> store.write(LocalPlaySettings(target = id.takeUnless { it == PlayTarget.DESKTOP.id })) }
     private val refreshes = LatestRequests()
     private val _targets = MutableStateFlow(PlayTargets(available = listOf(PlayTarget.DESKTOP), chosen = PlayTarget.DESKTOP))
 
@@ -59,9 +58,6 @@ public class PlayTargetChoice internal constructor(
             chosenId.compareAndSet(null, saved)
             refresh()
         }
-        scope.launch(ioDispatcher) {
-            for (id in saves) store.write(LocalPlaySettings(target = id.takeUnless { it == PlayTarget.DESKTOP.id }))
-        }
     }
 
     /**
@@ -70,7 +66,14 @@ public class PlayTargetChoice internal constructor(
     public fun choose(target: PlayTarget) {
         chosenId.value = target.id
         update(_targets.value.available)
-        saves.trySend(target.id)
+        saves.save(target.id)
+    }
+
+    /**
+     * Writes the choice not written yet, which closing the workspace does before it stops.
+     */
+    internal suspend fun flush() {
+        saves.closeAndFlush()
     }
 
     /**

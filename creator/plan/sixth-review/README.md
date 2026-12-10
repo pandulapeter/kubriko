@@ -60,10 +60,9 @@ module otherwise.
 ## Execution
 
 The batches go one after the other, each to one agent, in this order; within a batch, in the order listed. The high
-severity plans come first (W1, S2, C1, and A1), then each area after what it depends on. Each batch keeps to one area,
+severity plans come first (C1 and A1), then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-1. **Closing a workspace:** W1, S2, S3, W17.
 2. **A turn's undo and the run gate:** C1, A1.
 3. **Turns, checkpoints, and the history:** A12, I5, C3.
 4. **Commands:** C4, C12, C9, C13.

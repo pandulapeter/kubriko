@@ -599,43 +599,6 @@ open or close a folder, or open an item.
 - `SidebarKeyboardTest`: every key on a small outline, at the top and bottom edges.
 - `ProjectSidebarTest.arrowKeysMoveAndEnterOpens` (offscreen, key injection).
 
-## W17: Write the last module, Play place, and sidebar choice before a closing workspace stops
-
-**Kind:** bug  ·  **Severity:** low
-**Challenged:** amended — the flushes go into `WorkspaceClosing.kt`, not into `WorkspaceController.close()`.
-**Files:** `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/GameModuleChoice.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/PlayTargetChoice.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/SidebarFolderExpansion.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/LatestValueSaver.kt` (new),
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceController.kt`,
-tests: `workspace/src/test/.../LatestValueSaverTest.kt` (new), `GameModuleChoiceTest.kt`, `PlayTargetChoiceTest.kt`,
-`SidebarFolderExpansionTest.kt`
-
-### Problem
-The three keep their choice through a conflated channel read by a loop in the workspace's scope, e.g.
-`SidebarFolderExpansion`:
-
-```kotlin
-scope.launch(ioDispatcher) { ... for (choices in saves) { if (choices != written && store.write(...)) written = choices } }
-```
-
-`WorkspaceController.close()` cancels that scope without draining them, so a choice made just before closing (the
-sidebar's expansion is saved as the sidebar leaves composition, during the close) is dropped, and the project reopens
-as it was before.
-
-### Fix
-`LatestValueSaver<T>(scope, ioDispatcher, write: (T) -> Boolean)`: the channel and loop the three share now, plus
-`suspend fun closeAndFlush()` that closes the channel (the `for` loop writes what is left and ends) and joins the loop.
-Replace the three channels with it (the sidebar's read-before-write ordering stays: its loop starts writing only after
-reading). Expose `internal suspend fun flush()` on each class; the close sequence (`WorkspaceClosing.kt`, since
-`WorkspaceController.kt` is at its 500-line limit) calls the three, inside
-`withTimeoutOrNull(CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS)` next to `awaitWritten()`, before `scope.cancel()`. A `save`
-after closing is ignored (`trySend` fails on a closed channel).
-
-### Tests
-- `LatestValueSaverTest`: `closeAndFlushWritesTheLastValue`, `aSaveAfterClosingIsIgnored`.
-- `SidebarFolderExpansionTest.aChoiceMadeJustBeforeClosingIsKept` (and the same for the other two).
-
 ## W10: Say which newer library it is when a project's classes don't link against Creator's
 
 **Kind:** improvement  ·  **Severity:** low

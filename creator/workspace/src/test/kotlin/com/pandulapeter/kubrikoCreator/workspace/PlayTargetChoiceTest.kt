@@ -16,6 +16,8 @@ import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -95,5 +97,16 @@ class PlayTargetChoiceTest {
     private fun TestScope.choice(sources: List<suspend () -> FoundPlaces> = listOf({ FoundPlaces(PlayTarget.Kind.DESKTOP, devices) })): PlayTargetChoice {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         return PlayTargetChoice(directory, sources, CoroutineScope(backgroundScope.coroutineContext + Job() + dispatcher), dispatcher)
+    }
+
+    @Test
+    fun aChoiceMadeJustBeforeClosingIsKept() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val scope = CoroutineScope(backgroundScope.coroutineContext + Job() + dispatcher)
+        val choice = PlayTargetChoice(directory, listOf({ FoundPlaces(PlayTarget.Kind.DESKTOP, devices) }), scope, dispatcher)
+        choice.choose(device)
+        choice.flush()
+        scope.cancel()
+        assertEquals("""{"target":"device"}""", file.readText().filterNot { it.isWhitespace() })
     }
 }

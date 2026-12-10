@@ -13,6 +13,8 @@ import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -75,5 +77,15 @@ class SidebarFolderExpansionTest {
         testScheduler.runCurrent()
         assertEquals(emptyMap(), memory.saved.value)
         assertFalse(File(root, ".gitignore").exists())
+    }
+
+    @Test
+    fun aChoiceMadeJustBeforeClosingIsKept() = runTest {
+        val scope = CoroutineScope(backgroundScope.coroutineContext + Job() + StandardTestDispatcher(testScheduler))
+        val memory = SidebarFolderExpansion(root, scope, StandardTestDispatcher(testScheduler))
+        memory.save(mapOf("module:game" to false))
+        memory.flush()
+        scope.cancel()
+        assertEquals(mapOf("module:game" to false), memory().also { testScheduler.runCurrent() }.saved.value)
     }
 }

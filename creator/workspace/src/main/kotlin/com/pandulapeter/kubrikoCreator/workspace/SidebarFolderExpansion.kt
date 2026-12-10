@@ -13,11 +13,9 @@ import com.pandulapeter.kubrikoCreator.commands.folders.FolderMoves
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -38,8 +36,18 @@ public class SidebarFolderExpansion internal constructor(
     public val isProjectRead: StateFlow<Boolean> = MutableStateFlow(true),
 ) {
     private val store = LocalProjectStore(rootDirectory, FILE_NAME, LocalSidebarExpansion.serializer())
-    private val saves = Channel<Map<String, Boolean>>(Channel.CONFLATED)
     private val _saved = MutableStateFlow<Map<String, Boolean>?>(null)
+    private var written = emptyMap<String, Boolean>()
+    private val saves = LatestValueSaver<Map<String, Boolean>>(
+        scope = scope,
+        ioDispatcher = ioDispatcher,
+        beforeFirstWrite = {
+            written = store.read()?.choices.orEmpty()
+            _saved.value = written
+        },
+    ) { choices ->
+        if (choices != written && store.write(LocalSidebarExpansion(choices))) written = choices
+    }
 
     /**
      * The choices kept from earlier sessions (empty when there are none, or when the file can't be read), or null until
@@ -47,21 +55,18 @@ public class SidebarFolderExpansion internal constructor(
      */
     public val saved: StateFlow<Map<String, Boolean>?> = _saved.asStateFlow()
 
-    init {
-        scope.launch(ioDispatcher) {
-            var written = store.read()?.choices.orEmpty()
-            _saved.value = written
-            for (choices in saves) {
-                if (choices != written && store.write(LocalSidebarExpansion(choices))) written = choices
-            }
-        }
-    }
-
     /**
      * Keeps [choices] in place of what was kept before.
      */
     public fun save(choices: Map<String, Boolean>) {
-        saves.trySend(choices)
+        saves.save(choices)
+    }
+
+    /**
+     * Writes the choice not written yet, which closing the workspace does before it stops.
+     */
+    internal suspend fun flush() {
+        saves.closeAndFlush()
     }
 
     internal companion object {

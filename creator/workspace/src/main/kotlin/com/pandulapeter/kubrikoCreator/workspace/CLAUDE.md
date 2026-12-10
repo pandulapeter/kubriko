@@ -17,8 +17,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
 - Each workspace, its session server, and its watcher run in a scope of their own, a child of the app's. `close()`
   (`WorkspaceClosing`) goes in this order: the changes already requested are made and new ones refused, so a type change
   is in memory before the writes are awaited; the game stops and every process it started is gone
-  (`CLOSE_GAME_TIMEOUT_IN_MILLISECONDS`, as long as `GameProcess` can take); the pending writes are done, a failed one
-  getting up to 10 seconds of retries; only then is the scope cancelled; and the project's lock goes last, so reopening
+  (`CLOSE_GAME_TIMEOUT_IN_MILLISECONDS`, as long as `GameProcess` can take); the pending writes are done (this
+  computer's choices too, `LatestValueSaver`), a failed one getting up to 10 seconds of retries; only then is the scope cancelled; and the project's lock goes last, so reopening
   the project finds it free. Opening a project waits for the previous one to close, and an opening that fails or is
   cancelled closes what it started.
 - While the project's folder is gone (`ProjectFolderPresence`), every change is refused and nothing regenerates;

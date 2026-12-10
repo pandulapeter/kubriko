@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
+import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.project.UpgradeProject
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
@@ -30,6 +31,7 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
+import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectChange
 import com.pandulapeter.kubrikoCreator.project.ProjectFormat
@@ -656,6 +658,20 @@ class WorkspaceControllerTest {
         assertTrue(build.currentRun.isCancelled)
         assertTrue(build.isClosed)
         assertTrue(channel.isClosed)
+    }
+
+    @Test
+    fun closingWritesTheChoicesJustMade() = runTest {
+        val root = testDirectory()
+        val controller = createController(rootDirectory = root, ioDispatcher = StandardTestDispatcher(testScheduler))
+        runCurrent()
+        controller.playTargets.choose(PlayTarget.DESKTOP)
+        controller.sidebarExpansion.save(mapOf("module:game" to false))
+        controller.close()
+        runCurrent()
+        val local = File(root, LocalProjectStore.FOLDER)
+        assertTrue(File(local, PlayTargetChoice.FILE_NAME).isFile)
+        assertEquals("""{"choices":{"module:game":false}}""", File(local, SidebarFolderExpansion.FILE_NAME).readText().filterNot { it.isWhitespace() })
     }
 
     @Test
