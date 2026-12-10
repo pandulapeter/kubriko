@@ -104,22 +104,27 @@ public class AgentConversation internal constructor(
      * Sends [content] and suspends until the agent has finished its turn, starting the agent first if it isn't running.
      * Cancelling the calling coroutine abandons the turn without telling the agent; [cancel] stops it.
      *
-     * @param onUpdate Takes what the agent reports during the turn, in order and before this returns, in place of [updates].
+     * @param onUpdate Takes what the agent reports during the turn, in order and before this returns, in place of [updates],
+     *   each with all that is known of the tool call it is about, if it is about one.
      * @throws ConversationLostException If the conversation was lost.
      */
-    internal suspend fun prompt(content: List<ContentBlock>, onUpdate: (suspend (SessionUpdate) -> Unit)? = null): PromptResponse {
+    internal suspend fun prompt(content: List<ContentBlock>, onUpdate: (suspend (SessionUpdate, SessionUpdate.ToolCallUpdate?) -> Unit)? = null): PromptResponse {
         var response: PromptResponse? = null
         val lead = firstPromptLead
-        agent.sessionOf(this).prompt(listOfNotNull(lead?.let(ContentBlock::Text)) + content).collect { event ->
-            firstPromptLead = null
-            when (event) {
-                is Event.SessionUpdateEvent -> {
-                    note(event.update)
-                    toolCalls.follow(event.update)
-                    onUpdate?.invoke(event.update) ?: _updates.emit(event.update)
+        try {
+            agent.sessionOf(this).prompt(listOfNotNull(lead?.let(ContentBlock::Text)) + content).collect { event ->
+                firstPromptLead = null
+                when (event) {
+                    is Event.SessionUpdateEvent -> {
+                        note(event.update)
+                        val toolCall = toolCalls.follow(event.update)
+                        onUpdate?.invoke(event.update, toolCall) ?: _updates.emit(event.update)
+                    }
+                    is Event.PromptResponseEvent -> response = event.response
                 }
-                is Event.PromptResponseEvent -> response = event.response
             }
+        } finally {
+            toolCalls.forgetAll()
         }
         return checkNotNull(response) { "The agent ended the prompt without a response." }
     }

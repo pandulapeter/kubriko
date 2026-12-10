@@ -149,7 +149,6 @@ public class AssistantChat(
 
     @Volatile
     private var conversation: AgentConversation? = null
-    private val toolCalls = RunningToolCalls()
     private var seenRevision = 0
     private var isClosed = false
     private var isStopRequested = false
@@ -249,9 +248,9 @@ public class AssistantChat(
         _transcript.update { transcript -> transcript.withTurnChanges(turnStart, log.since(turnStart).filter { it.step == null && it.origin?.conversationId == toolsId }) }
     }
 
-    private suspend fun List<ContentBlock>.sendTo(conversation: AgentConversation, turnStart: Int?) = conversation.prompt(this) { update ->
+    private suspend fun List<ContentBlock>.sendTo(conversation: AgentConversation, turnStart: Int?) = conversation.prompt(this) { update, toolCall ->
         _transcript.update { it.withUpdate(update) }
-        val edited = toolCalls.follow(update)?.editedPaths.orEmpty()
+        val edited = toolCall?.editedPaths.orEmpty()
         val toolsId = _toolsId.value
         if (edited.isNotEmpty() && turnStart != null && toolsId != null) project.noteEdits(toolsId, turnStart, edited)
     }

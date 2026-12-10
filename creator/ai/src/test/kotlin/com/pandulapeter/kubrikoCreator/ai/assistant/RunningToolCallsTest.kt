@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
+import com.agentclientprotocol.model.ContentBlock
 import com.agentclientprotocol.model.SessionUpdate
 import com.agentclientprotocol.model.ToolCallId
 import com.agentclientprotocol.model.ToolCallLocation
@@ -36,5 +37,20 @@ class RunningToolCallsTest {
         calls.follow(SessionUpdate.ToolCall(id, "Write notes.txt", kind = ToolKind.EDIT, status = ToolCallStatus.PENDING))
         calls.follow(SessionUpdate.ToolCallUpdate(id, status = ToolCallStatus.COMPLETED))
         assertEquals(null, calls.complete(SessionUpdate.ToolCallUpdate(id)).kind)
+    }
+
+    @Test
+    fun theCallsOfATurnThatIsOverAreForgottenThoughTheyNeverEnded() {
+        calls.follow(SessionUpdate.ToolCall(id, "Write notes.txt", kind = ToolKind.EDIT, status = ToolCallStatus.IN_PROGRESS))
+        calls.forgetAll()
+        assertEquals(null, calls.complete(SessionUpdate.ToolCallUpdate(id)).kind)
+    }
+
+    @Test
+    fun followingACallReturnsAllThatIsKnownOfIt() {
+        calls.follow(SessionUpdate.ToolCall(id, "Write notes.txt", kind = ToolKind.EDIT, status = ToolCallStatus.PENDING, locations = listOf(ToolCallLocation("notes.txt"))))
+        val ended = calls.follow(SessionUpdate.ToolCallUpdate(id, status = ToolCallStatus.COMPLETED))
+        assertEquals(listOf("notes.txt"), ended?.editedPaths)
+        assertEquals(null, calls.follow(SessionUpdate.AgentMessageChunk(ContentBlock.Text("Done."))))
     }
 }

@@ -145,7 +145,7 @@ class AcpAgentTest {
         val conversation = agent.newConversation(workingDirectory)
         val messages = messagesOf(conversation)
         val received = mutableListOf<String>()
-        conversation.prompt(text("hello")) { update -> ((update as? SessionUpdate.AgentMessageChunk)?.content as? ContentBlock.Text)?.let { received += it.text } }
+        conversation.prompt(text("hello")) { update, _ -> ((update as? SessionUpdate.AgentMessageChunk)?.content as? ContentBlock.Text)?.let { received += it.text } }
         assertEquals(listOf("Hi", " there"), received)
         conversation.prompt(text("later"))
         assertReceived(listOf(FakeAgent.LATER), messages)

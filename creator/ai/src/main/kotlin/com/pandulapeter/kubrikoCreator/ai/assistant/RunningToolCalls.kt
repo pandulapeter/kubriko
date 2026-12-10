@@ -42,6 +42,11 @@ internal class RunningToolCalls {
     }
 
     /**
+     * Forgets every call, when the turn they ran in is over: one that was stopped is never said to have ended.
+     */
+    fun forgetAll() = calls.clear()
+
+    /**
      * [toolCall] with what it leaves out as the agent gave it before.
      */
     fun complete(toolCall: SessionUpdate.ToolCallUpdate): SessionUpdate.ToolCallUpdate {

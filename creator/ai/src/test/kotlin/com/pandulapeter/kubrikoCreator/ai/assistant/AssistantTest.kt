@@ -235,7 +235,7 @@ class AssistantTest {
     }
 
     private suspend fun AgentConversation.reply(text: String) = buildString {
-        prompt(listOf(ContentBlock.Text(text))) { update -> ((update as? SessionUpdate.AgentMessageChunk)?.content as? ContentBlock.Text)?.let { append(it.text) } }
+        prompt(listOf(ContentBlock.Text(text))) { update, _ -> ((update as? SessionUpdate.AgentMessageChunk)?.content as? ContentBlock.Text)?.let { append(it.text) } }
     }
 
     private companion object {
