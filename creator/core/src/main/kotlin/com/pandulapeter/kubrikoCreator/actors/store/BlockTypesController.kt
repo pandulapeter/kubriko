@@ -303,12 +303,14 @@ public class BlockTypesController(
                 else -> null
             }
         }
+        val isCaseOnly = oldName.equals(newName, ignoreCase = true)
+        if (isCaseOnly) get(oldName)?.let { queue(PendingWrite.RenameCase(it.kind, oldName, newName)) }
         setTypes(_types.value.filter { definition -> definition.name != oldName && renamed.none { it.name == definition.name } } + renamed)
         if (_selectedName.value == oldName) _selectedName.value = newName
         renamed.forEach { definition -> queue(PendingWrite.Save(definition)) }
         definitions.putProjectBlocks(withReferencesRenamed(ProjectCustomBlocks.standIn(definitions.projectBlocks.value)).events)
         if (!isManagerType) definitions.customEvents.value.forEach { event -> event.withActorTypeRenamed(oldName, newName).takeIf { it != event }?.let(definitions::putCustomEvent) }
-        queue(PendingWrite.Delete(oldName))
+        if (!isCaseOnly) queue(PendingWrite.Delete(oldName))
     }
 
     @EditorMutation

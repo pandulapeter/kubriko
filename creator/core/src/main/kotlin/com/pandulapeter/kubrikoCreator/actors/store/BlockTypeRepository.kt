@@ -57,6 +57,15 @@ public interface BlockTypeRepository {
     public fun delete(name: String)
 
     /**
+     * Moves the definition files of the type [oldName] of [kind] and its generated class to [newName], which differs from
+     * it only in capital letters, each in its own folder, so that the [save] of [newName] that follows writes over them,
+     * and the disk ends up with one file of each, named the new way, whether it tells names apart by case or not.
+     *
+     * @throws java.io.IOException If one can't be moved, in which case those moved are put back.
+     */
+    public fun renameCase(kind: BlockTypeKind, oldName: String, newName: String)
+
+    /**
      * Writes the project custom Block [block] to its own file, named after it ([ProjectCustomBlocks]).
      *
      * @throws java.io.IOException If it can't be written, or its file couldn't be read when it was loaded.

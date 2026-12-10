@@ -50,6 +50,17 @@ internal sealed interface PendingWrite {
         override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
+    /**
+     * Moves the files of the type [oldName] to [newName], which differs from it only in capital letters, queued before
+     * the save of [newName] in place of a [Delete] of [oldName], which on a disk ignoring case would delete what that
+     * save wrote.
+     */
+    data class RenameCase(val kind: BlockTypeKind, val oldName: String, val newName: String, override val writers: Set<String> = emptySet()) : PendingWrite {
+        override val subject get() = FailedWrite.Subject.Type(newName)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
+    }
+
     data class SaveProjectBlock(val block: EventDefinition, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.ProjectBlock(checkNotNull(block.name))
 
@@ -107,7 +118,8 @@ internal sealed interface PendingWrite {
          * between, keeps its own place with the later definition, and one followed by a later delete of it is dropped. A
          * delete followed by a later save of the same type becomes that save, in the delete's place, replacing what the
          * delete would have removed, so that the type's file is never gone while the save waits. A save never moves after
-         * a write that came after it, so a renamed type's old file is still deleted only after the new ones are written.
+         * a write that came after it, so a renamed type's old file is still deleted only after the new ones are written,
+         * and no save or delete of either name merges across a [RenameCase], which moves the files they write.
          * A write standing for several carries the writers of each.
          */
         fun withoutOverwrittenSaves(writes: List<PendingWrite>): List<PendingWrite> {
@@ -142,6 +154,13 @@ internal sealed interface PendingWrite {
                         } else {
                             merged[deleteIndex] = checkNotNull(merged[deleteIndex]).writtenBy(delete.writers)
                         }
+                    }
+                    is RenameCase -> {
+                        listOf(write.oldName, write.newName).forEach { name ->
+                            openSaveIndices.remove(name)
+                            openDeleteIndices.remove(name)
+                        }
+                        merged += write
                     }
                     else -> merged += write
                 }

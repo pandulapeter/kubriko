@@ -13,6 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
+import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
@@ -33,14 +35,17 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import java.io.File
 import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -62,7 +67,7 @@ class BlockTypesControllerTest {
     private val brokenFile = UnreadableBlockTypeFile(".kubriko/actors/Brick.json", BlockTypeFileProblem.Unparsable("Unexpected JSON token at offset 12"))
 
     private fun TestScope.createController(
-        repository: FakeBlockTypeRepository,
+        repository: BlockTypeRepository,
         ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
         syncBuildFiles: () -> KubrikoBuildFileChanges? = { null },
         onBuildFilesSynced: (KubrikoBuildFileChanges) -> Unit = {},
@@ -680,6 +685,67 @@ class BlockTypesControllerTest {
         repository.failingNames.clear()
         advance(2_200)
         assertEquals(listOf("save Puck", "delete Ball", "regenerate"), repository.writes)
+    }
+
+    @Test
+    fun aCaseOnlyRenameIsWrittenWithoutDeletingTheType() = runTest {
+        val root = createTempDirectory().toFile()
+        try {
+            File(root, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
+            val store = assertNotNull(BlockTypeStore.open(root))
+            store.save(ball)
+            val controller = createController(store, writeDelayInMilliseconds = 100)
+            advance(200)
+            fun definitionFiles() = File(root, ".kubriko/actors").list().orEmpty().sorted()
+            fun generatedClasses() = File(root, "src/commonMain/kotlin/com/example/game/generated").list().orEmpty().filter { it.equals("Ball.kt", ignoreCase = true) }
+            controller.rename("Ball", "BALL")
+            advance(200)
+            assertEquals(listOf("BALL.json"), definitionFiles())
+            assertEquals(listOf("BALL.kt"), generatedClasses())
+            assertEquals(listOf("BALL"), store.load().types.map { it.name })
+            controller.rename("BALL", "Ball")
+            advance(200)
+            assertEquals(listOf("Ball.json"), definitionFiles())
+            assertEquals(listOf("Ball.kt"), generatedClasses())
+            assertEquals(listOf(ball), store.load().types)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aCustomEventRenamedOnlyInCaseLeavesOneFileNamedTheNewWay() = runTest {
+        val root = createTempDirectory().toFile()
+        try {
+            File(root, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
+            val store = assertNotNull(BlockTypeStore.open(root))
+            val controller = createController(store, writeDelayInMilliseconds = 100)
+            controller.putCustomEvent(CustomEventDefinition("Hit"))
+            advance(200)
+            controller.deleteCustomEvent("Hit")
+            controller.putCustomEvent(CustomEventDefinition("HIT"))
+            advance(200)
+            assertEquals(listOf("HIT.json"), File(root, DefinitionPaths.CUSTOM_EVENTS_DIRECTORY).list().orEmpty().sorted())
+            assertEquals(listOf(CustomEventDefinition("HIT")), store.load().customEvents)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aFailedCaseOnlyMoveLeavesTheTypeAsItWas() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball))
+        val controller = createWritingController(repository)
+        repository.failingNames += "BALL"
+        controller.rename("Ball", "BALL")
+        advance(200)
+        assertEquals(emptyList(), repository.writes)
+        assertEquals(setOf("Ball"), repository.stored.keys)
+        assertEquals(FailedWrite.Subject.Type("BALL"), failures.single().subject)
+        repository.failingNames.clear()
+        advance(2_200)
+        assertEquals(listOf("rename case Ball to BALL", "save BALL", "regenerate"), repository.writes)
+        assertEquals(setOf("BALL"), repository.stored.keys)
     }
 
     @Test

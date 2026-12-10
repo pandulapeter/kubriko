@@ -49,6 +49,15 @@ internal abstract class BlockTypeRepositoryContract {
     }
 
     @Test
+    fun aTypeRenamedOnlyInCaseAndSavedLoadsUnderItsNewNameAlone() {
+        val repository = repository()
+        repository.save(ball.withFolder("toys"))
+        repository.renameCase(BlockTypeKind.ACTOR, "Ball", "BALL")
+        repository.save(ball.withName("BALL").withFolder("toys"))
+        assertEquals(listOf(ball.withName("BALL").withFolder("toys")), repository.load().types)
+    }
+
+    @Test
     fun aSavedTypesFolderAndItsParentsAreListedForItsKindOnly() {
         val repository = repository()
         repository.save(ball.withFolder("toys/round"))

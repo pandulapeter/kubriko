@@ -790,6 +790,32 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun aCaseOnlyRenameLeavesOneFileNamedTheNewWay() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.load()
+        store.saveAndRegenerate(ball.withFolder("toys"))
+        store.renameCase(BlockTypeKind.ACTOR, "Ball", "BALL")
+        store.saveAndRegenerate(ball.withName("BALL").withFolder("toys"))
+        assertEquals(listOf("BALL.json"), File(root, ".kubriko/actors/toys").list().orEmpty().sorted())
+        assertEquals(listOf("BALL.kt"), generated.list().orEmpty().filter { it.equals("Ball.kt", ignoreCase = true) })
+        assertEquals(listOf(ball.withName("BALL").withFolder("toys")), store.load().types)
+    }
+
+    @Test
+    fun aCaseOnlyRenameKeepsTheChangesMadeByHandToTheGeneratedClass() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.load()
+        store.saveAndRegenerate(ball)
+        File(generated, "Ball.kt").writeText("class Ball // mine\n")
+        store.renameCase(BlockTypeKind.ACTOR, "Ball", "BALL")
+        assertEquals(setOf("BALL"), store.saveAndRegenerate(ball.withName("BALL")))
+        assertEquals(listOf("BALL.kt"), generated.list().orEmpty().filter { it.equals("Ball.kt", ignoreCase = true) })
+        assertEquals("class Ball // mine\n", File(generated, "BALL.kt").readText())
+    }
+
+    @Test
     fun aMoveToTheSameFolderInAnotherCaseKeepsTheType() {
         optIn()
         val store = BlockTypeStore.open(root)!!

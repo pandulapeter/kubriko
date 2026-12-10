@@ -47,6 +47,19 @@ class PendingWriteTest {
     }
 
     @Test
+    fun noSaveOfEitherNameMergesAcrossACaseOnlyRename() {
+        val renamed = ActorTypeDefinition(name = "BALL")
+        val writes = listOf(
+            PendingWrite.Save(ball),
+            PendingWrite.RenameCase(BlockTypeKind.ACTOR, "Ball", "BALL"),
+            PendingWrite.Save(renamed),
+            PendingWrite.RenameCase(BlockTypeKind.ACTOR, "BALL", "Ball"),
+            PendingWrite.Save(ballWithDescription),
+        )
+        assertEquals(writes, PendingWrite.withoutOverwrittenSaves(writes))
+    }
+
+    @Test
     fun aSaveFollowedByADeleteKeepsOnlyTheDelete() {
         assertEquals(
             listOf(PendingWrite.Delete("Ball")),

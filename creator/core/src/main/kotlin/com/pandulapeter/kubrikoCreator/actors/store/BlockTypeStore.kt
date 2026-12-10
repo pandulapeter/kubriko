@@ -269,6 +269,25 @@ public class BlockTypeStore private constructor(
     }
 
     /**
+     * Moves what [delete] would delete of [oldName] to [newName] instead, files that are already gone (moved by a try that
+     * failed after) left out, keeping the index in step.
+     */
+    @Synchronized
+    override fun renameCase(kind: BlockTypeKind, oldName: String, newName: String) {
+        requireRoot()
+        val definitionMoves = definitionFilesNamed(kind, oldName).filter { it !in unreadableFiles && it.exists() }.map { it to File(it.parentFile, "$newName.json") }
+        val generatedMove = generatedFile(oldName).takeIf { it.exists() }?.let { it to generatedFile(newName) }
+        CaseRenames.move(definitionMoves + listOfNotNull(generatedMove)) { ownWrites.record(it) }
+        if (isIndexed) {
+            val index = filesByName.getValue(kind)
+            index.remove(oldName)
+            if (definitionMoves.isNotEmpty()) index.getOrPut(newName) { HashSet() } += definitionMoves.map { it.second }
+        }
+        generatedCode.forget(oldName)
+        lastGeneration = null
+    }
+
+    /**
      * Deletes the generated code of [name], unless it was changed by hand and isn't [evenIfChangedByHand]: the next
      * [regenerate] keeps that and reports it as a leftover.
      */

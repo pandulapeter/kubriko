@@ -217,6 +217,13 @@ public class FakeBlockTypeRepository(
         storedProjectBlocks.remove(name)
     }
 
+    override fun renameCase(kind: BlockTypeKind, oldName: String, newName: String) {
+        if (isFailing) throw IOException("Disk full.")
+        if (oldName in failingNames || newName in failingNames) throw IOException("Locked.")
+        writes += "rename case $oldName to $newName"
+        stored.remove(oldName)?.let { stored[newName] = it.withName(newName) }
+    }
+
     override fun delete(name: String) {
         if (isFailing) throw IOException("Disk full.")
         if (name in failingNames) throw IOException("Locked.")
