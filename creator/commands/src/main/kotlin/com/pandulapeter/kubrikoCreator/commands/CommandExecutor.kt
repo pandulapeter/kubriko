@@ -334,7 +334,7 @@ public class CommandExecutor(
             stepped == null -> remaining
             isUndo -> remaining.copy(redoable = remaining.redoable + stepped)
             else -> remaining.copy(undoable = remaining.undoable + stepped)
-        }
+        }.withinBudget(historyBytes)
         return Stepped(CommandOutcome.Success(applied.result), applied.broughtBack)
     }
 

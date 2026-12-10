@@ -990,4 +990,27 @@ class CommandExecutorTest {
         assertEquals(1, value)
         assertEquals(1, executor.history.value.undoable.size)
     }
+
+    @Test
+    fun steppingKeepsTheHistoryWithinItsByteBudget() = runTest {
+        val growing = object : WriteCommand<Int> {
+            override val name = "grow"
+            override val description = "Holds more once stepped."
+            override val inputSerializer = Int.serializer()
+
+            override fun retainedBytes(input: Int): Long = input.toLong()
+
+            override fun validate(context: CommandContext, input: Int): Rejection? = null
+
+            override suspend fun apply(context: CommandContext, input: Int) = Applied(inverse = Invocation(this, 100))
+        }
+        val (executor, _) = executor()
+        executor.historyBytes = 350
+        repeat(3) { assertIs<CommandOutcome.Success>(executor.execute(Invocation(growing, 1))) }
+        assertEquals(3, executor.history.value.undoable.size)
+        repeat(3) { assertIs<CommandOutcome.Success>(executor.step(isUndo = true)) }
+        val history = executor.history.value
+        assertEquals(1, history.redoable.size)
+        assertTrue((history.undoable + history.redoable).sumOf { it.retainedBytes } <= executor.historyBytes)
+    }
 }

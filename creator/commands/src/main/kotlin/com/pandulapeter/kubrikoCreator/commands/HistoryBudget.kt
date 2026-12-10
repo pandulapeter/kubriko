@@ -33,3 +33,14 @@ internal fun List<HistoryEntry>.withinBudget(maximumBytes: Long): List<HistoryEn
     }
     return if (kept == size) this else takeLast(kept)
 }
+
+/**
+ * [this] history with its undoable steps [withinBudget] and its redoable ones within what those leave of [maximumBytes],
+ * so that undoing and redoing, which can make a step hold more than it did (both the old and the new content), never
+ * keeps more than the budget; the next step to redo is kept however large.
+ */
+internal fun CommandHistory.withinBudget(maximumBytes: Long): CommandHistory {
+    val undoable = undoable.withinBudget(maximumBytes)
+    val redoable = redoable.withinBudget(maximumBytes - undoable.sumOf { it.retainedBytes })
+    return if (undoable === this.undoable && redoable === this.redoable) this else CommandHistory(undoable, redoable)
+}
