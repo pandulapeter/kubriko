@@ -21,14 +21,17 @@ import com.pandulapeter.kubrikoCreator.session.GameProcess
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import com.pandulapeter.kubrikoCreator.testing.FakeProjectBuild
 import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
@@ -158,6 +161,41 @@ class SessionControllerTest {
         assertEquals(WorkspaceStatus.SESSION_STOPPED, statuses.last())
         hello(protocolVersion = 0)
         assertEquals(WorkspaceStatus.SESSION_STOPPED, statuses.last())
+    }
+
+    @Test
+    fun aLateHelloOfTheGameBeingReplacedDoesNotCountForTheNextOne() = runTest {
+        val isGone = CompletableDeferred<Unit>()
+        var preparationCount = 0
+        val prepareLaunch: suspend () -> GameLaunchPreparation = {
+            if (++preparationCount == 1) {
+                try {
+                    awaitCancellation()
+                } finally {
+                    withContext(NonCancellable) { isGone.await() }
+                }
+            }
+            GameLaunchPreparation.Unavailable
+        }
+        val controller = createController()
+        controller.play(prepareLaunch = prepareLaunch)
+        controller.play(prepareLaunch = prepareLaunch)
+        hello()
+        assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
+        assertFalse(WorkspaceStatus.SESSION_STARTED in statuses)
+        isGone.complete(Unit)
+        hello()
+        assertEquals(SessionState.Running(SessionMode.PLAY), controller.state.value)
+    }
+
+    @Test
+    fun aLateHelloOfADesktopGameDoesNotCountForTheGameElsewhereThatReplacedIt() = runTest {
+        val controller = createController()
+        controller.play()
+        controller.playElsewhere(PlayTarget.WEB) { awaitCancellation() }
+        hello()
+        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
+        assertFalse(WorkspaceStatus.SESSION_STARTED in statuses)
     }
 
     @Test

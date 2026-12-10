@@ -64,6 +64,12 @@ internal class SessionController(
     @Volatile
     private var sessionTarget = PlayTarget.DESKTOP
     private var lastPrepareLaunch: suspend () -> GameLaunchPreparation = { GameLaunchPreparation.Unavailable }
+
+    /**
+     * Whether the session that runs waits for its game to say it is up: a game being replaced may still say so as it
+     * goes, while the next session waits for it to be gone, or plays elsewhere.
+     */
+    private var isAwaitingHello = false
     private var protocolVersion = SessionProtocol.VERSION
     private val commandIds = AtomicInteger()
 
@@ -88,6 +94,7 @@ internal class SessionController(
         lastPrepareLaunch = prepareLaunch
         launchSession(PlayTarget.DESKTOP) {
             channel.expectSession()
+            isAwaitingHello = true
             _state.value = SessionState.Starting(SessionMode.PLAY)
             when (val preparation = prepareLaunch()) {
                 is GameLaunchPreparation.Ready -> runGame(preparation.launch, systemPropertiesOf(firstScene)).also(::reportFailure).isSuccessful
@@ -121,6 +128,7 @@ internal class SessionController(
      */
     private fun launchSession(target: PlayTarget, session: suspend () -> Boolean) {
         sessionTarget = target
+        isAwaitingHello = false
         val previousJob = job
         previousJob?.cancel()
         job = scope.launch {
@@ -162,10 +170,11 @@ internal class SessionController(
     }
 
     private fun onMessage(message: SessionMessage) = when (message) {
-        // A game stopped while it started may still say it is up, as it goes.
-        is SessionMessage.Hello -> if (job?.isActive != true) {
+        // A game stopped or replaced while it started may still say it is up, as it goes.
+        is SessionMessage.Hello -> if (job?.isActive != true || !isAwaitingHello) {
             Unit
         } else if (message.protocolVersion >= MINIMUM_PROTOCOL_VERSION) {
+            isAwaitingHello = false
             protocolVersion = minOf(message.protocolVersion, SessionProtocol.VERSION)
             console.startPlaySession()
             _state.value = SessionState.Running(message.mode)

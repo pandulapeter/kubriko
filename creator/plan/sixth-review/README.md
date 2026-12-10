@@ -70,9 +70,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 - The encoding arguments `GameLaunch.command` gives a game don't reach the fallback through the Gradle session task
   (a classpath file without `launch.` lines): check how that path's output is decoded.
 - `PlayCommandHandler.handle` runs `send(carryOut(…))` on its worker; when `send` throws, the exception is lost.
-- `SessionController`: when `play()` replaces a running game, the new job is active before the old one is joined, so a
-  late `Hello` of the old game may mark the new session running early; the same for a desktop `Hello` during a
-  `playElsewhere` session, since `sessionTarget` isn't checked.
 - `SceneView.actorIdsWithin` (the rubber band) and `centerOn` use the axis-aligned bounds, so a band touching only the
   empty corner of a turned Actor's bounds selects it; picking uses `ActorFrame.contains` since W3.
 - The Scene editor deletes its classpath file after reading it (`readClasspath`), outside the build lock: `prepare()`
