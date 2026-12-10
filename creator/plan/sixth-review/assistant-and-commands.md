@@ -613,6 +613,54 @@ Callers:
 tests (`PropertyCommandsTest`, `FamilyPropertyCommandsTest`, `RenamingFollowsReferencesTest`) stay green, which is what
 catches a change computed from a stale type.
 
+## A15: Saved conversations follow a project reached by another path, and the list stops growing for good
+
+**Challenged:** not yet. Moved here from the fix batches: it changes what `conversations.json` is keyed by and decides
+when a conversation is forgotten, neither of which is local.
+**Kind:** bug  ·  **Severity:** low
+**Files:** `ai/…/ai/assistant/SavedConversationStore.kt`, `ai/…/ai/assistant/SavedConversation.kt`,
+`ai/…/ai/assistant/AssistantController.kt`, `ai/src/test/…/ai/assistant/SavedConversationStoreTest.kt`,
+`ai/…/ai/assistant/CLAUDE.md`
+
+### Problem
+
+`AssistantController.openChat` saves a conversation under `directory.absolutePath`, and `SavedConversationStore.of`,
+`search`, and `remove` compare `SavedConversation.project` with `project.absolutePath`. The same project opened
+through a symbolic link, a path with `..`, or (on macOS and Windows) other capital letters has none of its
+conversations. The store keeps the newest 20 per project path and never drops a path, so `conversations.json` and the
+`conversations/` texts of projects deleted or moved long ago stay forever, and every `of`, `hasAny`, and `save` reads
+and decodes all of them.
+
+### What was learned
+
+- `RecentProjectsStore` keys by `absoluteFile.normalize().path` and keeps projects whose folder is gone on purpose (a
+  drive that isn't mounted), so forgetting conversations because their folder is missing would contradict it, and
+  would lose a project's memory while its drive is unplugged.
+- The agent's own session is created with `workingDirectory.absolutePath` (`AcpAgent`), so a conversation saved under
+  a canonical path is still resumed in the folder the project was opened through; only Creator's key changes.
+- `hasAny(agentId)` (an agent "has worked before", which decides whether a conversation starts by itself) reads every
+  project's conversations, so forgetting old ones can turn it false for an agent the user set up long ago.
+
+### Fix
+
+1. One key function in `SavedConversationStore` (`keyOf(project: File)`: the canonical path, falling back to
+   `absoluteFile.normalize().path` when `canonicalFile` throws), used by `of`, `search`, `remove`, and by
+   `AssistantController` when it builds a `SavedConversation`. Entries saved under another spelling of the path are
+   matched once on read by comparing `keyOf(File(saved.project))`, and rewritten under the key by the next `save` of
+   that project; no version field (one format until the first release).
+2. Forgetting: in `save`, after the per-project limit, keep the conversations of the most recently used
+   `MAXIMUM_PROJECTS` (50) project keys, by each key's newest `updatedAt`, and forget the rest, texts included
+   (`texts.delete`). By recency, never by whether the folder exists.
+3. `hasAny` keeps its meaning through a project-independent fact rather than through old conversations: check where
+   else "has worked before" could come from (`AssistantStorage`) before relying on the list, and say so in the
+   package's `CLAUDE.md`.
+
+### Tests
+
+`SavedConversationStoreTest`: `aProjectOpenedThroughALinkHasItsConversations` (skipped with `Assume` where links can't
+be made), `aConversationSavedUnderAnotherSpellingIsFoundAndMovedToTheKey`, `theLeastRecentlyUsedProjectsAreForgottenWithTheirTexts`,
+`aProjectWhoseFolderIsGoneKeepsItsConversations`.
+
 ## Dropped after verification
 
 None. Narrowed: A1's `add_resource.file` (no longer a tool), C3's "a PNG per stroke" (the sprite editor saves once), C9
