@@ -35,6 +35,8 @@ internal object RestoreMarkdown : WriteCommand<RestoreMarkdown.Input> {
 
     override fun targets(context: CommandContext, input: Input) = input.contents.keys.mapTo(LinkedHashSet(), ::markdownTargetOf)
 
+    override fun retainedBytes(input: Input): Long = input.contents.values.sumOf { it.length * 2L }
+
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {

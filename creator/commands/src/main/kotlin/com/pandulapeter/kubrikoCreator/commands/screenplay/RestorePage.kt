@@ -33,6 +33,8 @@ internal object RestorePage : WriteCommand<RestorePage.Input> {
 
     override fun target(context: CommandContext, input: Input) = CommandTarget.Page(input.page)
 
+    override fun retainedBytes(input: Input): Long = input.bytes.size.toLong()
+
     override fun validate(context: CommandContext, input: Input): Rejection? =
         context.screenplay.existingName(input.page)?.let { Rejection(CommandProblem.PAGE_TAKEN, input.page) }
 

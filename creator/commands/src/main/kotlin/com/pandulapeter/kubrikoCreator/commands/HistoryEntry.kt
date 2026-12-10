@@ -33,4 +33,9 @@ public data class HistoryEntry(
      * The change the user made, which names the step in both directions.
      */
     internal val commandName get() = reapply.commandName
+
+    /**
+     * About how many bytes the step keeps in memory ([WriteCommand.retainedBytes]), both ways.
+     */
+    internal val retainedBytes: Long = revert.retainedBytes + reapply.retainedBytes
 }

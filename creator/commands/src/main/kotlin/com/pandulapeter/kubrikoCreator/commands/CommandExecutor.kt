@@ -68,6 +68,11 @@ public class CommandExecutor(
 ) {
     private val _history = MutableStateFlow(CommandHistory())
     public val history: StateFlow<CommandHistory> = _history.asStateFlow()
+
+    /**
+     * How many bytes the undoable steps may hold together ([withinBudget]), lower in tests.
+     */
+    internal var historyBytes = HISTORY_BYTES
     private val _aiSteps = MutableStateFlow(emptyList<AiStep>())
 
     /**
@@ -459,17 +464,15 @@ public class CommandExecutor(
     private fun record(entry: HistoryEntry) {
         val undoable = _history.value.undoable
         val previous = undoable.lastOrNull()
-        _history.value = CommandHistory(
-            undoable = if (previous != null && _history.value.redoable.isEmpty() && previous.conversationId == entry.conversationId && previous.isByAi == entry.isByAi && previous.mergePart == entry.mergePart && previous.reapply.mergesWith(entry.reapply)) {
-                undoable.dropLast(1) + entry.copy(revert = previous.revert, contentHashes = previous.contentHashes + entry.contentHashes)
-            } else {
-                (undoable + entry).takeLast(HISTORY_SIZE)
-            },
-        )
+        val steps = if (previous != null && _history.value.redoable.isEmpty() && previous.conversationId == entry.conversationId && previous.isByAi == entry.isByAi && previous.mergePart == entry.mergePart && previous.reapply.mergesWith(entry.reapply)) {
+            undoable.dropLast(1) + entry.copy(revert = previous.revert, contentHashes = previous.contentHashes + entry.contentHashes)
+        } else {
+            undoable + entry
+        }
+        _history.value = CommandHistory(undoable = steps.withinBudget(historyBytes))
     }
 
     private companion object {
-        const val HISTORY_SIZE = 200
         const val AI_STEP_COUNT = 500
         const val BROUGHT_BACK_BUFFER = 16
         val json = Json { ignoreUnknownKeys = false }

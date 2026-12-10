@@ -31,6 +31,8 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
 
     override fun targets(context: CommandContext, input: Input) = input.parts.flatMapTo(LinkedHashSet()) { it.targets(context) }
 
+    override fun retainedBytes(input: Input): Long = input.parts.sumOf { it.retainedBytes }
+
     /**
      * Checks only the first part: the later ones are checked against what the earlier ones leave, while applying.
      */

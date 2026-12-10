@@ -30,6 +30,8 @@ internal object RemoveCreatedFile : WriteCommand<RemoveCreatedFile.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 
+    override fun retainedBytes(input: Input): Long = input.bytes.size.toLong()
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val isUnchanged = withContext(context.ioDispatcher) {
             try {

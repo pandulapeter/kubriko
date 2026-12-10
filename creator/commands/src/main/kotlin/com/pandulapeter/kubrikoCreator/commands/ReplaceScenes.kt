@@ -29,6 +29,8 @@ internal object ReplaceScenes : WriteCommand<ReplaceScenes.Input> {
 
     override fun targets(context: CommandContext, input: Input) = input.contents.keys.mapTo(LinkedHashSet()) { CommandTarget.Scene(it) }
 
+    override fun retainedBytes(input: Input): Long = input.contents.values.sumOf { it.length * 2L }
+
     /**
      * Checks only that each Scene is there: one with an Actor whose state can't be read is written all the same, keeping
      * that Actor as it is.

@@ -10,12 +10,14 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
@@ -23,6 +25,9 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.project.GetKubrikoApi
+import com.pandulapeter.kubrikoCreator.commands.resources.EditSprite
+import com.pandulapeter.kubrikoCreator.commands.resources.SaveSprite
+import com.pandulapeter.kubrikoCreator.commands.resources.spriteImageFile
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActor
@@ -32,6 +37,8 @@ import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneChange
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
+import com.pandulapeter.kubrikoCreator.sprites.pixels.SpriteFrames
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CancellationException
@@ -60,6 +67,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import java.io.File
 import java.io.IOException
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -908,5 +916,50 @@ class CommandExecutorTest {
         assertEquals(CommandOutcome.Success(JsonPrimitive("known")), outcome)
         gate.complete(Unit)
         assertFalse(GetKubrikoApi.readsProject)
+    }
+
+    private val spritePath = "drawable/ship.png"
+
+    /**
+     * An executor whose project holds a sprite of noise, whose image doesn't compress away.
+     */
+    private fun TestScope.spriteExecutor(): CommandExecutor {
+        val root = testDirectory()
+        val noise = Random(1)
+        val image = PixelImage(64, 64, IntArray(64 * 64) { noise.nextInt() or 0xFF000000.toInt() })
+        val file = File(root, "src/commonMain/composeResources/$spritePath").apply { parentFile.mkdirs(); writeBytes(image.toPng()) }
+        val context = commandContext(rootDirectory = root, spriteFiles = SpriteFiles(mapOf(spritePath to file)), audioFiles = AudioFiles()).also { it.spriteFolders.refresh() }
+        return CommandExecutor(context = context, scope = testScope(), onRejected = { rejections += it })
+    }
+
+    private suspend fun CommandExecutor.flipSprite() = assertIs<CommandOutcome.Success>(execute(Invocation(EditSprite, EditSprite.Input(spritePath, EditSprite.Operation.Flip()))))
+
+    @Test
+    fun theHistoryDropsItsOldestStepsBeyondItsByteBudget() = runTest {
+        val executor = spriteExecutor()
+        executor.flipSprite()
+        val flipBytes = executor.history.value.undoable.single().retainedBytes
+        assertTrue(flipBytes > 64 * 64 * 3, "An edit keeps the whole image it replaced.")
+        executor.historyBytes = flipBytes * 7 / 2
+        repeat(4) { executor.flipSprite() }
+        assertEquals(3, executor.history.value.undoable.size)
+        repeat(3) { assertIs<CommandOutcome.Success>(executor.step(isUndo = true)) }
+        assertNull(executor.step(isUndo = true))
+        val image = PixelImage.of(executor.context.spriteImageFile(spritePath).readBytes())!!
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(SaveSprite, SaveSprite.Input(spritePath, SpriteFrames.of(image, null)))))
+        val undoable = executor.history.value.undoable
+        assertTrue(undoable.last().retainedBytes > 2 * 64 * 64 * 4, "Saving keeps the frames unpacked, and the image they were cut from.")
+        assertEquals("save_sprite", undoable.last().commandName)
+        assertTrue(undoable.sumOf { it.retainedBytes } <= executor.historyBytes)
+    }
+
+    @Test
+    fun theNewestStepIsKeptHoweverLarge() = runTest {
+        val executor = spriteExecutor()
+        executor.historyBytes = 1
+        repeat(2) { executor.flipSprite() }
+        assertEquals(1, executor.history.value.undoable.size)
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertEquals(1, executor.history.value.redoable.size)
     }
 }

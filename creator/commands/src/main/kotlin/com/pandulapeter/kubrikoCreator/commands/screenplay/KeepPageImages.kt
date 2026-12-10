@@ -40,6 +40,8 @@ internal object KeepPageImages : WriteCommand<KeepPageImages.Input> {
 
     override fun target(context: CommandContext, input: Input) = input.pages.firstOrNull()?.let(::markdownTargetOf)
 
+    override fun retainedBytes(input: Input): Long = input.bytes.size.toLong()
+
     override fun targets(context: CommandContext, input: Input) = input.pages.mapTo(LinkedHashSet(), ::markdownTargetOf)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null

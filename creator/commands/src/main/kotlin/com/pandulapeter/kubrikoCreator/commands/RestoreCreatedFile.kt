@@ -28,6 +28,8 @@ internal object RestoreCreatedFile : WriteCommand<RemoveCreatedFile.Input> {
 
     override fun validate(context: CommandContext, input: RemoveCreatedFile.Input): Rejection? = null
 
+    override fun retainedBytes(input: RemoveCreatedFile.Input): Long = input.bytes.size.toLong()
+
     override suspend fun apply(context: CommandContext, input: RemoveCreatedFile.Input): Applied {
         withContext(context.ioDispatcher) {
             if (!File(context.project.rootDirectory, input.path).exists()) ReplaceFiles.writeNew(context, input.path, input.bytes)

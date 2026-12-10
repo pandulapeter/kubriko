@@ -25,6 +25,11 @@ public class SpriteFrames private constructor(
     public val frameHeight: Int get() = frames.first().height
 
     /**
+     * About how many bytes the pixels of the frames and of the image they were cut from take, four a pixel.
+     */
+    public val pixelBytes: Long get() = (frames.sumOf { it.width.toLong() * it.height } + image.width.toLong() * image.height) * 4
+
+    /**
      * These frames with frame [index] replaced by [frame], of the same size.
      */
     public fun withFrame(index: Int, frame: PixelImage): SpriteFrames {

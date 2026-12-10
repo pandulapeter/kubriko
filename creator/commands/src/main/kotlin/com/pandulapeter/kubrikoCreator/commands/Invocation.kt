@@ -28,6 +28,8 @@ public data class Invocation<I>(
 
     internal fun targets(context: CommandContext) = command.targets(context, input)
 
+    internal val retainedBytes: Long get() = command.retainedBytes(input)
+
     /**
      * Whether [next], made right after this, is undone together with it: both have the same non-null
      * [WriteCommand.mergeKey].

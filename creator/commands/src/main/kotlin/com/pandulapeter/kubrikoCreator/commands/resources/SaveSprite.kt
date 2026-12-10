@@ -32,6 +32,8 @@ public object SaveSprite : WriteCommand<SaveSprite.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateSprite(input.sprite)
 
+    override fun retainedBytes(input: Input): Long = input.frames.pixelBytes
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.editSpriteImage(input.sprite) { SpriteEdit.Edited(input.frames) }
 
     /**

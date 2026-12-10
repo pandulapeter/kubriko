@@ -67,44 +67,6 @@ rename it holds the renamed value only; after Undo both, as before), `anActorHol
 (after the rename it holds neither, after Undo the leftover under its name and nothing under the old one), and
 `aRenameWithoutLeftoversIsUndoneByTheRenameBackAlone` (the inverse is a plain `EditProperty`).
 
-## C3: The undo history is held to a byte budget as well as to 200 steps
-
-**Challenged:** amended — the sprite editor's redo side (`SaveSprite`'s unpacked frames) and the other inputs holding
-file bytes are counted; the redoable steps play no part in `record`.
-**Kind:** performance  ·  **Severity:** medium
-**Files:** `commands/…/commands/CommandExecutor.kt`, `commands/…/commands/WriteCommand.kt`, `commands/…/commands/Invocation.kt`,
-`commands/…/commands/ReplaceFiles.kt`, `commands/…/commands/ReplaceScenes.kt`, `commands/…/commands/CompositeCommand.kt`,
-`commands/…/commands/resources/SaveSprite.kt`, `commands/…/commands/RemoveCreatedFile.kt`, `commands/…/commands/screenplay/KeepPageImages.kt`,
-`commands/…/commands/screenplay/RestoreMarkdown.kt`, `commands/src/test/…/commands/CommandExecutorTest.kt`, `commands/…/commands/CLAUDE.md`
-
-### Problem
-
-`CommandExecutor.record` keeps `(undoable + entry).takeLast(HISTORY_SIZE)` with `HISTORY_SIZE = 200`, whatever the steps
-hold. Steps holding whole files: every sprite change through `editSpriteImage` (each `draw_pixels`, `edit_sprite`, and
-each save of the sprite editor) keeps the whole previous PNG in a `ReplaceFiles` inverse, and its redo the new one;
-`ReplaceScenes` keeps whole Scene texts, `RestoreMarkdown` whole pages. The redo side holds the step's own input: small
-for a tool (`draw_pixels`' pixels), but the sprite editor's `SaveSprite` keeps every frame unpacked
-(`SaveSprite.Input.frames`, four bytes a pixel, up to 4096 × 4096), larger than the PNG. `RemoveCreatedFile` and
-`KeepPageImages` keep file bytes in their inputs too. On a large sprite sheet or Scene, 200 steps reach hundreds of
-megabytes. (The sprite editor's strokes themselves are local until saved, so it is one step per save, not per stroke.)
-Type definitions are shared with the model and cost little.
-
-### Fix
-
-`WriteCommand` gains `fun retainedBytes(input: I): Long = 0`; `ReplaceFiles` sums its byte arrays, `ReplaceScenes` and
-`RestoreMarkdown` their texts (`length * 2L`), `SaveSprite` its frames' pixels times four, `RemoveCreatedFile` and
-`KeepPageImages` their bytes, `CompositeCommand` its parts; `Invocation.retainedBytes` and
-`HistoryEntry.retainedBytes` (revert plus reapply, computed once per entry) add them up. `record` then drops the oldest
-undoable steps while they exceed `HISTORY_BYTES = 64 MiB`, always keeping the newest (`record` starts a new history
-without redoable steps, so only the undoable count there). A merged entry is counted from its merged revert. Note the
-budget in `commands/CLAUDE.md`, with the rule that a command whose input holds file contents counts them.
-
-### Tests
-
-`CommandExecutorTest.theHistoryDropsItsOldestStepsBeyondItsByteBudget` (sprite edits with a large image through
-`edit_sprite` and through `SaveSprite`, `HISTORY_BYTES` set by tests through an internal property, since a public
-constructor can't take an internal parameter) and `theNewestStepIsKeptHoweverLarge`.
-
 ## A5: A resumed conversation hears the project's digest as it is now
 
 **Challenged:** amended — `withProject` is reached through `Assistant`'s `systemPrompt: (String?) -> String?`, so the
@@ -235,7 +197,7 @@ during a call over this streamable HTTP transport; if it doesn't, list roots rig
 
 **Challenged:** amended — steps name targets with Event and Block indexes or Actor IDs, so they are matched by the
 normalized targets their `contentHashes` keep, not by equality; `targetOf` goes to a file of its own; `CompositeCommand` merges the paths; the pruning lives outside `CommandExecutor.kt`, which
-C3 also grows.
+is near its limit.
 **Kind:** UX  ·  **Severity:** low
 **Files:** `commands/…/commands/git/DiscardChanges.kt`, `commands/…/commands/Applied.kt`, `commands/…/commands/CommandExecutor.kt`,
 `commands/…/commands/CompositeCommand.kt`, `commands/…/commands/HistoryPruning.kt` (new), `commands/…/commands/PathTargets.kt` (new),
@@ -259,7 +221,7 @@ target when its `contentHashes` keys (already `BlockType(name)`, `Scene(name)`, 
 it, or, for targets that aren't hashed, when `revert.targets(context) + reapply.targets(context)` hold the same
 `CommandTarget.File`, or `CommandTarget.Project` (which may have written anything: `ReplaceFiles`, `SaveSprite`), so
 every Project step goes with any discard. The pruning is a function of its own in `HistoryPruning.kt` beside
-`withoutNewestAndItsTargets`'s rule, so `CommandExecutor.kt` (near its limit, which C3 also grows) gains only the
+`withoutNewestAndItsTargets`'s rule, so `CommandExecutor.kt` (480 lines, near its limit) gains only the
 call. Paths become targets through `targetOf`, moved out of `AssistantTurns` into a new `PathTargets.kt` as
 `CommandContext.targetOfPath`. A discarded file that no step names (generated
 code, Kotlin) drops nothing.
@@ -542,7 +504,7 @@ Chosen: 2, since it also removes the undo steps that do nothing.
    is (an empty inverse list would fail `Input`'s `require`). `CommandExecutor.applyChange` already records no step
    without an inverse; `stepHistory` moves the entry to the other list as it is when the step it applied was
    unchanged, where it now drops it. `SetCarriedActor`, `KeepPageImages`, and `UnlinkMentions` use it too, and lose
-   their undo steps that do nothing. `CommandExecutor.kt` (near its limit, which C3 and C9 also grow) gains one
+   their undo steps that do nothing. `CommandExecutor.kt` (near its limit, which C9 also grows) gains one
    branch in `stepHistory`; C9 adds `rewrittenPaths` to the same `Applied` and the same merge in `CompositeCommand`, so
    whichever lands second merges both.
 
@@ -555,5 +517,5 @@ Chosen: 2, since it also removes the undo steps that do nothing.
 
 ## Dropped after verification
 
-None. Narrowed: C3's "a PNG per stroke" (the sprite editor saves once), C9
+None. Narrowed: C9
 (the empty list was fixed in `8a9b4bfd0`), and C4's `RenameTimer` and `RenameActorType` (left to the roadmap's matrix test).

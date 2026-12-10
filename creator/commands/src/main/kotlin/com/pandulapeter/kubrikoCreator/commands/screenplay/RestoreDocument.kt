@@ -34,6 +34,8 @@ internal object RestoreDocument : WriteCommand<RestoreDocument.Input> {
 
     override fun target(context: CommandContext, input: Input) = CommandTarget.Document(input.document)
 
+    override fun retainedBytes(input: Input): Long = input.bytes.size.toLong()
+
     override fun validate(context: CommandContext, input: Input): Rejection? =
         DocumentNaming.kindProblemOf(input.document)?.let(::Rejection) ?: context.validateFreeDocumentPath(input.document)
 

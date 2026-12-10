@@ -62,4 +62,10 @@ public interface WriteCommand<I> : EditorCommand<I> {
      * Consecutive changes with the same non-null key are undone together, so that typing into one field is a single step.
      */
     public fun mergeKey(input: I): Any? = null
+
+    /**
+     * About how many bytes [input] keeps in memory while an undo step holds it: a command whose input holds file contents
+     * counts them, so that the history keeps to its budget ([HISTORY_BYTES]).
+     */
+    public fun retainedBytes(input: I): Long = 0
 }

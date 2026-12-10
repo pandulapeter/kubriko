@@ -34,6 +34,8 @@ internal object ReplaceFiles : WriteCommand<ReplaceFiles.Input> {
 
     override fun validate(context: CommandContext, input: Input): Rejection? = null
 
+    override fun retainedBytes(input: Input): Long = input.contents.values.sumOf { it?.size?.toLong() ?: 0L }
+
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         val previous = LinkedHashMap<String, ByteArray?>()
         try {
