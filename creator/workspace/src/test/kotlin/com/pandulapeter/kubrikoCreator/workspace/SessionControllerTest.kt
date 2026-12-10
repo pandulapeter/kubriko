@@ -149,6 +149,18 @@ class SessionControllerTest {
     }
 
     @Test
+    fun aHelloOfAGameStoppedBeforeItWasUpLeavesNoSessionRunning() = runTest {
+        val controller = createController()
+        controller.play()
+        controller.stop()
+        hello()
+        assertEquals(SessionState.Idle, controller.state.value)
+        assertEquals(WorkspaceStatus.SESSION_STOPPED, statuses.last())
+        hello(protocolVersion = 0)
+        assertEquals(WorkspaceStatus.SESSION_STOPPED, statuses.last())
+    }
+
+    @Test
     fun stoppingWithoutASessionDoesNothing() = runTest {
         val controller = createController()
         controller.stop()

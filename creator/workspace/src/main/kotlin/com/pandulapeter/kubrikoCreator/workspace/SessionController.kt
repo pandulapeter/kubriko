@@ -162,7 +162,10 @@ internal class SessionController(
     }
 
     private fun onMessage(message: SessionMessage) = when (message) {
-        is SessionMessage.Hello -> if (message.protocolVersion >= MINIMUM_PROTOCOL_VERSION) {
+        // A game stopped while it started may still say it is up, as it goes.
+        is SessionMessage.Hello -> if (job?.isActive != true) {
+            Unit
+        } else if (message.protocolVersion >= MINIMUM_PROTOCOL_VERSION) {
             protocolVersion = minOf(message.protocolVersion, SessionProtocol.VERSION)
             console.startPlaySession()
             _state.value = SessionState.Running(message.mode)
