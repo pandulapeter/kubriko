@@ -16,18 +16,21 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.net.URI
 
 /**
  * Plays the game in the browser: builds its web distribution, serves it from this computer, and opens the system's
  * browser on it. A change while it plays (its first build included) builds it again and reloads the page, which is the
- * web's stand-in for hot reload; a change during that build builds once more after it, and stopping the game stops it.
+ * web's stand-in for hot reload, once no other change followed it for [settlingTimeInMilliseconds], so a burst of edits
+ * is one build; a change during that build builds once more after it, and stopping the game stops it.
  *
  * @param runTask Runs a task of the game's module, returning whether it succeeded.
  * @param moduleDirectory The folder of the game's module, once a build of it worked.
  * @param openBrowser Opens the system's browser on an address, returning whether it could.
  * @param startServer Serves a folder, as [WebGameServer.start] does.
+ * @param settlingTimeInMilliseconds How long after the last change the game is built again.
  */
 internal class WebPlayer(
     private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
@@ -36,6 +39,7 @@ internal class WebPlayer(
     private val console: ConsoleLog,
     private val ioDispatcher: CoroutineDispatcher,
     private val startServer: suspend (File) -> WebGameServer = WebGameServer::start,
+    private val settlingTimeInMilliseconds: Long = SETTLING_TIME_IN_MILLISECONDS,
 ) {
     /**
      * The changes the game playing now hasn't been built with yet, or null while none plays.
@@ -67,7 +71,10 @@ internal class WebPlayer(
                     console.append(ConsoleEntry.Status(WorkspaceStatus.BROWSER_NOT_OPENED, arguments = listOf(address.toString())))
                 }
                 onUp()
-                for (change in changes) rebuild(server)
+                for (change in changes) {
+                    while (withTimeoutOrNull(settlingTimeInMilliseconds) { changes.receive() } != null) Unit
+                    rebuild(server)
+                }
                 error("The changes stopped coming in while the game played.")
             } finally {
                 withContext(NonCancellable + ioDispatcher) { server.close() }
@@ -100,6 +107,7 @@ internal class WebPlayer(
 
     internal companion object {
         const val DISTRIBUTION_TASK_NAME = "wasmJsBrowserDevelopmentExecutableDistribution"
+        const val SETTLING_TIME_IN_MILLISECONDS = 1_000L
 
         /**
          * Where [DISTRIBUTION_TASK_NAME] puts the game, under its module.

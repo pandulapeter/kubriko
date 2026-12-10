@@ -15,11 +15,16 @@ import com.pandulapeter.kubrikoCreator.testing.blockingTest
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import java.io.File
 import java.io.IOException
@@ -34,6 +39,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class WebPlayerTest {
     private val moduleDirectory = testDirectory()
     private val distribution = File(moduleDirectory, WebPlayer.DISTRIBUTION_PATH)
@@ -59,6 +65,7 @@ class WebPlayerTest {
         },
         console = console,
         ioDispatcher = Dispatchers.IO,
+        settlingTimeInMilliseconds = 0,
     )
 
     private fun page(address: URI) = http.send(HttpRequest.newBuilder(address).build(), HttpResponse.BodyHandlers.ofString())
@@ -128,6 +135,7 @@ class WebPlayerTest {
             openBrowser = { true },
             console = console,
             ioDispatcher = Dispatchers.IO,
+            settlingTimeInMilliseconds = 0,
         )
         val isUp = CompletableDeferred<Unit>()
         val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
@@ -136,6 +144,37 @@ class WebPlayerTest {
         withTimeout(10_000) { rebuildStarted.await() }
         playing.cancelAndJoin()
         withTimeout(10_000) { rebuildCancelled.await() }
+    }
+
+    @Test
+    fun aBurstOfChangesIsBuiltOnceAfterItsLastOne() = runTest {
+        File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        var buildCount = 0
+        val player = WebPlayer(
+            runTask = { _, _ ->
+                buildCount++
+                true
+            },
+            moduleDirectory = { moduleDirectory },
+            openBrowser = { true },
+            console = console,
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+        )
+        val isUp = CompletableDeferred<Unit>()
+        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        isUp.await()
+        player.onCodeChanged()
+        advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS - 1)
+        runCurrent()
+        assertEquals(1, buildCount, "Built again while more changes may follow.")
+        player.onCodeChanged()
+        advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS - 1)
+        runCurrent()
+        assertEquals(1, buildCount, "A change that followed didn't start the wait again.")
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(2, buildCount)
+        playing.cancelAndJoin()
     }
 
     @Test
