@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Image
 import java.io.File
 
@@ -130,7 +131,12 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
      * The looks of the Actor types whose Actors are drawn by Creator ([PreviewActor]) until their classes are compiled.
      */
     private var previews: Map<String, ActorTypeLook> = emptyMap()
-    private val previewSprites = HashMap<File, ImageBitmap?>()
+
+    /**
+     * The previews' sprites as last read, each read again once its file changes, and which files the last load saw.
+     */
+    private val previewSprites = HashMap<File, PreviewSprite>()
+    private var previewSpriteStamps: Map<File, FileStamp> = emptyMap()
 
     /**
      * The Actors' bounds for picking, built again on the first pick after a change that added, removed, or reordered
@@ -162,7 +168,7 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
      * after a created Actor in the Scene that share its layer and drawing order are created again too, keeping it in its
      * place among them rather than drawn over them. The Actors of the
      * types in [previews] (the last load's if null) are drawn from those looks instead of their classes, and are created
-     * again when their type's look changes. Loads run one at a time, and one cancelled disposes what it created before
+     * again when their type's look or its sprite's file changes. Loads run one at a time, and one cancelled disposes what it created before
      * it returns, so the next waits for that rather than creating Actors while they are disposed. The Actors a load
      * replaces or removes are disposed by `ActorManager` on its own thread, as in the game, so the project's code may
      * still be disposing those while the next load creates others; only an engine change could order that, which the
@@ -170,7 +176,12 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
      */
     public suspend fun load(next: List<SceneActorEntry>, previews: Map<String, ActorTypeLook>? = null): Unit = loading.withLock {
         val nextPreviews = previews ?: this.previews
-        apply(ScenePatch.between(entries, next, drawnRanks) { entry -> this.previews[entry.typeId] != nextPreviews[entry.typeId] }, next, nextPreviews)
+        val spriteStamps = spriteStampsOf(nextPreviews)
+        val patch = ScenePatch.between(entries, next, drawnRanks) { entry ->
+            val look = nextPreviews[entry.typeId]
+            this.previews[entry.typeId] != look || look?.spriteFile?.let { spriteStamps[it] != previewSpriteStamps[it] } == true
+        }
+        apply(patch, next, nextPreviews, spriteStamps)
         indicesById = entries.withIndex().associate { (index, entry) -> entry.id to index }
         uncreatedIds = uncreatedIdsOf(entries, actors)
         markerIndices = entries.indices.filter { entries[it].typeId == SceneMarkerCode.NAME }.toIntArray()
@@ -178,7 +189,12 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         _loadRevision.update { it + 1 }
     }
 
-    private suspend fun apply(patch: ScenePatch, next: List<SceneActorEntry>, previews: Map<String, ActorTypeLook>) {
+    private suspend fun spriteStampsOf(previews: Map<String, ActorTypeLook>): Map<File, FileStamp> {
+        val files = previews.values.mapNotNullTo(HashSet()) { it.spriteFile }
+        return if (files.isEmpty()) emptyMap() else withContext(Dispatchers.IO) { files.associateWith { FileStamp(it.lastModified(), it.length()) } }
+    }
+
+    private suspend fun apply(patch: ScenePatch, next: List<SceneActorEntry>, previews: Map<String, ActorTypeLook>, spriteStamps: Map<File, FileStamp>) {
         val createdGroups = HashSet<DrawingGroup>()
         val created = createEachDisposingIfCancelled(
             dispatcher = Dispatchers.Default,
@@ -189,12 +205,13 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
                 if (action is ScenePatch.Action.Kept && !isDrawnAfterACreatedOne) {
                     null
                 } else {
-                    createActor(next[index], previews)?.also { actor -> drawingGroupOf(actor)?.let(createdGroups::add) }
+                    createActor(next[index], previews, spriteStamps)?.also { actor -> drawingGroupOf(actor)?.let(createdGroups::add) }
                 }
             },
             dispose = { (it as? Disposable)?.dispose() },
         )
         this.previews = previews
+        previewSpriteStamps = spriteStamps
         val removed = ArrayList<Actor>()
         val added = ArrayList<Actor>()
         val nextDrawnRanks = IntArray(next.size)
@@ -390,8 +407,8 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
      */
     private fun drawingGroupOf(actor: Editable<*>): DrawingGroup? = (actor as? Visible)?.let { DrawingGroup(it.layerIndex, it.drawingOrder + 0f) }
 
-    private fun createActor(entry: SceneActorEntry, previews: Map<String, ActorTypeLook>): Editable<*>? = previews[entry.typeId]?.let { look ->
-        PreviewActor(entry.state, look, look.spriteFile?.let { file -> synchronized(previewSprites) { previewSprites.getOrPut(file) { readSprite(file) } } })
+    private fun createActor(entry: SceneActorEntry, previews: Map<String, ActorTypeLook>, spriteStamps: Map<File, FileStamp>): Editable<*>? = previews[entry.typeId]?.let { look ->
+        PreviewActor(entry.state, look, look.spriteFile?.let { file -> previewSpriteOf(file, spriteStamps[file]) })
     } ?: try {
         serializationManager.deserializeActors(SceneDocument.format(listOf(entry))).firstOrNull()
     } catch (_: Exception) {
@@ -400,6 +417,10 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         // Classes compiled from older sources than the ones they use; Reload compiles them all again.
         null
     }
+
+    private fun previewSpriteOf(file: File, stamp: FileStamp?) = synchronized(previewSprites) {
+        previewSprites[file]?.takeIf { it.stamp == stamp } ?: PreviewSprite(stamp, readSprite(file)).also { previewSprites[file] = it }
+    }.image
 
     private fun readSprite(file: File) = try {
         Image.makeFromEncoded(file.readBytes()).toComposeImageBitmap()
@@ -451,6 +472,16 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         }
     }
 }
+
+/**
+ * What tells a changed file from the one that was read: when it was last written and how long it is.
+ */
+private data class FileStamp(val lastModified: Long, val length: Long)
+
+/**
+ * A preview's sprite as it was read from the file that had [stamp], null if it couldn't be read.
+ */
+private class PreviewSprite(val stamp: FileStamp?, val image: ImageBitmap?)
 
 /**
  * Actors drawn in the order they were added among each other: those of one layer and drawing order.

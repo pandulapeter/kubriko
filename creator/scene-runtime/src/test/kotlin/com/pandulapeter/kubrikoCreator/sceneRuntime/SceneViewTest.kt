@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.pandulapeter.kubriko.actor.body.BoxBody
+import com.pandulapeter.kubriko.actor.looks.SpriteLook
 import com.pandulapeter.kubriko.actor.traits.Disposable
 import com.pandulapeter.kubriko.actor.traits.LayerAware
 import com.pandulapeter.kubriko.actor.traits.Visible
@@ -38,9 +39,13 @@ import kotlinx.serialization.json.float
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.awt.image.BufferedImage
+import java.io.File
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import javax.imageio.ImageIO
+import kotlin.io.path.createTempDirectory
 import kotlin.math.PI
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -254,6 +259,28 @@ class SceneViewTest {
         assertIs<Box>(view.actorOf("a"))
         assertNotSame(real, view.actorOf("b"))
     }
+
+    @Test
+    fun aPreviewsSpriteIsReadAgainOnceItsFileChanges() = runTest {
+        val directory = createTempDirectory().toFile()
+        try {
+            val file = File(directory, "ball.png").also { writeImage(it, width = 4) }
+            val look = ActorTypeLook(ActorShape.CIRCLE, color = 0xFF112233, width = 50f, height = 50f, spriteFile = file)
+            view.load(listOf(box("a", 0f, 0f)), previews = mapOf(TYPE_ID to look))
+            assertEquals(4, previewSpriteWidthOf("a"))
+            writeImage(file, width = 8)
+            file.setLastModified(file.lastModified() + 10_000)
+            view.load(listOf(box("a", 0f, 0f), box("b", 100f, 0f)))
+            assertEquals(8, previewSpriteWidthOf("b"))
+            assertEquals(8, previewSpriteWidthOf("a"), "the Actors already drawn from the older image are created again")
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    private fun writeImage(file: File, width: Int) = ImageIO.write(BufferedImage(width, 2, BufferedImage.TYPE_INT_ARGB), "png", file)
+
+    private fun previewSpriteWidthOf(id: String) = assertIs<SpriteLook>(assertIs<PreviewActor>(view.actorOf(id)).look).texture?.width
 
     @Test
     fun aLoadCancelledAfterALookChangedLetsTheNextLoadDrawTheNewLook() = runTest {
