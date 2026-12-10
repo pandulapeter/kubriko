@@ -61,6 +61,11 @@ public object FileGuide {
         }
     }
 
+    /**
+     * Whether every page is in the project at [rootDirectory], whatever it holds. Blocks.
+     */
+    public fun isWritten(rootDirectory: File): Boolean = File(rootDirectory, FOLDER).let { folder -> pages.keys.all { File(folder, it).isFile } }
+
     private val blockDescriptor = BlockDefinition.serializer().descriptor
     private val definitions = listOf(ActorTypeDefinition.serializer(), ManagerTypeDefinition.serializer(), CustomEventDefinition.serializer()).map { it.descriptor }
 

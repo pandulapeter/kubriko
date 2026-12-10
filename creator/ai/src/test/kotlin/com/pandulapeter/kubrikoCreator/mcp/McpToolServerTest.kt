@@ -166,6 +166,18 @@ class McpToolServerTest {
     }
 
     @Test
+    fun aGuideDeletedWhileTheClientIsConnectedIsWrittenAgainWithTheNextToolCall() = runTest {
+        val executor = CommandExecutor(commandContext(), testScope())
+        val folder = File(executor.context.project.rootDirectory, FileGuide.FOLDER)
+        connected(start(executor)) {
+            callTool("read_console", emptyMap())
+            assertTrue(folder.deleteRecursively())
+            callTool("read_console", emptyMap())
+        }
+        assertEquals(FileGuide.pages.keys + ".gitignore", folder.list().orEmpty().toSet())
+    }
+
+    @Test
     fun toolCallsChangeTheOpenProjectAndCanBeUndone() = runTest {
         val context = commandContext()
         val executor = CommandExecutor(context, testScope())

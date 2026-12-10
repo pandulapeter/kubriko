@@ -197,10 +197,11 @@ public class McpToolServer(
 
     /**
      * Writes the guide ([FileGuide]) the instructions name into the project at [rootDirectory], once per project, since its
-     * pages only change with Creator. Without it, agents still have the files themselves to go by.
+     * pages only change with Creator, and again when a page is gone (the folder is ignored by git, so cleaning the
+     * project deletes it). Without it, agents still have the files themselves to go by.
      */
     private fun writeGuide(rootDirectory: File) {
-        if (rootDirectory in projectsWithGuide) return
+        if (rootDirectory in projectsWithGuide && FileGuide.isWritten(rootDirectory)) return
         try {
             FileGuide.write(rootDirectory)
             projectsWithGuide += rootDirectory
