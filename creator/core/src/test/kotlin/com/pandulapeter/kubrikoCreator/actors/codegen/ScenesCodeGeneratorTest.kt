@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ScenesCodeGeneratorTest {
@@ -28,7 +29,7 @@ class ScenesCodeGeneratorTest {
 
     @Test
     fun goingToTheSceneShownOrBeingLoadedDoesNotStartItOverAndTheSettingsAreSharedBetweenThreads() {
-        assertContains(code, "    fun goTo(scene: String) {\n        if (isInSceneEditor) return\n        _withLoadLock { if (scene != currentScene) load(scene, isFirst = false) }\n    }\n")
+        assertContains(code, "    fun goTo(scene: String) {\n        if (isInSceneEditor) return\n        _withLoadLock {\n            if (scene == currentScene) return\n")
         assertContains(code, "    private fun load(scene: String, isFirst: Boolean) {\n        currentScene = scene\n        val load = ++_loads\n        loading?.cancel()\n")
         assertContains(code, "    @Volatile\n    var currentScene: String? = null\n        private set\n")
         assertContains(code, "    @Volatile\n    var settings: SceneSettings? = null\n")
@@ -45,6 +46,15 @@ class ScenesCodeGeneratorTest {
     fun theSceneShownIsPublicAndNamesALoadedSceneFromTheFrameAfterItsActorsWereQueued() {
         assertContains(code, "    @Volatile\n    var shownScene: String? = null\n        private set\n")
         assertContains(code, "    override fun onUpdate(deltaTimeInMilliseconds: Int) {\n        if (isInSceneEditor) return\n        shownScene = loadedScene\n")
+    }
+
+    @Test
+    fun aSceneThatCouldNotBeLoadedIsReportedOnceAndTriedAgainOnlyASecondAfterUntilAnySceneLoads() {
+        assertContains(code, "    private val _failedScenes = kotlin.collections.HashMap<String, kotlin.time.TimeSource.Monotonic.ValueTimeMark>()\n")
+        assertContains(code, "            val failedAt = _failedScenes[scene]\n            if (failedAt == null || failedAt.elapsedNow().inWholeMilliseconds >= 1_000) load(scene, isFirst = false)\n")
+        assertContains(code, "                    _failedScenes.put(scene, kotlin.time.TimeSource.Monotonic.markNow()) != null\n                }\n                if (isReported) return@launch\n                Logger.log(")
+        assertContains(code, "                loading = null\n                _failedScenes.clear()\n")
+        assertEquals(1, Regex("Logger\\.log\\(").findAll(code).count())
     }
 
     @Test

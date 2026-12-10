@@ -125,7 +125,10 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   where it is, and never for a Scene change's `removeAll`.
 - Neither Managers' Events nor an Actor's added Event runs in the Scene editor, which adds a changed Actor again. A
   Manager with key Events is an Actor too, which `GeneratedScenes` adds back after each `removeAll`. A request for the
-  Scene shown or loading is ignored, so goToScene every frame doesn't restart it; only restartScene loads it again.
+  Scene shown or loading is ignored, so goToScene every frame doesn't restart it; only restartScene loads it again. A
+  Scene that couldn't be loaded is reported once until any Scene loads, and tried again only a second after it failed
+  (`TimeSource.Monotonic`, whose marks don't allocate), so asking every frame reads its file once a second (on the web,
+  a request each) and still finds one that appears later.
 - `shownScene`, public for tests and a game's own code, changes in `onUpdate` rather than as the load ends, so a frame
   that sees it change was started after the Scene's Actors were queued, and the game test kit's wait after that frame
   finds them added.

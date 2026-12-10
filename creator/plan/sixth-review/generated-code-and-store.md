@@ -15,8 +15,6 @@ not repeated here; several plans below name the behavior test they add once that
 
 **Order.** `BlockTypeStore.kt` is at 479 of its 500 lines and `BlockTypesController.kt` at 479, so new logic goes into
 the store's helpers (`GeneratedCodeFiles`, new small classes), never into those two files.
-G15, from the regression read, changes generated text, so it updates `GeneratedCodeGoldenTest`'s golden files
-(`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit.
 
 ## I1: Apply exactly the upgrade the user confirmed, all files or none, and refuse one whose files changed since
 
@@ -119,41 +117,6 @@ API runs them on another daemon while one is busy). `gradle/CLAUDE.md`'s first r
 `anOperationThatNeverConfirmedHasNotEnded`. The close decision is a small function on the connection
 (`shouldClose(unconfirmed: Collection<ToolingOutcome<*>>)`: true when every one has ended) with its own test, an
 outcome completed after giving up included, since the connection itself needs a real Gradle.
-
-## G15: Say once that a Scene couldn't be loaded when an Event asks for it every frame
-
-**Challenged:** amended — reporting once leaves the retry itself running (a coroutine, a read, and an exception every
-frame or two, and on the web a request each), so the chosen design also waits a second between tries.
-**Kind:** bug  ·  **Severity:** low
-**Files:** `core/…/actors/codegen/ScenesCodeGenerator.kt`, `core/src/test/…/actors/codegen/ScenesCodeGeneratorTest.kt`,
-`core/src/test/resources/generated/GeneratedScenes.kt.txt`
-
-### Problem
-
-In the generated `GeneratedScenes`, `load` puts `currentScene` back to `loadedScene` when the Scene's file can't be
-read or decoded, so that `goTo` tries again when asked again. An Event that runs every frame with a Go to Scene to
-such a Scene therefore starts a new `load` as soon as the last attempt ends: the file is read again, and
-`Logger.log` and `println` report "The Scene … couldn't be loaded." again, every frame or two for as long as the
-game runs.
-
-### Fix
-
-Chosen: 1.
-
-1. **Report once per Scene name, and wait between tries**: a set of the names already reported, cleared when any
-   Scene loads, and the time of the last failed try per name: `goTo` ignores a Scene that failed less than a second
-   ago (`TimeSource.Monotonic`, no allocation in the frames that ask), so an Event asking every frame reads the file
-   once a second rather than once a frame (on the web each read is a request), and a file that appears later is still
-   found.
-2. **A limit on tries**: after a few failures in a row for one name, `goTo` ignores it until another Scene loads.
-   Stops the reads too, but a Scene that would have loaded on a later try never does.
-3. **Leave it**: a Scene that can't be read is a broken project, and the repeated line is at least loud.
-
-### Tests
-- `ScenesCodeGeneratorTest`: the generated `load` reports through the guard, and a successful load clears it; the
-  golden `GeneratedScenes.kt.txt` is updated (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`).
-- With G14's harness (`../01-proof-and-foundations.md` → Generated code that runs), which this test waits for: a Go
-  to Scene every frame to a missing Scene logs one line and reads its file once in 60 frames.
 
 ## Dropped after verification
 

@@ -37,11 +37,15 @@ internal object SceneLoadingCode {
             |    /**
             |     * Removes every Actor and adds the Actors of [scene] instead, once its file is read. Asking for the Scene that is
             |     * shown or being loaded again (from an Event that runs every frame, for example) doesn't start it over; asking
-            |     * again for one that couldn't be loaded tries again.
+            |     * again for one that couldn't be loaded tries again once a second passed since it failed.
             |     */
             |    fun goTo(scene: String) {
             |        if (isInSceneEditor) return
-            |        _withLoadLock { if (scene != currentScene) load(scene, isFirst = false) }
+            |        _withLoadLock {
+            |            if (scene == currentScene) return
+            |            val failedAt = _failedScenes[scene]
+            |            if (failedAt == null || failedAt.elapsedNow().inWholeMilliseconds >= 1_000) load(scene, isFirst = false)
+            |        }
             |    }
             |
             |    /**
@@ -70,13 +74,15 @@ internal object SceneLoadingCode {
             |            } catch (exception: CancellationException) {
             |                throw exception
             |            } catch (exception: Exception) {
-            |                _withLoadLock {
+            |                val isReported = _withLoadLock {
             |                    // Going to it again tries again, since it isn't the Scene shown.
             |                    if (_loads == load) {
             |                        currentScene = loadedScene
             |                        loading = null
             |                    }
+            |                    _failedScenes.put(scene, kotlin.time.TimeSource.Monotonic.markNow()) != null
             |                }
+            |                if (isReported) return@launch
             |                Logger.log(message = "The Scene ${'$'}scene couldn't be loaded.", details = exception.message, source = "$SCENES_NAME")
             |                println("[$SCENES_NAME] The Scene ${'$'}scene couldn't be loaded. ${'$'}{exception.message}")
             |                return@launch
@@ -85,6 +91,7 @@ internal object SceneLoadingCode {
             |                if (_loads != load) return@launch
             |                loadedScene = scene
             |                loading = null
+            |                _failedScenes.clear()
             |                // The first Scene keeps what the Managers added when the game started.
             |                if (!isFirst) {
             |                    ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}
@@ -106,6 +113,13 @@ internal object SceneLoadingCode {
             |     * How many loads were started: a load applies its Scene only if no other started since.
             |     */
             |    private var _loads = 0
+            |
+            |    /**
+            |     * The Scenes that couldn't be loaded since one last was, with when each last failed: each is reported once, and
+            |     * tried again only a second after it failed, so an Event asking for one every frame reads its file once a second,
+            |     * and still finds it once it is there.
+            |     */
+            |    private val _failedScenes = kotlin.collections.HashMap<String, kotlin.time.TimeSource.Monotonic.ValueTimeMark>()
             |
             |    /**
             |     * Held for a load's bookkeeping and for queueing a read Scene's Actors, none of which waits, so spinning costs less

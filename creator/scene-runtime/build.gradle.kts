@@ -13,6 +13,9 @@ plugins {
     alias(libs.plugins.compose.compiler)
 }
 
+// A folder on the tests' classpath that starts empty, so that a test can make a Scene's file appear while its game runs.
+val appearingResources: File = layout.buildDirectory.dir("appearing-resources").get().asFile
+
 dependencies {
     api(projects.creator.core)
     api(projects.creator.gradleSession)
@@ -39,6 +42,15 @@ dependencies {
     testImplementation(projects.tools.gameTesting)
     // Skia's native library, which decoding a sprite needs; the app brings its own through compose.desktop.currentOs.
     testRuntimeOnly(org.jetbrains.compose.ComposePlugin.DesktopDependencies.currentOs)
+    testRuntimeOnly(files(appearingResources))
+}
+
+tasks.test {
+    systemProperty("kubrikoCreator.appearingResources", appearingResources.absolutePath)
+    doFirst {
+        appearingResources.deleteRecursively()
+        appearingResources.mkdirs()
+    }
 }
 
 // The Managers Kubriko Creator generates word for word into every project, compiled and run against this engine.

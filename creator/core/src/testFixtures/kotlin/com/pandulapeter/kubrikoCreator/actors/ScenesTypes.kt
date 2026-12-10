@@ -42,7 +42,15 @@ object ScenesTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(pebble, herald, heralds)
+    /**
+     * Goes to [APPEARING], which no file of the fixture is, on every frame.
+     */
+    val finder = ActorTypeDefinition(
+        name = "Finder",
+        events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.GoToScene(APPEARING)))),
+    )
+
+    val all: List<BlockTypeDefinition> = listOf(pebble, herald, heralds, finder)
 
     val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(HEARD))
 
@@ -57,6 +65,11 @@ object ScenesTypes {
     private fun pebbleAt(x: Float) = SceneActorEntry(typeId = pebble.name, state = """{"body":{"position":{"x":$x,"y":0.0}}}""", id = "pebble")
 
     const val HEARD = "Heard"
+
+    /**
+     * A Scene no file of the fixture is, which a test writes while the game runs.
+     */
+    const val APPEARING = "Appearing"
     const val ARENA = "Arena"
     const val FIELD = "Field"
     const val ARENA_PEBBLE_X = 10f
