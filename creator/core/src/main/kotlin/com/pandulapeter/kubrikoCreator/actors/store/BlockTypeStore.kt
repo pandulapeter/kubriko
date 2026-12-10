@@ -339,17 +339,17 @@ public class BlockTypeStore private constructor(
                 isOverwriting = definition.name in overwriting,
                 text = typeCode.textOf(definition, isCached = !isInFamily && definition.name !in overwriting) {
                     when (definition) {
-                    is ActorTypeDefinition -> ActorTypeCodeGenerator.generateActorType(
-                        definition = definition,
-                        packageName = settings.packageName,
-                        knownActorTypeNames = actorTypeNames,
-                        managerTypes = managerTypes,
-                        collidableActorTypeNames = pluginManagers.collidableActorTypeNames,
-                        actorTypes = actorTypes,
-                        spriteSheets = generation.spriteSheets,
-                        families = families,
-                    )
-                    is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family, customEvents, generation.kotlin.words, generation.kotlin.parents)
+                        is ActorTypeDefinition -> ActorTypeCodeGenerator.generateActorType(
+                            definition = definition,
+                            packageName = settings.packageName,
+                            knownActorTypeNames = actorTypeNames,
+                            managerTypes = managerTypes,
+                            collidableActorTypeNames = pluginManagers.collidableActorTypeNames,
+                            actorTypes = actorTypes,
+                            spriteSheets = generation.spriteSheets,
+                            families = families,
+                        )
+                        is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family, customEvents, generation.kotlin.words, generation.kotlin.parents)
                     }
                 },
             )
