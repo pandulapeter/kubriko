@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.context.KubrikoApi
 import com.pandulapeter.kubrikoCreator.context.KubrikoSources
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.foundation.settingsDirectory
+import com.pandulapeter.kubrikoCreator.project.VersionCatalog
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -31,17 +32,28 @@ public object GetKubrikoApi : ReadCommand<GetKubrikoApi.Input> {
         "object, with its documentation, at the project's Kubriko version."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
     override val readsProject: Boolean = false
-    private val sources by lazy { KubrikoSources(CreatorConfiguration.load().kubrikoVersion, File(settingsDirectory(), "tools/kubriko-sources")) }
+    private val creatorVersion by lazy { CreatorConfiguration.load().kubrikoVersion }
+    private val sources by lazy { KubrikoSources(File(settingsDirectory(), "tools/kubriko-sources")) }
 
     override suspend fun read(context: CommandContext, input: Input): CommandOutcome {
         val className = input.className?.trim()?.substringAfterLast('.')?.takeIf { it.isNotEmpty() } ?: return CommandOutcome.Success(JsonPrimitive(KubrikoApi.overview))
-        val found = withContext(context.ioDispatcher) { sources.find(className) }
-        return CommandOutcome.Success(
-            JsonPrimitive(
-                found?.let { "${it.artifact.artifactId}: ${it.path}\n\n" + it.text.take(MAXIMUM_LENGTH) + if (it.text.length > MAXIMUM_LENGTH) "\n…" else "" }
-                    ?: "No class, interface, or object called $className was found in Kubriko's sources.",
-            ),
-        )
+        return CommandOutcome.Success(JsonPrimitive(withContext(context.ioDispatcher) { sourceOf(className, context.project.rootDirectory, creatorVersion, sources) }))
+    }
+
+    /**
+     * What the tool answers about [className]: its source file at the Kubriko version the project in [rootDirectory]
+     * names, or [creatorVersion] if it names none. Blocks.
+     */
+    internal fun sourceOf(className: String, rootDirectory: File, creatorVersion: String, sources: KubrikoSources): String {
+        val version = VersionCatalog.kubrikoVersionIn(rootDirectory) ?: creatorVersion
+        val search = sources.find(className, version)
+        val found = search.found
+        return when {
+            found != null -> "${found.artifact.artifactId}: ${found.path}\n\n" + found.text.take(MAXIMUM_LENGTH) + if (found.text.length > MAXIMUM_LENGTH) "\n…" else ""
+            search.unreadable.isEmpty() -> "No class, interface, or object called $className was found in Kubriko's sources."
+            else -> "Couldn't read the sources of these Kubriko $version libraries, which aren't on this computer and couldn't be downloaded: " +
+                search.unreadable.joinToString { it.artifactId } + ". No class, interface, or object called $className was found in the others."
+        }
     }
 
     private const val MAXIMUM_LENGTH = 16_000

@@ -16,7 +16,7 @@ public interface ReadCommand<I> : EditorCommand<I> {
 
     /**
      * Whether it reads the open project, and so waits for a change in progress; false for one that reads only Kubriko
-     * Creator's own knowledge.
+     * Creator's own knowledge, or no more of the project than its Kubriko version.
      */
     public val readsProject: Boolean get() = true
 

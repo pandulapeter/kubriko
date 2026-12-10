@@ -294,7 +294,7 @@ public class BlockTypeStore private constructor(
     @Synchronized
     override fun regenerate(definitions: List<BlockTypeDefinition>, overwriting: Set<String>, customEvents: List<CustomEventDefinition>): RegeneratedCode {
         val typeNames = definitions.mapTo(HashSet()) { it.name }
-        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), kubrikoVersion(), customEvents, wordFiles.read())
+        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), VersionCatalog.kubrikoVersionIn(rootDirectory), customEvents, wordFiles.read())
         if (overwriting.isEmpty() && lastGeneration == generation && generatedCode.areAsLeft()) return found(typeNames, generatedCode.removeLeftovers(typeNames))
         lastGeneration = null
         val receivable = CustomEventCode.withReceivable(KotlinParent.applyTo(definitions, generation.kotlin.parents), customEvents, generation.kotlin.words)
@@ -374,11 +374,6 @@ public class BlockTypeStore private constructor(
      * The Managers the last generated wiring creates.
      */
     private var neededManagers = emptyList<String>()
-
-    /**
-     * The project's Kubriko version, as its version catalog names it, or null if it doesn't.
-     */
-    private fun kubrikoVersion() = File(rootDirectory, VersionCatalog.FILE).takeIf { it.isFile }?.readText()?.let(VersionCatalog::kubrikoVersion)
 
     /**
      * The music of every Scene the game can load (those next to the source folder, in `composeResources`) that has some.

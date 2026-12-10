@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import java.io.File
+
 /**
  * Line-based edits of the entries of a Gradle version catalog (`gradle/libs.versions.toml`), which leave every other line
  * as it was.
@@ -35,6 +37,12 @@ public object VersionCatalog {
         val lines = text.lines()
         return section(lines, VERSIONS).firstNotNullOfOrNull { versionPattern.find(lines[it])?.groupValues?.get(1) }
     }
+
+    /**
+     * The Kubriko version the project in [rootDirectory] uses, as its version catalog names it, or null if it doesn't.
+     * Blocks.
+     */
+    public fun kubrikoVersionIn(rootDirectory: File): String? = File(rootDirectory, FILE).takeIf { it.isFile }?.readText()?.let(::kubrikoVersion)
 
     internal fun withKubrikoVersion(text: String, version: String): String {
         val lines = text.lines().toMutableList()

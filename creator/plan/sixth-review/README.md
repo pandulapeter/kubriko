@@ -63,7 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-1 (AI, MCP, context)
 
-- **A9** LOW-MED S: commands/project/GetKubrikoApi.kt:34 uses Creator's version not project's; context/KubrikoSources.kt:48-70 missing jar -> "No class found"; failed downloads retried each call, no request timeout.
 - **A13** LOW S: AgentErrorLog.kt:30-36 unbounded within a run, opens file per line.
 - **A14** LOW S: SignInSession.kt:98-109 sends launched separately -> reorder; serialize.
 - **A15** LOW S: SavedConversationStore.of(project) keyed by absolutePath, never pruned; canonical path + prune.
