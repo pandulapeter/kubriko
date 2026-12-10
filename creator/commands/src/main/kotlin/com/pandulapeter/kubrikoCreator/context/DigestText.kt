@@ -13,7 +13,8 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 
 /**
  * A [ProjectDigest] as the text the AI reads, kept under a budget: a large project loses its types' Properties and
- * Events first, then their descriptions, and is cut short last, saying which tools have the rest.
+ * Events first, then their descriptions, then what refers to what, and is cut short last, saying that the files have
+ * the rest.
  */
 internal object DigestText {
 
@@ -22,11 +23,11 @@ internal object DigestText {
      */
     const val BUDGET = 8_000
 
-    private enum class Level { FULL, DESCRIBED, NAMES }
+    private enum class Level { FULL, DESCRIBED, NAMES, NAMES_WITHOUT_REFERENCES }
 
     fun of(digest: ProjectDigest, budget: Int = BUDGET): String {
         Level.entries.forEach { level -> format(digest, level).let { if (it.length <= budget) return it } }
-        return cut(format(digest, Level.NAMES), budget)
+        return cut(format(digest, Level.NAMES_WITHOUT_REFERENCES), budget)
     }
 
     private fun format(digest: ProjectDigest, level: Level) = buildString {
@@ -71,12 +72,12 @@ internal object DigestText {
             }
         }
         // Asked for a Scene to start with other values, agents reached for an Actor setting them rather than look this up.
-        if (level != Level.NAMES && digest.scenes.size > 1 && digest.managerTypes.any { it.properties.isNotEmpty() }) append(SCENE_VALUES_HINT)
+        if (level < Level.NAMES && digest.scenes.size > 1 && digest.managerTypes.any { it.properties.isNotEmpty() }) append(SCENE_VALUES_HINT)
         if (digest.scenes.isNotEmpty()) {
             append("\nScenes:\n")
             digest.scenes.forEach { scene ->
                 append("- ").append(scene.name)
-                if (level != Level.NAMES) scene.description?.let { append(": ").append(it) }
+                if (level < Level.NAMES) scene.description?.let { append(": ").append(it) }
                 if (scene.actorCounts.isNotEmpty()) {
                     append(". Places ")
                     append(scene.actorCounts.entries.joinToString(", ") { (type, count) -> if (count > 1) "$type ($count)" else type })
@@ -84,7 +85,9 @@ internal object DigestText {
                 append(".\n")
             }
         }
-        if (digest.relations.isNotEmpty()) {
+        if (digest.relations.isNotEmpty() && level == Level.NAMES_WITHOUT_REFERENCES) {
+            append(REFERENCES_LEFT_OUT)
+        } else if (digest.relations.isNotEmpty()) {
             append("\nReferences:\n")
             digest.relations.groupBy { it.owner }.forEach { (owner, lines) ->
                 append("- ").append(owner.toString()).append(' ')
@@ -97,7 +100,7 @@ internal object DigestText {
     private fun StringBuilder.types(title: String, types: List<ProjectDigest.Type>, level: Level) {
         if (types.isEmpty()) return
         append('\n').append(title).append(":\n")
-        if (level == Level.NAMES) {
+        if (level >= Level.NAMES) {
             types.groupBy { it.folder }.forEach { (folder, inFolder) ->
                 append("- ")
                 if (folder.isNotEmpty()) append(folder).append("/: ")
@@ -128,6 +131,8 @@ internal object DigestText {
     private fun count(count: Int, noun: String) = "$count $noun" + if (count == 1) "" else "s"
 
     private const val CUT_NOTE_LENGTH = 120
+
+    private const val REFERENCES_LEFT_OUT = "\nWhat refers to what is left out: the files have it.\n"
 
     const val SCENE_VALUES_HINT = "A Scene can start these Properties at values of its own, in its file.\n"
 }

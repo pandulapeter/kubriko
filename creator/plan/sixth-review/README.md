@@ -63,7 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-1 (AI, MCP, context)
 
-- **A16** LOW S: context/DigestText.kt:16 KDoc vs :125; References never shrunk; TokenBudgetTest only on Breakout.
 - **A17** COSMETIC S: RunningToolCalls.kt duplicated in AgentConversation and AssistantChat, cancelled calls leak; ToolCallPaths editedPaths untested.
 - **A18** LOW ? S: RegistryAgent.npxCommand: user PATH overrides npx folder; prepend to final PATH.
 

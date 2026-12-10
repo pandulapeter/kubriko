@@ -94,11 +94,24 @@ class DigestTextTest {
         val text = DigestText.of(ProjectDigest.of("shooter", types, emptyMap(), emptyMap()))
         assertTrue(text.length <= DigestText.BUDGET, "The digest is ${text.length} characters long.")
         assertFalse("health" in text)
-        assertContains(text, "the files have the rest")
         val medium = DigestText.of(ProjectDigest.of("shooter", types.take(50), emptyMap(), emptyMap()))
         assertTrue(medium.length <= DigestText.BUDGET)
         assertContains(medium, "flies towards the player")
         assertFalse("health" in medium)
+    }
+
+    @Test
+    fun aGameWhoseReferencesDoNotFitLosesThemBeforeItIsCutShort() {
+        val types = (1..400).map { index -> ActorTypeDefinition(name = "Enemy$index", events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Enemy${index % 400 + 1}"))) }
+        val text = DigestText.of(ProjectDigest.of("shooter", types, emptyMap(), emptyMap()))
+        assertTrue(text.length <= DigestText.BUDGET, "The digest is ${text.length} characters long.")
+        assertContains(text, "Enemy400")
+        assertFalse("collides with" in text)
+        assertFalse("Cut short" in text)
+        assertTrue(text.endsWith("\nWhat refers to what is left out: the files have it.\n"))
+        val huge = DigestText.of(ProjectDigest.of("shooter", (1..2_000).map { ActorTypeDefinition(name = "Enemy$it") }, emptyMap(), emptyMap()))
+        assertTrue(huge.length <= DigestText.BUDGET, "The digest is ${huge.length} characters long.")
+        assertContains(huge, "the files have the rest")
     }
 
     @Test
