@@ -17,8 +17,9 @@ user's.
   a page can still be deleted, and every deleted page comes back with the bytes it had.
 - A page's images lie next to it (`<page>-<n>.<ext>`), are only ever written as new files, and are scaled to
   `PageImages.MAXIMUM_WIDTH`, since pages live in git.
-- `DocumentStore` knows the documents from the last scan and its own writes, never writes over a file, and undoes a
-  delete only with the bytes it read, refusing a file that isn't UTF-8 text.
+- `DocumentStore` knows the documents from the last scan and its own writes, never creates or moves one over a file,
+  and undoes a delete only with the bytes it read, refusing a file that isn't UTF-8 text. Like a page, a document that
+  isn't UTF-8 text is neither read nor written, whichever command asks.
 - Links are relative Markdown links to the thing's own file (`PageLinks`), so they work on GitHub and in IntelliJ too;
   `Mention` tells what they name from the path alone, so a mention of something deleted still says what it was.
 - Creator's own moves are recorded (`MovedFiles`), so the open page follows them, keeping what is being typed.

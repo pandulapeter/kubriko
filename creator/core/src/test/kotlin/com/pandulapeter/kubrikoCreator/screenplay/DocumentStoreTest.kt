@@ -13,8 +13,11 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import java.io.File
+import java.io.IOException
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -44,9 +47,13 @@ class DocumentStoreTest {
     }
 
     @Test
-    fun aFileThatIsntUtf8TextIsntRead() {
-        File(root, "README.md").writeBytes(byteArrayOf(0x23, 0x20, 0xC3.toByte(), 0x28))
+    fun aFileThatIsntUtf8TextIsNeitherReadNorWritten() {
+        val latin1 = "# Café\n".toByteArray(Charsets.ISO_8859_1)
+        File(root, "README.md").writeBytes(latin1)
         assertNull(store.read("README.md"))
+        assertFailsWith<IOException> { store.write("README.md", "# Game\n") }
+        assertContentEquals(latin1, File(root, "README.md").readBytes())
+        assertEquals(scanned, store.revision.value)
     }
 
     @Test

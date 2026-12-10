@@ -103,12 +103,13 @@ public class DocumentStore(
     }
 
     /**
-     * Writes the document at [path] with [text], keeping the line breaks the file has.
+     * Writes the document at [path] with [text], keeping the line breaks the file has; refuses a document that isn't
+     * UTF-8 text, which would be replaced rather than edited.
      */
     @EditorMutation
     public fun write(path: String, text: String) {
         val file = fileOf(path)
-        val previous = file.takeIf { it.isFile }?.readText()
+        val previous = if (file.isFile) file.readUtf8Text() ?: throw IOException("${file.path} isn't UTF-8 text.") else null
         file.writeTextAtomically(previous?.let(text::withLineBreaksOf) ?: text)
         ownWrites.record(file)
         _revision.update { it + 1 }
