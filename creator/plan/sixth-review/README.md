@@ -61,9 +61,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ## The fix batches
 
-### fix-2 (infrastructure)
-
-
 ### fix-3 (workspace, Scene runtime)
 
 - **W2** MED-HIGH S: SceneEditingController :109-118, :286-288: Scene read at open start; onScenesChanged ignored while Preparing -> stale Actors. Re-read after loading.await() (or note changes while Preparing). Test.
