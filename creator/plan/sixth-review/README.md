@@ -66,8 +66,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- `ui/AiPanel.kt` writes `shownDigest` and `shownFindings` state during composition, as `WorkspaceNotices` did:
-  `rememberLast` (`ui/RememberLast.kt`) fits there.
 - `AssistantTranscript.appending` and `withToolCall` (the `ai` module) copy the whole item list for every streamed
   chunk, before any throttling, and `toolCall(id)` scans it; with the tool calls carried by the transcript itself, the
   UI's per-tick comparison passes (S23, `TranscriptStructure.kt`) could go too.

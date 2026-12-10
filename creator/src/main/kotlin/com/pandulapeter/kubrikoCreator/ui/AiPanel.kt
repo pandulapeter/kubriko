@@ -19,10 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantPanelModel
 import com.pandulapeter.kubrikoCreator.ai.assistant.AttentionChip
@@ -93,12 +90,7 @@ internal fun AiPanel(
     HorizontalDivider()
     ScreenplayOfferCard(isShown = isScreenplayOffered && view == AiPanelView.ASSISTANT, onAnswered = onScreenplayOfferAnswered)
     QuestionCards(questions = remember(questions) { questions.filter { it.origin == null } }, onAnswer = onAnswer)
-    var shownDigest by remember { mutableStateOf(digest) }
-    var shownFindings by remember { mutableStateOf(findings) }
-    if (view == AiPanelView.GAME_MAP) {
-        shownDigest = digest
-        shownFindings = findings
-    }
+    val shownMap = rememberLast((digest to findings).takeIf { view == AiPanelView.GAME_MAP })
     AnimatedContent(
         modifier = Modifier.fillMaxWidth().weight(1f),
         targetState = view,
@@ -114,8 +106,8 @@ internal fun AiPanel(
             aiClients = aiClients,
             aiSteps = aiSteps,
             onShowStep = onShowStep,
-            digest = shownDigest,
-            findings = shownFindings,
+            digest = shownMap?.first,
+            findings = shownMap?.second.orEmpty(),
             pages = pages,
             onTypeSelected = onTypeSelected,
             onSceneSelected = onSceneSelected,
