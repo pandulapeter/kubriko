@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.project.UpgradeProject
+import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -329,6 +330,20 @@ class WorkspaceControllerTest {
         runCurrent()
         assertEquals(listOf("regenerate"), repository.writes)
         assertTrue(build.isClosed)
+    }
+
+    @Test
+    fun closingWaitsForADispatchedSceneChange() = runTest {
+        val root = testDirectory()
+        val controller = createController(rootDirectory = root, ioDispatcher = StandardTestDispatcher(testScheduler))
+        runCurrent()
+        controller.commands.dispatch(Invocation(CreateScene, CreateScene.Input("level")))
+        val closing = controller.close()
+        assertFalse(controller.scenes.fileOf("level").isFile)
+        runCurrent()
+        assertTrue(closing.isCompleted)
+        assertTrue(controller.scenes.fileOf("level").isFile)
+        assertEquals(emptyList(), controller.statuses.filter { it == WorkspaceStatus.UNEXPECTED_PROBLEM })
     }
 
     @Test

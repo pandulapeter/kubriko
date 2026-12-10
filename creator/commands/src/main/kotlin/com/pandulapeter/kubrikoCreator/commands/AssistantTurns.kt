@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,12 +31,14 @@ import java.util.concurrent.ConcurrentHashMap
  * changed them. A turn is named by its conversation's tool address and the project's revision when it began.
  *
  * @param changes Held while files are kept or put back, so no change is made meanwhile.
+ * @param inFlight Counts an undo as a change in flight, which a closing workspace waits for, and refuses one once it closes.
  * @param forgetSteps Takes the undo steps a conversation made after a revision out of the history, once its turn is undone.
  */
 public class AssistantTurns internal constructor(
     private val context: CommandContext,
     private val changeLog: ChangeLog,
     private val changes: Mutex,
+    private val inFlight: ChangesInFlight,
     private val forgetSteps: (conversationId: String, sinceRevision: Int) -> Unit,
 ) {
     private val turns = HashMap<Pair<String, Int>, Turn>()
@@ -154,19 +157,26 @@ public class AssistantTurns internal constructor(
      * changed through Kubriko Creator, or another conversation's agent itself, during it. The agent hears of it as a change of
      * the user's.
      *
+     * Once it holds the change lock, it puts every file back even if its caller is cancelled meanwhile.
+     *
      * @return How many files were left as they are, or null if there is no such turn to undo: it is undone or kept
-     *   already, still runs, or its files couldn't be kept.
+     *   already, still runs, its files couldn't be kept, or the project is being closed.
      */
     public suspend fun undo(conversationId: String, revision: Int): Int? {
+        if (inFlight.isClosed) return null
         val key = conversationId to revision
         val turn = turns[key]
         val after = turn?.after ?: return null
         turns -= key
         val left = try {
-            changes.withLock {
-                context.blockTypes?.awaitWrites()
-                withContext(context.ioDispatcher) { context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles) }
-                    .also { context.reloadTypes() }
+            inFlight.counting {
+                changes.withLock {
+                    context.blockTypes?.awaitWrites()
+                    withContext(NonCancellable) {
+                        withContext(context.ioDispatcher) { context.checkpoints.restore(turn.before, after, excluded = turn.othersFiles) }
+                            .also { context.reloadTypes() }
+                    }
+                }
             }
         } catch (exception: Exception) {
             turns[key] = turn

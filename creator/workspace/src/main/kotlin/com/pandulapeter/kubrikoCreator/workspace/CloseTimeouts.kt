@@ -12,6 +12,12 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.session.GameProcess
 
 /**
+ * How long [WorkspaceController.close] waits for the changes requested before it to be made, before it stops the game.
+ * A change still running then is finished after the workspace stopped.
+ */
+public const val CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS: Long = 5_000L
+
+/**
  * How long [WorkspaceController.close] waits for the game to stop, which is as long as stopping it can take.
  */
 public const val CLOSE_GAME_TIMEOUT_IN_MILLISECONDS: Long = GameProcess.STOP_TIMEOUT_IN_MILLISECONDS

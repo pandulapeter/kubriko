@@ -527,7 +527,7 @@ target when its `contentHashes` keys (already `BlockType(name)`, `Scene(name)`, 
 it, or, for targets that aren't hashed, when `revert.targets(context) + reapply.targets(context)` hold the same
 `CommandTarget.File`, or `CommandTarget.Project` (which may have written anything: `ReplaceFiles`, `SaveSprite`), so
 every Project step goes with any discard. The pruning is a function of its own in `HistoryPruning.kt` beside
-`withoutNewestAndItsTargets`'s rule, so `CommandExecutor.kt` (464 lines, which C1, A1, and C3 also grow) gains only the
+`withoutNewestAndItsTargets`'s rule, so `CommandExecutor.kt` (499 lines, at its limit since W1, which C1, A1, and C3 also grow) gains only the
 call. Paths become targets through `targetOf`, moved out of `AssistantTurns` into a new `PathTargets.kt` as
 `CommandContext.targetOfPath` (not `TurnFiles.kt`, which C1 may delete). A discarded file that no step names (generated
 code, Kotlin) drops nothing.
@@ -810,7 +810,7 @@ Chosen: 2, since it also removes the undo steps that do nothing.
    is (an empty inverse list would fail `Input`'s `require`). `CommandExecutor.applyChange` already records no step
    without an inverse; `stepHistory` moves the entry to the other list as it is when the step it applied was
    unchanged, where it now drops it. `SetCarriedActor`, `KeepPageImages`, and `UnlinkMentions` use it too, and lose
-   their undo steps that do nothing. `CommandExecutor.kt` (464 lines, which C1, A1, C3, and C9 also grow) gains one
+   their undo steps that do nothing. `CommandExecutor.kt` (499 lines, at its limit since W1, which C1, A1, C3, and C9 also grow) gains one
    branch in `stepHistory`; C9 adds `rewrittenPaths` to the same `Applied` and the same merge in `CompositeCommand`, so
    whichever lands second merges both.
 

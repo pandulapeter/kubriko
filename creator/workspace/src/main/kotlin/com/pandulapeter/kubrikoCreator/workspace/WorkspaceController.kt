@@ -42,7 +42,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -56,7 +55,6 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 /**
@@ -481,20 +479,16 @@ public class WorkspaceController(
     private fun appendToConsole(entry: ConsoleEntry) = consoleLog.append(entry)
 
     /**
-     * Stops everything the workspace runs, once the game is gone and the changes made so far are written, giving the game
-     * [CLOSE_GAME_TIMEOUT_IN_MILLISECONDS] to stop (a game outliving it is killed as Creator exits) and then a failed
-     * write [CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS] to succeed on a retry.
+     * Stops everything the workspace runs ([closeWorkspace]), refusing new changes at once, once the changes already
+     * requested are made ([CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS]), the game is gone ([CLOSE_GAME_TIMEOUT_IN_MILLISECONDS];
+     * a game outliving it is killed as Creator exits), and a failed write had [CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS] to
+     * succeed on a retry.
      *
      * @return The job that finishes closing it, for an app that is quitting to wait for.
      */
     public fun close(): Job {
         watching.close()
         sceneEditing.dispose()
-        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            withTimeoutOrNull(CLOSE_GAME_TIMEOUT_IN_MILLISECONDS) { sessions.closeAndJoin() }
-            blockTypes?.let { withTimeoutOrNull(CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS) { it.awaitWritten() } }
-            scope.cancel()
-            withContext(ioDispatcher) { processes.build.close() }
-        }
+        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, sessions, blockTypes, scope, processes, ioDispatcher) }
     }
 }

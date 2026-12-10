@@ -35,7 +35,9 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   different conversations, or of an AI client and the user, never merge. A step that no longer validates, or whose type
   or Scene changed outside Kubriko Creator since (each step keeps a hash of what it touches; a Scene that can't be read
   right now isn't compared), is dropped, with the older steps that touch what it touches, whose hashes it would
-  otherwise fail.
+  otherwise fail. A change that holds the lock is never cut short (`NonCancellable`): a cancelled caller ends cancelled
+  once it is made whole, and a closing workspace (`closeAndAwaitIdle`) refuses new changes and waits for those
+  requested before, and only then cancels its scope.
 - A command that throws is rejected with the reason (an undo step that throws is dropped), and commands that change
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched

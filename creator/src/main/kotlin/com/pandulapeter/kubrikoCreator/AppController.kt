@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.template.ProjectCreationException
 import com.pandulapeter.kubrikoCreator.template.ProjectCreator
 import com.pandulapeter.kubrikoCreator.ui.resource
 import com.pandulapeter.kubrikoCreator.ui.texts.toResource
+import com.pandulapeter.kubrikoCreator.workspace.CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS
 import com.pandulapeter.kubrikoCreator.workspace.CLOSE_GAME_TIMEOUT_IN_MILLISECONDS
 import com.pandulapeter.kubrikoCreator.workspace.CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceOpener
@@ -241,8 +242,9 @@ internal class AppController(
         }
 
         /**
-         * How long closing a project may take after its waits for the game ([CLOSE_GAME_TIMEOUT_IN_MILLISECONDS]) and for
-         * a failed write ([CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS]) ran out: stopping its work and closing its Gradle connection.
+         * How long closing a project may take after its waits for the changes requested ([CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS]),
+         * the game ([CLOSE_GAME_TIMEOUT_IN_MILLISECONDS]), and a failed write ([CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS]) ran
+         * out: stopping its work and closing its Gradle connection.
          */
         private const val CLOSE_WORK_MARGIN_IN_MILLISECONDS = 5_000L
 
@@ -252,6 +254,7 @@ internal class AppController(
          * closed first.
          */
         const val CLOSING_TIMEOUT_IN_MILLISECONDS =
-            CLOSE_GAME_TIMEOUT_IN_MILLISECONDS + CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS + CLOSE_WORK_MARGIN_IN_MILLISECONDS
+            CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS + CLOSE_GAME_TIMEOUT_IN_MILLISECONDS + CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS +
+                CLOSE_WORK_MARGIN_IN_MILLISECONDS
     }
 }

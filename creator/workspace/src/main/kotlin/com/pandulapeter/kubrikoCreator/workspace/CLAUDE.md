@@ -14,11 +14,12 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
 
 ## Life and changes
 
-- Each workspace, its session server, and its watcher run in a scope of their own, a child of the app's. `close()` first
-  stops the game and waits until every process it started is gone (`CLOSE_GAME_TIMEOUT_IN_MILLISECONDS`, as long as
-  `GameProcess` can take), then cancels the scope once the pending writes are done, a failed one getting up to 10
-  seconds of retries. Opening a project waits for the previous one to close, and an opening that fails or is cancelled
-  closes what it started.
+- Each workspace, its session server, and its watcher run in a scope of their own, a child of the app's. `close()`
+  (`WorkspaceClosing`) goes in this order: the changes already requested are made and new ones refused, so a type change
+  is in memory before the writes are awaited; the game stops and every process it started is gone
+  (`CLOSE_GAME_TIMEOUT_IN_MILLISECONDS`, as long as `GameProcess` can take); the pending writes are done, a failed one
+  getting up to 10 seconds of retries; and only then is the scope cancelled. Opening a project waits for the previous
+  one to close, and an opening that fails or is cancelled closes what it started.
 - Builds and git commands wait for the writes too (`awaitWrites`): while one fails, git commands are refused and builds
   go ahead with a console warning naming what isn't saved.
 - `ProjectChanges` is the one table routing changes, Creator's own and the watcher's. The watcher's walk is the only

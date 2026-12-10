@@ -50,6 +50,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     INPUT_INVALID("The input isn't valid: %1\$s"),
     NO_ACTOR_TYPES("This project doesn't use block-built Actor types."),
     NO_REPOSITORY("The project isn't under version control yet."),
+    PROJECT_CLOSED("The project is being closed."),
     NOT_CHANGED_BY_HAND("The generated code of %1\$s wasn't changed by hand."),
     CONVERT_MANAGER_TYPE("Only an Actor type can be converted to code, and %1\$s is a Manager type."),
     CONVERT_IN_A_FAMILY("%1\$s can't be converted to code while it is in a family: take away its parent and its children first."),

@@ -574,6 +574,116 @@ class CommandExecutorTest {
         assertIs<CommandOutcome.Success>(executor.execute(Invocation(CreateActorType, ActorTypeDefinition("Ball"))))
     }
 
+    /**
+     * Waits for [gate], then writes the Scene called [name], however its caller is doing meanwhile.
+     */
+    private fun waiting(name: String, gate: CompletableDeferred<Unit>) = object : WriteCommand<NoInput> {
+        override val name = name
+        override val description = name
+        override val inputSerializer = NoInput.serializer()
+
+        override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+        @OptIn(EditorMutation::class)
+        override suspend fun apply(context: CommandContext, input: NoInput): Applied {
+            gate.await()
+            context.scenes.write(name, "[]")
+            return Applied(inverse = Invocation(command("unwrite_$name") { Applied(inverse = null) }, NoInput))
+        }
+    }
+
+    private val closed = Rejection(CommandProblem.PROJECT_CLOSED)
+
+    @Test
+    fun aCompositeCommandCancelledMidwayIsStillMadeWhole() = runTest {
+        val (executor, context) = executor()
+        val gate = CompletableDeferred<Unit>()
+        val composite = CompositeCommand.Input(listOf(Invocation(waiting("first", gate), NoInput), Invocation(CreateScene, CreateScene.Input("second"))))
+        val caller = launch { executor.execute(Invocation(CompositeCommand, composite)) }
+        runCurrent()
+        caller.cancel()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(caller.isCancelled)
+        assertEquals("[]", context.scenes.read("first"))
+        assertEquals("[]", context.scenes.read("second"))
+        assertEquals(1, executor.history.value.undoable.size)
+    }
+
+    @Test
+    fun closingRefusesNewChangesAndWaitsForTheRunningOne() = runTest {
+        val (executor, context) = executor()
+        val gate = CompletableDeferred<Unit>()
+        executor.dispatch(Invocation(waiting("first", gate), NoInput))
+        var isIdle = false
+        launch {
+            executor.closeAndAwaitIdle()
+            isIdle = true
+        }
+        runCurrent()
+        assertFalse(isIdle)
+        val late = Invocation(CreateScene, CreateScene.Input("late"))
+        assertEquals(closed, executor.validate(late))
+        assertEquals(closed, executor.dispatchIfValid(late))
+        executor.dispatch(late)
+        executor.undo()
+        assertEquals(listOf(closed, closed), rejections)
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(isIdle)
+        assertEquals("[]", context.scenes.read("first"))
+        assertNull(context.scenes.read("late"))
+        assertEquals(listOf("unwrite_first"), executor.history.value.undoable.map { it.revert.commandName })
+    }
+
+    @Test
+    fun aChangeQueuedBehindTheLockBeforeClosingIsStillApplied() = runTest {
+        val (executor, context) = executor()
+        val gate = CompletableDeferred<Unit>()
+        executor.dispatch(Invocation(waiting("first", gate), NoInput))
+        executor.dispatch(Invocation(CreateScene, CreateScene.Input("second")))
+        var isIdle = false
+        launch {
+            executor.closeAndAwaitIdle()
+            isIdle = true
+        }
+        runCurrent()
+        assertNull(context.scenes.read("second"))
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(isIdle)
+        assertEquals("[]", context.scenes.read("first"))
+        assertEquals("[]", context.scenes.read("second"))
+        assertEquals(emptyList(), rejections)
+    }
+
+    @Test
+    fun aToolCallAfterClosingIsRejected() = runTest {
+        val (executor, context) = executor()
+        executor.closeAndAwaitIdle()
+        assertEquals(CommandOutcome.Rejected(closed), executor.call("create_scene", buildJsonObject { put("scene", "a") }))
+        assertNull(context.scenes.read("a"))
+        assertIs<CommandOutcome.Success>(executor.call("read_console", buildJsonObject { }))
+    }
+
+    @Test
+    fun aWriteMadeBeforeItsTurnWasStoppedShowsAsMade() = runTest {
+        val context = commandContext()
+        val gate = CompletableDeferred<Unit>()
+        val write = waiting("first", gate)
+        val executor = CommandExecutor(context = context, scope = testScope(), registry = CommandRegistry(listOf(write)))
+        val caller = launch { executor.call("first", buildJsonObject { }) }
+        runCurrent()
+        caller.cancel()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertTrue(caller.isCancelled)
+        val step = executor.aiSteps.value.single()
+        assertFalse(step.isRunning)
+        assertNull(step.rejection)
+        assertEquals("[]", context.scenes.read("first"))
+    }
+
     private fun TestScope.executorOver(context: CommandContext) = CommandExecutor(context = context, scope = testScope(), onRejected = { rejections += it })
 
     private val placed = SceneActorEntry("Ball", SceneDocument.blockBuiltState(10f, 20f, 30f, 30f), "i0")

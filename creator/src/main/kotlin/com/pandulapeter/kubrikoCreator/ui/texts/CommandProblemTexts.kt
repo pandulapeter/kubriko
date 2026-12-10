@@ -127,6 +127,7 @@ import kubriko.creator.generated.resources.error_command_project_block_kotlin_bo
 import kubriko.creator.generated.resources.error_command_project_block_not_moved
 import kubriko.creator.generated.resources.error_command_project_block_routine
 import kubriko.creator.generated.resources.error_command_project_block_timer
+import kubriko.creator.generated.resources.error_command_project_closed
 import kubriko.creator.generated.resources.error_command_project_settings_empty
 import kubriko.creator.generated.resources.error_command_project_settings_unavailable
 import kubriko.creator.generated.resources.error_command_project_takes_custom_blocks
@@ -259,6 +260,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.INPUT_INVALID -> Res.string.error_command_input_invalid
     CommandProblem.NO_ACTOR_TYPES -> Res.string.error_command_no_actor_types
     CommandProblem.NO_REPOSITORY -> Res.string.error_command_no_repository
+    CommandProblem.PROJECT_CLOSED -> Res.string.error_command_project_closed
     CommandProblem.NOT_CHANGED_BY_HAND -> Res.string.error_command_not_changed_by_hand
     CommandProblem.NAME_UNCHANGED -> Res.string.error_command_name_unchanged
     CommandProblem.NAME_DIFFERS_ONLY_IN_CASE -> Res.string.error_command_name_differs_only_in_case

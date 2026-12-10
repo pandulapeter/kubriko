@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneChange
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
@@ -92,6 +93,7 @@ public class CommandExecutor(
      */
     public val broughtBack: SharedFlow<ActorsBroughtBack> = _broughtBack.asSharedFlow()
     private val changes = Mutex()
+    private val inFlight = ChangesInFlight()
 
     /**
      * The project's revision and its newest changes, for telling an agent what changed between two of its turns.
@@ -101,14 +103,23 @@ public class CommandExecutor(
     /**
      * The turns of the assistant's conversations, which can be undone.
      */
-    public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes) { conversationId, sinceRevision ->
+    public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes, inFlight) { conversationId, sinceRevision ->
         _history.update { history -> history.copy(undoable = history.undoable.filterNot { it.conversationId == conversationId && it.revision > sinceRevision }) }
     }
 
     /**
      * Why [invocation] can't be applied right now, or null if it can.
      */
-    public fun validate(invocation: Invocation<*>): Rejection? = context.rejectChanges() ?: invocation.validate(context)
+    public fun validate(invocation: Invocation<*>): Rejection? = closedRejection() ?: context.rejectChanges() ?: invocation.validate(context)
+
+    private fun closedRejection() = if (inFlight.isClosed) Rejection(CommandProblem.PROJECT_CLOSED) else null
+
+    /**
+     * Refuses every new change from now on, and returns once the changes requested before, including those still waiting
+     * for their turn, are made. A change that started is always finished, even when its caller is cancelled meanwhile, so
+     * a workspace closing calls this before it cancels its scope.
+     */
+    public suspend fun closeAndAwaitIdle(): Unit = inFlight.closeAndAwaitIdle()
 
     /**
      * Applies [invocation] unless it is rejected, calling [onSuccess] once it was applied.
@@ -144,22 +155,27 @@ public class CommandExecutor(
      * What every dispatch shares: applies [invocation] in the background, starting right away, and reports how it went.
      */
     private fun launch(invocation: Invocation<*>, onSuccess: () -> Unit = {}, onFailure: () -> Unit = {}) {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { execute(invocation).report(onSuccess, onFailure) }
+        closedRejection()?.let { return CommandOutcome.Rejected(it).report(onSuccess, onFailure) }
+        inFlight.track { scope.launch(start = CoroutineStart.UNDISPATCHED) { execute(invocation).report(onSuccess, onFailure) } }
     }
 
-    internal suspend fun execute(invocation: Invocation<*>): CommandOutcome = execute(invocation, origin = null, isByAi = false).outcome
+    internal suspend fun execute(invocation: Invocation<*>): CommandOutcome = execute(invocation, origin = null, isByAi = false).outcome.also {
+        currentCoroutineContext().ensureActive()
+    }
 
     /**
      * Applies [invocation] for an AI client ([isByAi]) or the user. A change that leaves no result of its own returns,
-     * for an AI client, the revision it made and what it changed ([writeSummary]).
+     * for an AI client, the revision it made and what it changed ([writeSummary]). Once it holds the change lock, the
+     * change is made whole even if the caller is cancelled meanwhile, since a half-made one would have no undo step;
+     * the caller checks for its cancellation once this returns.
      */
     private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
         context.blockTypes?.awaitLoaded()
-        return changes.withLock { deliveringSceneChanges { applyChange(invocation, origin, isByAi) } }
+        return changes.withLock { deliveringSceneChanges { wholly { applyChange(invocation, origin, isByAi) } } }
     }
 
     private suspend fun applyChange(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
-        validate(invocation)?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
+        (context.rejectChanges() ?: invocation.validate(context))?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
         // A delete leaves nothing to find the pages that mentioned it by (its mentions become plain text), so they are found before it.
         val deleted = invocation.deletedSubject.takeIf { isByAi }
         val mentionedBefore = if (deleted == null) emptyList() else mentionPathsOrNone { context.pagesMentioningDeleted(deleted) }
@@ -233,7 +249,8 @@ public class CommandExecutor(
     public fun redo(): Unit = stepForUser(isUndo = false)
 
     private fun stepForUser(isUndo: Boolean) {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { step(isUndo, isUsers = true)?.report() }
+        closedRejection()?.let { return CommandOutcome.Rejected(it).report() }
+        inFlight.track { scope.launch(start = CoroutineStart.UNDISPATCHED) { step(isUndo, isUsers = true)?.report() } }
     }
 
     /**
@@ -251,10 +268,16 @@ public class CommandExecutor(
      *   them), still holding the change lock, so a later step's announcement can't come first.
      */
     private suspend fun step(isUndo: Boolean, isUsers: Boolean): CommandOutcome? = changes.withLock {
-        val stepped = deliveringSceneChanges { stepHistory(isUndo) }
+        val stepped = deliveringSceneChanges { wholly { stepHistory(isUndo) } }
         if (isUsers) stepped?.broughtBack?.let(_broughtBack::tryEmit)
         stepped?.outcome
-    }
+    }.also { currentCoroutineContext().ensureActive() }
+
+    /**
+     * Runs [change] to its end even if the caller is cancelled meanwhile, throwing what it threw, the very exception
+     * rather than the copy a coroutine boundary may make of it.
+     */
+    private suspend inline fun <T> wholly(crossinline change: suspend () -> T): T = withContext(NonCancellable) { runCatching { change() } }.getOrThrow()
 
     private class Stepped(val outcome: CommandOutcome, val broughtBack: ActorsBroughtBack? = null)
 
@@ -289,6 +312,12 @@ public class CommandExecutor(
     }
 
     private suspend fun <I> call(name: String, command: EditorCommand<I>, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?): CommandOutcome {
+        if (command !is WriteCommand) return callCounted(name, command, arguments, origin, clientName)
+        closedRejection()?.let { return CommandOutcome.Rejected(it) }
+        return inFlight.counting { callCounted(name, command, arguments, origin, clientName) }
+    }
+
+    private suspend fun <I> callCounted(name: String, command: EditorCommand<I>, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?): CommandOutcome {
         context.blockTypes?.awaitLoaded()
         val input = try {
             json.decodeFromJsonElement(command.inputSerializer, arguments)
@@ -301,10 +330,15 @@ public class CommandExecutor(
         publish(step)
         var rejection: Rejection? = null
         var appliedTarget: CommandTarget? = null
+        var isMade = false
         try {
             suspend fun run() = when (command) {
                 is ReadCommand -> if (command.readsProject) changes.withLock { command.read(context, input) } else command.read(context, input)
-                is WriteCommand -> execute(Invocation(command, input), origin, isByAi = true).also { appliedTarget = it.target }.outcome
+                is WriteCommand -> execute(Invocation(command, input), origin, isByAi = true).also {
+                    appliedTarget = it.target
+                    isMade = it.outcome is CommandOutcome.Success
+                    currentCoroutineContext().ensureActive()
+                }.outcome
                 is ActionCommand -> command.run(context, input, origin)
             }
             var outcome = run()
@@ -316,7 +350,8 @@ public class CommandExecutor(
             rejection = (outcome as? CommandOutcome.Rejected)?.rejection
             return outcome
         } catch (exception: CancellationException) {
-            rejection = Rejection(CommandProblem.TURN_CANCELLED)
+            // A change made before its turn was stopped is in the history and the turn's undo, so it shows as made.
+            if (!isMade) rejection = Rejection(CommandProblem.TURN_CANCELLED)
             throw exception
         } catch (throwable: Throwable) {
             rejection = Rejection(CommandProblem.INTERNAL, throwable.toString())

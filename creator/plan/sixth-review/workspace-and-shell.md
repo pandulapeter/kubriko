@@ -14,96 +14,13 @@ Plans for the complex findings of the sixth review (`README.md` → Order, step 
 They run after the fix batches, which touch the same files (fix-5's S1 quit handler and S8 shortcut helper, fix-3's
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
-The plans are ordered by severity, data loss first, with these dependencies: W17, S2, and S3 after W1 (all change
-the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceController.kt` is at its 500-line limit); S11 after S24 (both change `ui/Console.kt`); S7 and S9 after S5 (all change
+The plans are ordered by severity, data loss first, with these dependencies: W17, S2, and S3 all change the close
+sequence in `WorkspaceClosing.kt`; S11 after S24 (both change `ui/Console.kt`); S7 and S9 after S5 (all change
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group); S21's
 second half belongs to S9. S28 follows, moved here from fix-7; it stands alone, and so do W19 and W20. S29, the last,
 goes after S9.
-
-## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
-
-**Kind:** bug  ·  **Severity:** high
-**Challenged:** amended — the closed check moved from `validate` inside `applyChange` (where it would reject the
-already-dispatched changes queued on the lock, the very ones the plan means to keep) to the entry points; the AI step of
-a change made before its turn was stopped now reads as made; the assistant's turn undo counts as in flight; the close
-sequence moves out of `WorkspaceController.kt`, which is at its 500-line limit.
-**Files:** `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/CommandExecutor.kt`,
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/CommandProblem.kt` (and its strings),
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/CLAUDE.md`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceController.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/CloseTimeouts.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceClosing.kt` (new),
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/AssistantTurns.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/CLAUDE.md`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/AppController.kt` (`CLOSING_TIMEOUT_IN_MILLISECONDS`),
-`commands/src/test/.../commands/CommandExecutorTest.kt`, `workspace/src/test/.../workspace/WorkspaceControllerTest.kt`,
-`src/test/kotlin/com/pandulapeter/kubrikoCreator/ClosingTimeoutTest.kt`
-
-### Problem
-`WorkspaceController.close()` waits for the game and for `BlockTypesController.awaitWritten()`, then cancels the scope
-every dispatched command runs in (`scope = scope` of the `CommandExecutor`):
-
-```kotlin
-withTimeoutOrNull(CLOSE_GAME_TIMEOUT_IN_MILLISECONDS) { sessions.closeAndJoin() }
-blockTypes?.let { withTimeoutOrNull(CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS) { it.awaitWritten() } }
-scope.cancel()
-```
-
-A command that is in `invocation.apply` then (a Scene write, a rename across Scenes, `CompositeCommand`, a git
-commit) is cancelled at its next suspension point. `CompositeCommand.apply` catches `Exception`, which includes the
-`CancellationException`, and rolls back with suspending calls that throw at once in the cancelled coroutine, so half
-the parts stay on disk with no undo step and no console line. A command waiting for the change lock or for
-`awaitLoaded()` is dropped silently, and its block-type change made in memory after `awaitWritten()` returned is
-never written. The same cancellation reaches a write tool call when the user stops an assistant turn
-(`CommandExecutor.call` runs in the MCP request's coroutine), with the same half-made result. A tool call arriving
-after close still runs against the closed workspace.
-
-### Fix
-1. In `CommandExecutor.execute(invocation, origin, isByAi)` and in `step(...)`: once the change lock is held, run
-   `applyChange` / `stepHistory` and the Scene delivery under `withContext(NonCancellable)`, then
-   `currentCoroutineContext().ensureActive()` after the lock is released, so a cancelled caller still ends cancelled
-   while the change it started is made whole (commands are bounded file and git work; JGit and blocking writes ignore
-   cancellation anyway, so this only keeps rollback and history bookkeeping from being skipped). In `call`, check
-   for cancellation only after `appliedTarget` is set, and leave `rejection` null when the change was made, so the
-   AI step of a write made just before the user stopped the turn shows as made, not as "Stopped." (it is in the
-   history and in the turn's undo either way).
-2. Add to `CommandExecutor`: a `private var isClosed` (main thread, as the rest of its state) and a count of changes
-   in flight (incremented in `launch`, `stepForUser`, and `call` for `WriteCommand`s before `awaitLoaded`, and around
-   the locked part of `AssistantTurns.undo`, decremented in `finally`), held in a `MutableStateFlow<Int>`.
-   `public suspend fun closeAndAwaitIdle()` sets `isClosed`, then `inFlight.first { it == 0 }`. The closed check
-   belongs to the entry points, not to `applyChange`: `launch`, `stepForUser`, and `call` (write tools) refuse a new
-   request with `Rejection(CommandProblem.PROJECT_CLOSED)` (new entry, "The project is being closed.") before counting
-   it, and the public `validate` returns it for the UI's `dispatchIfValid` callers, while `applyChange` keeps calling
-   `context.rejectChanges() ?: invocation.validate(context)` without it. A change dispatched before closing but still
-   waiting for the lock or for `awaitLoaded()` is counted already, so it is applied, not refused.
-   `CommandExecutor.kt` is at 464 lines: if this takes it past 500, move the in-flight bookkeeping into a small
-   internal class beside it.
-3. Move the close sequence out of `WorkspaceController.kt` (exactly 500 lines, the limit `check_sizes.py` holds it
-   to) into an internal `WorkspaceClosing.kt` (`suspend fun closeWorkspace(...)` taking the collaborators it waits
-   for), which W17 and S2 then extend there. Its first step:
-   `withTimeoutOrNull(CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS) { commands.closeAndAwaitIdle() }`, before the game is
-   stopped, so a block-type change it makes is in memory before `awaitWritten()`. Add
-   `CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS = 5_000L` to `CloseTimeouts.kt` and add it to
-   `AppController.CLOSING_TIMEOUT_IN_MILLISECONDS`, whose KDoc says it outlasts every bounded step. A change still
-   running when that wait times out finishes after the scope is cancelled (it is `NonCancellable`); that is the
-   accepted residue of a hung git or file call.
-4. `workspace/CLAUDE.md` → Life and changes and `commands/CLAUDE.md` (`CommandExecutor` bullet): one sentence each on
-   the order (commands, game, writes, scope) and that a started change is never cut short.
-
-### Tests
-- `CommandExecutorTest.aCompositeCommandCancelledMidwayIsStillMadeWhole`: a two-part composite whose first part
-  suspends on a gate; cancel the caller, open the gate; both parts applied, one history entry.
-- `CommandExecutorTest.closingRefusesNewChangesAndWaitsForTheRunningOne`,
-  `CommandExecutorTest.aChangeQueuedBehindTheLockBeforeClosingIsStillApplied` (one change holds the lock on a gate, a
-  second is dispatched, `closeAndAwaitIdle()` is called, the gate opens: both applied), and
-  `CommandExecutorTest.aToolCallAfterClosingIsRejected`.
-- `CommandExecutorTest.aWriteMadeBeforeItsTurnWasStoppedShowsAsMade`: cancel the calling coroutine while its write
-  waits on a gate; the published `AiStep` has no rejection.
-- `WorkspaceControllerTest.closingWaitsForADispatchedSceneChange`: dispatch a Scene change on a held I/O dispatcher,
-  call `close()`, release; the Scene file holds the change.
-- `ClosingTimeoutTest`: the closing timeout outlasts the sum, the new wait included.
 
 ## S2: Stop writing, and say so, when the project's folder is deleted or moved while it is open
 
@@ -119,7 +36,7 @@ before `blockTypes`, whose `isReadOnly` lambda reads it; a folder that comes bac
 `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/ConvertedTypes.kt`,
 `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypesController.kt` (`retryWritesNow`, 484 lines),
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/ProjectFolderPresence.kt` (new),
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceClosing.kt` (from W1),
+`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceClosing.kt`,
 `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/scenes/SceneStore.kt`,
 `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/screenplay/ScreenplayStore.kt`,
 `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/screenplay/DocumentStore.kt`,
@@ -165,7 +82,7 @@ elsewhere without it.
    reads it), exposing it in one line. When the folder comes back, ask `BlockTypesController` to write now (a new
    `retryWritesNow()`, which cancels `retryJob` and sends a write request), rather than waiting up to the 30 s retry
    delay its failures have reached.
-   Closing (W1's `WorkspaceClosing`) skips `awaitWritten()` while the folder is gone: those writes can't land, so the
+   Closing (`closeWorkspace` in `WorkspaceClosing.kt`) skips `awaitWritten()` while the folder is gone: those writes can't land, so the
    wait would only hold Locate and Close project for `CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS`.
 4. UI: `ProjectFolderGoneNotice` in `WorkspaceNotices`, styled as `ReadOnlyProjectNotice`: "The folder of this project
    is gone: <path>. Nothing is saved until it is back." with **Locate…** (a folder picker, through the same picker as
@@ -192,7 +109,7 @@ only for a failed opening); a lock that can't be taken at all no longer refuses 
 to this process's settings, not the defaults, when the file is missing or broken, and `_settings` no longer takes
 fields back from the file.
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/ProjectLock.kt` (new),
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceClosing.kt` (from W1),
+`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceClosing.kt`,
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/ProjectProcesses.kt`,
 `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/ProjectProblem.kt`,
 `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/CLAUDE.md`,
@@ -228,8 +145,8 @@ so the theme one window changed is written back over by the other's next change 
    until `openWorkspace` tracks it, a `try`/`catch` around those steps closes it on failure, and then
    `opening.track(lock)` covers a failure inside. `WorkspaceOpening` closes what it tracks only for a failed opening,
    so the lock also needs releasing when the workspace closes: hand it to `WorkspaceController` (in
-   `ProjectProcesses`, beside the connection it already closes) and close it as the last step of W1's
-   `WorkspaceClosing`, after the scope is cancelled and the build connection closed, so the next opening of the
+   `ProjectProcesses`, beside the connection it already closes) and close it as the last step of
+   `closeWorkspace`, after the scope is cancelled and the build connection closed, so the next opening of the
    same project, which `AppController.awaitClosing()` holds until then, finds it free. Null throws
    `ProjectInspectionException(ProjectProblem.OPEN_ELSEWHERE)`, "This project is open in another Kubriko Creator
    window. Close it there first.", shown on the Welcome screen as other opening failures are. An
@@ -836,7 +753,7 @@ open or close a folder, or open an item.
 ## W17: Write the last module, Play place, and sidebar choice before a closing workspace stops
 
 **Kind:** bug  ·  **Severity:** low
-**Challenged:** amended — the flushes go into W1's `WorkspaceClosing.kt`, not into `WorkspaceController.close()`.
+**Challenged:** amended — the flushes go into `WorkspaceClosing.kt`, not into `WorkspaceController.close()`.
 **Files:** `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/GameModuleChoice.kt`,
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/PlayTargetChoice.kt`,
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/SidebarFolderExpansion.kt`,
@@ -844,8 +761,6 @@ open or close a folder, or open an item.
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceController.kt`,
 tests: `workspace/src/test/.../LatestValueSaverTest.kt` (new), `GameModuleChoiceTest.kt`, `PlayTargetChoiceTest.kt`,
 `SidebarFolderExpansionTest.kt`
-
-**After:** W1 (both change `close()`).
 
 ### Problem
 The three keep their choice through a conflated channel read by a loop in the workspace's scope, e.g.
@@ -863,7 +778,7 @@ as it was before.
 `LatestValueSaver<T>(scope, ioDispatcher, write: (T) -> Boolean)`: the channel and loop the three share now, plus
 `suspend fun closeAndFlush()` that closes the channel (the `for` loop writes what is left and ends) and joins the loop.
 Replace the three channels with it (the sidebar's read-before-write ordering stays: its loop starts writing only after
-reading). Expose `internal suspend fun flush()` on each class; the close sequence (W1's `WorkspaceClosing.kt`, since
+reading). Expose `internal suspend fun flush()` on each class; the close sequence (`WorkspaceClosing.kt`, since
 `WorkspaceController.kt` is at its 500-line limit) calls the three, inside
 `withTimeoutOrNull(CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS)` next to `awaitWritten()`, before `scope.cancel()`. A `save`
 after closing is ignored (`trySend` fails on a closed channel).

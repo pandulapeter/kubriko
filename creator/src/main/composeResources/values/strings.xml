@@ -1077,6 +1077,7 @@
     <string name="action_redo">Redo</string>
     <string name="action_redo_named">Redo: %1$s</string>
     <string name="error_command_no_repository">The project isn't under version control yet.</string>
+    <string name="error_command_project_closed">The project is being closed.</string>
     <string name="error_command_changes_not_written">Kubriko Creator couldn't write %1$s yet (%2$s), so version control was left alone. It keeps trying; try again once the console says it could.</string>
     <string name="error_command_generated_code_not_written">Kubriko Creator couldn't write the generated code yet (%1$s), so version control was left alone. It keeps trying; try again once the console says it could.</string>
     <string name="error_command_already_under_version_control">The project is already under version control.</string>
