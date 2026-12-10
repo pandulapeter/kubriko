@@ -46,6 +46,10 @@ it could be 0.10.0), and the question under Next, item 1.
 
 ## Next
 
+The user stopped all work on Kubriko Creator on 2026-12-10 over what it costs, doubting that anyone will use it: a
+session asked to carry on asks first which part the user wants, the rest of the review's plans or this list, and how
+much of it, before starting an agent.
+
 `01-proof-and-foundations.md`, from its start, in its Order. It was put first because the features of
 `02-gameplay-in-words.md` (states, rules, routines, watching, sensing, the moving Blocks, places, Markers, and
 interacting) all landed with generator tests, golden code, and a build of the integration project, but none of their
