@@ -19,8 +19,8 @@ the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceControll
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 with decisions to make first; S21's second half belongs to S9.
-S28 follows, moved here from fix-7 with a decision of its own; it stands alone, and so do W19 and W20, the last, moved
-here from the README's unverified notes.
+S28 follows, moved here from fix-7 with a decision of its own; it stands alone, and so do W19 and W20, moved here
+from the README's unverified notes, as S29, the last, is, which goes after S5 and S9.
 
 ## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
 
@@ -1346,3 +1346,62 @@ shows its exception.
   while the second build writes, on the injected dispatchers, with `awaitIdle`).
 - `CreatorTaskRunnerTest` (first design): what runs after a successful build runs before the next build starts, and
   not at all after a failed one.
+
+## S29: Let a logout or restart that asked Creator to quit go on once Creator has quit
+
+**Kind:** bug  ·  **Severity:** low
+**Challenged:** not yet (moved here from the README's unverified notes: holding the system's quit request changes what
+`AppQuit`'s `leaving` tells it, the app's lifecycle, and how the process ends, and the handler itself can't run in a
+test).
+**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/window/SystemQuit.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/AppQuit.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/KubrikoCreatorApp.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/CLAUDE.md`, tests: `src/test/kotlin/com/pandulapeter/kubrikoCreator/AppQuitTest.kt`
+
+**Waits for:** S5 (its `LeavingGuard` is what tells a kept project from a left one) and S9 (both change what
+`KubrikoCreatorApp.kt` wires up).
+
+### Problem
+The macOS quit handler refuses every quit the system asks for, and then quits by itself:
+
+```kotlin
+desktop.setQuitHandler { _, response ->
+    response.cancelQuit()
+    if (EventQueue.isDispatchThread()) quit() else EventQueue.invokeLater(quit)
+}
+```
+
+For Quit from the app menu or the Dock that is right: Creator shuts down in order and exits. For a logout, restart, or
+shutdown, `cancelQuit()` also cancels that: macOS reports that Kubriko Creator interrupted it, Creator quits a moment
+later, and the user has to ask for the logout again.
+
+### What was learned
+- The answer the system waits for is `QuitResponse.performQuit()`, which by default ends the JVM itself
+  (`System.exit(0)`), where `AppQuit.exit` is Compose's `exitApplication()`: the two ways of ending have to become
+  one, or the response is answered after `exitApplication()` has already let `main` return.
+- `AppQuit.leaving` runs `proceed` or never calls back at all when the user keeps the project open (the sprite
+  editor's dialog, S5's assistant dialog), so `AppQuit` can't tell a kept project from a dialog still open. A held
+  response has to be answered with `cancelQuit()` exactly then, or the logout waits until macOS gives up on Creator.
+- A second system quit may arrive while a response is held (the user picks Quit while a dialog asks); whether the JDK
+  hands the handler a new response or ignores the request while one is pending was not checked.
+- Nothing here can be exercised without a window and a real logout, so the handler has to stay a guarded call that
+  only passes the response on, with the order of answers tested through `AppQuit`.
+
+### Fix
+1. `AppQuit.request` takes an optional `SystemQuitAnswer` (a two-function interface of the root package: `proceed()`
+   and `cancel()`, so `AppQuit` and its test never see AWT). `leaving` gains a second callback, `onKept`, called when
+   the user keeps the project (`SelectionController.leaving`'s and S5's `LeavingGuard`'s dismissals); `AppQuit` answers
+   a held request with `cancel()` then, and with `proceed()` after `shutdown` in place of, or after, `exit`, also when
+   `shutdown` throws. A request that arrives while another is held cancels the older one.
+2. `handleSystemQuit` only wraps the `QuitResponse` (`performQuit` and `cancelQuit`) and passes it to `quit` on the UI
+   thread, as it passes the request now.
+3. Decide how the process ends after a system quit: `performQuit()` alone (the JVM exits without Compose disposing the
+   window, which `shutdown` has made safe), or `exitApplication()` first and `performQuit()` from a shutdown hook-free
+   place after `application { }` returns in `main`.
+4. `CLAUDE.md` (the app's): the quitting line says a system quit is answered only once the app has shut down or the
+   project was kept.
+
+### Tests
+- `AppQuitTest`: `aSystemQuitIsAnsweredOnlyAfterTheShutdown`, `aSystemQuitIsAnsweredAfterAShutdownThatThrows`,
+  `aProjectThatIsKeptOpenCancelsTheSystemsQuit`, `aSecondSystemQuitCancelsTheFirstOnesAnswer`, and the window's close
+  button (no answer) behaves as now.
