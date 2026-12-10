@@ -10,14 +10,20 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -45,5 +51,16 @@ class WorkspaceHintTest {
         assertEquals(cast.left, scenes.left)
         assertTrue(scenes.top > cast.bottom)
         saveSnapshot("workspace-hint-stacked")
+    }
+
+    @Test
+    fun theHintSaysWhereTheAssistantIsOnlyWhileAiFeaturesAreOn() = uiTest(width = 760, height = 700) {
+        var isAiEnabled by mutableStateOf(true)
+        showing { CompositionLocalProvider(LocalIsAiEnabled provides isAiEnabled) { WorkspaceHint(Modifier.fillMaxSize()) } }
+        onNodeWithText("Or say what you want to the assistant: AI, in the toolbar, opens it.").assertIsDisplayed()
+        isAiEnabled = false
+        waitForIdle()
+        onNodeWithText("assistant", substring = true).assertDoesNotExist()
+        onNodeWithText("Press Play whenever you want to see your game in action.").assertIsDisplayed()
     }
 }

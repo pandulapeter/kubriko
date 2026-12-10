@@ -67,7 +67,7 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 - **S18** LOW S: ui/FolderTreeSection.kt:170,359 "Shared custom Blocks"/"Custom Events" under Actor types only; move to whole-game band; rename "Custom Blocks".
 - **S21** LOW S: two gears (AssistantHeaderActions.kt:76) -> agent/model chip; Close project X in toolbar -> into gear/project menu.
-- **S22** LOW S: Game map / Write the screenplay only in AI panel overflow (ui/AiPanelHeader.kt MoreAiOptions); no starter prompts in empty conversation (AssistantPanel.kt Hint); workspace hint doesn't mention assistant.
+- **S22** LOW S: Game map / Write the screenplay only in AI panel overflow (ui/AiPanelHeader.kt MoreAiOptions); no starter prompts in empty conversation (AssistantPanel.kt Hint).
 
 ### fix-7 (app shell)
 

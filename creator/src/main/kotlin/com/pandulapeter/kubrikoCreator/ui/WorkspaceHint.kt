@@ -31,15 +31,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
+import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_actor_type
+import kubriko.creator.generated.resources.ic_ai
 import kubriko.creator.generated.resources.ic_manager_type
 import kubriko.creator.generated.resources.ic_play
 import kubriko.creator.generated.resources.ic_scene
+import kubriko.creator.generated.resources.workspace_hint_assistant
 import kubriko.creator.generated.resources.workspace_hint_cast
 import kubriko.creator.generated.resources.workspace_hint_cast_title
 import kubriko.creator.generated.resources.workspace_hint_crew
@@ -56,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * What the center shows while nothing is open: the film the project is, told as its cast, its crew, and its scenes, each
- * in the color it has in the sidebar.
+ * in the color it has in the sidebar, then how to play it and, while AI features are on, where the assistant is.
  */
 @Composable
 internal fun WorkspaceHint(
@@ -82,7 +86,19 @@ internal fun WorkspaceHint(
             textAlign = TextAlign.Center,
         )
         HintCards(Modifier.padding(top = 12.dp))
-        PlayHint()
+        HintLine(
+            modifier = Modifier.padding(top = 12.dp),
+            icon = Res.drawable.ic_play,
+            tint = Accent.ACTION.color,
+            text = Res.string.workspace_hint_play,
+        )
+        if (LocalIsAiEnabled.current) {
+            HintLine(
+                icon = Res.drawable.ic_ai,
+                tint = MaterialTheme.colorScheme.primary,
+                text = Res.string.workspace_hint_assistant,
+            )
+        }
     }
 }
 
@@ -180,19 +196,24 @@ private val CARD_SPACING = 12.dp
 private val STACKED_WIDTH = 480.dp
 
 @Composable
-private fun PlayHint() = Row(
-    modifier = Modifier.padding(top = 12.dp),
+private fun HintLine(
+    icon: DrawableResource,
+    tint: Color,
+    text: StringResource,
+    modifier: Modifier = Modifier,
+) = Row(
+    modifier = modifier,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Icon(
         modifier = Modifier.size(16.dp),
-        painter = painterResource(Res.drawable.ic_play),
+        painter = painterResource(icon),
         contentDescription = null,
-        tint = Accent.ACTION.color,
+        tint = tint,
     )
     Text(
-        text = stringResource(Res.string.workspace_hint_play),
+        text = stringResource(text),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
