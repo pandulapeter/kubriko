@@ -66,8 +66,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- `check_doc_names.py` run on everything lists names in `plugins/persistence/CLAUDE.md`, `plugins/physics/CLAUDE.md`,
-  and `plugins/pointer-input/CLAUDE.md`: check whether they are stale or platform API names the script can't know.
 - `RecentProjectsList`'s path line asks for `TextOverflow.StartEllipsis`, but its snapshot shows the end of the path
   cut off, the part that tells projects apart.
 - The Welcome screen's three buttons sit in a plain `Row`: check that they wrap or scroll in a very narrow window.
