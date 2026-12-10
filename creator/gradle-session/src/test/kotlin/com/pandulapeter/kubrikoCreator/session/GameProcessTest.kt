@@ -77,6 +77,18 @@ class GameProcessTest {
     }
 
     @Test
+    fun copiesLeftBehindAreDeletedInEveryProjectsFolderWithoutAGameStarting() {
+        val ended = ProcessBuilder(launch.java.path, "-version").redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        ended.waitFor()
+        val otherSnapshots = File(root, "other snapshots")
+        val left = listOf(snapshots, otherSnapshots).map { File(it, "game-${ended.pid()}-1").apply { File(this, "0/game/Ball.class").apply { parentFile.mkdirs() }.writeText("ball") } }
+        val used = File(snapshots, "game-${ProcessHandle.current().pid()}-1").apply { mkdirs() }
+        GameProcess.deleteCopiesLeftBehind(listOf(snapshots, otherSnapshots, File(root, "missing")))
+        assertEquals(listOf(false, false), left.map { it.exists() })
+        assertTrue(used.exists())
+    }
+
+    @Test
     fun cancellingStopsTheGame() = runBlocking {
         val pidFile = File(root, "pid")
         val game = async(Dispatchers.Default) {

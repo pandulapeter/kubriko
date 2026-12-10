@@ -39,6 +39,7 @@ public object SessionInitScript {
      */
     public const val WARM_UP_TASK_NAME: String = "kubrikoCreatorWarmUp"
     private const val RESOURCE_NAME = "kubriko-creator-session.init.gradle.kts"
+    private const val PLAY_DIRECTORY_PREFIX = "play-"
 
     private val directory get() = File(settingsDirectory(), "session")
 
@@ -83,7 +84,14 @@ public object SessionInitScript {
     /**
      * Where the games played from the project in [rootDirectory] keep their copies of its classes ([GameProcess]).
      */
-    public fun playDirectoryOf(rootDirectory: File): File = File(directory, "play-${hashOf(rootDirectory.absoluteFile.normalize().path.toByteArray())}")
+    public fun playDirectoryOf(rootDirectory: File): File = File(directory, PLAY_DIRECTORY_PREFIX + hashOf(rootDirectory.absoluteFile.normalize().path.toByteArray()))
+
+    /**
+     * The folders of every project's games ([playDirectoryOf]) that exist.
+     */
+    public fun playDirectories(): List<File> = playDirectoriesIn(directory)
+
+    internal fun playDirectoriesIn(directory: File): List<File> = directory.listFiles { file -> file.isDirectory && file.name.startsWith(PLAY_DIRECTORY_PREFIX) }.orEmpty().toList()
 
     private fun hashOf(content: ByteArray) = MessageDigest.getInstance("SHA-256").digest(content).take(8).joinToString("") { "%02x".format(it) }
 

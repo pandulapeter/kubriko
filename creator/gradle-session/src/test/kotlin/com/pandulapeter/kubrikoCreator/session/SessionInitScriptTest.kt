@@ -13,6 +13,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
 import com.pandulapeter.kubrikoCreator.foundation.settingsDirectory
 import com.pandulapeter.kubrikoCreator.gradle.CompilationMode
 import java.io.File
+import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -71,6 +72,20 @@ class SessionInitScriptTest {
             ).size,
             "each kind of build has a file of its own",
         )
+    }
+
+    @Test
+    fun everyProjectsGamesFolderIsListedAndThePlayClasspathFilesAreNot() {
+        val directory = createTempDirectory().toFile()
+        try {
+            val games = listOf("/projects/game", "/projects/other").map { File(directory, SessionInitScript.playDirectoryOf(File(it)).name).apply { mkdirs() } }
+            File(directory, SessionInitScript.playClasspathFileOf(File("/projects/game")).name).writeText("")
+            File(directory, "copies").mkdirs()
+            assertEquals(games.toSet(), SessionInitScript.playDirectoriesIn(directory).toSet())
+            assertEquals(emptyList(), SessionInitScript.playDirectoriesIn(File(directory, "missing")))
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     @Test

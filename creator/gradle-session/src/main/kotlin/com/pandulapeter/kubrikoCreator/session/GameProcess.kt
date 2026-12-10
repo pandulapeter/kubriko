@@ -28,8 +28,8 @@ import java.util.concurrent.TimeoutException
  *
  * The game runs from a copy of the project's class files, made in [snapshotDirectory] and deleted once it ends: the
  * Scene editor builds the project again while the game plays, and a class the game loads later must be the version it
- * started with. A copy is named after the Kubriko Creator process that made it, so that the next game deletes the ones
- * a Kubriko Creator that crashed or was killed left behind. Resources are read from where they are. A game started with Compose Hot Reload runs from Hot Reload's own
+ * started with. A copy is named after the Kubriko Creator process that made it, so that the next game, and the next
+ * Kubriko Creator as it starts ([deleteCopiesLeftBehind]), deletes the ones a Kubriko Creator that crashed or was killed left behind. Resources are read from where they are. A game started with Compose Hot Reload runs from Hot Reload's own
  * copy instead, which its reloads update.
  *
  * @param projectDirectory The project's folder: the classpath entries in it are the ones a build changes.
@@ -139,6 +139,13 @@ public class GameProcess(
     }
 
     public companion object {
+
+        /**
+         * Deletes the copies in each of [snapshotDirectories] that a Kubriko Creator that crashed or was killed left
+         * behind: a game deletes only those of its own project, as it starts. Blocks.
+         */
+        public fun deleteCopiesLeftBehind(snapshotDirectories: List<File>): Unit = snapshotDirectories.forEach { ProcessFolders.deleteLeftBehind(it, SNAPSHOT_PREFIX) }
+
         private const val OUTPUT_TAIL_SIZE = 30
         private const val STOP_WAIT_IN_MILLISECONDS = 3_000L
         private const val CLASSPATH_ARGUMENT_FILE_NAME = "classpath.args"

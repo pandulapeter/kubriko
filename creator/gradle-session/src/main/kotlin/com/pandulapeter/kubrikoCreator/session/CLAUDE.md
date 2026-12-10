@@ -18,7 +18,8 @@ Starts the game and talks to it, through the init script that adds Creator's tas
 - **Playing** builds the classpath into a file of its own (`SessionInitScript.playClasspathFileOf`), so the Scene
   editor's builds don't touch it, and Creator starts the game process itself (`GameProcess`), so no Gradle daemon is
   held while the game runs. The classpath goes through an `@argfile`, since Windows caps a command line at 32,767
-  characters, and the game runs from a copy of the class files, since the Scene editor rebuilds them meanwhile. A build
+  characters, and the game runs from a copy of the class files, since the Scene editor rebuilds them meanwhile. The copies
+  a crashed Creator left are deleted by the next game of the project and by the next Creator as it starts. A build
   without `launch.` lines falls back to the session task.
 - A reload applies only code: a changed superclass, interface, instance field, or a class with static state restarts the
   game from the same Scene (`ClassShape`). A game waits for the one before it to end, since Hot Reload's pid file is

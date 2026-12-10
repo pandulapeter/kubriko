@@ -28,6 +28,8 @@ import com.pandulapeter.kubrikoCreator.mcp.McpSettingsStore
 import com.pandulapeter.kubrikoCreator.mcp.McpToolServer
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiClientsController
 import com.pandulapeter.kubrikoCreator.mcp.clients.ShellProcessRunner
+import com.pandulapeter.kubrikoCreator.session.GameProcess
+import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettingsController
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettingsStore
 import com.pandulapeter.kubrikoCreator.template.KubrikoAvailability
@@ -92,6 +94,7 @@ internal class AppGraph(
             )
             val scope = controller.scope
             val creatorSettings = CreatorSettingsController(CreatorSettingsStore.default(), scope, Dispatchers.IO)
+            scope.launch(Dispatchers.IO) { GameProcess.deleteCopiesLeftBehind(SessionInitScript.playDirectories()) }
             val mcp = McpController(
                 server = McpToolServer(
                     executor = { controller.openProjectCommands },

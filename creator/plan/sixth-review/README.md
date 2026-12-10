@@ -69,8 +69,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
   for older ones, that is either stale wording or migration code that shouldn't exist: check `ProjectFormat.prepare()`.
 - The encoding arguments `GameLaunch.command` gives a game don't reach the fallback through the Gradle session task
   (a classpath file without `launch.` lines): check how that path's output is decoded.
-- Stale game snapshot folders are swept only when a game starts, per project, so a crashed Creator's snapshot of a
-  project never played again stays in `settings/session/play-<hash>/`: sweep at startup too.
 - `PlayCommandHandler.handle` runs `send(carryOut(…))` on its worker; when `send` throws, the exception is lost.
 - `SceneEditingController.open` builds `SceneEditingState.Open` from the Scene it captured, so a Scene renamed while
   it opens (`onSceneRenamed` updates only the `Preparing` state) may end up open with its old file, which is gone.
