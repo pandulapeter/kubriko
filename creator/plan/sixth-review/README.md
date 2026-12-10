@@ -66,9 +66,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- UI state still `remember`ed where it is lost: the console's expanded state and the sidebar's filter (when the
-  window's content is rebuilt after an exception, S26), `AssistantForms` and `ConversationSearchState` (when the AI
-  panel closes). Move them to `WorkspaceUiState`.
 - A setting of the wrong type in `settings.json` (`"isAiEnabled": "maybe"`) still resets every setting (S25 covers
   only unknown enum values and nulls): read each setting leniently.
 - `check_doc_names.py` run on everything lists names in `plugins/persistence/CLAUDE.md`, `plugins/physics/CLAUDE.md`,

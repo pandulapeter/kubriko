@@ -65,6 +65,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * @param questions The questions waiting for an answer, which the conversation that asked shows.
  * @param onAnswer Answers a question.
  * @param drafts What is being written in each conversation, which whoever outlasts the panel keeps.
+ * @param search The search of the saved conversations, kept the same way.
  */
 @Composable
 internal fun AssistantPanel(
@@ -78,6 +79,7 @@ internal fun AssistantPanel(
     questions: List<UserQuestions.Question> = emptyList(),
     onAnswer: (id: Long, answer: String) -> Unit = { _, _ -> },
     drafts: AssistantDrafts = remember { AssistantDrafts() },
+    search: ConversationSearchState = remember { ConversationSearchState() },
 ) {
     val agent by model.agent.collectAsState()
     CompositionLocalProvider(LocalAgent provides agent) {
@@ -92,6 +94,7 @@ internal fun AssistantPanel(
             questions = questions,
             onAnswer = onAnswer,
             drafts = drafts,
+            search = search,
         )
     }
 }
@@ -108,6 +111,7 @@ private fun AssistantPanelContent(
     questions: List<UserQuestions.Question>,
     onAnswer: (id: Long, answer: String) -> Unit,
     drafts: AssistantDrafts,
+    search: ConversationSearchState,
 ) = Column(
     modifier = modifier,
 ) {
@@ -118,7 +122,6 @@ private fun AssistantPanelContent(
     LaunchedEffect(Unit) { model.findConfigurations() }
     // The agent chosen in Creator settings ends the conversations without starting a new one while the panel may be hidden.
     LaunchedEffect(chat == null) { if (model.currentChat.value == null) model.newChat() }
-    val search = remember { ConversationSearchState() }
     ConversationBar(
         canDelete = chat?.isEmpty?.collectAsState()?.value == false,
         onDelete = { chat?.let(model::delete) },

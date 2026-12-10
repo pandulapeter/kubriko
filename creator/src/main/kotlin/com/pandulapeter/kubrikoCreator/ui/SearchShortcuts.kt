@@ -76,7 +76,7 @@ internal fun KeyEvent.openSearch(uiState: WorkspaceUiState): Boolean {
         return false
     }
     return when (if (isDown) searchShortcutOf(key, isShortcutPressed = isPrimaryModifierPressed, isShiftPressed = isShiftPressed, isAltPressed = isAltPressed) else null) {
-        SearchShortcut.FILTER_SIDEBAR -> true.also { uiState.sidebarFilterFocus.request() }
+        SearchShortcut.FILTER_SIDEBAR -> true.also { uiState.sidebarFilter.focus.request() }
         SearchShortcut.QUICK_OPEN -> true.also { uiState.showQuickOpen() }
         SearchShortcut.FIND_IN_PROJECT -> true.also { uiState.findInProject() }
         null -> false

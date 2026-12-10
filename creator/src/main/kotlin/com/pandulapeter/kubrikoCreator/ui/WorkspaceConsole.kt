@@ -11,9 +11,9 @@ package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
@@ -27,7 +27,8 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The workspace's console under a splitter that resizes it (opening it when it is closed), in a column [availableHeight]
  * tall. It opens by itself for lines worth seeing that arrive while it is shown ([ConsoleOpening]), of what the game
- * logs only for its first line since it was started or the console cleared.
+ * logs only for its first line since it was started or the console cleared. Whether it is open is its caller's to keep
+ * ([expansion]), so that it outlives the composition.
  */
 @Composable
 internal fun WorkspaceConsole(
@@ -35,9 +36,10 @@ internal fun WorkspaceConsole(
     onClear: () -> Unit,
     panelLayout: PanelLayout,
     availableHeight: Dp,
+    expansion: MutableState<Boolean>,
 ) {
     val console by lines.collectAsState()
-    var isExpanded by remember { mutableStateOf(false) }
+    var isExpanded by expansion
     val opening = remember(lines) { ConsoleOpening(lines.value) }
     LaunchedEffect(console.revision) {
         if (opening.opensFor(console)) isExpanded = true

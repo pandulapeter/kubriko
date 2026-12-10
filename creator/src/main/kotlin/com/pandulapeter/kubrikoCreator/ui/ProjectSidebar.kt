@@ -82,7 +82,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param selection What the center shows: a document or a sprite lights up its row.
  * @param virtualFolders The sprites' and fonts' folders, which are Kubriko Creator's own.
  * @param folderExpansion Where what is open is kept for the next session, if anywhere, and what it follows.
- * @param filterFocus Asks the filter field to take the focus (Cmd/Ctrl+F).
+ * @param filter What the filter field holds and the request for it to take the focus (Cmd/Ctrl+F), which its caller
+ *   keeps so that they outlive the composition.
  */
 @Composable
 internal fun ProjectSidebar(
@@ -100,11 +101,11 @@ internal fun ProjectSidebar(
     folderExpansion: SidebarFolderExpansion? = null,
     flashedName: String? = null,
     flashKey: Any? = null,
-    filterFocus: FocusRequest = remember { FocusRequest() },
+    filter: SidebarFilterState = remember { SidebarFilterState() },
 ) = Column(
     modifier = modifier,
 ) {
-    var query by remember { mutableStateOf("") }
+    val query = filter.query
     var naming by remember { mutableStateOf<SidebarNaming?>(null) }
     val isFiltering = query.isNotBlank()
     val selectedSprite = (selection as? WorkspaceSelection.Sprite)?.path
@@ -131,13 +132,13 @@ internal fun ProjectSidebar(
     }
     SidebarTopRow(
         query = query,
-        onQueryChange = { query = it },
-        filterFocus = filterFocus,
+        onQueryChange = { filter.query = it },
+        filterFocus = filter.focus,
         newItems = remember(modules) { sidebarNewItems(modules) },
         resourceActions = resourceActions,
         onNew = { item ->
             item.target(modules)?.let { target ->
-                query = ""
+                filter.query = ""
                 target.openedKeys.forEach(tree::expand)
                 naming = target.naming
                 revealedKey = target.revealKey

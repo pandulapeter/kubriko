@@ -105,7 +105,7 @@ class ProjectSidebarTest {
 
     @Test
     fun theFilterFindsNamesByTheirLettersInOrderAndTakesTheFocusOnceEachTimeItIsAskedTo() = uiTest(width = 300, height = 600) {
-        val focus = FocusRequest()
+        val filter = SidebarFilterState()
         var isShown by mutableStateOf(true)
         showing {
             if (isShown) {
@@ -116,14 +116,14 @@ class ProjectSidebarTest {
                     folderActions = folderActions,
                     documentActions = noDocumentActions,
                     dragState = SidebarDragState(),
-                    filterFocus = focus,
+                    filter = filter,
                 )
             }
         }
         onNode(hasSetTextAction() and isFocused()).assertDoesNotExist()
-        focus.request()
+        filter.focus.request()
         onNode(hasSetTextAction() and isFocused()).assertExists()
-        assertFalse(focus.isPending, "the request is taken once")
+        assertFalse(filter.focus.isPending, "the request is taken once")
         isShown = false
         waitForIdle()
         isShown = true
@@ -132,6 +132,11 @@ class ProjectSidebarTest {
         onNodeWithText("Ball").assertExists()
         listOf("Bat", "Intro", "Level", "Finale", "hero.png").forEach { onNodeWithText(it).assertDoesNotExist() }
         saveSnapshot("sidebar-filter-letters-in-order")
+        isShown = false
+        waitForIdle()
+        isShown = true
+        onNodeWithText("Ball").assertExists()
+        onNodeWithText("Bat").assertDoesNotExist()
     }
 
     @Test

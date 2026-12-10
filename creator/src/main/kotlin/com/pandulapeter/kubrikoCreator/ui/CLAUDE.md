@@ -16,7 +16,9 @@ their own.
   class its tests reach without a UI. `AppScreen.Workspace` holds it, not the composition, so a window built again
   after its UI threw keeps everything but the open dialogs (`closeDialogs`).
 - A side panel leaves the composition when it closes (`AnimatedSidePanel`), so what the user was writing in it (the
-  commit message, the text for the assistant, one per conversation) is kept in `WorkspaceUiState` too, never in a `remember` of the panel.
+  commit message, the text for the assistant, one per conversation) and what it had open (the assistant's forms and
+  its search of the conversations) is kept in `WorkspaceUiState` too, never in a `remember` of the panel. The
+  sidebar's filter and whether the console is open are kept there for the window built again.
 - The workspace keeps the focus when nothing in it is focused, so Cmd/Ctrl+Z always reaches the undo history.
 - The workspace's shortcuts read `isPrimaryModifierPressed` (Cmd on macOS, Ctrl elsewhere), never either key, since
   the other one belongs to the system or the text field.

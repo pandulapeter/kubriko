@@ -133,5 +133,7 @@ internal fun WorkspaceAiSidePanel(
         questions = questions?.pending?.collectAsState()?.value.orEmpty(),
         onAnswer = { id, answer -> questions?.answer(id, answer) },
         assistantDrafts = uiState.assistantDrafts,
+        assistantForms = uiState.assistantForms,
+        conversationSearch = uiState.conversationSearch,
     )
 }

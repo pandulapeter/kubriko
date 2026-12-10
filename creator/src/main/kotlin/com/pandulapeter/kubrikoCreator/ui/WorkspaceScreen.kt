@@ -175,12 +175,11 @@ private fun WorkspaceContent(
             )
             HorizontalDivider()
             WorkspaceNotices(uiState = uiState, aiSteps = aiSteps, readOnlyReason = readOnlyReason, isUpgradeNeeded = projectUpgrade != null)
-            val isAiPanelShown = uiState.openPanel == SidePanel.AI && isAiEnabled
-            val isOtherPanelShown = uiState.openPanel == SidePanel.VERSION_CONTROL || uiState.openPanel == SidePanel.SEARCH
+            val shownPanel = uiState.openPanel?.takeIf { it != SidePanel.AI || isAiEnabled }
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) {
-                val row = PanelRow(maxWidth, panelsInRow = if (isAiPanelShown || isOtherPanelShown) 2 else 1)
+                val row = PanelRow(maxWidth, panelsInRow = if (shownPanel != null) 2 else 1)
                 val sidebarWidth = rememberPanelWidth(Panel.SIDEBAR, panelLayout)
                 Row(Modifier.fillMaxSize()) {
                     ProjectSidebar(
@@ -198,7 +197,7 @@ private fun WorkspaceContent(
                         folderExpansion = controller.sidebarExpansion,
                         flashedName = shownAiStep?.step?.sidebarName(),
                         flashKey = shownAiStep?.flashKey,
-                        filterFocus = uiState.sidebarFilterFocus,
+                        filter = uiState.sidebarFilter,
                     )
                     PanelSplitter(sidebarWidth, row)
                     WorkspaceCenterOf(
@@ -216,7 +215,7 @@ private fun WorkspaceContent(
                         markdownText = markdownText,
                     )
                     WorkspaceSidePanel(
-                        panel = uiState.openPanel?.takeIf { it != SidePanel.AI || isAiEnabled },
+                        panel = shownPanel,
                         controller = controller,
                         uiState = uiState,
                         mcp = mcp,
@@ -236,6 +235,7 @@ private fun WorkspaceContent(
                 onClear = controller::clearConsole,
                 panelLayout = panelLayout,
                 availableHeight = columnHeight,
+                expansion = uiState.consoleExpansion,
             )
         }
         SidebarDragPreview(sidebarDragState, blockTypes, resources, controller.commands.context)

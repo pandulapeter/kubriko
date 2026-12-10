@@ -22,6 +22,8 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantDrafts
+import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantForms
+import com.pandulapeter.kubrikoCreator.ui.assistant.ConversationSearchState
 import com.pandulapeter.kubrikoCreator.ui.git.CommitDraft
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
@@ -50,6 +52,18 @@ internal class WorkspaceUiState {
      * closed.
      */
     val assistantDrafts = AssistantDrafts()
+
+    /**
+     * Which of the assistant's forms is open, and its search of the saved conversations, both gone from the screen while
+     * the AI panel is closed.
+     */
+    val assistantForms = AssistantForms()
+    val conversationSearch = ConversationSearchState()
+
+    /**
+     * Whether the console is open, which a window built again keeps.
+     */
+    val consoleExpansion = mutableStateOf(false)
 
     var openPanel: SidePanel? by mutableStateOf(null)
         private set
@@ -95,9 +109,9 @@ internal class WorkspaceUiState {
         private set
 
     /**
-     * Asks the sidebar's filter field to take the focus (Cmd/Ctrl+F).
+     * The sidebar's filter, which a window built again keeps.
      */
-    val sidebarFilterFocus = FocusRequest()
+    val sidebarFilter = SidebarFilterState()
 
     /**
      * Tells Shift pressed twice, which opens quick open.

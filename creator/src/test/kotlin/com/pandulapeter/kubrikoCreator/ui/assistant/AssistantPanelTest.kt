@@ -142,6 +142,22 @@ class AssistantPanelTest {
     }
 
     @Test
+    fun aSearchLeftOpenIsStillOpenWhenThePanelIsShownAgain() = uiTest {
+        val model = FakeAssistantPanelModel().apply { currentChat.value = readyChat() }
+        val search = ConversationSearchState()
+        var isShown by mutableStateOf(true)
+        showing { if (isShown) AssistantPanel(model = model, aiSteps = emptyList(), onShowStep = {}, search = search) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithContentDescription("Search conversations").performClick()
+        search.query = "paddle"
+        isShown = false
+        waitForIdle()
+        isShown = true
+        onNodeWithContentDescription("Back to the conversation").assertExists()
+        onNode(hasSetTextAction() and hasText("paddle")).assertExists()
+    }
+
+    @Test
     fun anUntestedAgentShowsTheUntestedNoteAndNoClaudeOptions() = uiTest {
         val model = FakeAssistantPanelModel(agent = untested).apply {
             authStatus.value = signedIn

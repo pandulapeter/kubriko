@@ -38,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantDrafts
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantForms
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantHeaderActions
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantPanel
+import com.pandulapeter.kubrikoCreator.ui.assistant.ConversationSearchState
 import com.pandulapeter.kubrikoCreator.ui.assistant.QuestionCards
 import com.pandulapeter.kubrikoCreator.ui.assistant.ScreenplayOfferCard
 import com.pandulapeter.kubrikoCreator.ui.assistant.rememberAssistantForms
@@ -79,10 +80,11 @@ internal fun AiPanel(
     questions: List<UserQuestions.Question> = emptyList(),
     onAnswer: (id: Long, answer: String) -> Unit = { _, _ -> },
     assistantDrafts: AssistantDrafts = remember { AssistantDrafts() },
+    assistantForms: AssistantForms = rememberAssistantForms(),
+    conversationSearch: ConversationSearchState = remember { ConversationSearchState() },
 ) = Column(
     modifier = modifier,
 ) {
-    val assistantForms = rememberAssistantForms()
     AiPanelHeader(
         view = view,
         onViewSelected = onViewSelected,
@@ -107,6 +109,7 @@ internal fun AiPanel(
             assistant = assistant,
             assistantForms = assistantForms,
             assistantDrafts = assistantDrafts,
+            conversationSearch = conversationSearch,
             mcp = mcp,
             aiClients = aiClients,
             aiSteps = aiSteps,
@@ -133,6 +136,7 @@ private fun AiPanelContent(
     assistant: AssistantPanelModel,
     assistantForms: AssistantForms,
     assistantDrafts: AssistantDrafts,
+    conversationSearch: ConversationSearchState,
     mcp: McpController,
     aiClients: AiClientsController,
     aiSteps: List<AiStep>,
@@ -157,6 +161,7 @@ private fun AiPanelContent(
             model = assistant,
             forms = assistantForms,
             drafts = assistantDrafts,
+            search = conversationSearch,
             aiSteps = aiSteps,
             onShowStep = onShowStep,
             attention = attention,
