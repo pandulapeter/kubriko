@@ -19,7 +19,8 @@ window of its own and not `tools/scene-editor`.
   classpath through `scene-runtime/build.gradle.kts`; the project's jars are copied and the class files of its folders
   read before anything loads, so a rebuild can replace them while they are in use), and `SceneView` creates the Actors
   in a Kubriko instance that never runs. Another version gets a notice instead (`SceneEditingState.Unsupported`), and a
-  failed build or entry point a notice with Try again (`SceneEditingState.Failed`).
+  failed build or entry point a notice with Try again (`SceneEditingState.Failed`); both are tried again by themselves
+  when the project changes.
 - Creating a `SceneView` runs the project's code, so it happens off the main thread, and what that code throws (a
   `NoClassDefFoundError` too) fails the Scene, or leaves the older classes shown as outdated. A load cancelled midway
   closes what it loaded; released classes are closed a few seconds later on `releaseScope`, which outlives the

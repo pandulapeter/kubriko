@@ -132,7 +132,7 @@ public class SceneEditingController(
                 is LoadResult.Failed -> SceneEditingState.Failed(scene, result.reason).also { forget(loading) }
                 is LoadResult.Unsupported -> SceneEditingState.Unsupported(scene, result.reason, result.arguments).also { forget(loading) }
             }
-            if (isLoadingOutdated) update()
+            if (isLoadingOutdated) followChange()
         }
     }
 
@@ -294,11 +294,21 @@ public class SceneEditingController(
 
     /**
      * Notes that an Actor type or a source changed: the open Scene is built again in the background and swaps its
-     * classes when that is done ([update]), and the next Scene opened builds the project again.
+     * classes when that is done ([update]), one that couldn't be opened is tried again, since the change may be what
+     * it needed, and the next Scene opened builds the project again.
      */
     public fun markOutdated() {
         isLoadingOutdated = true
-        if (_state.value is SceneEditingState.Open) update()
+        followChange()
+    }
+
+    private fun followChange() {
+        when (val state = _state.value) {
+            is SceneEditingState.Open -> update()
+            is SceneEditingState.Failed -> open(state.scene)
+            is SceneEditingState.Unsupported -> open(state.scene)
+            is SceneEditingState.Preparing, SceneEditingState.Closed -> Unit
+        }
     }
 
     /**

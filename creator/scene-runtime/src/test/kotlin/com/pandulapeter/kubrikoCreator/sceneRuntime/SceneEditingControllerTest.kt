@@ -347,6 +347,47 @@ class SceneEditingControllerTest {
     }
 
     @Test
+    fun aSceneThatCouldntBeOpenedIsTriedAgainWhenTheProjectChanges() = runTest {
+        isBuildSuccessful = false
+        val controller = createController()
+        controller.open(scene)
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.BUILD_FAILED), controller.state.value)
+        controller.markOutdated()
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.BUILD_FAILED), controller.state.value)
+        assertEquals(2, tasks.size)
+        isBuildSuccessful = true
+        controller.markOutdated()
+        assertEquals(scene, assertIs<SceneEditingState.Open>(controller.state.value).scene)
+        assertEquals(3, tasks.size)
+        assertEquals(0, cleanBuildRequests)
+    }
+
+    @Test
+    fun aSceneOfAnUnsupportedProjectIsTriedAgainWhenTheProjectChanges() = runTest {
+        projectVersion = "0.9.0"
+        val controller = createController()
+        controller.open(scene)
+        assertIs<SceneEditingState.Unsupported>(controller.state.value)
+        projectVersion = "1.0.0"
+        controller.markOutdated()
+        assertIs<SceneEditingState.Open>(controller.state.value)
+    }
+
+    @Test
+    fun aChangeDuringABuildThatFailsTriesTheSceneAgainOnce() = runTest {
+        isBuildSuccessful = false
+        val gate = CompletableDeferred<Unit>().also { buildGate = it }
+        val controller = createController()
+        controller.open(scene)
+        controller.markOutdated()
+        assertEquals(1, tasks.size, "the running build isn't cancelled")
+        buildGate = null
+        gate.complete(Unit)
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.BUILD_FAILED), controller.state.value)
+        assertEquals(2, tasks.size)
+    }
+
+    @Test
     fun anEntryPointThatCantBeLoadedIsReported() = runTest {
         loader = EntryPointLoader { throw EntryPointLoadingException(SceneProblem.ENTRY_POINT_MISSING) }
         val controller = createController()

@@ -63,9 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ## The fix batches
 
-### fix-3 (workspace, Scene runtime)
-
-- **W11** LOW S(UX): SceneEditingController :277-280 Failed/Unsupported Scene doesn't retry after fix (test aFailedBuildSaysSoUntilItIsTriedAgain pins it); re-open in markOutdated.
 
 ### fix-4 (workspace, Scene runtime)
 
