@@ -36,7 +36,13 @@ class ScenesCodeGeneratorTest {
 
     @Test
     fun aSceneThatCouldNotBeLoadedLeavesTheShownOneCurrentSoGoingToItTriesAgain() {
-        assertContains(code, "                if (currentScene == scene) currentScene = shownScene\n                return@launch\n            }\n            shownScene = scene\n")
+        assertContains(code, "                if (currentScene == scene) currentScene = loadedScene\n                return@launch\n            }\n            loadedScene = scene\n")
+    }
+
+    @Test
+    fun theSceneShownIsPublicAndNamesALoadedSceneFromTheFrameAfterItsActorsWereQueued() {
+        assertContains(code, "    @Volatile\n    var shownScene: String? = null\n        private set\n")
+        assertContains(code, "    override fun onUpdate(deltaTimeInMilliseconds: Int) {\n        if (isInSceneEditor) return\n        shownScene = loadedScene\n")
     }
 
     @Test

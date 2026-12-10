@@ -21,6 +21,9 @@ the actors and codegen packages' `CLAUDE.md` say a Block, condition, value, or E
 - **`playableGameTest { }`** (`PlayableGame.kt`) is the only way a game starts: the Managers `Game.kt` makes, a seeded
   random, and no Scene, so a test places its Actors (`place`). Time is the kit's (`advanceFrames`, `advanceBy`,
   `advanceUntil`), a frame 16 ms long unless the test asks for another (`frameDurationInMilliseconds`).
+- **A Scene** is one of the fixture's (`ScenesTypes.scenes`, written where a game reads them). `goToScene` plays frames
+  until `GeneratedScenes.shownScene` names it: its file is read on another thread in real time, so the number of frames
+  a load takes is never what a test asserts, and only the kit's limit of real time bounds the wait.
 - **Every test calls `assertNoFrameAllocates()`** once its game is settled (nothing added or removed from then on), in
   the state whose frames it is about: the thousands of frames it plays are also how a test shows that something holds.
 - A test that fails for what the generated code does is a bug in the generator: it is fixed there, with the golden

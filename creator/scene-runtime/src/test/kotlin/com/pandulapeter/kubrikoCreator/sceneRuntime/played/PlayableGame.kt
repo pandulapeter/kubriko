@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import com.example.playable.generated.GeneratedActorTypes
+import com.example.playable.generated.GeneratedScenes
 import com.example.playable.generated.KubrikoWiring
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.gameTesting.GameTest
@@ -42,6 +43,24 @@ internal fun playableGameTest(frameDurationInMilliseconds: Int = 16, block: Game
  */
 internal fun <T> GameTest.place(metadata: EditableMetadata<T>, x: Float = 0f, y: Float = 0f): T where T : Editable<T>, T : Actor =
     metadata.instantiate(SceneOffset(x.sceneUnit, y.sceneUnit)).restore().also { add(it) }
+
+/**
+ * Goes to the Scene called [name], as the Go to Scene Block does, and plays on until it is shown: until
+ * [GeneratedScenes.shownScene] names it, which happens on the frame after its Actors were handed to Kubriko, so they are
+ * in the Scene once this returns. The file is read on another thread, in real time, so how many frames that takes
+ * differs from run to run, and only the kit's own limit of real time bounds it.
+ */
+internal fun GameTest.goToScene(name: String) {
+    manager<GeneratedScenes>().goTo(name)
+    awaitScene(name)
+}
+
+/**
+ * Plays on until [GeneratedScenes.shownScene] names [name], however many frames that takes ([goToScene]).
+ */
+internal fun GameTest.awaitScene(name: String) {
+    advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().shownScene == name }
+}
 
 /**
  * Plays on as the game is, and fails if its frames allocate a byte each: only for a game that would stay as it is for

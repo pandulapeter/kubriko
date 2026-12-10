@@ -153,10 +153,10 @@ public object ScenesCodeGenerator {
             |                Logger.log(message = "The Scene ${'$'}scene couldn't be loaded.", details = exception.message, source = "$SCENES_NAME")
             |                println("[$SCENES_NAME] The Scene ${'$'}scene couldn't be loaded. ${'$'}{exception.message}")
             |                // Going to it again tries again, since it isn't the Scene shown.
-            |                if (currentScene == scene) currentScene = shownScene
+            |                if (currentScene == scene) currentScene = loadedScene
             |                return@launch
             |            }
-            |            shownScene = scene
+            |            loadedScene = scene
             |            // The first Scene keeps what the Managers added when the game started.
             |            if (!isFirst) {
             |                ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}
@@ -230,9 +230,19 @@ public object ScenesCodeGenerator {
             |        private set
             |
             |    /**
-            |     * The name of the Scene whose Actors were added last, which is still the one shown when another couldn't be loaded.
+            |     * The name of the Scene shown, or null before the first one: it changes at the start of the first frame after a
+            |     * Scene's Actors were handed to Kubriko to add, and stays the last one shown while another is being loaded or
+            |     * couldn't be. Waiting until it names a Scene is how a test, or the game's own code, knows that Scene was loaded.
             |     */
-            |    private var shownScene: String? = null
+            |    @Volatile
+            |    var shownScene: String? = null
+            |        private set
+            |
+            |    /**
+            |     * The name of the Scene whose Actors were added last, which [shownScene] names from the next frame on.
+            |     */
+            |    @Volatile
+            |    private var loadedScene: String? = null
             |
             |    /**
             |     * The settings of the Scene shown, or null if it has none (or while it is being loaded).
@@ -251,7 +261,14 @@ public object ScenesCodeGenerator {
         )
         appendLine(edgeMembers())
         appendLine(viewFitMembers())
-        appendLine(CameraCode.members(firstOnUpdate = with(delivery) { buildString { appendSendingQueued() } }))
+        appendLine(
+            CameraCode.members(
+                firstOnUpdate = buildString {
+                    appendLine("        shownScene = loadedScene")
+                    with(delivery) { appendSendingQueued() }
+                },
+            ),
+        )
         if (countedTypes.isNotEmpty()) appendScenesMembers(countedTypes)
         with(delivery) { appendMembers() }
         appendLine(loadingMembers(delivery))

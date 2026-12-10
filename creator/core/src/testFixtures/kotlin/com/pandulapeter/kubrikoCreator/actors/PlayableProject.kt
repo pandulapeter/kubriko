@@ -9,13 +9,15 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import java.io.File
 
 /**
  * The project of [PlayableTypes], which the behavior tests play (`:creator:fixture-playable` compiles it, and
  * `:creator:scene-runtime`'s tests tick its classes): unlike [EveryBlockProject]'s, each of its types does one thing a
- * test can tell happened.
+ * test can tell happened, and its Scenes ([ScenesTypes.scenes]) are where a game reads them.
  */
 object PlayableProject {
     const val PACKAGE_NAME = "com.example.playable"
@@ -25,6 +27,9 @@ object PlayableProject {
      */
     fun create(directory: File): BlockTypeStore {
         val store = FixtureProjectWriter.openProject(directory, PACKAGE_NAME)
+        ScenesTypes.scenes.forEach { (name, actors) ->
+            File(directory, "src/commonMain/composeResources/${ScenesCodeGenerator.SCENE_DIRECTORY}/$name.json").apply { parentFile.mkdirs() }.writeText(SceneDocument.format(actors))
+        }
         PlayableTypes.all.forEach(store::save)
         store.regenerateAll()
         return store
