@@ -22,7 +22,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * accepted), so that what they change in the types is in memory before it is written; then the game stops; then the
  * pending writes land, this computer's choices ([localChoices], each flushing one) first; and only then is [scope],
  * which every change and write runs in, cancelled, and the Gradle connection closed. The project's lock goes last, so
- * the next opening of the project, which waits for this one to close, finds it free. Each wait is bounded, so a hung game, change, or write can't keep the workspace open.
+ * the next opening of the project, which waits for this one to close, finds it free. Each wait is bounded, so a hung
+ * game, change, or write can't keep the workspace open.
  */
 internal suspend fun closeWorkspace(
     commands: CommandExecutor,

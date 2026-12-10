@@ -19,13 +19,17 @@ import java.nio.file.StandardOpenOption
  * Keeps a project open in one Kubriko Creator at a time, since two would each write its types and generated code from
  * their own memory and take the other's writes for changes outside Creator. It locks `creator.lock` in
  * [LocalProjectStore.FOLDER], which the system releases when the process ends, so a crashed Creator leaves no stale lock.
- * [close] releases it and keeps the file.
+ * [close] releases it, never throwing, and keeps the file.
  */
 public class ProjectLock private constructor(
     private val channel: FileChannel?,
 ) : AutoCloseable {
     override fun close() {
-        channel?.close()
+        try {
+            channel?.close()
+        } catch (_: IOException) {
+            // The system releases the lock with the process at the latest, and a failed opening's reason matters more.
+        }
     }
 
     public companion object {
