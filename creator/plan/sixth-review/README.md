@@ -63,7 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-2 (infrastructure)
 
-- **I11** COSMETIC S (public KDoc, decision-ish): tools/creator-api CreatorEntryPoint.kt:52 getRunningInstances KDoc says background thread; also called on AWT event thread.
 - **I12** LOW S: session/SessionInitScript.kt:55-57 own temp+move; use writeBytesAtomically.
 - **I14** LOW S: session/GameProcess.kt:75 decodes game output as UTF-8; add -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 (GameLaunch.command).
 - **I15** LOW S: session/GameProcess.kt:62 snapshot dirs game* left on crash; sweep stale before creating.

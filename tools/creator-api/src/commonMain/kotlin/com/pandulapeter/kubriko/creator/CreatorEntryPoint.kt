@@ -49,9 +49,10 @@ interface CreatorEntryPoint {
      * drawn its first Scene (before taking a screenshot of it, for example).
      *
      * Kubriko Creator creates an instance of this class of its own, in the game's process, so an implementation reads the
-     * instances from wherever the game keeps them (a top-level property, for example). It is called from a background thread,
-     * at any time while the game is played, also before the game has created its instances (return an empty list then), and
-     * never in the Scene editor. Returns null by default, meaning that the game doesn't report its instances.
+     * instances from wherever the game keeps them (a top-level property, for example). It is called from any thread (a
+     * background one, or the one the game's window runs on), at any time while the game is played, also before the game has
+     * created its instances (return an empty list then), and never in the Scene editor. Returns null by default, meaning
+     * that the game doesn't report its instances.
      */
     fun getRunningInstances(): List<Kubriko>? = null
 }
