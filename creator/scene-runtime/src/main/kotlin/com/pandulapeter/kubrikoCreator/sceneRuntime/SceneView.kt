@@ -264,18 +264,16 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         markerIdAt(screenOffset)?.let { return it }
         val position = toScene(screenOffset)
         val point = Offset(position.x.raw, position.y.raw)
-        return currentBoundsGrid().pick(point.x, point.y) { isPickable(it) && isDrawnAt(it.index, point) }?.let { entries[it].id }
+        return currentBoundsGrid().pick(point.x, point.y) { isPickable(it) && turnedFrameAt(it.index)?.contains(point) != false }?.let { entries[it].id }
     }
 
     /**
-     * Whether the Actor at [index], whose bounds [point] is in, is there itself: a turned box leaves the corners of its
-     * bounds empty.
+     * The box of the Actor at [index] if it is turned, which leaves the corners of its bounds empty, so that being in its
+     * bounds isn't being where it is; null for one that fills its bounds.
      */
-    private fun isDrawnAt(index: Int, point: Offset): Boolean {
-        val body = actors[index]?.body as? BoxBody ?: return true
-        if (body.rotation.normalized == 0f) return true
-        val frame = ActorFrame.of(body)
-        return !frame.isInvertible || frame.contains(point)
+    private fun turnedFrameAt(index: Int): ActorFrame? {
+        val body = actors[index]?.body as? BoxBody ?: return null
+        return if (body.rotation.normalized == 0f) null else ActorFrame.of(body).takeIf { it.isInvertible }
     }
 
     private fun markerIdAt(screenOffset: Offset): String? {
@@ -307,6 +305,7 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
      */
     public fun actorIdsWithin(left: Float, top: Float, right: Float, bottom: Float): List<String> = currentBoundsGrid().all()
         .filter { !it.isBackground && isPickable(it) && it.left <= right && it.right >= left && it.top <= bottom && it.bottom >= top }
+        .filter { turnedFrameAt(it.index)?.intersects(left, top, right, bottom) != false }
         .sortedBy { it.index }
         .map { entries[it.index].id }
 

@@ -75,6 +75,20 @@ public data class ActorFrame(
     }
 
     /**
+     * Whether the box and the rectangle from ([left], [top]) to ([right], [bottom]) of the Scene, whose sides run along
+     * the axes, have a point in common, which a box that isn't [isInvertible] has with none. Two rectangles are apart
+     * exactly when one lies wholly past a side of the other, so the rectangle is looked at from the box, and the box from
+     * the rectangle.
+     */
+    public fun intersects(left: Float, top: Float, right: Float, bottom: Float): Boolean {
+        if (!isInvertible) return false
+        val inBox = arrayOf(toBox(Offset(left, top)), toBox(Offset(right, top)), toBox(Offset(right, bottom)), toBox(Offset(left, bottom)))
+        if (inBox.all { it.x < 0f } || inBox.all { it.x > size.x } || inBox.all { it.y < 0f } || inBox.all { it.y > size.y }) return false
+        val inScene = arrayOf(toScene(Offset.Zero), toScene(Offset(size.x, 0f)), toScene(size), toScene(Offset(0f, size.y)))
+        return !(inScene.all { it.x < left } || inScene.all { it.x > right } || inScene.all { it.y < top } || inScene.all { it.y > bottom })
+    }
+
+    /**
      * Where [handle] is in the Scene (for [FrameHandle.ROTATE], the middle of the edge it stands out from).
      */
     public fun pointOf(handle: FrameHandle): Offset = toScene(Offset(size.x * handle.fractionX, size.y * handle.fractionY))

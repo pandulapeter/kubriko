@@ -97,6 +97,15 @@ class SceneViewTest {
     }
 
     @Test
+    fun aRectangleSelectsATurnedActorOnlyWhereItIsAndNotInTheEmptyCornersOfItsBounds() = runTest {
+        view.load(listOf(box("under", 0f, 0f), box("turned", 0f, 0f)))
+        (view.actorOf("turned")!!.body as BoxBody).rotation = (PI / 4).toFloat().rad
+        assertEquals(listOf("under", "turned"), view.actorIdsWithin(6f, 6f, 30f, 30f))
+        assertEquals(listOf("turned"), view.actorIdsWithin(13f, -30f, 30f, 30f), "Its corner reaches past the box it was before it was turned.")
+        assertEquals(emptyList(), view.actorIdsWithin(11f, 11f, 30f, 30f), "The corner of its bounds is empty.")
+    }
+
+    @Test
     fun hiddenAndLockedLayersCantBePickedSelectedByABoxOrSelectedAll() = runTest {
         view.load(listOf(box("a", 0f, 0f, layer = 2), box("b", 0f, 0f, layer = 1), box("c", 100f, 0f, layer = null), box("d", 300f, 0f)))
         assertEquals(listOf(null, 1, 2), view.layerIndices)

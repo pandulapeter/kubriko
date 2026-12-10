@@ -156,6 +156,21 @@ class ActorFrameTest {
     }
 
     @Test
+    fun aTurnedBoxMeetsARectangleOnlyWhereTheBoxItselfIs() {
+        val diamond = ActorFrame(position = Offset.Zero, size = Offset(20f, 20f), pivot = Offset(10f, 10f), rotation = (PI / 4).toFloat())
+        assertTrue(diamond.intersects(6f, 6f, 30f, 30f))
+        assertFalse(diamond.intersects(11f, 11f, 30f, 30f), "The rectangle is in the empty corner of the box's bounds.")
+        assertTrue(diamond.intersects(-1f, -1f, 1f, 1f), "The rectangle is inside the box.")
+        assertTrue(diamond.intersects(-50f, -50f, 50f, 50f), "The box is inside the rectangle.")
+        assertTrue(diamond.intersects(13f, -30f, 30f, 30f), "Only the box's corner reaches into the rectangle.")
+        assertFalse(diamond.intersects(15f, -30f, 30f, 30f))
+        assertFalse(diamond.copy(scaleVertical = 0f).intersects(-50f, -50f, 50f, 50f))
+        val wide = ActorFrame(position = Offset(100f, 0f), size = Offset(10f, 10f), pivot = Offset(5f, 5f), scaleHorizontal = -4f, rotation = (PI / 2).toFloat())
+        assertTrue(wide.intersects(90f, 15f, 110f, 30f), "A scaled box reaches as far as it is drawn, mirrored or not.")
+        assertFalse(wide.intersects(106f, -30f, 120f, 30f))
+    }
+
+    @Test
     fun degreesAreBetweenZeroAndAFullTurn() {
         assertEquals(0f, ActorFrame.degreesOf((2 * PI).toFloat()))
         assertEquals(270f, ActorFrame.degreesOf((-PI / 2).toFloat()))
