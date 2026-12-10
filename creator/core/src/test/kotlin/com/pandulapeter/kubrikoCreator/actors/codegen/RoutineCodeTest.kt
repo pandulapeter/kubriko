@@ -49,24 +49,35 @@ class RoutineCodeTest {
             |
             |    private fun routineWhilePatrolling(deltaTimeInMilliseconds: Int) {
             |        val _run = _routineRun
+            |        var _waitOvershoot = 0
             |        while (true) {
             |            when (_routineStep) {
             |                0 -> {
             """.trimMargin(),
         )
-        assertContains(code, "                    _routineWhilePatrollingWait = 1500\n                    if (_run != _routineRun || isRemoved) return\n                    _routineStep = 1\n                    return\n")
+        assertContains(code, "                    _routineWhilePatrollingWait = (1500 - _waitOvershoot).coerceAtLeast(0)\n                    _waitOvershoot = 0\n                    if (_run != _routineRun || isRemoved) return\n                    _routineStep = 1\n                    return\n")
         assertContains(
             code,
-            "                1 -> {\n                    _routineWhilePatrollingWait -= deltaTimeInMilliseconds\n                    if (_routineWhilePatrollingWait > 0) return\n                    velocity = SceneOffset.Zero\n" +
+            "                1 -> {\n                    _routineWhilePatrollingWait -= deltaTimeInMilliseconds\n                    if (_routineWhilePatrollingWait > 0) return\n                    _waitOvershoot = -_routineWhilePatrollingWait\n                    velocity = SceneOffset.Zero\n" +
                 "                    if (_run != _routineRun || isRemoved) return\n                    _routineStep = -1\n                    return\n                }\n                else -> return\n",
         )
     }
 
     @Test
     fun aWaitOfAPropertyReadsItAsItStartsWaitingAndOneThatIsntFiniteWaitsForTheNextFrame() {
-        assertContains(guard(TimeBlock.Wait(NumberValue.Property("pause"))), "_routineWhilePatrollingWait = (pause * 1000f).toInt()\n")
+        assertContains(guard(TimeBlock.Wait(NumberValue.Property("pause"))), "_routineWhilePatrollingWait = (pause * 1000f - _waitOvershoot).toInt().coerceAtLeast(0)\n", message = "Taken off before toInt, so an endlessly negative Property doesn't wrap around.")
         assertContains(guard(TimeBlock.Wait(NumberValue.Fixed(Float.NaN))), "_routineWhilePatrollingWait = 0\n")
         assertContains(guard(TimeBlock.Wait(NumberValue.Fixed(0.0004f))), "_routineWhilePatrollingWait = 0\n")
+        assertContains(guard(TimeBlock.Wait(NumberValue.Fixed(-1e10f))), "_routineWhilePatrollingWait = 0\n")
+    }
+
+    @Test
+    fun aWaitCarriesWhatTheLastWaitOvershotOnTheSameFrame() {
+        val code = guard(TimeBlock.RepeatForever, TimeBlock.Wait(NumberValue.Fixed(0.1f)), log, TimeBlock.Wait(NumberValue.Fixed(0f)), BlockDefinition.End)
+        assertContains(code, "        val _run = _routineRun\n        var _waitOvershoot = 0\n        var _hasGoneRound0 = false\n", message = "A local, so a Wait reached on a later frame starts whole.")
+        assertContains(code, "_routineWhilePatrollingWait = (100 - _waitOvershoot).coerceAtLeast(0)\n                    _waitOvershoot = 0\n")
+        assertContains(code, "_routineWhilePatrollingWait = 0\n                    _waitOvershoot = 0\n", message = "A Wait of none starts at none.")
+        assertEquals(2, Regex("if \\(_routineWhilePatrollingWait > 0\\) return\n +_waitOvershoot = -_routineWhilePatrollingWait\n").findAll(code).count())
     }
 
     @Test
@@ -98,7 +109,7 @@ class RoutineCodeTest {
         val code = guard(log, BlockDefinition.Kotlin(code = "if (pause > 1f) continue"), BlockDefinition.Stop(), TimeBlock.Wait(), log)
         assertContains(code, "                0 -> {\n                    do {\n")
         assertContains(code, "                            if (pause > 1f) continue\n")
-        assertContains(code, "                        velocity = SceneOffset.Zero\n                    } while (false)\n                    _routineWhilePatrollingWait = 1000\n")
+        assertContains(code, "                        velocity = SceneOffset.Zero\n                    } while (false)\n                    _routineWhilePatrollingWait = (1000 - _waitOvershoot).coerceAtLeast(0)\n")
         assertFalse("do {" in guard(log, TimeBlock.Wait()), "A run without Kotlin stays as it is.")
     }
 
@@ -146,6 +157,7 @@ class RoutineCodeTest {
         val code = guard(BlockDefinition.WithActors("Guard"), TimeBlock.Wait(), BlockDefinition.End)
         assertContains(code, "// A With Actors section goes through its Actors in one frame, so this Block, which takes time, doesn't work in it.")
         assertFalse("_routineWhilePatrollingWait -=" in code)
+        assertFalse("_waitOvershoot" in code, "No Wait carries anything.")
     }
 
     @Test

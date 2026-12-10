@@ -10,14 +10,15 @@
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import com.example.playable.generated.Runner
+import com.example.playable.generated.Ticker
 import com.example.playable.generated.Walker
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Plays the types of `FrameTimeTypes` at frame rates other than the usual: how far a frame moves an Actor, by its
- * velocity and by a moving Block, beside a Timer counting the same time.
+ * Plays the types of `FrameTimeTypes`: how far a frame moves an Actor, by its velocity and by a moving Block, and how
+ * often a routine's Wait ends, each beside a Timer counting the same time.
  */
 class FrameTimeTest {
 
@@ -44,6 +45,15 @@ class FrameTimeTest {
         assertEquals(10f, walker.body.position.x.raw, TOLERANCE)
         assertNoFrameAllocates()
         assertEquals(SceneOffset.Zero, runner.velocity)
+    }
+
+    @Test
+    fun aRoutinesWaitsKeepInStepWithATimerOfTheSameLength() = playableGameTest {
+        val ticker = place(Ticker.metadata)
+        advanceBy(10_000)
+        assertEquals(100f, ticker.timerTicks)
+        assertEquals(99f, ticker.ticks, "A Wait ending after its time carries the rest into the next, as the Timer does; the first starts a frame later.")
+        assertNoFrameAllocates()
     }
 
     private companion object {

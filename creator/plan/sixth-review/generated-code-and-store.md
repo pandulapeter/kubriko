@@ -15,7 +15,7 @@ not repeated here; several plans below name the behavior test they add once that
 
 **Order.** `BlockTypeStore.kt` is at 479 of its 500 lines and `BlockTypesController.kt` at 479, so new logic goes into
 the store's helpers (`GeneratedCodeFiles`, new small classes), never into those two files.
-G5 and G12 each change generated text, so each updates `GeneratedCodeGoldenTest`'s golden files
+G12 changes generated text, so it updates `GeneratedCodeGoldenTest`'s golden files
 (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. G15,
 from the regression read, changes generated text too, and goes after G12, which rewrites the same `load`.
 
@@ -157,42 +157,6 @@ The window this can't close: an Actor a Manager adds from the frame thread exact
 - Once `01-proof-and-foundations.md`'s harness lands: a behavior test where an old Scene's Actor added during a Go to
   Scene sends a custom Event from its added Event, which no Actor or Manager of the new Scene receives, and whose removed
   Event doesn't run.
-
-## G5: Carry a routine's Wait overshoot into the next Wait reached on the same frame
-
-**Challenged:** sound
-**Kind:** bug  ·  **Severity:** low
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/RoutineCode.kt`,
-`core/.../actors/codegen/CLAUDE.md`, `core/src/test/.../actors/codegen/RoutineCodeTest.kt`,
-`CustomBlockTakingTimeCodeTest.kt`, `NamedRoutineCodeTest.kt`, the golden files
-
-### Problem
-A Wait counts down and ends once it reaches zero, throwing away how far past zero the frame took it:
-
-```kotlin
-// RoutineCode.emitTimed, TimeBlock.Wait
-current += "${prefix}Wait = ${NumberValueCode.milliseconds(block.seconds, scope)}"
-...
-current += "${prefix}Wait -= $DELTA_TIME"
-current += "if (${prefix}Wait > 0) return"
-```
-
-A routine of Repeat forever, Wait 0.1 seconds, and Spawn at 60 frames per second spawns every 112 ms, not 100, and
-drifts against a repeating Timer of 0.1 seconds, which carries its overshoot (`ActorClassCode.appendTimerCountdown`).
-
-### Fix
-In a routine whose Blocks hold a Wait (`waits`), declare a local `var _waitOvershoot = 0` beside `_run`. A Wait that
-ends sets `_waitOvershoot = -${prefix}Wait`; a Wait that starts sets
-`${prefix}Wait = (<milliseconds> - _waitOvershoot).coerceAtLeast(0)` and then `_waitOvershoot = 0`. A local rather than
-a field, so the overshoot only carries within the frame it happened in: a Wait reached on a later frame (after a Wait
-until, a moving Block, a custom Block taking time, or a Repeat forever's round) starts whole, and a routine restarted or
-stopped meanwhile carries nothing. A Wait still takes at least one frame (its start still yields), so the carry is at
-most one frame's time, as a Timer's. The codegen `CLAUDE.md` line on routines says so.
-
-### Tests
-`RoutineCodeTest.aWaitCarriesWhatTheLastWaitOvershotOnTheSameFrame` (the generated lines), and the existing Wait
-expectations updated. The behavior test for Wait and Repeat forever in `01-proof-and-foundations.md` checks a 100 ms
-Wait at 16 ms frames averages 100 ms over ten rounds.
 
 ## I21: Stop waiting for Gradle to confirm a cancelled operation after 30 seconds
 

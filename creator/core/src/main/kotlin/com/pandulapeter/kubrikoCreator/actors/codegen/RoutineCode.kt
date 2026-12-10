@@ -73,6 +73,7 @@ internal class RoutineCode(
     private val movingFields = mutableListOf<String>()
     private val rounds = mutableListOf<String>()
     private val waits: Boolean = blocks.any { it is TimeBlock.Wait }
+    private var hasWaitStep = false
 
     /**
      * The fields the function keeps between frames: how long the wait has left, how many rounds each Repeat section
@@ -90,7 +91,8 @@ internal class RoutineCode(
         emit(nodes)
         jump(ENDED.toString(), yields = true)
         code.copy(
-            lines = listOf("val $RUN_LOCAL = $runField") + rounds.map { "var $it = false" } + "while (true) {" + "${INDENT}when ($stepField) {" +
+            lines = listOf("val $RUN_LOCAL = $runField") + listOfNotNull("var $OVERSHOOT_LOCAL = 0".takeIf { hasWaitStep }) + rounds.map { "var $it = false" } +
+                "while (true) {" + "${INDENT}when ($stepField) {" +
                 steps.flatMapIndexed { number, step ->
                     listOf("$INDENT$INDENT$number -> {") + step.map { if (it.isEmpty()) it else INDENT.repeat(3) + it } + "$INDENT$INDENT}"
                 } + "$INDENT${INDENT}else -> return" + "$INDENT}" + "}",
@@ -167,12 +169,15 @@ internal class RoutineCode(
                 }
                 is TimeBlock.Wait -> {
                     code += BlockCode(emptyList(), needs = NumberValueCode.needsOf(block.values.numbers, scope))
-                    current += "${prefix}Wait = ${NumberValueCode.milliseconds(block.seconds, scope)}"
+                    hasWaitStep = true
+                    current += "${prefix}Wait = ${NumberValueCode.millisecondsLess(block.seconds, OVERSHOOT_LOCAL, scope)}"
+                    current += "$OVERSHOOT_LOCAL = 0"
                     val waiting = newStep()
                     jump(waiting.toString(), yields = true)
                     start(waiting)
                     current += "${prefix}Wait -= $DELTA_TIME"
                     current += "if (${prefix}Wait > 0) return"
+                    current += "$OVERSHOOT_LOCAL = -${prefix}Wait"
                 }
                 is TimeBlock.WaitUntil -> {
                     val condition = ConditionCode.of(block.condition, scope)
@@ -376,6 +381,12 @@ internal class RoutineCode(
         }
         private const val RUN_LOCAL = "_run"
         private const val ROUND_LOCAL = "_hasGoneRound"
+
+        /**
+         * How far past its end the last Wait that ended on this frame went, which the next Wait started on the same frame
+         * takes off its time, as a repeating Timer carries its overshoot; a Wait reached on a later frame starts whole.
+         */
+        private const val OVERSHOOT_LOCAL = "_waitOvershoot"
         private const val DELTA_TIME = "deltaTimeInMilliseconds"
     }
 }

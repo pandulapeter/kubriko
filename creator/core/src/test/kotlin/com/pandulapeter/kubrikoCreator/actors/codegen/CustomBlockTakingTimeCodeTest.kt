@@ -63,7 +63,7 @@ class CustomBlockTakingTimeCodeTest {
         val code = guard(walk, patrol)
         assertContains(code, "    @Suppress(\"UNUSED_VARIABLE\")\n    private fun _walkBlock(deltaTimeInMilliseconds: Int) {\n        var speed = _walkBlock_speed\n        try {\n            val _run = _walkBlockRun\n")
         assertContains(code, "        } finally {\n            _walkBlock_speed = speed\n        }\n")
-        assertContains(code, "_walkBlockWait = 2000\n")
+        assertContains(code, "_walkBlockWait = (2000 - _waitOvershoot).coerceAtLeast(0)\n")
         val reading = guard(walk.copy(blocks = listOf(TimeBlock.Wait())), patrol)
         assertContains(reading, "        val speed = _walkBlock_speed\n        val _run = _walkBlockRun\n")
         assertFalse("finally" in reading)

@@ -92,6 +92,17 @@ internal object NumberValueCode {
     }
 
     /**
+     * [seconds] in milliseconds less [elapsed] (an `Int` expression that is never negative), never below 0, and with no
+     * number, however large, wrapping around.
+     */
+    fun millisecondsLess(seconds: NumberValue, elapsed: String, scope: BlockScope): String = if (seconds is NumberValue.Fixed) {
+        val milliseconds = if (seconds.value.isFinite()) (seconds.value * 1000).roundToInt() else 0
+        if (milliseconds > 0) "($milliseconds - $elapsed).coerceAtLeast(0)" else "0"
+    } else {
+        "(${float(seconds, scope)} * 1000f - $elapsed).toInt().coerceAtLeast(0)"
+    }
+
+    /**
      * What the class has to declare for [values] in [scope]: the Manager that knows where the edges are, if any of them reads
      * one, and what sensing needs ([SensingCode.needsOf]).
      */

@@ -78,7 +78,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   Blocks of a routine that its own Blocks stopped or started again end at the next step rather than going on. Its fields
   live between frames, and so do the local values its Blocks change (`RoutineLocalsCode`), read into locals of their names
   and starting over whenever its run counter shows a new run, so whatever starts it needs to know none of them. Repeat
-  forever's round flag is a local, so it goes round at most once per call. A named routine keeps its own step and run fields (`RoutineNaming`), declared for every routine Event
+  forever's round flag is a local, so it goes round at most once per call, and so is how far the last Wait overshot,
+  which the next Wait takes off only on that frame, so the carry is at most a frame, as a Timer's. A named routine keeps its own step and run fields (`RoutineNaming`), declared for every routine Event
   even one without Blocks, so its Blocks always compile, and runs after the state's routine while its step isn't -1 and
   its run is the one noted before any routine ran, so one a routine starts begins on the next frame whatever the names.
 - **The moving Blocks** (`MovingCode`) move the Actor through its velocity, set on each frame they run through

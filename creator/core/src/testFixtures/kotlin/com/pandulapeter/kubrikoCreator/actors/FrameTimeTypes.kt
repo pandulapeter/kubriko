@@ -11,7 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors
 
 /**
  * The types the behavior tests of a frame's time play: how far a frame moves an Actor, by its velocity and by a moving
- * Block, beside a Timer counting the same time.
+ * Block, and how often a routine's Wait ends, each beside a Timer counting the same time.
  */
 object FrameTimeTypes {
 
@@ -47,7 +47,29 @@ object FrameTimeTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(runner, walker)
+    /**
+     * Counts the rounds of a routine waiting [TICK_SECONDS] in each (`ticks`), and the times a Timer as long, repeating
+     * from when it is added, finished (`timerTicks`).
+     */
+    val ticker = ActorTypeDefinition(
+        name = "Ticker",
+        states = listOf("ticking"),
+        properties = listOf(PropertyDefinition.Number("ticks"), PropertyDefinition.Number("timerTicks")),
+        events = listOf(
+            EventDefinition(
+                EventType.ADDED_TO_SCENE,
+                blocks = listOf(BlockDefinition.StartTimer("tick", NumberValue.Fixed(TICK_SECONDS), isRepeating = true)),
+            ),
+            EventDefinition(EventType.TIMER_FINISHED, timer = "tick", blocks = listOf(BlockDefinition.ChangeNumber("timerTicks"))),
+            EventDefinition(
+                EventType.STATE_ROUTINE,
+                state = "ticking",
+                blocks = listOf(TimeBlock.RepeatForever, TimeBlock.Wait(NumberValue.Fixed(TICK_SECONDS)), BlockDefinition.ChangeNumber("ticks"), BlockDefinition.End),
+            ),
+        ),
+    )
+
+    val all: List<BlockTypeDefinition> = listOf(runner, walker, ticker)
 
     /**
      * How fast the types move, in scene units per second.
@@ -63,4 +85,9 @@ object FrameTimeTypes {
      * How far right of the Scene's center a [walker] walks to.
      */
     const val WALKING_DISTANCE = 1_000f
+
+    /**
+     * How long a [ticker]'s Wait and Timer last.
+     */
+    const val TICK_SECONDS = 0.1f
 }
