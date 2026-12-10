@@ -35,14 +35,19 @@ import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class RecentProjectsListTest {
-    private val folder = createTempDirectory("recent-projects").toFile()
+    private val root = createTempDirectory("recent-projects").toFile()
+
+    /**
+     * Longer than the window is wide wherever the system keeps its temporary folders, so both paths are shown cut.
+     */
+    private val folder = File(root, "games-made-with-kubriko-creator/platformers-with-many-levels/the-breakout-clone-from-the-first-tutorial/the-copy-that-is-played").apply { mkdirs() }
     private val present = RecentProject(path = folder.path, name = "Breakout", lastOpened = 2)
     private val missing = RecentProject(path = File(folder, "gone").path, name = "Lost Game", lastOpened = 1)
     private val calls = mutableListOf<String>()
 
     @AfterTest
     fun cleanUp() {
-        folder.deleteRecursively()
+        root.deleteRecursively()
     }
 
     @Test
