@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.recent.RecentProject
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
+import com.pandulapeter.kubrikoCreator.ui.components.StartEllipsisText
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
@@ -136,12 +137,12 @@ private fun RecentProjectRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = if (exists) project.path else stringResource(Res.string.recent_project_missing, project.path),
+            val missing = stringResource(Res.string.recent_project_missing, project.path)
+            StartEllipsisText(
+                text = if (exists) project.path else missing,
+                keptLength = if (exists) 0 else missing.indexOf(project.path),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (exists) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                maxLines = 1,
-                overflow = TextOverflow.StartEllipsis,
             )
         }
         RowActionsButton(

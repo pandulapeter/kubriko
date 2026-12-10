@@ -9,8 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -45,7 +48,8 @@ class RecentProjectsListTest {
     @Test
     fun aProjectOpensOnAClickAndAMissingOneAsksWhereItIs() = uiTest(width = 600, height = 300) {
         showList()
-        onNodeWithText("Not found: ${missing.path}").assertIsDisplayed()
+        onNode(hasText("Not found: …", substring = true) and textEndingWith("gone")).assertIsDisplayed()
+        onNode(hasText("…", substring = true) and textEndingWith(folder.name)).assertIsDisplayed()
         onNodeWithText("Breakout").performClick()
         onNodeWithText("Lost Game").performClick()
         assertEquals(listOf("open Breakout", "locate Lost Game"), calls)
@@ -69,6 +73,10 @@ class RecentProjectsListTest {
         onAllNodesWithText("Open").assertCountEquals(0)
         onNodeWithText("Locate…").performClick()
         assertEquals(listOf("locate Lost Game"), calls)
+    }
+
+    private fun textEndingWith(end: String) = SemanticsMatcher("its text ends with $end") { node ->
+        node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text.endsWith(end) }
     }
 
     private fun ComposeUiTest.showList() {
