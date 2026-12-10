@@ -27,16 +27,17 @@ internal object CustomAgentCommand {
     /**
      * What starts the agent: a program named without a folder is looked up with [locate] (as the user's shell finds it),
      * and its folder goes first on the `PATH`.
+     *
+     * @param environment More variables for the agent, over those the command line sets.
      */
-    fun of(commandLine: String, home: String, locate: (String) -> String?): AgentCommand? {
+    fun of(commandLine: String, home: String, locate: (String) -> String?, environment: Map<String, String> = emptyMap()): AgentCommand? {
         val words = wordsAfterVariables(commandLine).ifEmpty { return null }
         val typed = expandHome(words.first(), home)
         val program = if ('/' in typed || '\\' in typed) typed else locate(typed) ?: typed
         return AgentCommand(
             program = program,
             arguments = words.drop(1).map { expandHome(it, home) },
-            environment = (if (File(program).isAbsolute) RegistryAgent.withFolderOnPath(File(program)) else emptyMap()) +
-                ShellAliases.environmentOf(commandLine, home),
+            environment = (ShellAliases.environmentOf(commandLine, home) + environment).let { if (File(program).isAbsolute) RegistryAgent.withFolderOnPath(File(program), it) else it },
         )
     }
 

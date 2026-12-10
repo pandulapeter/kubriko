@@ -29,6 +29,15 @@ class CustomAgentCommandTest {
     }
 
     @Test
+    fun aPathSetOnTheCommandLineOrByTheUsersVariablesKeepsTheProgramsFolderFirst() {
+        val typed = CustomAgentCommand.of("PATH=/typed/bin opencode acp", "/Users/me", locate)!!
+        assertEquals("${folder.path}${File.pathSeparator}/typed/bin", typed.environment["PATH"])
+        val set = CustomAgentCommand.of("PATH=/typed/bin opencode acp", "/Users/me", locate, mapOf("PATH" to "/set/bin", "MODE" to "chat"))!!
+        assertEquals("${folder.path}${File.pathSeparator}/set/bin", set.environment["PATH"])
+        assertEquals("chat", set.environment["MODE"])
+    }
+
+    @Test
     fun aProgramWithAFolderIsUsedAsTypedWithHomeExpandedAndWordsUnquoted() {
         val command = CustomAgentCommand.of("env MODE='chat' ~/agents/goose \"acp\"", "/Users/me", locate)!!
         assertEquals("/Users/me/agents/goose", command.program)

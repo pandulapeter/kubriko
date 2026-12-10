@@ -69,19 +69,17 @@ internal class AgentCommands(
     suspend fun of(choice: AgentChoice, npx: File?, environment: Map<String, String>): AgentCommand = when (choice) {
         is AgentChoice.Registry -> when (val distribution = choice.agent.distribution) {
             is AgentDistribution.Npx -> RegistryAgent.npxCommand(distribution, npx ?: throw NodeMissingException(), environment)
-            is AgentDistribution.Uvx -> RegistryAgent.uvxCommand(distribution, withContext(ioDispatcher) { runner.locate(UVX) }?.let(::File) ?: throw UvMissingException())
-                .let { it.copy(environment = it.environment + environment) }
-            is AgentDistribution.Binary -> binaryCommand(choice.agent, distribution).let { it.copy(environment = it.environment + environment) }
+            is AgentDistribution.Uvx -> RegistryAgent.uvxCommand(distribution, withContext(ioDispatcher) { runner.locate(UVX) }?.let(::File) ?: throw UvMissingException(), environment)
+            is AgentDistribution.Binary -> binaryCommand(choice.agent, distribution, environment)
         }
-        is AgentChoice.Custom -> withContext(ioDispatcher) { CustomAgentCommand.of(choice.commandLine, home, runner::locate) }
-            ?.let { it.copy(environment = it.environment + environment) }
+        is AgentChoice.Custom -> withContext(ioDispatcher) { CustomAgentCommand.of(choice.commandLine, home, runner::locate, environment) }
             ?: throw AgentStartException(exitCode = null, errorOutput = emptyList())
     }
 
     /**
      * Runs the program of [agent]'s archive, downloaded first unless it already is, with its folder first on the `PATH`.
      */
-    private suspend fun binaryCommand(agent: RegistryAgent, distribution: AgentDistribution.Binary): AgentCommand {
+    private suspend fun binaryCommand(agent: RegistryAgent, distribution: AgentDistribution.Binary, environment: Map<String, String>): AgentCommand {
         val program = try {
             withContext(ioDispatcher) { installer?.install(agent, distribution) { downloaded, total -> _download.value = AgentDownload(agent.name, downloaded, total) } }
         } catch (exception: IOException) {
@@ -92,7 +90,7 @@ internal class AgentCommands(
         return AgentCommand(
             program = program.path,
             arguments = distribution.arguments,
-            environment = RegistryAgent.withFolderOnPath(program) + distribution.environment,
+            environment = RegistryAgent.withFolderOnPath(program, distribution.environment + environment),
         )
     }
 

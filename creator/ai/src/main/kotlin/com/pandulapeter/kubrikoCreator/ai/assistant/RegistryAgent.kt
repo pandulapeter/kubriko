@@ -28,6 +28,7 @@ public data class RegistryAgent(
 
     public companion object {
         private const val PATH = "PATH"
+        private val isWindows = System.getProperty("os.name").orEmpty().lowercase().startsWith("windows")
 
         /**
          * The registry's ID of Codex, through Zed's ACP adapter.
@@ -55,21 +56,29 @@ public data class RegistryAgent(
         internal fun npxCommand(distribution: AgentDistribution.Npx, npx: File, environment: Map<String, String> = emptyMap()) = AgentCommand(
             program = npx.path,
             arguments = listOf("--yes", distribution.packageName) + distribution.arguments,
-            environment = withFolderOnPath(npx) + distribution.environment + environment,
+            environment = withFolderOnPath(npx, distribution.environment + environment),
         )
 
         /**
          * Runs [distribution] through [uvx], with its folder first on the `PATH`.
+         *
+         * @param environment More variables for the agent.
          */
-        internal fun uvxCommand(distribution: AgentDistribution.Uvx, uvx: File) = AgentCommand(
+        internal fun uvxCommand(distribution: AgentDistribution.Uvx, uvx: File, environment: Map<String, String> = emptyMap()) = AgentCommand(
             program = uvx.path,
             arguments = listOf(distribution.packageName) + distribution.arguments,
-            environment = withFolderOnPath(uvx) + distribution.environment,
+            environment = withFolderOnPath(uvx, distribution.environment + environment),
         )
 
         /**
-         * The `PATH` with [program]'s folder first, so that what it starts in turn is found next to it.
+         * [variables] with [program]'s folder first on the `PATH`, so that what it starts in turn is found next to it: on
+         * the `PATH` they set, if they set one, and on Kubriko Creator's own otherwise.
+         *
+         * @param isNameCaseSensitive Whether `Path` is another variable than `PATH`, which it isn't on Windows.
          */
-        internal fun withFolderOnPath(program: File) = mapOf(PATH to listOfNotNull(program.parent, System.getenv(PATH)).joinToString(File.pathSeparator))
+        internal fun withFolderOnPath(program: File, variables: Map<String, String> = emptyMap(), isNameCaseSensitive: Boolean = !isWindows): Map<String, String> {
+            val name = variables.keys.firstOrNull { it.equals(PATH, ignoreCase = !isNameCaseSensitive) } ?: PATH
+            return variables + (name to listOfNotNull(program.parent, variables[name] ?: System.getenv(PATH)).joinToString(File.pathSeparator))
+        }
     }
 }

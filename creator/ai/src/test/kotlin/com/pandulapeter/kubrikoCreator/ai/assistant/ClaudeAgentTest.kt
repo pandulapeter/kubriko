@@ -33,6 +33,19 @@ class ClaudeAgentTest {
     }
 
     @Test
+    fun aPathTheUserSetsForAnAgentKeepsItsProgramsFolderFirst() {
+        val npx = File("/opt/homebrew/bin/npx")
+        val distribution = RegistryAgent.claude.distribution as AgentDistribution.Npx
+        assertEquals("${npx.parent}${File.pathSeparator}/users/bin", RegistryAgent.npxCommand(distribution, npx, mapOf("PATH" to "/users/bin")).environment["PATH"])
+        assertEquals("${npx.parent}${File.pathSeparator}/users/bin", RegistryAgent.uvxCommand(AgentDistribution.Uvx("agent"), npx, mapOf("PATH" to "/users/bin")).environment["PATH"])
+        val onWindows = RegistryAgent.withFolderOnPath(npx, mapOf("Path" to "/users/bin"), isNameCaseSensitive = false)
+        assertEquals(mapOf("Path" to "${npx.parent}${File.pathSeparator}/users/bin"), onWindows)
+        val elsewhere = RegistryAgent.withFolderOnPath(npx, mapOf("Path" to "/users/bin"), isNameCaseSensitive = true)
+        assertEquals("/users/bin", elsewhere["Path"])
+        assertTrue(elsewhere.getValue("PATH").startsWith("${npx.parent}${File.pathSeparator}"))
+    }
+
+    @Test
     fun claudesConversationsAppendTheSystemPromptAndAllowCreatorsTools() {
         val meta = ClaudeAgentOptions.sessionMeta("Be helpful.")
         assertEquals(JsonPrimitive("Be helpful."), meta.getValue("systemPrompt").jsonObject.getValue("append"))

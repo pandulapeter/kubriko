@@ -61,10 +61,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ## The fix batches
 
-### fix-1 (AI, MCP, context)
-
-- **A18** LOW ? S: RegistryAgent.npxCommand: user PATH overrides npx folder; prepend to final PATH.
-
 ### fix-2 (infrastructure)
 
 - **I4** LOW-MED S: gradle-session/session/SessionServer.kt:52-59 accept loop breaks on first exception; break only when closed/inactive, else continue with delay.
@@ -125,12 +121,6 @@ Of S5 only the quitting screen that ignores input; its guard is planned in `work
 - **S27** LOW ? S: window/ExtendedTitleBar.kt:79 fullscreen gate vs Maximized placement.
 - **S28** COSMETIC S: indentation KubrikoCreatorApp.kt:101-118, ui/AppContent.kt:123-136; ui/WorkspaceNotices.kt:50 write in composition; no motion between screens (ScreenContent bare when), QuickOpenDialog no fade; "Interface size" label wraps, "85%" default; hint wording "+ button".
 S27 is unverified: check it first.
-
-fix-1 notes: A6 (`789ad4884`) and A8 (`8e0bfb7ed`) of this batch landed. A9 was started and thrown away unfinished:
-its direction was a `KubrikoSources` that takes the version per call, remembers a failed download for a while instead
-of trying it on every call, gives the request a timeout, and answers a search with either what it found or which
-libraries' sources could not be read, so `get_kubriko_api` reads the project's Kubriko version and says "couldn't read
-the sources" rather than "No class found".
 
 ### Seen while writing the plans, unverified
 
