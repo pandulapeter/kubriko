@@ -34,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.ui.assistant.agentLogOpening
 import com.pandulapeter.kubrikoCreator.ui.components.DialogPage
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.ProgressScreen
+import com.pandulapeter.kubrikoCreator.ui.components.fadeInOnChange
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiConnectionSettings
 import com.pandulapeter.kubrikoCreator.ui.scenes.LocalSceneGrid
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneGrid
@@ -121,28 +122,32 @@ internal fun AppContent(
                 LocalSceneGrid provides SceneGrid(settings.sceneGridSize.toFloat(), settings.isSnappingToGrid),
                 LocalOpenCreatorSettings provides openSettings,
             ) {
-                if (isQuitting) {
-                    QuittingScreen()
-                } else {
-                    ScreenContent(
-                        screen = screen,
-                        recentProjects = recentProjects,
-                        defaultParentDirectory = defaultParentDirectory,
-                        onNewProject = onNewProject,
-                        onForgetRecentProject = onForgetRecentProject,
-                        onCreateProject = onCreateProject,
-                        onCancelCreatingProject = onCancelCreatingProject,
-                        onOpenProject = onOpenProject,
-                        onCloseProject = onCloseProject,
-                        mcp = mcp,
-                        aiClients = aiClients,
-                        assistant = assistant,
-                        panelLayout = panelLayout,
-                        onOpenSettings = {
-                            settingsPage = null
-                            isShowingSettings = true
-                        },
-                    )
+                Box(
+                    modifier = Modifier.fillMaxSize().fadeInOnChange(screen.transitionKey(isQuitting)),
+                ) {
+                    if (isQuitting) {
+                        QuittingScreen()
+                    } else {
+                        ScreenContent(
+                            screen = screen,
+                            recentProjects = recentProjects,
+                            defaultParentDirectory = defaultParentDirectory,
+                            onNewProject = onNewProject,
+                            onForgetRecentProject = onForgetRecentProject,
+                            onCreateProject = onCreateProject,
+                            onCancelCreatingProject = onCancelCreatingProject,
+                            onOpenProject = onOpenProject,
+                            onCloseProject = onCloseProject,
+                            mcp = mcp,
+                            aiClients = aiClients,
+                            assistant = assistant,
+                            panelLayout = panelLayout,
+                            onOpenSettings = {
+                                settingsPage = null
+                                isShowingSettings = true
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -205,6 +210,18 @@ private fun ScreenContent(
         )
     }
 }
+
+/**
+ * What the window fades a screen in by: the kind of screen it is and, for a project's, which project, so a screen that
+ * only says something new (an error, the form filled in before) stays as it is.
+ */
+internal fun AppScreen.transitionKey(isQuitting: Boolean): Any = when {
+    isQuitting -> QuittingKey
+    this is AppScreen.Workspace -> controller
+    else -> this::class
+}
+
+private object QuittingKey
 
 /**
  * The pages of Creator settings about the assistant and the AI connection, from their controllers.

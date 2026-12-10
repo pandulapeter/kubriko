@@ -59,5 +59,7 @@ Use these rather than your own:
 - Quitting (`AppGraph.shutdown`) closes the AI server, the agent, and the open project side by side off the UI thread,
   then waits for the settings' last save, all within `CLOSING_TIMEOUT_IN_MILLISECONDS`, which is derived from the
   workspace's own bounded waits plus 5 seconds, never written as a literal.
+- The screen left goes at once and the next one fades in (`fadeInOnChange` by `transitionKey`), never as a crossfade,
+  which would keep a closed project's workspace on screen, taking clicks.
 - An exception nothing catches (`unexpectedProblemHandler`, on the app's scope and each workspace's) is reported in the
   open project's console, or on the welcome screen, and the rest keeps running.
