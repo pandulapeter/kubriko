@@ -94,3 +94,11 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   `CenterNotice` Reload label of a Scene waiting with no classes loaded (no snapshot).
 - A conversation forgotten (`AssistantTurns.forget`) while one of its turns is still in `begin`'s checkpoint and health
   check gets that turn added afterwards, and nothing drops it: its checkpoints' contents stay until the project closes.
+- M10 left its last step undone, since it waits for a measurement: `CreatorBenchmarkTest` gained the step "Regenerate
+  the code alone after a Block is added to an Actor type", which is opt-in and was never run. Run it under the
+  benchmark's switch (not on the user's Mac while it is busy); only if walking the sources each batch shows there, the
+  file watcher tells the store whether a source file changed instead. `GeneratedTypeCodeTest`'s whole-project
+  comparison takes about 29 seconds in every `:creator:allTests`: see whether it can check the same with less.
+- Discarding a generated support file's changes while a definition file is unreadable or the project is read-only is
+  dropped without a word, as a type's is: say why nothing happened.
+
