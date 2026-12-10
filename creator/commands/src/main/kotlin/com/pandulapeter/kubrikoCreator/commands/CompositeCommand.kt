@@ -17,8 +17,9 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
 /**
- * Changes made as one step: its parts in order, undone in reverse, the lists in their details joined. Kubriko Creator's own building block for changes no
- * single command makes; not a tool.
+ * Changes made as one step: its parts in order, undone in reverse, the lists in their details joined. A part that found
+ * nothing to change ([Applied.isUnchanged]) is left out of its undo and its rollback, and a composite whose every part
+ * found nothing is itself unchanged. Kubriko Creator's own building block for changes no single command makes; not a tool.
  */
 internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     override val name = "composite"
@@ -41,23 +42,23 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     override fun validateRestoring(context: CommandContext, input: Input) = input.parts.first().copy(isRestoring = true).validate(context)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val inverses = ArrayList<Invocation<*>?>(input.parts.size)
+        val made = ArrayList<MadePart>(input.parts.size)
         var isRewritingFiles = false
         var rewrittenPaths: Set<String>? = emptySet()
         var result: JsonElement = JsonNull
         val details = LinkedHashMap<String, JsonElement>()
         val broughtBack = ArrayList<ActorsBroughtBack>()
         input.parts.forEach { part ->
-            part.validate(context)?.let { rejection -> return failedRollingBack(context, input, inverses, rejection) }
+            part.validate(context)?.let { rejection -> return failedRollingBack(context, made, rejection) }
             val applied = try {
                 part.apply(context)
             } catch (exception: Exception) {
-                val notUndone = rollBack(context, input, inverses, exception)
+                val notUndone = rollBack(context, made, exception)
                 if (notUndone.isNotEmpty()) context.report(partlyUndone(notUndone))
                 throw exception
             }
-            applied.failure?.let { failure -> return failedRollingBack(context, input, inverses, failure) }
-            inverses += applied.inverse?.copy(isRestoring = true)
+            applied.failure?.let { failure -> return failedRollingBack(context, made, failure) }
+            if (!applied.isUnchanged) made += MadePart(part.commandName, applied.inverse?.copy(isRestoring = true))
             if (applied.isRewritingFiles) {
                 isRewritingFiles = true
                 rewrittenPaths = applied.rewrittenPaths?.let { paths -> rewrittenPaths?.plus(paths) }
@@ -69,9 +70,11 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
             }
             applied.broughtBack?.let(broughtBack::add)
         }
-        val inverse = if (null in inverses) null else inverses.filterNotNull().asReversed().let { reverted -> reverted.singleOrNull() ?: Invocation(CompositeCommand, Input(reverted)) }
+        val inverses = made.map { it.inverse }
+        val inverse = if (inverses.isEmpty() || null in inverses) null else inverses.filterNotNull().asReversed().let { reverted -> reverted.singleOrNull() ?: Invocation(CompositeCommand, Input(reverted)) }
         return Applied(
             inverse = inverse,
+            isUnchanged = made.isEmpty(),
             result = result,
             isRewritingFiles = isRewritingFiles,
             rewrittenPaths = rewrittenPaths.takeIf { isRewritingFiles },
@@ -84,8 +87,8 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
      * Rolls back the parts already made because of [reason]: the change fails for it, or, if a part stays, for that, with
      * [reason] in the console, so that neither is lost.
      */
-    private suspend fun failedRollingBack(context: CommandContext, input: Input, inverses: List<Invocation<*>?>, reason: Rejection): Applied {
-        val notUndone = rollBack(context, input, inverses)
+    private suspend fun failedRollingBack(context: CommandContext, made: List<MadePart>, reason: Rejection): Applied {
+        val notUndone = rollBack(context, made)
         if (notUndone.isEmpty()) return Applied.failed(reason)
         context.report(ConsoleEntry.Status(reason.reason, isError = true, arguments = reason.arguments))
         return Applied.failed(Rejection(CommandProblem.CHANGE_PARTLY_UNDONE, notUndone.joinToString()))
@@ -94,16 +97,21 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     private fun partlyUndone(notUndone: List<String>) = ConsoleEntry.Status(CommandProblem.CHANGE_PARTLY_UNDONE, isError = true, arguments = listOf(notUndone.joinToString()))
 
     /**
-     * Reverts the parts already made, newest first, and returns the names of those that stay: one with no inverse, or
+     * Reverts the parts already [made], newest first, and returns the names of those that stay: one with no inverse, or
      * whose inverse is rejected, fails, or throws. Why each failed is added to [cause], if there is one.
      */
-    private suspend fun rollBack(context: CommandContext, input: Input, inverses: List<Invocation<*>?>, cause: Exception? = null): List<String> {
+    private suspend fun rollBack(context: CommandContext, made: List<MadePart>, cause: Exception? = null): List<String> {
         val notUndone = ArrayList<String>()
-        inverses.indices.reversed().forEach { index ->
-            if (inverses[index]?.let { inverse -> undo(context, inverse, cause) } != true) notUndone += input.parts[index].commandName
+        made.asReversed().forEach { part ->
+            if (part.inverse?.let { inverse -> undo(context, inverse, cause) } != true) notUndone += part.name
         }
         return notUndone
     }
+
+    /**
+     * A part that changed something ([Applied.isUnchanged] is false), named by [name], and what undoes it, if anything can.
+     */
+    private class MadePart(val name: String, val inverse: Invocation<*>?)
 
     private suspend fun undo(context: CommandContext, inverse: Invocation<*>, cause: Exception?): Boolean = try {
         val problem = inverse.validate(context) ?: inverse.apply(context).failure

@@ -65,7 +65,8 @@ public object SetSpriteSheet : WriteCommand<SetSpriteSheet.Input> {
             return Applied.failed(Rejection(SpriteProblem.SPRITE_SHEET_NOT_WRITTEN, input.sprite, exception.message ?: exception.toString()))
         }
         // The sprite's files byte for byte, so that undoing brings back even a sheet written by hand that can't be played.
-        return Applied(inverse = previous.takeIf { it.isNotEmpty() }?.let { Invocation(ReplaceFiles, ReplaceFiles.Input(it)) })
+        if (previous.isEmpty()) return Applied(inverse = null, isUnchanged = true)
+        return Applied(inverse = Invocation(ReplaceFiles, ReplaceFiles.Input(previous)))
     }
 
     override fun mergeKey(input: Input): Any? = input.sprite

@@ -70,7 +70,7 @@ internal object KeepPageImages : WriteCommand<KeepPageImages.Input> {
             previous.takeIf { it.isNotEmpty() }?.let { Invocation(RestoreMarkdown, RestoreMarkdown.Input(it)) },
             copies.takeIf { it.isNotEmpty() }?.let { files -> Invocation(ReplaceFiles, ReplaceFiles.Input(files.associate { context.projectPathOf(it) to null })) },
         )
-        Applied(inverse = restoring.takeIf { it.isNotEmpty() }?.let { Invocation(CompositeCommand, CompositeCommand.Input(it)) } ?: Invocation(KeepPageImages, Input(input.path, input.bytes, emptyList())))
+        if (restoring.isEmpty()) Applied(inverse = null, isUnchanged = true) else Applied(inverse = Invocation(CompositeCommand, CompositeCommand.Input(restoring)))
     }
 
     /**

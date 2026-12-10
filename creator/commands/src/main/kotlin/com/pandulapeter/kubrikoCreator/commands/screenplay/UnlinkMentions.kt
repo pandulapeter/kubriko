@@ -61,8 +61,8 @@ internal object UnlinkMentions : WriteCommand<UnlinkMentions.Input> {
             throw exception
         }
         Applied(
-            // Nothing changed is undone by doing nothing, which this does again.
-            inverse = if (previous.isEmpty()) Invocation(UnlinkMentions, Input(input.path, emptyList())) else Invocation(RestoreMarkdown, RestoreMarkdown.Input(previous)),
+            inverse = if (previous.isEmpty()) null else Invocation(RestoreMarkdown, RestoreMarkdown.Input(previous)),
+            isUnchanged = previous.isEmpty(),
             details = buildJsonObject { put(UNLINKED, JsonArray(previous.keys.map(::JsonPrimitive))) },
         )
     }

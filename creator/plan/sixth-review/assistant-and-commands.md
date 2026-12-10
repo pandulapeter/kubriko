@@ -324,60 +324,6 @@ make it a plain class; and the transcript's list derives from the items it shows
 `AssistantTranscriptTest` passes unchanged: `streamedChunksJoinUntilSomethingElseComesBetween` covers `appending`, and
 `toolCallUpdatesChangeOnlyWhatTheyName` a call that keeps its title and kind.
 
-## C13: A composite change tells a part that changed nothing from one that can't be undone
-
-**Challenged:** amended — the mark is a field, not a bare result, since an unchanged part still returns `result` and
-`details`; a composite whose every part is unchanged is itself unchanged (its inverse would have no parts); and
-`stepHistory` keeps a step whose command found nothing to change, where it drops one without an inverse.
-**Kind:** bug (latent)  ·  **Severity:** low
-**Files:** `commands/…/commands/CompositeCommand.kt`, `commands/…/commands/Applied.kt`, `commands/…/commands/CommandExecutor.kt`,
-`commands/…/commands/actorTypes/SetCustomBlockKotlinBody.kt`, `commands/…/commands/resources/SetSpriteSheet.kt`,
-`commands/…/commands/actorTypes/SetCarriedActor.kt`, `commands/…/commands/screenplay/KeepPageImages.kt`,
-`commands/…/commands/screenplay/UnlinkMentions.kt`, `commands/src/test/…/commands/CompositeCommandTest.kt`,
-`commands/src/test/…/commands/CommandExecutorTest.kt`, `commands/…/commands/CLAUDE.md`
-
-### Problem
-
-`CompositeCommand.rollBack` names every part without an inverse as one that stays (`CHANGE_PARTLY_UNDONE`), and
-`apply` gives the whole composite no inverse when any part has none (`null in inverses`). A part that succeeded
-without changing anything can return `Applied(inverse = null)`: `SetCustomBlockKotlinBody` does when the custom Block
-is already written that way, and `SetSpriteSheet` when the sprite had no file before and has none after. Such a part
-would be reported as "couldn't be put back" on a rollback, and would leave a composite that did change something
-without an undo step.
-
-Nothing builds a composite with either command as a part today (both are only dispatched alone), so no user can
-reach this yet; it is a trap for the next composite.
-
-### What was learned
-
-Skipping the parts with neither an inverse nor `isRewritingFiles` is wrong: `Commit`, `StartVersionControl`,
-`DiscardChangesMadeByHand`, and `FollowKotlinWords` return exactly that after changing something for good, and must
-still be named.
-
-### Fix
-
-Chosen: 2, since it also removes the undo steps that do nothing.
-
-1. **A no-op is its own inverse**, as `SetCarriedActor`, `KeepPageImages`, and `UnlinkMentions` already do
-   (`Invocation(SetCustomBlockKotlinBody, input)`, and for `SetSpriteSheet` the same input). Nothing changes in
-   `CompositeCommand` or `Applied`. Its cost: dispatched alone, a no-op then records an undo step that does nothing,
-   unless `CommandExecutor` drops a step whose hashes are the same before and after.
-2. **`Applied` says so**: `isUnchanged: Boolean = false` beside `isRewritingFiles` (a field, since an unchanged part
-   still returns `result` and `details`: `UnlinkMentions` reports an empty `unlinked`), with `inverse = null`.
-   `CompositeCommand` leaves such a part out of the rollback and the inverse, and is itself unchanged when every part
-   is (an empty inverse list would fail `Input`'s `require`). `CommandExecutor.applyChange` already records no step
-   without an inverse; `stepHistory` moves the entry to the other list as it is when the step it applied was
-   unchanged, where it now drops it. `SetCarriedActor`, `KeepPageImages`, and `UnlinkMentions` use it too, and lose
-   their undo steps that do nothing. `CommandExecutor.kt` (465 lines) gains one branch in
-   `stepHistory`; `CompositeCommand`'s merge already joins the parts' `rewrittenPaths`, beside which this one goes.
-
-### Tests
-- `CompositeCommandTest`: a composite of a change, a part that changed nothing, and a part that fails is rejected for
-  the failure, not as `CHANGE_PARTLY_UNDONE`; a composite of a change and a part that changed nothing has the
-  change's inverse; a part without an inverse that isn't marked unchanged is still named; a composite whose every part
-  changed nothing is unchanged and records no step.
-- `CommandExecutorTest`: undoing a step whose command finds nothing to change keeps it redoable.
-
 ## Dropped after verification
 
 None. Narrowed: `RenameTimer` and `RenameActorType` are left to the roadmap's matrix test.

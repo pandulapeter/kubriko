@@ -22,10 +22,11 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
 - A rejection says what to use instead, so the AI fixes the call without another read: a name that doesn't exist
   (`LookupProblem`) offers the close ones (`SimilarNames`, through a `_SIMILAR` reason of its own, since a reason's
   arguments can't carry English) or says the name is of the other kind of type, and an index the ones there are.
-- Its `apply` returns the inverse `Invocation` (none for git operations, which can't be undone); one that rewrites files
-  without an inverse (discarding changes, the template upgrade) says `isRewritingFiles`, which clears the history, or,
-  when it names its `rewrittenPaths`, drops only the steps touching what those files hold, matched by type, Scene, page,
-  or file without Event, Block, or Actor (`HistoryPruning.kt`), and the steps touching what a dropped one touches.
+- Its `apply` returns the inverse `Invocation` (none for git operations, which can't be undone, nor for a change that
+  found nothing to change, which says `isUnchanged` and records no step, or keeps the one it stepped); one that rewrites
+  files without an inverse (discarding changes, the template upgrade) says `isRewritingFiles`, which clears the history,
+  or, when it names its `rewrittenPaths`, drops only the steps touching what those files hold, matched by type, Scene,
+  page, or file without Event, Block, or Actor (`HistoryPruning.kt`), and the steps touching what a dropped one touches.
 - An `ActionCommand` (build, play) runs outside the change lock (one that starts nothing and touches no file, such as
   `ask_user`, says `leavesEverythingAsItWas`, so its tool is marked read-only and an agent's read-only mode lets it
   run); a `ReadCommand` runs under it, so an AI never reads a change half made (one that reads only Creator's own
@@ -53,7 +54,8 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched
   changes and undo steps go to the console.
 - `CompositeCommand` makes several invocations one undo step and rolls back the done ones when a later one fails; a part
-  the rollback can't undo fails the change as `CHANGE_PARTLY_UNDONE`, since it stays with no undo step. Like
+  the rollback can't undo fails the change as `CHANGE_PARTLY_UNDONE`, since it stays with no undo step, while one that
+  changed nothing is left out of the rollback and the undo. Like
   `ReplaceTypes` and `ReplaceScenes`, it isn't a tool.
 - **Undo and redo restore:** their steps are `isRestoring` and validated by `WriteCommand.validateRestoring`, since what
   they bring back may name types, Scenes, or sounds deleted since; restoring checks only the structure (the type, Event,

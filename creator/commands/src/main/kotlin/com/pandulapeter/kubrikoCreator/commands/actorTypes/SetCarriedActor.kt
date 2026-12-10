@@ -50,7 +50,8 @@ public object SetCarriedActor : WriteCommand<SetCarriedActor.Input> {
         val changed = changed(context, input)
         val previous = changed.map { context.requireActorType(it.name) }
         context.requireBlockTypes.putAll(changed)
-        return Applied(inverse = if (previous.isEmpty()) Invocation(SetCarriedActor, input) else Invocation(ReplaceTypes, ReplaceTypes.Input(previous)))
+        if (previous.isEmpty()) return Applied(inverse = null, isUnchanged = true)
+        return Applied(inverse = Invocation(ReplaceTypes, ReplaceTypes.Input(previous)))
     }
 
     /**

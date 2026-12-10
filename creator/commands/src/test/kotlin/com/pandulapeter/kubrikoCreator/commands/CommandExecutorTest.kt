@@ -57,6 +57,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -961,5 +962,32 @@ class CommandExecutorTest {
         assertEquals(1, executor.history.value.undoable.size)
         assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
         assertEquals(1, executor.history.value.redoable.size)
+    }
+
+    @Test
+    fun undoingAStepWhoseCommandFindsNothingToChangeKeepsItRedoable() = runTest {
+        var value = 0
+        val setValue = object : WriteCommand<Int> {
+            override val name = "set_value"
+            override val description = "Sets the value."
+            override val inputSerializer = Int.serializer()
+
+            override fun validate(context: CommandContext, input: Int): Rejection? = null
+
+            override suspend fun apply(context: CommandContext, input: Int): Applied {
+                if (value == input) return Applied(inverse = null, isUnchanged = true)
+                val previous = value
+                value = input
+                return Applied(inverse = Invocation(this, previous))
+            }
+        }
+        val (executor, _) = executor()
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(setValue, 1)))
+        value = 0
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertEquals(1, executor.history.value.redoable.size)
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = false))
+        assertEquals(1, value)
+        assertEquals(1, executor.history.value.undoable.size)
     }
 }

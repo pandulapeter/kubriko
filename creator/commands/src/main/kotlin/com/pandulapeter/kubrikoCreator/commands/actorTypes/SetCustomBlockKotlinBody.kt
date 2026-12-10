@@ -65,7 +65,7 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
         val target = context.customBlockTarget(input.actorType, input.customBlock)
         val definition = context.requireType(target.owner)
         val declaration = context.declarationOf(target)
-        if (declaration.kotlinBody == input.isKotlin) return Applied(inverse = null)
+        if (declaration.kotlinBody == input.isKotlin) return Applied(inverse = null, isUnchanged = true)
         val changed = definition.withCustomBlockDetails(target.name) { it.copy(kotlinBody = input.isKotlin) }
         if (!input.isKotlin) return ReplaceTypes.apply(context, ReplaceTypes.Input(listOf(changed)))
         val location = checkNotNull(context.requireBlockTypes.codeLocation)

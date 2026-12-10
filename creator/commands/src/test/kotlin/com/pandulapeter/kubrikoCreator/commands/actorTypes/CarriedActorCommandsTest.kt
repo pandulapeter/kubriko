@@ -16,12 +16,16 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandHistory
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.commands.usagesOf
 import com.pandulapeter.kubrikoCreator.context.RelationKind
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
@@ -32,6 +36,7 @@ import com.pandulapeter.kubrikoCreator.context.UsagePlace
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 
 class CarriedActorCommandsTest {
@@ -51,6 +56,15 @@ class CarriedActorCommandsTest {
             context.blockTypes!!.actorTypes.value.associate { it.name to it.carriedActors }
         }
         assertEquals(mapOf("Animal" to listOf(CarriedActor("fleeing", "scarer", "Cat")), "Dog" to emptyList(), "Cat" to emptyList()), after)
+    }
+
+    @Test
+    fun carryingWhatAStateCarriesAlreadyChangesNothingAndRecordsNoStep() = runTest {
+        val context = commandContext(carryingAnimal, dog, cat)
+        val executor = CommandExecutor(context, testScope())
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(SetCarriedActor, SetCarriedActor.Input("Animal", "fleeing", "scarer", "Cat"))))
+        assertEquals(CommandHistory(), executor.history.value)
+        assertEquals(carryingAnimal, context.blockTypes!!["Animal"])
     }
 
     @Test

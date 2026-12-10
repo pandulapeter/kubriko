@@ -179,6 +179,53 @@ class CompositeCommandTest {
         assertEquals(ball, context.blockTypes!!["Ball"])
     }
 
+    private val unchanged = Invocation(
+        object : WriteCommand<NoInput> {
+            override val name = "unchanged"
+            override val description = "Finds nothing to change."
+            override val inputSerializer = NoInput.serializer()
+
+            override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+            override suspend fun apply(context: CommandContext, input: NoInput) = Applied(inverse = null, isUnchanged = true)
+        },
+        NoInput,
+    )
+
+    private val unknownProperty = Invocation(EditProperty, EditProperty.Input("Ball", "x", PropertyDefinition.Number("y")))
+
+    @Test
+    fun aPartThatChangedNothingIsLeftOutOfTheRollback() = runTest {
+        val context = commandContext(ball)
+        val applied = composite(width(10f), unchanged, unknownProperty).apply(context)
+        assertEquals(Rejection(LookupProblem.PROPERTY_UNKNOWN, "Ball", "x"), applied.failure)
+        assertEquals(ball, context.blockTypes!!["Ball"])
+    }
+
+    @Test
+    fun aPartThatChangedNothingIsLeftOutOfTheUndo() = runTest {
+        val context = commandContext(ball)
+        assertEquals(10f, context.assertRoundTrip(composite(unchanged, width(10f), unchanged)) { context.blockTypes!!.actorType("Ball")!!.width })
+        assertEquals(false, composite(width(20f), unchanged).apply(context).isUnchanged)
+    }
+
+    @Test
+    fun aPartWithoutAnUndoThatChangedSomethingIsStillNamed() = runTest {
+        val context = commandContext(ball)
+        val applied = composite(width(10f), unchanged, undoneBy(undo = { Applied(inverse = null) }, validateUndo = Rejection(CommandProblem.NO_REPOSITORY)), unknownProperty).apply(context)
+        assertEquals(Rejection(CommandProblem.CHANGE_PARTLY_UNDONE, "stuck"), applied.failure)
+    }
+
+    @Test
+    fun aCompositeWhosePartsAllChangedNothingIsUnchangedAndRecordsNoStep() = runTest {
+        val context = commandContext(ball)
+        val applied = composite(unchanged, unchanged).apply(context)
+        assertEquals(true to null, applied.isUnchanged to applied.inverse)
+        val executor = CommandExecutor(context, testScope())
+        assertIs<CommandOutcome.Success>(executor.execute(composite(unchanged, unchanged)))
+        assertEquals(CommandHistory(), executor.history.value)
+    }
+
     @Test
     fun aCompositeIsOneStepNamedByItsFirstPartThatNeverMerges() = runTest {
         val context = commandContext(ball)
