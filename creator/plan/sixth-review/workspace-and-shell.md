@@ -19,8 +19,8 @@ the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceControll
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 with decisions to make first; S21's second half belongs to S9.
-S28 follows, moved here from fix-7 with a decision of its own; it stands alone, and so do W19 and W20, moved here
-from the README's unverified notes, as S29, the last, is, which goes after S5 and S9.
+S28 follows, moved here from fix-7 with a decision of its own; it stands alone, and so do W19 and W20. S29, the last,
+goes after S9.
 
 ## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
 
@@ -877,14 +877,20 @@ after closing is ignored (`trySend` fails on a closed channel).
 ## W10: Say which newer library it is when a project's classes don't link against Creator's
 
 **Kind:** improvement  ·  **Severity:** low
-**Challenged:** not yet (moved here from the fix batch fix-3: it has two reasonable designs, and one reverses a tested
-decision).
+**Challenged:** amended — the first design is chosen; its texts say "may", since a class that doesn't link is also one
+compiled from older sources; an entry point that doesn't link names the libraries too; the verdict reaches `Open`
+through `LoadResult.Loaded`; `SceneView.kt` is at 493 of 500 lines, so the creation of Actors moves to a file of its
+own.
 **Files:** `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SharedLibraries.kt`,
 `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneEditingController.kt`,
 `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneEditingState.kt`,
 `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneView.kt`,
+`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneActorCreation.kt` (new),
+`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/ClassLoaderEntryPointLoader.kt`,
+`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneProblem.kt`,
 `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/CLAUDE.md`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/scenes/SceneInspector.kt` (and `strings.xml`),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/texts/SceneProblemTexts.kt`,
 tests: `SharedLibrariesTest.kt`, `SceneEditingControllerTest.kt`, `SceneViewTest.kt`
 
 ### Problem
@@ -897,20 +903,26 @@ the package's `CLAUDE.md` says "another newer shared library loads with a consol
 
 When such a project does call what Creator's copy lacks, the `LinkageError` is swallowed where it lands, with nothing
 pointing back at that console line: in `SceneView.createActor` the Actor becomes one that "couldn't be created" (the
-hint, `scene_actor_not_created_hint`, blames a missing type or an outdated class), and from `SceneView`'s creation it
-fails the Scene with `SceneProblem.VIEW_FAILED` and the bare error text.
+hint, `scene_actor_not_created_hint`, blames a missing type or an outdated class), from `SceneView`'s creation it
+fails the Scene with `SceneProblem.VIEW_FAILED` and the bare error text, and while the entry point loads
+(`ClassLoaderEntryPointLoader`) it becomes `SceneProblem.ENTRY_POINT_NOT_LOADED` with no cause shown.
 
 ### Fix
-Two designs, to be chosen when this is challenged:
+Chosen: 1. The second design stays written down as the one not taken.
 
-1. **Name the libraries where the failure shows (recommended).** Loading stays as it is. `SceneEditingState.Open` gets
-   `newerLibraries: List<String>` (what `reportNewer` already formats), set by `open` and `update` from the verdict.
+1. **Name the libraries where the failure shows.** Loading stays as it is. `SceneEditingState.Open` gets
+   `newerLibraries: List<String>` (what `reportNewer` already formats), set by `open` and `update` from the verdict,
+   which `LoadResult.Loaded` carries to them.
    `SceneView.createActor` notes the IDs of the Actors a `LinkageError` (not an `Exception`) left uncreated
    (`unlinkedIds`, beside `uncreatedIds`), and the inspector's hint for one of those, when `newerLibraries` isn't empty,
-   is a second string naming them ("…its class calls what Kubriko Creator's copy of a newer library lacks: %1$s"). A
+   is a second string naming them. A
    `LinkageError` reaching `onViewFailed` with newer libraries known fails with a new
    `SceneProblem.VIEW_FAILED_NEWER_LIBRARY` naming them (its English in the enum, its string in the app, mapped in
-   `ui/texts`).
+   `ui/texts`), and one thrown while the entry point loads names them the same way, as an argument of
+   `ENTRY_POINT_NOT_LOADED`. The hint and the failures say "may": a class that doesn't link is also one compiled from
+   older sources than those it uses, which Reload fixes, and nothing in the error says which, so the texts name the
+   newer libraries and Reload both. `SceneView.kt` is at 493 of 500 lines: `createActor` and the two sets of IDs move
+   to the new `SceneActorCreation.kt`.
 2. **Gate the two libraries.** Add `org.jetbrains.kotlinx:kotlinx-coroutines-*` and `kotlinx-serialization-*` to
    `isGated()`, so a newer major or minor is `Verdict.Refused`. Small, but it takes the Scene editor away from every
    project one minor ahead, though both libraries keep their stable API binary compatible, so nearly all of those
@@ -918,15 +930,17 @@ Two designs, to be chosen when this is challenged:
 
 ### Tests
 - Design 1: `SceneViewTest.anActorWhoseClassDoesntLinkIsToldFromOneThatThrew`,
-  `SceneEditingControllerTest.theOpenSceneKnowsTheNewerLibraries` (also after an update swaps classes), and
-  `aViewThatDoesntLinkWithNewerLibrariesNamesThem`; a snapshot of the inspector's hint.
+  `SceneEditingControllerTest.theOpenSceneKnowsTheNewerLibraries` (also after an update swaps classes),
+  `aViewThatDoesntLinkWithNewerLibrariesNamesThem`, and `anEntryPointThatDoesntLinkNamesTheNewerLibraries`; a snapshot
+  of the inspector's hint.
 - Design 2: `SharedLibrariesTest.aNewerMinorOfCoroutinesOrSerializationIsRefused`, a newer patch of them only warns.
 
 ## S12: Ask for files and folders in the system's own dialogs
 
 **Kind:** UX  ·  **Severity:** medium
-**Challenged:** not yet (moved here from the fix batch fix-5: what is native differs on each of the three systems,
-there are several reasonable designs, and none of them can be checked without opening a window).
+**Challenged:** amended — the first design is chosen for the folders on Windows and Linux; the look and feel is put
+back only after the chooser closed, in a `finally`, with a test of it; a library wrapping the systems' dialogs is named
+as the second design's cheaper form.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FolderPicker.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ResourceActions.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/screenplay/PageImageChoices.kt`,
@@ -968,7 +982,7 @@ So folders on Windows and Linux stay with `JFileChooser`, which is only bearable
 Compose's own dialogs and the JetBrains Runtime title bar live in the same Swing windows.
 
 ### Fix
-Two designs for the folders on Windows and Linux, to be chosen when this is challenged; the rest is common:
+Two designs for the folders on Windows and Linux, of which the first is chosen; the rest is common:
 
 - A seam first: `FileChoosing` (`ui/FileChoosing.kt`), an interface with `folder(title, initialDirectory)`,
   `files(title, extensions, isMultiple)`, provided once near the root as `LocalFileChoosing` (`KubrikoCreatorApp.kt`
@@ -979,29 +993,37 @@ Two designs for the folders on Windows and Linux, to be chosen when this is chal
   extensions as a `FilenameFilter` and, on Windows, as the `file` pattern; for folders on macOS the same with the
   property. Which of the two a request takes is a pure function of the system's name and the request
   (`dialogKindOf(osName, isFolder)`), so the decision is tested without a dialog.
-1. **`JFileChooser` under the system look and feel, for folders on Windows and Linux (recommended).** The look and feel
-   is installed for that one chooser (`UIManager.setLookAndFeel` before it is made, put back after), with the window
-   as its parent. Small, and nothing else changes its look.
+1. **`JFileChooser` under the system look and feel, for folders on Windows and Linux (chosen).** The look and feel
+   is installed for that one chooser (`UIManager.setLookAndFeel` before it is made), with the window
+   as its parent, and put back in a `finally` after the chooser closed, never before, since its popups and its New
+   folder dialog are made while it is open. `UIManager.setLookAndFeel` is global, but only components made while it is
+   set take it. Small, and nothing else changes its look.
 2. **The system's own folder dialog there too:** `IFileOpenDialog` through JNA on Windows and the desktop portal
    (`org.freedesktop.portal.FileChooser`, or `zenity --file-selection --directory` where it is installed) on Linux.
-   Native everywhere, but a new dependency and two more code paths nobody can check without those systems.
+   Native everywhere, but a new dependency and two more code paths nobody can check without those systems. A library
+   that already wraps the three systems' dialogs would take the two code paths off Creator's hands; it is one more
+   dependency of the app, weighed only if the first design's chooser turns out unbearable on Windows.
 
 ### Tests
 - `SystemFileDialogsTest`: `foldersOnMacOsUseTheSystemsDialog`, `foldersElsewhereUseTheChooser`,
-  `filesUseTheSystemsDialogEverywhere`, `onWindowsTheExtensionsAreThePattern`, and
-  `theFolderPropertyIsPutBackWhenTheDialogThrows` (the dialog itself behind a lambda the test replaces).
+  `filesUseTheSystemsDialogEverywhere`, `onWindowsTheExtensionsAreThePattern`,
+  `theFolderPropertyIsPutBackWhenTheDialogThrows`, and `theLookAndFeelIsPutBackWhenTheChooserThrows` (the dialog itself
+  behind a lambda the test replaces).
 - `FileChoosingTest`: Open on the welcome screen opens the folder the fake gives and does nothing when it gives none;
   Add sprite adds only the files that are sprites; frames come in the order of their numbers.
 
 ## S18: Give what the whole game shares a place of its own in the sidebar
 
 **Kind:** UX  ·  **Severity:** low
-**Challenged:** not yet (moved here from the fix batch fix-6: the sidebar has no place for what belongs to the whole
-game, and there are several reasonable ones).
+**Challenged:** amended — the Game group is worth its header only with S22's Game map row in it, so the two decisions
+go together; it sits where the Screenplay group does, keeps its open state by a key of its own, and joins the row
+order S17 gathers.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FolderTreeSection.kt` (`projectWideItems`),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProjectSidebar.kt` (`moduleSections`),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarState.kt` (`isCustomEventsSelected`),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarKeys.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarOutline.kt` and `SidebarRows.kt` (where the group's state
+and rows are kept),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/CLAUDE.md` (The sidebar), `src/main/composeResources/values/strings.xml`,
 tests: `src/test/.../ui/ProjectSidebarTest.kt`
 
@@ -1031,13 +1053,17 @@ under Actor types, and both rows scroll away with a long list of Actor types col
   (`isCustomEventsSelected`), which moves with the row.
 
 ### Fix
-Three designs, to be chosen when this is challenged:
+Three designs, of which the user chooses:
 
 1. **A Game group (recommended):** a first group in the module holding the game, with a header like the others' but no
    folders and no New entry, holding fixed rows: Custom Events, and the Game map if S22 puts it in the sidebar. Shared
    custom Blocks stay under Actor types, the only types that call them. The rows keep their keys' form
    (`SidebarKeys`), are matched by the filter by their titles as now, and the group is left out while the filter
-   matches none of its rows.
+   matches none of its rows. The group goes where the Screenplay group goes: in the module holding the game only. With
+   Custom Events alone it is a header over one row, so it is worth its header only if S22 puts the Game map there too;
+   if S22's first design is chosen, the second design here is the one to take. The header's open state gets a key of
+   its own in `SidebarKeys`, and the header and its rows join the row order S17 gathers (whichever lands second adds
+   them).
 2. **A row at the headers' level:** Custom Events as one row between Manager types and Scenes (`SidebarItem` with
    `isTopLevel`, as a document's row is). The smallest change, but a lone row among headers reads as a document.
 3. **Leave both where they are** and show Custom Events at the top of Manager types too. Nothing moves, but one thing
@@ -1048,13 +1074,14 @@ Three designs, to be chosen when this is challenged:
 ### Tests
 - `ProjectSidebarTest`: Custom Events shows once, outside the Actor types group, in the module holding the game only;
   it is selected while the center shows the custom Events; the filter finds it by its title and hides its group
-  otherwise; a module that isn't creating shows neither row.
+  otherwise; a module that isn't creating shows neither row; the group stays closed across a filter cleared, as the
+  others do.
 
 ## S21: Tell the assistant's setup from the app's settings, and take Close project out of the toolbar
 
 **Kind:** UX  ·  **Severity:** low
-**Challenged:** not yet (moved here from the fix batch fix-6: both halves have several reasonable designs, and the
-second depends on S9's decision).
+**Challenged:** amended — `WorkspaceScreenTest` waits for the AI panel by the title the chip replaces, so it waits for
+the chip instead.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/AssistantHeaderActions.kt` (`SetupButton`),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AiPanelHeader.kt` (`AssistantHeader`),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceToolbar.kt`,
@@ -1120,23 +1147,31 @@ tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`, `src/test/.../ui/AiPan
   renders the toolbar; add the header).
 - `WorkspaceToolbarTest`: no "Close project" in the toolbar, and the buttons at its end stay in place while the game
   runs (measured on the gear).
+- `WorkspaceScreenTest` waits for the panel by the chip's content description instead of the title "Assistant", and
+  `AiPanelPartsTest` no longer expects that title.
 
 ## S22: Make the Game map easy to find, and give an empty conversation prompts to start from
 
 **Kind:** UX  ·  **Severity:** low
-**Challenged:** not yet (moved here from the fix batch fix-6: where the Game map lives is S18's question too, and what
-the first prompts are has several reasonable answers).
+**Challenged:** amended — each finding already shows where its subject is edited, with AI features off too, so only
+the one list of them and the digest are out of reach; the recommended place for the map is a new center view, whose
+files, reworded texts, and cost (the map no longer stays beside the editor it leads to) are named.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AiPanelHeader.kt` (`MoreAiOptions`),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/AssistantPanel.kt` (`Hint`, 436 lines),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/AssistantPanel.kt` (`Hint`, 440 lines),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/StarterPrompts.kt` (new),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceUiState.kt` (`assistantDrafts`),
 `src/main/composeResources/values/strings.xml`, tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`,
-`src/test/.../ui/AiPanelPartsTest.kt`, `src/test/.../ui/AiFeaturesOffTest.kt`
+`src/test/.../ui/AiPanelPartsTest.kt`, `src/test/.../ui/AiFeaturesOffTest.kt`; for the map in the center also
+`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceSelection.kt` and `SelectionController.kt`,
+`ui/WorkspaceCenter.kt`, `ui/WorkspaceScreen.kt`, `ui/AiPanel.kt`, `ui/WorkspaceAiSidePanel.kt`,
+`ui/gameMap/GameMapPanel.kt`, `ui/gameMap/CLAUDE.md`, `ui/ProjectSidebar.kt`, `ui/SidebarState.kt`, and
+`src/test/.../ui/ProjectSidebarTest.kt`
 
 ### Problem
 1. The Game map (the game's digest and its health findings) opens only from the AI panel's ⋮ menu (`MoreAiOptions`),
-   under the title "What the AI knows about your game", so its findings, which need no AI, are two clicks into a panel
-   a user may never open, and are out of reach with AI features off.
+   under the title "What the AI knows about your game", so the one list of every finding and the game's digest are
+   two clicks into a panel a user may never open, and out of reach with AI features off (each finding still shows
+   where its subject is edited, `HealthHintsList`).
 2. A conversation with nothing in it shows the agent's name and one sentence (`Hint(stringResource(Res.string.assistant_empty))`):
    "Ask for a change to your game, like a new character, a rule, or a Scene, or ask how something in it works." Nothing
    can be clicked, so a first-time user has to invent a first prompt.
@@ -1156,7 +1191,13 @@ the first prompts are has several reasonable answers).
    leaving the ⋮ menu to the rarely used entries. It stays an AI surface, hidden with AI features off.
 2. **A row in the sidebar's Game group (recommended, with S18's first design):** the map opens in the center, where its
    lists have room, titled "Game map", and stays with AI features off, since the digest and the findings are the
-   workspace's (`GameMapState`); the AI panel's menu entry then leads to the same place.
+   workspace's (`GameMapState`); the AI panel's menu entry then leads to the same place. It needs a
+   `WorkspaceSelection.GameMap` (and `SelectionController` opening it), the map drawn by `ui/WorkspaceCenter.kt` from a
+   flow `ui/WorkspaceScreen.kt` (491 lines, so the wiring is one argument) hands on in place of the AI panel's,
+   `AiPanelView.GAME_MAP` and its header branch removed, a layout of `GameMapPanel` for the center's width, and its
+   texts reworded for a user without AI (`game_map_title` is "What the AI knows about your game", and `game_map_hint`
+   and `game_map_description` speak of conversations). Its cost: the map no longer stays beside the editor it leads
+   to, so every click on a type or Scene leaves it, and the way back is its sidebar row.
 3. **A side panel of its own** with a toolbar toggle beside Search. Always one click away, but one more toggle in a
    toolbar that is already full at narrow widths.
 
@@ -1183,8 +1224,9 @@ the first prompts are has several reasonable answers).
 ## S28: Name the interface sizes so the default doesn't read as shrunk, on one line
 
 **Kind:** UX  ·  **Severity:** cosmetic
-**Challenged:** not yet (moved here from the fix batch fix-7: what the sizes are called has several reasonable answers,
-and the row's layout is every settings row's).
+**Challenged:** amended — a `FlowRow` can't place the control (the label's column is weighted and holds the
+description), so `SettingsRow` measures it in a `Layout` of its own; `AiFeaturesOffTest` clicks "100%" for the scale
+1.0, which the first two designs rename.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/settings/CreatorSettingsDialog.kt` (`AppearancePage`,
 `SegmentedChoice`, `interfaceScaleLabel`), `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/settings/SettingsRow.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CreatorSettings.kt` (`interfaceScales`),
@@ -1219,7 +1261,10 @@ On Creator settings' Appearance page (`build/ui-snapshots/creator-settings.png`)
 
 **The line:** with the first or second design the segments stay as wide as now, so the label needs the room: the
 Appearance page's two rows put a wide control under its label rather than beside it once both don't fit on a line (a
-`FlowRow` in `SettingsRow`, which the other pages' rows, whose controls are narrow, never reach), rather than
+small `Layout` in `SettingsRow` that measures the control first and puts it under the label when what it leaves is
+narrower than the label's own one-line width, the description not counted, so the other pages' rows, whose controls
+are narrow, stay as they are; a `FlowRow` can't do it, since the weighted label column never asks for more than its
+longest word, and unweighted every described row's control would drop below), rather than
 shortening the label to something that no longer says what is sized.
 
 **Decision:** one of the three names.
@@ -1228,15 +1273,22 @@ shortening the label to something that no longer says what is sized.
 - `CreatorSettingsDialogTest`: the default size's segment reads as the design chosen and is the selected one; the
   label "Interface size" is on one line (its height equals Theme's) at the dialog's smallest width; picking a size
   still sends its saved scale. The snapshot `creator-settings` (`AiFeaturesOffTest`) is looked at.
+- `AiFeaturesOffTest` clicks the segment of scale 1.0 by its new label ("118%" under the first design) and still
+  expects `1f`.
 
 ## W19: Read what a game played through the Gradle session task prints in the encoding it prints in
 
 **Kind:** bug  ·  **Severity:** low
-**Challenged:** not yet (moved here from the README's unverified notes: which encoding is right depends on how Gradle
-hands on a task's output, which no test on a Mac shows wrong).
+**Challenged:** amended — the first step says what reaches the fallback and what deleting it takes with it
+(`SessionController.play`'s default and the tests that play through it); whether a game JVM older than Java 19 reads
+the properties is checked first, for `GameLaunch.command` too.
 **Files:** `gradle-session/src/main/resources/kubriko-creator-session.init.gradle.kts`,
-`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/GameLaunch.kt` (KDoc),
-`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/CLAUDE.md`, tests below
+`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/GameLaunch.kt`,
+`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/GameLaunchPreparation.kt`,
+`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/SessionInitScript.kt`,
+`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/CLAUDE.md`,
+`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/SessionController.kt`, `GameBuilds.kt`,
+`CreatorTaskRunner.kt`, and `WorkspaceRunner.kt`, `workspace/src/test/.../workspace/SessionControllerTest.kt`, tests below
 
 ### Problem
 A game Creator starts itself prints in UTF-8, since `GameLaunch.command` adds `-Dstdout.encoding=UTF-8` and
@@ -1263,15 +1315,23 @@ Not verified: that the daemon decodes a `JavaExec`'s output with `Charset.defaul
 a main class for the session task itself to work, and then the classpath task writes the `launch.` lines).
 
 ### Fix
-1. First find out whether the fallback is still reachable with a project whose session task can run. If it isn't,
-   delete it (`GameLaunchPreparation.Unavailable`, the `kubrikoCreatorSession` task, `SessionInitScript.SESSION_TASK_NAME`,
-   and the `isSession` handling of `CreatorTaskRunner`) rather than fix it, and report a classpath file without
-   `launch.` lines as the failure it then is.
+1. The fallback runs when the classpath file has no `launch.` lines, which the classpath task leaves out only when
+   `run` has no Java launcher or no main class (`launch = if (java.get().isEmpty() || mainClass.get().isEmpty())`).
+   Without a main class the session task fails too (`args("play", run.mainClass.get())`), so only a `run` task without
+   a launcher reaches a fallback that could work; confirm with the template projects' Gradle that
+   `JavaExec.javaLauncher` always has a value there. If so, delete the fallback rather than fix it:
+   `GameLaunchPreparation.Unavailable`, the `kubrikoCreatorSession` task, `SessionInitScript.SESSION_TASK_NAME`,
+   `CreatorTaskRunner`'s `isSession`, and the default `prepareLaunch = { Unavailable }` of `SessionController.play`
+   (`WorkspaceRunner`'s default `startSession` and `SessionControllerTest`'s `play(` calls go through it, so they get
+   a fake launch). A classpath file without `launch.` lines is reported as the failure it then is.
 2. Otherwise make the game print in what the daemon reads: in the task,
    `systemProperty("stdout.encoding", java.nio.charset.Charset.defaultCharset().name())` and the same for
    `stderr.encoding`, evaluated in the daemon, after the `run` task's arguments so they win. UTF-8 fixed there would be
    wrong for a daemon that isn't on UTF-8.
-3. `GameLaunch.command`'s KDoc and the package's `CLAUDE.md` say which path prints in what.
+3. Either way, check whether a game JVM older than Java 19 reads `stdout.encoding` and `stderr.encoding` at all (a
+   game on a Java 17 toolchain printing an accented line through `GameProcess`). If it doesn't, the older
+   `sun.stdout.encoding` and `sun.stderr.encoding` go beside them, in `GameLaunch.command` too.
+4. `GameLaunch.command`'s KDoc and the package's `CLAUDE.md` say which path prints in what.
 
 ### Tests
 - `SessionInitScriptTest`: the session task sets both properties (the script's text, as its other tests read it), or
@@ -1282,13 +1342,12 @@ a main class for the session task itself to work, and then the classpath task wr
 ## W20: Read the Scene editor's classpath file before the next build can write it, and say why it couldn't be read
 
 **Kind:** bug  ·  **Severity:** low
-**Challenged:** not yet (moved here from the README's unverified notes: reading under the build lock changes what
-`SceneClassesBuild` hands the Scene runtime, a contract between two modules, and there are several reasonable designs).
+**Challenged:** amended — the Scene controller is the only writer of its classpath file, so a lock of its own around
+the build and the read is chosen, with no change to what `SceneClassesBuild` hands on; the play and reload builds'
+reads of their own files are named and left.
 **Files:** `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneEditingController.kt`
-(`buildAndLoad`, `readClasspath`), `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneClassesBuild.kt`,
+(`buildAndLoad`, `readClasspath`),
 `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneProblem.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceSceneEditing.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/CreatorTaskRunner.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/texts/SceneProblemTexts.kt`, `src/main/composeResources/values/strings.xml`,
 tests below
 
@@ -1317,14 +1376,22 @@ tests below
    `readText` and `delete` for the delete to take the second build's file, which then reads nothing and fails the
    Scene with `CLASSPATH_NOT_READ`; a Gradle task takes far longer than that gap, so this needs a starved IO thread,
    but nothing rules it out. On Windows a read overlapping the next write can also fail either of them.
+   `GameBuilds.prepareLaunch` and `buildProjectClasses` read their own files after the lock too and never delete them,
+   so a build that succeeded without writing would be read as the build before it; they are left, since the same init
+   script writes all three.
 2. `SceneProblem.CLASSPATH_NOT_READ` says only that the classes couldn't be read: `readClasspath` swallows the
    exception, and the file is gone by the time anyone could look at it, so neither the cause (missing, unreadable, not
    a classpath) nor the path reaches the console.
 
 ### Fix
-Several designs are reasonable:
+Several designs are reasonable; the first is chosen:
 
-1. **Read under the lock (recommended):** `SceneClassesBuild` gains `suspend fun buildClasspath(): ClasspathBuild`
+0. **A lock in the controller (chosen):** `SceneEditingController` holds a `Mutex` around the classpath task and the
+   read and delete of its file. Only this controller builds into `classpathFileOf`, so nothing else has to know;
+   `SceneClassesBuild` and `CreatorTaskRunner` stay as they are. A load cancelled while it reads still holds the lock
+   until its read and delete finished (`withContext` returns only then). Its cost: a build waiting here isn't counted
+   in `runningBuilds` until it starts, while the one it waits for is.
+1. **Read under the build's lock:** `SceneClassesBuild` gains `suspend fun buildClasspath(): ClasspathBuild`
    (built and read, built but not read with the cause, or not built) in place of `classpathFile` and the
    `runTask` call for the classpath task; `WorkspaceSceneClasses` implements it through a new
    `CreatorTaskRunner.run` overload that takes what to do with the lock still held after a successful build, where the
@@ -1341,25 +1408,22 @@ shows its exception.
 
 ### Tests
 - `SceneEditingControllerTest`: `aBuildWhoseClasspathCantBeReadSaysSoRatherThanThatTheBuildFailed` also expects the
-  path and the cause among the arguments, for a missing file and for one that isn't a classpath; with the first
-  design, a second build queued behind the first reads its own classpath (the fake holds the first read at a gate
-  while the second build writes, on the injected dispatchers, with `awaitIdle`).
-- `CreatorTaskRunnerTest` (first design): what runs after a successful build runs before the next build starts, and
-  not at all after a failed one.
+  path and the cause among the arguments, for a missing file and for one that isn't a classpath; a second build
+  queued behind the first starts only once the first read its classpath (the fake holds the first read at a gate and
+  counts the builds started, on the injected dispatchers, with `awaitIdle`).
 
 ## S29: Let a logout or restart that asked Creator to quit go on once Creator has quit
 
 **Kind:** bug  ·  **Severity:** low
-**Challenged:** not yet (moved here from the README's unverified notes: holding the system's quit request changes what
-`AppQuit`'s `leaving` tells it, the app's lifecycle, and how the process ends, and the handler itself can't run in a
-test).
+**Challenged:** amended — the JDK hands a second request the response it already holds, so a second one is ignored
+rather than cancelling the first; a quit that has to ask is cancelled at once, so `leaving` keeps its one callback and
+no dialog can leave an answer held; the process ends through `performQuit()`, which is `System.exit(0)`.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/window/SystemQuit.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/AppQuit.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/KubrikoCreatorApp.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/CLAUDE.md`, tests: `src/test/kotlin/com/pandulapeter/kubrikoCreator/AppQuitTest.kt`
 
-**Waits for:** S5 (its `LeavingGuard` is what tells a kept project from a left one) and S9 (both change what
-`KubrikoCreatorApp.kt` wires up).
+**Waits for:** S9 (both change what `KubrikoCreatorApp.kt` wires up).
 
 ### Problem
 The macOS quit handler refuses every quit the system asks for, and then quits by itself:
@@ -1376,32 +1440,37 @@ shutdown, `cancelQuit()` also cancels that: macOS reports that Kubriko Creator i
 later, and the user has to ask for the logout again.
 
 ### What was learned
-- The answer the system waits for is `QuitResponse.performQuit()`, which by default ends the JVM itself
-  (`System.exit(0)`), where `AppQuit.exit` is Compose's `exitApplication()`: the two ways of ending have to become
-  one, or the response is answered after `exitApplication()` has already let `main` return.
+- The answer the system waits for is `QuitResponse.performQuit()`, which under the default strategy ends the JVM
+  itself (`System.exit(0)` in the JDK's `_AppEventHandler.performQuit`) and doesn't return, where `AppQuit.exit` is
+  Compose's `exitApplication()`.
 - `AppQuit.leaving` runs `proceed` or never calls back at all when the user keeps the project open (the sprite
-  editor's dialog, S5's assistant dialog), so `AppQuit` can't tell a kept project from a dialog still open. A held
-  response has to be answered with `cancelQuit()` exactly then, or the logout waits until macOS gives up on Creator.
-- A second system quit may arrive while a response is held (the user picks Quit while a dialog asks); whether the JDK
-  hands the handler a new response or ignores the request while one is pending was not checked.
+  editor's dialog, S5's assistant dialog), so `AppQuit` can't tell a kept project from a dialog still open.
+  `SelectionController.leaveGuard` is also what a change of selection asks, and a dialog closed by the window's
+  recovery (`closeDialogs()`) calls nothing back, so a callback for "kept" threaded through them would still leave a
+  held response unanswered there, and the logout waiting until macOS gives up on Creator.
+- A second system quit may arrive while a response is held; the JDK hands the handler the response it already holds
+  (`_AppEventHandler.obtainQuitResponse` returns the pending one), so cancelling "the older one" would cancel the only
+  one there is.
 - Nothing here can be exercised without a window and a real logout, so the handler has to stay a guarded call that
   only passes the response on, with the order of answers tested through `AppQuit`.
 
 ### Fix
 1. `AppQuit.request` takes an optional `SystemQuitAnswer` (a two-function interface of the root package: `proceed()`
-   and `cancel()`, so `AppQuit` and its test never see AWT). `leaving` gains a second callback, `onKept`, called when
-   the user keeps the project (`SelectionController.leaving`'s and S5's `LeavingGuard`'s dismissals); `AppQuit` answers
-   a held request with `cancel()` then, and with `proceed()` after `shutdown` in place of, or after, `exit`, also when
-   `shutdown` throws. A request that arrives while another is held cancels the older one.
+   and `cancel()`, so `AppQuit` and its test never see AWT). When `leaving` runs `proceed` before it returns, the
+   answer is held and given `proceed()` after `shutdown`, also when `shutdown` throws, in place of `exit`. When
+   `leaving` returns without having run it (a dialog asks), the answer is given `cancel()` at once: the logout is
+   interrupted because Creator needs a decision, and a later Discard or Stop and leave quits as the window's close
+   button does. So `leaving` keeps its one callback, no dialog can leave a held answer behind, and S5's
+   `LeavingGuard` needs nothing for this. A second system request while an answer is held brings the same
+   `QuitResponse`, so it is ignored, never cancelled.
 2. `handleSystemQuit` only wraps the `QuitResponse` (`performQuit` and `cancelQuit`) and passes it to `quit` on the UI
    thread, as it passes the request now.
-3. Decide how the process ends after a system quit: `performQuit()` alone (the JVM exits without Compose disposing the
-   window, which `shutdown` has made safe), or `exitApplication()` first and `performQuit()` from a shutdown hook-free
-   place after `application { }` returns in `main`.
-4. `CLAUDE.md` (the app's): the quitting line says a system quit is answered only once the app has shut down or the
-   project was kept.
+3. A system quit ends the process through `QuitResponse.performQuit()`, which is `System.exit(0)` under the default
+   strategy and doesn't return; `exitApplication()` stays the end of every other quit.
+4. `CLAUDE.md` (the app's): the quitting line says a system quit is answered once the app has shut down, or cancelled
+   at once when leaving the project has to ask.
 
 ### Tests
 - `AppQuitTest`: `aSystemQuitIsAnsweredOnlyAfterTheShutdown`, `aSystemQuitIsAnsweredAfterAShutdownThatThrows`,
-  `aProjectThatIsKeptOpenCancelsTheSystemsQuit`, `aSecondSystemQuitCancelsTheFirstOnesAnswer`, and the window's close
+  `aSystemQuitThatHasToAskIsCancelledAtOnce`, `aSecondSystemQuitWhileOneIsHeldAnswersOnce`, and the window's close
   button (no answer) behaves as now.
