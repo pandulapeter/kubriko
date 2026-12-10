@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardGeneratedFileChanges
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
@@ -282,6 +283,7 @@ public class CommandRegistry(
                 EditProperty,
                 RemoveProperty,
                 DiscardChangesMadeByHand,
+                DiscardGeneratedFileChanges,
                 FollowKotlinWords,
                 CreateFolder,
                 RenameFolder,

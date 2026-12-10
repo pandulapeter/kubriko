@@ -53,6 +53,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     NO_REPOSITORY("The project isn't under version control yet."),
     PROJECT_CLOSED("The project is being closed."),
     NOT_CHANGED_BY_HAND("The generated code of %1\$s wasn't changed by hand."),
+    NOT_A_GENERATED_FILE("%1\$s isn't one of the files Kubriko Creator generates for every project."),
     CONVERT_MANAGER_TYPE("Only an Actor type can be converted to code, and %1\$s is a Manager type."),
     CONVERT_IN_A_FAMILY("%1\$s can't be converted to code while it is in a family: take away its parent and its children first."),
     CONVERT_KOTLIN_BODY("%1\$s has custom Blocks written in Kotlin, which its class would move away from: write them in Blocks again first."),

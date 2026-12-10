@@ -58,12 +58,13 @@ internal suspend fun <T> CommandContext.withKotlinFilesHeld(block: suspend () ->
 }
 
 /**
- * The text of each type's generated code that was changed by hand, which Kubriko Creator leaves as it is, by its path from the
- * project's root. Reads the disk.
+ * The text of each generated file that was changed by hand (a type's, or one every project has), which Kubriko Creator
+ * leaves as it is, by its path from the project's root. Reads the disk.
  */
 internal fun CommandContext.generatedKotlinChangedByHand(): Map<String, String> {
-    val directory = blockTypes?.codeLocation?.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE) ?: return emptyMap()
-    return blockTypes?.changedByHand?.value.orEmpty().mapNotNull { name ->
+    val blockTypes = blockTypes ?: return emptyMap()
+    val directory = blockTypes.codeLocation?.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE) ?: return emptyMap()
+    return (blockTypes.changedByHand.value + blockTypes.supportFilesChangedByHand.value).mapNotNull { name ->
         val path = "$directory/$name.kt"
         try {
             path to File(project.rootDirectory, path).readText()

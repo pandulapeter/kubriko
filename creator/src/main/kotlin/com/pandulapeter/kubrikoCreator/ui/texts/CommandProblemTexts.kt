@@ -99,6 +99,7 @@ import kubriko.creator.generated.resources.error_command_new_actor_value_repeate
 import kubriko.creator.generated.resources.error_command_new_actor_values_without_type
 import kubriko.creator.generated.resources.error_command_no_actor_types
 import kubriko.creator.generated.resources.error_command_no_repository
+import kubriko.creator.generated.resources.error_command_not_a_generated_file
 import kubriko.creator.generated.resources.error_command_not_changed_by_hand
 import kubriko.creator.generated.resources.error_command_nothing_to_commit
 import kubriko.creator.generated.resources.error_command_number_edge_across
@@ -227,7 +228,8 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     -> familyResource()
     CommandProblem.CONVERT_MANAGER_TYPE, CommandProblem.CONVERT_IN_A_FAMILY, CommandProblem.CONVERT_KOTLIN_BODY, CommandProblem.CONVERT_NAMED_ELSEWHERE, CommandProblem.CONVERT_NOT_GENERATED,
     CommandProblem.CONVERT_CLASS_EXISTS, CommandProblem.CONVERT_CHANGED_SINCE_SHOWN, CommandProblem.CONVERT_FAILED, CommandProblem.CONVERT_SERIALIZATION_BY_HAND,
-    -> conversionResource()
+    CommandProblem.NOT_CHANGED_BY_HAND, CommandProblem.NOT_A_GENERATED_FILE,
+    -> generatedCodeResource()
     CommandProblem.GAME_COMMAND_FAILED, CommandProblem.GAME_DURATION_INVALID, CommandProblem.GAME_KEYS_COUNT, CommandProblem.GAME_KEYS_OR_STEPS, CommandProblem.GAME_STEPS_COUNT,
     CommandProblem.GAME_STEPS_DURATION, CommandProblem.GAME_NO_ANSWER, CommandProblem.GAME_NOT_ON_DESKTOP, CommandProblem.GAME_NOT_RUNNING, CommandProblem.GAME_UNSUPPORTED,
     -> gameResource()
@@ -264,7 +266,6 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.NO_ACTOR_TYPES -> Res.string.error_command_no_actor_types
     CommandProblem.NO_REPOSITORY -> Res.string.error_command_no_repository
     CommandProblem.PROJECT_CLOSED -> Res.string.error_command_project_closed
-    CommandProblem.NOT_CHANGED_BY_HAND -> Res.string.error_command_not_changed_by_hand
     CommandProblem.NAME_UNCHANGED -> Res.string.error_command_name_unchanged
     CommandProblem.NAME_DIFFERS_ONLY_IN_CASE -> Res.string.error_command_name_differs_only_in_case
     CommandProblem.NOTHING_TO_COMMIT -> Res.string.error_command_nothing_to_commit
@@ -373,9 +374,12 @@ private fun CommandProblem.familyResource(): StringResource = when (this) {
 }
 
 /**
- * Why converting an Actor type to code was refused or went wrong, which [toResource] hands here.
+ * Why converting an Actor type to code, or discarding the changes made by hand to generated code, was refused or went
+ * wrong, which [toResource] hands here.
  */
-private fun CommandProblem.conversionResource(): StringResource = when (this) {
+private fun CommandProblem.generatedCodeResource(): StringResource = when (this) {
+    CommandProblem.NOT_CHANGED_BY_HAND -> Res.string.error_command_not_changed_by_hand
+    CommandProblem.NOT_A_GENERATED_FILE -> Res.string.error_command_not_a_generated_file
     CommandProblem.CONVERT_MANAGER_TYPE -> Res.string.error_command_convert_manager_type
     CommandProblem.CONVERT_IN_A_FAMILY -> Res.string.error_command_convert_in_a_family
     CommandProblem.CONVERT_KOTLIN_BODY -> Res.string.error_command_convert_kotlin_body
@@ -385,7 +389,7 @@ private fun CommandProblem.conversionResource(): StringResource = when (this) {
     CommandProblem.CONVERT_CHANGED_SINCE_SHOWN -> Res.string.error_command_convert_changed_since_shown
     CommandProblem.CONVERT_FAILED -> Res.string.error_command_convert_failed
     CommandProblem.CONVERT_SERIALIZATION_BY_HAND -> Res.string.error_command_convert_serialization_by_hand
-    else -> error("$this isn't about converting to code.")
+    else -> error("$this isn't about generated code.")
 }
 
 /**

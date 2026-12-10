@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteTimer
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardChangesMadeByHand
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DiscardGeneratedFileChanges
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
@@ -179,6 +180,7 @@ import kubriko.creator.generated.resources.command_delete_state
 import kubriko.creator.generated.resources.command_delete_timer
 import kubriko.creator.generated.resources.command_discard_changes
 import kubriko.creator.generated.resources.command_discard_changes_made_by_hand
+import kubriko.creator.generated.resources.command_discard_generated_file_changes
 import kubriko.creator.generated.resources.command_draw_pixels
 import kubriko.creator.generated.resources.command_edit_block
 import kubriko.creator.generated.resources.command_edit_custom_event_parameter
@@ -306,6 +308,7 @@ private val commandTitles = mapOf(
     DeleteActorType.name to Res.string.command_delete_actor_type,
     ConvertToCode.name to Res.string.command_convert_to_code,
     DiscardChangesMadeByHand.name to Res.string.command_discard_changes_made_by_hand,
+    DiscardGeneratedFileChanges.name to Res.string.command_discard_generated_file_changes,
     FollowKotlinWords.name to Res.string.command_follow_kotlin_words,
     EditBlock.name to Res.string.command_edit_block,
     EditProperty.name to Res.string.command_edit_property,

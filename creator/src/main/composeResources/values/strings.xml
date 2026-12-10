@@ -1027,6 +1027,7 @@
     <string name="error_placement_block_animation_in_manager_type">A Manager type isn't in a Scene and has no sprite, so it can't have the Set the frame or Set the animation Blocks. They belong in an Actor type drawn as a sprite cut into frames.</string>
     <string name="error_placement_block_run_parent_event_in_manager_type">Only Actor types inherit Events, so a Manager type can't have a Run the parent's Event Block.</string>
     <string name="error_command_not_changed_by_hand">The generated code of %1$s wasn't changed by hand.</string>
+    <string name="error_command_not_a_generated_file">%1$s isn't one of the files Kubriko Creator generates for every project.</string>
     <string name="error_command_convert_manager_type">Only an Actor type can be converted to code, and %1$s is a Manager type.</string>
     <string name="error_command_convert_kotlin_body">%1$s has custom Blocks written in Kotlin, which its class would move away from: write them in Blocks again first.</string>
     <string name="error_command_convert_in_a_family">%1$s can't be converted to code while it is in a family: take away its parent and its children first.</string>
@@ -1089,6 +1090,7 @@
     <string name="command_edit_property">Edit Property</string>
     <string name="command_remove_property">Remove Property</string>
     <string name="command_discard_changes_made_by_hand">Discard changes made by hand</string>
+    <string name="command_discard_generated_file_changes">Discard changes to a generated file</string>
     <string name="command_follow_kotlin_words">Follow renamed Kotlin functions</string>
     <string name="action_undo">Undo</string>
     <string name="action_undo_named">Undo: %1$s</string>
