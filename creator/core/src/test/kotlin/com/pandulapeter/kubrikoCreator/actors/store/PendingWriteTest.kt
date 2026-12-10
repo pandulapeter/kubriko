@@ -30,6 +30,23 @@ class PendingWriteTest {
     }
 
     @Test
+    fun aWriteStandingForSeveralCarriesTheWritersOfEach() {
+        assertEquals(
+            listOf(PendingWrite.Save(ballWithDescription, isReplacing = true, writers = setOf("a", "b", "c")), PendingWrite.Delete("Paddle", writers = setOf("d", "e", "f"))),
+            PendingWrite.withoutOverwrittenSaves(
+                listOf(
+                    PendingWrite.Delete("Ball", writers = setOf("a")),
+                    PendingWrite.Save(ball, writers = setOf("b")),
+                    PendingWrite.Save(ballWithDescription, writers = setOf("c")),
+                    PendingWrite.Delete("Paddle", writers = setOf("d")),
+                    PendingWrite.Save(paddle, writers = setOf("e")),
+                    PendingWrite.Delete("Paddle", writers = setOf("f")),
+                ),
+            ),
+        )
+    }
+
+    @Test
     fun aSaveFollowedByADeleteKeepsOnlyTheDelete() {
         assertEquals(
             listOf(PendingWrite.Delete("Ball")),

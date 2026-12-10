@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.git.GitController
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.scenes.HandWrittenActorTypes
@@ -92,12 +93,13 @@ public fun TestScope.commandContext(
     sceneHomeDirectory: File? = null,
     sceneResources: () -> List<ProjectResource> = { emptyList() },
     handWrittenActorTypes: HandWrittenActorTypes = HandWrittenActorTypes.None,
+    ownWrites: OwnWrites = OwnWrites(),
 ) = CommandContext(
     project = CreatorProject(rootDirectory = rootDirectory, name = "game"),
     console = MutableStateFlow(ConsoleLines(entries = console)),
     blockTypes = blockTypes,
     git = git,
-    scenes = SceneStore(rootDirectory, writeText = sceneWriteText, readText = sceneReadText, homeDirectory = sceneHomeDirectory, sceneResources = sceneResources),
+    scenes = SceneStore(rootDirectory, ownWrites = ownWrites, writeText = sceneWriteText, readText = sceneReadText, homeDirectory = sceneHomeDirectory, sceneResources = sceneResources),
     runner = runner,
     ioDispatcher = ioDispatcher,
     scannedFiles = ScannedFiles(audioFiles = scannedAudioFiles, spriteFiles = { spriteFiles }, fontFiles = { fontFiles }, resources = { resources }, rescan = rescan),

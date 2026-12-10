@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.newStyleMistakes
 import com.pandulapeter.kubrikoCreator.context.ProjectMistake
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.NonCancellable
@@ -94,7 +95,7 @@ public class AssistantTurns internal constructor(
      */
     public suspend fun newMistakes(conversationId: String, revision: Int): List<String> {
         val turn = turns[conversationId to revision] ?: return emptyList()
-        return turn.newFileMistakes().map { it.toString() } + turn.newPageMistakes(conversationId, revision)
+        return turn.newFileMistakes().map { it.toString() } + turn.newPageMistakes(conversationId)
     }
 
     private suspend fun Turn.newFileMistakes(): List<ProjectMistake> {
@@ -112,11 +113,11 @@ public class AssistantTurns internal constructor(
 
     private fun Turn.isRenamed(oldPath: String, newPath: String) = newPath !in before && !File(context.project.rootDirectory, oldPath).exists()
 
-    private suspend fun Turn.newPageMistakes(conversationId: String, revision: Int): List<String> {
+    private suspend fun Turn.newPageMistakes(conversationId: String): List<String> {
         val now = checkpoint() ?: return emptyList()
         return withContext(context.ioDispatcher) {
             val changed = before.changesUntil(now)
-            (changed.filter { PageNaming.nameOf(it) != null } - filesOthersChanged(conversationId, revision)).flatMap { path ->
+            (changed.filter { PageNaming.nameOf(it) != null } - filesOthersChanged(conversationId)).flatMap { path ->
                 try {
                     val text = context.checkpoints.contentAt(now, path)?.decodeToString()
                     val old = text?.let { contentBefore(path, now, changed) }
@@ -141,13 +142,11 @@ public class AssistantTurns internal constructor(
             turns -= conversationId to revision
             return
         }
-        val recorded = changeLog.since(revision).mapNotNull { it.target }
         val known = withContext(context.ioDispatcher) {
-            turn.othersFiles = turn.filesOthersChanged(conversationId, revision)
-            context.filesChangedBy(recorded, turn.before) + (turn.filesOtherTurnsEdited() - turn.editedPaths.toProjectPaths())
+            turn.othersFiles = turn.filesOthersChanged(conversationId)
+            turn.writersSinceBegun().keys + (turn.filesOtherTurnsEdited() - turn.editedPaths.toProjectPaths())
         }
-        val generated = context.blockTypes?.codeLocation?.directoryOf(GENERATED_PACKAGE)
-        changed.filter { it !in known && (generated == null || !it.startsWith("$generated/")) }.map(::targetOf).distinct()
+        changed.filter { it !in known && !isGenerated(it) }.map(::targetOf).distinct()
             .forEach { changeLog.record(EDIT_FILES, it, AiStepOrigin(conversationId), isByAi = true) }
         turn.changes = changeLog.since(revision).filter { it.step == null && it.origin?.conversationId == conversationId }
     }
@@ -233,14 +232,25 @@ public class AssistantTurns internal constructor(
     }
 
     /**
-     * The files someone else changed since the turn began. A change of theirs that names no file leaves out those the
-     * conversation's own changes name. Reads the disk.
+     * The files someone else changed since the turn began: those Kubriko Creator wrote for anyone but the conversation
+     * ([OwnWrites.writer], its background work included, so a file is kept when in doubt), and those another
+     * conversation's agent said it edits. Generated code isn't among them: it follows its definitions, regenerated once
+     * they are put back. Reads the disk.
      */
-    private fun Turn.filesOthersChanged(conversationId: String, revision: Int): Set<String> {
-        val (own, others) = changeLog.since(revision).partition { it.origin?.conversationId == conversationId }
-        val (unnamed, named) = others.mapNotNull { it.target }.partition { it == CommandTarget.Project }
-        val unnamedFiles = if (unnamed.isEmpty()) emptySet() else context.filesChangedBy(unnamed, before) - context.filesChangedBy(own.mapNotNull { it.target } - CommandTarget.Project, before)
-        return context.filesChangedBy(named, before) + unnamedFiles + filesOtherTurnsEdited()
+    private fun Turn.filesOthersChanged(conversationId: String): Set<String> =
+        writersSinceBegun().filter { (path, writers) -> !isGenerated(path) && writers.any { it != conversationId } }.keys + filesOtherTurnsEdited()
+
+    /**
+     * Who wrote each file Kubriko Creator wrote since the turn began, by its path from the project's root.
+     */
+    private fun Turn.writersSinceBegun(): Map<String, Set<String>> {
+        val root = context.project.rootDirectory.absoluteFile
+        return context.scenes.ownWrites.writersSince(before.ownWritesGeneration).mapKeys { (file, _) -> file.relativeTo(root).invariantSeparatorsPath }
+    }
+
+    private fun isGenerated(path: String): Boolean {
+        val generated = context.blockTypes?.codeLocation?.directoryOf(GENERATED_PACKAGE) ?: return false
+        return path.startsWith("$generated/")
     }
 
     private fun Turn.filesOtherTurnsEdited() = overlapping.flatMapTo(HashSet()) { it.editedPaths.toProjectPaths() }

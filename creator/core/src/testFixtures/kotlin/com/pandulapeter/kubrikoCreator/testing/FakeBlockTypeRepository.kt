@@ -81,9 +81,32 @@ public class FakeBlockTypeRepository(
 
     var changedByHand = emptySet<String>()
 
+    /**
+     * Who the writes made right now are by, as [currentWriters] tells the controller.
+     */
+    var writers = emptySet<String>()
+
+    /**
+     * Who each type was last saved for, by its name, as [writingAs] named them.
+     */
+    val savedBy = HashMap<String, Set<String>>()
+    private var writingWriters = emptySet<String>()
+
+    override fun currentWriters(): Set<String> = writers
+
+    override fun <T> writingAs(writers: Set<String>, write: () -> T): T {
+        writingWriters = writers
+        try {
+            return write()
+        } finally {
+            writingWriters = emptySet()
+        }
+    }
+
     override fun save(definition: BlockTypeDefinition, isReplacing: Boolean) {
         if (isFailing) throw IOException("Disk full.")
         if (definition.name in failingNames || definition.name in failingSaveNames) throw IOException("Locked.")
+        savedBy[definition.name] = writingWriters
         writes += if (isReplacing) "replace ${definition.name}" else "save ${definition.name}"
         stored[definition.name]?.takeIf { it.folder != definition.folder }?.let(::keepFolderOf)
         stored[definition.name] = definition

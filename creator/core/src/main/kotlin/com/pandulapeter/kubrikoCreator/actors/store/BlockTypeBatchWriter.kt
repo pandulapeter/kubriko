@@ -23,22 +23,24 @@ internal class BlockTypeBatchWriter(
 ) {
 
     /**
-     * Writes [batch] in order, stopping at the first write that fails, and regenerates the code from [types] and
+     * Writes [batch] in order, each as the writers that queued it, stopping at the first write that fails, and regenerates the code from [types] and
      * [customEvents] once all are written, unless [unregenerated] stands in for the regeneration.
      */
     fun write(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>, unregenerated: RegeneratedCode?): BatchResult {
         batch.forEachIndexed { index, write ->
             try {
-                when (write) {
-                    is PendingWrite.Save -> repository.save(write.definition, write.isReplacing)
-                    is PendingWrite.Delete -> repository.delete(write.name)
-                    is PendingWrite.SaveProjectBlock -> repository.saveProjectBlock(write.block)
-                    is PendingWrite.DeleteProjectBlock -> repository.deleteProjectBlock(write.name)
-                    is PendingWrite.SaveCustomEvent -> repository.saveCustomEvent(write.event)
-                    is PendingWrite.DeleteCustomEvent -> repository.deleteCustomEvent(write.name)
-                    is PendingWrite.CreateFolder -> repository.createFolder(write.kind, write.path)
-                    is PendingWrite.DeleteFolder -> repository.deleteFolder(write.kind, write.path)
-                    PendingWrite.Regenerate, is PendingWrite.Overwrite -> Unit
+                repository.writingAs(write.writers) {
+                    when (write) {
+                        is PendingWrite.Save -> repository.save(write.definition, write.isReplacing)
+                        is PendingWrite.Delete -> repository.delete(write.name)
+                        is PendingWrite.SaveProjectBlock -> repository.saveProjectBlock(write.block)
+                        is PendingWrite.DeleteProjectBlock -> repository.deleteProjectBlock(write.name)
+                        is PendingWrite.SaveCustomEvent -> repository.saveCustomEvent(write.event)
+                        is PendingWrite.DeleteCustomEvent -> repository.deleteCustomEvent(write.name)
+                        is PendingWrite.CreateFolder -> repository.createFolder(write.kind, write.path)
+                        is PendingWrite.DeleteFolder -> repository.deleteFolder(write.kind, write.path)
+                        PendingWrite.Regenerate, is PendingWrite.Overwrite -> Unit
+                    }
                 }
             } catch (exception: Exception) {
                 if (exception is CancellationException) throw exception

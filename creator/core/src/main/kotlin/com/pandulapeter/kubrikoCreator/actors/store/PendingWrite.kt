@@ -26,46 +26,78 @@ internal sealed interface PendingWrite {
     val subject: FailedWrite.Subject?
 
     /**
+     * Who queued it ([BlockTypeRepository.currentWriters]), so that its files are attributed to them when it is written.
+     */
+    val writers: Set<String>
+
+    /**
+     * This write, also queued by [writers].
+     */
+    fun writtenBy(writers: Set<String>): PendingWrite
+
+    /**
      * Writes [definition], standing for a [Delete] of its name before it too when [isReplacing].
      */
-    data class Save(val definition: BlockTypeDefinition, val isReplacing: Boolean = false) : PendingWrite {
+    data class Save(val definition: BlockTypeDefinition, val isReplacing: Boolean = false, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Type(definition.name)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class Delete(val name: String) : PendingWrite {
+    data class Delete(val name: String, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Type(name)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class SaveProjectBlock(val block: EventDefinition) : PendingWrite {
+    data class SaveProjectBlock(val block: EventDefinition, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.ProjectBlock(checkNotNull(block.name))
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class DeleteProjectBlock(val name: String) : PendingWrite {
+    data class DeleteProjectBlock(val name: String, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.ProjectBlock(name)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class SaveCustomEvent(val event: CustomEventDefinition) : PendingWrite {
+    data class SaveCustomEvent(val event: CustomEventDefinition, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.CustomEvent(event.name)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class DeleteCustomEvent(val name: String) : PendingWrite {
+    data class DeleteCustomEvent(val name: String, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.CustomEvent(name)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class CreateFolder(val kind: BlockTypeKind, val path: String) : PendingWrite {
+    data class CreateFolder(val kind: BlockTypeKind, val path: String, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Folder(path)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
-    data class DeleteFolder(val kind: BlockTypeKind, val path: String) : PendingWrite {
+    data class DeleteFolder(val kind: BlockTypeKind, val path: String, override val writers: Set<String> = emptySet()) : PendingWrite {
         override val subject get() = FailedWrite.Subject.Folder(path)
+
+        override fun writtenBy(writers: Set<String>) = copy(writers = this.writers + writers)
     }
 
     data object Regenerate : PendingWrite {
         override val subject = null
+        override val writers = emptySet<String>()
+
+        override fun writtenBy(writers: Set<String>) = this
     }
 
     data class Overwrite(val name: String) : PendingWrite {
         override val subject = null
+        override val writers = emptySet<String>()
+
+        override fun writtenBy(writers: Set<String>) = this
     }
 
     companion object {
@@ -76,6 +108,7 @@ internal sealed interface PendingWrite {
          * delete followed by a later save of the same type becomes that save, in the delete's place, replacing what the
          * delete would have removed, so that the type's file is never gone while the save waits. A save never moves after
          * a write that came after it, so a renamed type's old file is still deleted only after the new ones are written.
+         * A write standing for several carries the writers of each.
          */
         fun withoutOverwrittenSaves(writes: List<PendingWrite>): List<PendingWrite> {
             val merged = ArrayList<PendingWrite?>(writes.size)
@@ -88,9 +121,9 @@ internal sealed interface PendingWrite {
                         val saveIndex = openSaveIndices[name]
                         val deleteIndex = openDeleteIndices.remove(name)
                         when {
-                            saveIndex != null -> merged[saveIndex] = write.copy(isReplacing = (merged[saveIndex] as Save).isReplacing)
+                            saveIndex != null -> merged[saveIndex] = (merged[saveIndex] as Save).let { saved -> write.copy(isReplacing = saved.isReplacing).writtenBy(saved.writers) }
                             deleteIndex != null -> {
-                                merged[deleteIndex] = write.copy(isReplacing = true)
+                                merged[deleteIndex] = write.copy(isReplacing = true).writtenBy(checkNotNull(merged[deleteIndex]).writers)
                                 openSaveIndices[name] = deleteIndex
                             }
                             else -> {
@@ -100,10 +133,14 @@ internal sealed interface PendingWrite {
                         }
                     }
                     is Delete -> {
-                        openSaveIndices.remove(write.name)?.let { index -> merged[index] = null }
-                        if (write.name !in openDeleteIndices) {
+                        val dropped = openSaveIndices.remove(write.name)?.let { index -> merged[index].also { merged[index] = null } }
+                        val delete = write.writtenBy(dropped?.writers.orEmpty())
+                        val deleteIndex = openDeleteIndices[write.name]
+                        if (deleteIndex == null) {
                             openDeleteIndices[write.name] = merged.size
-                            merged += write
+                            merged += delete
+                        } else {
+                            merged[deleteIndex] = checkNotNull(merged[deleteIndex]).writtenBy(delete.writers)
                         }
                     }
                     else -> merged += write

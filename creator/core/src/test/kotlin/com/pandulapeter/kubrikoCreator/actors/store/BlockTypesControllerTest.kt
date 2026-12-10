@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -111,6 +112,24 @@ class BlockTypesControllerTest {
         syncBuildFiles = syncBuildFiles,
         writeDelayInMilliseconds = writeDelayInMilliseconds,
     )
+
+    @Test
+    fun aCoalescedWriteCarriesEveryWriterThatQueuedIt() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball))
+        val controller = createController(repository, writeDelayInMilliseconds = 100)
+        advanceTimeBy(200)
+        runCurrent()
+        repository.writers = setOf("conversation")
+        controller.put(ball.copy(width = 5f))
+        repository.writers = setOf(OwnWrites.USER)
+        controller.put(ball.copy(width = 6f))
+        repository.writers = emptySet()
+        controller.put(wall)
+        advanceTimeBy(200)
+        runCurrent()
+        assertEquals(setOf("conversation", OwnWrites.USER), repository.savedBy["Ball"])
+        assertEquals(emptySet(), repository.savedBy["Wall"])
+    }
 
     @Test
     fun aTypeConvertedToCodeLeavesTheTypesWithItsNameStillTakenAndTheOthersCodeRegenerated() = runTest {

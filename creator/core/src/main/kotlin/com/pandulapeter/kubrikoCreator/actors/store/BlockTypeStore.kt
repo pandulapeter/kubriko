@@ -68,6 +68,10 @@ public class BlockTypeStore private constructor(
 ) : BlockTypeRepository {
     override val codeLocation: GeneratedCodeLocation get() = GeneratedCodeLocation(settings.sourceDirectory, settings.packageName)
 
+    override fun currentWriters(): Set<String> = ownWrites.currentWriters()
+
+    override fun <T> writingAs(writers: Set<String>, write: () -> T): T = ownWrites.writingAs(writers, write)
+
     /**
      * Where the generated classes are written, relative to the project root.
      */

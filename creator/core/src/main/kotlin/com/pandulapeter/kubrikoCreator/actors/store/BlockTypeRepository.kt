@@ -28,6 +28,17 @@ public interface BlockTypeRepository {
     public val codeLocation: GeneratedCodeLocation? get() = null
 
     /**
+     * Who the writes made right now are by ([com.pandulapeter.kubrikoCreator.project.OwnWrites.currentWriters]), read when a
+     * change is queued, so that its write, made later, is attributed to them through [writingAs].
+     */
+    public fun currentWriters(): Set<String> = emptySet()
+
+    /**
+     * Runs [write], attributing the files it writes on this thread to [writers].
+     */
+    public fun <T> writingAs(writers: Set<String>, write: () -> T): T = write()
+
+    /**
      * Reads every type, each file on its own, so that one that can't be read leaves the others readable.
      */
     public fun load(): LoadedBlockTypes

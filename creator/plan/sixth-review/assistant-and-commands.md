@@ -10,103 +10,12 @@
 # Sixth review: the assistant, the MCP server, and commands
 
 Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `commands/…` means
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. Order: C1
-before A1 (A1's run gate reuses C1's write attribution), C1 before A12 (both change `AssistantTurns`), C4 and C12 in
-either order (both touch `EditProperty.apply`: C4 its Scene step and inverse, C12 its local `put`), C9's `targetOfPath`
-in a file of its own, since C1 may delete `TurnFiles.kt`. A1 and A12 hold checkpoints only to compare
+`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. Order: C4
+and C12 in either order (both touch `EditProperty.apply`: C4 its Scene step and inverse, C12 its local `put`), C9's
+`targetOfPath` in a file of its own. A1 and A12 hold checkpoints only to compare
 them; whichever of them lands after I5 (`generated-code-and-store.md`) uses its `forComparing()` copies, and I5, if it
 lands after them, converts their holders. A16 stands alone and goes last. C13 and C9 both add to `Applied` and to
 `CompositeCommand`'s merge, so whichever lands second merges both.
-
-## C1: Undoing an assistant turn leaves every file the user changed through Creator during the turn as the user left it
-
-**Challenged:** amended — custom Events are written by the write loop, not inside `apply`; the steps' writer is named;
-the batch's writers reach the store through a defaulted `BlockTypeRepository.writingAs` instead of new parameters on
-every write (so the fakes keep compiling); the controller's line budget; and the limits that stay as today.
-**Kind:** bug  ·  **Severity:** high
-**Files:** `core/…/project/OwnWrites.kt`, `core/…/actors/store/BlockTypesController.kt`, `core/…/actors/store/BlockTypeStore.kt`,
-`core/…/actors/store/NamedDefinitionFiles.kt`, `core/…/actors/store/ConvertedTypes.kt`, `commands/…/commands/CommandExecutor.kt`,
-`commands/…/commands/AssistantTurns.kt`, `commands/…/commands/TurnFiles.kt`, `workspace/…/workspace/GradleWorkspaceOpener.kt`,
-`commands/src/test/…/commands/TurnUndoTest.kt`, `core/src/test/…/project/OwnWritesTest.kt`, `core/src/test/…/actors/store/BlockTypesControllerTest.kt`,
-`commands/…/commands/CLAUDE.md`, `ai/…/ai/assistant/CLAUDE.md`
-
-### Problem
-
-Undoing a turn (`AssistantTurns.undo`) restores every file that differs between the turn's two checkpoints, except
-`othersFiles`, which `filesOthersChanged` works out from the change log: one `CommandTarget` per `ChangeRecord`, turned
-into paths by `filesChangedBy` (`commands/…/commands/TurnFiles.kt`):
-
-```kotlin
-is CommandTarget.BlockType -> if (target.name == ProjectCustomBlocks.TYPE_NAME) blockTypes?.projectBlocks?.value?.forEach { … }
-is CommandTarget.Scene, CommandTarget.VersionControl, CommandTarget.Game -> Unit
-```
-
-plus `mentionPathsOf`, which maps a type to its definition file only while it exists. A change the user makes during the
-turn that writes more than its one target is reverted by the turn's Undo:
-
-- `RenameActorType` (target: the new name) also deletes the old definition and rewrites every Scene with its Actors,
-  every type referring to it, and the pages mentioning it. Undoing the turn brings back the old definition next to the new
-  one and reverts the Scenes and the other types to the old name.
-- `DeleteActorType`: the deleted type no longer exists, so `mentionPathsOf` names nothing and Undo brings the type back.
-- Any Scene-only change: `CommandTarget.Scene` adds no path at all, so the user's Scene edits are reverted.
-
-Also, `ChangeLog` keeps 200 records (`ChangeLog.CAPACITY`), so the user's changes beyond that during one long turn are
-forgotten too (`theUsersChangesDuringTheTurnStayHoweverManyFollowIt` only covers changes after the turn ended). Only
-`TurnUndoTest.whatTheUserChangedMeanwhileStays` covers this, with a one-file change.
-
-### Fix
-
-Record who made each of Creator's own writes, and decide the turn's files from that instead of from targets.
-
-1. `OwnWrites` (shared by every store of a workspace, made in `GradleWorkspaceOpener.open`) gains a writer:
-   `@Volatile var writer: String?` (the conversation ID of `AiStepOrigin`, or the constants `USER` and `OUTSIDE_CLIENT`
-   for the user and outside MCP clients, or null for Creator's own background work), and `record(file, writers =
-   setOfNotNull(writer))` keeps, per file, the newest generation of each writer (`ConcurrentHashMap<File, Map<String, Long>>`).
-   New: `writersSince(generation): Map<File, Set<String>>`.
-2. `CommandExecutor.applyChange` and `stepHistory` set `context.scenes.ownWrites.writer` before applying and reset it in
-   a `finally`; both run under the change lock, so no other change writes meanwhile. `applyChange`'s writer follows
-   its caller (the conversation, `OUTSIDE_CLIENT` for `isByAi` without an origin, `USER` otherwise); `stepHistory`'s is
-   `USER`, since only the user steps the history (`EditorHistory.step`; an AI's Undo is `AssistantTurns.undo`, whose
-   `restore` records nothing). Scenes, pages, documents, sprites, and resources are written inside `apply`, so they are
-   attributed right. Custom Events and the project's custom Blocks are not: `ProjectDefinitions` queues them on the
-   controller like types, so they take step 3's path.
-3. Block types, custom Events, and the project's custom Blocks are written later, by `BlockTypesController`'s write
-   loop, on the IO dispatcher, while another change may hold the lock and have set `writer`. So `BlockTypesController`
-   takes a `currentWriter: () -> String?` (wired to `ownWrites::writer` in `GradleWorkspaceOpener`; default `{ null }`),
-   read in `queue`; each queued `PendingWrite` carries the writers that queued it (a coalesced write in
-   `withoutOverwrittenSaves` unions them, and `unwrittenPartOf` keeps them on a retry). `BlockTypeBatchWriter` runs each
-   write inside `repository.writingAs(write.writers) { … }`, a new `BlockTypeRepository` member defaulting to running
-   the block, which `BlockTypeStore` overrides with an `OwnWrites` thread-local that `record` reads before the volatile
-   `writer` (the batch is blocking code on one thread). That covers the definition files the store writes and deletes,
-   `NamedDefinitionFiles`, and `ConvertedTypes` without a parameter on each of their functions. `record`'s fallback to the
-   volatile `writer` from another thread then reaches only regenerated code, which step 4 leaves out. Keep
-   `BlockTypesController.kt` (484 of 500 lines) within its limit: the writer capture lives in `PendingWrite` and the batch
-   writer, and the controller gains only the constructor parameter and one line in `queue`; M4
-   (`generated-code-and-store.md`) moves `reportFailure` out of it, so whichever lands second rechecks the count.
-4. `AssistantTurns.filesOthersChanged` becomes: the files whose writers since `before.ownWritesGeneration` include anyone
-   but this conversation (null writers count as someone else, so a file is kept when in doubt), plus
-   `filesOtherTurnsEdited()`. Drop the `unnamed`/`CommandTarget.Project` special case and the change log from it, so the
-   cap no longer matters. Generated code (`codeLocation.directoryOf("generated")`) is left out of both sides: it follows
-   its definitions, regenerated by `reloadTypes` after `restore`.
-5. `end`'s `known` (files a command already recorded) becomes every file `ownWrites` saw written since the turn began, plus
-   other turns' edits minus this turn's own, so `filesChangedBy` is only left for `CommandTarget.Project` in its other caller,
-   if any remains (otherwise delete it with `TurnFiles.kt`).
-
-Files the user changes outside Creator (another editor) during a turn still look like the agent's; that limit stays and
-goes into `ai/assistant/CLAUDE.md` beside the Undo rule. Two more stay as today: Creator's own automatic commands
-(`FollowKotlinWords`, dispatched by `KotlinWordFollower` as the user's) count as the user's, so types it rewrote after the
-agent renamed a word stay on Undo; and the build files `KubrikoBuildFiles.sync` brings in line after a batch aren't
-recorded at all, so they count as the agent's. Both CLAUDE.md files gain one line on the writer attribution.
-
-### Tests
-
-`TurnUndoTest`: `aTypeTheUserRenamedDuringTheTurnStaysRenamed` (a Scene holds a Bat; the user renames Bat to Racket while
-the agent changes Ball; after Undo, `Racket.json` exists, `Bat.json` doesn't, the Scene names Racket, and Ball is as
-before), `aTypeTheUserDeletedDuringTheTurnStaysDeleted`, `aSceneTheUserEditedDuringTheTurnStays`,
-`theUsersChangesStayBeyondTheChangeLogsCapacity` (250 user changes during the turn). `OwnWritesTest`:
-`writesAreAttributedToTheirWriters` and `aWriteInsideWritingAsIgnoresTheCurrentWriter` (another thread's `writer` set
-meanwhile). `BlockTypesControllerTest`: `aCoalescedWriteCarriesEveryWriterThatQueuedIt`, and
-`aCustomEventTheUserSavedDuringTheTurnStays` in `TurnUndoTest`.
 
 ## A1: Creator asks the user before the assistant runs code that changed since the user last ran it or allowed it to
 
@@ -501,9 +410,8 @@ during a call over this streamable HTTP transport; if it doesn't, list roots rig
 ## C9: Discarding files' changes drops only the undo steps that touch them
 
 **Challenged:** amended — steps name targets with Event and Block indexes or Actor IDs, so they are matched by the
-normalized targets their `contentHashes` keep, not by equality; `targetOf` goes to a file of its own, since C1 may
-delete `TurnFiles.kt`; `CompositeCommand` merges the paths; the pruning lives outside `CommandExecutor.kt`, which
-C1, A1, and C3 also grow.
+normalized targets their `contentHashes` keep, not by equality; `targetOf` goes to a file of its own; `CompositeCommand` merges the paths; the pruning lives outside `CommandExecutor.kt`, which
+A1 and C3 also grow.
 **Kind:** UX  ·  **Severity:** low
 **Files:** `commands/…/commands/git/DiscardChanges.kt`, `commands/…/commands/Applied.kt`, `commands/…/commands/CommandExecutor.kt`,
 `commands/…/commands/CompositeCommand.kt`, `commands/…/commands/HistoryPruning.kt` (new), `commands/…/commands/PathTargets.kt` (new),
@@ -527,9 +435,9 @@ target when its `contentHashes` keys (already `BlockType(name)`, `Scene(name)`, 
 it, or, for targets that aren't hashed, when `revert.targets(context) + reapply.targets(context)` hold the same
 `CommandTarget.File`, or `CommandTarget.Project` (which may have written anything: `ReplaceFiles`, `SaveSprite`), so
 every Project step goes with any discard. The pruning is a function of its own in `HistoryPruning.kt` beside
-`withoutNewestAndItsTargets`'s rule, so `CommandExecutor.kt` (499 lines, at its limit since W1, which C1, A1, and C3 also grow) gains only the
+`withoutNewestAndItsTargets`'s rule, so `CommandExecutor.kt` (near its limit, which A1 and C3 also grow) gains only the
 call. Paths become targets through `targetOf`, moved out of `AssistantTurns` into a new `PathTargets.kt` as
-`CommandContext.targetOfPath` (not `TurnFiles.kt`, which C1 may delete). A discarded file that no step names (generated
+`CommandContext.targetOfPath`. A discarded file that no step names (generated
 code, Kotlin) drops nothing.
 
 ### Tests
@@ -603,7 +511,7 @@ on the main thread, and the intermediate states are observable.
 `BlockTypesController` overrides it with one `setTypes`, the folders noted once, one `queue(PendingWrite.Save(…))` per
 definition, and the project's custom Blocks (`ProjectCustomBlocks.TYPE_NAME`, which `ReplaceTypes` may hold) split off to
 `putProjectBlocks` as `put` does; a name given twice keeps its last definition (`associateBy`). The controller's `put`
-becomes `putAll(listOf(definition))`, so the file (484 of 500 lines, which C1 and M5 also touch) grows by a few lines
+becomes `putAll(listOf(definition))`, so the file (492 of 500 lines, which M5 also touches) grows by a few lines
 only; M4 moves `reportFailure` out, and whichever lands later rechecks the count.
 
 Callers:
@@ -810,7 +718,7 @@ Chosen: 2, since it also removes the undo steps that do nothing.
    is (an empty inverse list would fail `Input`'s `require`). `CommandExecutor.applyChange` already records no step
    without an inverse; `stepHistory` moves the entry to the other list as it is when the step it applied was
    unchanged, where it now drops it. `SetCarriedActor`, `KeepPageImages`, and `UnlinkMentions` use it too, and lose
-   their undo steps that do nothing. `CommandExecutor.kt` (499 lines, at its limit since W1, which C1, A1, C3, and C9 also grow) gains one
+   their undo steps that do nothing. `CommandExecutor.kt` (near its limit, which A1, C3, and C9 also grow) gains one
    branch in `stepHistory`; C9 adds `rewrittenPaths` to the same `Applied` and the same merge in `CompositeCommand`, so
    whichever lands second merges both.
 

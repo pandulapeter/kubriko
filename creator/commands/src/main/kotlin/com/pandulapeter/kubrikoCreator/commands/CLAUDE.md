@@ -38,6 +38,11 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   otherwise fail. A change that holds the lock is never cut short (`NonCancellable`): a cancelled caller ends cancelled
   once it is made whole, and a closing workspace (`closeAndAwaitIdle`) refuses new changes and waits for those
   requested before, and only then cancels its scope.
+- **Every write is attributed:** a change sets `OwnWrites.writer` (its conversation, `OUTSIDE_CLIENT`, or `USER`; undo
+  and redo are the user's) while it holds the lock, and a block-built type's write, made later by its controller, is made
+  as the writers that queued it (`BlockTypeRepository.writingAs`), so a turn's Undo keeps every file someone else wrote.
+  Creator's automatic commands (`FollowKotlinWords`) count as the user's, and the build files synced after a batch
+  aren't recorded, so they count as the agent's.
 - A command that throws is rejected with the reason (an undo step that throws is dropped), and commands that change
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched

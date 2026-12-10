@@ -11,14 +11,23 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.context.ChangesSummary
 import com.pandulapeter.kubrikoCreator.context.notation
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -34,6 +43,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * Undoing an assistant's turn through the files it changed, in a project on disk.
@@ -51,15 +61,24 @@ class TurnUndoTest {
     private suspend fun TestScope.executor(): CommandExecutor {
         File(root, ".kubriko").mkdirs()
         File(root, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
-        val store = BlockTypeStore.open(root)!!
+        val ownWrites = OwnWrites()
+        val store = BlockTypeStore.open(root, ownWrites)!!
         listOf("Ball", "Bat").forEach { store.save(ActorTypeDefinition(name = it), isReplacing = false) }
         val types = blockTypesController(repository = store)
-        return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root), testScope()).also { it.context.blockTypes!!.awaitWrites() }
+        return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root, ownWrites = ownWrites), testScope()).also { it.context.blockTypes!!.awaitWrites() }
     }
 
     private suspend fun CommandExecutor.setWidth(type: String, width: Int, origin: AiStepOrigin?) = call(SetAppearance.name, buildJsonObject { put("actorType", type); put("width", width) }, origin)
 
     private fun CommandExecutor.widthOf(type: String) = context.blockTypes!!.actorType(type)?.width
+
+    @OptIn(EditorMutation::class)
+    private fun CommandContext.placeInMain(type: String) {
+        scenes.write("main", SceneDocument.format(listOf(SceneActorEntry(type, """{"body":{"position":{"x":1.0,"y":2.0}}}""", type.lowercase()))))
+        scenes.takeChanges()
+    }
+
+    private fun CommandContext.typesInMain() = scenes.read("main")?.let(SceneDocument::parse)?.map { it.typeId }
 
     @Test
     fun theFilesAreAsBeforeTheTurnHoweverTheAgentChangedThem() = runTest {
@@ -203,30 +222,76 @@ class TurnUndoTest {
     }
 
     @Test
-    fun whatTheUserChangesAfterTheTurnKeepsNoneOfItsFiles() = runTest {
+    fun aTypeTheUserRenamedDuringTheTurnStaysRenamed() = runTest {
         val executor = executor()
+        executor.context.placeInMain("Bat")
         val revision = executor.changeLog.revision
         executor.turns.begin("conversation", revision)
         executor.setWidth("Ball", 20, assistant)
-        executor.context.blockTypes!!.awaitWrites()
-        executor.context.scenes.ownWrites.record(ball)
+        executor.execute(Invocation(RenameActorType, RenameActorType.Input("Bat", "Racket")))
         executor.turns.end("conversation", revision)
-        executor.changeLog.record("set_project_settings", CommandTarget.Project)
-        assertEquals(0, executor.turns.undo("conversation", revision))
+        executor.turns.undo("conversation", revision)
+        assertTrue(File(root, ".kubriko/actors/Racket.json").isFile)
+        assertFalse(File(root, ".kubriko/actors/Bat.json").exists())
+        assertEquals(listOf("Racket"), executor.context.typesInMain())
         assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
     }
 
     @Test
-    fun aProjectSettingChangedDuringTheTurnKeepsNoneOfWhatItsToolsWrote() = runTest {
+    fun aTypeTheUserDeletedDuringTheTurnStaysDeleted() = runTest {
         val executor = executor()
         val revision = executor.changeLog.revision
         executor.turns.begin("conversation", revision)
         executor.setWidth("Ball", 20, assistant)
-        executor.context.blockTypes!!.awaitWrites()
-        executor.context.scenes.ownWrites.record(ball)
-        executor.changeLog.record("set_project_settings", CommandTarget.Project)
+        executor.execute(Invocation(DeleteActorType, DeleteActorType.Input("Bat")))
         executor.turns.end("conversation", revision)
         executor.turns.undo("conversation", revision)
+        assertFalse(File(root, ".kubriko/actors/Bat.json").exists())
+        assertNull(executor.context.blockTypes!!["Bat"])
+        assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun aSceneTheUserEditedDuringTheTurnStays() = runTest {
+        val executor = executor()
+        executor.context.placeInMain("Bat")
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.execute(Invocation(MoveActor, MoveActor.Input("main", "bat", 5f, 6f)))
+        executor.turns.end("conversation", revision)
+        val moved = executor.context.scenes.read("main")
+        executor.turns.undo("conversation", revision)
+        assertEquals(moved, executor.context.scenes.read("main"))
+        assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun aCustomEventTheUserSavedDuringTheTurnStays() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.execute(Invocation(CreateCustomEvent, CreateCustomEvent.Input("Scored")))
+        executor.turns.end("conversation", revision)
+        executor.turns.undo("conversation", revision)
+        assertTrue(File(root, DefinitionPaths.customEventPath("Scored")).isFile)
+        assertEquals(listOf("Scored"), executor.context.blockTypes!!.customEvents.value.map { it.name })
+        assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun theUsersChangesStayBeyondTheChangeLogsCapacity() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Bat", 1, origin = null)
+        executor.setWidth("Ball", 20, assistant)
+        repeat(250) { executor.execute(Invocation(CreatePage, CreatePage.Input("page-$it", "# Page $it\n"))) }
+        executor.turns.end("conversation", revision)
+        executor.turns.undo("conversation", revision)
+        assertEquals(1f, executor.widthOf("Bat"))
+        assertTrue(File(root, PageNaming.pathOf("page-0")).isFile)
         assertEquals(ActorTypeDefinition(name = "Ball").width, executor.widthOf("Ball"))
     }
 

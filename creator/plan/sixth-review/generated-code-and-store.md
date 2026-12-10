@@ -135,9 +135,9 @@ back: `PendingWrite.Overwrite(name)` reaches `writeUnlessChangedByHand(isOverwri
   back."). `KubrikoWiring`'s existing Managers message stays. In `writePending`, the `unregenerated` `RegeneratedCode`
   (built while a definition file is unreadable or the project is read-only) carries the current set as it carries
   `changedByHand`, so such a batch neither clears it nor reports its files again later. `BlockTypesController.kt` is at
-  484 of 500 lines: it gains only the flow (two lines), the carried field, and the listener calls beside
-  `leftoversChangedByHand`'s; M4, which goes first, moves `reportFailure` out, and the count is rechecked after C1 and
-  C12 (`assistant-and-commands.md`), which add to it too.
+  492 of 500 lines: it gains only the flow (two lines), the carried field, and the listener calls beside
+  `leftoversChangedByHand`'s; M4, which goes first, moves `reportFailure` out, and the count is rechecked after
+  C12 (`assistant-and-commands.md`), which adds to it too.
 - A new command `DiscardGeneratedFileChanges` (`discard_generated_file_changes`, input `file`, one of
   `GeneratedNames.ALL`, `CommandTarget.Project`, `isDestructive = true`, no inverse, as `DiscardChangesMadeByHand`),
   rejected with the existing `CommandProblem.NOT_CHANGED_BY_HAND` when the file isn't changed by hand, and with a new
@@ -640,8 +640,8 @@ its file.
   place of `Delete(old)` when the names differ only in case, before the saves. The batch writer calls a new
   `BlockTypeRepository.renameCase`, which moves the definition file and the generated class to the new case through
   `File.moveWithoutReplacing` (foundation, which goes through a temporary name for a case-only move), updates
-  `filesByName` and `GeneratedCodeFiles.forget(old)`, records both paths in `OwnWrites` (with C1's writers, when C1 is
-  in), and then lets the save write over the moved file. `moveWithoutReplacing` returns false rather than throwing, so
+  `filesByName` and `GeneratedCodeFiles.forget(old)`, records both paths in `OwnWrites` (inside the batch's
+  `writingAs`, so with the writers that queued it), and then lets the save write over the moved file. `moveWithoutReplacing` returns false rather than throwing, so
   `renameCase` throws an `IOException` on false, and the batch stops there with the type as it was (the store's
   failed-write path). On a disk that tells case apart it is an ordinary move. `PendingWrite.withoutOverwrittenSaves`
   keeps it in place (it is an "other" write). `renameCase` is a new `BlockTypeRepository` member, so the fakes implement

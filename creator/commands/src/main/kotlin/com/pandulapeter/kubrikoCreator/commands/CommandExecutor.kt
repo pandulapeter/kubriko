@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.context.pagesMentioning
 import com.pandulapeter.kubrikoCreator.context.pagesMentioningDeleted
 import com.pandulapeter.kubrikoCreator.context.searchProject
 import com.pandulapeter.kubrikoCreator.context.writeSummary
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.scenes.SceneChange
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -170,7 +171,8 @@ public class CommandExecutor(
      */
     private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
         context.blockTypes?.awaitLoaded()
-        return changes.withLock { delivery.deliveringSceneChanges { wholly { applyChange(invocation, origin, isByAi) } } }
+        val writer = origin?.conversationId ?: if (isByAi) OwnWrites.OUTSIDE_CLIENT else OwnWrites.USER
+        return changes.withLock { delivery.deliveringSceneChanges { wholly { writingAs(writer) { applyChange(invocation, origin, isByAi) } } } }
     }
 
     private suspend fun applyChange(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
@@ -267,7 +269,7 @@ public class CommandExecutor(
      *   them), still holding the change lock, so a later step's announcement can't come first.
      */
     private suspend fun step(isUndo: Boolean, isUsers: Boolean): CommandOutcome? = changes.withLock {
-        val stepped = delivery.deliveringSceneChanges { wholly { stepHistory(isUndo) } }
+        val stepped = delivery.deliveringSceneChanges { wholly { writingAs(OwnWrites.USER) { stepHistory(isUndo) } } }
         if (isUsers) stepped?.broughtBack?.let(_broughtBack::tryEmit)
         stepped?.outcome
     }.also { currentCoroutineContext().ensureActive() }
@@ -277,6 +279,18 @@ public class CommandExecutor(
      * rather than the copy a coroutine boundary may make of it.
      */
     private suspend inline fun <T> wholly(crossinline change: suspend () -> T): T = withContext(NonCancellable) { runCatching { change() } }.getOrThrow()
+
+    /**
+     * Runs [change], which holds the change lock, attributing the files it writes to [writer] ([OwnWrites.writer]).
+     */
+    private suspend inline fun <T> writingAs(writer: String, change: () -> T): T {
+        context.scenes.ownWrites.writer = writer
+        try {
+            return change()
+        } finally {
+            context.scenes.ownWrites.writer = null
+        }
+    }
 
     private class Stepped(val outcome: CommandOutcome, val broughtBack: ActorsBroughtBack? = null)
 

@@ -63,7 +63,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first (C1 and A1), then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-2. **A turn's undo and the run gate:** C1, A1.
+2. **A turn's undo and the run gate:** A1.
 3. **Turns, checkpoints, and the history:** A12, I5, C3.
 4. **Commands:** C4, C12, C9, C13.
 5. **The type store:** M4, M5, M10.

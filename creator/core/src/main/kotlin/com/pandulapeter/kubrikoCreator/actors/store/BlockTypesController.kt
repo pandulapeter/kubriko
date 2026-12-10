@@ -399,7 +399,7 @@ public class BlockTypesController(
     private fun Map<BlockTypeKind, Set<String>>.withFolder(kind: BlockTypeKind, path: String) = this + (kind to (get(kind).orEmpty() + path).withParents())
 
     private fun queue(write: PendingWrite, haveTypesChanged: Boolean = true) {
-        pendingWrites += write
+        pendingWrites += write.writtenBy(repository.currentWriters())
         if (haveTypesChanged) havePendingTypesChanged = true
         queuedGeneration++
         if (write.subject != null) typeGeneration++
