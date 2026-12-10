@@ -86,6 +86,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     PLAY_TARGET_MISSING("The game can't be played on %1\$s here. It can be played on: %2\$s."),
     FIRST_SCENE_NOT_FOLLOWED("The game still starts with %1\$s, since gradle.properties couldn't be changed: %2\$s"),
     GAME_SETTINGS_UNAVAILABLE("This project's build doesn't read its first Scene, aspect ratio, and frame rate from gradle.properties yet. Upgrade its template files first."),
+    PAGE_NOT_UTF8("The page %1\$s isn't UTF-8 text, so Kubriko Creator left it alone. Save it as UTF-8 in another editor to change it here."),
     PAGE_NOT_MOVED("Kubriko Creator couldn't move the page %1\$s, so nothing changed. Another program may have its file open."),
     MENTIONS_NOT_FOLLOWED("The links in %1\$s still point at where things were, since the page couldn't be written: %2\$s"),
     MARKDOWN_MISSING("There is no page or document at %1\$s any more, so its links couldn't be put back."),

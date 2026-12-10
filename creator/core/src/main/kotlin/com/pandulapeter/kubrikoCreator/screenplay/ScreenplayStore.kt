@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.screenplay
 
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
+import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
@@ -131,6 +132,11 @@ public class ScreenplayStore(
     public fun read(name: String): String? = fileOf(name).takeIf { it.isFile }?.readUtf8Text()
 
     /**
+     * The bytes of the page [name], whatever they are, or null if there is no such page: what deleting a page keeps.
+     */
+    public fun readBytes(name: String): ByteArray? = fileOf(name).takeIf { it.isFile }?.readBytes()
+
+    /**
      * Writes the page [name] with [text], keeping the line breaks the file has, and creating its folders; refuses a page
      * that isn't UTF-8 text, which would be replaced rather than edited.
      */
@@ -142,6 +148,18 @@ public class ScreenplayStore(
         file.writeTextAtomically(previous?.let(text::withLineBreaksOf) ?: text)
         ownWrites.record(file)
         if (previous == null) refresh() else _revision.update { it + 1 }
+    }
+
+    /**
+     * Writes the deleted page [name] back with the [bytes] it had, creating its folders.
+     */
+    @EditorMutation
+    public fun restore(name: String, bytes: ByteArray) {
+        val file = fileOf(name)
+        file.parentFile.mkdirs()
+        file.writeBytesAtomically(bytes)
+        ownWrites.record(file)
+        refresh()
     }
 
     /**

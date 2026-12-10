@@ -16,6 +16,8 @@ Commands on the screenplay's pages and the documents, written through `Screenpla
   `RestoreMarkdown`, so a stale link isn't turned into another.
 - A page's images move and are renamed with it, and are deleted with it only when no other page shows them and the user
   agrees; undo brings back the bytes.
+- A deleted page comes back with the bytes it had (`RestorePage`), so one that isn't UTF-8 text can be deleted, though
+  never edited.
 - Deleting a page turns the links to it into text the same way, and the AI still hears which pages mentioned what it
   deleted (`mentionedIn`), since their prose may still describe it.
 - Documents are the user's, so renames and deletes leave their mentions as they are.

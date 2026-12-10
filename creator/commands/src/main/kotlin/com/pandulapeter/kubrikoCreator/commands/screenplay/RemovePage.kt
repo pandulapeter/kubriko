@@ -28,7 +28,8 @@ import kotlinx.serialization.json.buildJsonObject
 
 /**
  * Deletes a page's file, and its own images when asked, leaving what mentions it as it is: what [DeletePage] does once
- * the mentions are dealt with, and what undoing a page's creation does.
+ * the mentions are dealt with, and what undoing a page's creation does. Undo writes the page's bytes back ([RestorePage]),
+ * so a page that isn't UTF-8 text can be deleted too.
  */
 @OptIn(EditorMutation::class)
 internal object RemovePage : WriteCommand<DeletePage.Input> {
@@ -41,7 +42,7 @@ internal object RemovePage : WriteCommand<DeletePage.Input> {
     override fun validate(context: CommandContext, input: DeletePage.Input): Rejection? = context.validatePage(input.page)
 
     override suspend fun apply(context: CommandContext, input: DeletePage.Input): Applied = withContext(context.ioDispatcher) {
-        val text = context.screenplay.read(input.page) ?: return@withContext Applied.failed(missingPage(input.page, context.screenplay.scanNames()))
+        val bytes = context.screenplay.readBytes(input.page) ?: return@withContext Applied.failed(missingPage(input.page, context.screenplay.scanNames()))
         val images = if (input.deleteImages) context.unusedImagesOf(input.page) else emptyList()
         val removed = if (images.isEmpty()) null else ReplaceFiles.apply(context, ReplaceFiles.Input(images.associateWith { null }))
         try {
@@ -50,7 +51,7 @@ internal object RemovePage : WriteCommand<DeletePage.Input> {
             removed?.inverse?.let { restoring -> runCatching { restoring.apply(context) }.exceptionOrNull()?.let(exception::addSuppressed) }
             throw exception
         }
-        val recreating = Invocation(CreatePage, CreatePage.Input(input.page, text))
+        val recreating = Invocation(RestorePage, RestorePage.Input(input.page, bytes))
         if (removed == null) return@withContext Applied(inverse = recreating)
         Applied(
             inverse = Invocation(CompositeCommand, CompositeCommand.Input(listOfNotNull(recreating, removed.inverse))),

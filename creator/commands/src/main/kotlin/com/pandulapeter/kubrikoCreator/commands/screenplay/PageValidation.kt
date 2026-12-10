@@ -38,6 +38,12 @@ internal fun CommandContext.validatePage(name: String): Rejection? = if (screenp
 internal fun missingPage(name: String, names: List<String>) = SimilarNames.rejection(LookupProblem.PAGE_MISSING, LookupProblem.PAGE_MISSING_SIMILAR, name, names, name)
 
 /**
+ * Why the page [name] couldn't be read as text: it isn't UTF-8 text, or it is gone.
+ */
+internal fun CommandContext.unreadablePage(name: String) =
+    if (screenplay.fileOf(name).isFile) Rejection(CommandProblem.PAGE_NOT_UTF8, name) else missingPage(name, screenplay.scanNames())
+
+/**
  * Why the page or document [file], which holds [text], has no section headed [heading], naming the sections it has
  * (in quotation marks, since a heading may hold a comma), or the close ones when it has more than a few.
  */

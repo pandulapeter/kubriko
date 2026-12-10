@@ -57,13 +57,19 @@ class ScreenplayStoreTest {
     }
 
     @Test
-    fun aPageThatIsntUtf8TextIsNeitherReadNorWritten() {
+    fun aPageThatIsntUtf8TextIsNeitherReadNorWrittenButDeletedAndRestoredByItsBytes() {
         val bytes = byteArrayOf(0x23, 0x20, 0xC3.toByte(), 0x28)
         val file = File(root, "screenplay/README.md").apply { parentFile.mkdirs() }
         file.writeBytes(bytes)
         assertNull(store.read("README"))
         assertFailsWith<IOException> { store.write("README", "# New\n") }
         assertContentEquals(bytes, file.readBytes())
+        assertContentEquals(bytes, store.readBytes("README"))
+        store.delete("README")
+        assertNull(store.readBytes("README"))
+        store.restore("README", bytes)
+        assertContentEquals(bytes, file.readBytes())
+        assertEquals(listOf("README"), store.names())
     }
 
     @Test

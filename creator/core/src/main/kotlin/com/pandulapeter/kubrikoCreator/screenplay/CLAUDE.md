@@ -13,7 +13,8 @@ The screenplay's pages (`screenplay/**/*.md`) and the project's other Markdown f
 user's.
 
 - Pages are written only by the page commands through `ScreenplayStore`, which checks the folder again before writing,
-  so a page made outside meanwhile is never written over, and neither reads nor writes one that isn't UTF-8 text.
+  so a page made outside meanwhile is never written over, and neither reads nor writes one that isn't UTF-8 text. Such
+  a page can still be deleted, and every deleted page comes back with the bytes it had.
 - A page's images lie next to it (`<page>-<n>.<ext>`), are only ever written as new files, and are scaled to
   `PageImages.MAXIMUM_WIDTH`, since pages live in git.
 - `DocumentStore` knows the documents from the last scan and its own writes, never writes over a file, and undoes a

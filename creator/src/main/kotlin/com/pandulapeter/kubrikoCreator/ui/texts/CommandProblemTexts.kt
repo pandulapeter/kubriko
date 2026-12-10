@@ -109,6 +109,7 @@ import kubriko.creator.generated.resources.error_command_opacity_out_of_range
 import kubriko.creator.generated.resources.error_command_page_image_source
 import kubriko.creator.generated.resources.error_command_page_image_unreadable
 import kubriko.creator.generated.resources.error_command_page_not_moved
+import kubriko.creator.generated.resources.error_command_page_not_utf8
 import kubriko.creator.generated.resources.error_command_page_taken
 import kubriko.creator.generated.resources.error_command_page_too_long
 import kubriko.creator.generated.resources.error_command_parameter_is_property
@@ -267,6 +268,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.DOCUMENT_TOO_LONG -> Res.string.error_command_document_too_long
     CommandProblem.DOCUMENT_UNREADABLE -> Res.string.error_command_document_unreadable
     CommandProblem.PAGE_NOT_MOVED -> Res.string.error_command_page_not_moved
+    CommandProblem.PAGE_NOT_UTF8 -> Res.string.error_command_page_not_utf8
     CommandProblem.MENTIONS_NOT_FOLLOWED -> Res.string.error_command_mentions_not_followed
     CommandProblem.MARKDOWN_MISSING -> Res.string.error_command_markdown_missing
     CommandProblem.PAGE_IMAGE_SOURCE -> Res.string.error_command_page_image_source

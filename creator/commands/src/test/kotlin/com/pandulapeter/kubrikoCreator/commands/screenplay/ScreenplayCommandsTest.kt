@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
@@ -27,7 +28,9 @@ import com.pandulapeter.kubrikoCreator.commands.testScope
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class ScreenplayCommandsTest {
@@ -129,5 +132,31 @@ class ScreenplayCommandsTest {
         MovePage.apply(context, MovePage.Input("notes", "Notes (old)"))
         val deleted = context.assertRoundTrip(Invocation(DeletePage, DeletePage.Input("Notes (old)"))) { context.pages() }
         assertEquals(emptyMap(), deleted)
+    }
+
+    @Test
+    fun aPageThatIsntUtf8TextIsDeletedAndComesBackByteForByteButIsntEdited() = runTest {
+        val context = commandContext()
+        val latin1 = "# Café\n".toByteArray(Charsets.ISO_8859_1)
+        val file = File(context.project.rootDirectory, "screenplay/menu.md").apply { parentFile.mkdirs() }
+        file.writeBytes(latin1)
+        context.screenplay.refresh()
+        assertEquals(Rejection(CommandProblem.PAGE_NOT_UTF8, "menu"), EditPage.apply(context, EditPage.Input("menu", "# Menu\n")).failure)
+        assertContentEquals(latin1, file.readBytes())
+        val bytes = { file.takeIf { it.isFile }?.readBytes()?.toList() }
+        assertNull(context.assertRoundTrip(Invocation(DeletePage, DeletePage.Input("menu")), bytes))
+    }
+
+    @Test
+    fun aChangeToAPageThatIsntUtf8TextChangesItsHash() = runTest {
+        val context = commandContext()
+        val file = File(context.project.rootDirectory, "screenplay/menu.md").apply { parentFile.mkdirs() }
+        val target = CommandTarget.Page("menu")
+        assertEquals(0, context.contentHashesOf(listOf(target))[target])
+        file.writeBytes("# Café\n".toByteArray(Charsets.ISO_8859_1))
+        val hash = context.contentHashesOf(listOf(target))[target]
+        file.writeBytes("# Cafés\n".toByteArray(Charsets.ISO_8859_1))
+        assertNotEquals(0, hash)
+        assertNotEquals(hash, context.contentHashesOf(listOf(target))[target])
     }
 }

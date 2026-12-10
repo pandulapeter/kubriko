@@ -261,7 +261,7 @@ public class CommandContext(
             }
         }
         if (pageNames.isNotEmpty()) {
-            withContext(ioDispatcher) { pageNames.forEach { name -> hashes[CommandTarget.Page(name)] = screenplay.read(name)?.hashCode() ?: 0 } }
+            withContext(ioDispatcher) { pageNames.forEach { name -> hashes[CommandTarget.Page(name)] = screenplay.readBytes(name)?.contentHashCode() ?: 0 } }
         }
         if (documentPaths.isNotEmpty()) {
             withContext(ioDispatcher) { documentPaths.forEach { path -> hashes[CommandTarget.Document(path)] = documents.fileOf(path).takeIf { it.isFile }?.readBytes()?.contentHashCode() ?: 0 } }
