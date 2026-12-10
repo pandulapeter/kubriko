@@ -1191,7 +1191,7 @@ and the row's layout is every settings row's).
 `src/main/composeResources/values/strings.xml`, tests: `src/test/.../ui/settings/CreatorSettingsDialogTest.kt` (new)
 
 ### Problem
-On Creator settings' Appearance page (`build/ui-snapshots/creator-settings-popup.png`):
+On Creator settings' Appearance page (`build/ui-snapshots/creator-settings.png`):
 
 1. The label "Interface size" wraps onto two lines, as no other row's does: `SettingsRow` gives the label what the
    control leaves, and the five segments (75%, 85%, 100%, 115%, 130%) take most of the page's width.

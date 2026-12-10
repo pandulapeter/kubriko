@@ -52,21 +52,13 @@ public fun ComposeUiTest.showing(content: @Composable () -> Unit): Unit = setCon
 }
 
 /**
- * Saves what is shown now as `build/ui-snapshots/<name>.png`, and an open menu or popup, which is a root of its own, as
- * `<name>-popup.png` (numbered after the first).
+ * Saves what is shown now as `build/ui-snapshots/<name>.png`. An open menu or popup is a root of its own, but every root
+ * is captured as the whole scene, so the first one's image holds them all.
  */
 @OptIn(ExperimentalTestApi::class)
 public fun ComposeUiTest.saveSnapshot(name: String) {
-    val roots = onAllNodes(isRoot())
-    roots.fetchSemanticsNodes().indices.forEach { index ->
-        val png = Image.makeFromBitmap(roots[index].captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG) ?: return@forEach
-        val suffix = when (index) {
-            0 -> ""
-            1 -> "-popup"
-            else -> "-popup$index"
-        }
-        File("build/ui-snapshots").apply { mkdirs() }.resolve("$name$suffix.png").writeBytes(png.bytes)
-    }
+    val png = Image.makeFromBitmap(onAllNodes(isRoot())[0].captureToImage().asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG) ?: return
+    File("build/ui-snapshots").apply { mkdirs() }.resolve("$name.png").writeBytes(png.bytes)
 }
 
 /**
