@@ -865,3 +865,51 @@ after closing is ignored (`trySend` fails on a closed channel).
 ### Tests
 - `LatestValueSaverTest`: `closeAndFlushWritesTheLastValue`, `aSaveAfterClosingIsIgnored`.
 - `SidebarFolderExpansionTest.aChoiceMadeJustBeforeClosingIsKept` (and the same for the other two).
+
+## W10: Say which newer library it is when a project's classes don't link against Creator's
+
+**Kind:** improvement  ·  **Severity:** low
+**Challenged:** not yet (moved here from the fix batch fix-3: it has two reasonable designs, and one reverses a tested
+decision).
+**Files:** `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SharedLibraries.kt`,
+`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneEditingController.kt`,
+`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneEditingState.kt`,
+`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneView.kt`,
+`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/CLAUDE.md`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/scenes/SceneInspector.kt` (and `strings.xml`),
+tests: `SharedLibrariesTest.kt`, `SceneEditingControllerTest.kt`, `SceneViewTest.kt`
+
+### Problem
+`SharedLibraries.check` refuses a project only for a newer major or minor of Compose or `kotlin-stdlib`. Every other
+library Creator shares with the project's classes (`kotlinx-coroutines`, `kotlinx-serialization`, which every Actor's
+saved state is read with, `kotlin-reflect`) loads whatever its version, with one console line per set of them
+(`SceneStatus.NEWER_LIBRARIES`). That is on purpose and pinned: `SharedLibrariesTest.aNewerVersionOfAnotherLibraryOnlyWarns`
+and `SceneEditingControllerTest.newerOtherLibrariesAreReportedOnceAndTheSceneOpens` both use a newer coroutines, and
+the package's `CLAUDE.md` says "another newer shared library loads with a console warning".
+
+When such a project does call what Creator's copy lacks, the `LinkageError` is swallowed where it lands, with nothing
+pointing back at that console line: in `SceneView.createActor` the Actor becomes one that "couldn't be created" (the
+hint, `scene_actor_not_created_hint`, blames a missing type or an outdated class), and from `SceneView`'s creation it
+fails the Scene with `SceneProblem.VIEW_FAILED` and the bare error text.
+
+### Fix
+Two designs, to be chosen when this is challenged:
+
+1. **Name the libraries where the failure shows (recommended).** Loading stays as it is. `SceneEditingState.Open` gets
+   `newerLibraries: List<String>` (what `reportNewer` already formats), set by `open` and `update` from the verdict.
+   `SceneView.createActor` notes the IDs of the Actors a `LinkageError` (not an `Exception`) left uncreated
+   (`unlinkedIds`, beside `uncreatedIds`), and the inspector's hint for one of those, when `newerLibraries` isn't empty,
+   is a second string naming them ("…its class calls what Kubriko Creator's copy of a newer library lacks: %1$s"). A
+   `LinkageError` reaching `onViewFailed` with newer libraries known fails with a new
+   `SceneProblem.VIEW_FAILED_NEWER_LIBRARY` naming them (its English in the enum, its string in the app, mapped in
+   `ui/texts`).
+2. **Gate the two libraries.** Add `org.jetbrains.kotlinx:kotlinx-coroutines-*` and `kotlinx-serialization-*` to
+   `isGated()`, so a newer major or minor is `Verdict.Refused`. Small, but it takes the Scene editor away from every
+   project one minor ahead, though both libraries keep their stable API binary compatible, so nearly all of those
+   Scenes would have drawn; the two tests above and the `CLAUDE.md` line change with it.
+
+### Tests
+- Design 1: `SceneViewTest.anActorWhoseClassDoesntLinkIsToldFromOneThatThrew`,
+  `SceneEditingControllerTest.theOpenSceneKnowsTheNewerLibraries` (also after an update swaps classes), and
+  `aViewThatDoesntLinkWithNewerLibrariesNamesThem`; a snapshot of the inspector's hint.
+- Design 2: `SharedLibrariesTest.aNewerMinorOfCoroutinesOrSerializationIsRefused`, a newer patch of them only warns.

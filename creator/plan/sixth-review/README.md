@@ -30,7 +30,7 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
    - `506670fec`: generated code changed by hand is kept when its type is deleted, renamed, or replaced.
    - `fdad7cb53`: consecutive edits merge into one undo step only while the same fields change.
 3. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
-   under its header): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
+   under its header; W10, moved there from fix-3, is not challenged yet): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
    `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
    user says to carry them out; then they go by the `codebase-review` skill's execution (section 4), a few plans per
    agent, re-checking each quoted snippet first, since the fix batches change code after the plans were written.
@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-3 (workspace, Scene runtime)
 
-- **W10** LOW-MED S: SharedLibraries.kt:63-65 gate kotlinx-serialization/coroutines like Compose/stdlib, or name library in uncreated notice on LinkageError.
 - **W11** LOW S(UX): SceneEditingController :277-280 Failed/Unsupported Scene doesn't retry after fix (test aFailedBuildSaysSoUntilItIsTriedAgain pins it); re-open in markOutdated.
 
 ### fix-4 (workspace, Scene runtime)
