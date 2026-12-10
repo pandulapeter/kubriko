@@ -60,7 +60,11 @@ internal class MetadataManagerImpl(
         fpsFrameCount++
         fpsAccumulatedTimeMs += deltaTimeInMilliseconds
         if (fpsAccumulatedTimeMs >= FPS_SAMPLE_INTERVAL_MS) {
-            _fps.value = fpsFrameCount * 1000f / fpsAccumulatedTimeMs
+            val fps = fpsFrameCount * 1000f / fpsAccumulatedTimeMs
+            // Setting an equal value changes nothing, but would box it first.
+            if (fps != _fps.value) {
+                _fps.value = fps
+            }
             fpsFrameCount = 0
             fpsAccumulatedTimeMs = 0L
         }

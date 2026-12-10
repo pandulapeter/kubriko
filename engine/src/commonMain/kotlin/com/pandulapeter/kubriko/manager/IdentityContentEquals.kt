@@ -24,3 +24,14 @@ internal fun <T> List<T>.contentEquals(other: List<T>): Boolean {
     }
     return true
 }
+
+/**
+ * The same comparison between two lists indexed in O(1), without an iterator, for the per-tick paths (see [ListMirror]).
+ */
+internal fun <T> ArrayList<T>.contentEquals(other: ArrayList<T>): Boolean {
+    if (size != other.size) return false
+    for (i in indices) {
+        if (this[i] !== other[i]) return false
+    }
+    return true
+}

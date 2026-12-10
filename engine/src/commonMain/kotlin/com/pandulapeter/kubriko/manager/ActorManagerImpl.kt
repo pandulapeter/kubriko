@@ -73,13 +73,7 @@ internal class ActorManagerImpl(
             .asStateFlowOnMainThread(persistentListOf())
     }
 
-    /**
-     * Mirror of the published active Dynamic list for the update loop: iterating the persistent list directly would
-     * allocate a trie iterator every frame, while the ArrayList mirror is indexable in O(1). Refilled only when the
-     * published list reference changes; tick-thread-private.
-     */
-    private val activeDynamicMirror = ArrayList<Dynamic>()
-    private var lastMirroredActiveDynamicActors: ImmutableList<Dynamic>? = null
+    private val activeDynamicActorsMirror = ListMirror<Dynamic>()
 
     override fun onInitialize(kubriko: Kubriko) {
         kubrikoImpl = kubriko as KubrikoImpl
@@ -112,15 +106,10 @@ internal class ActorManagerImpl(
             culler.refreshActiveDynamicActorsBeforeUpdate(shouldPutFarAwayActorsToSleep)
 
         if (shouldUpdateActorsWhileNotRunning || stateManager.isRunning.value) {
-            val currentActiveDynamicActors = activeDynamicActors.value
-            if (currentActiveDynamicActors !== lastMirroredActiveDynamicActors) {
-                lastMirroredActiveDynamicActors = currentActiveDynamicActors
-                activeDynamicMirror.clear()
-                activeDynamicMirror.addAll(currentActiveDynamicActors)
-            }
-            for (i in activeDynamicMirror.indices) {
+            val actorsToUpdate = activeDynamicActorsMirror.of(activeDynamicActors.value)
+            for (i in actorsToUpdate.indices) {
                 if (kubrikoImpl.isDisposedInternal) return
-                activeDynamicMirror[i].update(deltaTimeInMilliseconds)
+                actorsToUpdate[i].update(deltaTimeInMilliseconds)
             }
             if (kubrikoImpl.isDisposedInternal) return
         }

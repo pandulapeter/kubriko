@@ -61,6 +61,12 @@ internal class ActorCuller(
     private val visibleScratch = ArrayList<Visible>()
     private val dynamicScratch = ArrayList<Dynamic>()
 
+    /** The lists culled, and the culled sets last published, as the cull reads them every tick. */
+    private val visibleActorsMirror = ListMirror<Visible>()
+    private val dynamicActorsMirror = ListMirror<Dynamic>()
+    private val publishedVisibleActorsMirror = ListMirror<Visible>()
+    private val publishedDynamicActorsMirror = ListMirror<Dynamic>()
+
     /**
      * This and the two arrays below are the draw-cache reuse snapshots: the published list reference identifies the
      * culled set, and the primitive arrays capture each actor's drawingOrder/layerIndex at the last rebuild. When all
@@ -75,12 +81,12 @@ internal class ActorCuller(
     /** This and the two below record when, and against which inputs, the visible set was last culled. */
     private var lastVisibleActors: ImmutableList<Visible>? = null
     private var lastVisibleRefreshTime = -1L
-    private var lastViewportSizeForVisible: Size? = null
+    private var lastViewportSizeForVisible = Size.Unspecified
 
     /** This and the two below record when, and against which inputs, the active Dynamic set was last culled. */
     private var lastDynamicActors: ImmutableList<Dynamic>? = null
     private var lastDynamicRefreshTime = -1L
-    private var lastViewportSizeForDynamic: Size? = null
+    private var lastViewportSizeForDynamic = Size.Unspecified
 
     /** The overlay list [sortedOverlayActorsByLayer] was last built from. */
     private var lastOverlayActors: ImmutableList<Overlay>? = null
@@ -101,11 +107,11 @@ internal class ActorCuller(
         val rightBound = viewportCenter.x.raw + halfScaledWidth + edgeBuffer
         val bottomBound = viewportCenter.y.raw + halfScaledHeight + edgeBuffer
 
-        // Cull into the reusable scratch buffer rather than a filtered copy. Iterate the source via its
-        // iterator: `actors` is a persistent vector whose indexed get() is a trie walk, so a for-each is
-        // cheaper than indexing it.
+        // Cull into the reusable scratch buffer rather than a filtered copy.
+        val actorsToCull = visibleActorsMirror.of(actors)
         visibleScratch.clear()
-        for (actor in actors) {
+        for (i in actorsToCull.indices) {
+            val actor = actorsToCull[i]
             if (actor.isAlwaysVisible) {
                 visibleScratch.add(actor)
                 continue
@@ -117,7 +123,7 @@ internal class ActorCuller(
         // Only publish a fresh ImmutableList when the visible set actually changed. The StateFlow
         // already dedupes equal values, so consumers observe identical emissions and identical
         // .value contents — we just skip allocating the list in the common unchanged case.
-        if (!_visibleActorsWithinViewport.value.contentEquals(visibleScratch)) {
+        if (!publishedVisibleActorsMirror.of(_visibleActorsWithinViewport.value).contentEquals(visibleScratch)) {
             _visibleActorsWithinViewport.value = visibleScratch.toImmutableList()
         }
 
@@ -202,8 +208,10 @@ internal class ActorCuller(
 
         // Cull into the reusable scratch buffer, then only publish a fresh ImmutableList when the
         // active set changed (see updateVisibleActorsWithinViewport for the rationale).
+        val actorsToCull = dynamicActorsMirror.of(actors)
         dynamicScratch.clear()
-        for (actor in actors) {
+        for (i in actorsToCull.indices) {
+            val actor = actorsToCull[i]
             val isActive = if (!actor.isAlwaysActive && actor is Positionable) {
                 actor.body.axisAlignedBoundingBox.touchesBounds(leftBound, topBound, rightBound, bottomBound)
             } else {
@@ -213,7 +221,7 @@ internal class ActorCuller(
                 dynamicScratch.add(actor)
             }
         }
-        if (!_activeDynamicActors.value.contentEquals(dynamicScratch)) {
+        if (!publishedDynamicActorsMirror.of(_activeDynamicActors.value).contentEquals(dynamicScratch)) {
             _activeDynamicActors.value = dynamicScratch.toImmutableList()
         }
     }
@@ -235,7 +243,7 @@ internal class ActorCuller(
             } else {
                 // Without a measured viewport nothing is far away; the first measured size triggers a real cull.
                 lastDynamicActors = currentDynamicActors
-                lastViewportSizeForDynamic = null
+                lastViewportSizeForDynamic = Size.Unspecified
                 if (_activeDynamicActors.value !== currentDynamicActors) {
                     _activeDynamicActors.value = currentDynamicActors
                 }
