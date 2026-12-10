@@ -185,15 +185,60 @@ class SceneStoreTest {
         levels.mkdirs()
         val main = File(levels, "main.json").apply { writeText("[]") }
         scan(main)
+        store.descriptions.set("main", "the first level")
         levels.setWritable(false)
         try {
             assumeFalse(levels.canWrite())
             assertFailsWith<IOException> { store.delete("main") }
             assertTrue(main.exists())
             assertTrue(store.exists("main"))
+            assertEquals("the first level", store.descriptions.of("main"))
         } finally {
             levels.setWritable(true)
         }
+    }
+
+    @Test
+    fun aSceneStaysWhereItIsWhenTheDescriptionsCantBeRead() {
+        store.write("main", "[]")
+        store.descriptions.set("main", "the first level")
+        store.takeChanges()
+        val descriptions = File(root, SceneDescriptions.FILE)
+        assumeFalse("the file is still readable", !descriptions.setReadable(false) || runCatching { descriptions.readText() }.isSuccess)
+        try {
+            assertFailsWith<IOException> { store.delete("main") }
+            assertFailsWith<IOException> { store.move("main", "other") }
+            assertTrue(store.exists("main"))
+            assertFalse(store.exists("other"))
+            assertEquals(emptyList(), store.takeChanges())
+        } finally {
+            descriptions.setReadable(true)
+        }
+        assertEquals(mapOf("main" to "the first level"), store.descriptions.all())
+    }
+
+    @Test
+    fun aSceneIsNotCreatedWhenItsDescriptionCantBeWritten() {
+        File(root, SceneDescriptions.FILE).mkdirs()
+        assertFailsWith<IOException> { store.create("main", "[]", "the first level") }
+        assertFalse(store.exists("main"))
+        assertEquals(emptyList(), store.scanNames())
+        assertEquals(emptyList(), store.takeChanges())
+    }
+
+    @Test
+    fun aSceneThatCantBeMovedLeavesEveryDescriptionAsItWas() {
+        store.create("main", "[]", "the first level")
+        store.create("other", "[]", "the menu")
+        assertFalse(store.move("main", "other"))
+        assertEquals(mapOf("main" to "the first level", "other" to "the menu"), store.descriptions.all())
+    }
+
+    @Test
+    fun aSceneThatCantBeWrittenLeavesNoDescription() {
+        val failing = SceneStore(root, writeText = { _, _ -> throw IOException("Locked.") }) { scanned }
+        assertFailsWith<IOException> { failing.create("main", "[]", "the first level") }
+        assertEquals(emptyMap(), failing.descriptions.all())
     }
 
     @Test

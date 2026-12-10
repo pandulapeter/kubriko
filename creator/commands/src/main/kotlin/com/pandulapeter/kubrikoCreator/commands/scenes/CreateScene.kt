@@ -43,8 +43,7 @@ public object CreateScene : WriteCommand<CreateScene.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val isWritten = withContext(context.ioDispatcher) {
             if (context.scenes.scanNames().any { it.equals(input.scene, ignoreCase = true) }) return@withContext false
-            context.scenes.write(input.scene, input.content)
-            context.scenes.descriptions.set(input.scene, input.description)
+            context.scenes.create(input.scene, input.content, input.description)
             true
         }
         if (!isWritten) return Applied.failed(Rejection(CommandProblem.SCENE_NAME_TAKEN))

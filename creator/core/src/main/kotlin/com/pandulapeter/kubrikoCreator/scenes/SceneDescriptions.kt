@@ -62,6 +62,18 @@ public class SceneDescriptions(
         descriptions[oldName]?.let { descriptions - oldName + (newName to it) } ?: descriptions
     }
 
+    /**
+     * Puts [descriptions] back, as they were before a change whose Scene file then couldn't follow it.
+     */
+    @EditorMutation
+    internal fun restore(descriptions: Map<String, String>) {
+        try {
+            change { descriptions }
+        } catch (_: IOException) {
+            // The failure that led here is the one to report.
+        }
+    }
+
     private fun change(change: (Map<String, String>) -> Map<String, String>) {
         var isRead = false
         var next: Map<String, String>? = null

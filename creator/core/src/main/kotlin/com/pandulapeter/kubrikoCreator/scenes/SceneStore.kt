@@ -155,19 +155,24 @@ public class SceneStore(
      * (in a project of several modules, each may have one).
      *
      * @return Whether it was moved: Windows refuses to move a file another program (the running game) has open.
+     * @throws IOException When its description can't be moved, which leaves the Scene where it was.
      */
     @EditorMutation
     public fun move(oldName: String, newName: String): Boolean {
         val source = file(oldName) ?: return false
         val target = File(rootOf(source) ?: sceneDirectory, "$newName.$EXTENSION")
-        if (!source.moveWithoutReplacing(target)) return false
+        val previous = descriptions.all()
+        descriptions.move(oldName, newName)
+        if (!source.moveWithoutReplacing(target)) {
+            descriptions.restore(previous)
+            return false
+        }
         cache.remove(source)
         ownWrites.record(source)
         ownWrites.record(target)
         onRemoved(oldName)
         onWritten(newName)
         recordedChanges += SceneChange.Moved(oldName, newName)
-        descriptions.move(oldName, newName)
         return true
     }
 
@@ -198,6 +203,23 @@ public class SceneStore(
     @EditorMutation
     public fun write(name: String, content: String) {
         recordedChanges += writeFile(name, content, actors = null)
+    }
+
+    /**
+     * Writes [content] as the new Scene [name] with its [description], or neither.
+     *
+     * @throws IOException When the description or the file can't be written.
+     */
+    @EditorMutation
+    public fun create(name: String, content: String, description: String?) {
+        val previous = descriptions.all()
+        descriptions.set(name, description)
+        try {
+            write(name, content)
+        } catch (exception: IOException) {
+            descriptions.restore(previous)
+            throw exception
+        }
     }
 
     /**
@@ -273,14 +295,21 @@ public class SceneStore(
     }
 
     /**
-     * Deletes the Scene [name] and its description.
+     * Deletes the Scene [name] and its description, or neither.
      *
-     * @throws IOException When its file is there but can't be deleted.
+     * @throws IOException When its file is there but can't be deleted, or its description can't be taken away.
      */
     @EditorMutation
     public fun delete(name: String) {
-        if (deleteFile(name)) recordedChanges += SceneChange.Deleted(name)
+        val previous = descriptions.all()
         descriptions.set(name, null)
+        val isDeleted = try {
+            deleteFile(name)
+        } catch (exception: IOException) {
+            descriptions.restore(previous)
+            throw exception
+        }
+        if (isDeleted) recordedChanges += SceneChange.Deleted(name)
     }
 
     /**

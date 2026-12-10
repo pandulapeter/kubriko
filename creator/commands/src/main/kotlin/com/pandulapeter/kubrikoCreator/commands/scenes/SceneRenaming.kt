@@ -38,15 +38,23 @@ internal suspend fun CommandContext.renameScene(oldName: String, newName: String
  * back the ones moved before it, so that nothing changes.
  *
  * @return The Scene that couldn't be moved, or null if every one was.
+ * @throws IOException When a Scene's description couldn't be moved, with nothing changed either.
  */
 @EditorMutation
 internal suspend fun CommandContext.renameScenes(renamed: Map<String, String>): String? {
     if (renamed.isEmpty()) return null
     val notMoved = withContext(ioDispatcher) {
         val moved = ArrayList<String>()
+        fun moveBack() = moved.asReversed().forEach { scenes.move(renamed.getValue(it), it) }
         for ((oldName, newName) in renamed) {
-            if (!scenes.move(oldName, newName)) {
-                moved.asReversed().forEach { scenes.move(renamed.getValue(it), it) }
+            val isMoved = try {
+                scenes.move(oldName, newName)
+            } catch (exception: IOException) {
+                moveBack()
+                throw exception
+            }
+            if (!isMoved) {
+                moveBack()
                 return@withContext oldName
             }
             moved += oldName
