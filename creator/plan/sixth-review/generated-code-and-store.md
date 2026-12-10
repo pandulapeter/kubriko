@@ -673,8 +673,8 @@ its file.
 
 ## G15: Say once that a Scene couldn't be loaded when an Event asks for it every frame
 
-**Challenged:** not yet. Noted by the regression read's fix of `c5f5314f3`: how often to try again and to report is a
-choice.
+**Challenged:** amended — reporting once leaves the retry itself running (a coroutine, a read, and an exception every
+frame or two, and on the web a request each), so the chosen design also waits a second between tries.
 **Kind:** bug  ·  **Severity:** low
 **Files:** `core/…/actors/codegen/ScenesCodeGenerator.kt`, `core/src/test/…/actors/codegen/ScenesCodeGeneratorTest.kt`,
 `core/src/test/resources/generated/GeneratedScenes.kt.txt`
@@ -689,25 +689,27 @@ game runs.
 
 ### Fix
 
-One of:
+Chosen: 1.
 
-1. **Report once per Scene name until a load works**: a set of the names already reported, cleared when any Scene
-   loads. The read is still tried again each time, so a file that appears later (the web build still fetching it) is
-   found, and the log stays readable. No allocation per frame beyond the read that already happens.
+1. **Report once per Scene name, and wait between tries**: a set of the names already reported, cleared when any
+   Scene loads, and the time of the last failed try per name: `goTo` ignores a Scene that failed less than a second
+   ago (`TimeSource.Monotonic`, no allocation in the frames that ask), so an Event asking every frame reads the file
+   once a second rather than once a frame (on the web each read is a request), and a file that appears later is still
+   found.
 2. **A limit on tries**: after a few failures in a row for one name, `goTo` ignores it until another Scene loads.
    Stops the reads too, but a Scene that would have loaded on a later try never does.
 3. **Leave it**: a Scene that can't be read is a broken project, and the repeated line is at least loud.
 
-Recommended: 1.
-
 ### Tests
 - `ScenesCodeGeneratorTest`: the generated `load` reports through the guard, and a successful load clears it; the
   golden `GeneratedScenes.kt.txt` is updated (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`).
-- With G14's harness: a Go to Scene every frame to a missing Scene logs one line in 60 frames.
+- With G14's harness (`../01-proof-and-foundations.md` → Generated code that runs), which this test waits for: a Go
+  to Scene every frame to a missing Scene logs one line and reads its file once in 60 frames.
 
 ## I22: Don't force every generated file to the disk when many are written at once
 
-**Challenged:** not yet. From the regression read of `ab44ad2ab`: measured, and the simple remedy turned out unsafe.
+**Challenged:** amended — leaving it is chosen, and what that takes is written down (one line in foundation's
+`CLAUDE.md`), so the plan has an end.
 **Kind:** optimization  ·  **Severity:** low
 **Files:** `foundation/…/foundation/AtomicFileWrites.kt`, `core/…/actors/store/GeneratedCodeFiles.kt`,
 `core/…/actors/codegen/GeneratedFile.kt`, `foundation/src/test/…/foundation/AtomicFileWritesTest.kt`,
@@ -744,8 +746,11 @@ One of:
 2. **Leave it**: the cost is rare, off the main thread, and bounded (4 to 5 ms per file), and every file stays safe
    under one rule.
 
-Recommended: 2, unless the benchmark (`CreatorBenchmarkTest`) shows the first generation of a large project
-bothering someone; then 1.
+Chosen: 2. Carrying it out is one line in `foundation/…/foundation/CLAUDE.md`: generated code is forced to the disk
+like every other file, because a file torn by a power loss fails `GeneratedFile.isUnchanged` and would be kept as
+changed by hand; about 4 ms per file on an SSD, paid for every file only when everything is generated at once. This
+plan is deleted with that commit. The first design is taken up again only when `CreatorBenchmarkTest` shows a first
+generation long enough to matter.
 
 ### Tests
 - For 1: `AtomicFileWritesTest` covers the unforced path's content, permissions, and link handling as the forced
