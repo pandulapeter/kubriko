@@ -272,7 +272,7 @@ class PlayingBlocksTest {
                     mapOf("type" to "end"),
                     otherActorType = "Brick",
                 ),
-                event("keyPressed", mapOf("type" to "goToScene", "scene" to SHORT_SCENE), key = "R"),
+                event("keyPressed", mapOf("type" to "restartScene"), key = "R"),
             ),
         )
     }
