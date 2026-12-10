@@ -143,6 +143,16 @@ class KubrikoApiTest {
     }
 
     @Test
+    fun aDownloadThatFailsMidwayLeavesNothingInTheCache() {
+        val sources = KubrikoSources(cache, home) { _, target ->
+            target.writeText("half of a jar")
+            throw IOException("Connection reset.")
+        }
+        assertEquals(KubrikoArtifact.entries, sources.find("Kubriko", "1.0.0").unreadable)
+        assertEquals(emptyList(), cache.listFiles().orEmpty().map { it.name })
+    }
+
+    @Test
     fun theToolReadsTheProjectsKubrikoVersionAndSaysWhenItsSourcesCannotBeRead() {
         sourcesJar(File(home, ".m2/repository/io/github/pandulapeter/kubriko/engine/0.9.0/engine-0.9.0-sources.jar"), "commonMain/BoxBody.kt" to "class BoxBody")
         val project = File(home, "project")

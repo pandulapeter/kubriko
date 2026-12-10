@@ -88,9 +88,9 @@ internal class KubrikoSources(
         val cached = File(cacheDirectory, fileName)
         if (cached.isFile) return cached
         failedDownloads[fileName]?.let { if (nanoTime() - it < RETRY_FAILED_DOWNLOAD_AFTER.toNanos()) return null }
+        val partial = File(cacheDirectory, "$fileName.download")
         return try {
             cacheDirectory.mkdirs()
-            val partial = File(cacheDirectory, "$fileName.download")
             download("$MAVEN_CENTRAL/$groupPath/${artifact.artifactId}/$version/$fileName", partial)
             partial.renameTo(cached)
             failedDownloads -= fileName
@@ -98,6 +98,9 @@ internal class KubrikoSources(
         } catch (_: IOException) {
             failedDownloads[fileName] = nanoTime()
             null
+        } finally {
+            // Gone already when it was renamed: what is left is half a download, or one that couldn't be renamed.
+            partial.delete()
         }
     }
 
