@@ -35,6 +35,11 @@ class ScenesCodeGeneratorTest {
     }
 
     @Test
+    fun aSceneThatCouldNotBeLoadedLeavesTheShownOneCurrentSoGoingToItTriesAgain() {
+        assertContains(code, "                if (currentScene == scene) currentScene = shownScene\n                return@launch\n            }\n            shownScene = scene\n")
+    }
+
+    @Test
     fun onlyLaterScenesRemoveTheActorsBeforeThemCountingTheChangeAndManagersThatAreActorsStay() {
         assertContains(code, "    @Volatile\n    var sceneChanges = 0\n        private set\n")
         assertContains(code, "if (!isFirst) {\n                startScene()\n                actorManager.removeAll()\n                actorManager.add(managerActors)\n            }\n")

@@ -115,6 +115,60 @@ public object ScenesCodeGenerator {
             |    }
     """.trimMargin()
 
+    /**
+     * How Scenes are loaded: the first one, the ones Blocks go to, and the current one again.
+     */
+    private fun loadingMembers(delivery: CustomEventDelivery) = """
+            |
+            |    override fun onInitialize(kubriko: Kubriko) {${delivery.lookups}
+            |        if (!isInSceneEditor && firstScene != null) load(firstScene, isFirst = true)
+            |    }
+            |
+            |    /**
+            |     * Removes every Actor and adds the Actors of [scene] instead, once its file is read. Asking for the Scene that is
+            |     * shown or being loaded again (from an Event that runs every frame, for example) doesn't start it over; asking
+            |     * again for one that couldn't be loaded tries again.
+            |     */
+            |    fun goTo(scene: String) {
+            |        if (!isInSceneEditor && scene != currentScene) load(scene, isFirst = false)
+            |    }
+            |
+            |    /**
+            |     * Loads the current Scene again, as it was placed, unless it is still being loaded.
+            |     */
+            |    fun restart() {
+            |        val scene = currentScene ?: return
+            |        if (!isInSceneEditor && loading?.isActive != true) load(scene, isFirst = false)
+            |    }
+            |
+            |    private fun load(scene: String, isFirst: Boolean) {
+            |        currentScene = scene
+            |        loading?.cancel()
+            |        loading = scope.launch {
+            |            val actors = try {
+            |                serializationManager.deserializeActors(Res.readBytes("$SCENE_DIRECTORY/${'$'}scene.json").decodeToString())
+            |            } catch (exception: CancellationException) {
+            |                throw exception
+            |            } catch (exception: Exception) {
+            |                Logger.log(message = "The Scene ${'$'}scene couldn't be loaded.", details = exception.message, source = "$SCENES_NAME")
+            |                println("[$SCENES_NAME] The Scene ${'$'}scene couldn't be loaded. ${'$'}{exception.message}")
+            |                // Going to it again tries again, since it isn't the Scene shown.
+            |                if (currentScene == scene) currentScene = shownScene
+            |                return@launch
+            |            }
+            |            shownScene = scene
+            |            // The first Scene keeps what the Managers added when the game started.
+            |            if (!isFirst) {
+            |                ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}
+            |                actorManager.removeAll()
+            |                actorManager.add(managerActors)
+            |            }
+            |            // The settings fit the view, so they come first, before an Actor's added Event can zoom the camera.
+            |            actorManager.add(actors.sortedBy { it !is ${SceneSettingsCodeGenerator.SETTINGS_NAME} })
+            |        }
+            |    }
+    """.trimMargin()
+
     private fun importsOf(packageName: String) = listOf(
         "com.pandulapeter.kubriko.Kubriko",
         "com.pandulapeter.kubriko.actor.Actor",
@@ -176,6 +230,11 @@ public object ScenesCodeGenerator {
             |        private set
             |
             |    /**
+            |     * The name of the Scene whose Actors were added last, which is still the one shown when another couldn't be loaded.
+            |     */
+            |    private var shownScene: String? = null
+            |
+            |    /**
             |     * The settings of the Scene shown, or null if it has none (or while it is being loaded).
             |     */
             |    @Volatile
@@ -195,52 +254,9 @@ public object ScenesCodeGenerator {
         appendLine(CameraCode.members(firstOnUpdate = with(delivery) { buildString { appendSendingQueued() } }))
         if (countedTypes.isNotEmpty()) appendScenesMembers(countedTypes)
         with(delivery) { appendMembers() }
+        appendLine(loadingMembers(delivery))
         appendLine(
             """
-            |
-            |    override fun onInitialize(kubriko: Kubriko) {${delivery.lookups}
-            |        if (!isInSceneEditor && firstScene != null) load(firstScene, isFirst = true)
-            |    }
-            |
-            |    /**
-            |     * Removes every Actor and adds the Actors of [scene] instead, once its file is read. Asking for the Scene that is
-            |     * shown or being loaded again (from an Event that runs every frame, for example) doesn't start it over.
-            |     */
-            |    fun goTo(scene: String) {
-            |        if (!isInSceneEditor && scene != currentScene) load(scene, isFirst = false)
-            |    }
-            |
-            |    /**
-            |     * Loads the current Scene again, as it was placed, unless it is still being loaded.
-            |     */
-            |    fun restart() {
-            |        val scene = currentScene ?: return
-            |        if (!isInSceneEditor && loading?.isActive != true) load(scene, isFirst = false)
-            |    }
-            |
-            |    private fun load(scene: String, isFirst: Boolean) {
-            |        currentScene = scene
-            |        loading?.cancel()
-            |        loading = scope.launch {
-            |            val actors = try {
-            |                serializationManager.deserializeActors(Res.readBytes("$SCENE_DIRECTORY/${'$'}scene.json").decodeToString())
-            |            } catch (exception: CancellationException) {
-            |                throw exception
-            |            } catch (exception: Exception) {
-            |                Logger.log(message = "The Scene ${'$'}scene couldn't be loaded.", details = exception.message, source = "$SCENES_NAME")
-            |                println("[$SCENES_NAME] The Scene ${'$'}scene couldn't be loaded. ${'$'}{exception.message}")
-            |                return@launch
-            |            }
-            |            // The first Scene keeps what the Managers added when the game started.
-            |            if (!isFirst) {
-            |                ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}
-            |                actorManager.removeAll()
-            |                actorManager.add(managerActors)
-            |            }
-            |            // The settings fit the view, so they come first, before an Actor's added Event can zoom the camera.
-            |            actorManager.add(actors.sortedBy { it !is ${SceneSettingsCodeGenerator.SETTINGS_NAME} })
-            |        }
-            |    }
             |
             |    companion object {
             |        const val $LEFT = 0
