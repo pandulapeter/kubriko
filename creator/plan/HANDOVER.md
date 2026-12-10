@@ -48,7 +48,7 @@ done, and until its last part is done no plan item adds an AI tool (`README.md` 
 
 1. **Generated code that runs:** the playable fixture (`:creator:fixture-playable`, written by `PlayableProject`), its
    harness (`scene-runtime`'s tests, the `played` package, whose `CLAUDE.md` says how a subject adds its types and
-   tests), and the first subject, States and rules, are done. Left are the other subjects of
+   tests), the first subject, States and rules, and the played tests of frame time and of loading Scenes are done. Left are the other subjects of
    `01-proof-and-foundations.md`, one test file each, in its order, then the rule from then on. Expect them to find
    bugs: each is fixed in its own commit with the test that found it, before the next subject. Never play
    `EveryBlockTypes`: it spawns without end and runs the JVM out of memory. Open from the first subject:
@@ -56,9 +56,9 @@ done, and until its last part is done no plan item adds an AI tool (`README.md` 
      its own rule keeps the Actor it carries rather than taking the nearest (`_first < _keptAt`); the `CLAUDE.md` lines
      "switching to the current state only replaces what it carries" and "only the rules above it may switch" don't say
      which wins. With the answer, a test and the line that says it.
-   - The generated `GeneratedScenes` has nothing public that says a load finished, so the subject that needs a Scene
-     ("afresh in a new Scene") can't wait for one deterministically: give it a public shown Scene first (the kit's
-     `loadScene` knows nothing of Creator).
+   - The fixture has Scenes (`ScenesTypes.scenes`, written to `files/scenes/`), and played tests go to one with
+     `goToScene`/`awaitScene`, which wait on the generated `GeneratedScenes.shownScene`; a Scene that appears while
+     the game runs goes into the `kubrikoCreator.appearingResources` classpath folder.
    - A generated Actor's `isRemoved` is set only by the remove Blocks, so a carried Actor removed another way (Kotlin
      calling `actorManager.remove`) stays carried: set it in `onRemoved`, with its test.
 2. **The Village, played,** then **the benchmark** (At scale).
