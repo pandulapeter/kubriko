@@ -123,7 +123,8 @@ missed the new place, or the new thing missed by an old place.
 - **Undo that can't be wrong.** A command whose inverse is worked out by hand can lose what the command didn't think of
   (a removed Event's undo once lost its state and local values). Every command changing a type, a custom Event, or a
   Scene keeps what it replaced and puts that back (`ReplaceTypes`, `ReplaceScenes`), unless a test shows that costs too
-  much for a change made while typing or dragging, which keeps its own inverse and joins the matrix below.
+  much for a change made while typing or dragging, which keeps its own inverse and joins the matrix below. The matrix
+  holds a Property renamed onto a name whose removed Property's values the Scenes still keep (`EditPropertyTest`).
 - **The matrix test** (`EveryReference`, a fixture beside `EveryBlockTypes`), made from the traversal rather than
   written by hand, so it grows by itself: for every kind and every place that can name it, in every carrier, a rename is
   followed and its undo leaves every file byte for byte as it was; a delete does what the place declares and its undo

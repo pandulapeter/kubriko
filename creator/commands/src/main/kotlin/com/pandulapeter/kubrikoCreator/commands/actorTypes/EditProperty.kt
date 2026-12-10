@@ -25,12 +25,14 @@ import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Descriptions
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validatePropertyAgainstCustomEvents
 import com.pandulapeter.kubrikoCreator.commands.mergePartOf
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsState
 import com.pandulapeter.kubrikoCreator.context.typesWithProject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.withValueRenamed
@@ -38,6 +40,8 @@ import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Renames a Property or changes its initial value. Its kind stays, since the Scenes keep values of that kind.
@@ -117,14 +121,36 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
                     context.typesWithProject().forEach { type -> put(type, type.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family)) }
                 }
             }
-            try {
+            val replaced = try {
                 context.changeSceneStates(sceneTypes) { it.withValueRenamed(input.property, input.newProperty.name) }
             } catch (exception: Exception) {
                 previousTypes.values.forEach(context.requireBlockTypes::put)
                 throw exception
             }
+            return Applied(inverse = renameBack(input, previous, leftoversIn(replaced, input.newProperty.name)), mergePart = mergePartOf(previous, input.newProperty))
         }
         return Applied(inverse = Invocation(EditProperty, Input(input.actorType, input.newProperty.name, previous)), mergePart = mergePartOf(previous, input.newProperty))
+    }
+
+    /**
+     * The states among [replaced] that held a value called [newName] before the rename dropped it, by Actor ID, by the
+     * name of the Scene: the only ones the rename back can't rebuild.
+     */
+    private fun leftoversIn(replaced: Map<String, Map<String, String>>, newName: String) = replaced
+        .mapValues { (_, states) -> states.filterValues { state -> (Json.parseToJsonElement(state) as? JsonObject)?.containsKey(newName) == true } }
+        .filterValues { it.isNotEmpty() }
+
+    /**
+     * Undoes the rename of [input]: renaming back, then, when it dropped [leftovers], putting their states back as they
+     * were, so the restored values win.
+     */
+    private fun renameBack(input: Input, previous: PropertyDefinition, leftovers: Map<String, Map<String, String>>): Invocation<*> {
+        val back = Invocation(EditProperty, Input(input.actorType, input.newProperty.name, previous))
+        if (leftovers.isEmpty()) return back
+        val restoredStates = leftovers.map { (scene, states) ->
+            Invocation(SetActorsState, SetActorsState.Input(scene, states.map { (id, state) -> SetActorsState.ActorState(id, state) }), isRestoring = true)
+        }
+        return Invocation(CompositeCommand, CompositeCommand.Input(listOf(back.copy(isRestoring = true)) + restoredStates))
     }
 
     /**

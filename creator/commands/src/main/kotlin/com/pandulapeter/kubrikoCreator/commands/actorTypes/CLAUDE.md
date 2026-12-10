@@ -16,7 +16,8 @@ Manager types too.
   Scenes would otherwise pass for the type's and be renamed or deleted with it.
 
 - Removing a Property keeps its Scene values (undo brings them back); adding one drops a leftover value of another kind,
-  which wouldn't load; a Property's kind can't change. Renaming a Property renames it through the family of the Actor
+  which wouldn't load, and renaming one onto a leftover's name drops every leftover (undo puts those states back); a
+  Property's kind can't change. Renaming a Property renames it through the family of the Actor
   type that declares it, and is refused on one that only inherits it; adding a Property or a parent is refused when a
   descendant has one of that name of another kind.
 - **Custom Blocks** are known by their owner (`customBlockOwnerOf`: the topmost type of a family declaring one, or a

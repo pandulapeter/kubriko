@@ -10,62 +10,9 @@
 # Sixth review: the assistant, the MCP server, and commands
 
 Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `commands/…` means
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. Order: C4
-and C12 in either order (both touch `EditProperty.apply`: C4 its Scene step and inverse, C12 its local `put`), C9's
-`targetOfPath` in a file of its own. A16 stands alone and goes last. C13 and C9 both add to `Applied` and to
+`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. C9's
+`targetOfPath` goes in a file of its own. A16 stands alone and goes last. C13 and C9 both add to `Applied` and to
 `CompositeCommand`'s merge, so whichever lands second merges both.
-
-## C4: Renaming a Property onto a value left over in the Scenes is undone with that value back
-
-**Challenged:** amended — `changeSceneStates` reports only the Actors it changed, and `withValueRenamed` leaves an Actor
-holding only the leftover unchanged, so the restoring steps never covered it (the second test would fail): the rename
-now drops every leftover under the new name, and only the states that held one are restored; `EditPropertyTest` is new.
-**Kind:** bug  ·  **Severity:** medium
-**Files:** `commands/…/commands/actorTypes/EditProperty.kt`, `core/…/scenes/StateValueRenaming.kt`,
-`commands/src/test/…/commands/actorTypes/EditPropertyTest.kt` (new; the rename cases live in `PropertyCommandsTest` today)
-
-### Problem
-
-`RemoveProperty` keeps a removed Property's values in the Scenes, so its undo brings them back. Renaming another
-Property onto that name (`EditProperty.apply`) runs `withValueRenamed` (`core/…/scenes/StateValueRenaming.kt`):
-
-```kotlin
-JsonObject(entries.filter { it.key != newName }.associate { (key, value) -> (if (key == oldName) newName else key) to value })
-```
-
-which drops the leftover value, and an Actor holding only the leftover keeps it as the renamed Property's value. The
-inverse is `EditProperty` back, which renames again: the dropped value never returns, and the Actor that kept the leftover
-now holds it under the old name. `EditProperty` ignores what `changeSceneStates` returns: the replaced states.
-
-This is a case of `01-proof-and-foundations.md` → "Undo that can't be wrong", whose matrix test should pin it; it is
-planned here since it loses data today and the fix is local. `RenameTimer` and `RenameActorType`, which the finding also
-named, were not shown to lose anything (timers aren't in Scenes); the roadmap's matrix test settles them.
-
-### Fix
-
-`SceneStore.changeStates` returns only the Actors whose state the change altered, and `withValueRenamed` returns an
-Actor holding the leftover but not the old name as it is, so that Actor is in no restoring step and the rename back
-moves its leftover onto the old name. A leftover kept as the renamed Property's value is wrong anyway: it is a removed
-Property's, possibly of another kind, which keeps the Actor from loading (why `AddProperty` drops mismatched ones).
-
-1. `withValueRenamed(oldName, newName)` drops a value under `newName` from every state holding one, whether or not it
-   holds `oldName`, then renames `oldName` as now (its KDoc says so). It has no other caller. Every Actor holding a
-   leftover is then changed, so `changeSceneStates` reports its state as it was.
-2. `EditProperty.apply` keeps `replaced = context.changeSceneStates(…)`, filtered to the states that held `newName`
-   (`Json.parseToJsonElement(state).jsonObject`), the only ones the rename back can't rebuild. When none did, the inverse
-   stays the plain `EditProperty` back, so an ordinary rename's undo is unchanged. Otherwise, as `AddProperty.apply`
-   does, it returns `CompositeCommand(listOf(EditProperty back (isRestoring = true)) + one SetActorsState(isRestoring =
-   true) per Scene)`, the states restored after the rename back so they win; its redo (the composite's inverse) sets the
-   states as the rename back left them, then renames forward again, dropping the leftovers again.
-
-Mention the case in the roadmap item when it lands, so the matrix covers it.
-
-### Tests
-
-`EditPropertyTest.renamingOntoALeftoverValueIsUndoneWithTheLeftoverBack` (an Actor holding both values: after the
-rename it holds the renamed value only; after Undo both, as before), `anActorHoldingOnlyTheLeftoverGetsItBackOnUndo`
-(after the rename it holds neither, after Undo the leftover under its name and nothing under the old one), and
-`aRenameWithoutLeftoversIsUndoneByTheRenameBackAlone` (the inverse is a plain `EditProperty`).
 
 ## A5: A resumed conversation hears the project's digest as it is now
 
@@ -308,7 +255,7 @@ Callers:
   itself comes back through `typesWithProject()` already holding its replaced Property. So `put` collects into a
   `LinkedHashMap` of changed types instead, every change is made on `changed[name] ?: type`, and one `putAll` runs before
   `changeSceneStates` (its failure path puts `previousTypes` back with one `putAll` too). The inherited-Property branch
-  keeps its single `put`. C4 changes the same function's Scene step and inverse; either lands first.
+  keeps its single `put`.
 
 ### Tests
 
@@ -518,4 +465,4 @@ Chosen: 2, since it also removes the undo steps that do nothing.
 ## Dropped after verification
 
 None. Narrowed: C9
-(the empty list was fixed in `8a9b4bfd0`), and C4's `RenameTimer` and `RenameActorType` (left to the roadmap's matrix test).
+(the empty list was fixed in `8a9b4bfd0`); `RenameTimer` and `RenameActorType` are left to the roadmap's matrix test.
