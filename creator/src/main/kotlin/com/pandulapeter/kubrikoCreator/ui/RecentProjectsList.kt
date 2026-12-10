@@ -21,30 +21,43 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.recent.RecentProject
-import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
+import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
+import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
+import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
+import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
+import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
+import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
+import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_forget_recent_project
+import kubriko.creator.generated.resources.action_locate_recent_project
+import kubriko.creator.generated.resources.action_more_options
+import kubriko.creator.generated.resources.action_open_recent_project
 import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_folder_open
+import kubriko.creator.generated.resources.ic_search
 import kubriko.creator.generated.resources.recent_project_missing
 import kubriko.creator.generated.resources.recent_projects
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import java.io.File
 
 /**
- * The projects opened recently, each opened with a click.
+ * The projects opened recently, each opened with a click. One whose folder is gone is looked for instead ([onLocate]).
  */
 @Composable
 internal fun RecentProjectsList(
     projects: List<RecentProject>,
     onOpen: (RecentProject) -> Unit,
+    onLocate: (RecentProject) -> Unit,
     onForget: (RecentProject) -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(
@@ -66,6 +79,7 @@ internal fun RecentProjectsList(
                 RecentProjectRow(
                     project = project,
                     onOpen = { onOpen(project) },
+                    onLocate = { onLocate(project) },
                     onForget = { onForget(project) },
                 )
             }
@@ -74,17 +88,35 @@ internal fun RecentProjectsList(
 }
 
 /**
- * A recent project, which opens on a click unless its folder is gone (moved or deleted), which it then says.
+ * A recent project, which opens on a click unless its folder is gone (moved or deleted), which it then says, a click
+ * asking where it is now. The folder is looked at off the UI thread, since it may be on a drive that answers slowly, and
+ * counts as there until that is known.
  */
 @Composable
 private fun RecentProjectRow(
     project: RecentProject,
     onOpen: () -> Unit,
+    onLocate: () -> Unit,
     onForget: () -> Unit,
 ) {
-    val exists = remember(project.path) { File(project.path).isDirectory }
+    val exists by produceState(true, project.path) { value = withContext(Dispatchers.IO) { project.directory.isDirectory } }
+    val menu = rememberRightClickMenuState()
+    val hover = rememberHoverRevealState()
+    val actions = listOf(
+        if (exists) {
+            ContextAction(label = stringResource(Res.string.action_open_recent_project), icon = Res.drawable.ic_folder_open, onClick = onOpen)
+        } else {
+            ContextAction(label = stringResource(Res.string.action_locate_recent_project), icon = Res.drawable.ic_search, onClick = onLocate)
+        },
+        ContextAction(label = stringResource(Res.string.action_forget_recent_project), icon = Res.drawable.ic_close, onClick = onForget),
+    )
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(enabled = exists, onClick = onOpen).padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = if (exists) onOpen else onLocate)
+            .rightClickMenu(menu)
+            .hoverReveal(hover)
+            .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -112,10 +144,11 @@ private fun RecentProjectRow(
                 overflow = TextOverflow.StartEllipsis,
             )
         }
-        IconActionButton(
-            icon = Res.drawable.ic_close,
-            label = Res.string.action_forget_recent_project,
-            onClick = onForget,
+        RowActionsButton(
+            modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+            menu = menu,
+            actions = actions,
+            label = Res.string.action_more_options,
         )
     }
 }

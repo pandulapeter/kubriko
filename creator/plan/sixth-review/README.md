@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-6 (app shell)
 
-- **S13** LOW-MED S: ui/RecentProjectsList.kt:85 File.isDirectory in composition; X always visible; no right-click menu; no Locate.
 - **S14** LOW-MED S: ui/NewProjectScreen.kt:73-77 + WelcomeScreen no verticalScroll; focus name field, Enter/Escape.
 - **S15** LOW-MED S: ui/NewProjectTargets.kt:44 disabled chips without reason; Desktop looks greyed.
 - **S18** LOW S: ui/FolderTreeSection.kt:170,359 "Shared custom Blocks"/"Custom Events" under Actor types only; move to whole-game band; rename "Custom Blocks".

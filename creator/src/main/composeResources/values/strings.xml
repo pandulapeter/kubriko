@@ -768,6 +768,8 @@
     <string name="action_expand_console">Show the console</string>
     <string name="recent_projects">Recent projects</string>
     <string name="action_forget_recent_project">Remove from the list</string>
+    <string name="action_open_recent_project">Open</string>
+    <string name="action_locate_recent_project">Locate…</string>
     <string name="status_scene_opened">The Scene is open, in %1$s seconds.</string>
     <string name="error_entry_point_missing">The project has no CreatorEntryPoint, so its Scenes can't be edited.</string>
     <string name="error_entry_point_multiple">The project registers more than one CreatorEntryPoint.</string>

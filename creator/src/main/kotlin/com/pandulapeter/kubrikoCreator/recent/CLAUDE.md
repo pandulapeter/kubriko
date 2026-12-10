@@ -9,4 +9,5 @@
 -->
 # recent
 
-The projects the welcome screen offers. One whose folder is gone stays, since it may be on a drive that isn't mounted.
+The projects the welcome screen offers. One whose folder is gone stays, since it may be on a drive that isn't mounted,
+and offers to be located; whether it is there is looked up off the UI thread.

@@ -71,6 +71,12 @@ internal fun WelcomeScreen(
             onNewProject = onNewProject,
             onOpenProject = onOpenProject,
             onPickFolder = { pickFolder(pickerTitle)?.let(onOpenProject) },
+            onLocateRecentProject = { project ->
+                pickFolder(pickerTitle)?.let { located ->
+                    onForgetRecentProject(project)
+                    onOpenProject(located)
+                }
+            },
             onForgetRecentProject = onForgetRecentProject,
             onOpenSettings = onOpenSettings,
         )
@@ -85,6 +91,7 @@ private fun WelcomeContent(
     onNewProject: () -> Unit,
     onOpenProject: (File) -> Unit,
     onPickFolder: () -> Unit,
+    onLocateRecentProject: (RecentProject) -> Unit,
     onForgetRecentProject: (RecentProject) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -135,6 +142,7 @@ private fun WelcomeContent(
                 modifier = Modifier.padding(top = 24.dp).widthIn(max = 520.dp),
                 projects = recentProjects,
                 onOpen = { onOpenProject(it.directory) },
+                onLocate = onLocateRecentProject,
                 onForget = onForgetRecentProject,
             )
         }
