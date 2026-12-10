@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
@@ -45,7 +46,7 @@ import kotlin.test.Test
 
 /**
  * Times what Kubriko Creator does with a GameMaker-sized project ([BenchmarkProject]), without Gradle: opening it, changing
- * an Actor type, typing in the type editor, moving an Actor in Scenes of each size, undoing, and a pass of the file watcher. Each step reports the
+ * an Actor type (and regenerating the code for that alone), typing in the type editor, moving an Actor in Scenes of each size, undoing, and a pass of the file watcher. Each step reports the
  * time the main thread was busy with it, and the time until it was written. Only runs with
  * `KUBRIKO_CREATOR_BENCHMARK=true`, and prints its numbers rather than asserting them, so every change to the data flow can
  * be compared against the last run.
@@ -128,6 +129,12 @@ class CreatorBenchmarkTest {
         awaitHistorySize(controller, 1)
         blockTypes.awaitWrites()
         report("Add a Block to an Actor type (until its code is written)", mainTime, System.nanoTime() - totalStart)
+
+        val typesWithABlockMore = blockTypes.types.value.map { definition ->
+            if (definition.name != type) definition else definition.withEvents(definition.events.mapIndexed { index, event -> if (index == 1) event.copy(blocks = event.blocks + BlockDefinition.Stop()) else event })
+        }
+        val regenerationTime = timed { store.regenerate(ProjectCustomBlocks.mergedInto(typesWithABlockMore, blockTypes.projectBlocks.value), customEvents = blockTypes.customEvents.value) }
+        report("Regenerate the code alone after a Block is added to an Actor type", regenerationTime, regenerationTime)
 
         val wideFamilyMember = BenchmarkProject.actorTypeName(BenchmarkProject.WIDE_FAMILY_ROOT + 50)
         totalStart = System.nanoTime()

@@ -1,0 +1,96 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.actors.store
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.EveryBlockProject
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class GeneratedTypeCodeTest {
+    private val root = createTempDirectory().toFile()
+
+    @AfterTest
+    fun tearDown() {
+        root.deleteRecursively()
+    }
+
+    @Test
+    fun everyTypesCodeIsTheSameWithAndWithoutTheCache() {
+        val store = EveryBlockProject.create(root)
+        val loaded = store.load()
+        val types = ProjectCustomBlocks.mergedInto(loaded.types, loaded.projectBlocks)
+        fun generatedTexts() = File(root, store.generatedPath).walkTopDown().filter { it.isFile }.associate { it.name to it.readText() }
+        types.forEach { changed ->
+            mapOf("emptied" to withBlocks(changed) { emptyList() }, "logging" to withBlocks(changed) { it + BlockDefinition.Log("changed") }).forEach { (change, mutated) ->
+                val project = types.map { if (it.name == changed.name) mutated else it }
+                store.regenerate(types, customEvents = loaded.customEvents)
+                store.regenerate(project, customEvents = loaded.customEvents)
+                val cached = generatedTexts()
+                checkNotNull(BlockTypeStore.open(root)).apply { load() }.regenerate(project, customEvents = loaded.customEvents)
+                assertEquals(generatedTexts(), cached, "The code generated from the cache differs once the Blocks of ${changed.name} are $change.")
+            }
+        }
+    }
+
+    @Test
+    fun aTypeIsGeneratedAgainOnlyOnceItOrTheShapeOfTheProjectChanged() {
+        val ball = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Log("a")))))
+        val wall = ActorTypeDefinition(name = "Wall")
+        val code = GeneratedTypeCode()
+        var generatedCount = 0
+        fun textOf(definition: BlockTypeDefinition, isCached: Boolean = true) = code.textOf(definition, isCached) { "${definition.name} ${++generatedCount}" }
+        code.begin(shapeOf(ball, wall))
+        assertEquals("Ball 1", textOf(ball))
+        assertEquals("Ball 1", textOf(ball))
+        assertEquals("Ball 2", textOf(ball, isCached = false))
+        assertEquals("Ball 3", textOf(ball))
+        code.begin(shapeOf(ball, wall))
+        assertEquals("Ball 3", textOf(ball))
+        val changedBall = ball.copy(width = 5f)
+        assertEquals("Ball 4", textOf(changedBall))
+        val wallWithAProperty = wall.copy(properties = listOf(PropertyDefinition.Number("speed")))
+        code.begin(shapeOf(changedBall, wallWithAProperty))
+        assertEquals("Ball 5", textOf(changedBall))
+        code.begin(shapeOf(changedBall, withBlocks(wallWithAProperty) { listOf(BlockDefinition.Log("b")) }))
+        assertEquals("Ball 5", textOf(changedBall))
+    }
+
+    private fun withBlocks(definition: BlockTypeDefinition, blocks: (List<BlockDefinition>) -> List<BlockDefinition>) = definition.withEvents(
+        definition.events.map { event -> if (event.type == EventType.CUSTOM_BLOCK) event else event.copy(blocks = blocks(event.blocks)) },
+    )
+
+    private fun shapeOf(vararg types: BlockTypeDefinition) = ProjectShape(
+        packageName = "com.example.game",
+        types = types.map { withBlocks(it) { emptyList() } },
+        converted = emptyList(),
+        kubrikoVersion = null,
+        spriteSheets = emptyMap(),
+        pluginManagers = PluginManagers(),
+        customEvents = emptyList(),
+        words = emptyList(),
+        kotlinParents = emptyList(),
+        kotlinManagers = emptyList(),
+        countedTypes = emptyList(),
+        timedFamilies = emptySet(),
+        watches = emptyList(),
+        actedOn = emptyMap(),
+    )
+}

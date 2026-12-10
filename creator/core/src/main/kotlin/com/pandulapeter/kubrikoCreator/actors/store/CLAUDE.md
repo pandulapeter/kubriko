@@ -35,3 +35,6 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
 - It is among the types only for `PluginManagers` and `GeneratedFamilies`.
 - The store reads the sprite sheets at every regeneration (each file again only once it changed, `SpriteSheetFiles`) and
   counts them in what it compares.
+- A type's code is generated again only when its definition or the project's shape (`ProjectShape`) changed
+  (`GeneratedTypeCode`, under the store's lock), except a family member's, whose code reads the family's Blocks, and an
+  overwritten one's. The support files read everything, so they are generated at every regeneration.

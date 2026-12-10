@@ -13,12 +13,11 @@ Plans for the findings of `README.md` → Order, step 2, verified against `main`
 `creator/`. G14 (nothing runs the generated code) is `../01-proof-and-foundations.md` → Generated code that runs, and is
 not repeated here; several plans below name the behavior test they add once that harness exists.
 
-**Order.** The store plans touch the same files and go M10, then M14. `BlockTypeStore.kt` is at 464 of its 500
-lines and `BlockTypesController.kt` at 476, so new logic goes into the store's helpers (`GeneratedCodeFiles`, new small
-classes), never into those two files. G4, G5, and G12 each change generated text, so each updates
-`GeneratedCodeGoldenTest`'s golden files (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. I8 goes before M14,
-since both change naming validation. G15, from the regression read, changes generated text too, and goes after G12,
-which rewrites the same `load`.
+**Order.** M14 touches the store: `BlockTypeStore.kt` is at 460 of its 500 lines and `BlockTypesController.kt` at
+477, so new logic goes into the store's helpers (`GeneratedCodeFiles`, new small classes), never into those two files.
+G4, G5, and G12 each change generated text, so each updates `GeneratedCodeGoldenTest`'s golden files
+(`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. I8 goes before M14, since both change naming validation. G15,
+from the regression read, changes generated text too, and goes after G12, which rewrites the same `load`.
 
 ## I1: Apply exactly the upgrade the user confirmed, all files or none, and refuse one whose files changed since
 
@@ -129,54 +128,6 @@ one. Sub-stepping is not worth it: nothing else in a frame (collision, Timers) s
 - `GeneratedMovementTest` and `ActorTypeCodeGeneratorTest` replace the literal 33 with 100; add
   `GeneratedMovementTest.aSlowFrameMovesAsFarAsItsTime` (an 80 ms frame at speed 100 moves 8 units).
 - The behavior test for moving Blocks in `01-proof-and-foundations.md` covers a 50 ms frame once it lands.
-
-## M10: Regenerate only what a batch's changes reach, and stop reading every sprite file per batch
-
-**Challenged:** amended — the code location (package) joins the shape the cache is keyed by.
-**Kind:** performance  ·  **Severity:** medium
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypeStore.kt`,
-`core/.../actors/store/GeneratedTypeCode.kt` (new), `core/.../sprites/SpriteSheetFiles.kt`,
-`core/.../actors/codegen/CLAUDE.md`, `core/.../actors/store/CLAUDE.md`,
-`src/test/kotlin/com/pandulapeter/kubrikoCreator/benchmark/CreatorBenchmarkTest.kt`, tests named below
-
-### Problem
-Every batch (100 ms after the last edit) that changes a type runs `BlockTypeStore.regenerate` over the whole project:
-it walks the sources and stats every Kotlin file (`KotlinWordFiles.read`), walks the sprite folder and reads every
-sprite's JSON again (`SpriteSheetFiles.sheetsOf` → `SpriteFolderStore.textOf(file)` on each file, every time), and runs
-`ActorTypeCodeGenerator.generateActorType` or `ManagerTypeCodeGenerator.generateManagerType` for every type, only to
-compare each text with the one written last (`GeneratedCodeFiles.writeUnlessChangedByHand`). The `lastGeneration`
-short cut helps only batches that changed no type. On a Tesselar-sized project, each Block added costs a full
-generation.
-
-### Fix
-1. **Measure first:** `CreatorBenchmarkTest` gains a step timing `regenerate` alone after one Block is added to one
-   type of the 200-type project, reported beside "Add a Block … (until written)".
-2. **Sprites:** `SpriteSheetFiles` keeps each file's `FileStamp` (`project/FileStamp`) with its text and sheet, and
-   reads a file again only when its stamp changed, as `SceneMusicCache` does.
-3. **Per-type text:** a `GeneratedTypeCode` cache in the store keeps, per type, its generated text and the key it was
-   made from: the type's own definition, plus a `ProjectShape` value holding only what a type's code reads of the rest
-   of the project: every type's name, kind, parent, Properties, states, Timers, routines' names, custom Blocks'
-   signatures (name, parameters, result, whether it takes time), sprite and collision settings, the families, the
-   collidable types, sprite sheets, Kubriko version, the code location (`BlockTypeStore.codeLocation` is read from the
-   settings, whose package a reload can change), custom Events, and the Kotlin words and parents (never another
-   type's Event bodies). Write `ProjectShape` from an audit of what `ActorTypeCodeGenerator`, `ManagerTypeCodeGenerator`,
-   `BlockScope`, and `GeneratedFamilies` read of `actorTypes`, `managerTypes`, and `families`; anything the audit can't
-   pin goes into the shape. A type whose definition and the shape are unchanged reuses its text. The support files
-   (registry, Scenes, wiring) are generated as now, since they read everything.
-4. Only if the measurement still shows the source walk: let the workspace's watcher (`ProjectChanges`) tell the store
-   whether a source file changed, rather than walking per batch.
-
-`regenerate` stays synchronized and the cache lives under the same lock. An `Overwrite` (of a type or a support file) bypasses the cache for its
-file. `actors/store/CLAUDE.md` gains the cache rule; `codegen/CLAUDE.md` gains: what a type's code reads of other types
-goes into `ProjectShape`, or the cache serves stale code.
-
-### Tests
-- `GeneratedTypeCodeTest.everyTypesCodeIsTheSameWithAndWithoutTheCache`: over `EveryBlockTypes` (core's test fixtures),
-  for every pair of types T and U, change U's Event bodies without changing its shape, and assert T's cached text equals
-  a fresh generation; then change U's shape and assert T is generated again. This is what catches an input missing from
-  the shape.
-- `SpriteSheetFilesTest.anUnchangedFileIsNotReadAgain` (new, in `core/src/test/.../sprites`: a file made unreadable
-  after the first read, its stamp kept, still gives its sheet).
 
 ## G12: Load Scenes one at a time, and keep the last Scene's Actors from reaching the next
 

@@ -287,6 +287,7 @@ public class BlockTypeStore private constructor(
     private var lastGeneration: Generation? = null
 
     private val spriteSheetFiles = SpriteSheetFiles()
+    private val typeCode = GeneratedTypeCode()
 
     private data class Generation(
         val definitions: List<BlockTypeDefinition>,
@@ -330,11 +331,14 @@ public class BlockTypeStore private constructor(
             kotlinParents = generation.kotlin.parents,
         )
         generatedDirectory.mkdirs()
+        typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, pluginManagers, families))
         receivable.forEach { definition ->
+            val isInFamily = family.parentOf(definition.name) != null || family.hasChildren(definition.name)
             generatedCode.writeUnlessChangedByHand(
                 name = definition.name,
                 isOverwriting = definition.name in overwriting,
-                text = when (definition) {
+                text = typeCode.textOf(definition, isCached = !isInFamily && definition.name !in overwriting) {
+                    when (definition) {
                     is ActorTypeDefinition -> ActorTypeCodeGenerator.generateActorType(
                         definition = definition,
                         packageName = settings.packageName,
@@ -346,6 +350,7 @@ public class BlockTypeStore private constructor(
                         families = families,
                     )
                     is ManagerTypeDefinition -> ManagerTypeCodeGenerator.generateManagerType(definition, settings.packageName, actorTypeNames, managerTypes, family, customEvents, generation.kotlin.words, generation.kotlin.parents)
+                    }
                 },
             )
         }

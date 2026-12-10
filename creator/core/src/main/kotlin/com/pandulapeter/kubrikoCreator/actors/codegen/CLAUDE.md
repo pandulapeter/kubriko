@@ -27,6 +27,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - An edge is the Scene settings' bounds, or the screen's without any, read once per call, so a Scene that finishes
   loading can't mix the two; the edge Event takes one snapshot in the Actor's own code, so a `GeneratedScenes` changed
   by hand before it had edge functions still compiles.
+- **What a type's code reads of another type's Blocks goes into `store/ProjectShape`**, or the store's cache serves
+  outdated code; `GeneratedTypeCodeTest` finds what is missing, as far as `EveryBlockTypes` reaches.
 
 ## Actors
 
