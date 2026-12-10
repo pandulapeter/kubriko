@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.project.FormatMigration
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectFormat
 import com.pandulapeter.kubrikoCreator.project.ProjectFormatStatus
+import com.pandulapeter.kubrikoCreator.project.ProjectLock
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.runTest
@@ -23,6 +24,8 @@ import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class GradleWorkspaceOpenerTest {
@@ -46,6 +49,35 @@ class GradleWorkspaceOpenerTest {
         )
         val exception = assertFailsWith<ProjectInspectionException> { failingOpener.open(directory, backgroundScope) }
         assertEquals(ProjectProblem.FORMAT_NOT_UPGRADED_ON_OPEN, exception.reason)
+        assertNotNull(ProjectLock.acquire(directory)).close()
+    }
+
+    @Test
+    fun aProjectOpenElsewhereIsRefusedBeforeAnythingIsWritten() = runTest {
+        val directory = testDirectory()
+        File(directory, "settings.gradle.kts").writeText("rootProject.name = \"game\"\n")
+        File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
+        var wasPrepared = false
+        val openerPreparing = GradleWorkspaceOpener(
+            configuration = CreatorConfiguration.load(),
+            loadCreatorLibraries = { emptyMap() },
+            formatOf = { ProjectFormat(it, creatorVersion = "1.0.0", migrations = listOf(FormatMigration { wasPrepared = true })) },
+        )
+        ProjectLock.acquire(directory).use {
+            val exception = assertFailsWith<ProjectInspectionException> { openerPreparing.open(directory, backgroundScope) }
+            assertEquals(ProjectProblem.OPEN_ELSEWHERE, exception.reason)
+        }
+        assertFalse(wasPrepared)
+    }
+
+    @Test
+    fun aFailedOpeningReleasesTheLock() = runTest {
+        val directory = testDirectory()
+        File(directory, "settings.gradle.kts").writeText("rootProject.name = \"game\"\n")
+        val settingsFile = File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }
+        settingsFile.writeText("{}")
+        assertFailsWith<ProjectInspectionException> { opener.open(directory, backgroundScope) }
+        assertNotNull(ProjectLock.acquire(directory)).close()
     }
 
     @Test

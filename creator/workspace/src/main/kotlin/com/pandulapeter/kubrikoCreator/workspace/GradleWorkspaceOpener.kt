@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectFormat
 import com.pandulapeter.kubrikoCreator.project.ProjectFormatStatus
 import com.pandulapeter.kubrikoCreator.project.ProjectInspector
+import com.pandulapeter.kubrikoCreator.project.ProjectLock
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.project.ProjectWatcher
 import com.pandulapeter.kubrikoCreator.project.ResourceScanner
@@ -33,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.KubrikoAvailability
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -42,7 +44,8 @@ import java.io.IOException
  * read, and the desktop module is asked from Gradle in the background, for the first build to wait for if it must.
  * That first build starts right away, in the background too, so that the Gradle daemon is warm and the project's
  * classes are loaded by the time a Scene is opened. The session server and the watcher run in the workspace's own scope,
- * and an opening that fails closes everything it started.
+ * and an opening that fails closes everything it started. The project is locked before anything is written
+ * ([ProjectLock]), so a project another Kubriko Creator has open is refused.
  *
  * @param configuration The Kubriko version and repositories Creator bundles.
  * @param loadCreatorLibraries The libraries Creator runs with, which the app bundles into its resources.
@@ -57,6 +60,16 @@ public class GradleWorkspaceOpener(
 
     override suspend fun open(directory: File, scope: CoroutineScope): WorkspaceController {
         if (!withContext(Dispatchers.IO) { ProjectInspector.isGradleProject(directory) }) throw ProjectInspectionException(ProjectProblem.NOT_A_GRADLE_PROJECT)
+        val lock = withContext(Dispatchers.IO) { ProjectLock.acquire(directory) } ?: throw ProjectInspectionException(ProjectProblem.OPEN_ELSEWHERE)
+        try {
+            return openLocked(directory, scope, lock)
+        } catch (exception: Throwable) {
+            withContext(NonCancellable + Dispatchers.IO) { lock.close() }
+            throw exception
+        }
+    }
+
+    private suspend fun openLocked(directory: File, scope: CoroutineScope, lock: ProjectLock): WorkspaceController {
         val project = withContext(Dispatchers.IO) { CreatorProject(rootDirectory = directory, name = ProjectInspector.nameOf(directory)) }
         val ownWrites = OwnWrites()
         val creatorLibraries = withContext(Dispatchers.IO) { loadCreatorLibraries() }
@@ -78,6 +91,7 @@ public class GradleWorkspaceOpener(
                     sessionChannel = opening.track(SessionServer(opening.scope)),
                     runGame = GameProcess(directory, SessionInitScript.playDirectoryOf(directory))::run,
                     findDesktopModulePaths = { DesktopModules.pathsOf(connection) },
+                    projectLock = lock,
                 ),
                 parentScope = scope,
                 workspaceScope = opening.scope,

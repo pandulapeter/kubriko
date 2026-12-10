@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.foundation.DomainText
 public enum class ProjectProblem(override val english: String) : DomainText {
     NO_DESKTOP_MODULE("None of this project's modules can run on desktop."),
     NOT_A_GRADLE_PROJECT("Kubriko Creator couldn't open this folder as a Gradle project."),
+    OPEN_ELSEWHERE("This project is open in another Kubriko Creator window. Close it there first."),
     FOLDER_GONE("The folder of this project is gone: %1\$s. Nothing can be changed until it is back."),
     FORMAT_NOT_UPGRADED("Kubriko Creator couldn't bring this project's files up to its format: %1\$s"),
     FORMAT_NOT_UPGRADED_ON_OPEN("Kubriko Creator couldn't bring this project's files up to its format, since one of them couldn't be written."),

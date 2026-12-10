@@ -24,8 +24,7 @@ public class LocalProjectStore<T>(
     fileName: String,
     serializer: KSerializer<T>,
 ) {
-    private val folder = File(rootDirectory, FOLDER)
-    private val store = JsonFileStore(File(folder, fileName), serializer)
+    private val store = JsonFileStore(File(File(rootDirectory, FOLDER), fileName), serializer)
 
     public fun read(): T? = when (val read = store.read()) {
         is JsonFileStore.Read.Found -> read.value
@@ -37,22 +36,27 @@ public class LocalProjectStore<T>(
      */
     public fun write(value: T): Boolean {
         if (!ProjectRoot.isPresent(rootDirectory)) return false
-        keepFolderOutOfGit()
+        prepareFolder(rootDirectory)
         return store.write(value)
-    }
-
-    private fun keepFolderOutOfGit() {
-        val gitignore = File(folder, ".gitignore")
-        if (gitignore.exists()) return
-        try {
-            folder.mkdirs()
-            gitignore.writeTextAtomically("*\n")
-        } catch (_: IOException) {
-            // The value is still worth keeping; git then only lists the folder as new.
-        }
     }
 
     public companion object {
         public const val FOLDER: String = ".kubriko/local"
+
+        /**
+         * Creates the [FOLDER] of the project in [rootDirectory], ignoring itself in git, and returns it.
+         */
+        internal fun prepareFolder(rootDirectory: File): File {
+            val folder = File(rootDirectory, FOLDER)
+            val gitignore = File(folder, ".gitignore")
+            if (gitignore.exists()) return folder
+            try {
+                folder.mkdirs()
+                gitignore.writeTextAtomically("*\n")
+            } catch (_: IOException) {
+                // What goes in the folder is still worth keeping; git then only lists the folder as new.
+            }
+            return folder
+        }
     }
 }

@@ -23,6 +23,8 @@ import java.net.URI
  * @param findDesktopModulePaths Asks [build] for the Gradle paths of the modules that run on desktop, one of which is the game's.
  * @param openBrowser Opens the system's browser on an address, where the game plays on the web, returning whether it could.
  * @param tools Runs the command-line tools the game is played on a device through.
+ * @param projectLock Keeps other Kubriko Creators from opening the project ([com.pandulapeter.kubrikoCreator.project.ProjectLock]),
+ * released as the last step of closing it.
  */
 public class ProjectProcesses(
     internal val build: ProjectBuild,
@@ -31,4 +33,5 @@ public class ProjectProcesses(
     internal val findDesktopModulePaths: suspend () -> List<String> = { listOf(":") },
     internal val openBrowser: (URI) -> Boolean = SystemBrowser::open,
     internal val tools: ToolProcesses = SystemToolProcesses,
+    internal val projectLock: AutoCloseable = AutoCloseable {},
 )

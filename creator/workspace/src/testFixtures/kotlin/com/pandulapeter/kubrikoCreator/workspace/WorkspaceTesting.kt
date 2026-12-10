@@ -65,12 +65,13 @@ public fun workspaceController(
     targets: GameTargets? = null,
     openBrowser: (URI) -> Boolean = { true },
     tools: ToolProcesses? = null,
+    projectLock: AutoCloseable = AutoCloseable {},
 ): WorkspaceController = WorkspaceController(
     project = project,
     processes = if (tools == null) {
-        ProjectProcesses(build, sessionChannel, runGame, findDesktopModulePaths, openBrowser)
+        ProjectProcesses(build, sessionChannel, runGame, findDesktopModulePaths, openBrowser, projectLock = projectLock)
     } else {
-        ProjectProcesses(build, sessionChannel, runGame, findDesktopModulePaths, openBrowser, tools)
+        ProjectProcesses(build, sessionChannel, runGame, findDesktopModulePaths, openBrowser, tools, projectLock)
     },
     parentScope = parentScope,
     ioDispatcher = ioDispatcher,

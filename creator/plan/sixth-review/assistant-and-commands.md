@@ -682,8 +682,8 @@ and decodes all of them.
      `SavedConversationStore.DEFAULT_PROJECTS_KEPT`, which the app may read: it depends on `:creator:ai`, never the
      reverse), offered as `CreatorSettings.conversationProjectLimits = listOf(10, 25, 50, 100, 200)`, as the AI follow
      delays and the Scene grid sizes are. `CreatorSettingsStore.closestConversationProjectLimit` snaps a saved value
-     that isn't offered (a zero or a negative one included) to the closest that is, in `load()` beside the other
-     three, and `CreatorSettingsController.setConversationProjectsKept` snaps what it is given the same way.
+     that isn't offered (a zero or a negative one included) to the closest that is, in `normalized()` (which `load()` and the
+     saves use) beside the other three, and `CreatorSettingsController.setConversationProjectsKept` snaps what it is given the same way.
    - The bounds: at least 10, so a user moving between a handful of projects never loses one's conversations to the
      others, and never zero, which would forget the project open now (turning AI features off is how to keep none);
      at most 200, since each project keeps up to 20 conversations and every `of`, `hasAny`, and `save` decodes them

@@ -51,6 +51,9 @@ details are.
 - **The watcher** skips generated code and output folders outside `src` (any name inside it). Files as Creator left them
   (`OwnWrites`) don't count as changed. What follows a change is `ProjectChanges`' table. A project folder that is gone
   (deleted, or moved while open) is reported as gone rather than as every file deleted.
+- **One Kubriko Creator at a time per project** (`ProjectLock`, a file lock in `.kubriko/local/`, which the system
+  releases when the process ends): it is taken before opening writes anything and released as the last step of closing.
+  A file system that can't lock opens the project unlocked rather than refusing it.
 - **Every write requires the project's folder** (`ProjectRoot.requirePresent`, in each store's writes, moves, and
   deletes), since a write creates the folders it needs and would build a project at the old path holding only itself.
 - **Kubriko dependencies** (`KubrikoBuildFiles`): the build depends on exactly the Kubriko libraries the sources name

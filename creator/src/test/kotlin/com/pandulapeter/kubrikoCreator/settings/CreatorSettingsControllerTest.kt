@@ -101,4 +101,38 @@ class CreatorSettingsControllerTest {
         controller.resetPanelSize(Panel.SIDEBAR)
         assertEquals(emptyMap(), controller.settings.value.panelWidths)
     }
+
+    @Test
+    fun aSaveKeepsWhatAnotherProcessWroteToOtherSettings() = runTest {
+        val controller = CreatorSettingsController(CreatorSettingsStore(file), backgroundScope, StandardTestDispatcher(testScheduler))
+        CreatorSettingsStore(file).save(CreatorSettings(theme = ThemeChoice.LIGHT))
+        controller.setSceneGridSize(32)
+        runCurrent()
+        val saved = CreatorSettingsStore(file).load()
+        assertEquals(ThemeChoice.LIGHT, saved.theme)
+        assertEquals(32, saved.sceneGridSize)
+    }
+
+    @Test
+    fun aSaveToADeletedFileKeepsThisProcessesSettings() = runTest {
+        CreatorSettingsStore(file).save(CreatorSettings(theme = ThemeChoice.DARK))
+        val controller = CreatorSettingsController(CreatorSettingsStore(file), backgroundScope, StandardTestDispatcher(testScheduler))
+        file.delete()
+        controller.setAiEnabled(false)
+        runCurrent()
+        val saved = CreatorSettingsStore(file).load()
+        assertEquals(ThemeChoice.DARK, saved.theme)
+        assertFalse(saved.isAiEnabled)
+    }
+
+    @Test
+    fun changesSavedTogetherKeepTheirOrder() = runTest {
+        val controller = CreatorSettingsController(CreatorSettingsStore(file), backgroundScope, StandardTestDispatcher(testScheduler))
+        controller.setPanelSize(Panel.SIDEBAR, 300.dp)
+        controller.setPanelSize(Panel.SIDEBAR, 320.dp)
+        controller.resetPanelSize(Panel.SIDEBAR)
+        controller.setPanelSize(Panel.SIDEBAR, 340.dp)
+        controller.awaitSaves()
+        assertEquals(mapOf("sidebar" to 340f), CreatorSettingsStore(file).load().panelWidths)
+    }
 }

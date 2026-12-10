@@ -14,85 +14,12 @@ Plans for the complex findings of the sixth review (`README.md` → Order, step 
 They run after the fix batches, which touch the same files (fix-5's S1 quit handler and S8 shortcut helper, fix-3's
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
-The plans are ordered by severity, data loss first, with these dependencies: W17 and S3 both change the close
-sequence in `WorkspaceClosing.kt`; S11 after S24 (both change `ui/Console.kt`); S7 and S9 after S5 (all change
-`KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
+The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
+`ui/Console.kt`); S7 and S9 after S5 (all change `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group); S21's
 second half belongs to S9. S28 follows, moved here from fix-7; it stands alone, and so do W19 and W20. S29, the last,
 goes after S9.
-
-## S3: Keep two Kubriko Creators from opening one project, and from losing each other's settings
-
-**Kind:** bug  ·  **Severity:** medium
-**Challenged:** amended — the lock is taken before `prepare()` writes (it was "first" only inside `openWorkspace`,
-after the format was prepared) and released at the end of the close sequence (`WorkspaceOpening` closes what it tracks
-only for a failed opening); a lock that can't be taken at all no longer refuses the project; a settings save falls back
-to this process's settings, not the defaults, when the file is missing or broken, and `_settings` no longer takes
-fields back from the file.
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/ProjectLock.kt` (new),
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceClosing.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/ProjectProcesses.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/ProjectProblem.kt`,
-`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/CLAUDE.md`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/GradleWorkspaceOpener.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceOpening.kt` (tracking the lock),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CreatorSettingsController.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CreatorSettingsStore.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CLAUDE.md`, `src/main/composeResources/values/strings.xml`,
-tests: `core/src/test/.../project/ProjectLockTest.kt` (new), `workspace/src/test/.../GradleWorkspaceOpenerTest.kt`,
-`src/test/.../settings/CreatorSettingsControllerTest.kt`
-
-### Problem
-Nothing stops a second Kubriko Creator process (a second `:creator:run`, or the app started twice) from opening the
-project another one has open: both run a `BlockTypesController` writing the same definitions and generated code from
-their own memory, both regenerate, and each takes the other's writes for changes outside Creator. No `FileLock` exists
-anywhere in Creator. Settings are lost the same way: `CreatorSettingsController.update` saves the whole snapshot this
-process holds,
-
-```kotlin
-lastSave = scope.launch(ioDispatcher) { saves.withLock { store.save(_settings.value) } }
-```
-
-so the theme one window changed is written back over by the other's next change of anything.
-
-### Fix
-1. **Project lock:** `ProjectLock.acquire(root): ProjectLock?` opens `.kubriko/local/creator.lock` (the local folder
-   already ignores itself in git; create it as `LocalProjectStore` does) and takes `FileChannel.tryLock()`, returning
-   null when another process holds it; `close()` releases and closes the channel (the file stays). The OS releases it
-   when a process dies, so no stale lock is ever left. A lock that can't be taken for another reason (an `IOException`:
-   a read-only folder, a file system without locks) opens the project unlocked rather than refusing it.
-   `GradleWorkspaceOpener.open` acquires it before anything else, before `projectFormat.prepare()` (which may write
-   `project.json`) and `openBlockTypeStore`, which run before `openWorkspace` creates the `WorkspaceOpening`: so
-   until `openWorkspace` tracks it, a `try`/`catch` around those steps closes it on failure, and then
-   `opening.track(lock)` covers a failure inside. `WorkspaceOpening` closes what it tracks only for a failed opening,
-   so the lock also needs releasing when the workspace closes: hand it to `WorkspaceController` (in
-   `ProjectProcesses`, beside the connection it already closes) and close it as the last step of
-   `closeWorkspace`, after the scope is cancelled and the build connection closed, so the next opening of the
-   same project, which `AppController.awaitClosing()` holds until then, finds it free. Null throws
-   `ProjectInspectionException(ProjectProblem.OPEN_ELSEWHERE)`, "This project is open in another Kubriko Creator
-   window. Close it there first.", shown on the Welcome screen as other opening failures are. An
-   `OverlappingFileLockException` (this process holds it: the previous workspace of the same project outlived
-   `CLOSING_TIMEOUT_IN_MILLISECONDS`) counts as held too.
-2. **Settings:** `update(change)` keeps updating `_settings` at once from this process's own value, as now, and the
-   save applies the same `change` to what the file holds when it is written:
-   `JsonFileStore.update { current -> change(current ?: snapshot) }`, where `snapshot` is `_settings.value` when the
-   save was started, so a missing or broken file keeps this process's settings rather than resetting the others to
-   their defaults (add `CreatorSettingsStore.save(change: (CreatorSettings) -> CreatorSettings, fallback: CreatorSettings)`,
-   normalizing what it read as `load()` does). `_settings` doesn't take back what the file held: settings another
-   process changed are read only at start, which is acceptable. Two processes saving in the same instant can still
-   interleave a read and a write; with saves only on a user's click that is accepted.
-
-A lock per project, rather than a single instance, keeps two projects in two windows possible and needs no
-inter-process channel.
-
-### Tests
-- `ProjectLockTest.aSecondLockOfTheSameProjectIsRefused` (two `FileChannel`s in one JVM throw
-  `OverlappingFileLockException`; catch it as "held" too) and `.closingReleasesIt`.
-- `GradleWorkspaceOpenerTest.aProjectOpenElsewhereIsRefused`, `.aFailedOpeningReleasesTheLock` (a failure in
-  `prepare()` as well as one inside `openWorkspace`), and `WorkspaceControllerTest.closingReleasesTheLock`.
-- `CreatorSettingsControllerTest.aSaveKeepsWhatAnotherProcessWroteToOtherSettings`: write a theme to the file behind the
-  controller's back, change the grid size, read the file; and `.aSaveToADeletedFileKeepsThisProcessesSettings`.
 
 ## S5: Ask before leaving a project while the assistant is still working
 

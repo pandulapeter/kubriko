@@ -21,7 +21,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Closes a workspace in the order its parts depend on: the changes already requested are made (and no new one is
  * accepted), so that what they change in the types is in memory before it is written; then the game stops; then the
  * pending writes land; and only then is [scope], which every change and write runs in, cancelled, and the Gradle
- * connection closed. Each wait is bounded, so a hung game, change, or write can't keep the workspace open.
+ * connection closed. The project's lock goes last, so the next opening of the project, which waits for this one to
+ * close, finds it free. Each wait is bounded, so a hung game, change, or write can't keep the workspace open.
  */
 internal suspend fun closeWorkspace(
     commands: CommandExecutor,
@@ -35,5 +36,11 @@ internal suspend fun closeWorkspace(
     withTimeoutOrNull(CLOSE_GAME_TIMEOUT_IN_MILLISECONDS) { sessions.closeAndJoin() }
     blockTypes?.let { withTimeoutOrNull(CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS) { it.awaitWritten() } }
     scope.cancel()
-    withContext(ioDispatcher) { processes.build.close() }
+    withContext(ioDispatcher) {
+        try {
+            processes.build.close()
+        } finally {
+            processes.projectLock.close()
+        }
+    }
 }

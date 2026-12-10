@@ -34,13 +34,26 @@ internal class CreatorSettingsStore(
         json = json,
     )
 
-    fun load(): CreatorSettings = store.read().valueOrNull()?.let {
-        it.copy(interfaceScale = closestInterfaceScale(it.interfaceScale), aiFollowDelayInMillis = closestAiFollowDelay(it.aiFollowDelayInMillis), sceneGridSize = closestSceneGridSize(it.sceneGridSize))
-    } ?: CreatorSettings()
+    fun load(): CreatorSettings = store.read().valueOrNull()?.normalized() ?: CreatorSettings()
 
     fun save(settings: CreatorSettings) {
         store.write(settings)
     }
+
+    /**
+     * Applies [changes], in order, to what the file holds when it is written, so that what another Kubriko Creator saved
+     * to the other settings is kept. A missing or broken file gets [fallback], this process's settings, rather than the
+     * defaults with only these changes.
+     */
+    fun save(changes: List<(CreatorSettings) -> CreatorSettings>, fallback: CreatorSettings) {
+        store.update { current -> current?.normalized()?.let { changes.fold(it) { settings, change -> change(settings) } } ?: fallback }
+    }
+
+    private fun CreatorSettings.normalized() = copy(
+        interfaceScale = closestInterfaceScale(interfaceScale),
+        aiFollowDelayInMillis = closestAiFollowDelay(aiFollowDelayInMillis),
+        sceneGridSize = closestSceneGridSize(sceneGridSize),
+    )
 
     /**
      * Reads the settings without the values that can't be read as their setting, so that one of them resets only itself,

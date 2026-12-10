@@ -24,7 +24,8 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 
 /**
- * Creator settings ([CreatorSettings]) as they are now, saved after every change.
+ * Creator settings ([CreatorSettings]) as they are now, saved after every change. Each save changes only what was
+ * changed here, so another Kubriko Creator's changes to other settings are kept; what it changed is read only at start.
  */
 internal class CreatorSettingsController(
     private val store: CreatorSettingsStore,
@@ -42,6 +43,7 @@ internal class CreatorSettingsController(
     val isAiEnabled: StateFlow<Boolean> = _isAiEnabled.asStateFlow()
     private val saves = Mutex()
     private var lastSave: Job? = null
+    private val unsavedChanges = ArrayList<(CreatorSettings) -> CreatorSettings>()
 
     fun setAiEnabled(isEnabled: Boolean) = update { it.copy(isAiEnabled = isEnabled) }
 
@@ -72,8 +74,8 @@ internal class CreatorSettingsController(
     fun resetPanelSize(panel: Panel) = update { it.copy(panelWidths = it.panelWidths - panel.id) }
 
     /**
-     * Waits until the last change is saved, which quitting does so that a setting changed just before it is kept. Saves
-     * write the newest settings one at a time, so the last one started is the last one needed.
+     * Waits until the last change is saved, which quitting does so that a setting changed just before it is kept. The
+     * first save to run writes every change made by then, so once the last one started is done, every change is saved.
      */
     suspend fun awaitSaves() {
         lastSave?.join()
@@ -83,7 +85,14 @@ internal class CreatorSettingsController(
         val settings = change(_settings.value).takeIf { it != _settings.value } ?: return
         _settings.value = settings
         _isAiEnabled.value = settings.isAiEnabled
-        // Saves can finish in any order, so each one writes the settings as they are by then.
-        lastSave = scope.launch(ioDispatcher) { saves.withLock { store.save(_settings.value) } }
+        synchronized(unsavedChanges) { unsavedChanges += change }
+        // Saves can start in any order, so the first to run writes every change made by then, in the order made, to what
+        // the file holds: another Kubriko Creator may have saved other settings since this one read them.
+        lastSave = scope.launch(ioDispatcher) {
+            saves.withLock {
+                val changes = synchronized(unsavedChanges) { unsavedChanges.toList().also { unsavedChanges.clear() } }
+                if (changes.isNotEmpty()) store.save(changes, fallback = _settings.value)
+            }
+        }
     }
 }

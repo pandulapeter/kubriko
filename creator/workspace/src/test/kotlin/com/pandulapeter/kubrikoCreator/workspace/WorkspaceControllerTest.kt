@@ -34,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectChange
 import com.pandulapeter.kubrikoCreator.project.ProjectFormat
 import com.pandulapeter.kubrikoCreator.project.ProjectFormatStatus
+import com.pandulapeter.kubrikoCreator.project.ProjectLock
 import com.pandulapeter.kubrikoCreator.project.ProjectModule
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -105,6 +106,7 @@ class WorkspaceControllerTest {
         writeDelayInMilliseconds: Long = 0,
         gitRepository: FakeGitRepository? = null,
         ownWrites: OwnWrites = OwnWrites(),
+        projectLock: AutoCloseable = AutoCloseable {},
     ): WorkspaceController {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         return workspaceController(
@@ -122,6 +124,7 @@ class WorkspaceControllerTest {
             runGame = runGame,
             initialFormatStatus = initialFormatStatus,
             writeDelayInMilliseconds = writeDelayInMilliseconds,
+            projectLock = projectLock,
             openGitRepository = { gitRepository },
             ownWrites = ownWrites,
         )
@@ -653,6 +656,24 @@ class WorkspaceControllerTest {
         assertTrue(build.currentRun.isCancelled)
         assertTrue(build.isClosed)
         assertTrue(channel.isClosed)
+    }
+
+    @Test
+    fun closingReleasesTheLockAfterTheBuild() = runTest {
+        val root = testDirectory()
+        val lock = assertNotNull(ProjectLock.acquire(root))
+        var wasBuildClosedFirst: Boolean? = null
+        val controller = createController(
+            rootDirectory = root,
+            projectLock = {
+                wasBuildClosedFirst = build.isClosed
+                lock.close()
+            },
+        )
+        assertNull(ProjectLock.acquire(root))
+        controller.close()
+        assertEquals(true, wasBuildClosedFirst)
+        assertNotNull(ProjectLock.acquire(root)).close()
     }
 
     @Test
