@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
@@ -27,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalTestApi::class)
 class ConsoleTest {
@@ -70,6 +72,21 @@ class ConsoleTest {
         waitForIdle()
         onNodeWithText("Line ${CAPACITY + 12}").assertDoesNotExist()
         onNodeWithText("Line 13").assertIsDisplayed()
+    }
+
+    @Test
+    fun theLineSayingTheWebGameWaitsOffersToRunItWhileItDoes() = uiTest {
+        var runs = 0
+        val waiting = ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL)
+        val other = ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_RELOADED)
+        assertNull(webGameActionOf(isWebGameWaiting = false) {}(waiting))
+        assertNull(webGameActionOf(isWebGameWaiting = true) {}(other))
+        showing {
+            Console(lines = ConsoleLines(1, listOf(other, waiting)), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, actionOf = webGameActionOf(isWebGameWaiting = true) { runs++ })
+        }
+        saveSnapshot("console-web-game-waiting")
+        onNodeWithText("Run it").performClick()
+        assertEquals(1, runs)
     }
 
     @Test

@@ -29,12 +29,13 @@ import androidx.compose.ui.unit.dp
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_try_again
 import kubriko.creator.generated.resources.ic_warning
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Says why the workspace's center can't show what is selected ([title]) in place of it, offering to try again when that
- * may help.
+ * may help ([onTryAgain], named by [tryAgainLabel]).
  */
 @Composable
 internal fun CenterNotice(
@@ -44,6 +45,7 @@ internal fun CenterNotice(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onTryAgain: (() -> Unit)? = null,
+    tryAgainLabel: StringResource = Res.string.action_try_again,
 ) = Box(
     modifier = modifier.padding(32.dp),
     contentAlignment = Alignment.Center,
@@ -72,7 +74,7 @@ internal fun CenterNotice(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onTryAgain != null) {
                 Button(onClick = onTryAgain) {
-                    Text(stringResource(Res.string.action_try_again))
+                    Text(stringResource(tryAgainLabel))
                 }
             }
             OutlinedButton(onClick = onClose) {

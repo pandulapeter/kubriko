@@ -83,6 +83,7 @@ import kubriko.creator.generated.resources.status_unsupported_protocol
 import kubriko.creator.generated.resources.status_web_game_missing
 import kubriko.creator.generated.resources.status_web_game_reloaded
 import kubriko.creator.generated.resources.status_web_game_served
+import kubriko.creator.generated.resources.status_web_game_waiting_for_approval
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -160,5 +161,6 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.UNSUPPORTED_PROTOCOL -> Res.string.status_unsupported_protocol
     WorkspaceStatus.WEB_GAME_MISSING -> Res.string.status_web_game_missing
     WorkspaceStatus.WEB_GAME_RELOADED -> Res.string.status_web_game_reloaded
+    WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL -> Res.string.status_web_game_waiting_for_approval
     WorkspaceStatus.WEB_GAME_SERVED -> Res.string.status_web_game_served
 }

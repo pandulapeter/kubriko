@@ -200,7 +200,14 @@ public class WorkspaceController(
      */
     public val runningBuilds: StateFlow<Int> = tasks.runningBuilds
 
-    private val players = TargetPlayers.of(project.rootDirectory, processes, tasks, consoleLog, ioDispatcher, { files.targets }, ::androidDevices, ::iosSimulators) { gameModule.await() }
+    private val runGate: RunGate = RunGate(scope) {
+        sceneEditing.loadApprovedChanges()
+        players.loadApprovedChanges()
+    }
+    private val players: TargetPlayers = TargetPlayers.of(project.rootDirectory, processes, tasks, consoleLog, ioDispatcher, { files.targets }, ::androidDevices, ::iosSimulators, runGate::mayLoadChangedCode) { gameModule.await() }
+
+    /** Whether the game playing in the browser holds a change waiting for the user to allow it to run ([runWaitingWebGame]). */
+    public val isWebGameWaitingForApproval: StateFlow<Boolean> get() = players.isWebGameHoldingChange
 
     /** Where the game can be played, and where Play plays it. */
     public val playTargets: PlayTargetChoice = PlayTargetChoice(
@@ -236,6 +243,7 @@ public class WorkspaceController(
         releaseScope = parentScope,
         ioDispatcher = ioDispatcher,
         report = ::appendToConsole,
+        mayLoadChangedCode = runGate::mayLoadChangedCode,
     )
 
     /**
@@ -284,7 +292,7 @@ public class WorkspaceController(
             scenes = scenes,
             runner = WorkspaceRunner(
                 sessions = sessions,
-                startSession = ::play,
+                startSession = ::startPlaying,
                 playTargets = playTargets::refresh,
                 runTask = tasks::run,
                 console = consoleLog,
@@ -306,7 +314,7 @@ public class WorkspaceController(
         scope = scope,
         onRejected = { appendToConsole(ConsoleEntry.Status(it.reason, isError = true, arguments = it.arguments)) },
         onSceneChanges = changes::onSceneChanges,
-    )
+    ).also { runGate.attach(it.runApprovals) }
     private val wordFollower: KotlinWordFollower = KotlinWordFollower(commands, scope)
 
     /** Creates what the sidebar names in place. */
@@ -427,7 +435,19 @@ public class WorkspaceController(
      * Plays the game on [target], from its first Scene or [firstScene], which a project whose template files are older than
      * that ([projectUpgrade]) may not honor, as the console says then.
      */
-    public fun play(firstScene: String? = null, target: PlayTarget = playTargets.targets.value.chosen) {
+    public fun play(firstScene: String? = null, target: PlayTarget = playTargets.targets.value.chosen): Unit = runGate.approvingCurrent { startPlaying(firstScene, target) }
+
+    /**
+     * Opens the Scene again, or loads the changes it waits for the user to allow, approving them.
+     */
+    public fun reloadScene(): Unit = runGate.approvingCurrent(sceneEditing::reload)
+
+    /**
+     * Builds the game playing in the browser with the change it holds, approving it.
+     */
+    public fun runWaitingWebGame(): Unit = runGate.approvingCurrent(players::loadApprovedChanges)
+
+    private fun startPlaying(firstScene: String?, target: PlayTarget) {
         if (firstScene != null && _projectUpgrade.value is TemplateUpgrade.Needed) {
             appendToConsole(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf(firstScene)))
         }

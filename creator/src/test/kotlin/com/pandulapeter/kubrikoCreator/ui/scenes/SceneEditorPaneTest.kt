@@ -308,6 +308,14 @@ class SceneEditorPaneTest {
         assertTrue(close.width > 0f && close.right <= onRoot().fetchSemanticsNode().boundsInRoot.right, "the Close button is pushed out of the header")
     }
 
+    @Test
+    fun aSceneWaitingForTheUserToAllowChangedCodeSaysTheAssistantChangedItAndOffersReload() = uiTest(width = 900, height = 400) {
+        showPane(MutableSharedFlow(), isOutdated = true, isWaitingForApproval = true)
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(CLOSE)).fetchSemanticsNodes().isNotEmpty() }
+        saveSnapshot("scene-editor-header-waiting")
+        onAllNodes(hasText("The assistant changed the project's code", substring = true)).fetchSemanticsNodes().isNotEmpty().let(::assertTrue)
+    }
+
     private fun MouseInjectionScope.dragBy(start: Offset, by: Offset) {
         moveTo(start)
         press()
@@ -466,8 +474,11 @@ class SceneEditorPaneTest {
         grid: SceneGrid = SceneGrid(size = 16f, isSnappingByDefault = false),
         sceneName: () -> String = { "level" },
         isOutdated: Boolean = false,
+        isWaitingForApproval: Boolean = false,
     ) = showing {
-        CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid) { ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName(), isOutdated) }
+        CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid) {
+            ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName(), isOutdated, isWaitingForApproval)
+        }
     }
 
     @Composable
@@ -482,6 +493,7 @@ class SceneEditorPaneTest {
         actorTypes: List<ActorTypeDefinition>,
         sceneName: String,
         isOutdated: Boolean,
+        isWaitingForApproval: Boolean,
     ) {
         SceneEditorPane(
             state = SceneEditingState.Open(
@@ -491,6 +503,7 @@ class SceneEditorPaneTest {
                 revision = 1,
                 previews = previews,
                 isOutdated = isOutdated,
+                isWaitingForApproval = isWaitingForApproval,
             ),
             onCommand = onCommand,
             actorTypeDragState = SidebarDragState(),

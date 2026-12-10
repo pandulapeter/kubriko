@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.WritersRoomRequest
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
@@ -233,17 +234,27 @@ private fun WorkspaceContent(
                     )
                 }
             }
-            WorkspaceConsole(
-                lines = controller.console,
-                onClear = controller::clearConsole,
-                panelLayout = panelLayout,
-                availableHeight = columnHeight,
-                expansion = uiState.consoleExpansion,
-            )
+            WorkspaceConsoleOf(controller, uiState, panelLayout, columnHeight)
         }
         SidebarDragPreview(sidebarDragState, blockTypes, resources, controller.commands.context)
     }
 }
+
+@Composable
+private fun WorkspaceConsoleOf(
+    controller: WorkspaceController,
+    uiState: WorkspaceUiState,
+    panelLayout: PanelLayout,
+    availableHeight: Dp,
+) = WorkspaceConsole(
+    lines = controller.console,
+    onClear = controller::clearConsole,
+    panelLayout = panelLayout,
+    availableHeight = availableHeight,
+    expansion = uiState.consoleExpansion,
+    isWebGameWaiting = controller.isWebGameWaitingForApproval.collectAsState().value,
+    onRunWaitingWebGame = controller::runWaitingWebGame,
+)
 
 @Composable
 private fun WorkspaceToolbarOf(
@@ -473,7 +484,7 @@ private fun WorkspaceCenterOf(
     broughtBack = controller.commands.broughtBack,
     onTypeSelected = { controller.selection.selectType(it) },
     onPlayScene = { controller.play(firstScene = it) },
-    onReloadScene = controller.sceneEditing::reload,
+    onReloadScene = controller::reloadScene,
     onCloseScene = controller.selection::clear,
     onSceneViewFailed = controller.sceneEditing::onViewFailed,
     editorAttention = uiState.editorAttention,

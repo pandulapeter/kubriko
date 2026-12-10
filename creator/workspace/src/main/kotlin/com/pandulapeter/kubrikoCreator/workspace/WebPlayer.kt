@@ -15,6 +15,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
@@ -31,6 +34,9 @@ import java.net.URI
  * @param openBrowser Opens the system's browser on an address, returning whether it could.
  * @param startServer Serves a folder, as [WebGameServer.start] does.
  * @param settlingTimeInMilliseconds How long after the last change the game is built again.
+ * @param mayLoadChangedCode Whether the game may be built again from the sources as they are now, which runs them: not
+ *   while code an agent changed waits for the user to allow running it, until which the change is held
+ *   ([isHoldingChange]) and the console says so once.
  */
 internal class WebPlayer(
     private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
@@ -40,7 +46,19 @@ internal class WebPlayer(
     private val ioDispatcher: CoroutineDispatcher,
     private val startServer: suspend (File) -> WebGameServer = WebGameServer::start,
     private val settlingTimeInMilliseconds: Long = SETTLING_TIME_IN_MILLISECONDS,
+    private val mayLoadChangedCode: () -> Boolean = { true },
 ) {
+    private val _isHoldingChange = MutableStateFlow(false)
+
+    /**
+     * Whether the game playing in the browser holds a change it may not be built with yet ([mayLoadChangedCode]), which
+     * [loadApprovedChanges] builds.
+     */
+    val isHoldingChange: StateFlow<Boolean> = _isHoldingChange.asStateFlow()
+
+    @Volatile
+    private var isNextBuildApproved = false
+
     /**
      * The changes the game playing now hasn't been built with yet, or null while none plays.
      */
@@ -56,6 +74,8 @@ internal class WebPlayer(
      */
     suspend fun play(firstScene: String?, onUp: () -> Unit): Boolean {
         val changes = Channel<Unit>(Channel.CONFLATED).also { rebuilds = it }
+        _isHoldingChange.value = false
+        isNextBuildApproved = false
         try {
             if (!runTask(DISTRIBUTION_TASK_NAME, emptyMap())) return false
             val directory = File(moduleDirectory(), DISTRIBUTION_PATH)
@@ -73,7 +93,14 @@ internal class WebPlayer(
                 onUp()
                 for (change in changes) {
                     while (withTimeoutOrNull(settlingTimeInMilliseconds) { changes.receive() } != null) Unit
-                    rebuild(server)
+                    if (isNextBuildApproved || mayLoadChangedCode()) {
+                        isNextBuildApproved = false
+                        _isHoldingChange.value = false
+                        rebuild(server)
+                    } else if (!_isHoldingChange.value) {
+                        _isHoldingChange.value = true
+                        console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL))
+                    }
                 }
                 error("The changes stopped coming in while the game played.")
             } finally {
@@ -82,6 +109,7 @@ internal class WebPlayer(
         } finally {
             rebuilds = null
             changes.close()
+            _isHoldingChange.value = false
         }
     }
 
@@ -102,6 +130,15 @@ internal class WebPlayer(
      * Builds the game again and reloads the page, if it plays in the browser.
      */
     fun onCodeChanged() {
+        rebuilds?.trySend(Unit)
+    }
+
+    /**
+     * Builds the game with the change it holds, which the user allowed to run, or which may run now.
+     */
+    fun loadApprovedChanges() {
+        if (!_isHoldingChange.value) return
+        isNextBuildApproved = true
         rebuilds?.trySend(Unit)
     }
 

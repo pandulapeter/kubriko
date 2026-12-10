@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 
 /**
@@ -56,6 +57,16 @@ internal class TargetPlayers(
      */
     fun onCodeChanged() = web.onCodeChanged()
 
+    /**
+     * Whether the game playing in the browser holds a change waiting for the user to allow it to run.
+     */
+    val isWebGameHoldingChange: StateFlow<Boolean> get() = web.isHoldingChange
+
+    /**
+     * Builds the game playing in the browser with the change it holds, which may run now.
+     */
+    fun loadApprovedChanges() = web.loadApprovedChanges()
+
     private fun isOn(target: GameTarget) = targets()?.read()?.any { it.target == target && it.isOn } == true
 
     companion object {
@@ -64,6 +75,7 @@ internal class TargetPlayers(
          * The players of the project in [rootDirectory], which build through [tasks] and run [processes]' tools.
          *
          * @param gameModule The Gradle path of the game's module, once it is known.
+         * @param mayLoadChangedCode Whether the web game may be built again after a change ([WebPlayer]).
          */
         fun of(
             rootDirectory: File,
@@ -74,6 +86,7 @@ internal class TargetPlayers(
             targets: () -> GameTargets?,
             androidDevices: () -> AndroidDevices?,
             iosSimulators: () -> IosSimulators?,
+            mayLoadChangedCode: () -> Boolean,
             gameModule: suspend () -> String,
         ) = TargetPlayers(
             targets = targets,
@@ -84,6 +97,7 @@ internal class TargetPlayers(
                 openBrowser = processes.openBrowser,
                 console = console,
                 ioDispatcher = ioDispatcher,
+                mayLoadChangedCode = mayLoadChangedCode,
             ),
             android = AndroidPlayer(
                 rootDirectory = rootDirectory,

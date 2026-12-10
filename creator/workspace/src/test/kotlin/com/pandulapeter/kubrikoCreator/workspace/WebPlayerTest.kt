@@ -147,6 +147,73 @@ class WebPlayerTest {
     }
 
     @Test
+    fun aChangeWaitingForApprovalIsNotBuilt() = runTest {
+        File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        var buildCount = 0
+        val player = WebPlayer(
+            runTask = { _, _ -> true.also { buildCount++ } },
+            moduleDirectory = { moduleDirectory },
+            openBrowser = { true },
+            console = console,
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+            mayLoadChangedCode = { false },
+        )
+        val isUp = CompletableDeferred<Unit>()
+        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        isUp.await()
+        repeat(2) {
+            player.onCodeChanged()
+            advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
+            runCurrent()
+        }
+        assertEquals(1, buildCount, "Only the user's Play built it.")
+        assertEquals(1, statuses.count { it == WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL }, "The console says so once.")
+        assertTrue(player.isHoldingChange.value)
+        playing.cancelAndJoin()
+        assertFalse(player.isHoldingChange.value)
+    }
+
+    @Test
+    fun itIsBuiltOnceAllowed() = runTest {
+        File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        var buildCount = 0
+        var mayLoad = false
+        val player = WebPlayer(
+            runTask = { _, _ -> true.also { buildCount++ } },
+            moduleDirectory = { moduleDirectory },
+            openBrowser = { true },
+            console = console,
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+            mayLoadChangedCode = { mayLoad },
+        )
+        val isUp = CompletableDeferred<Unit>()
+        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        isUp.await()
+        player.loadApprovedChanges()
+        advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
+        runCurrent()
+        assertEquals(1, buildCount, "Nothing waited, so nothing is built.")
+        player.onCodeChanged()
+        advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
+        runCurrent()
+        player.loadApprovedChanges()
+        advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
+        runCurrent()
+        assertEquals(2, buildCount, "The user's permission builds it though the gate is still closed.")
+        assertFalse(player.isHoldingChange.value)
+        player.onCodeChanged()
+        advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
+        runCurrent()
+        assertEquals(2, buildCount, "The permission was for that change only.")
+        mayLoad = true
+        player.loadApprovedChanges()
+        advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
+        runCurrent()
+        assertEquals(3, buildCount)
+        playing.cancelAndJoin()
+    }
+
+    @Test
     fun aBurstOfChangesIsBuiltOnceAfterItsLastOne() = runTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         var buildCount = 0

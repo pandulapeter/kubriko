@@ -28,6 +28,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
+import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneProblem
 import com.pandulapeter.kubrikoCreator.sprites.sheetOfSprite
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ActorTypeHighlight
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.BlockTypeEditor
@@ -54,6 +55,8 @@ import kotlinx.coroutines.flow.Flow
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_close
 import kubriko.creator.generated.resources.action_close_scene
+import kubriko.creator.generated.resources.action_reload_scene
+import kubriko.creator.generated.resources.action_try_again
 import kubriko.creator.generated.resources.markdown_not_utf8
 import kubriko.creator.generated.resources.scene_preparing
 import org.jetbrains.compose.resources.stringResource
@@ -293,6 +296,7 @@ private fun SceneContent(
             closeLabel = stringResource(Res.string.action_close_scene),
             onClose = onCloseScene,
             onTryAgain = onReloadScene,
+            tryAgainLabel = if (sceneEditing.reason == SceneProblem.WAITING_FOR_APPROVAL) Res.string.action_reload_scene else Res.string.action_try_again,
         )
         is SceneEditingState.Preparing -> Box(modifier) {
             ProgressScreen(stringResource(Res.string.scene_preparing, sceneEditing.scene.name))

@@ -17,18 +17,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.Dp
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelHeight
+import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import kotlinx.coroutines.flow.StateFlow
+import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_run_waiting_web_game
 
 /**
  * The workspace's console under a splitter that resizes it (opening it when it is closed), in a column [availableHeight]
  * tall. It opens by itself for lines worth seeing that arrive while it is shown ([ConsoleOpening]), of what the game
  * logs only for its first line since it was started or the console cleared. Whether it is open is its caller's to keep
  * ([expansion]), so that it outlives the composition.
+ *
+ * @param isWebGameWaiting Whether the game playing in the browser waits for the user to allow its changed code to run,
+ *   which the lines saying so offer ([onRunWaitingWebGame]).
  */
 @Composable
 internal fun WorkspaceConsole(
@@ -37,6 +44,8 @@ internal fun WorkspaceConsole(
     panelLayout: PanelLayout,
     availableHeight: Dp,
     expansion: MutableState<Boolean>,
+    isWebGameWaiting: Boolean = false,
+    onRunWaitingWebGame: () -> Unit = {},
 ) {
     val console by lines.collectAsState()
     var isExpanded by expansion
@@ -56,5 +65,14 @@ internal fun WorkspaceConsole(
         onExpandedChange = { isExpanded = it },
         onClear = onClear,
         listHeight = height.heightIn(availableHeight),
+        actionOf = remember(isWebGameWaiting, onRunWaitingWebGame) { webGameActionOf(isWebGameWaiting, onRunWaitingWebGame) },
     )
+}
+
+/**
+ * What the lines saying the web game waits for the user's permission offer while it does ([isWebGameWaiting]): to run it.
+ */
+internal fun webGameActionOf(isWebGameWaiting: Boolean, onRun: () -> Unit): (ConsoleEntry) -> ConsoleLineAction? {
+    val runIt = ConsoleLineAction(Res.string.action_run_waiting_web_game, onRun)
+    return { entry -> runIt.takeIf { isWebGameWaiting && (entry as? ConsoleEntry.Status)?.text == WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL } }
 }

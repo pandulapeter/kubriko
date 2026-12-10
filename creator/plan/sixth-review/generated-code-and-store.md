@@ -373,10 +373,10 @@ The window this can't close: an Actor a Manager adds from the frame thread exact
 
 **Challenged:** amended — `release` no longer takes the monitor `take` holds for a whole project walk (it would block the
 main thread); comparison-only copies keep a checkpoint from being shared by two holders, one of which would free the
-other's content; a failed Undo keeps its checkpoints; joined to A12's forgetting and A1's baseline.
+other's content; a failed Undo keeps its checkpoints; joined to A12's forgetting and `RunApprovals`' baseline.
 **Kind:** bug  ·  **Severity:** low
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/project/FileCheckpoints.kt`,
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/AssistantTurns.kt`, `core/.../project/CLAUDE.md`,
+`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/AssistantTurns.kt`, `commands/.../commands/RunApprovals.kt`, `core/.../project/CLAUDE.md`,
 `core/src/test/.../project/FileCheckpointsTest.kt`, `commands/src/test/.../commands/TurnUndoTest.kt`
 
 ### Problem
@@ -397,14 +397,16 @@ with A12 (`assistant-and-commands.md`), which moves it off the turn's start.
   and that `known` doesn't name (the next `take` reuses `known`'s hashes without reading the file again, so those must
   stay), then walks.
 - `FileCheckpoint.forComparing()`: a copy with the same hashes that is never counted and refuses `restore` and
-  `contentAt` (`IllegalArgumentException`), for holders that only compare (`changesUntil`): A12's `lastChecked` and A1's
-  approval baseline. Releasing is per object, so a checkpoint two holders share would lose its content when the first
+  `contentAt` (`IllegalArgumentException`), for holders that only compare (`changesUntil`): A12's `lastChecked` and
+  `RunApprovals`' baseline (the checkpoint of the last approval, or the first turn's `before`, which it now holds
+  itself). Releasing is per object, so a checkpoint two holders share would lose its content when the first
   lets go; these copies keep any checkpoint from having two holders.
 - `AssistantTurns` releases a turn's `before` and whatever later checkpoints it holds wherever it drops the turn (`keep`,
   `forget`, A12's forgetting of the oldest turns, and `undo` once `restore` succeeded, not when it throws and the turn is
   put back), and the checkpoints `newPageMistakes` takes for one look, unless A12 keeps that look as the turn's `after`
   (`pageBefore` reads content from `after`). `filesOthersChanged` takes no checkpoint of its own.
-- If A1 or A12 landed before this, convert their holders to `forComparing()` copies here.
+- Convert `RunApprovals`' baseline (both where `onTurnBegun` takes a turn's `before` and where `approved` keeps a
+  checkpoint) to `forComparing()` copies here, and A12's `lastChecked` if A12 landed before this.
 - `project/CLAUDE.md`: checkpoint contents live as long as a turn holds them.
 
 ### Tests

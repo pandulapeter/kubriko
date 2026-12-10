@@ -52,6 +52,10 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
 - **The web** (`WebPlayer`) builds the development distribution rather than running webpack's dev server, which would
   hold a Gradle daemon while the game is open. The browser's console isn't Creator's, so the console says where the game
   and its logs are. `-Dkubriko.creator.browser=none` keeps the browser closed.
+- **Running what an agent changed** waits for the user (`RunGate` on `RunApprovals`): the Scene editor and the web game
+  load no code an agent changed until the user plays, reloads the Scene, runs the web game from the console's line, or
+  answers `start_game`'s request; each of those approves the files as they are before it builds. When the gate opens,
+  both load what waited. A web game holding a change is built with it once allowed, even while a turn still runs.
 - **Android:** an emulator is named by its virtual device, since its serial changes with every start, and started
   detached, writing to a file rather than a pipe, so it outlives the game and Creator. The console shows what the app's
   process prints and its errors (`logcat --pid`), never the rest of the device's log. A change while it plays reaches it

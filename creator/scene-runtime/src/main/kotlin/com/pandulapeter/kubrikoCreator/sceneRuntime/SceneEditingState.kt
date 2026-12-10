@@ -60,6 +60,8 @@ public sealed interface SceneEditingState {
      *   the editor creates its Actors again.
      * @param isOutdated Whether the classes couldn't be built again after a change, so they are older than the sources.
      * @param isUpdating Whether newer classes are being built, which the Scene swaps to when they are ready.
+     * @param isWaitingForApproval Whether the sources changed in a way the user has to allow to run before newer classes
+     *   are built and loaded, which Reload does.
      * @param previews The looks of the block-built Actor types that changed since the classes were built (or are new),
      *   whose Actors the editor draws from them until newer classes are swapped in.
      * @param problem Why the Scene file can't be read, which no command can change until it is fixed by hand.
@@ -71,6 +73,7 @@ public sealed interface SceneEditingState {
         val revision: Int,
         val isOutdated: Boolean = false,
         val isUpdating: Boolean = false,
+        val isWaitingForApproval: Boolean = false,
         val previews: Map<String, ActorTypeLook> = emptyMap(),
         val problem: SceneFileProblem? = null,
     ) : SceneEditingState {

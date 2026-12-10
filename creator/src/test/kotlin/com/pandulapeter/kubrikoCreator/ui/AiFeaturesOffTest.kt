@@ -39,6 +39,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.DescriptionPreview
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.git.ScreenplayReminder
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiActivityBar
+import com.pandulapeter.kubrikoCreator.ui.scenes.SceneOutdatedNote
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsDialog
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
@@ -90,6 +91,7 @@ class AiFeaturesOffTest {
         }
         WelcomeScreen(error = null, errorArguments = emptyList(), recentProjects = emptyList(), onNewProject = {}, onOpenProject = {}, onForgetRecentProject = {}, onOpenSettings = {})
         WorkspaceHint(Modifier.height(240.dp))
+        SceneOutdatedNote(isWaitingForApproval = true, onReload = {})
         RunApprovalCard(request = RunApprovals.RunRequest(id = 1, origin = AiStepOrigin("conversation"), changedCount = 2), onAnswer = {})
         CompositionLocalProvider(LocalDescriptionWriter provides DescriptionWriter(isBusy = false) {}) {
             ScreenplayReminder()

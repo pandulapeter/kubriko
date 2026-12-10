@@ -22,7 +22,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -60,7 +59,6 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 import com.pandulapeter.kubrikoCreator.ui.components.ProgressScreen
-import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.components.openInSystemEditor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelWidth
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
@@ -90,7 +88,6 @@ import kubriko.creator.generated.resources.ic_refresh
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_zoom_in
 import kubriko.creator.generated.resources.ic_zoom_out
-import kubriko.creator.generated.resources.scene_outdated
 import kubriko.creator.generated.resources.scene_preparing
 import kubriko.creator.generated.resources.scene_updating
 import org.jetbrains.compose.resources.stringResource
@@ -152,6 +149,7 @@ internal fun SceneEditorPane(
     SceneHeader(
         sceneName = state.scene.name,
         isOutdated = state.isOutdated,
+        isWaitingForApproval = state.isWaitingForApproval,
         isUpdating = state.isUpdating,
         onZoomIn = { view.viewportManager.multiplyScaleFactor(ZOOM_STEP) },
         onZoomOut = { view.viewportManager.multiplyScaleFactor(1f / ZOOM_STEP) },
@@ -310,6 +308,7 @@ private fun SceneSettingsDialogOf(
 private fun SceneHeader(
     sceneName: String,
     isOutdated: Boolean,
+    isWaitingForApproval: Boolean,
     isUpdating: Boolean,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
@@ -336,6 +335,7 @@ private fun SceneHeader(
         modifier = Modifier.weight(1f),
         sceneName = sceneName,
         isOutdated = isOutdated,
+        isWaitingForApproval = isWaitingForApproval,
         isUpdating = isUpdating,
         onReload = onReload,
     )
@@ -363,12 +363,13 @@ private fun SceneHeader(
 
 /**
  * The Scene's name, and whether it shows older classes or is being updated, each cut short with an ellipsis rather than
- * pushing the header's buttons away (the note about older classes whole in its tooltip).
+ * pushing the header's buttons away.
  */
 @Composable
 private fun SceneStatus(
     sceneName: String,
     isOutdated: Boolean,
+    isWaitingForApproval: Boolean,
     isUpdating: Boolean,
     onReload: () -> Unit,
     modifier: Modifier = Modifier,
@@ -385,19 +386,11 @@ private fun SceneStatus(
         overflow = TextOverflow.Ellipsis,
     )
     if (isOutdated) {
-        val outdated = stringResource(Res.string.scene_outdated)
-        WithTooltip(label = outdated, modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp)) {
-            Text(
-                text = outdated,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.tertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        TextButton(onClick = onReload) {
-            Text(stringResource(Res.string.action_reload_scene), maxLines = 1)
-        }
+        SceneOutdatedNote(
+            modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
+            isWaitingForApproval = isWaitingForApproval,
+            onReload = onReload,
+        )
     }
     if (isUpdating) {
         Text(

@@ -36,6 +36,10 @@ window of its own and not `tools/scene-editor`.
   test Actors take about 40 ms, off the main thread).
 - Hidden layers are left out of drawing by `LayerFilterManager`, since a Manager's layer Modifier is the one way to do
   it without an engine change.
+- **Code an agent changed isn't loaded by itself** (`mayLoadChangedCode`): a change then leaves the open Scene on its
+  classes as outdated and waiting, a Scene opened meanwhile shows the classes already loaded or, with none, waits
+  (`SceneProblem.WAITING_FOR_APPROVAL`), and Reload loads the change without compiling from scratch; Reload's approval
+  is for that one load. What `prepare` loads as the project opens isn't asked about.
 - Loaded classes are kept across Scenes until a type or a source changes (`markOutdated`), Reload, or the workspace
   closes. A change while a Scene is open builds again in the background, and a change during that build builds once more
   after it rather than cancelling it; the new `SceneView` creates its Actors while the old one is still shown, then

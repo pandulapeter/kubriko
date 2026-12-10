@@ -19,6 +19,7 @@ import kubriko.creator.generated.resources.scene_build_failed
 import kubriko.creator.generated.resources.scene_classpath_not_read
 import kubriko.creator.generated.resources.scene_unsupported
 import kubriko.creator.generated.resources.scene_unsupported_library
+import kubriko.creator.generated.resources.scene_waiting_for_approval_notice
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -33,4 +34,5 @@ internal fun SceneProblem.toResource(): StringResource = when (this) {
     SceneProblem.CLASSPATH_NOT_READ -> Res.string.scene_classpath_not_read
     SceneProblem.UNSUPPORTED -> Res.string.scene_unsupported
     SceneProblem.UNSUPPORTED_LIBRARY -> Res.string.scene_unsupported_library
+    SceneProblem.WAITING_FOR_APPROVAL -> Res.string.scene_waiting_for_approval_notice
 }

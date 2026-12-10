@@ -89,5 +89,6 @@ public enum class WorkspaceStatus(override val english: String) : DomainText {
     UNSUPPORTED_PROTOCOL("This version of Kubriko Creator doesn't support the project's Kubriko version."),
     WEB_GAME_MISSING("The web build finished, but there's no game at %1\$s to play."),
     WEB_GAME_RELOADED("Built again, so the game's page loads again."),
+    WEB_GAME_WAITING_FOR_APPROVAL("The game's code changed since you last ran it, so its page is built again once you allow it to run."),
     WEB_GAME_SERVED("The game plays in the browser, with its logs in the browser's console (in its developer tools), at %1\$s"),
 }

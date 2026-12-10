@@ -178,6 +178,8 @@
     <string name="status_browser_not_opened">The browser couldn't be opened, so open this address in one to play: %1$s</string>
     <string name="status_web_game_missing">The web build finished, but there's no game at %1$s to play.</string>
     <string name="status_web_game_reloaded">Built again, so the game's page loads again.</string>
+    <string name="status_web_game_waiting_for_approval">The game's code changed since you last ran it, so its page is built again once you allow it to run.</string>
+    <string name="action_run_waiting_web_game">Run it</string>
     <string name="status_web_game_served">The game plays in the browser, with its logs in the browser's console (in its developer tools), at %1$s</string>
     <string name="status_session_stopped">Session stopped.</string>
     <string name="status_play_from_scene_needs_upgrade">This project's files are older than playing from a Scene needs, so the game may start with its first Scene instead of %1$s. Upgrading the project fixes that.</string>
@@ -787,6 +789,9 @@
     <string name="error_scene_not_moved">Kubriko Creator couldn't move the Scene %1$s, so nothing changed. Another program, such as the running game, may have its file open.</string>
     <string name="scene_preparing">Preparing %1$s…</string>
     <string name="scene_outdated">The project doesn't build, so this Scene shows it as it last built.</string>
+    <string name="scene_outdated_by_assistant">The assistant changed the project's code, so this Scene shows it as it was until you reload it, which runs the changed code.</string>
+    <string name="scene_waiting_for_approval">The project's code changed since you last ran it, so this Scene shows it as it was until you reload it, which runs the changed code.</string>
+    <string name="scene_waiting_for_approval_notice">The project's code changed since you last ran the game, so this Scene is shown once you reload it, which runs the changed code.</string>
     <string name="scene_updating">Updating…</string>
     <string name="action_reload_scene">Reload</string>
     <string name="action_zoom_in">Zoom in</string>

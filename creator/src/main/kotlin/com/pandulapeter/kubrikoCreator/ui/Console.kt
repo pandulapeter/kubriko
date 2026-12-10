@@ -15,7 +15,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,7 +36,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,6 +63,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The console at the bottom of the workspace, which can be collapsed to its header.
+ *
+ * @param actionOf What a line offers to do about what it says, shown after it, if anything.
  */
 @Composable
 internal fun Console(
@@ -65,6 +73,7 @@ internal fun Console(
     onExpandedChange: (Boolean) -> Unit,
     onClear: () -> Unit,
     listHeight: Dp,
+    actionOf: (ConsoleEntry) -> ConsoleLineAction? = { null },
 ) = Column(
     modifier = Modifier.fillMaxWidth(),
 ) {
@@ -135,7 +144,7 @@ internal fun Console(
                 state = listState,
             ) {
                 itemsIndexed(lines.entries, key = { index, _ -> lines.firstNumber + index }) { _, entry ->
-                    ConsoleLine(entry)
+                    ConsoleLine(entry, actionOf(entry))
                 }
             }
         }
@@ -155,13 +164,29 @@ private val ConsoleLines.lastNumber get() = entries.lastIndex.takeIf { it >= 0 }
 @Composable
 private fun ConsoleLine(
     entry: ConsoleEntry,
-) = Text(
+    action: ConsoleLineAction?,
+) = Row(
     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp),
-    text = entry.text(),
-    color = entry.color(),
-    style = MaterialTheme.typography.bodySmall,
-    fontFamily = FontFamily.Monospace,
-)
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+) {
+    Text(
+        modifier = Modifier.weight(1f, fill = false),
+        text = entry.text(),
+        color = entry.color(),
+        style = MaterialTheme.typography.bodySmall,
+        fontFamily = FontFamily.Monospace,
+    )
+    if (action != null) {
+        Text(
+            modifier = Modifier.clickable(onClick = action.onClick).pointerHoverIcon(PointerIcon.Hand),
+            text = stringResource(action.label),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+            textDecoration = TextDecoration.Underline,
+        )
+    }
+}
 
 @Composable
 private fun ConsoleEntry.text() = when (this) {

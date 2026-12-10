@@ -40,6 +40,10 @@ import java.io.File
  * @param sources What the open Scene is made of, read from the project as it is now ([SceneSources]).
  * @param releaseScope Where released classes are closed, a few seconds later: one that outlives [scope], which closing the
  *   workspace cancels first, so that they are closed even then.
+ * @param mayLoadChangedCode Whether classes built from the sources as they are now may be loaded, which runs them: not
+ *   while code an agent changed waits for the user to allow running it. Until it may, the open Scene keeps its classes
+ *   as outdated and waiting, and one opened without any waits for [loadApprovedChanges]. The classes [prepare] loads as
+ *   the project opens aren't asked about.
  */
 public class SceneEditingController(
     private val runtime: SceneRuntimeSetup,
@@ -50,6 +54,7 @@ public class SceneEditingController(
     private val ioDispatcher: CoroutineDispatcher,
     private val report: (ConsoleEntry) -> Unit,
     private val currentTimeMillis: () -> Long = System::currentTimeMillis,
+    private val mayLoadChangedCode: () -> Boolean = { true },
 ) {
     private val _state = MutableStateFlow<SceneEditingState>(SceneEditingState.Closed)
     /**
@@ -80,6 +85,11 @@ public class SceneEditingController(
      */
     private var shownLooks: Map<String, ActorTypeLook> = emptyMap()
     private var isLoadingOutdated = false
+
+    /**
+     * Whether the user allowed the next build to load the sources as they are, whatever [mayLoadChangedCode] says.
+     */
+    private var isNextLoadApproved = false
     private var revision = 0
     private val sceneReads = LatestRequests()
 
@@ -110,11 +120,17 @@ public class SceneEditingController(
         val startTime = currentTimeMillis()
         _state.value = SceneEditingState.Preparing(scene)
         isOpeningReadStale = false
-        val loading = loading?.takeUnless { isRebuilding || isLoadingOutdated } ?: startLoading()
+        val reusable = loading?.takeUnless { isRebuilding || isLoadingOutdated }
+        val loading = when {
+            reusable != null -> reusable
+            isRebuilding || mayLoad() -> startLoading()
+            else -> this.loading ?: return waitForApproval(scene)
+        }
         job = scope.launch {
             val firstRead = async(ioDispatcher) { read(scene) }
             _state.value = when (val result = loading.await()) {
                 is LoadResult.Loaded -> readOpening(firstRead).let { read ->
+                    val isWaiting = isLoadingOutdated && !mayLoad()
                     SceneEditingState.Open(
                         scene = openingScene ?: scene,
                         entryPoint = show(loading, result),
@@ -122,6 +138,8 @@ public class SceneEditingController(
                         revision = ++revision,
                         previews = currentPreviews(),
                         problem = read.problem,
+                        isOutdated = isWaiting,
+                        isWaitingForApproval = isWaiting,
                     )
                 }.also {
                     report(ConsoleEntry.Status(SceneStatus.OPENED, arguments = listOf(((currentTimeMillis() - startTime) / 100 / 10f).toString())))
@@ -158,6 +176,33 @@ public class SceneEditingController(
         loading?.takeIf { previous -> previous !== shown }?.let(::release)
         loading = it
         isLoadingOutdated = false
+        isNextLoadApproved = false
+    }
+
+    private fun mayLoad() = isNextLoadApproved || mayLoadChangedCode()
+
+    /**
+     * Shows [scene] as waiting for the user to allow its changed sources to run, with no classes loaded to show it with.
+     */
+    private fun waitForApproval(scene: ProjectResource) {
+        isLoadingOutdated = true
+        _state.value = SceneEditingState.Failed(scene, SceneProblem.WAITING_FOR_APPROVAL)
+    }
+
+    /**
+     * Builds and loads the changes that waited for the user to allow them to run, which they just did (Reload while
+     * waiting), or which may run now ([mayLoadChangedCode] says yes again), without compiling from scratch.
+     */
+    public fun loadApprovedChanges() {
+        if (!isWaitingForApproval()) return
+        isNextLoadApproved = true
+        followChange()
+    }
+
+    private fun isWaitingForApproval() = when (val state = _state.value) {
+        is SceneEditingState.Open -> state.isWaitingForApproval
+        is SceneEditingState.Failed -> state.reason == SceneProblem.WAITING_FOR_APPROVAL
+        else -> false
     }
 
     /**
@@ -179,7 +224,11 @@ public class SceneEditingController(
         if (updateJob?.isActive == true) return
         updateJob = scope.launch {
             while (isLoadingOutdated && _state.value is SceneEditingState.Open) {
-                _state.update { if (it is SceneEditingState.Open) it.copy(isUpdating = true) else it }
+                if (!mayLoad()) {
+                    _state.update { if (it is SceneEditingState.Open) it.copy(isOutdated = true, isUpdating = false, isWaitingForApproval = true) else it }
+                    break
+                }
+                _state.update { if (it is SceneEditingState.Open) it.copy(isUpdating = true, isWaitingForApproval = false) else it }
                 val deferred = startLoading()
                 val result = deferred.await()
                 val open = _state.value as? SceneEditingState.Open ?: break
@@ -283,9 +332,12 @@ public class SceneEditingController(
     }
 
     /**
-     * Opens the current Scene again, with the project's classes compiled from scratch and loaded anew.
+     * Opens the current Scene again, with the project's classes compiled from scratch and loaded anew, or, while it waits
+     * for the user to allow changed code to run, loads that change as any other ([loadApprovedChanges]): the user's
+     * Reload is that permission.
      */
     public fun reload() {
+        if (isWaitingForApproval()) return loadApprovedChanges()
         if (_state.value != SceneEditingState.Closed) classes.requestCleanBuild()
         when (val current = _state.value) {
             is SceneEditingState.Open -> open(current.scene, isRebuilding = true)
@@ -309,8 +361,8 @@ public class SceneEditingController(
     private fun followChange() {
         when (val state = _state.value) {
             is SceneEditingState.Open -> update()
-            is SceneEditingState.Failed -> open(state.scene)
-            is SceneEditingState.Unsupported -> open(state.scene)
+            is SceneEditingState.Failed -> if (mayLoad()) open(state.scene) else waitForApproval(state.scene)
+            is SceneEditingState.Unsupported -> if (mayLoad()) open(state.scene) else waitForApproval(state.scene)
             is SceneEditingState.Preparing, SceneEditingState.Closed -> Unit
         }
     }

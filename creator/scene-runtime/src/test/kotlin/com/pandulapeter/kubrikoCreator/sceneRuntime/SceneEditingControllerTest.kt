@@ -36,6 +36,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -60,6 +61,7 @@ class SceneEditingControllerTest {
     private var cleanBuildRequests = 0
     private var sceneProblem: SceneFileProblem? = null
     private var warmUpCount = 0
+    private var mayLoadChangedCode = true
 
     /**
      * What a build writes as its classpath file, given what it should; null to write none.
@@ -123,6 +125,7 @@ class SceneEditingControllerTest {
         ioDispatcher = UnconfinedTestDispatcher(testScheduler),
         report = { reports += it },
         currentTimeMillis = { 1_500L * tasks.size },
+        mayLoadChangedCode = { mayLoadChangedCode },
     )
 
     @Test
@@ -440,6 +443,90 @@ class SceneEditingControllerTest {
         assertEquals(0, cleanBuildRequests)
         controller.reload()
         assertEquals(1, cleanBuildRequests)
+    }
+
+    @Test
+    fun aSceneWaitsForReloadAfterTheAssistantChangedCode() = runTest {
+        val controller = createController()
+        controller.open(scene)
+        val before = assertIs<SceneEditingState.Open>(controller.state.value)
+        mayLoadChangedCode = false
+        controller.markOutdated()
+        val waiting = assertIs<SceneEditingState.Open>(controller.state.value)
+        assertEquals(Triple(true, true, false), Triple(waiting.isOutdated, waiting.isWaitingForApproval, waiting.isUpdating))
+        assertEquals(before.revision, waiting.revision)
+        assertEquals(1, tasks.size, "nothing is built while the change waits")
+        controller.markOutdated()
+        assertEquals(1, tasks.size)
+        mayLoadChangedCode = true
+        controller.loadApprovedChanges()
+        val after = assertIs<SceneEditingState.Open>(controller.state.value)
+        assertEquals(Triple(false, false, 2), Triple(after.isOutdated, after.isWaitingForApproval, tasks.size))
+        controller.loadApprovedChanges()
+        assertEquals(2, tasks.size, "nothing waits any more")
+    }
+
+    @Test
+    fun aSceneOpenedWhileWaitingKeepsTheLoadedClasses() = runTest {
+        val controller = createController()
+        controller.open(scene)
+        mayLoadChangedCode = false
+        controller.markOutdated()
+        controller.close()
+        controller.open(otherScene)
+        val open = assertIs<SceneEditingState.Open>(controller.state.value)
+        assertEquals(otherScene to true, open.scene to open.isWaitingForApproval)
+        assertEquals(1, tasks.size)
+    }
+
+    @Test
+    fun aSceneOpenedWhileWaitingWithNoClassesLoadedWaitsForReload() = runTest {
+        val controller = createController()
+        mayLoadChangedCode = false
+        controller.open(scene)
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.WAITING_FOR_APPROVAL), controller.state.value)
+        assertEquals(0, tasks.size)
+        controller.markOutdated()
+        assertEquals(0, tasks.size)
+        controller.reload()
+        assertIs<SceneEditingState.Open>(controller.state.value)
+        assertEquals(1, tasks.size, "the user's Reload loads it, though the gate stays closed while a turn runs")
+    }
+
+    @Test
+    fun aSceneThatCouldntBeOpenedWaitsRatherThanTryingTheChangeAgain() = runTest {
+        val controller = createController()
+        isBuildSuccessful = false
+        controller.open(scene)
+        isBuildSuccessful = true
+        mayLoadChangedCode = false
+        controller.markOutdated()
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.WAITING_FOR_APPROVAL), controller.state.value)
+        assertEquals(1, tasks.size)
+    }
+
+    @Test
+    fun reloadWhileWaitingApprovesAndUpdatesWithoutACleanBuild() = runTest {
+        val controller = createController()
+        controller.open(scene)
+        mayLoadChangedCode = false
+        controller.markOutdated()
+        controller.reload()
+        assertFalse(assertIs<SceneEditingState.Open>(controller.state.value).isWaitingForApproval)
+        assertEquals(2 to 0, tasks.size to cleanBuildRequests)
+        controller.markOutdated()
+        assertTrue(assertIs<SceneEditingState.Open>(controller.state.value).isWaitingForApproval, "the approval was for that load only")
+        assertEquals(2, tasks.size)
+    }
+
+    @Test
+    fun theClassesPreparedAsTheProjectOpensArentAskedAbout() = runTest {
+        val controller = createController()
+        mayLoadChangedCode = false
+        controller.prepare()
+        assertEquals(1, tasks.size)
+        controller.open(scene)
+        assertIs<SceneEditingState.Open>(controller.state.value)
     }
 
     @Test
