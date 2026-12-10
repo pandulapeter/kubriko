@@ -13,7 +13,7 @@ The behavior tests of generated code: the classes generated for `PlayableTypes` 
 `:creator:fixture-playable` as `com.example.playable.generated`), ticked on the game test kit. A test here checks what
 the actors and codegen packages' `CLAUDE.md` say a Block, condition, value, or Event does over frames.
 
-- **One file per subject,** named for it, beside one object of types per subject in the fixture
+- **One file per subject,** named for it (`StatesAndRulesTest`), beside one object of types per subject in the fixture
   (`StatesAndRulesTypes`, listed in `PlayableTypes.all`). A type is made for what one test has to tell apart: its rules
   and conditions read number Properties, which the test sets on the Actor between frames, and it shows what it did by
   its state, its place, and Properties its Blocks change. A new subject adds types rather than Blocks to another's, so
