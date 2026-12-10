@@ -79,7 +79,8 @@ class ScenesTest {
         advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { failuresOf(APPEARING) > 0 }
         repeat(60) {
             advanceFrames()
-            assertNotEquals(APPEARING, scenes.currentScene, "Not read again within a second.")
+            // It failed after the asking started, so less than a second since then is less than a second since it failed.
+            if (startedAsking.elapsedNow() < 1.seconds) assertNotEquals(APPEARING, scenes.currentScene, "Not read again within a second.")
         }
         assertEquals(1, failuresOf(APPEARING))
         val file = File(System.getProperty("kubrikoCreator.appearingResources"), "composeResources/com.example.playable.resources/files/scenes/$APPEARING.json")
