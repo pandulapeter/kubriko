@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -281,8 +282,10 @@ private fun VersionControlToggle(
                 contentDescription = description,
             )
             Text(
-                modifier = Modifier.padding(start = 6.dp),
+                modifier = Modifier.padding(start = 6.dp).widthIn(max = BRANCH_NAME_MAXIMUM_WIDTH),
                 text = branch ?: stringResource(Res.string.action_toggle_version_control),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -327,6 +330,11 @@ private fun playColors(): ButtonColors {
         disabledContentColor = content.copy(alpha = 0.8f),
     )
 }
+
+/**
+ * How wide the toolbar shows a branch's name before cutting it short, so a long one leaves the buttons after it their room.
+ */
+private val BRANCH_NAME_MAXIMUM_WIDTH = 160.dp
 
 /**
  * Shorter than Material's 40dp, so that a filled button (Play, Stop) keeps clear of the divider under the toolbar.

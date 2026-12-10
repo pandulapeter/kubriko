@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
@@ -116,6 +117,16 @@ class WorkspaceToolbarTest {
         saveSnapshot("workspace-toolbar-branch")
         onNodeWithText("main").performClick()
         assertEquals(1, toggled)
+    }
+
+    @Test
+    fun aLongBranchNameIsCutShortRatherThanPushingTheButtonsOut() = uiTest(width = 900, height = 80) {
+        val branch = "feature/" + "a-very-long-branch-name-".repeat(8)
+        showing { Toolbar(SessionState.Idle, gitState = GitState.Ready(branch = branch, changes = emptyList(), history = emptyList())) }
+        val close = onNodeWithContentDescription("Close project").fetchSemanticsNode().boundsInRoot
+        assertTrue(close.width > 20f && close.right <= onRoot().fetchSemanticsNode().boundsInRoot.right, "Close project stays whole, in the window: $close")
+        assertTrue(onNodeWithText(branch).fetchSemanticsNode().boundsInRoot.height < 30f, "The branch stays on one line")
+        saveSnapshot("workspace-toolbar-long-branch")
     }
 
     @Composable
