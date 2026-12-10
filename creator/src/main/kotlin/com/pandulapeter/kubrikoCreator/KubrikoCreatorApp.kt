@@ -105,23 +105,23 @@ fun main(args: Array<String>) {
                                 titleBar?.let { TitleBarAppearance(window = window, titleBar = it) }
                                 CompositionLocalProvider(LocalIsAiEnabled provides settings.isAiEnabled) {
                                     ProvideTrackpadPinches(window.rootPane) {
-                                    AppContent(
-                                        screen = screen,
-                                        isQuitting = isQuitting,
-                                        recentProjects = recentProjects,
-                                        defaultParentDirectory = defaultParentDirectory,
-                                        onNewProject = { (screen as? AppScreen.Workspace).leaving { controller.showNewProject() } },
-                                        onForgetRecentProject = controller::forgetRecentProject,
-                                        onCreateProject = controller::createProject,
-                                        onCancelCreatingProject = controller::cancelCreatingProject,
-                                        onOpenProject = { file -> (screen as? AppScreen.Workspace).leaving { controller.openProject(file) } },
-                                        onCloseProject = { (screen as? AppScreen.Workspace).leaving { controller.closeProject() } },
-                                        mcp = graph.mcp,
-                                        aiClients = graph.aiClients,
-                                        assistant = graph.assistant,
-                                        creatorSettings = graph.creatorSettings,
-                                        homeFolder = homeFolder,
-                                    )
+                                        AppContent(
+                                            screen = screen,
+                                            isQuitting = isQuitting,
+                                            recentProjects = recentProjects,
+                                            defaultParentDirectory = defaultParentDirectory,
+                                            onNewProject = { (screen as? AppScreen.Workspace).leaving { controller.showNewProject() } },
+                                            onForgetRecentProject = controller::forgetRecentProject,
+                                            onCreateProject = controller::createProject,
+                                            onCancelCreatingProject = controller::cancelCreatingProject,
+                                            onOpenProject = { file -> (screen as? AppScreen.Workspace).leaving { controller.openProject(file) } },
+                                            onCloseProject = { (screen as? AppScreen.Workspace).leaving { controller.closeProject() } },
+                                            mcp = graph.mcp,
+                                            aiClients = graph.aiClients,
+                                            assistant = graph.assistant,
+                                            creatorSettings = graph.creatorSettings,
+                                            homeFolder = homeFolder,
+                                        )
                                     }
                                 }
                             }
