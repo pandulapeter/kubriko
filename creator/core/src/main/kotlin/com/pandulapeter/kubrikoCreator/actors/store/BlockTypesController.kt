@@ -31,7 +31,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -84,8 +83,8 @@ public class BlockTypesController(
     override val kotlinParents: StateFlow<List<KotlinParent>> = definitions.kotlinParents
     private val _selectedName = MutableStateFlow<String?>(null)
     public val selectedName: StateFlow<String?> = _selectedName.asStateFlow()
-    private val _changedByHand = MutableStateFlow(emptySet<String>())
-    override val changedByHand: StateFlow<Set<String>> = _changedByHand.asStateFlow()
+    private val findings = RegenerationFindings(listener)
+    override val changedByHand: StateFlow<Set<String>> = findings.changedByHand
     private val _convertedNames = MutableStateFlow(emptyList<String>())
     override val convertedNames: StateFlow<List<String>> = _convertedNames.asStateFlow()
     private val _unreadableFiles = MutableStateFlow(emptyList<UnreadableBlockTypeFile>())
@@ -106,11 +105,6 @@ public class BlockTypesController(
      */
     public val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
 
-    /**
-     * The generated files of types that no longer exist that the last regeneration kept, since they were changed by hand.
-     */
-    private var leftoversChangedByHand = emptySet<String>()
-    private var managersNotCreated = emptySet<String>()
     private val batchWriter = BlockTypeBatchWriter(repository, syncBuildFiles)
     private val pendingWrites = ArrayList<PendingWrite>()
 
@@ -122,8 +116,7 @@ public class BlockTypesController(
     private var havePendingTypesChanged = false
     private var isReloadRequested = false
     private val writeRequests = Channel<Unit>(Channel.CONFLATED)
-    private var retryJob: Job? = null
-    private var consecutiveFailures = 0
+    private val retries = WriteRetries(scope, listener) { writeRequests.trySend(Unit) }
 
     /**
      * Raised for every queued write; a batch covers every generation up to the one current when it was taken.
@@ -142,12 +135,11 @@ public class BlockTypesController(
      * How many queued writes aren't on disk yet, the failed and the one being written included.
      */
     internal val unwrittenCount = _unwrittenCount.asStateFlow()
-    private val _failure = MutableStateFlow<FailedWrite?>(null)
 
     /**
      * What the last batch couldn't write, or null if it succeeded.
      */
-    internal val failure = _failure.asStateFlow()
+    internal val failure = retries.failure
 
     init {
         // The generated code of a project last opened in an older Kubriko Creator is brought up to date right away,
@@ -193,7 +185,7 @@ public class BlockTypesController(
      * Tries the changes left to write again now rather than after the retry's delay, as once the project's folder is back.
      */
     public fun retryWritesNow() {
-        retryJob?.cancel()
+        retries.cancel()
         writeRequests.trySend(Unit)
     }
 
@@ -217,8 +209,8 @@ public class BlockTypesController(
     }.distinct().sorted()
 
     override fun unsavedWrites(): UnsavedWrites = UnsavedWrites(
-        subjects = unsavedNames().joinToString().ifEmpty { (_failure.value?.subject as? FailedWrite.Subject.Folder)?.path },
-        reason = _failure.value?.reason.orEmpty(),
+        subjects = unsavedNames().joinToString().ifEmpty { (failure.value?.subject as? FailedWrite.Subject.Folder)?.path },
+        reason = failure.value?.reason.orEmpty(),
     )
 
     /**
@@ -409,7 +401,7 @@ public class BlockTypesController(
         queuedGeneration++
         if (write.subject != null) typeGeneration++
         updateUnwrittenCount()
-        retryJob?.cancel()
+        retries.cancel()
         writeRequests.trySend(Unit)
     }
 
@@ -434,7 +426,7 @@ public class BlockTypesController(
         try {
             val types = ProjectCustomBlocks.mergedInto(_types.value, definitions.projectBlocks.value)
             val customEvents = definitions.customEvents.value
-            val unregenerated = if (_unreadableFiles.value.isEmpty() && !isReadOnly()) null else RegeneratedCode(changedByHand = _changedByHand.value, leftoversChangedByHand = leftoversChangedByHand, managersNotCreated = managersNotCreated)
+            val unregenerated = if (_unreadableFiles.value.isEmpty() && !isReadOnly()) null else findings.unchanged()
             result = withContext(ioDispatcher) { batchWriter.write(batch, types, customEvents, unregenerated) }
         } finally {
             inFlight = emptyList()
@@ -453,19 +445,10 @@ public class BlockTypesController(
             val failure = completed.failure
             val regenerated = completed.regenerated
             if (failure != null) {
-                reportFailure(FailedWrite.of(failure.write?.subject ?: FailedWrite.Subject.GeneratedCode, failure.exception))
+                retries.onFailed(FailedWrite.of(failure.write?.subject ?: FailedWrite.Subject.GeneratedCode, failure.exception))
             } else if (regenerated != null) {
-                consecutiveFailures = 0
-                if (_failure.value != null) {
-                    _failure.value = null
-                    listener.onSavedAgain()
-                }
-                _changedByHand.value = regenerated.changedByHand
-                if (regenerated.removedLeftovers.isNotEmpty()) listener.onLeftoversRemoved(regenerated.removedLeftovers)
-                regenerated.leftoversChangedByHand.filter { it !in leftoversChangedByHand }.sorted().forEach(listener::onLeftoverChangedByHand)
-                leftoversChangedByHand = regenerated.leftoversChangedByHand
-                if (regenerated.managersNotCreated.any { it !in managersNotCreated }) listener.onManagersNotCreated(regenerated.managersNotCreated)
-                managersNotCreated = regenerated.managersNotCreated
+                retries.onSucceeded()
+                findings.update(regenerated)
                 completed.buildFileChanges?.let(listener::onBuildFilesSynced)
                 listener.onSaved(haveTypesChanged)
             }
@@ -477,21 +460,7 @@ public class BlockTypesController(
         }
     }
 
-    private fun reportFailure(failure: FailedWrite) {
-        val previous = _failure.value
-        _failure.value = failure
-        consecutiveFailures++
-        val retryDelay = RETRY_DELAYS[minOf(consecutiveFailures, RETRY_DELAYS.size) - 1]
-        retryJob?.cancel()
-        retryJob = scope.launch {
-            delay(retryDelay)
-            writeRequests.trySend(Unit)
-        }
-        if (failure != previous) listener.onSaveFailed(failure)
-    }
-
     private companion object {
         const val RELOAD_ATTEMPTS = 5
-        val RETRY_DELAYS = longArrayOf(2_000, 10_000, 30_000)
     }
 }
