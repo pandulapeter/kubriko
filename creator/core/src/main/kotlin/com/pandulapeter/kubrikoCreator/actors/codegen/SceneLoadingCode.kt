@@ -89,7 +89,6 @@ internal object SceneLoadingCode {
             |            }
             |            _withLoadLock {
             |                if (_loads != load) return@launch
-            |                loadedScene = scene
             |                loading = null
             |                _failedScenes.clear()
             |                // The first Scene keeps what the Managers added when the game started.
@@ -100,6 +99,8 @@ internal object SceneLoadingCode {
             |                    actorManager.add(managerActors)
             |                }
             |                actorManager.add(actors)
+            |                // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.
+            |                loadedScene = scene
             |            }
             |        }
             |    }

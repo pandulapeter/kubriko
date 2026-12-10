@@ -39,13 +39,14 @@ class ScenesCodeGeneratorTest {
     @Test
     fun aSceneThatCouldNotBeLoadedLeavesTheShownOneCurrentSoGoingToItTriesAgain() {
         assertContains(code, "                    if (_loads == load) {\n                        currentScene = loadedScene\n                        loading = null\n                    }\n")
-        assertContains(code, "                if (_loads != load) return@launch\n                loadedScene = scene\n                loading = null\n")
+        assertContains(code, "                if (_loads != load) return@launch\n                loading = null\n")
     }
 
     @Test
     fun theSceneShownIsPublicAndNamesALoadedSceneFromTheFrameAfterItsActorsWereQueued() {
         assertContains(code, "    @Volatile\n    var shownScene: String? = null\n        private set\n")
         assertContains(code, "    override fun onUpdate(deltaTimeInMilliseconds: Int) {\n        if (isInSceneEditor) return\n        shownScene = loadedScene\n")
+        assertContains(code, "                actorManager.add(actors)\n                // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.\n                loadedScene = scene\n            }\n")
     }
 
     @Test

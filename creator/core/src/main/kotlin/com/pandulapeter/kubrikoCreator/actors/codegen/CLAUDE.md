@@ -131,7 +131,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   a request each) and still finds one that appears later.
 - `shownScene`, public for tests and a game's own code, changes in `onUpdate` rather than as the load ends, so a frame
   that sees it change was started after the Scene's Actors were queued, and the game test kit's wait after that frame
-  finds them added.
+  finds them added. That holds only because the load names the Scene `onUpdate` copies (`loadedScene`) after queueing its
+  Actors: a tick reads it without the load lock.
 - **The camera's** state changes only under one lock. A Scene fitting the view shows its whole bounds and keeps the
   aspect ratio from before (`fitsView`); settings may be added before the last Scene's are removed, so an ending Scene
   unfits the view only while its settings are the current ones.
