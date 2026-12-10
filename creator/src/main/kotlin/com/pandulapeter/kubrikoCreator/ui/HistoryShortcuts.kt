@@ -20,8 +20,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
@@ -30,7 +28,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 /**
  * Whether this key event asks to undo (true), to redo (false), or for neither (null).
  */
-internal fun KeyEvent.toHistoryStep() = if (type == KeyEventType.KeyDown) historyStep(key, isShortcutPressed = isMetaPressed || isCtrlPressed, isShiftPressed = isShiftPressed) else null
+internal fun KeyEvent.toHistoryStep() = if (type == KeyEventType.KeyDown) historyStep(key, isShortcutPressed = isPrimaryModifierPressed, isShiftPressed = isShiftPressed) else null
 
 /**
  * Ctrl+Z (Cmd+Z on macOS) undoes; with Shift, or Ctrl+Y, it redoes.

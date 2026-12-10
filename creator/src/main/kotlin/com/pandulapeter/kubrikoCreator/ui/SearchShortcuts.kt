@@ -14,8 +14,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -77,7 +75,7 @@ internal fun KeyEvent.openSearch(uiState: WorkspaceUiState): Boolean {
         uiState.showQuickOpen()
         return false
     }
-    return when (if (isDown) searchShortcutOf(key, isShortcutPressed = isMetaPressed || isCtrlPressed, isShiftPressed = isShiftPressed, isAltPressed = isAltPressed) else null) {
+    return when (if (isDown) searchShortcutOf(key, isShortcutPressed = isPrimaryModifierPressed, isShiftPressed = isShiftPressed, isAltPressed = isAltPressed) else null) {
         SearchShortcut.FILTER_SIDEBAR -> true.also { uiState.sidebarFilterFocus.request() }
         SearchShortcut.QUICK_OPEN -> true.also { uiState.showQuickOpen() }
         SearchShortcut.FIND_IN_PROJECT -> true.also { uiState.findInProject() }
