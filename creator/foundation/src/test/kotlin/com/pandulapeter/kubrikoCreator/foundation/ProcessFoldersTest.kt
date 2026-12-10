@@ -45,4 +45,17 @@ class ProcessFoldersTest {
         val second = ProcessFolders.create(parent, "classes")
         assertEquals(setOf(first, second, other, file), parent.listFiles().orEmpty().toSet())
     }
+
+    @Test
+    fun aFolderOfAProcessThatEndedIsKeptWhileAProcessItStartedStillUsesIt() {
+        val ended = ProcessBuilder(File(System.getProperty("java.home"), "bin/java").path, "-version")
+            .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        ended.waitFor()
+        val used = File(parent, "game-${ended.pid()}-1").apply { mkdirs() }
+        val unused = File(parent, "game-${ended.pid()}-2").apply { mkdirs() }
+        ProcessFolders.keepWhileRunning(used, ProcessHandle.current().pid())
+        ProcessFolders.keepWhileRunning(unused, ended.pid())
+        ProcessFolders.deleteLeftBehind(parent, "game")
+        assertEquals(listOf(used), parent.listFiles().orEmpty().toList())
+    }
 }

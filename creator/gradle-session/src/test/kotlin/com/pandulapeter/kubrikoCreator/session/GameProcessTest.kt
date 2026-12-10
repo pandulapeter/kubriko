@@ -89,6 +89,24 @@ class GameProcessTest {
     }
 
     @Test
+    fun theCopyOfAGameThatOutlivedItsKubrikoCreatorIsKeptUntilTheGameEnds() = runBlocking {
+        val pidFile = File(root, "pid")
+        val game = async(Dispatchers.Default) {
+            process.run(launch, mapOf(GameProcessTestGame.MODE_PROPERTY to "sleep", GameProcessTestGame.PID_FILE_PROPERTY to pidFile.path))
+        }
+        withTimeout(GAME_START_TIMEOUT_IN_MILLISECONDS) { while (pidFile.length() == 0L) delay(20) }
+        val ended = ProcessBuilder(launch.java.path, "-version").redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        ended.waitFor()
+        val orphaned = File(snapshots, "game-${ended.pid()}-1").apply { mkdirs() }
+        snapshots.listFiles().orEmpty().single { it != orphaned }.listFiles { file -> file.isFile }.orEmpty().forEach { it.copyTo(File(orphaned, it.name)) }
+        GameProcess.deleteCopiesLeftBehind(listOf(snapshots))
+        assertTrue(orphaned.exists())
+        withTimeout(GAME_STOP_TIMEOUT_IN_MILLISECONDS) { game.cancelAndJoin() }
+        GameProcess.deleteCopiesLeftBehind(listOf(snapshots))
+        assertFalse(orphaned.exists())
+    }
+
+    @Test
     fun cancellingStopsTheGame() = runBlocking {
         val pidFile = File(root, "pid")
         val game = async(Dispatchers.Default) {
