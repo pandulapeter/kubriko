@@ -15,8 +15,8 @@ before A1 (A1's run gate reuses C1's write attribution), C1 before A12 (both cha
 either order (both touch `EditProperty.apply`: C4 its Scene step and inverse, C12 its local `put`), C9's `targetOfPath`
 in a file of its own, since C1 may delete `TurnFiles.kt`. A1 and A12 hold checkpoints only to compare
 them; whichever of them lands after I5 (`generated-code-and-store.md`) uses its `forComparing()` copies, and I5, if it
-lands after them, converts their holders. A16, moved here from the README's unverified notes, stands alone and goes last. C13, from the regression read, stands
-alone.
+lands after them, converts their holders. A16 stands alone and goes last. C13 and C9 both add to `Applied` and to
+`CompositeCommand`'s merge, so whichever lands second merges both.
 
 ## C1: Undoing an assistant turn leaves every file the user changed through Creator during the turn as the user left it
 
@@ -616,12 +616,14 @@ catches a change computed from a stale type.
 
 ## A15: Saved conversations follow a project reached by another path, and the list stops growing for good
 
-**Challenged:** not yet. Moved here from the fix batches: it changes what `conversations.json` is keyed by and decides
-when a conversation is forgotten, neither of which is local.
+**Challenged:** amended — the key is worked out inside `save`, on the IO dispatcher, since `canonicalFile` reads the
+disk and `AssistantController` builds the conversation on the main thread; entries under another spelling aren't looked
+for (a canonicalization per saved entry per read); a conversation is created and resumed in the key's folder, so an
+agent that keeps sessions by working directory finds it; `hasAny` stays as it is.
 **Kind:** bug  ·  **Severity:** low
 **Files:** `ai/…/ai/assistant/SavedConversationStore.kt`, `ai/…/ai/assistant/SavedConversation.kt`,
 `ai/…/ai/assistant/AssistantController.kt`, `ai/src/test/…/ai/assistant/SavedConversationStoreTest.kt`,
-`ai/…/ai/assistant/CLAUDE.md`
+`ai/src/test/…/ai/assistant/AssistantControllerTest.kt`, `ai/…/ai/assistant/CLAUDE.md`
 
 ### Problem
 
@@ -637,45 +639,52 @@ and decodes all of them.
 - `RecentProjectsStore` keys by `absoluteFile.normalize().path` and keeps projects whose folder is gone on purpose (a
   drive that isn't mounted), so forgetting conversations because their folder is missing would contradict it, and
   would lose a project's memory while its drive is unplugged.
-- The agent's own session is created with `workingDirectory.absolutePath` (`AcpAgent`), so a conversation saved under
-  a canonical path is still resumed in the folder the project was opened through; only Creator's key changes.
+- The agent's own session is created and loaded with `workingDirectory.absolutePath` (`AcpAgent`), and a session that
+  can't be loaded is a `ConversationLostException`. An agent that keeps its sessions by working directory would
+  therefore lose a conversation found through another path, unless it is resumed in the folder it was made in.
 - `hasAny(agentId)` (an agent "has worked before", which decides whether a conversation starts by itself) reads every
   project's conversations, so forgetting old ones can turn it false for an agent the user set up long ago.
 
 ### Fix
 
+0. Check first, since the rest relies on both: that `canonicalFile` gives one spelling for a folder reached with other
+   capital letters on macOS and Windows (the test below shows it; where it doesn't, the key folds case itself on those
+   systems), and whether Claude Agent keeps its sessions by working directory (the opt-in real-agent test: a
+   conversation made in a folder is loaded through a link to it). If it doesn't, step 4 is left out.
 1. One key function in `SavedConversationStore` (`keyOf(project: File)`: the canonical path, falling back to
-   `absoluteFile.normalize().path` when `canonicalFile` throws), used by `of`, `search`, `remove`, and by
-   `AssistantController` when it builds a `SavedConversation`. Entries saved under another spelling of the path are
-   matched once on read by comparing `keyOf(File(saved.project))`, and rewritten under the key by the next `save` of
-   that project; no version field (one format until the first release).
+   `absoluteFile.normalize().path` when `canonicalFile` throws), used by `of`, `search`, and `remove`. `save` takes the
+   project's folder and sets `SavedConversation.project` to its key itself, so the key is only ever worked out on the
+   IO dispatcher (`AssistantController` builds the conversation on the main thread). Entries saved under another
+   spelling are not looked for: they belong to projects opened through a link before this, and step 2 forgets them in
+   time. No version field.
 2. Forgetting: in `save`, after the per-project limit, keep the conversations of the most recently used
    `MAXIMUM_PROJECTS` (50) project keys, by each key's newest `updatedAt`, and forget the rest, texts included
    (`texts.delete`). By recency, never by whether the folder exists.
-3. `hasAny` keeps its meaning through a project-independent fact rather than through old conversations: check where
-   else "has worked before" could come from (`AssistantStorage`) before relying on the list, and say so in the
-   package's `CLAUDE.md`.
+3. `hasAny` stays as it is: an agent whose every conversation was forgotten is treated as one not set up, so its first
+   conversation starts when the panel asks for one rather than by itself (`startIfSetUp`). The package's `CLAUDE.md`
+   says so.
+4. A conversation is created and resumed in the key's folder (`File(keyOf(directory))`, worked out on the IO
+   dispatcher, handed to `newConversation` and `resumeConversation`), so an agent that keeps its sessions by working
+   directory finds the session whichever way the project was opened.
 
 ### Tests
 
 `SavedConversationStoreTest`: `aProjectOpenedThroughALinkHasItsConversations` (skipped with `Assume` where links can't
-be made), `aConversationSavedUnderAnotherSpellingIsFoundAndMovedToTheKey`, `theLeastRecentlyUsedProjectsAreForgottenWithTheirTexts`,
-`aProjectWhoseFolderIsGoneKeepsItsConversations`.
+be made), `aProjectOpenedWithOtherCapitalLettersHasItsConversations` (skipped with `Assume` unless the folder exists
+under its upper-cased path), `theLeastRecentlyUsedProjectsAreForgottenWithTheirTexts`, and
+`aProjectWhoseFolderIsGoneKeepsItsConversations`. `AssistantControllerTest`: a conversation saved through one path is
+resumed through a link with the same working directory.
 
 ## A16: A message streaming in costs what it adds, not the whole conversation, for every chunk
 
-**Challenged:** not yet (moved here from the README's unverified notes: it changes what the `ai` module's transcript
-carries for the app's UI, a contract between two modules, and there are several reasonable designs).
+**Challenged:** amended — narrowed to the copies in `AssistantTranscript.kt`: the UI reads a throttled transcript, so
+its passes run once per period, not per chunk, and `AssistantTranscript` is a public data class whose
+`copy(items = …)` would let a structure carried beside `items` disagree with them.
 **Kind:** performance  ·  **Severity:** low
-**Files:** `ai/…/ai/assistant/AssistantTranscript.kt`, `ai/…/ai/assistant/AssistantChat.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/TranscriptStructure.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/` (the transcript's list and whoever calls
-`toolCallsOf`), `ai/src/test/…/ai/assistant/AssistantTranscriptTest.kt`,
-`src/test/…/ui/assistant/TranscriptStructureTest.kt`, `ai/…/ai/assistant/CLAUDE.md`
+**Files:** `ai/…/ai/assistant/AssistantTranscript.kt`, `ai/src/test/…/ai/assistant/AssistantTranscriptTest.kt`
 
 ### Problem
-Every chunk an agent streams makes a new `AssistantTranscript` in `AssistantChat`'s `_transcript.update`, before
-anything throttles it:
+Every chunk an agent streams makes a new `AssistantTranscript` in `AssistantChat`'s `_transcript.update`:
 
 ```kotlin
 private fun List<TranscriptItem>.appending(text: String, textOf: (TranscriptItem) -> String?, create: (String) -> TranscriptItem): List<TranscriptItem> {
@@ -689,47 +698,39 @@ long conversation costs the conversation's length for each of its hundreds of ch
 same through `withToolCall` (`items.map { … }`), after `toolCall(id)` has scanned the list for it (twice for a
 `ToolCallUpdate`: once in `withUpdate`, once in `withToolCall`).
 
-The UI then works the structure out again from the flat list for every transcript it draws
-(`TranscriptStructure.kt`): `transcriptKeysOf`, `toolCallsOf`, and `shownItemsOf` each walk every item to find that
-nothing but the last message's text changed, which is what S23 made cheap in allocations but not in passes.
+The UI's own passes over the list (`TranscriptStructure.kt`: `transcriptKeysOf`, `toolCallsOf`, and `shownItemsOf`)
+are not part of this: the panel reads a throttled transcript (`throttled(TRANSCRIPT_PERIOD)` in `AssistantPanel`), so
+they run once per period, however many chunks arrived.
 
-Not measured: no profile shows this on a real conversation, and the copies are of references. It is planned as the
-cleanup that lets the UI's passes go, not as a fix of something a user has seen.
+Not measured: no profile shows this on a real conversation, and the copies are of references.
 
 ### Fix
-Several designs are reasonable:
+The local part only, in `AssistantTranscript.kt`: `appending` copies the list once (`ArrayList(this)` with its last
+item replaced), and `withToolCall` takes the previous call its caller already looked up, so a `ToolCallUpdate` scans
+the list once. The growing text stays a `String` per item (a rope would reach every reader of `text`).
 
-1. **The transcript carries its structure (recommended):** `AssistantTranscript` keeps, beside `items`, what the UI
-   derives now: `toolCalls: List<TranscriptItem.ToolCall>` in their order and a private index of them by `ToolCallId`,
-   both replaced only by `withToolCall` (so their identity tells the UI that the calls are the same), and a
-   `structureRevision: Int` that goes up whenever an item is added, removed, or moved, and stays for a text that only
-   grows. `toolCall(id)` reads the index. The UI keys its `remember`s by `toolCalls` and `structureRevision` instead of
-   comparing lists, and `toolCallsOf` and the comparing half of `transcriptKeysOf` go.
-2. **A persistent list** (`kotlinx.collections.immutable`'s `PersistentList`, which the engine uses and the `ai`
-   module would newly depend on) for `items`, so appending and replacing the last item copy a path, not the list; the UI's passes stay.
-3. **Chunks gathered before the transcript:** `AssistantChat` collects the text chunks of a frame and applies them as
-   one update. Fewer transcripts, the same cost for each, and a delay the tests of streaming have to drive.
-
-With any of them the growing text stays a `String` per item (a rope would reach every reader of `text`); the list's
-copies are what scales with the conversation.
+Carrying the structure in the transcript (its tool calls, an index of them, and a revision that a growing text keeps)
+waits for a benchmark (`src/test/…/benchmark`) that shows a long conversation's chunks costing a frame.
+`AssistantTranscript` is a public data class built from `items` alone in tests and changed through
+`copy(items = …)` in many places, any of which would let such fields disagree with `items`, so that design would first
+make it a plain class; and the transcript's list derives from the items it shows, not from `items`, so a revision of
+`items` would be keyed together with whether the turns' reviews are shown.
 
 ### Tests
-- `AssistantTranscriptTest`: a chunk appended to the last message keeps `toolCalls` the same instance and
-  `structureRevision` as it was; a new item, `withTurnChanges` (which slips one in before the last), and
-  `withoutLastItem` raise it; a `ToolCallUpdate` for a known call replaces it in `items` and in `toolCalls`, keeping
-  the title and kind it had; one for an unknown call adds it; the plan's `isPlanNew` rules hold as tested now.
-- `TranscriptStructureTest`: the keys of a transcript whose revision didn't change are the same instance, and the
-  tests of the removed functions go with them.
-- `AssistantPanelTest` and the transcript list's snapshot tests pass unchanged.
+`AssistantTranscriptTest` passes unchanged: `streamedChunksJoinUntilSomethingElseComesBetween` covers `appending`, and
+`toolCallUpdatesChangeOnlyWhatTheyName` a call that keeps its title and kind.
 
 ## C13: A composite change tells a part that changed nothing from one that can't be undone
 
-**Challenged:** not yet. Moved here from the regression read of `020e94ea3`: `Applied` can't tell the two apart, so the
-fix is a choice between two contracts rather than a local change.
+**Challenged:** amended — the mark is a field, not a bare result, since an unchanged part still returns `result` and
+`details`; a composite whose every part is unchanged is itself unchanged (its inverse would have no parts); and
+`stepHistory` keeps a step whose command found nothing to change, where it drops one without an inverse.
 **Kind:** bug (latent)  ·  **Severity:** low
-**Files:** `commands/…/commands/CompositeCommand.kt`, `commands/…/commands/Applied.kt`,
+**Files:** `commands/…/commands/CompositeCommand.kt`, `commands/…/commands/Applied.kt`, `commands/…/commands/CommandExecutor.kt`,
 `commands/…/commands/actorTypes/SetCustomBlockKotlinBody.kt`, `commands/…/commands/resources/SetSpriteSheet.kt`,
-`commands/src/test/…/commands/CompositeCommandTest.kt`, `commands/…/commands/CLAUDE.md`
+`commands/…/commands/actorTypes/SetCarriedActor.kt`, `commands/…/commands/screenplay/KeepPageImages.kt`,
+`commands/…/commands/screenplay/UnlinkMentions.kt`, `commands/src/test/…/commands/CompositeCommandTest.kt`,
+`commands/src/test/…/commands/CommandExecutorTest.kt`, `commands/…/commands/CLAUDE.md`
 
 ### Problem
 
@@ -751,22 +752,28 @@ still be named.
 
 ### Fix
 
-One of:
+Chosen: 2, since it also removes the undo steps that do nothing.
 
 1. **A no-op is its own inverse**, as `SetCarriedActor`, `KeepPageImages`, and `UnlinkMentions` already do
    (`Invocation(SetCustomBlockKotlinBody, input)`, and for `SetSpriteSheet` the same input). Nothing changes in
    `CompositeCommand` or `Applied`. Its cost: dispatched alone, a no-op then records an undo step that does nothing,
    unless `CommandExecutor` drops a step whose hashes are the same before and after.
-2. **`Applied` says so**: an `Applied.unchanged()` (a flag beside `isRewritingFiles`) that `CompositeCommand` leaves
-   out of both the rollback and the inverse, and `CommandExecutor` records no step for. The three commands above could
-   then use it too, and lose their no-op undo steps.
-
-Recommended: 2, since it also removes the undo steps that do nothing.
+2. **`Applied` says so**: `isUnchanged: Boolean = false` beside `isRewritingFiles` (a field, since an unchanged part
+   still returns `result` and `details`: `UnlinkMentions` reports an empty `unlinked`), with `inverse = null`.
+   `CompositeCommand` leaves such a part out of the rollback and the inverse, and is itself unchanged when every part
+   is (an empty inverse list would fail `Input`'s `require`). `CommandExecutor.applyChange` already records no step
+   without an inverse; `stepHistory` moves the entry to the other list as it is when the step it applied was
+   unchanged, where it now drops it. `SetCarriedActor`, `KeepPageImages`, and `UnlinkMentions` use it too, and lose
+   their undo steps that do nothing. `CommandExecutor.kt` (464 lines, which C1, A1, C3, and C9 also grow) gains one
+   branch in `stepHistory`; C9 adds `rewrittenPaths` to the same `Applied` and the same merge in `CompositeCommand`, so
+   whichever lands second merges both.
 
 ### Tests
 - `CompositeCommandTest`: a composite of a change, a part that changed nothing, and a part that fails is rejected for
   the failure, not as `CHANGE_PARTLY_UNDONE`; a composite of a change and a part that changed nothing has the
-  change's inverse; a part without an inverse that isn't marked unchanged is still named.
+  change's inverse; a part without an inverse that isn't marked unchanged is still named; a composite whose every part
+  changed nothing is unchanged and records no step.
+- `CommandExecutorTest`: undoing a step whose command finds nothing to change keeps it redoable.
 
 ## Dropped after verification
 
