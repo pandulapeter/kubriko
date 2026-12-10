@@ -281,9 +281,10 @@ private fun ChatContent(
     val isBusy by chat.isBusy.collectAsState()
     val permissionRequest by chat.permissionRequest.collectAsState()
     val toolsId by chat.toolsId.collectAsState()
-    val steps = remember(transcript.items, aiSteps, toolsId) { aiStepsOf(transcript.items, aiSteps, toolsId) }
-    val transcriptQuestions = remember(transcript.items, questions, toolsId) { questionsOf(transcript.items, questions, toolsId) }
-    val waitingQuestions = remember(transcriptQuestions, transcript.items, isBusy) { transcriptQuestions.waitingQuestions(transcript.items, isBusy) }
+    val toolCalls = rememberReusing(transcript.items, emptyList(), ::toolCallsOf)
+    val steps = remember(toolCalls, aiSteps, toolsId) { aiStepsOf(toolCalls, aiSteps, toolsId) }
+    val transcriptQuestions = remember(toolCalls, questions, toolsId) { questionsOf(toolCalls, questions, toolsId) }
+    val waitingQuestions = remember(transcriptQuestions, toolCalls, isBusy) { transcriptQuestions.waitingQuestions(toolCalls, isBusy) }
     val waitingQuestion = waitingQuestions.lastOrNull()
     val answering = rememberCoroutineScope()
     Box(

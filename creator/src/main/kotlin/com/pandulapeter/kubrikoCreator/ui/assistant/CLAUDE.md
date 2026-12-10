@@ -22,3 +22,6 @@ The assistant's panel. It reads an `AssistantPanelModel`, never the controller.
   is done rather than offer more. While the agent waits, the composer answers its newest question (`waitingQuestions`),
   and every other card keeps a field of its own, so there is always one field to type each answer in.
 - The panel lists open and saved conversations together, the one talked in last first (`AssistantChat.lastMessageAt`).
+- A streamed message reaches the panel many times a second, so nothing there is derived from the whole transcript per
+  chunk: the list's keys and what tool calls place (steps, questions) hand back their previous result while it holds
+  (`TranscriptStructure.kt`).

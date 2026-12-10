@@ -118,7 +118,10 @@ internal fun AssistantTranscriptList(
     jumpTo: ConversationMatch? = null,
     onJumped: () -> Unit = {},
 ) {
-    val shownItems = remember(items, isTurnReviewShown) { if (isTurnReviewShown) items else items.filterNot { it is TranscriptItem.TurnReview } }
+    val shownItems = remember(items, isTurnReviewShown) { shownItemsOf(items, isTurnReviewShown) }
+    val keys = rememberReusing(shownItems, emptyList(), ::transcriptKeysOf)
+    val toolCalls = rememberReusing(shownItems, emptyList(), ::toolCallsOf)
+    val isWaitingForAnswer = remember(questions, toolCalls, isBusy) { questions.waitingQuestions(toolCalls, isBusy).isNotEmpty() }
     val listState = rememberLazyListState()
     val last = shownItems.lastOrNull()
     var isFollowing by remember { mutableStateOf(true) }
@@ -150,9 +153,7 @@ internal fun AssistantTranscriptList(
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // The list grows at its end and changes items in place, but for a turn's changes slipped in before its final
-        // answer, which only moves the items after them, so their indices are stable enough as keys.
-        itemsIndexed(shownItems, contentType = { _, item -> item::class }) { _, item ->
+        itemsIndexed(shownItems, key = { index, _ -> keys[index] }, contentType = { _, item -> item::class }) { _, item ->
             when (item) {
                 is TranscriptItem.UserMessage -> UserMessage(item.text)
                 is TranscriptItem.AgentMessage -> SelectionContainer { MarkdownText(item.text) }
@@ -185,7 +186,7 @@ internal fun AssistantTranscriptList(
         items(questions.trailing, key = { "question-${it.id}" }) { question ->
             TranscriptQuestion(question, isLate(toolCall = null, isBusy = isBusy), canSendMessage, question.id == composerQuestionId, onAnswer)
         }
-        if (isBusy && last !is TranscriptItem.AgentMessage && questions.waitingQuestions(shownItems, isBusy).isEmpty()) {
+        if (isBusy && last !is TranscriptItem.AgentMessage && !isWaitingForAnswer) {
             item { Working() }
         }
     }
