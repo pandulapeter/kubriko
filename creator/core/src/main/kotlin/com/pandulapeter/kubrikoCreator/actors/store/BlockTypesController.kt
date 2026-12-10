@@ -39,6 +39,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
@@ -117,6 +119,12 @@ public class BlockTypesController(
     private var isReloadRequested = false
     private val writeRequests = Channel<Unit>(Channel.CONFLATED)
     private val retries = WriteRetries(scope, listener) { writeRequests.trySend(Unit) }
+
+    /**
+     * Held by a batch from its snapshot of the types to its result, and by a conversion until the converted type is out
+     * of them, so a batch never regenerates the class of a type converted meanwhile.
+     */
+    private val writing = Mutex()
 
     /**
      * Raised for every queued write; a batch covers every generation up to the one current when it was taken.
@@ -309,11 +317,13 @@ public class BlockTypesController(
     override suspend fun convertToCode(name: String) {
         val definition = actorType(name) ?: throw IOException("$name isn't an Actor type.")
         if (!awaitWrites()) throw IOException("The changes before converting $name couldn't be saved.")
-        withContext(ioDispatcher) { repository.convertToCode(definition) }
-        // A reload that read the files before this would put the type back.
-        typeGeneration++
-        _convertedNames.value = (_convertedNames.value + name).sorted()
-        setTypes(_types.value.filter { it.name != name })
+        writing.withLock {
+            withContext(ioDispatcher) { repository.convertToCode(definition) }
+            // A reload that read the files before this would put the type back.
+            typeGeneration++
+            _convertedNames.value = (_convertedNames.value + name).sorted()
+            setTypes(_types.value.filter { it.name != name })
+        }
         if (_selectedName.value == name) _selectedName.value = null
         // Written already, so only the code of the others is brought in line, which marks the Scene outdated.
         queue(PendingWrite.Regenerate)
@@ -412,7 +422,7 @@ public class BlockTypesController(
     /**
      * Writes every change queued so far as one batch, then regenerates the code from the types as they are in memory.
      */
-    private suspend fun writePending() {
+    private suspend fun writePending(): Unit = writing.withLock {
         if (pendingWrites.isEmpty()) return
         val batch = PendingWrite.withoutOverwrittenSaves(pendingWrites.toList())
         pendingWrites.clear()

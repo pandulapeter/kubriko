@@ -13,8 +13,8 @@ Plans for the findings of `README.md` → Order, step 2, verified against `main`
 `creator/`. G14 (nothing runs the generated code) is `../01-proof-and-foundations.md` → Generated code that runs, and is
 not repeated here; several plans below name the behavior test they add once that harness exists.
 
-**Order.** The store plans touch the same files and go M4, M5, M10, then M14. `BlockTypeStore.kt` is at 449 of its 500
-lines and `BlockTypesController.kt` at 484, so new logic goes into the store's helpers (`GeneratedCodeFiles`, new small
+**Order.** The store plans touch the same files and go M5, M10, then M14. `BlockTypeStore.kt` is at 464 of its 500
+lines and `BlockTypesController.kt` at 476, so new logic goes into the store's helpers (`GeneratedCodeFiles`, new small
 classes), never into those two files. G4, G5, and G12 each change generated text, so each updates
 `GeneratedCodeGoldenTest`'s golden files (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. I8 goes before M14,
 since both change naming validation. G15, from the regression read, changes generated text too, and goes after G12,
@@ -135,8 +135,8 @@ back: `PendingWrite.Overwrite(name)` reaches `writeUnlessChangedByHand(isOverwri
   back."). `KubrikoWiring`'s existing Managers message stays. In `writePending`, the `unregenerated` `RegeneratedCode`
   (built while a definition file is unreadable or the project is read-only) carries the current set as it carries
   `changedByHand`, so such a batch neither clears it nor reports its files again later. `BlockTypesController.kt` is at
-  497 of 500 lines: it gains only the flow (two lines), the carried field, and the listener calls beside
-  `leftoversChangedByHand`'s; M4, which goes first, moves `reportFailure` out, and the count is rechecked then.
+  476 of 500 lines: it gains only the flow (two lines), the carried field, and the listener calls beside
+  `leftoversChangedByHand`'s, which are in `RegenerationFindings`.
 - A new command `DiscardGeneratedFileChanges` (`discard_generated_file_changes`, input `file`, one of
   `GeneratedNames.ALL`, `CommandTarget.Project`, `isDestructive = true`, no inverse, as `DiscardChangesMadeByHand`),
   rejected with the existing `CommandProblem.NOT_CHANGED_BY_HAND` when the file isn't changed by hand, and with a new
@@ -204,47 +204,6 @@ one. Sub-stepping is not worth it: nothing else in a frame (collision, Timers) s
 - `GeneratedMovementTest` and `ActorTypeCodeGeneratorTest` replace the literal 33 with 100; add
   `GeneratedMovementTest.aSlowFrameMovesAsFarAsItsTime` (an 80 ms frame at speed 100 moves 8 units).
 - The behavior test for moving Blocks in `01-proof-and-foundations.md` covers a 50 ms frame once it lands.
-
-## M4: Keep a regeneration from writing the class of a type being converted to code
-
-**Challenged:** sound
-**Kind:** bug  ·  **Severity:** low
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypesController.kt`,
-`core/.../actors/store/CLAUDE.md`, `core/src/test/.../actors/store/BlockTypesControllerTest.kt`
-
-### Problem
-`regenerate` is synchronized with the store's writes (`b58c54209`), and a reload that read the files before a conversion
-is read again (`typeGeneration`), so what is left is one interleaving. `convertToCode` waits for the writes, then
-converts on the IO dispatcher, and only after that takes the type out of `_types`:
-
-```kotlin
-// BlockTypesController.convertToCode
-if (!awaitWrites()) throw IOException("The changes before converting $name couldn't be saved.")
-withContext(ioDispatcher) { repository.convertToCode(definition) }
-typeGeneration++
-...
-setTypes(_types.value.filter { it.name != name })
-```
-
-While it is suspended, the write loop can start a batch for anything queued meanwhile (a Scene change queues
-`PendingWrite.Regenerate`, another type's edit a save). That batch snapshots `_types.value`, which still holds the type,
-and if its `regenerate` gets the store's lock after the conversion, it writes the generated class again beside the
-converted one. The next batch removes it, but until then the project has the class twice (a build or the Scene
-preview in that window compiles the block-built one), and the console reports a leftover removal nobody caused.
-
-### Fix
-Give the controller a `Mutex` (`writing`) held by `writePending` for its whole body, from the snapshot of the types to
-the handling of the result, and by `convertToCode` from just after `awaitWrites()` until `setTypes` (the conversion's IO
-included). A batch queued while the conversion runs then waits and snapshots the types without the converted one. Not
-around `awaitWrites()` itself, which waits for `writePending` and would deadlock. Both run on the main thread
-(`creator/CLAUDE.md` → Everywhere), so the mutex only orders suspensions. Make room in the file by moving
-`reportFailure` and the retry delays into a small `WriteRetries` class. `actors/store/CLAUDE.md`: a conversion and a
-batch never overlap.
-
-### Tests
-`BlockTypesControllerTest.aBatchQueuedWhileATypeIsConvertedDoesNotGenerateItsClassAgain`: a repository fake whose
-`convertToCode` suspends on a latch, a `regenerate()` queued meanwhile, then the latch released; assert the batch's
-`regenerate` received the types without the converted one, asserting only after `awaitIdle` on the dispatchers given.
 
 ## M10: Regenerate only what a batch's changes reach, and stop reading every sprite file per batch
 

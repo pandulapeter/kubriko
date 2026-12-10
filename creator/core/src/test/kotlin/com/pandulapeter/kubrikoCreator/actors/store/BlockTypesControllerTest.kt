@@ -153,6 +153,20 @@ class BlockTypesControllerTest {
     }
 
     @Test
+    fun aBatchQueuedWhileATypeIsConvertedDoesNotGenerateItsClassAgain() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball, wall))
+        val controller = createController(repository, ioDispatcher = StandardTestDispatcher(testScheduler))
+        runCurrent()
+        repository.regeneratedNames.clear()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.convertToCode("Ball") }
+        controller.regenerate()
+        runCurrent()
+        assertEquals(listOf("Ball"), controller.convertedNames.value)
+        assertTrue(repository.regeneratedNames.isNotEmpty())
+        assertTrue(repository.regeneratedNames.none { "Ball" in it }, "regenerated from ${repository.regeneratedNames}")
+    }
+
+    @Test
     fun aConversionThatFailsLeavesTheTypeAsItWas() = runTest {
         val repository = FakeBlockTypeRepository(listOf(ball))
         val controller = createController(repository)
