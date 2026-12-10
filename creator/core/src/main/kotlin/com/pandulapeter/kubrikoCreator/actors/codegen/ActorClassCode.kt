@@ -30,9 +30,12 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_
 internal object ActorClassCode {
 
     /**
-     * The longest step a frame moves an Actor by, so that after a hitch a fast Actor doesn't pass through a thin one.
+     * The longest step a frame moves an Actor by, so that a hitch, not a slow frame rate, is what is capped: down to 10
+     * frames per second Actors move in step with Timers and animations. Collisions are checked once a frame, so below 30
+     * frames per second a fast Actor moves up to three times as far between two checks as at 30, and can pass through a
+     * thin one it would hit at 30 and up. `GeneratedMovement.MAXIMUM_STEP_IN_MILLISECONDS` is the same.
      */
-    private const val MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS = 33
+    private const val MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS = 100
 
     const val MOVEMENT_LINE = "        body.position += velocity * (deltaTimeInMilliseconds.coerceAtMost($MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS) / 1000f)"
 

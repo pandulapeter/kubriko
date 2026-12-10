@@ -24,13 +24,14 @@ import kotlin.test.assertTrue
 /**
  * Plays the playable fixture's game (`:creator:fixture-playable`) without a window, with the Managers its `Game.kt`
  * would make and no Scene, so [block] places the Actors it is about; every random number of the Blocks comes from the
- * same seed each time.
+ * same seed each time. Its frames are [frameDurationInMilliseconds] long.
  */
-internal fun playableGameTest(block: GameTest.() -> Unit) {
+internal fun playableGameTest(frameDurationInMilliseconds: Int = 16, block: GameTest.() -> Unit) {
     KubrikoWiring.random = Random(RANDOM_SEED)
     gameTest(
         EditableMetadata.newSerializationManagerInstance(*GeneratedActorTypes.metadata.toTypedArray()),
         *KubrikoWiring.createManagers().toTypedArray(),
+        frameDurationInMilliseconds = frameDurationInMilliseconds,
         block = block,
     )
 }

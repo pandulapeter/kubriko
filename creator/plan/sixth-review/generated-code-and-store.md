@@ -15,7 +15,7 @@ not repeated here; several plans below name the behavior test they add once that
 
 **Order.** `BlockTypeStore.kt` is at 479 of its 500 lines and `BlockTypesController.kt` at 479, so new logic goes into
 the store's helpers (`GeneratedCodeFiles`, new small classes), never into those two files.
-G4, G5, and G12 each change generated text, so each updates `GeneratedCodeGoldenTest`'s golden files
+G5 and G12 each change generated text, so each updates `GeneratedCodeGoldenTest`'s golden files
 (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. G15,
 from the regression read, changes generated text too, and goes after G12, which rewrites the same `load`.
 
@@ -83,51 +83,6 @@ The AI calling `upgrade_project` applies the same last check, which is what `val
   applies what `check()` returns and asserts `check()` is `UpToDate` afterwards.
 - `ProjectUpgradeCommandsTest.applyingChecksAgainWhenTheLastCheckIsStale` now expects `UPGRADE_CHANGED_SINCE_SHOWN` and an
   `onUpgraded` call; add `theUpgradeShownIsTheOneApplied` (a file changed after the check gets none of the new changes).
-
-## G4: Move generated Actors by the frame's real time, capping only hitches
-
-**Challenged:** amended — the cap does do what its KDoc says (it bounds how far an Actor moves between two collision
-checks, which is what keeps a fast one from passing a thin one), so the plan names that trade.
-**Kind:** bug  ·  **Severity:** medium
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ActorClassCode.kt`,
-`core/src/main/resources/codegen/GeneratedMovement.kt`, `core/.../actors/codegen/CLAUDE.md`,
-`core/src/test/.../actors/codegen/ActorTypeCodeGeneratorTest.kt`, `core/src/test/.../actors/codegen/MovingCodeTest.kt`,
-`scene-runtime/src/test/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/generated/GeneratedMovementTest.kt`, the golden files
-
-A frame's movement is capped at 100 ms: Actors move in step with Timers and animations down to 10 frames per second,
-and a real hitch still can't throw them far. Its cost: below 30 frames per second a fast Actor moves up to three times
-as far between two collision checks as today, so one may pass through a thin wall or another Actor that it hits at 30
-frames per second and up.
-
-### Problem
-Every generated Actor moves by its velocity times the frame's time, capped at 33 ms:
-
-```kotlin
-// ActorClassCode.kt
-private const val MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS = 33
-const val MOVEMENT_LINE = "        body.position += velocity * (deltaTimeInMilliseconds.coerceAtMost($MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS) / 1000f)"
-```
-
-`GeneratedMovement.MAXIMUM_STEP_IN_MILLISECONDS = 33` caps the moving Blocks the same way. The engine hands the real
-time since the last tick (up to 2 s, `engine/CLAUDE.md` → Tick Dispatch), and Timers, routines, and animations use all
-of it. Below 30 frames per second (a slow Android phone, the web, a busy laptop) Actors move slower than their speed
-says, and out of step with everything timed: a platform that should reach its edge as a Timer fires arrives late. What
-the cap buys (codegen `CLAUDE.md`: "so a hitch can't move a fast Actor through a thin one") holds: collisions are
-checked once per frame, so the cap bounds how far an Actor moves between two checks, at every frame rate below 30.
-
-### Fix
-Raise both constants to 100 (`MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS` and `MAXIMUM_STEP_IN_MILLISECONDS`), keeping
-them equal, since `velocityTowards` lands on its place by dividing by the same capped time the update moves by. Reword
-the KDoc of each ("so that a hitch, not a slow frame rate, is what is capped") and the codegen `CLAUDE.md` line "Movement
-steps at most 33 ms at a time…" to say 100 ms, why, and that below 30 frames per second a fast Actor can pass a thin
-one. Sub-stepping is not worth it: nothing else in a frame (collision, Timers) sub-steps.
-
-### Tests
-- `MovingCodeTest.theMovementCapIsTheSameInTheUpdateAndInGeneratedMovement`: reads `/codegen/GeneratedMovement.kt` from
-  the classpath and checks its `MAXIMUM_STEP_IN_MILLISECONDS` value is the number in `ActorClassCode.MOVEMENT_LINE`.
-- `GeneratedMovementTest` and `ActorTypeCodeGeneratorTest` replace the literal 33 with 100; add
-  `GeneratedMovementTest.aSlowFrameMovesAsFarAsItsTime` (an 80 ms frame at speed 100 moves 8 units).
-- The behavior test for moving Blocks in `01-proof-and-foundations.md` covers a 50 ms frame once it lands.
 
 ## G12: Load Scenes one at a time, and keep the last Scene's Actors from reaching the next
 

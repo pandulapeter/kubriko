@@ -32,7 +32,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 
 ## Actors
 
-- Movement steps at most 33 ms at a time, so a hitch can't move a fast Actor through a thin one. The remove Blocks set
+- Movement steps at most 100 ms at a time, so only a hitch is cut and Actors keep in step with Timers down to 10 frames
+  per second; the cost, chosen: below 30, a fast Actor can pass through a thin one between two collision checks. The remove Blocks set
   `isRemoved` at once, which everything skips until Kubriko removes the Actor, so a Brick can't score twice. Dynamic
   types are `isAlwaysActive`, since a Scene can be larger than the screen. Collision branches put descendants first.
 - Staying inside the Scene is the type's setting (`staysInsideScene`), not what the edge Event does: that runs when an

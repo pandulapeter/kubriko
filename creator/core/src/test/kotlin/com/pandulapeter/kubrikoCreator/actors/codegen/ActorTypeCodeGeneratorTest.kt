@@ -179,7 +179,7 @@ class ActorTypeCodeGeneratorTest {
         val code = generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Stop())))
         val update = functionBody(code, "update(deltaTimeInMilliseconds: Int)")
         val call = update.indexOf("        onEveryFrame(deltaTimeInMilliseconds)\n")
-        assertTrue(call >= 0 && call < update.indexOf("body.position += velocity * (deltaTimeInMilliseconds.coerceAtMost(33) / 1000f)"), update)
+        assertTrue(call >= 0 && call < update.indexOf("body.position += velocity * (deltaTimeInMilliseconds.coerceAtMost(100) / 1000f)"), update)
         assertEquals("        velocity = SceneOffset.Zero", functionBody(code, "onEveryFrame(deltaTimeInMilliseconds: Int)"))
     }
 

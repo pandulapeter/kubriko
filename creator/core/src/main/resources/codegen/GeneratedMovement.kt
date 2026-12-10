@@ -24,9 +24,11 @@ object GeneratedMovement {
     const val ARRIVAL_DISTANCE = 0.01f
 
     /**
-     * The longest step a frame moves an Actor by, in milliseconds, as its update takes it.
+     * The longest step a frame moves an Actor by, in milliseconds, as its update takes it, so that a hitch, not a slow
+     * frame rate, is what is capped. Below 30 frames per second a fast Actor can pass through a thin one it would hit at
+     * 30 and up, since collisions are checked once a frame.
      */
-    const val MAXIMUM_STEP_IN_MILLISECONDS = 33
+    const val MAXIMUM_STEP_IN_MILLISECONDS = 100
 
     /**
      * Whether [position] is at [x] and [y]; a place that is no number, or endlessly far, counts as there, since there is no

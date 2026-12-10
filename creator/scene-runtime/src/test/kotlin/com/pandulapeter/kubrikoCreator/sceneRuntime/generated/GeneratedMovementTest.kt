@@ -32,7 +32,7 @@ class GeneratedMovementTest {
     private fun walk(x: Float, y: Float, speed: Float, deltaTimeInMilliseconds: Int = 16): Boolean {
         if (GeneratedMovement.isThere(position, x, y)) return true
         val velocity = GeneratedMovement.velocityTowards(position, x, y, speed, deltaTimeInMilliseconds)
-        position += velocity * (deltaTimeInMilliseconds.coerceAtMost(33) / 1000f)
+        position += velocity * (deltaTimeInMilliseconds.coerceAtMost(100) / 1000f)
         return false
     }
 
@@ -66,7 +66,13 @@ class GeneratedMovementTest {
     @Test
     fun aHitchMovesItNoFurtherThanTheLongestStep() {
         walk(1000f, 0f, speed = 100f, deltaTimeInMilliseconds = 500)
-        assertEquals(3.3f, position.x.raw, 0.001f)
+        assertEquals(10f, position.x.raw, 0.001f)
+    }
+
+    @Test
+    fun aSlowFrameMovesAsFarAsItsTime() {
+        walk(1000f, 0f, speed = 100f, deltaTimeInMilliseconds = 80)
+        assertEquals(8f, position.x.raw, 0.001f)
     }
 
     @Test
@@ -95,7 +101,7 @@ class GeneratedMovementTest {
      */
     private fun keep(x: Float, y: Float, distance: Float, isAway: Boolean, speed: Float = 100f, deltaTimeInMilliseconds: Int = 16): Boolean {
         val velocity = GeneratedMovement.velocityToDistance(position, x, y, distance, speed, deltaTimeInMilliseconds, isAway)
-        position += velocity * (deltaTimeInMilliseconds.coerceAtMost(33) / 1000f)
+        position += velocity * (deltaTimeInMilliseconds.coerceAtMost(100) / 1000f)
         return velocity != SceneOffset.Zero
     }
 
@@ -237,7 +243,7 @@ class GeneratedMovementTest {
         val velocity = SceneOffset(10f.sceneUnit, 0f.sceneUnit)
         listOf(0f, -5f, Float.NaN).forEach { assertEquals(velocity, GeneratedMovement.slowedDown(velocity, it, 16), "Rate $it") }
         assertEquals(velocity, GeneratedMovement.slowedDown(velocity, 100f, 0))
-        assertEquals(9.67f, GeneratedMovement.slowedDown(velocity, 10f, 1000).x.raw, 0.001f, "A hitch slows it no more than the longest step.")
+        assertEquals(9f, GeneratedMovement.slowedDown(velocity, 10f, 1000).x.raw, 0.001f, "A hitch slows it no more than the longest step.")
         assertEquals(SceneOffset.Zero, GeneratedMovement.slowedDown(SceneOffset(Float.NaN.sceneUnit, 0f.sceneUnit), 100f, 16))
         assertEquals(SceneOffset.Zero, GeneratedMovement.slowedDown(SceneOffset(Float.POSITIVE_INFINITY.sceneUnit, 0f.sceneUnit), 0f, 16))
     }

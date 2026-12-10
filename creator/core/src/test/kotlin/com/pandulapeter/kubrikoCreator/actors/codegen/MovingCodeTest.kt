@@ -23,6 +23,7 @@ import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import kotlin.test.Test
 import kotlin.test.assertContains
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 class MovingCodeTest {
@@ -222,5 +223,14 @@ class MovingCodeTest {
         val code = routineOf(TimeBlock.WaitUntil(ConditionDefinition.LostActor(isLost = false)), BlockDefinition.Log("After"))
         assertContains(code, "private var _hasLostActor = false")
         assertContains(code, "!_hasLostActor")
+    }
+
+    @Test
+    fun theMovementCapIsTheSameInTheUpdateAndInGeneratedMovement() {
+        val movement = checkNotNull(MovingCodeTest::class.java.getResource("/codegen/GeneratedMovement.kt")).readText()
+        val step = checkNotNull(Regex("""MAXIMUM_STEP_IN_MILLISECONDS = (\d+)""").find(movement)).groupValues[1]
+        val update = checkNotNull(Regex("""coerceAtMost\((\d+)\)""").find(ActorClassCode.MOVEMENT_LINE)).groupValues[1]
+        assertEquals("100", step)
+        assertEquals(step, update)
     }
 }

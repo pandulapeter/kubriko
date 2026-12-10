@@ -20,7 +20,7 @@ the actors and codegen packages' `CLAUDE.md` say a Block, condition, value, or E
   no subject's tests change with it, and no type may add Actors without end.
 - **`playableGameTest { }`** (`PlayableGame.kt`) is the only way a game starts: the Managers `Game.kt` makes, a seeded
   random, and no Scene, so a test places its Actors (`place`). Time is the kit's (`advanceFrames`, `advanceBy`,
-  `advanceUntil`), a frame 16 ms long.
+  `advanceUntil`), a frame 16 ms long unless the test asks for another (`frameDurationInMilliseconds`).
 - **Every test calls `assertNoFrameAllocates()`** once its game is settled (nothing added or removed from then on), in
   the state whose frames it is about: the thousands of frames it plays are also how a test shows that something holds.
 - A test that fails for what the generated code does is a bug in the generator: it is fixed there, with the golden
