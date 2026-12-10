@@ -53,6 +53,17 @@ class AgentErrorLogTest {
     }
 
     @Test
+    fun aLogGrowingTooLargeWhileAnAgentRunsIsMovedAsideToo() {
+        val log = AgentErrorLog(file, maximumBytes = 10)
+        log.started(AgentCommand("agy"))
+        log.append("short")
+        log.append("a line longer than ten bytes")
+        log.append("the line after it")
+        assertEquals("short\na line longer than ten bytes\n", File(file.parentFile, "agent.log.old").readText())
+        assertEquals("the line after it\n", file.readText())
+    }
+
+    @Test
     fun anAgentsStandardErrorReachesTheLog() = runBlocking {
         val launcher = FakeAgentLauncher()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

@@ -63,7 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-1 (AI, MCP, context)
 
-- **A13** LOW S: AgentErrorLog.kt:30-36 unbounded within a run, opens file per line.
 - **A14** LOW S: SignInSession.kt:98-109 sends launched separately -> reorder; serialize.
 - **A15** LOW S: SavedConversationStore.of(project) keyed by absolutePath, never pruned; canonical path + prune.
 - **A16** LOW S: context/DigestText.kt:16 KDoc vs :125; References never shrunk; TokenBudgetTest only on Breakout.
