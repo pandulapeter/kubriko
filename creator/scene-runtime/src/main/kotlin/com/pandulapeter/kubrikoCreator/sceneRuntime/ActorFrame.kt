@@ -66,6 +66,15 @@ public data class ActorFrame(
     }
 
     /**
+     * Whether the point [inScene] is in the box or on its edge, which no point is for a box that isn't [isInvertible].
+     */
+    public fun contains(inScene: Offset): Boolean {
+        if (!isInvertible) return false
+        val inBox = toBox(inScene)
+        return inBox.x in 0f..size.x && inBox.y in 0f..size.y
+    }
+
+    /**
      * Where [handle] is in the Scene (for [FrameHandle.ROTATE], the middle of the edge it stands out from).
      */
     public fun pointOf(handle: FrameHandle): Offset = toScene(Offset(size.x * handle.fractionX, size.y * handle.fractionY))

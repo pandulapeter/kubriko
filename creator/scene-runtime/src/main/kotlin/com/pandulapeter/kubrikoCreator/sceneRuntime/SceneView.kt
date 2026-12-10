@@ -246,7 +246,19 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
     public fun actorIdAt(screenOffset: Offset): String? {
         markerIdAt(screenOffset)?.let { return it }
         val position = toScene(screenOffset)
-        return currentBoundsGrid().pick(position.x.raw, position.y.raw, ::isPickable)?.let { entries[it].id }
+        val point = Offset(position.x.raw, position.y.raw)
+        return currentBoundsGrid().pick(point.x, point.y) { isPickable(it) && isDrawnAt(it.index, point) }?.let { entries[it].id }
+    }
+
+    /**
+     * Whether the Actor at [index], whose bounds [point] is in, is there itself: a turned box leaves the corners of its
+     * bounds empty.
+     */
+    private fun isDrawnAt(index: Int, point: Offset): Boolean {
+        val body = actors[index]?.body as? BoxBody ?: return true
+        if (body.rotation.normalized == 0f) return true
+        val frame = ActorFrame.of(body)
+        return !frame.isInvertible || frame.contains(point)
     }
 
     private fun markerIdAt(screenOffset: Offset): String? {

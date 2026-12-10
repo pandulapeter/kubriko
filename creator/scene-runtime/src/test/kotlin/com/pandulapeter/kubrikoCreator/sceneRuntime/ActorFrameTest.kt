@@ -50,6 +50,19 @@ class ActorFrameTest {
     }
 
     @Test
+    fun theBoxContainsItsOwnPointsAndNotTheEmptyCornersOfItsBounds() {
+        val box = body.axisAlignedBoundingBox
+        assertTrue(frame.contains(frame.toScene(Offset(20f, 10f))))
+        assertTrue(frame.contains(frame.toScene(Offset(39.9f, 19.9f))))
+        assertFalse(frame.contains(frame.toScene(Offset(41f, 10f))))
+        assertFalse(frame.contains(frame.toScene(Offset(20f, -1f))))
+        assertFalse(frame.contains(Offset(box.min.x.raw + 0.5f, box.min.y.raw + 0.5f)))
+        assertFalse(frame.contains(Offset(box.max.x.raw - 0.5f, box.max.y.raw - 0.5f)))
+        assertTrue(frame.copy(scaleHorizontal = -2f).contains(frame.copy(scaleHorizontal = -2f).toScene(Offset(20f, 10f))))
+        assertFalse(frame.copy(scaleVertical = 0f).contains(frame.position))
+    }
+
+    @Test
     fun resizingKeepsTheOppositeEdgeWhereItIsAndThePivotInProportion() {
         val left = frame.pointOf(FrameHandle.LEFT)
         val resized = frame.resized(FrameHandle.RIGHT, frame.toScene(Offset(60f, 3f)))

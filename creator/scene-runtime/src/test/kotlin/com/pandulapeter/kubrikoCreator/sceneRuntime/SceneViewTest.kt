@@ -15,6 +15,7 @@ import com.pandulapeter.kubriko.actor.traits.Disposable
 import com.pandulapeter.kubriko.actor.traits.LayerAware
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
+import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
@@ -40,6 +41,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.math.PI
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,6 +79,16 @@ class SceneViewTest {
         assertEquals("a", pickAt(0f, 0f))
         assertEquals("b", pickAt(100f, 0f))
         assertNull(pickAt(50f, 0f))
+    }
+
+    @Test
+    fun aTurnedActorIsPickedWhereItIsAndNotInTheEmptyCornersOfItsBounds() = runTest {
+        view.load(listOf(box("under", 0f, 0f), box("turned", 0f, 0f)))
+        (view.actorOf("turned")!!.body as BoxBody).rotation = (PI / 4).toFloat().rad
+        assertEquals("turned", pickAt(0f, 0f))
+        assertEquals("turned", pickAt(13f, 0f), "Its corner reaches past the box it was before it was turned.")
+        assertEquals("under", pickAt(9f, 9f), "The corner of its bounds is empty, so the click goes to what is under it.")
+        assertNull(pickAt(13f, 13f))
     }
 
     @Test
