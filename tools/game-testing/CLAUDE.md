@@ -20,7 +20,13 @@ README; the rules here are what keeps it deterministic.
 - **Input goes through the plugins' public hooks** (`pressKey`, `pressPointer`, `connectVirtualGamepad`) and the viewport
   through `setHeadlessSize`, never through anything internal, so the kit works with any engine of its version.
 - **`measureAllocatedBytesPerFrame` takes off the engine's own share**, measured on a bare instance first: the
-  `MetadataManager` boxes a `Long` into its public `StateFlow`s every frame, which no game can avoid.
+  `MetadataManager` boxes a `Long` into each of its two runtime `StateFlow`s every frame, which no game can avoid. That
+  share is exact only because the engine's tick allocates nothing else, compiled or not (the engine's
+  `InterpretedTickAllocationTest`): an allocation the JIT removes in one instance and not in the other is what made
+  the measurement flaky.
+- **A measurement is the median of nine stretches' averages** (`measureAllocatedBytesPerRun`), not the average of all
+  runs: the JVM allocates a few hundred bytes of Strings on the measured thread now and then while linking code it has
+  just compiled, which the median leaves out, while an allocation of every run or every few runs is in every stretch.
 - **`:tools:test-fixtures` keeps its own `measureAllocatedBytesPerRun`**: it skips a test where the JVM can't measure
   (this repository's CI) where the kit fails it, and building it on the kit would put four plugins on every module's
   test classpath, the engine's included.

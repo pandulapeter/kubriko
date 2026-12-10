@@ -97,10 +97,3 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   comparison takes about 29 seconds in every `:creator:allTests`: see whether it can check the same with less.
 - Discarding a generated support file's changes while a definition file is unreadable or the project is read-only is
   dropped without a word, as a type's is: say why nothing happened.
-- `assertNoFrameAllocates` fails now and then in a whole `:creator:scene-runtime:test` run, the pre-commit hook's
-  included (1 to 24 bytes a frame, in `FrameTimeTest` and `ScenesTest`; at `df2b47b15`, before batch 8, too), never
-  when the `played` package runs alone. Likely cause: the engine's `ActorCuller` walks `visibleActors` and
-  `dynamicActors` with `for (actor in actors)`, which allocates the persistent vector's iterator on every cull (every
-  100 ms of game time, so every frame of `aHitchMovesActorsNoFurtherThanATenthOfASecond`'s 250 ms ones, which measured
-  exactly 24 bytes a frame) unless C2's escape analysis removes it, which a busy machine compiles late. Walk them
-  without an iterator, and see whether the flake goes.
