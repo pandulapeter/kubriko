@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
@@ -165,6 +166,22 @@ class MentionFollowingTest {
         context.documents.refresh(listOf("docs/latin.md"))
         MoveDocument.apply(context, MoveDocument.Input("docs/latin.md", "notes/old/latin.md"))
         assertContentEquals(bytes, File(context.project.rootDirectory, "notes/old/latin.md").readBytes())
+    }
+
+    @Test
+    fun `writing files back leaves one that isn't UTF-8 text any more alone, says so, and puts back the ones it wrote`() = runTest {
+        val context = context()
+        context.page("a", "After.")
+        val bytes = "caf\u00e9".toByteArray(Charsets.ISO_8859_1)
+        val latin = File(context.project.rootDirectory, "docs/latin.md").apply { parentFile.mkdirs() }
+        latin.writeBytes(bytes)
+        context.documents.refresh(listOf("docs/latin.md"))
+        val restoring = RestoreMarkdown.Input(linkedMapOf("screenplay/a.md" to "Before.", "docs/latin.md" to "Before.", "docs/gone.md" to "Before."))
+        assertEquals(Rejection(CommandProblem.DOCUMENT_UNREADABLE, "docs/latin.md"), RestoreMarkdown.apply(context, restoring).failure)
+        assertContentEquals(bytes, latin.readBytes())
+        assertEquals("After.", context.files().getValue("screenplay/a.md"))
+        latin.delete()
+        assertEquals(Rejection(CommandProblem.MARKDOWN_MISSING, "docs/latin.md"), RestoreMarkdown.apply(context, restoring).failure)
     }
 
     @Test

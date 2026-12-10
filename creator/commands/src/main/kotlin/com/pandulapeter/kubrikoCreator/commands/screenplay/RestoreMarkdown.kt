@@ -23,7 +23,7 @@ import kotlinx.serialization.KSerializer
 /**
  * Writes pages and documents back as they were, by their paths from the project's root: how undoing a move puts back the
  * links that followed it ([withMentionsFollowed]), and undoing a delete the mentions it turned into text ([UnlinkMentions]),
- * byte for byte.
+ * byte for byte. A file that is gone, or isn't UTF-8 text any more, is left alone, and so is every file then.
  */
 @OptIn(EditorMutation::class)
 internal object RestoreMarkdown : WriteCommand<RestoreMarkdown.Input> {
@@ -44,7 +44,8 @@ internal object RestoreMarkdown : WriteCommand<RestoreMarkdown.Input> {
                 val current = context.readMarkdown(path)
                 if (current == null) {
                     previous.forEach { (written, before) -> context.writeMarkdown(written, before) }
-                    return@withContext Applied.failed(Rejection(CommandProblem.MARKDOWN_MISSING, path))
+                    val problem = if (context.documents.fileOf(path).isFile) CommandProblem.DOCUMENT_UNREADABLE else CommandProblem.MARKDOWN_MISSING
+                    return@withContext Applied.failed(Rejection(problem, path))
                 }
                 context.writeMarkdown(path, text)
                 previous[path] = current
