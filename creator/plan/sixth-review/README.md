@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-4 (workspace, Scene runtime)
 
-- **W15** LOW S: KotlinWordFollower.kt:35-37 retries reload every second forever; back off / cap.
 - **W16** LOW S: WebPlayer.kt:70,:81-92 rebuilds wasm on every Scene edit holding build lock; debounce.
 - **W18** LOW S: SceneEditingController :213-215 "Build failed" when classpath file unreadable; distinct SceneProblem, catch parse failures.
 - **W19** COSMETIC S: LayerFilterManager.kt:30 conditional collectAsState; call unconditionally.

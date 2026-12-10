@@ -23,9 +23,11 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class KotlinWordFollowerTest {
@@ -79,6 +81,25 @@ class KotlinWordFollowerTest {
         advanceTimeBy(KotlinWordFollower.SETTLING_TIME_IN_MILLISECONDS + 1)
         runCurrent()
         assertEquals(listOf(ballCalling("game.hum").copy(width = 7f)), blockTypes.types.value)
+    }
+
+    @Test
+    fun filesThatCantBeReadAreTriedLessAndLessOftenUntilTheyCan() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ballCalling("game.sing"))).apply { words = listOf(sing) }
+        val blockTypes = blockTypesController(repository = repository)
+        blockTypes.reload()
+        KotlinWordFollower(CommandExecutor(commandContext(blockTypes = blockTypes), testScope()), testScope())
+        repository.words = listOf(hum)
+        blockTypes.reload()
+        repository.loadFailure = IOException("The disk is gone.")
+        val loadsBefore = repository.loadCount
+        advanceTimeBy(60 * KotlinWordFollower.SETTLING_TIME_IN_MILLISECONDS)
+        runCurrent()
+        assertTrue(repository.loadCount - loadsBefore in 1..10, "tried ${repository.loadCount - loadsBefore} times in a minute")
+        repository.loadFailure = null
+        advanceTimeBy(KotlinWordFollower.LONGEST_WAIT_IN_MILLISECONDS)
+        runCurrent()
+        assertEquals(listOf(ballCalling("game.hum")), blockTypes.types.value)
     }
 
     @Test
