@@ -319,13 +319,15 @@ public class SceneEditingController(
 
     /**
      * Notes that commands changed the Scene files called [names]: the open Scene shows its new Actors if it is one of
-     * them, and is closed if it was deleted, as is one still being opened.
+     * them, and is closed if it was deleted, as is one still being opened or one that couldn't be opened.
      */
     public fun onScenesChanged(names: Collection<String>) {
         val open = when (val state = _state.value) {
             is SceneEditingState.Open -> state
-            is SceneEditingState.Preparing -> return onOpeningSceneChanged(state, names)
-            else -> return
+            is SceneEditingState.Preparing -> return onUnopenedSceneChanged(state.scene, names, isOpening = true)
+            is SceneEditingState.Failed -> return onUnopenedSceneChanged(state.scene, names, isOpening = false)
+            is SceneEditingState.Unsupported -> return onUnopenedSceneChanged(state.scene, names, isOpening = false)
+            SceneEditingState.Closed -> return
         }
         when {
             open.sceneName !in names -> Unit
@@ -342,31 +344,33 @@ public class SceneEditingController(
         }
     }
 
-    private fun onOpeningSceneChanged(preparing: SceneEditingState.Preparing, names: Collection<String>) {
+    private fun onUnopenedSceneChanged(scene: ProjectResource, names: Collection<String>, isOpening: Boolean) {
         when {
-            SceneStore.nameOf(preparing.scene.file) !in names -> Unit
-            preparing.scene.file.isFile -> isOpeningReadStale = true
-            else -> close()
+            SceneStore.nameOf(scene.file) !in names -> Unit
+            !scene.file.isFile -> close()
+            isOpening -> isOpeningReadStale = true
         }
     }
 
     private fun read(scene: ProjectResource) = SceneRead(sources.readScene(scene), sources.readSceneProblem(scene))
 
     /**
-     * Shows the open Scene again (or closes it if it is gone) after Scene files changed outside Kubriko Creator, which
+     * Shows the open Scene again (or closes it, or one that isn't open, if it is gone) after Scene files changed outside Kubriko Creator, which
      * doesn't say which ones.
      */
     public fun onScenesChangedOnDisk() {
         when (val state = _state.value) {
             is SceneEditingState.Open -> onScenesChanged(listOf(state.sceneName))
             is SceneEditingState.Preparing -> onScenesChanged(listOf(SceneStore.nameOf(state.scene.file)))
-            else -> Unit
+            is SceneEditingState.Failed -> onScenesChanged(listOf(SceneStore.nameOf(state.scene.file)))
+            is SceneEditingState.Unsupported -> onScenesChanged(listOf(SceneStore.nameOf(state.scene.file)))
+            SceneEditingState.Closed -> Unit
         }
     }
 
     /**
-     * Notes that a command moved the Scene [oldName] to [scene], which the Scene shown, or still being opened, follows if
-     * it was that one.
+     * Notes that a command moved the Scene [oldName] to [scene], which the Scene shown, still being opened, or waiting to
+     * be tried again follows if it was that one.
      */
     public fun onSceneRenamed(oldName: String, scene: ProjectResource) {
         val state = _state.value
@@ -377,6 +381,8 @@ public class SceneEditingController(
                 isOpeningReadStale = true
                 _state.value = state.copy(scene = scene)
             }
+            state is SceneEditingState.Failed && SceneStore.nameOf(state.scene.file) == oldName -> _state.value = state.copy(scene = scene)
+            state is SceneEditingState.Unsupported && SceneStore.nameOf(state.scene.file) == oldName -> _state.value = state.copy(scene = scene)
         }
     }
 

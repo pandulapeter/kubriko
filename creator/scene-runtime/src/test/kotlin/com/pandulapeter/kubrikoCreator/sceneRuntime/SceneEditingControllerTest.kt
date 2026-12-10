@@ -712,6 +712,50 @@ class SceneEditingControllerTest {
     }
 
     @Test
+    fun aSceneThatCouldntBeOpenedFollowsItsRenameAndIsTriedAgainUnderItsNewName() = runTest {
+        isBuildSuccessful = false
+        val controller = createController()
+        controller.open(scene)
+        controller.onSceneRenamed("main", otherScene)
+        assertEquals(SceneEditingState.Failed(otherScene, SceneProblem.BUILD_FAILED), controller.state.value)
+        isBuildSuccessful = true
+        projectVersion = "0.9.0"
+        controller.markOutdated()
+        assertEquals(otherScene, assertIs<SceneEditingState.Unsupported>(controller.state.value).scene)
+        controller.onSceneRenamed("other", scene)
+        assertEquals(scene, assertIs<SceneEditingState.Unsupported>(controller.state.value).scene)
+        projectVersion = "1.0.0"
+        controller.markOutdated()
+        assertEquals(scene, assertIs<SceneEditingState.Open>(controller.state.value).scene)
+    }
+
+    @Test
+    fun aSceneThatCouldntBeOpenedIsClosedWhenItIsDeletedRatherThanTriedAgain() = runTest {
+        writeScene(ball)
+        isBuildSuccessful = false
+        val controller = createController()
+        controller.open(scene)
+        controller.onScenesChanged(listOf("other"))
+        controller.onScenesChanged(listOf("main"))
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.BUILD_FAILED), controller.state.value)
+        scene.file.delete()
+        controller.onScenesChanged(listOf("main"))
+        assertEquals(SceneEditingState.Closed, controller.state.value)
+        controller.markOutdated()
+        assertEquals(SceneEditingState.Closed, controller.state.value)
+        assertEquals(1, tasks.size)
+
+        writeScene(ball)
+        isBuildSuccessful = true
+        projectVersion = "0.9.0"
+        controller.open(scene)
+        assertIs<SceneEditingState.Unsupported>(controller.state.value)
+        scene.file.delete()
+        controller.onScenesChangedOnDisk()
+        assertEquals(SceneEditingState.Closed, controller.state.value)
+    }
+
+    @Test
     fun disposingReleasesTheProjectsClassesOnceTheEditorIsGone() = runTest {
         val controller = createController()
         controller.open(scene)
