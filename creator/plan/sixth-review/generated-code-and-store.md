@@ -239,39 +239,6 @@ most one frame's time, as a Timer's. The codegen `CLAUDE.md` line on routines sa
 expectations updated. The behavior test for Wait and Repeat forever in `01-proof-and-foundations.md` checks a 100 ms
 Wait at 16 ms frames averages 100 ms over ten rounds.
 
-## I17: Name the desktop installers after the game with only characters every file system takes
-
-**Challenged:** sound
-**Kind:** bug  ·  **Severity:** low
-**Files:** `template/src/main/resources/templates/starter/build.gradle.kts.template`,
-`template/src/main/resources/upgrades/GameIdentity-9.gradle.kts.template`,
-`template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/InstallerNameUpgrade.kt` (new),
-`template/.../template/TemplateSteps.kt`, `template/.../template/CLAUDE.md`, `template/src/test/.../template/ProjectUpgraderTest.kt`
-
-### Problem
-The game's name may hold any characters (`template/CLAUDE.md` → New projects), and the build hands it straight to
-jpackage as the installer's and the app's file name:
-
-```kotlin
-// starter/build.gradle.kts.template
-compose.desktop.application.nativeDistributions {
-    packageName = gameName.get()
-```
-
-A game called "Space: The Return" or "AC/DC Tribute" can't be packaged on Windows (`:`, `/`, `\`, `*`, `?`, `"`, `<`,
-`>`, `|`, and a trailing dot or space are refused there) or on macOS (`/`, `:`).
-
-### Fix
-In both templates, `packageName = gameName.get().replace(Regex("[\\\\/:*?\"<>|]"), " ").replace(Regex(" +"), " ").trim().trimEnd('.').ifEmpty { rootProject.name }`,
-the window title and web page keeping the name as it is. A new template version: `InstallerNameUpgrade.BuildFileStep`
-(version one above `ProjectUpgrader.CURRENT_VERSION`), added to the `build.gradle.kts` entry of `TemplateSteps.FILES`;
-`isDone` when the line `    packageName = gameName.get()` isn't there, `change` replacing exactly that line, and null
-(by hand) when it is there more than once. What a Linux package name has to be is left to `13-export.md`'s Linux export.
-
-### Tests
-`ProjectUpgraderTest.anInstallerNamedAfterTheGameIsUpgradedToItsSafeName` and `aChangedPackageNameLineIsLeftAlone`;
-`ProjectTemplateIntegrationTest` (nightly) builds a template whose game name holds `:` and `/` with `createDistributable`.
-
 ## I21: Stop waiting for Gradle to confirm a cancelled operation after 30 seconds
 
 **Challenged:** amended — a wait that gives up ends `run` with the caller's `CancellationException`, so the report is

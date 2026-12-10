@@ -74,7 +74,7 @@ kotlin.sourceSets.commonMain {
 }
 
 compose.desktop.application.nativeDistributions {
-    packageName = gameName.get()
+    packageName = gameName.get().replace(Regex("[\\\\/:*?\"<>|]"), " ").replace(Regex(" +"), " ").trim().trimEnd('.', ' ').ifEmpty { rootProject.name }
     packageVersion = gameVersionName.get()
     vendor = gameVendor.get()
     description = gameDescription.get()

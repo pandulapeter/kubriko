@@ -23,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ProjectUpgraderTest {
     private val parentDirectory = createTempDirectory().toFile()
@@ -252,6 +253,28 @@ class ProjectUpgraderTest {
         assertEquals(listOf("src/wasmJsMain/kotlin/com/example/mygame/Main.kt"), upgrade.changes.map { it.path })
         assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
         assertEquals(newWebMain, webMain.readText())
+    }
+
+    @Test
+    fun anInstallerNamedAfterTheGameIsUpgradedToItsSafeName() {
+        val buildFile = File(directory, "build.gradle.kts")
+        val newBuildFile = buildFile.readText()
+        assertContains(newBuildFile, InstallerNameUpgrade.SAFE_NAME_LINE + "\n")
+        buildFile.writeText(newBuildFile.replace(InstallerNameUpgrade.SAFE_NAME_LINE, "    packageName = gameName.get()").replace("\n", "\r\n"))
+        settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 14 }""")
+        assertEquals(listOf("build.gradle.kts"), assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check()).changes.map { it.path })
+        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(newBuildFile.replace("\n", "\r\n"), buildFile.readText())
+    }
+
+    @Test
+    fun aChangedPackageNameLineIsLeftAlone() {
+        val context = TemplateContext("com.example.mygame", "src/commonMain/kotlin", { null }) { "my-game" }
+        val own = "compose.desktop.application.nativeDistributions {\n    packageName = \"Mine\"\n}\n"
+        assertTrue(InstallerNameUpgrade.BuildFileStep.isDone(own, context))
+        val twice = "a {\n    packageName = gameName.get()\n}\nb {\n    packageName = gameName.get()\n}\n"
+        assertFalse(InstallerNameUpgrade.BuildFileStep.isDone(twice, context))
+        assertNull(InstallerNameUpgrade.BuildFileStep.change(twice, context))
     }
 
     @Test

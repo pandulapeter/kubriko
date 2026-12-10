@@ -99,7 +99,9 @@ Desktop installers build only for the host OS; an optional generated GitHub Acti
 Showcase). Every export is the release variant (above), named and versioned from Project settings → Identity, and signed with the
 signing profile the project names (Signing, below); keystores and certificates stay outside the project. A project with editions
 (Editions, above) exports the ones chosen in one go, each from its own entry points, with its own name, version, and
-application ID, and the check of what a release has stripped also looks for what only another edition uses.
+application ID, and the check of what a release has stripped also looks for what only another edition uses. The desktop
+installers are named after the game with what Windows' and macOS's file names refuse turned into spaces (template
+version 15); a Linux package's name has rules of its own (lowercase, no spaces), which the Linux export works out.
 
 ## Project settings
 

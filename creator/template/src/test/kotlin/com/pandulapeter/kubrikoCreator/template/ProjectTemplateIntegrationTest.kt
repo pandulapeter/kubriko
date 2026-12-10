@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.gradle.CompilationMode
 import com.pandulapeter.kubrikoCreator.gradle.DesktopModules
 import com.pandulapeter.kubrikoCreator.gradle.GradleProjectConnection
 import com.pandulapeter.kubrikoCreator.project.AspectRatio
+import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
 import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
@@ -69,6 +70,7 @@ class ProjectTemplateIntegrationTest {
                 GradleProjectConnection(directory).use { connection ->
                     assertEquals(listOf(":"), runBlocking { DesktopModules.pathsOf(connection) }, template.id)
                     assertCompiles(connection, directory, "${template.id} as created")
+                    if (template == ProjectTemplate.STARTER) assertPackagedUnderASafeName(connection, directory)
                     BlockTypeStore.open(directory)?.let { store ->
                         val code = checkNotNull(store.codeLocation)
                         EveryBlockProject.writeHandWrittenFiles(directory, code)
@@ -142,6 +144,19 @@ class ProjectTemplateIntegrationTest {
         val conditions = blocks.filterIsInstance<BlockDefinition.If>().map { it.condition } + blocks.filterIsInstance<TimeBlock.WaitUntil>().map { it.condition }
         assertEquals(ConditionKind.entries.toSet(), conditions.mapTo(HashSet(), ConditionKind::of))
         assertEquals(PauseAction.entries.toSet(), blocks.filterIsInstance<BlockDefinition.PauseGame>().mapTo(HashSet()) { it.action })
+    }
+
+    /**
+     * Names the game with characters file names refuse on Windows or macOS and packages it for the desktop, which names
+     * the app after it with those characters turned into spaces.
+     */
+    private fun assertPackagedUnderASafeName(connection: GradleProjectConnection, directory: File) {
+        val identity = checkNotNull(GameIdentity.read(directory))
+        GameIdentity.write(directory, identity.copy(name = "Space: The Return / AC"))
+        assertTaskRuns(connection, "createDistributable", "a game named with : and /")
+        val packaged = directory.resolve("build/compose/binaries/main/app").list().orEmpty().toList()
+        assertTrue(packaged.any { it.startsWith("Space The Return AC") }, "The app is packaged as $packaged")
+        GameIdentity.write(directory, identity)
     }
 
     private fun configuration(): CreatorConfiguration {
