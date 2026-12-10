@@ -66,7 +66,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- The Welcome screen's three buttons sit in a plain `Row`: check that they wrap or scroll in a very narrow window.
 - `ui/AiPanel.kt` writes `shownDigest` and `shownFindings` state during composition, as `WorkspaceNotices` did:
   `rememberLast` (`ui/RememberLast.kt`) fits there.
 - `AssistantTranscript.appending` and `withToolCall` (the `ai` module) copy the whole item list for every streamed

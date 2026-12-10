@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.recent.RecentProject
@@ -20,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class WelcomeScreenTest {
@@ -57,5 +59,26 @@ class WelcomeScreenTest {
         }
         onNodeWithText("Game 10").performScrollTo().assertIsDisplayed()
         saveSnapshot("welcome-short-window")
+    }
+
+    @Test
+    fun aWindowNarrowerThanTheButtonsPutsThemOnSeveralLines() = uiTest(width = 300, height = 600) {
+        showing {
+            WelcomeScreen(
+                error = null,
+                errorArguments = emptyList(),
+                recentProjects = emptyList(),
+                onNewProject = {},
+                onOpenProject = {},
+                onForgetRecentProject = {},
+                onOpenSettings = {},
+            )
+        }
+        val width = onRoot().fetchSemanticsNode().size.width
+        listOf("New project…", "Open project…", "Settings").forEach { label ->
+            val bounds = onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue(bounds.left >= 0f && bounds.right <= width, "$label is cut off: $bounds in a window $width wide.")
+        }
+        saveSnapshot("welcome-narrow-window")
     }
 }

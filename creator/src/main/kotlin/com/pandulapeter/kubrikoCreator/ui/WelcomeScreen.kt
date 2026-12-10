@@ -12,7 +12,7 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -113,13 +113,17 @@ private fun WelcomeContent(
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
+            modifier = Modifier.padding(horizontal = 16.dp),
             text = stringResource(Res.string.welcome_subtitle),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
-        Row(
-            modifier = Modifier.padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        FlowRow(
+            modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             Button(onClick = onNewProject) {
                 ButtonLabel(Res.drawable.ic_create_new_folder, Res.string.action_new_project)
