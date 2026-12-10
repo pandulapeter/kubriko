@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator
 
 import com.pandulapeter.kubrikoCreator.template.NewProjectForm
+import com.pandulapeter.kubrikoCreator.ui.WorkspaceUiState
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceController
 import org.jetbrains.compose.resources.StringResource
 import java.io.File
@@ -48,9 +49,12 @@ internal sealed interface AppScreen {
 
     /**
      * @param writersRoom The idea the project was just created from, which its writers' room starts from.
+     * @param uiState What the project's screen shows besides the project, kept here rather than in the composition, so a
+     *   window built again after its UI threw comes back with its panels and the sprite editor's draft.
      */
     data class Workspace(
         val controller: WorkspaceController,
         val writersRoom: WritersRoomRequest? = null,
+        val uiState: WorkspaceUiState = WorkspaceUiState(),
     ) : AppScreen
 }

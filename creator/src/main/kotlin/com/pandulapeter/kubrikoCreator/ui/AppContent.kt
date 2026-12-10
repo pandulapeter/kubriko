@@ -194,6 +194,7 @@ private fun ScreenContent(
         )
         is AppScreen.Workspace -> WorkspaceScreen(
             controller = screen.controller,
+            uiState = screen.uiState,
             mcp = mcp,
             aiClients = aiClients,
             assistant = assistant,

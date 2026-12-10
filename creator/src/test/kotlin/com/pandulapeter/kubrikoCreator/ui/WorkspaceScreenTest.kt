@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
@@ -105,6 +106,7 @@ class WorkspaceScreenTest {
             showing {
                 WorkspaceScreen(
                     controller = controller,
+                    uiState = remember(controller) { WorkspaceUiState() },
                     mcp = mcp,
                     aiClients = AiClientsController(mcp = mcp, runner = NoProcesses, scope = scope, ioDispatcher = Dispatchers.IO),
                     assistant = assistant,

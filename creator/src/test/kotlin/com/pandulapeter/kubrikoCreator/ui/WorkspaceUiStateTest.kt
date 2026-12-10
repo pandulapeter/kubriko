@@ -24,6 +24,7 @@ import kubriko.creator.generated.resources.Res
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -104,6 +105,26 @@ class WorkspaceUiStateTest {
         assertTrue(uiState.isReviewingUpgrade)
         uiState.finishReviewingUpgrade()
         assertFalse(uiState.isReviewingUpgrade)
+    }
+
+    @Test
+    fun closingTheDialogsKeepsThePanelTheSearchAndTheDismissedNotice() {
+        uiState.changeSearchQuery("ball")
+        uiState.findInProject()
+        uiState.dismissUpgradeNotice()
+        uiState.showQuickOpen()
+        uiState.showProjectSettings()
+        uiState.setUpMoreDevices(PlayTarget.Kind.IOS) {}
+        uiState.dispatch(Invocation(DeleteActorType, DeleteActorType.Input("Ball")), onSuccess = {}) { _, _ -> }
+        assertNotNull(uiState.pendingDelete)
+        uiState.closeDialogs()
+        assertFalse(uiState.isQuickOpenShown)
+        assertFalse(uiState.isShowingProjectSettings)
+        assertFalse(uiState.isMakingIosSimulator)
+        assertNull(uiState.pendingDelete)
+        assertEquals(SidePanel.SEARCH, uiState.openPanel)
+        assertEquals("ball", uiState.searchQuery)
+        assertTrue(uiState.isUpgradeNoticeDismissed)
     }
 
     @Test

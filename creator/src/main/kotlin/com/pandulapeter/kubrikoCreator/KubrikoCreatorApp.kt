@@ -75,7 +75,15 @@ fun main(args: Array<String>) {
         }
         val isQuitting by quit.isQuitting.collectAsState()
         var recoveries by remember { mutableIntStateOf(0) }
-        val exceptionHandler = remember { CreatorWindowExceptionHandler(report = controller::reportUnexpectedProblem, onRecover = { recoveries++ }) }
+        val exceptionHandler = remember {
+            CreatorWindowExceptionHandler(
+                report = controller::reportUnexpectedProblem,
+                onRecover = {
+                    (controller.screen.value as? AppScreen.Workspace)?.uiState?.closeDialogs()
+                    recoveries++
+                },
+            )
+        }
         CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides exceptionHandler.factory) {
             SwingWindow(
                 title = screen.windowTitle(),

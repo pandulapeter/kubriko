@@ -88,6 +88,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun WorkspaceScreen(
     controller: WorkspaceController,
+    uiState: WorkspaceUiState,
     mcp: McpController,
     aiClients: AiClientsController,
     assistant: AssistantController,
@@ -96,7 +97,6 @@ internal fun WorkspaceScreen(
     onOpenSettings: () -> Unit,
     writersRoom: WritersRoomRequest? = null,
 ) {
-    val uiState = remember(controller) { WorkspaceUiState() }
     StartingTheWritersRoom(writersRoom, uiState::showAssistant, assistant::startWritersRoom)
     CompositionLocalProvider(
         LocalDescriptionWriter provides rememberDescriptionWriter(assistant, uiState::showAssistant),

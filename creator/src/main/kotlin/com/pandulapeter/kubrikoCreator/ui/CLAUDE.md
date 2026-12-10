@@ -13,7 +13,8 @@ The workspace's screen (sidebar, center, panels, and console), and what its edit
 their own.
 
 - The workspace screen's own panels, dialogs, and the AI step the user went back to live in `WorkspaceUiState`, a plain
-  class its tests reach without a UI.
+  class its tests reach without a UI. `AppScreen.Workspace` holds it, not the composition, so a window built again
+  after its UI threw keeps everything but the open dialogs (`closeDialogs`).
 - The workspace keeps the focus when nothing in it is focused, so Cmd/Ctrl+Z always reaches the undo history.
 - The workspace's shortcuts read `isPrimaryModifierPressed` (Cmd on macOS, Ctrl elsewhere), never either key, since
   the other one belongs to the system or the text field.

@@ -279,4 +279,18 @@ internal class WorkspaceUiState {
     fun finishDocumentChange() {
         pendingDocumentChange = null
     }
+
+    /**
+     * Closes every dialog, confirming nothing, for a window built again after its UI threw: a dialog may be what threw,
+     * and would throw again, while the panels and the sprite editor's draft are worth the risk of keeping.
+     */
+    fun closeDialogs() {
+        isQuickOpenShown = false
+        isShowingProjectSettings = false
+        isReviewingUpgrade = false
+        isMakingIosSimulator = false
+        pendingDelete = null
+        pendingConversion = null
+        pendingDocumentChange = null
+    }
 }
