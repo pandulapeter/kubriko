@@ -20,4 +20,9 @@ internal class FakeGitRepositoryContractTest : GitRepositoryContract() {
         val fake = repository as FakeGitRepository
         fake.status = fake.status.copy(changes = (fake.status.changes + FileChange(path, kind)).sortedBy { it.path })
     }
+
+    override fun renameOnlyInCase(repository: GitRepository, path: String, newPath: String) {
+        change(repository, path, ChangeKind.DELETED)
+        change(repository, newPath, ChangeKind.ADDED)
+    }
 }

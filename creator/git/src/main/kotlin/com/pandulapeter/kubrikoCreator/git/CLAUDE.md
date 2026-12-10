@@ -15,3 +15,6 @@ Version control through JGit, so nothing has to be installed, kept out of this m
 - The file watcher leaves `.git` out, so git is read again whenever the window gets the focus back, as well as after
   every change; nothing needs a refresh button.
 - A `FakeGitRepository` and the real one run the same `GitRepositoryContract`.
+- JGit compares paths exactly, even on a disk ignoring capital letters, so a file renamed only in them (a type's) is
+  committed as the old path removed and the new one added, without the old case lingering in the index as it can with
+  the git command line.

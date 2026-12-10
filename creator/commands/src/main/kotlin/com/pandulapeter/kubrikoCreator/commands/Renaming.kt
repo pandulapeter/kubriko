@@ -11,8 +11,8 @@ package com.pandulapeter.kubrikoCreator.commands
 
 /**
  * Why renaming [oldName] to [newName] is refused before anything else about the new name is checked: it is the same
- * name, or, where [isCaseOnlyRefused] since the name is a file's or a folder's that renaming would trip over, one that
- * differs from it only in capital letters, which a disk ignoring them takes for the same file.
+ * name, or, where [isCaseOnlyRefused] since the name is a folder's that renaming would trip over, one that differs from
+ * it only in capital letters, which a disk ignoring them takes for the same folder.
  */
 internal fun validateRenamed(oldName: String, newName: String, isCaseOnlyRefused: Boolean = false): Rejection? = when {
     newName == oldName -> Rejection(CommandProblem.NAME_UNCHANGED, oldName)

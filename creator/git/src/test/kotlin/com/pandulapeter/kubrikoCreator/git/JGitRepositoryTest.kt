@@ -9,6 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.git
 
+import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
+import org.eclipse.jgit.api.Git
+import org.eclipse.jgit.lib.Constants
+import org.eclipse.jgit.treewalk.TreeWalk
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
@@ -43,6 +47,24 @@ class JGitRepositoryTest {
         assertNotNull(JGitRepository.open(root))
         assertEquals(RepositoryStatus(branch = "main", changes = emptyList()), repository.status())
         assertEquals(listOf("Created with Kubriko Creator."), repository.history(10).map { it.message })
+    }
+
+    @Test
+    fun aCaseOnlyRenameLeavesOnlyTheNewNameInTheCommit() {
+        write("notes/plan.txt", "a")
+        val repository = JGitRepository.create(root, "First")
+        assertTrue(File(root, "notes/plan.txt").moveWithoutReplacing(File(root, "notes/PLAN.txt")))
+        repository.commitAll("Renamed")
+        val committed = Git.open(root).use { git ->
+            TreeWalk(git.repository).use { walk ->
+                walk.addTree(git.repository.parseCommit(git.repository.resolve(Constants.HEAD)).tree)
+                walk.isRecursive = true
+                buildList { while (walk.next()) add(walk.pathString) }
+            }
+        }
+        assertEquals(listOf("notes/PLAN.txt"), committed)
+        assertEquals(listOf("notes"), root.list().orEmpty().filter { it != ".git" })
+        assertEquals(listOf("PLAN.txt"), File(root, "notes").list().orEmpty().toList())
     }
 
     @Test

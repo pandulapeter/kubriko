@@ -64,7 +64,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     CONVERT_FAILED("%1\$s couldn't be converted to code: %2\$s"),
     CONVERT_SERIALIZATION_BY_HAND("%1\$s is code now, but GameSerialization.kt couldn't be changed: add %1\$s.metadata to it by hand (%2\$s)."),
     NAME_UNCHANGED("%1\$s already has that name."),
-    NAME_DIFFERS_ONLY_IN_CASE("%2\$s differs from %1\$s only in capital letters, which the disks of some computers can't tell apart in the names of its files. Rename it to another name first, and then to %2\$s."),
+    NAME_DIFFERS_ONLY_IN_CASE("%2\$s differs from %1\$s only in capital letters, which the disks of some computers can't tell apart in the names of folders. Rename it to another name first, and then to %2\$s."),
     NOTHING_TO_COMMIT("There are no changes to commit."),
     COLORS_COUNT("Set the color (setColor) takes one color, or up to %1\$s to pick one of at random."),
     COLORS_NOT_OPAQUE("Set the color (setColor) takes opaque colors (#RRGGBB) and keeps the Actor's opacity. Set the opacity with Set the opacity (setOpacity) or Change the opacity (changeOpacity)."),

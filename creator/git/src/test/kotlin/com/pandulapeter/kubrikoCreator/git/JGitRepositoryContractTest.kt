@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.git
 
+import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.testing.GitRepositoryContract
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import java.io.File
@@ -19,6 +20,10 @@ internal class JGitRepositoryContractTest : GitRepositoryContract() {
     override fun repository(): GitRepository {
         listOf("kept.txt", "changed.txt", "deleted.txt").forEach { File(root, it).writeText("a") }
         return JGitRepository.create(root, "Created.")
+    }
+
+    override fun renameOnlyInCase(repository: GitRepository, path: String, newPath: String) {
+        check(File(root, path).moveWithoutReplacing(File(root, newPath)))
     }
 
     override fun change(repository: GitRepository, path: String, kind: ChangeKind) {

@@ -34,7 +34,7 @@ public object RenameCustomEvent : WriteCommand<RenameCustomEvent.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.newName)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEvent(input.oldName)
-        ?: validateRenamed(input.oldName, input.newName, isCaseOnlyRefused = true)
+        ?: validateRenamed(input.oldName, input.newName)
         ?: CustomEventNaming.validate(input.newName, context.requireBlockTypes.takenNames.filter { it != input.oldName })?.let(::Rejection)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = context.changeCustomEvent(

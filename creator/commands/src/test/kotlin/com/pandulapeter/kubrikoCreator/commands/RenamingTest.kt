@@ -35,7 +35,7 @@ import kotlin.test.assertNull
 
 /**
  * Every rename refuses the name a thing already has in the same words, and a name differing from it only in capital
- * letters where that name is a file's or a folder's.
+ * letters where that name is a folder's.
  */
 @OptIn(EditorMutation::class)
 class RenamingTest {
@@ -72,15 +72,23 @@ class RenamingTest {
     }
 
     @Test
-    fun aNameDifferingOnlyInCapitalLettersIsRefusedOnlyWhereItNamesAFileOrAFolder() = runTest {
+    fun aNameDifferingOnlyInCapitalLettersIsRefusedOnlyForAFolder() = runTest {
         val context = context()
-        assertEquals(Rejection(CommandProblem.NAME_DIFFERS_ONLY_IN_CASE, "Bat", "BAT"), context.rejection(RenameActorType, RenameActorType.Input("Bat", "BAT")))
-        assertEquals(Rejection(CommandProblem.NAME_DIFFERS_ONLY_IN_CASE, "Game", "GAME"), context.rejection(RenameManagerType, RenameManagerType.Input("Game", "GAME")))
-        assertEquals(Rejection(CommandProblem.NAME_DIFFERS_ONLY_IN_CASE, "Hit", "HIT"), context.rejection(RenameCustomEvent, RenameCustomEvent.Input("Hit", "HIT")))
+        assertNull(context.rejection(RenameActorType, RenameActorType.Input("Bat", "BAT")))
+        assertNull(context.rejection(RenameManagerType, RenameManagerType.Input("Game", "GAME")))
+        assertNull(context.rejection(RenameCustomEvent, RenameCustomEvent.Input("Hit", "HIT")))
         assertEquals(Rejection(CommandProblem.NAME_DIFFERS_ONLY_IN_CASE, "enemies", "Enemies"), context.rejection(RenameFolder, RenameFolder.Input(FolderGroup.ACTOR_TYPES, "enemies", "Enemies")))
         assertNull(context.rejection(RenameState, RenameState.Input("Bat", "midAir", "midair")))
         assertNull(context.rejection(RenameTimer, RenameTimer.Input("Bat", "spawnWave", "spawnwave")))
         assertNull(context.rejection(RenameRoutine, RenameRoutine.Input("Bat", "patrolArea", "patrolarea")))
         assertNull(context.rejection(RenameScene, RenameScene.Input("level", "Level")))
+    }
+
+    @Test
+    fun aTypeAndACustomEventRenamedOnlyInCapitalLettersFollowAndComeBackWithUndo() = runTest {
+        val context = context()
+        val types = context.assertRoundTrip(Invocation(RenameActorType, RenameActorType.Input("Bat", "BAT"))) { context.requireBlockTypes.actorTypes.value.map { it.name } }
+        val customEvents = context.assertRoundTrip(Invocation(RenameCustomEvent, RenameCustomEvent.Input("Hit", "HIT"))) { context.requireBlockTypes.customEvents.value.map { it.name } }
+        assertEquals(listOf("BAT") to listOf("HIT"), types to customEvents)
     }
 }

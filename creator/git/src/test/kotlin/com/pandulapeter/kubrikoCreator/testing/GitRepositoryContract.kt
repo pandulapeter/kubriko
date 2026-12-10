@@ -33,6 +33,11 @@ internal abstract class GitRepositoryContract {
      */
     protected abstract fun change(repository: GitRepository, path: String, kind: ChangeKind)
 
+    /**
+     * Renames [path] in [repository] to [newPath], which differs from it only in capital letters.
+     */
+    protected abstract fun renameOnlyInCase(repository: GitRepository, path: String, newPath: String)
+
     private fun GitRepository.changeEveryKind() {
         change(this, "new.txt", ChangeKind.ADDED)
         change(this, "changed.txt", ChangeKind.MODIFIED)
@@ -72,6 +77,15 @@ internal abstract class GitRepositoryContract {
         repository.changeEveryKind()
         repository.discard(listOf("new.txt", "deleted.txt"))
         assertEquals(listOf(FileChange("changed.txt", ChangeKind.MODIFIED)), repository.status().changes)
+    }
+
+    @Test
+    fun aCaseOnlyRenameIsCommittedWithTheNewCase() {
+        val repository = repository()
+        renameOnlyInCase(repository, "kept.txt", "KEPT.txt")
+        assertEquals(listOf(FileChange("KEPT.txt", ChangeKind.ADDED), FileChange("kept.txt", ChangeKind.DELETED)), repository.status().changes)
+        repository.commitAll("Renamed")
+        assertEquals(emptyList(), repository.status().changes)
     }
 
     @Test

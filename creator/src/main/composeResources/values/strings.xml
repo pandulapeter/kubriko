@@ -1108,7 +1108,7 @@
     <string name="error_command_already_under_version_control">The project is already under version control.</string>
     <string name="error_command_commit_message_empty">Give the commit a message.</string>
     <string name="error_command_name_unchanged">%1$s already has that name.</string>
-    <string name="error_command_name_differs_only_in_case">%2$s differs from %1$s only in capital letters, which the disks of some computers can't tell apart in the names of its files. Rename it to another name first, and then to %2$s.</string>
+    <string name="error_command_name_differs_only_in_case">%2$s differs from %1$s only in capital letters, which the disks of some computers can't tell apart in the names of folders. Rename it to another name first, and then to %2$s.</string>
     <string name="error_command_nothing_to_commit">There are no changes to commit.</string>
     <string name="error_command_commit_conflicts">Some files still have conflicts from a merge. Resolve them first, so the conflict markers aren't committed.</string>
     <string name="error_command_change_partly_undone">The change failed partway, and what %1$s had already changed couldn't be put back, so it stays, with no step to undo it.</string>

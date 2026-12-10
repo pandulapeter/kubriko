@@ -22,7 +22,8 @@ import java.io.IOException
 /**
  * Writes files of the project byte for byte, or deletes them, by their paths from the project's root: how a change that
  * made files Kubriko Creator owns, such as a page's images, is undone exactly. Files written so far are put back when
- * one can't be.
+ * one can't be. Deletions go before writes, so a file moved to a path differing only in capital letters is written
+ * after the old one is gone, which a disk ignoring them takes for the same file.
  */
 @OptIn(EditorMutation::class)
 internal object ReplaceFiles : WriteCommand<ReplaceFiles.Input> {
@@ -39,13 +40,13 @@ internal object ReplaceFiles : WriteCommand<ReplaceFiles.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         val previous = LinkedHashMap<String, ByteArray?>()
         try {
-            input.contents.forEach { (path, bytes) ->
+            input.contents.entries.sortedBy { it.value != null }.forEach { (path, bytes) ->
                 val file = File(context.project.rootDirectory, path)
                 previous[path] = file.takeIf { it.isFile }?.readBytes()
                 context.write(file, bytes)
             }
         } catch (exception: Exception) {
-            previous.forEach { (path, bytes) -> runCatching { context.write(File(context.project.rootDirectory, path), bytes) }.exceptionOrNull()?.let(exception::addSuppressed) }
+            previous.entries.sortedBy { it.value != null }.forEach { (path, bytes) -> runCatching { context.write(File(context.project.rootDirectory, path), bytes) }.exceptionOrNull()?.let(exception::addSuppressed) }
             throw exception
         }
         if (input.contents.keys.any { it.startsWith(SpriteFolderStore.DIRECTORY + "/") }) context.spriteFolders.refresh()

@@ -164,6 +164,30 @@ class KotlinBodyCommandsTest {
     }
 
     @Test
+    fun aCaseOnlyRenameMovesTheKotlinBodiesAndItsUndoMovesThemBack() = runTest {
+        val context = context(game.copy(events = listOf(half.copy(kotlinBody = true))))
+        context.file().apply { parentFile.mkdirs() }.writeText(KotlinBodies.textOf(location, "Game", "half", half.parameters, half.result, null))
+        val folder = context.file().parentFile
+        val before = folder.list().orEmpty().toList()
+        val renamed = context.assertRoundTrip(Invocation(com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType, com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType.Input("Game", "GAME"))) {
+            folder.list().orEmpty().sorted().associateWith { File(folder, it).readText().contains("fun GAME.half(") }
+        }
+        assertEquals(listOf("GameHalf.kt"), before)
+        assertEquals(mapOf("GAMEHalf.kt" to true), renamed)
+    }
+
+    @Test
+    fun aCustomBlockRenamedOnlyInCaseMovesItsKotlinBodyAndItsUndoMovesItBack() = runTest {
+        val context = context(game.copy(events = listOf(half.copy(kotlinBody = true))))
+        context.file().apply { parentFile.mkdirs() }.writeText(KotlinBodies.textOf(location, "Game", "half", half.parameters, half.result, null))
+        val folder = context.file().parentFile
+        val renamed = context.assertRoundTrip(Invocation(RenameCustomBlock, RenameCustomBlock.Input("Game", "half", "hAlf"))) {
+            folder.list().orEmpty().sorted().associateWith { File(folder, it).readText().contains("fun Game.hAlf(") }
+        }
+        assertEquals(mapOf("GameHAlf.kt" to true), renamed)
+    }
+
+    @Test
     fun anActorTypeWithAKotlinBodyIsNotConvertedToCode() = runTest {
         val context = context(enemy.copy(events = listOf(half.copy(kotlinBody = true))))
         assertEquals(Rejection(CommandProblem.CONVERT_KOTLIN_BODY, "Enemy"), ConvertToCode.validate(context, ConvertToCode.Input("Enemy")))

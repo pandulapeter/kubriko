@@ -13,8 +13,8 @@ Plans for the findings of `README.md` → Order, step 2, verified against `main`
 `creator/`. G14 (nothing runs the generated code) is `../01-proof-and-foundations.md` → Generated code that runs, and is
 not repeated here; several plans below name the behavior test they add once that harness exists.
 
-**Order.** M14 touches the store: `BlockTypeStore.kt` is at 460 of its 500 lines and `BlockTypesController.kt` at
-477, so new logic goes into the store's helpers (`GeneratedCodeFiles`, new small classes), never into those two files.
+**Order.** `BlockTypeStore.kt` is at 479 of its 500 lines and `BlockTypesController.kt` at 479, so new logic goes into
+the store's helpers (`GeneratedCodeFiles`, new small classes), never into those two files.
 G4, G5, and G12 each change generated text, so each updates `GeneratedCodeGoldenTest`'s golden files
 (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. G15,
 from the regression read, changes generated text too, and goes after G12, which rewrites the same `load`.
@@ -345,70 +345,6 @@ chosen, a missing Result, and an Actor that can't be of a type are the exception
 `StateCodeTest.aStateOfADeletedActorTypeIsNeverTrue`, for both "in" and "not in", inside a With Actors section, and
 outside one (no other Actor), where "not in" of an existing type still reads true.
 
-## M14: Let a type or a custom Event be renamed to a name differing only in capital letters
-
-**Challenged:** amended — `moveWithoutReplacing` reports failure by returning false; a type's Kotlin body files, named
-after it, were left out (refused today, and their `ReplaceFiles` move would delete the file it just wrote on such a
-disk, either way); custom Events queue their move where `ProjectDefinitions` replaces one.
-**Kind:** UX  ·  **Severity:** low
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/PendingWrite.kt`,
-`core/.../actors/store/BlockTypeBatchWriter.kt`, `core/.../actors/store/BlockTypeRepository.kt`,
-`core/.../actors/store/BlockTypeStore.kt`, `core/.../actors/store/CaseRenames.kt` (new),
-`core/.../actors/store/NamedDefinitionFiles.kt`, `core/.../actors/store/BlockTypesController.kt`,
-`core/.../actors/store/ProjectDefinitions.kt`,
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/actorTypes/RenameActorType.kt`,
-`commands/.../commands/managerTypes/RenameManagerType.kt`, `commands/.../commands/customEvents/RenameCustomEvent.kt`,
-`commands/.../commands/CLAUDE.md`, `git/src/main/.../git/JGitRepository.kt`,
-`git/src/test/kotlin/com/pandulapeter/kubrikoCreator/testing/GitRepositoryContract.kt`, tests named below
-
-Case-only renames work for types and custom Events, and folders stay refused with today's honest reason: a type's or
-Event's name is code, where the case is the point, while a folder's only orders the tree, and its rename touches
-Scenes, sprites, audio, and pages through `relocateFolder`.
-
-### Problem
-Since `5bb3352de` such a rename is refused with `NAME_DIFFERS_ONLY_IN_CASE` ("Rename it to another name first"). The
-reason is real: `BlockTypesController.rename` queues `Save(new)` then `Delete(old)`, and on a disk that ignores case
-`Player.json` and `PLAYER.json` are one file, so the delete would remove the type just written; the custom Events'
-`NamedDefinitionFiles.delete(fileOf(old))` would do the same. Even without the delete, `writeTextAtomically` keeps the
-old entry's case, so the file would stay `Player.json` holding `PLAYER`, which the next load reports as named other than
-its file.
-
-### Fix
-- A `PendingWrite.RenameCase(kind, oldName, newName)` (and one for custom Events), queued by the controller's rename in
-  place of `Delete(old)` when the names differ only in case, before the saves. The batch writer calls a new
-  `BlockTypeRepository.renameCase`, which moves the definition file and the generated class to the new case through
-  `File.moveWithoutReplacing` (foundation, which goes through a temporary name for a case-only move), updates
-  `filesByName` and `GeneratedCodeFiles.forget(old)`, records both paths in `OwnWrites` (inside the batch's
-  `writingAs`, so with the writers that queued it), and then lets the save write over the moved file. `moveWithoutReplacing` returns false rather than throwing, so
-  `renameCase` throws an `IOException` on false, and the batch stops there with the type as it was (the store's
-  failed-write path). On a disk that tells case apart it is an ordinary move. `PendingWrite.withoutOverwrittenSaves`
-  keeps it in place (it is an "other" write). `renameCase` is a new `BlockTypeRepository` member, so the fakes implement
-  it. Custom Events have no controller rename: `RenameCustomEvent` replaces the Event (`changeCustomEvent` with
-  `replacedName`), so `ProjectDefinitions` queues their `RenameCase` where it would queue the delete of the replaced name.
-- A type's custom Blocks written in Kotlin live in files named after the type (`KotlinBodies.pathOf`), which
-  `kotlinBodyFilesOfRenamedType` moves through `ReplaceFiles` as the old path deleted and the new one written. On a disk
-  that ignores case the new path "exists" (it is the old file), so today such a rename is refused with
-  `KOTLIN_BODY_FILE_TAKEN`: tell that case apart (`Files.isSameFile`) instead of refusing. And `ReplaceFiles.apply`
-  makes its deletions before its writes, in `apply` and in its rollback, so neither the rename nor its inverse (old
-  written, new deleted) deletes the file it just wrote under the other case. `TypeRenaming.kt`, `KotlinBodyFiles.kt`,
-  and `ReplaceFiles.kt` join the files.
-- The commands drop `isCaseOnlyRefused` for types and custom Events and validate the new name against the taken names
-  minus the old one (`BlockTypeNaming.validate(newName, takenTypeNames() - oldName)`), so `TYPE_TAKEN` doesn't fire on
-  the type itself. Undo is the same rename back.
-- Git: on a case-insensitive disk git may keep the old case in its index. The `git` module stages a rename whose paths
-  differ only in case as a removal of the old path and an addition of the new one; `GitRepositoryContract` gains the
-  case.
-- `commands/CLAUDE.md`: case-only renames are refused only for folders, Scenes, and resources.
-
-### Tests
-- `BlockTypeStoreTest.aCaseOnlyRenameLeavesOneFileNamedTheNewWay` (the directory listing holds exactly `PLAYER.json`
-  and the generated `PLAYER.kt`), and the same for a custom Event.
-- `BlockTypesControllerTest.aCaseOnlyRenameIsWrittenWithoutDeletingTheType` and `aFailedCaseOnlyMoveLeavesTheTypeAsItWas`.
-- `RenameActorTypeTest.aCaseOnlyRenameMovesTheKotlinBodiesAndItsUndoMovesThemBack` (the listing holds one body file, named
-  the new way, then the old way after Undo), and `ReplaceFilesTest.deletionsGoBeforeWrites`.
-- `RenamingTest`: types and custom Events accept a case-only rename; folders still refuse it.
-- `GitRepositoryContract.aCaseOnlyRenameIsCommittedWithTheNewCase`, run by the JGit repository and its fake.
-
 ## G15: Say once that a Scene couldn't be loaded when an Event asks for it every frame
 
 **Challenged:** amended — reporting once leaves the retry itself running (a coroutine, a read, and an exception every
@@ -446,5 +382,5 @@ Chosen: 1.
 
 ## Dropped after verification
 
-None: every finding of this file still holds at `6cf9e992e`, G11, G12, M4, and M14 in the narrowed form the landed
+None: every finding of this file still holds at `6cf9e992e`, G11, G12, and M4 in the narrowed form the landed
 commits left.

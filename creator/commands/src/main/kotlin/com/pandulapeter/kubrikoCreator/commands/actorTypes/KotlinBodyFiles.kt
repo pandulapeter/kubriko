@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 /**
  * What a change of the custom Block [oldName] (called [newName] after it) does to the files of its Kotlin bodies.
@@ -74,7 +75,7 @@ internal suspend fun CommandContext.kotlinBodyFilesOfRenamedType(type: BlockType
         val refusal = try {
             withContext(ioDispatcher) {
                 val file = File(project.rootDirectory, oldPath).takeIf { it.isFile } ?: return@withContext null
-                if (File(project.rootDirectory, newPath).exists()) return@withContext Rejection(CommandProblem.KOTLIN_BODY_FILE_TAKEN, newPath)
+                if (File(project.rootDirectory, newPath).isAnotherFileThan(file)) return@withContext Rejection(CommandProblem.KOTLIN_BODY_FILE_TAKEN, newPath)
                 val text = file.readText()
                 val changed = (KotlinBodies.withSignature(text, type.name, name, KotlinBodies.signatureOf(newName, name, block.parameters, block.result)) ?: text)
                     .replace(Regex("^" + Regex.escape(oldImport) + "$", RegexOption.MULTILINE), newImport)
@@ -121,7 +122,7 @@ internal suspend fun CommandContext.kotlinBodyFilesAfter(
         val refusal = try {
             withContext(ioDispatcher) {
                 val file = File(project.rootDirectory, oldPath).takeIf { it.isFile } ?: return@withContext null
-                if (newPath != oldPath && File(project.rootDirectory, newPath).exists()) return@withContext Rejection(CommandProblem.KOTLIN_BODY_FILE_TAKEN, newPath)
+                if (newPath != oldPath && File(project.rootDirectory, newPath).isAnotherFileThan(file)) return@withContext Rejection(CommandProblem.KOTLIN_BODY_FILE_TAKEN, newPath)
                 val text = file.readText()
                 val changed = KotlinBodies.withSignature(text, typeName, oldName, signature, renamedParameters)?.withLineBreaksOf(text) ?: return@withContext null
                 if (newPath != oldPath) files[oldPath] = null
@@ -135,3 +136,9 @@ internal suspend fun CommandContext.kotlinBodyFilesAfter(
     }
     return KotlinBodyFiles.Changed(files)
 }
+
+/**
+ * Whether there is a file here that isn't [file]: on a disk ignoring capital letters, a path differing from [file]'s only
+ * in them names [file] itself, which a rename differing only in them moves rather than finds in its way.
+ */
+private fun File.isAnotherFileThan(file: File) = exists() && !Files.isSameFile(toPath(), file.toPath())

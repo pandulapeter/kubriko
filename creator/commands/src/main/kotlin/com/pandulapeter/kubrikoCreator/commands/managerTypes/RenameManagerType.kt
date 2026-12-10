@@ -38,8 +38,8 @@ public object RenameManagerType : WriteCommand<RenameManagerType.Input> {
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(if (context.blockTypes?.managerType(input.newName) != null) input.newName else input.managerType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateManagerType(input.managerType)
-        ?: validateRenamed(input.managerType, input.newName, isCaseOnlyRefused = true)
-        ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames(), BlockTypeKind.MANAGER)?.let(::Rejection)
+        ?: validateRenamed(input.managerType, input.newName)
+        ?: BlockTypeNaming.validate(input.newName, context.takenTypeNames() - input.managerType, BlockTypeKind.MANAGER)?.let(::Rejection)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val moves = context.typeMoves(input.managerType, newName = input.newName)
