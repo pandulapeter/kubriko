@@ -17,8 +17,8 @@ not repeated here; several plans below name the behavior test they add once that
 lines and `BlockTypesController.kt` at 484, so new logic goes into the store's helpers (`GeneratedCodeFiles`, new small
 classes), never into those two files. G4, G5, and G12 each change generated text, so each updates
 `GeneratedCodeGoldenTest`'s golden files (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. I8 goes before M14,
-since both change naming validation. G15 and I22, from the regression read, stand alone; G15 changes generated text
-too, and goes after G12, which rewrites the same `load`.
+since both change naming validation. G15, from the regression read, changes generated text too, and goes after G12,
+which rewrites the same `load`.
 
 ## I1: Apply exactly the upgrade the user confirmed, all files or none, and refuse one whose files changed since
 
@@ -705,57 +705,6 @@ Chosen: 1.
   golden `GeneratedScenes.kt.txt` is updated (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`).
 - With G14's harness (`../01-proof-and-foundations.md` → Generated code that runs), which this test waits for: a Go
   to Scene every frame to a missing Scene logs one line and reads its file once in 60 frames.
-
-## I22: Don't force every generated file to the disk when many are written at once
-
-**Challenged:** amended — leaving it is chosen, and what that takes is written down (one line in foundation's
-`CLAUDE.md`), so the plan has an end.
-**Kind:** optimization  ·  **Severity:** low
-**Files:** `foundation/…/foundation/AtomicFileWrites.kt`, `core/…/actors/store/GeneratedCodeFiles.kt`,
-`core/…/actors/codegen/GeneratedFile.kt`, `foundation/src/test/…/foundation/AtomicFileWritesTest.kt`,
-`core/src/test/…/actors/store/` (the generated files' tests), `foundation/…/foundation/CLAUDE.md`
-
-### Problem
-
-Since `ab44ad2ab`, `writeTextAtomically` forces the new content to the disk (`FileChannel.force(true)`) before the
-move. Measured on the development Mac (APFS, internal SSD, JDK 21), 400 files of 10 KB each, three rounds: 1.7 to 1.9
-seconds forced (new files and replaced ones alike) against 0.09 to 0.12 seconds with the same temporary file and atomic
-move without the force, so about 4.4 ms per file; the force alone on one file is 3.9 ms. Slower disks and Windows cost
-more.
-
-`GeneratedCodeFiles.writeUnlessChangedByHand` writes only the files whose text changed, so an ordinary edit pays for
-one or two files. Everything is written at once when a project's code is generated for the first time, when a
-Creator upgrade changes what is generated, and when a change reaches every type (a rename every type refers to):
-about 2 seconds for 400 types, off the main thread.
-
-### What was learned
-
-Skipping the force for generated code alone is not safe as the code is: a file a power loss leaves empty or cut
-short fails `GeneratedFile.isUnchanged` (no header, or a checksum that no longer matches), so
-`writeUnlessChangedByHand` takes it for changed by hand and never writes it again, and the build stays broken until
-the user discards the "changes made by hand". The force is what rules that out today.
-
-### Fix
-
-One of:
-
-1. **Unforced writes for generated code, with torn files recognized**: `writeTextAtomically` gets a defaulted
-   parameter the generated files' writer turns off, and an empty generated file counts as Creator's own (it is what an
-   unforced move most often leaves after a power loss). A file cut in the middle would still pass for changed by
-   hand; its header's checksum can't tell that from an edit.
-2. **Leave it**: the cost is rare, off the main thread, and bounded (4 to 5 ms per file), and every file stays safe
-   under one rule.
-
-Chosen: 2. Carrying it out is one line in `foundation/…/foundation/CLAUDE.md`: generated code is forced to the disk
-like every other file, because a file torn by a power loss fails `GeneratedFile.isUnchanged` and would be kept as
-changed by hand; about 4 ms per file on an SSD, paid for every file only when everything is generated at once. This
-plan is deleted with that commit. The first design is taken up again only when `CreatorBenchmarkTest` shows a first
-generation long enough to matter.
-
-### Tests
-- For 1: `AtomicFileWritesTest` covers the unforced path's content, permissions, and link handling as the forced
-  one's; the generated files' tests add that an empty generated file is written again and isn't listed as changed by
-  hand, while one cut after its header is.
 
 ## Dropped after verification
 

@@ -13,7 +13,9 @@ Files, the settings folder, typed texts, and small helpers without a project. Us
 
 - `writeTextAtomically` for every file Creator writes: a crash leaves the old content or the new, never half. A new file
   holding a token is readable by its owner only (`isPrivate`), as is Creator's own `mcp.json` even when an older version
-  left it readable (`restrictToOwner`), and the watcher ignores the temporary files.
+  left it readable (`restrictToOwner`), and the watcher ignores the temporary files. Generated code is forced to the disk
+  like every other file, since a file torn by a power loss fails `GeneratedFile.isUnchanged` and would be kept as
+  changed by hand: about 4 ms a file on an SSD, paid for every file only when everything is generated at once.
 - `JsonFileStore` for every settings file: one it can't decode is set aside as `.bak` rather than replaced, and a change
   built from what the file holds goes through `update`, which reads it once.
 - `ProcessFolders` for every folder of copies that lasts only while Creator runs: a Creator that crashed never deletes
