@@ -15,7 +15,7 @@ before A1 (A1's run gate reuses C1's write attribution), C1 before A12 (both cha
 either order (both touch `EditProperty.apply`: C4 its Scene step and inverse, C12 its local `put`), C9's `targetOfPath`
 in a file of its own, since C1 may delete `TurnFiles.kt`. A1 and A12 hold checkpoints only to compare
 them; whichever of them lands after I5 (`generated-code-and-store.md`) uses its `forComparing()` copies, and I5, if it
-lands after them, converts their holders.
+lands after them, converts their holders. A16, moved here from the README's unverified notes, stands alone and goes last.
 
 ## C1: Undoing an assistant turn leaves every file the user changed through Creator during the turn as the user left it
 
@@ -660,6 +660,66 @@ and decodes all of them.
 `SavedConversationStoreTest`: `aProjectOpenedThroughALinkHasItsConversations` (skipped with `Assume` where links can't
 be made), `aConversationSavedUnderAnotherSpellingIsFoundAndMovedToTheKey`, `theLeastRecentlyUsedProjectsAreForgottenWithTheirTexts`,
 `aProjectWhoseFolderIsGoneKeepsItsConversations`.
+
+## A16: A message streaming in costs what it adds, not the whole conversation, for every chunk
+
+**Challenged:** not yet (moved here from the README's unverified notes: it changes what the `ai` module's transcript
+carries for the app's UI, a contract between two modules, and there are several reasonable designs).
+**Kind:** performance  ·  **Severity:** low
+**Files:** `ai/…/ai/assistant/AssistantTranscript.kt`, `ai/…/ai/assistant/AssistantChat.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/TranscriptStructure.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/` (the transcript's list and whoever calls
+`toolCallsOf`), `ai/src/test/…/ai/assistant/AssistantTranscriptTest.kt`,
+`src/test/…/ui/assistant/TranscriptStructureTest.kt`, `ai/…/ai/assistant/CLAUDE.md`
+
+### Problem
+Every chunk an agent streams makes a new `AssistantTranscript` in `AssistantChat`'s `_transcript.update`, before
+anything throttles it:
+
+```kotlin
+private fun List<TranscriptItem>.appending(text: String, textOf: (TranscriptItem) -> String?, create: (String) -> TranscriptItem): List<TranscriptItem> {
+    val previous = lastOrNull()?.let(textOf) ?: return this + create(text)
+    return dropLast(1) + create(previous + text)
+}
+```
+
+`dropLast(1) + …` copies the item list twice and `previous + text` the whole message so far, so a long answer in a
+long conversation costs the conversation's length for each of its hundreds of chunks. A tool call's progress does the
+same through `withToolCall` (`items.map { … }`), after `toolCall(id)` has scanned the list for it (twice for a
+`ToolCallUpdate`: once in `withUpdate`, once in `withToolCall`).
+
+The UI then works the structure out again from the flat list for every transcript it draws
+(`TranscriptStructure.kt`): `transcriptKeysOf`, `toolCallsOf`, and `shownItemsOf` each walk every item to find that
+nothing but the last message's text changed, which is what S23 made cheap in allocations but not in passes.
+
+Not measured: no profile shows this on a real conversation, and the copies are of references. It is planned as the
+cleanup that lets the UI's passes go, not as a fix of something a user has seen.
+
+### Fix
+Several designs are reasonable:
+
+1. **The transcript carries its structure (recommended):** `AssistantTranscript` keeps, beside `items`, what the UI
+   derives now: `toolCalls: List<TranscriptItem.ToolCall>` in their order and a private index of them by `ToolCallId`,
+   both replaced only by `withToolCall` (so their identity tells the UI that the calls are the same), and a
+   `structureRevision: Int` that goes up whenever an item is added, removed, or moved, and stays for a text that only
+   grows. `toolCall(id)` reads the index. The UI keys its `remember`s by `toolCalls` and `structureRevision` instead of
+   comparing lists, and `toolCallsOf` and the comparing half of `transcriptKeysOf` go.
+2. **A persistent list** (`kotlinx.collections.immutable`'s `PersistentList`, which the engine uses and the `ai`
+   module would newly depend on) for `items`, so appending and replacing the last item copy a path, not the list; the UI's passes stay.
+3. **Chunks gathered before the transcript:** `AssistantChat` collects the text chunks of a frame and applies them as
+   one update. Fewer transcripts, the same cost for each, and a delay the tests of streaming have to drive.
+
+With any of them the growing text stays a `String` per item (a rope would reach every reader of `text`); the list's
+copies are what scales with the conversation.
+
+### Tests
+- `AssistantTranscriptTest`: a chunk appended to the last message keeps `toolCalls` the same instance and
+  `structureRevision` as it was; a new item, `withTurnChanges` (which slips one in before the last), and
+  `withoutLastItem` raise it; a `ToolCallUpdate` for a known call replaces it in `items` and in `toolCalls`, keeping
+  the title and kind it had; one for an unknown call adds it; the plan's `isPlanNew` rules hold as tested now.
+- `TranscriptStructureTest`: the keys of a transcript whose revision didn't change are the same instance, and the
+  tests of the removed functions go with them.
+- `AssistantPanelTest` and the transcript list's snapshot tests pass unchanged.
 
 ## Dropped after verification
 

@@ -31,7 +31,7 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
    - `fdad7cb53`: consecutive edits merge into one undo step only while the same fields change.
 3. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
    under its header; W10, moved there from fix-3, S12, from fix-5, S18, S21, and S22, from fix-6, S28, from fix-7, and
-   E21, W19, W20, and S29, from the notes made while writing the plans, are not challenged yet): `workspace-and-shell.md`,
+   E21, W19, W20, S29, and A16, from the notes made while writing the plans, are not challenged yet): `workspace-and-shell.md`,
    `editors.md`, `assistant-and-commands.md`, and `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
    user says to carry them out; then they go by the `codebase-review` skill's execution (section 4), a few plans per
    agent, re-checking each quoted snippet first, since the fix batches change code after the plans were written.
@@ -66,9 +66,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- `AssistantTranscript.appending` and `withToolCall` (the `ai` module) copy the whole item list for every streamed
-  chunk, before any throttling, and `toolCall(id)` scans it; with the tool calls carried by the transcript itself, the
-  UI's per-tick comparison passes (S23, `TranscriptStructure.kt`) could go too.
 - `saveSnapshot` wrote `quick-open-filtered.png` and `quick-open-filtered-popup.png` with the same byte size: check
   whether the root's snapshot of a popup test duplicates the popup's image.
 - `SessionInitScriptTest`, and the tests that call `SessionInitScript.file` or its `…ClasspathFileOf` functions,
