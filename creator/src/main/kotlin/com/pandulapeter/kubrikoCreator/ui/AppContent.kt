@@ -58,6 +58,7 @@ import java.io.File
 @Composable
 internal fun AppContent(
     screen: AppScreen,
+    isQuitting: Boolean,
     recentProjects: List<RecentProject>,
     defaultParentDirectory: File,
     onNewProject: () -> Unit,
@@ -87,7 +88,7 @@ internal fun AppContent(
     val panelLayout = remember(settings.panelWidths, creatorSettings) {
         PanelLayout(settings.panelWidths, creatorSettings::setPanelSize, creatorSettings::resetPanelSize)
     }
-    if (isShowingSettings) {
+    if (isShowingSettings && !isQuitting) {
         CreatorSettingsDialog(
             settings = settings,
             homeFolder = homeFolder,
@@ -120,25 +121,29 @@ internal fun AppContent(
                 LocalSceneGrid provides SceneGrid(settings.sceneGridSize.toFloat(), settings.isSnappingToGrid),
                 LocalOpenCreatorSettings provides openSettings,
             ) {
-                ScreenContent(
-                screen = screen,
-                recentProjects = recentProjects,
-                defaultParentDirectory = defaultParentDirectory,
-                onNewProject = onNewProject,
-                onForgetRecentProject = onForgetRecentProject,
-                onCreateProject = onCreateProject,
-                onCancelCreatingProject = onCancelCreatingProject,
-                onOpenProject = onOpenProject,
-                onCloseProject = onCloseProject,
-                mcp = mcp,
-                aiClients = aiClients,
-                assistant = assistant,
-                    panelLayout = panelLayout,
-                    onOpenSettings = {
-                        settingsPage = null
-                        isShowingSettings = true
-                    },
-                )
+                if (isQuitting) {
+                    QuittingScreen()
+                } else {
+                    ScreenContent(
+                        screen = screen,
+                        recentProjects = recentProjects,
+                        defaultParentDirectory = defaultParentDirectory,
+                        onNewProject = onNewProject,
+                        onForgetRecentProject = onForgetRecentProject,
+                        onCreateProject = onCreateProject,
+                        onCancelCreatingProject = onCancelCreatingProject,
+                        onOpenProject = onOpenProject,
+                        onCloseProject = onCloseProject,
+                        mcp = mcp,
+                        aiClients = aiClients,
+                        assistant = assistant,
+                        panelLayout = panelLayout,
+                        onOpenSettings = {
+                            settingsPage = null
+                            isShowingSettings = true
+                        },
+                    )
+                }
             }
         }
     }

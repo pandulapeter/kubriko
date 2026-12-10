@@ -52,6 +52,8 @@ Use these rather than your own:
   controller (`PackageLayeringTest`).
 - Every way of quitting goes through `AppQuit`: the window's close button and the system's own Quit (on macOS the app
   menu's, the Dock's, and logging out, through `handleSystemQuit`, since the JDK's default ends the process at once).
+- While the app quits, the window shows only `QuittingScreen`, which takes no input: closing the project puts the
+  welcome screen behind it, where a click could otherwise open another project halfway through.
 - Quitting (`AppGraph.shutdown`) closes the AI server, the agent, and the open project side by side off the UI thread,
   then waits for the settings' last save, all within `CLOSING_TIMEOUT_IN_MILLISECONDS`, which is derived from the
   workspace's own bounded waits plus 5 seconds, never written as a literal.

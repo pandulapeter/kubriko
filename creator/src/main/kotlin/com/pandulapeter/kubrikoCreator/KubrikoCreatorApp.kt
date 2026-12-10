@@ -73,6 +73,7 @@ fun main(args: Array<String>) {
                 exit = { exitApplication() },
             ).also { handleSystemQuit(it::request) }
         }
+        val isQuitting by quit.isQuitting.collectAsState()
         var recoveries by remember { mutableIntStateOf(0) }
         val exceptionHandler = remember { CreatorWindowExceptionHandler(report = controller::reportUnexpectedProblem, onRecover = { recoveries++ }) }
         CompositionLocalProvider(LocalWindowExceptionHandlerFactory provides exceptionHandler.factory) {
@@ -98,6 +99,7 @@ fun main(args: Array<String>) {
                                     ProvideTrackpadPinches(window.rootPane) {
                                     AppContent(
                                         screen = screen,
+                                        isQuitting = isQuitting,
                                         recentProjects = recentProjects,
                                         defaultParentDirectory = defaultParentDirectory,
                                         onNewProject = { (screen as? AppScreen.Workspace).leaving { controller.showNewProject() } },

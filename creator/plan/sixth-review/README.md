@@ -65,13 +65,11 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-5 (app shell)
 
-- **S5** MED S(quit screen)/C(guard): KubrikoCreatorApp.kt:133 leaving only checks sprite leaveGuard; AssistantController.setProject (:156-159) endChats mid-turn; AppGraph.shutdown -> closeProject shows clickable Welcome for up to 21 s (AppController.kt:229). Quitting screen ignoring input; guard "assistant still working".
 - **S8** MED S: ui/SearchShortcuts.kt:80, ui/HistoryShortcuts.kt:33 `isMetaPressed || isCtrlPressed`; one isPrimaryModifier helper (Meta on macOS, Ctrl elsewhere).
 - **S25** LOW S: settings/CreatorSettingsStore.kt Json without coerceInputValues: one bad enum resets all settings.
 - **S26** LOW-MED S: KubrikoCreatorApp.kt:96 key(recoveries) encloses WorkspaceScreen; uiState remember(controller) (ui/WorkspaceScreen.kt:99) lost on recovery.
 - **S6** MED S each: panel-local input lost when panel closes (AnimatedSidePanel disposes): AssistantComposer.kt:70 draft (also not per chat), ui/git/GitPanel.kt:119 commit message, ui/WorkspaceConsole.kt:40 expanded, ui/ProjectSidebar.kt:107 filter. Move to WorkspaceUiState (ui/CLAUDE.md rule).
 - **S12** MED S: ui/FolderPicker.kt:18, ui/ResourceActions.kt:92,103 JFileChooser Metal, null parent; java.awt.FileDialog(window).
-Of S5 only the quitting screen that ignores input; its guard is planned in `workspace-and-shell.md`.
 
 ### fix-6 (app shell)
 
