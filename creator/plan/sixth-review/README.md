@@ -97,6 +97,9 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
   UI's per-tick comparison passes (S23, `TranscriptStructure.kt`) could go too.
 - `saveSnapshot` wrote `quick-open-filtered.png` and `quick-open-filtered-popup.png` with the same byte size: check
   whether the root's snapshot of a popup test duplicates the popup's image.
+- `SessionInitScriptTest`, and the tests that call `SessionInitScript.file` or its `…ClasspathFileOf` functions,
+  resolve the user's real settings folder and write the init script there, since nothing sets
+  `kubriko.creator.settingsDirectory` for unit tests: every module's tests get a temporary one.
 
 ## Decisions
 
