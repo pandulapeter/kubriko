@@ -58,6 +58,12 @@ class GameProcessTest {
     }
 
     @Test
+    fun theGamePrintsInTheEncodingItsOutputIsReadIn() = runBlocking {
+        val exit = process.run(launch.copy(jvmArguments = listOf("-Dstdout.encoding=ISO-8859-1")), mapOf(GameProcessTestGame.MODE_PROPERTY to "accents"))
+        assertTrue("J\u00e1t\u00e9k v\u00e9ge, gy\u0151zt\u00e9l." in exit.output, exit.output.toString())
+    }
+
+    @Test
     fun cancellingStopsTheGame() = runBlocking {
         val pidFile = File(root, "pid")
         val game = async(Dispatchers.Default) {

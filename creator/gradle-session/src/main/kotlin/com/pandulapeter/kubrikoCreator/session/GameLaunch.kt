@@ -33,10 +33,12 @@ public data class GameLaunch(
     /**
      * The command that starts the session's launcher with the classpath written to [classpathArgumentFile]
      * ([classpathArguments]) and [systemProperties], playing [mainClass]. The classpath goes through a Java `@argfile`,
-     * since a long one would pass the length Windows allows a command line.
+     * since a long one would pass the length Windows allows a command line. The game prints in UTF-8 whatever the
+     * system's encoding and the `run` task's arguments say, since that is what [GameProcess] reads.
      */
     internal fun command(classpathArgumentFile: File, systemProperties: Map<String, String>) = listOf(java.path) +
         jvmArguments +
+        OUTPUT_ENCODING_ARGUMENTS +
         systemProperties.map { (key, value) -> "-D$key=$value" } +
         listOf("@${classpathArgumentFile.path}", LAUNCHER_CLASS, "play", mainClass)
 
@@ -49,6 +51,7 @@ public data class GameLaunch(
 
         private const val LAUNCHER_CLASS = "com.pandulapeter.kubriko.creatorSession.CreatorSessionLauncherKt"
         const val PREFIX = "launch."
+        private val OUTPUT_ENCODING_ARGUMENTS = listOf("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
 
         /**
          * The launch described by the `launch.` [lines] of a classpath file, or null if they don't describe one (a module

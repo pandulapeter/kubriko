@@ -40,7 +40,7 @@ class GameLaunchTest {
         val launch = GameLaunch(File("/jdk/bin/java"), "game.MainKt", File("/game"), listOf("-Xmx1g"), emptyList())
         assertEquals(
             listOf(
-                File("/jdk/bin/java").path, "-Xmx1g", "-Dkubriko.creator.port=1234", "@" + File("/tmp/classpath.args").path,
+                File("/jdk/bin/java").path, "-Xmx1g", "-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8", "-Dkubriko.creator.port=1234", "@" + File("/tmp/classpath.args").path,
                 "com.pandulapeter.kubriko.creatorSession.CreatorSessionLauncherKt", "play", "game.MainKt",
             ),
             launch.command(File("/tmp/classpath.args"), mapOf("kubriko.creator.port" to "1234")),

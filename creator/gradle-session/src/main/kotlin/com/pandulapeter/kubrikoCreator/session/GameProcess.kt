@@ -72,7 +72,7 @@ public class GameProcess(
                 val output = ArrayDeque<String>()
                 coroutineScope {
                     launch {
-                        process.inputStream.bufferedReader().useLines { lines ->
+                        process.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines ->
                             lines.forEach { line ->
                                 output.addLast(line)
                                 if (output.size > OUTPUT_TAIL_SIZE) output.removeFirst()

@@ -18,7 +18,8 @@ import kotlin.system.exitProcess
  */
 public object GameProcessTestGame {
     /**
-     * The system property naming what the game does: `fail`, `sleep`, `spawn`, or, without it, print one line and end.
+     * The system property naming what the game does: `fail`, `sleep`, `spawn`, `accents`, or, without it, print one
+     * line and end.
      */
     public const val MODE_PROPERTY: String = "kubriko.creator.test.mode"
 
@@ -47,6 +48,7 @@ public object GameProcessTestGame {
                 pidFile.writeText("${ProcessHandle.current().pid()} ${child.pid()}")
                 Thread.sleep(60_000)
             }
+            "accents" -> println("J\u00e1t\u00e9k v\u00e9ge, gy\u0151zt\u00e9l.")
             else -> println("Played.")
         }
     }
