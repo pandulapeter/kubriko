@@ -60,6 +60,11 @@ class SceneEditingControllerTest {
     private var cleanBuildRequests = 0
     private var sceneProblem: SceneFileProblem? = null
     private var warmUpCount = 0
+
+    /**
+     * What a build writes as its classpath file, given what it should; null to write none.
+     */
+    private var writtenClasspath: (String) -> String? = { it }
     private val ballLook = ActorTypeLook(ActorShape.CIRCLE, color = 0xFFFFFFFF, width = 20f, height = 20f)
     private val brickLook = ActorTypeLook(ActorShape.RECTANGLE, color = 0xFFE0605A, width = 100f, height = 36f)
     private var actorTypeLooks = mapOf("Ball" to ballLook, "Brick" to brickLook)
@@ -87,7 +92,7 @@ class SceneEditingControllerTest {
             override suspend fun runTask(taskName: String, properties: Map<String, String>): Boolean {
                 tasks += taskName to properties
                 buildGate?.await()
-                File(properties.getValue("kubrikoCreatorClasspathFile")).writeText("kubrikoVersion=$projectVersion\n/game/build/libs/game.jar$projectLibraries")
+                writtenClasspath("kubrikoVersion=$projectVersion\n/game/build/libs/game.jar$projectLibraries")?.let(File(properties.getValue("kubrikoCreatorClasspathFile"))::writeText)
                 return isBuildSuccessful
             }
 
@@ -394,6 +399,21 @@ class SceneEditingControllerTest {
         controller.open(scene)
         assertEquals(SceneEditingState.Failed(scene, SceneProblem.ENTRY_POINT_MISSING), controller.state.value)
         assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(SceneProblem.ENTRY_POINT_MISSING, isError = true)), reports)
+    }
+
+    @Test
+    fun aBuildWhoseClasspathCantBeReadSaysSoRatherThanThatTheBuildFailed() = runTest {
+        val controller = createController()
+        listOf<(String) -> String?>({ null }, { "Not a classpath." }).forEach { written ->
+            writtenClasspath = written
+            reports.clear()
+            controller.open(scene)
+            assertEquals(SceneEditingState.Failed(scene, SceneProblem.CLASSPATH_NOT_READ), controller.state.value)
+            assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(SceneProblem.CLASSPATH_NOT_READ, isError = true)), reports)
+        }
+        writtenClasspath = { it }
+        controller.reload()
+        assertIs<SceneEditingState.Open>(controller.state.value)
     }
 
     @Test

@@ -16,6 +16,7 @@ import kubriko.creator.generated.resources.error_entry_point_multiple
 import kubriko.creator.generated.resources.error_entry_point_not_loaded
 import kubriko.creator.generated.resources.error_scene_view_failed
 import kubriko.creator.generated.resources.scene_build_failed
+import kubriko.creator.generated.resources.scene_classpath_not_read
 import kubriko.creator.generated.resources.scene_unsupported
 import kubriko.creator.generated.resources.scene_unsupported_library
 import org.jetbrains.compose.resources.StringResource
@@ -29,6 +30,7 @@ internal fun SceneProblem.toResource(): StringResource = when (this) {
     SceneProblem.ENTRY_POINT_NOT_LOADED -> Res.string.error_entry_point_not_loaded
     SceneProblem.VIEW_FAILED -> Res.string.error_scene_view_failed
     SceneProblem.BUILD_FAILED -> Res.string.scene_build_failed
+    SceneProblem.CLASSPATH_NOT_READ -> Res.string.scene_classpath_not_read
     SceneProblem.UNSUPPORTED -> Res.string.scene_unsupported
     SceneProblem.UNSUPPORTED_LIBRARY -> Res.string.scene_unsupported_library
 }

@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 
 /**
  * Opens Scenes in Kubriko Creator's own window: compiles the project, loads its classes next to Creator's, and hands
@@ -234,7 +233,8 @@ public class SceneEditingController(
         )
         val classpath = if (isBuilt) withContext(ioDispatcher) { readClasspath(classes.classpathFile) } else null
         return when {
-            classpath == null -> LoadResult.Failed(SceneProblem.BUILD_FAILED)
+            !isBuilt -> LoadResult.Failed(SceneProblem.BUILD_FAILED)
+            classpath == null -> LoadResult.Failed(SceneProblem.CLASSPATH_NOT_READ).also { report(ConsoleEntry.Status(SceneProblem.CLASSPATH_NOT_READ, isError = true)) }
             classpath.kubrikoVersion != runtime.creatorKubrikoVersion -> LoadResult.Unsupported(SceneProblem.UNSUPPORTED, listOf(runtime.creatorKubrikoVersion, classpath.kubrikoVersion))
             else -> when (val verdict = SharedLibraries.check(classpath.libraries, runtime.creatorLibraries)) {
                 is SharedLibraries.Verdict.Refused -> LoadResult.Unsupported(
@@ -406,9 +406,12 @@ public class SceneEditingController(
         }
     }
 
+    /**
+     * The classpath the build wrote into [file], or null if it can't be read or isn't one.
+     */
     private fun readClasspath(file: File) = try {
         ProjectClasspath.parse(file.readText())
-    } catch (_: IOException) {
+    } catch (_: Exception) {
         null
     } finally {
         file.delete()
