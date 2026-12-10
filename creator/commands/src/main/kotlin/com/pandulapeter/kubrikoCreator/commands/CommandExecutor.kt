@@ -21,13 +21,11 @@ import com.pandulapeter.kubrikoCreator.context.pagesMentioning
 import com.pandulapeter.kubrikoCreator.context.pagesMentioningDeleted
 import com.pandulapeter.kubrikoCreator.context.searchProject
 import com.pandulapeter.kubrikoCreator.context.writeSummary
-import com.pandulapeter.kubrikoCreator.foundation.reportProblem
 import com.pandulapeter.kubrikoCreator.scenes.SceneChange
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -58,14 +56,14 @@ import kotlinx.serialization.json.JsonObject
  * @param onSceneChanges Receives what each command, undo, or redo changed in the Scene files, as the Scenes recorded it,
  *   once it finished (whether it succeeded or not), still holding the change lock. Each change is handed over once, so
  *   it follows every one even when a part of it fails. What it throws never hides what the command threw, nor fails
- *   one that was made: it goes to [scope]'s handler then ([reportProblem]).
+ *   one that was made: it goes to [scope]'s handler then ([com.pandulapeter.kubrikoCreator.foundation.reportProblem]).
  */
 public class CommandExecutor(
     public val context: CommandContext,
     private val scope: CoroutineScope,
     private val onRejected: (Rejection) -> Unit = {},
     private val registry: CommandRegistry = CommandRegistry.editor,
-    private val onSceneChanges: (List<SceneChange>) -> Unit = {},
+    onSceneChanges: (List<SceneChange>) -> Unit = {},
 ) {
     private val _history = MutableStateFlow(CommandHistory())
     public val history: StateFlow<CommandHistory> = _history.asStateFlow()
@@ -94,6 +92,7 @@ public class CommandExecutor(
     public val broughtBack: SharedFlow<ActorsBroughtBack> = _broughtBack.asSharedFlow()
     private val changes = Mutex()
     private val inFlight = ChangesInFlight()
+    private val delivery = SceneChangesDelivery(context.scenes, scope, onSceneChanges)
 
     /**
      * The project's revision and its newest changes, for telling an agent what changed between two of its turns.
@@ -171,7 +170,7 @@ public class CommandExecutor(
      */
     private suspend fun execute(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
         context.blockTypes?.awaitLoaded()
-        return changes.withLock { deliveringSceneChanges { wholly { applyChange(invocation, origin, isByAi) } } }
+        return changes.withLock { delivery.deliveringSceneChanges { wholly { applyChange(invocation, origin, isByAi) } } }
     }
 
     private suspend fun applyChange(invocation: Invocation<*>, origin: AiStepOrigin?, isByAi: Boolean): AppliedChange {
@@ -268,7 +267,7 @@ public class CommandExecutor(
      *   them), still holding the change lock, so a later step's announcement can't come first.
      */
     private suspend fun step(isUndo: Boolean, isUsers: Boolean): CommandOutcome? = changes.withLock {
-        val stepped = deliveringSceneChanges { wholly { stepHistory(isUndo) } }
+        val stepped = delivery.deliveringSceneChanges { wholly { stepHistory(isUndo) } }
         if (isUsers) stepped?.broughtBack?.let(_broughtBack::tryEmit)
         stepped?.outcome
     }.also { currentCoroutineContext().ensureActive() }
@@ -418,46 +417,6 @@ public class CommandExecutor(
             is CommandTarget.CustomEvent -> changed.name
             else -> null
         }
-    }
-
-    /**
-     * Runs [change], then hands over the Scene changes it made, even when it throws. A delivery that fails never hides
-     * what the change threw, nor fails one that was made: it is added to what the change threw as suppressed, or
-     * reported when the change was made or cancelled, since a cancellation's suppressed are never read. A cancelled
-     * delivery is no problem, unless it timed out; after a change that was made, it stops only a caller that was cancelled.
-     */
-    private suspend inline fun <T> deliveringSceneChanges(change: () -> T): T {
-        val result = try {
-            change()
-        } catch (throwable: Throwable) {
-            // The coroutine's own cancellation may come back from the delivery, and can't suppress itself.
-            deliverSceneChanges()?.takeIf { it !== throwable }?.let { failure ->
-                when {
-                    failure is CancellationException && failure !is TimeoutCancellationException -> Unit
-                    throwable is CancellationException -> scope.reportProblem(failure)
-                    else -> throwable.addSuppressed(failure)
-                }
-            }
-            throw throwable
-        }
-        deliverSceneChanges()?.let { failure ->
-            if (failure is CancellationException) currentCoroutineContext().ensureActive()
-            // A cancellation the caller didn't share is no problem, unless it is a timeout.
-            scope.reportProblem(failure)
-        }
-        return result
-    }
-
-    /**
-     * Hands over the Scene changes made since the last call.
-     *
-     * @return What [onSceneChanges] threw, if it did.
-     */
-    private fun deliverSceneChanges(): Throwable? = try {
-        context.scenes.takeChanges().takeIf { it.isNotEmpty() }?.let(onSceneChanges)
-        null
-    } catch (failure: Throwable) {
-        failure
     }
 
     private fun rejectInput(name: String, command: EditorCommand<*>, arguments: JsonObject, exception: Exception, origin: AiStepOrigin?, clientName: String?): CommandOutcome {
