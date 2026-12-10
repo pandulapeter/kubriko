@@ -11,8 +11,6 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.LatestRequests
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
-import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
-import com.pandulapeter.kubrikoCreator.scenes.SceneFileProblem
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
@@ -437,20 +435,4 @@ public class SceneEditingController(
     private companion object {
         const val RELEASE_DELAY_IN_MILLISECONDS = 5_000L
     }
-}
-
-private class SceneRead(val actors: List<SceneActorEntry>, val problem: SceneFileProblem?)
-
-private sealed interface LoadResult {
-    /**
-     * @param looks The looks of the Actor types when the build started, which the classes draw.
-     */
-    data class Loaded(
-        val loaded: LoadedEntryPoint,
-        val looks: Map<String, ActorTypeLook>,
-    ) : LoadResult
-
-    data class Failed(val reason: SceneProblem) : LoadResult
-
-    data class Unsupported(val reason: SceneProblem, val arguments: List<String>) : LoadResult
 }

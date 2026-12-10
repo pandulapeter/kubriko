@@ -12,6 +12,8 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
+import kotlinx.coroutines.CoroutineDispatcher
+import java.io.File
 
 /**
  * Plays the game anywhere but the desktop, and finds where: the browser once the web target is on, Android's devices
@@ -55,4 +57,44 @@ internal class TargetPlayers(
     fun onCodeChanged() = web.onCodeChanged()
 
     private fun isOn(target: GameTarget) = targets()?.read()?.any { it.target == target && it.isOn } == true
+
+    companion object {
+
+        /**
+         * The players of the project in [rootDirectory], which build through [tasks] and run [processes]' tools.
+         *
+         * @param gameModule The Gradle path of the game's module, once it is known.
+         */
+        fun of(
+            rootDirectory: File,
+            processes: ProjectProcesses,
+            tasks: CreatorTaskRunner,
+            console: ConsoleLog,
+            ioDispatcher: CoroutineDispatcher,
+            targets: () -> GameTargets?,
+            androidDevices: () -> AndroidDevices?,
+            iosSimulators: () -> IosSimulators?,
+            gameModule: suspend () -> String,
+        ) = TargetPlayers(
+            targets = targets,
+            androidDevices = androidDevices,
+            web = WebPlayer(
+                runTask = tasks::run,
+                moduleDirectory = { File(rootDirectory, gameModule().removePrefix(":").replace(':', File.separatorChar)) },
+                openBrowser = processes.openBrowser,
+                console = console,
+                ioDispatcher = ioDispatcher,
+            ),
+            android = AndroidPlayer(
+                rootDirectory = rootDirectory,
+                devices = androidDevices,
+                runTask = tasks::runAt,
+                tools = processes.tools,
+                console = console,
+                ioDispatcher = ioDispatcher,
+            ),
+            iosSimulators = iosSimulators,
+            ios = IosSimulatorPlayer(rootDirectory, iosSimulators, tasks::runOutside, processes.tools, console, ioDispatcher),
+        )
+    }
 }

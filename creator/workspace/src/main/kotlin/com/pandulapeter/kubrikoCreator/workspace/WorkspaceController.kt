@@ -200,27 +200,7 @@ public class WorkspaceController(
      */
     public val runningBuilds: StateFlow<Int> = tasks.runningBuilds
 
-    private val players = TargetPlayers(
-        targets = { files.targets },
-        androidDevices = ::androidDevices,
-        web = WebPlayer(
-            runTask = tasks::run,
-            moduleDirectory = { File(project.rootDirectory, gameModule.await().removePrefix(":").replace(':', File.separatorChar)) },
-            openBrowser = processes.openBrowser,
-            console = consoleLog,
-            ioDispatcher = ioDispatcher,
-        ),
-        android = AndroidPlayer(
-            rootDirectory = project.rootDirectory,
-            devices = ::androidDevices,
-            runTask = tasks::runAt,
-            tools = processes.tools,
-            console = consoleLog,
-            ioDispatcher = ioDispatcher,
-        ),
-        iosSimulators = ::iosSimulators,
-        ios = IosSimulatorPlayer(project.rootDirectory, ::iosSimulators, tasks::runOutside, processes.tools, consoleLog, ioDispatcher),
-    )
+    private val players = TargetPlayers.of(project.rootDirectory, processes, tasks, consoleLog, ioDispatcher, { files.targets }, ::androidDevices, ::iosSimulators) { gameModule.await() }
 
     /** Where the game can be played, and where Play plays it. */
     public val playTargets: PlayTargetChoice = PlayTargetChoice(

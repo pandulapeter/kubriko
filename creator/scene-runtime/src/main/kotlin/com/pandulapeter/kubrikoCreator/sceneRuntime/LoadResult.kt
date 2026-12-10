@@ -1,0 +1,24 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.sceneRuntime
+
+internal sealed interface LoadResult {
+    /**
+     * @param looks The looks of the Actor types when the build started, which the classes draw.
+     */
+    data class Loaded(
+        val loaded: LoadedEntryPoint,
+        val looks: Map<String, ActorTypeLook>,
+    ) : LoadResult
+
+    data class Failed(val reason: SceneProblem) : LoadResult
+
+    data class Unsupported(val reason: SceneProblem, val arguments: List<String>) : LoadResult
+}
