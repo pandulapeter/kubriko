@@ -30,8 +30,12 @@ import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
 
 /**
  * What the workspace screen shows besides the project: its side panels, its dialogs, and the AI step the user went back to.
+ *
+ * @param userActivity When the user last worked in the center, which following the AI waits out.
  */
-internal class WorkspaceUiState {
+internal class WorkspaceUiState(
+    val userActivity: UserActivity = UserActivity(),
+) {
     /**
      * What the editors in the center show, which the assistant offers.
      */
@@ -59,6 +63,11 @@ internal class WorkspaceUiState {
      */
     val assistantForms = AssistantForms()
     val conversationSearch = ConversationSearchState()
+
+    /**
+     * The AI step following waits to go to until the user stops working in the center for a moment ([userActivity]).
+     */
+    var pendingAiFollow: AiStep? by mutableStateOf(null)
 
     /**
      * Whether the console is open, which a window built again keeps.

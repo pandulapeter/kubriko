@@ -420,47 +420,6 @@ W7 changes the same file's temporary folder; build on it.
   `anUnchangedClassFileIsNotReadAgain`, `aChangedClassFileIsRead`, and `aDeletedClassFileIsDropped`; and the existing
   `ClassLoaderEntryPointLoaderTest` still loads a class rebuilt between two loads with its new bytes.
 
-## S16: Pause following the AI while the user is working in the editor
-
-**Kind:** UX  ·  **Severity:** low
-**Challenged:** amended — `FollowingAiSteps` lives in `ui/WorkspaceScreen.kt`, which is at its 500-line limit, so it
-moves into a file of its own before it grows; going once idle needs a timer, which is named.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceScreen.kt` (`FollowingAiSteps` moves out),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FollowingAiSteps.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/UserActivity.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceUiState.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceCenter.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/mcp/AiActivityBar.kt` (where the Follow switch is),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/CLAUDE.md`, `src/main/composeResources/values/strings.xml`,
-tests: `src/test/.../ui/UserActivityTest.kt` (new), `src/test/.../ui/AiFollowingTest.kt`
-
-### Problem
-While Follow is on, `FollowingAiSteps` (`ui/WorkspaceScreen.kt`) switches the center to whatever the AI's newest step
-changed, whatever the user is doing there:
-
-```kotlin
-if (!isAiEnabled || !isFollowing || target == currentSelection || controller.selection.isLeaveGuarded) return@LaunchedEffect
-when (target) { is WorkspaceSelection.BlockType -> controller.selection.selectType(target.name) ... }
-```
-
-A user typing a Property value, dragging an Actor, or editing a page while the assistant works in another type has
-the editor pulled away mid-keystroke.
-
-### Fix
-1. `UserActivity` (in `WorkspaceUiState`, tested with an injected clock): `onInput()` records the time; `isBusy(now)`
-   is true within 3 s of the last input. The center (`WorkspaceCenter`) reports every key and pointer press through
-   `onPreviewKeyEvent` and a `pointerInput` on `PointerEventPass.Initial`, consuming nothing.
-2. `FollowingAiSteps` moves to `ui/FollowingAiSteps.kt` as it is (`WorkspaceScreen.kt` is exactly 500 lines), then:
-   while busy, keep the target as `pendingFollow` instead of going; a `LaunchedEffect(pendingFollow, lastInput)`
-   (`lastInput` as snapshot state in `UserActivity`) waits out the rest of the 3 s and goes to the newest pending
-   target (only if it is still the newest change, and still not while `isLeaveGuarded`). The activity bar shows
-   "Following paused while you work" with **Go there**, which goes at once.
-3. `ui/CLAUDE.md` → The AI in the editor: one line on the pause.
-
-### Tests
-- `UserActivityTest`: busy right after input, idle after 3 s.
-- `AiFollowingTest.aStepDuringInputIsFollowedOnceTheUserIsIdle` and `.onlyTheNewestPendingStepIsFollowed`.
-
 ## S17: Let the sidebar be walked with the keyboard
 
 **Kind:** UX  ·  **Severity:** low

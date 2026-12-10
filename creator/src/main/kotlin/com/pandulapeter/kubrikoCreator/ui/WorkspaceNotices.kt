@@ -49,6 +49,8 @@ internal fun WorkspaceNotices(
         steps = aiSteps,
         isFollowing = aiActivitySettings.isFollowing,
         onFollowingChange = aiActivitySettings.onFollowingChange,
+        isFollowingPaused = aiActivitySettings.isFollowing && uiState.pendingAiFollow != null,
+        onGoToPausedStep = uiState.userActivity::forget,
         onClick = uiState::showAiPanel,
     )
     val shownGoneFolder = rememberLast(goneFolder)

@@ -78,6 +78,9 @@ their own.
   delay (`AiStepPacing`). A placed Actor's ID is known only once it is placed, so a change can name what it was about
   through `Applied.target`. The activity bar's Follow switch writes the same setting as Creator settings
   (`LocalAiActivitySettings`).
+- Following waits while the user works in the center (`UserActivity`: a key or pointer press, or a drag, within the last
+  3 seconds), then goes to the newest change only, so typing or dragging is never pulled away; the activity bar says it
+  is paused and offers to go at once.
 - The AI button of a description (`WriteDescriptionButton`) sends its prompt to the conversation shown rather than a
   hidden one, so the change is reviewed like any other turn, and shows only while that conversation takes prompts.
 - The toolbar's AI toggle says what the assistant needs while its panel may be closed (`AssistantAttention`): a dot while

@@ -1446,6 +1446,8 @@
     <string name="ai_activity_step">Step %1$s</string>
     <string name="ai_activity_step_with_target">%1$s · %2$s</string>
     <string name="ai_activity_follow">Follow</string>
+    <string name="ai_activity_following_paused">Following paused while you work</string>
+    <string name="ai_activity_go_there">Go there</string>
     <string name="ai_target_event">%1$s, Event %2$s</string>
     <string name="ai_target_block">%1$s, Event %2$s, Block %3$s</string>
     <string name="ai_target_scene">Scene %1$s</string>

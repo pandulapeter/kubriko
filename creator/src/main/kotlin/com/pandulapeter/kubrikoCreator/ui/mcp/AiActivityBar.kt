@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +49,8 @@ import com.pandulapeter.kubrikoCreator.ui.description
 import kotlinx.coroutines.delay
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ai_activity_follow
+import kubriko.creator.generated.resources.ai_activity_following_paused
+import kubriko.creator.generated.resources.ai_activity_go_there
 import kubriko.creator.generated.resources.ai_activity_step
 import kubriko.creator.generated.resources.ai_activity_step_with_target
 import kubriko.creator.generated.resources.console_with_prefix
@@ -58,7 +61,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * What the AI is doing, step by step: the step it is on (pulsing while it runs) after the one before, numbered, with
  * the switch that makes the editor follow its changes. It shows up when an AI client starts working and hides a few seconds
- * after it stops.
+ * after it stops, but not while following waits for the user to stop working in the editor ([isFollowingPaused]), which
+ * [onGoToPausedStep] ends at once.
  */
 @Composable
 internal fun AiActivityBar(
@@ -66,6 +70,8 @@ internal fun AiActivityBar(
     isFollowing: Boolean,
     onFollowingChange: (Boolean) -> Unit,
     onClick: () -> Unit,
+    isFollowingPaused: Boolean = false,
+    onGoToPausedStep: () -> Unit = {},
 ) {
     if (!LocalIsAiEnabled.current) return
     val current = steps.lastOrNull()
@@ -78,7 +84,7 @@ internal fun AiActivityBar(
             isVisible = false
         }
     }
-    AnimatedVisibility(isVisible && current != null) {
+    AnimatedVisibility((isVisible || isFollowingPaused) && current != null) {
         if (current == null) return@AnimatedVisibility
         Row(
             modifier = Modifier
@@ -115,6 +121,15 @@ internal fun AiActivityBar(
                 isCurrent = true,
                 showsClient = showsClients,
             )
+            if (isFollowingPaused) {
+                Text(
+                    text = stringResource(Res.string.ai_activity_following_paused),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                TextButton(onClick = onGoToPausedStep) { Text(stringResource(Res.string.ai_activity_go_there)) }
+            }
             LabeledSwitch(
                 modifier = Modifier.fillMaxHeight(),
                 label = stringResource(Res.string.ai_activity_follow),

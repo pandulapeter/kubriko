@@ -55,4 +55,23 @@ class AiActivityBarTest {
         onNodeWithText("Follow").performClick()
         assertEquals(listOf(false), changes)
     }
+
+    @Test
+    fun aPausedFollowSaysSoAndGoesThereOnRequest() = uiTest(width = 900, height = 120) {
+        var goes = 0
+        showing {
+            AiActivityBar(
+                steps = listOf(AiStep(0, "add_block", null, isRunning = false, changesProject = true)),
+                isFollowing = true,
+                onFollowingChange = {},
+                onClick = {},
+                isFollowingPaused = true,
+                onGoToPausedStep = { goes++ },
+            )
+        }
+        onNodeWithText("Following paused while you work").assertExists()
+        saveSnapshot("ai-activity-bar-paused")
+        onNodeWithText("Go there").performClick()
+        assertEquals(1, goes)
+    }
 }

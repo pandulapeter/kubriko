@@ -116,8 +116,9 @@ internal fun WorkspaceCenter(
     onAddPageImage: ((PageImageSource, section: String?) -> Unit)? = null,
     sprites: SpriteEditing = SpriteEditing(),
     revealed: Reveal? = null,
+    onUserInput: () -> Unit = {},
 ) {
-    val contentModifier = modifier.fadeInOnChange(shownContentKey(selection, sceneEditing))
+    val contentModifier = modifier.reportingUserInput(onUserInput).fadeInOnChange(shownContentKey(selection, sceneEditing))
     val newestReveal = remember { NewestHighlight() }.revealIfNewer(revealed, shownAiStep?.flashKey)
     val markdownTitle = markdownTitleOf(selection)
     val actorTypes = remember(blockTypes, vocabulary.kotlinParents) { KotlinParent.withSpritesDrawn(blockTypes.filterIsInstance<ActorTypeDefinition>(), vocabulary.kotlinParents) }

@@ -154,7 +154,7 @@ private fun WorkspaceContent(
     val openSceneName = (selection as? WorkspaceSelection.Scene)?.name
     val markdown = rememberOpenMarkdown(controller.commands.context, controller.selection, selection)
     WorkspaceDialogsOf(controller = controller, uiState = uiState, projectUpgrade = projectUpgrade)
-    FollowingAiSteps(selectionController = controller.selection, followedAiStep = followedAiStep, selection = selection)
+    FollowingAiSteps(followedAiStep, selection, uiState, isLeaveGuarded = { controller.selection.isLeaveGuarded }, onFollow = controller.selection::follow)
     RefreshingGitOnWindowFocus(controller.git::refresh)
     UserAttentionRequest(isNeeded = assistantAttention == AssistantAttention.NEEDS_ANSWER)
     var columnHeight by remember { mutableStateOf(0.dp) }
@@ -481,4 +481,5 @@ private fun WorkspaceCenterOf(
     sprites = rememberSpriteEditing(controller.commands, controller.selection, uiState.spriteEditor),
     gameResources = remember(resources) { GameResources.of(controller.commands.context) },
     revealed = controller.selection.revealed.collectAsState().value,
+    onUserInput = uiState.userActivity::onInput,
 )
