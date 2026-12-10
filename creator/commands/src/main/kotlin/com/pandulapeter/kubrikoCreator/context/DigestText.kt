@@ -122,10 +122,18 @@ internal object DigestText {
         }
     }
 
+    /**
+     * [text] up to its last whole line under [budget], or up to the last whole name of the line that crosses it: the
+     * types of one folder are one line, which would otherwise be lost whole.
+     */
     private fun cut(text: String, budget: Int): String {
-        val end = text.lastIndexOf('\n', (budget - CUT_NOTE_LENGTH).coerceAtLeast(0)).coerceAtLeast(0)
-        val left = text.substring(end).count { it == '\n' }
-        return text.substring(0, end) + "\n(Cut short, $left more lines: the files have the rest.)\n"
+        val limit = (budget - CUT_NOTE_LENGTH).coerceAtLeast(0)
+        val lineEnd = text.lastIndexOf('\n', limit).coerceAtLeast(0)
+        val nameEnd = text.lastIndexOf(", ", limit)
+        val isCutWithinLine = nameEnd > lineEnd
+        val end = if (isCutWithinLine) nameEnd else lineEnd
+        val left = text.substring(end).count { it == '\n' } - if (isCutWithinLine) 1 else 0
+        return text.substring(0, end) + (if (isCutWithinLine) ", …" else "") + "\n(Cut short" + (if (left > 0) ", $left more lines" else "") + ": the files have the rest.)\n"
     }
 
     private fun count(count: Int, noun: String) = "$count $noun" + if (count == 1) "" else "s"

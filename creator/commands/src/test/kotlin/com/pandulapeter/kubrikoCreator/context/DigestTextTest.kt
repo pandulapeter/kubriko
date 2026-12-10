@@ -115,6 +115,14 @@ class DigestTextTest {
     }
 
     @Test
+    fun aListOfNamesThatDoesNotFitIsCutBetweenTwoNames() {
+        val text = DigestText.of(ProjectDigest.of("shooter", (1..2_000).map { ActorTypeDefinition(name = "Enemy$it") }, emptyMap(), emptyMap()))
+        assertTrue(text.length <= DigestText.BUDGET, "The digest is ${text.length} characters long.")
+        assertContains(text, "\nActor types:\n- Enemy1, Enemy10, ")
+        assertTrue(Regex("Enemy\\d+, …\n\\(Cut short: the files have the rest\\.\\)\n$").containsMatchIn(text), text.takeLast(200))
+    }
+
+    @Test
     fun customEventsAreListedWithTheirParametersAndTheReferencesSayWhoSendsAndReceivesThem() {
         val hit = CustomEventDefinition("Hit", description = "the ball hit something", parameters = listOf(PropertyDefinition.Number("damage", 1f)), hasSender = true)
         val sender = ActorTypeDefinition(name = "Ball", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.ACTORS_OF_TYPE, actorType = "Brick")))))
