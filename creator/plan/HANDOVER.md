@@ -25,7 +25,7 @@ ask for a few of them only.
 
 Asked of the user on 2026-12-10, unanswered: whether to release Kubriko 0.9.1 (the engine and the keyboard, pointer,
 and particle plugins no longer allocate per frame, which is worth a release by itself; it carries new public API, so
-it could be 0.10.0), and the question under Next, item 1.
+it could be 0.10.0).
 
 ## Status
 
@@ -63,10 +63,14 @@ done, and until its last part is done no plan item adds an AI tool (`README.md` 
    `01-proof-and-foundations.md`, one test file each, in its order, then the rule from then on. Expect them to find
    bugs: each is fixed in its own commit with the test that found it, before the next subject. Never play
    `EveryBlockTypes`: it spawns without end and runs the JVM out of memory. Open from the first subject:
-   - Asked of the user on 2026-12-10, unanswered: while a rule's minimum time runs, a carrying state reached again by
-     its own rule keeps the Actor it carries rather than taking the nearest (`_first < _keptAt`); the `CLAUDE.md` lines
-     "switching to the current state only replaces what it carries" and "only the rules above it may switch" don't say
-     which wins. With the answer, a test and the line that says it.
+   - Decided by the user on 2026-12-11: while a rule's minimum time runs, a carrying state reached again by its own
+     rule takes the Actor the rule names now (the nearest), as it does without a minimum time; today it keeps the one
+     it has until the time ends (`_first < _keptAt` leaves the kept rule itself out). The minimum time holds the state,
+     never what it carries, and reaching the rule again doesn't extend it (`_hasEnteredState`). To do with the next
+     subject: let the kept rule through for the carrying alone, with a played test (a nearer Prey moving in during a
+     `Stalker`'s minimum time is the one scared from that frame on, and the time still ends when it would have), the
+     golden files, and the line in the actors and codegen packages' `CLAUDE.md` saying which of "switching to the
+     current state only replaces what it carries" and "only the rules above it may switch" wins.
    - The fixture has Scenes (`ScenesTypes.scenes`, written to `files/scenes/`), and played tests go to one with
      `goToScene`/`awaitScene`, which wait on the generated `GeneratedScenes.shownScene`; a Scene that appears while
      the game runs goes into the `kubrikoCreator.appearingResources` classpath folder.
