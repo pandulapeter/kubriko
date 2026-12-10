@@ -14,6 +14,6 @@ The project's Gradle build, through the Tooling API.
 - Every Tooling API operation reports to a `ToolingOutcome`, so a cancelled or interrupted wait returns only once Gradle
   stopped it and the daemon is free for the next.
 - Common code, where generated code lives, compiles incrementally only through Kotlin's
-  `enableUnsafeOptimizationsForMultiplatform` (`IncrementalCompilationPolicy` says when not, and when it goes). The
+  `enableUnsafeOptimizationsForMultiplatform` (`IncrementalCompilationPolicy` says when not, and what would replace it). The
   build after a failed one, a Reload, or classes that couldn't be loaded runs with `--rerun-tasks`. Projects' own builds
   keep Kotlin's default.

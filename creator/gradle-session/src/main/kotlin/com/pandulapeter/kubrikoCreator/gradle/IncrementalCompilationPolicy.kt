@@ -13,12 +13,13 @@ import kotlinx.coroutines.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Decides how each build compiles ([CompilationMode]). Common code compiles incrementally, which Kotlin 2.4 only does
- * with an internal property (KT-62686): without it, every change to `commonMain`, where generated code lives, compiles
- * everything again. Kotlin calls that property unsafe, so it is left off for projects that declare an `expect` (the
- * case it is suspected for), and the build after a failed one or after [requestCleanBuild] compiles everything from
- * scratch, in case the classes no longer match the sources. Remove this with Kotlin 2.5's separate compilation of
- * common code.
+ * Decides how each build compiles ([CompilationMode]). Common code compiles incrementally, which Kotlin does by default
+ * only with an internal property (KT-62686): without it, every change to `commonMain`, where generated code lives,
+ * compiles everything again. Kotlin calls that property unsafe, so it is left off for projects that declare an `expect`
+ * (the case it is suspected for), and the build after a failed one or after [requestCleanBuild] compiles everything
+ * from scratch, in case the classes no longer match the sources. Kotlin 2.5's separate compilation of common code
+ * (`kotlin.kmp.separateCompilation`) is an experimental opt-in that doesn't cover a module with a single target yet,
+ * so this stays until that is measured against it and holds.
  */
 public class IncrementalCompilationPolicy(
     private val hasExpectDeclarations: suspend () -> Boolean,
