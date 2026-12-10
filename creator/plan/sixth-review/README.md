@@ -118,6 +118,15 @@ S27 is unverified: check it first.
 - Stale game snapshot folders are swept only when a game starts, per project, so a crashed Creator's snapshot of a
   project never played again stays in `settings/session/play-<hash>/`: sweep at startup too.
 - `PlayCommandHandler.handle` runs `send(carryOut(…))` on its worker; when `send` throws, the exception is lost.
+- `SceneEditingController.open` builds `SceneEditingState.Open` from the Scene it captured, so a Scene renamed while
+  it opens (`onSceneRenamed` updates only the `Preparing` state) may end up open with its old file, which is gone.
+- `SessionController`: when `play()` replaces a running game, the new job is active before the old one is joined, so a
+  late `Hello` of the old game may mark the new session running early; the same for a desktop `Hello` during a
+  `playElsewhere` session, since `sessionTarget` isn't checked.
+- `SceneView.actorIdsWithin` (the rubber band) and `centerOn` use the axis-aligned bounds, so a band touching only the
+  empty corner of a turned Actor's bounds selects it; picking uses `ActorFrame.contains` since W3.
+- The Scene editor deletes its classpath file after reading it (`readClasspath`), outside the build lock: `prepare()`
+  with a quick `reload()` may overlap a read with the next build's write.
 
 ## Decisions
 
