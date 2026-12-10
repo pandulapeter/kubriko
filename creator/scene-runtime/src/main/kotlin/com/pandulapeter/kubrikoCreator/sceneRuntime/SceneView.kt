@@ -440,7 +440,15 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
          * drawn, hit, nor framed: the only classes generated inside the registry of Actor types are those
          * (`ManagerSceneValuesCode`).
          */
-        internal fun isSceneValues(actor: Editable<*>) = actor.javaClass.enclosingClass?.simpleName == ActorTypeCodeGenerator.REGISTRY_NAME
+        internal fun isSceneValues(actor: Editable<*>) = sceneValuesClasses.get(actor.javaClass)
+
+        /**
+         * Asked for every Actor on each pick and redraw, and looking up a class's enclosing one is reflection, so the
+         * answer is kept with the class, which doesn't keep a project's class loader from being released.
+         */
+        private val sceneValuesClasses = object : ClassValue<Boolean>() {
+            override fun computeValue(type: Class<*>) = type.enclosingClass?.simpleName == ActorTypeCodeGenerator.REGISTRY_NAME
+        }
     }
 }
 
