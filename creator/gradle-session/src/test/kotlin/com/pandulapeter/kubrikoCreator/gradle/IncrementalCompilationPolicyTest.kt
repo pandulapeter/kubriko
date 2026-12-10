@@ -81,4 +81,15 @@ class IncrementalCompilationPolicyTest {
         build()
         assertEquals(listOf(incremental, clean, incremental), modes)
     }
+
+    @Test
+    fun aBuildThatThrowsIsFollowedByACleanOne() = runTest {
+        assertFailsWith<IllegalStateException> { policy.build { error("The daemon disappeared.") } }
+        build()
+        policy.requestCleanBuild()
+        assertFailsWith<OutOfMemoryError> { policy.build { throw OutOfMemoryError() } }
+        build()
+        build()
+        assertEquals(listOf(clean, clean, incremental), modes)
+    }
 }

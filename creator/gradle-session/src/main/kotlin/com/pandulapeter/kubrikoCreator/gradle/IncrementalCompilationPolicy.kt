@@ -31,16 +31,16 @@ public class IncrementalCompilationPolicy(
     public fun requestCleanBuild(): Unit = isCleanBuildRequested.set(true)
 
     /**
-     * Runs [build] in the mode it should compile in, and returns whether it succeeded. A failed build requests a clean
-     * one, and so does a cancelled clean one, which didn't happen.
+     * Runs [build] in the mode it should compile in, and returns whether it succeeded. A build that failed or threw
+     * requests a clean one, and so does a cancelled clean one, which didn't happen.
      */
     public suspend fun build(build: suspend (CompilationMode) -> Boolean): Boolean {
         val mode = incrementalMode().copy(isClean = isCleanBuildRequested.getAndSet(false))
         val isSuccessful = try {
             build(mode)
-        } catch (exception: CancellationException) {
-            if (mode.isClean) requestCleanBuild()
-            throw exception
+        } catch (throwable: Throwable) {
+            if (mode.isClean || throwable !is CancellationException) requestCleanBuild()
+            throw throwable
         }
         if (!isSuccessful) requestCleanBuild()
         return isSuccessful
