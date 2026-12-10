@@ -42,11 +42,18 @@ class CreatorSettingsStoreTest {
 
     @Test
     fun unreadableSettingsAreTheDefaults() {
-        listOf("{ nope", """{"theme":"SEPIA"}""", """{"isAiEnabled":"maybe"}""").forEach { content ->
+        listOf("{ nope", """{"isAiEnabled":"maybe"}""").forEach { content ->
             file.parentFile.mkdirs()
             file.writeText(content)
             assertEquals(CreatorSettings(), store.load())
         }
+    }
+
+    @Test
+    fun aThemeThisVersionDoesNotKnowIsTheDefaultAndKeepsTheOtherSettings() {
+        file.parentFile.mkdirs()
+        file.writeText("""{"isAiEnabled": false, "theme": "SEPIA", "sceneGridSize": 32}""")
+        assertEquals(CreatorSettings(isAiEnabled = false, sceneGridSize = 32), store.load())
     }
 
     @Test

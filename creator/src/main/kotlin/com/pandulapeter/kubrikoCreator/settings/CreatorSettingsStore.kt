@@ -17,8 +17,9 @@ import java.io.File
 import kotlin.math.abs
 
 /**
- * Keeps [CreatorSettings] in [file]. A missing or unreadable file means the defaults, and an interface scale, AI follow
- * delay, or Scene grid size that isn't offered the closest one that is. A save that can't be written leaves the settings applying until Kubriko Creator quits.
+ * Keeps [CreatorSettings] in [file]. A missing or unreadable file means the defaults, a choice this version doesn't know
+ * (a theme of a later one) its own default, and an interface scale, AI follow delay, or Scene grid size that isn't
+ * offered the closest one that is. A save that can't be written leaves the settings applying until Kubriko Creator quits.
  */
 internal class CreatorSettingsStore(
     file: File,
@@ -29,6 +30,7 @@ internal class CreatorSettingsStore(
         json = Json {
             prettyPrint = true
             ignoreUnknownKeys = true
+            coerceInputValues = true
             encodeDefaults = true
         },
     )

@@ -9,7 +9,8 @@
 -->
 # settings
 
-**Creator settings** (`settings/`) are this user's on this computer; an unreadable file means the defaults.
+**Creator settings** (`settings/`) are this user's on this computer; an unreadable file means the defaults,
+while one value this version doesn't know (a later version's theme) resets only itself.
 
 - Panel sizes are kept by an ID that never changes, saved once per drag, and clamped to the window when drawn, so the
   panels of a row never take more than half of it and the console never more than most of the column.
