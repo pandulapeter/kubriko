@@ -12,7 +12,9 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
+import com.pandulapeter.kubrikoCreator.recent.RecentProject
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -38,5 +40,22 @@ class WelcomeScreenTest {
         }
         onNodeWithText("$path isn't valid JSON: something on line 3 is out of place. Fix it in a text editor, or bring it back from version control.").assertIsDisplayed()
         saveSnapshot("welcome-unreadable-project-file")
+    }
+
+    @Test
+    fun aWindowShorterThanTheRecentProjectsScrollsToTheLastOne() = uiTest(width = 900, height = 400) {
+        showing {
+            WelcomeScreen(
+                error = null,
+                errorArguments = emptyList(),
+                recentProjects = (1..10).map { RecentProject(path = File("/Users/someone/Games/Game $it").path, name = "Game $it", lastOpened = 100L - it) },
+                onNewProject = {},
+                onOpenProject = {},
+                onForgetRecentProject = {},
+                onOpenSettings = {},
+            )
+        }
+        onNodeWithText("Game 10").performScrollTo().assertIsDisplayed()
+        saveSnapshot("welcome-short-window")
     }
 }

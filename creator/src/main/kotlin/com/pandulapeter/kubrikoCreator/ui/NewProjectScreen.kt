@@ -15,8 +15,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +28,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -32,6 +36,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.template.GameTarget
@@ -58,6 +70,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
 
+/**
+ * The form a new project is made from. It scrolls when the window is shorter than it is, starts with the name focused,
+ * and is sent by Enter in any of its fields and left by Escape.
+ */
 @Composable
 internal fun NewProjectScreen(
     initialForm: NewProjectForm?,
@@ -70,12 +86,15 @@ internal fun NewProjectScreen(
     var form by remember(initialForm) { mutableStateOf(initialForm ?: NewProjectForm(parentDirectory = defaultParentDirectory)) }
     var areMoreOptionsShown by remember(initialForm) { mutableStateOf(form.isPackageNameEdited) }
     val pickerTitle = stringResource(Res.string.choose_parent_folder)
+    val create = { if (form.request != null) onCreate(form) }
+    val nameFocus = remember { FocusRequester() }
+    LaunchedEffect(nameFocus) { nameFocus.requestFocus() }
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().onPreviewKeyEvent { event -> event.isPressOf(Key.Escape).also { if (it) onCancel() } },
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier.widthIn(max = 560.dp),
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp).widthIn(max = 560.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
@@ -85,10 +104,12 @@ internal fun NewProjectScreen(
             ProjectStartChoice(form = form, onFormChange = { form = it })
             NewProjectTargets(form = form, canBuild = rememberBuildableTargets(form.parentDirectory), onFormChange = { form = it })
             ValidatedTextField(
+                modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
                 label = Res.string.new_project_name,
                 value = form.name,
                 error = form.nameError,
                 onValueChange = { form = form.withName(it) },
+                onSubmit = create,
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -100,6 +121,7 @@ internal fun NewProjectScreen(
                     value = form.parentDirectory.path,
                     error = null,
                     onValueChange = { form = form.copy(parentDirectory = File(it)) },
+                    onSubmit = create,
                 )
                 OutlinedButton(
                     onClick = { pickFolder(pickerTitle, form.parentDirectory)?.let { form = form.copy(parentDirectory = it) } },
@@ -107,20 +129,7 @@ internal fun NewProjectScreen(
                     Text(stringResource(Res.string.action_browse))
                 }
             }
-            Row(
-                modifier = Modifier.toggleable(value = form.isUnderVersionControl, role = Role.Checkbox) { form = form.copy(isUnderVersionControl = it) },
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(
-                    checked = form.isUnderVersionControl,
-                    onCheckedChange = null,
-                )
-                Text(
-                    text = stringResource(Res.string.new_project_version_control),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            VersionControlChoice(isOn = form.isUnderVersionControl, onChange = { form = form.copy(isUnderVersionControl = it) })
             TextButton(
                 onClick = { areMoreOptionsShown = !areMoreOptionsShown },
             ) {
@@ -132,6 +141,7 @@ internal fun NewProjectScreen(
                     value = form.packageName,
                     error = form.packageNameError,
                     onValueChange = { form = form.withPackageName(it) },
+                    onSubmit = create,
                 )
                 Text(
                     text = stringResource(Res.string.new_project_package_hint),
@@ -160,7 +170,7 @@ internal fun NewProjectScreen(
                 }
                 Button(
                     enabled = form.request != null,
-                    onClick = { if (form.request != null) onCreate(form) },
+                    onClick = create,
                 ) {
                     Text(stringResource(Res.string.action_create_project))
                 }
@@ -170,14 +180,33 @@ internal fun NewProjectScreen(
 }
 
 @Composable
+private fun VersionControlChoice(isOn: Boolean, onChange: (Boolean) -> Unit) = Row(
+    modifier = Modifier.toggleable(value = isOn, role = Role.Checkbox, onValueChange = onChange),
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Checkbox(
+        checked = isOn,
+        onCheckedChange = null,
+    )
+    Text(
+        text = stringResource(Res.string.new_project_version_control),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+private fun KeyEvent.isPressOf(key: Key) = type == KeyEventType.KeyDown && this.key == key
+
+@Composable
 private fun ValidatedTextField(
     label: StringResource,
     value: String,
     error: TemplateProblem?,
     onValueChange: (String) -> Unit,
+    onSubmit: () -> Unit,
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) = OutlinedTextField(
-    modifier = modifier,
+    modifier = modifier.onPreviewKeyEvent { event -> (event.isPressOf(Key.Enter) || event.isPressOf(Key.NumPadEnter)).also { if (it) onSubmit() } },
     value = value,
     onValueChange = onValueChange,
     label = { Text(stringResource(label)) },

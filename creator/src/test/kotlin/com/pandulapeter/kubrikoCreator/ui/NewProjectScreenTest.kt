@@ -9,13 +9,18 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.template.NewProjectForm
 import com.pandulapeter.kubrikoCreator.template.TemplateProblem
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -87,5 +92,40 @@ class NewProjectScreenTest {
         onNodeWithText("One of the parts is a word that means something in Kotlin", substring = true).assertIsDisplayed()
         onNodeWithText("Create").assertIsNotEnabled()
         saveSnapshot("new-project-name-refused")
+    }
+
+    @Test
+    fun theNameIsFocusedAndEnterCreatesWhileEscapeCancels() = uiTest(width = 900, height = 900) {
+        val events = mutableListOf<String>()
+        showing {
+            NewProjectScreen(
+                initialForm = form,
+                error = null,
+                errorArguments = emptyList(),
+                defaultParentDirectory = File("/Users/me"),
+                onCreate = { events += "create ${it.name}" },
+                onCancel = { events += "cancel" },
+            )
+        }
+        onNode(hasText("My Game")).assertIsFocused()
+        onNode(hasText("My Game")).performKeyInput { pressKey(Key.Enter) }
+        onNode(hasText("My Game")).performKeyInput { pressKey(Key.Escape) }
+        assertEquals(listOf("create My Game", "cancel"), events)
+    }
+
+    @Test
+    fun aWindowShorterThanTheFormScrollsToItsButtons() = uiTest(width = 900, height = 320) {
+        showing {
+            NewProjectScreen(
+                initialForm = form,
+                error = null,
+                errorArguments = emptyList(),
+                defaultParentDirectory = File("/Users/me"),
+                onCreate = {},
+                onCancel = {},
+            )
+        }
+        onNodeWithText("Create").performScrollTo().assertIsDisplayed()
+        saveSnapshot("new-project-short-window")
     }
 }
