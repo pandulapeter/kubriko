@@ -33,4 +33,5 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
   Deleting the file ends that. Its name stays taken, other types' Blocks can't name it, and one that can't be read stops
   regeneration.
 - It is among the types only for `PluginManagers` and `GeneratedFamilies`.
-- The store reads the sprite sheets at every regeneration and counts them in what it compares.
+- The store reads the sprite sheets at every regeneration (each file again only once it changed, `SpriteSheetFiles`) and
+  counts them in what it compares.
