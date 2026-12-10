@@ -46,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
+import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.workspace.GameModules
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import kotlinx.coroutines.flow.StateFlow
@@ -78,6 +79,7 @@ import kubriko.creator.generated.resources.session_playing_in_browser
 import kubriko.creator.generated.resources.session_playing_on_android
 import kubriko.creator.generated.resources.session_playing_on_ios
 import kubriko.creator.generated.resources.session_starting
+import kubriko.creator.generated.resources.version_control_on_branch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -256,20 +258,35 @@ private fun PanelToggle(
     )
 }
 
+/**
+ * Version control's toggle, which shows the checked-out branch in place of its own name, and then says what it is in its
+ * tooltip and to screen readers.
+ */
 @Composable
-private fun VersionControlLabel(
+private fun VersionControlToggle(
+    isOpen: Boolean,
+    onClick: () -> Unit,
     gitState: StateFlow<GitState>,
 ) {
     val branch = (gitState.collectAsState().value as? GitState.Ready)?.branch
-    Icon(
-        modifier = Modifier.size(16.dp),
-        painter = painterResource(Res.drawable.ic_branch),
-        contentDescription = null,
-    )
-    Text(
-        modifier = Modifier.padding(start = 6.dp),
-        text = branch ?: stringResource(Res.string.action_toggle_version_control),
-    )
+    val description = branch?.let { stringResource(Res.string.version_control_on_branch, it) }
+    val toggle = @Composable {
+        PanelToggle(
+            isOpen = isOpen,
+            onClick = onClick,
+        ) {
+            Icon(
+                modifier = Modifier.size(16.dp),
+                painter = painterResource(Res.drawable.ic_branch),
+                contentDescription = description,
+            )
+            Text(
+                modifier = Modifier.padding(start = 6.dp),
+                text = branch ?: stringResource(Res.string.action_toggle_version_control),
+            )
+        }
+    }
+    if (description == null) toggle() else WithTooltip(label = description, content = toggle)
 }
 
 @Composable
@@ -372,10 +389,9 @@ private fun PanelToggles(
             text = stringResource(Res.string.action_toggle_search),
         )
     }
-    PanelToggle(
+    VersionControlToggle(
         isOpen = openPanel == SidePanel.VERSION_CONTROL,
         onClick = { onPanelToggled(SidePanel.VERSION_CONTROL) },
-    ) {
-        VersionControlLabel(gitState)
-    }
+        gitState = gitState,
+    )
 }

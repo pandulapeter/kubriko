@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
@@ -102,6 +103,21 @@ class WorkspaceToolbarTest {
         assertEquals(1, undos)
     }
 
+    @Test
+    fun versionControlsToggleShowsTheBranchAndSaysWhatItIs() = uiTest(width = 1200, height = 80) {
+        var gitState by mutableStateOf<GitState>(GitState.NoRepository)
+        var toggled = 0
+        showing { Toolbar(SessionState.Idle, gitState = gitState, onPanelToggled = { toggled++ }) }
+        onNodeWithText("Version control").assertIsDisplayed()
+        gitState = GitState.Ready(branch = "main", changes = emptyList(), history = emptyList())
+        waitForIdle()
+        onNodeWithText("main").assertIsDisplayed()
+        onNodeWithContentDescription("Version control, on the branch main").assertIsDisplayed()
+        saveSnapshot("workspace-toolbar-branch")
+        onNodeWithText("main").performClick()
+        assertEquals(1, toggled)
+    }
+
     @Composable
     private fun Toolbar(
         sessionState: SessionState,
@@ -110,6 +126,8 @@ class WorkspaceToolbarTest {
         onPlay: () -> Unit = {},
         editorHistory: EditorHistory? = null,
         onUndo: () -> Unit = {},
+        gitState: GitState = GitState.NoRepository,
+        onPanelToggled: (SidePanel) -> Unit = {},
     ) = WorkspaceToolbar(
         sessionState = sessionState,
         isBuilding = isBuilding,
@@ -117,10 +135,10 @@ class WorkspaceToolbarTest {
         onUndo = onUndo,
         onRedo = {},
         editorHistory = editorHistory,
-        gitState = MutableStateFlow(GitState.NoRepository),
+        gitState = MutableStateFlow(gitState),
         isAiConnected = false,
         openPanel = null,
-        onPanelToggled = {},
+        onPanelToggled = onPanelToggled,
         playTargets = PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP),
         onPlayTargetsOpened = {},
         onPlayTargetChosen = {},
