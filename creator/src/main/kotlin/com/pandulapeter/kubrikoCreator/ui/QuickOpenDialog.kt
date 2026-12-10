@@ -51,6 +51,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.MenuStyle
+import com.pandulapeter.kubrikoCreator.ui.components.dialogEntrance
 import com.pandulapeter.kubrikoCreator.ui.components.highlighted
 import com.pandulapeter.kubrikoCreator.ui.components.matchHighlightStyle
 import com.pandulapeter.kubrikoCreator.ui.components.scrollEdgeFades
@@ -83,7 +84,7 @@ internal fun QuickOpenDialog(
     val listState = rememberLazyListState()
     LaunchedEffect(lit) { if (lit in matches.indices) listState.keepInView(lit) }
     Surface(
-        modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = QUICK_OPEN_WIDTH).fillMaxWidth(),
+        modifier = Modifier.padding(horizontal = 16.dp).widthIn(max = QUICK_OPEN_WIDTH).fillMaxWidth().dialogEntrance(),
         shape = MenuStyle.shape,
         color = MenuStyle.color,
         border = MenuStyle.border,
