@@ -115,6 +115,7 @@ public class FakeBlockTypeRepository(
     var removedLeftovers = emptyList<String>()
     var leftoversChangedByHand = emptySet<String>()
     var managersNotCreated = emptySet<String>()
+    var supportFilesChangedByHand = emptySet<String>()
 
     /**
      * The types the code was last regenerated from, as the controller gave them (project custom Blocks merged in).
@@ -140,7 +141,7 @@ public class FakeBlockTypeRepository(
         lastRegenerated = definitions
         regeneratedNames += definitions.map { it.name }
         lastRegeneratedCustomEvents = customEvents
-        return RegeneratedCode(changedByHand - overwriting, removedLeftovers, leftoversChangedByHand, managersNotCreated)
+        return RegeneratedCode(changedByHand - overwriting, removedLeftovers, leftoversChangedByHand, managersNotCreated, supportFilesChangedByHand - overwriting)
     }
 
     val folders = mutableMapOf<BlockTypeKind, MutableSet<String>>()

@@ -70,6 +70,7 @@ import kubriko.creator.generated.resources.status_reference_missing
 import kubriko.creator.generated.resources.status_session_ended
 import kubriko.creator.generated.resources.status_session_started
 import kubriko.creator.generated.resources.status_session_stopped
+import kubriko.creator.generated.resources.status_support_file_changed_by_hand
 import kubriko.creator.generated.resources.status_type_file_name_duplicate
 import kubriko.creator.generated.resources.status_type_file_name_invalid
 import kubriko.creator.generated.resources.status_type_file_name_mismatch
@@ -138,6 +139,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.GENERATED_CODE_NOT_WRITTEN -> Res.string.status_generated_code_not_written
     WorkspaceStatus.MANAGERS_NOT_CREATED -> Res.string.status_managers_not_created
     WorkspaceStatus.GENERATED_LEFTOVER_CHANGED_BY_HAND -> Res.string.status_generated_leftover_changed_by_hand
+    WorkspaceStatus.SUPPORT_FILE_CHANGED_BY_HAND -> Res.string.status_support_file_changed_by_hand
     WorkspaceStatus.GENERATED_LEFTOVERS_REMOVED -> Res.string.status_generated_leftovers_removed
     WorkspaceStatus.KOTLIN_BLOCK_SCOPE_CHANGED -> Res.string.status_kotlin_block_scope_changed
     WorkspaceStatus.KUBRIKO_LIBRARIES_ADDED -> Res.string.status_kubriko_libraries_added

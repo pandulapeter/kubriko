@@ -48,6 +48,12 @@ public interface BlockTypesListener {
     /** Called with the Managers the game needs but `KubrikoWiring`, which was changed by hand, doesn't create, once until they change. */
     public fun onManagersNotCreated(names: Set<String>) {}
 
+    /**
+     * Called for each generated file every project has (by name, such as `GeneratedScenes`) that was changed by hand, so
+     * it is no longer updated, once until it is no longer changed.
+     */
+    public fun onSupportFileChangedByHand(name: String) {}
+
     /** Called with what syncing the build files after a batch changed. */
     public fun onBuildFilesSynced(changes: KubrikoBuildFileChanges) {}
 }

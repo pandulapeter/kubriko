@@ -18,10 +18,13 @@ package com.pandulapeter.kubrikoCreator.actors.store
  * @param leftoversChangedByHand The generated files, by path from the project root, that belong to no type any more but
  *   were changed by hand, so they are kept, although they may break the build.
  * @param managersNotCreated The Managers the game needs that `KubrikoWiring`, changed by hand and so not updated, doesn't create.
+ * @param supportFilesChangedByHand The generated files every project has ([com.pandulapeter.kubrikoCreator.actors.GeneratedNames.ALL]),
+ *   by name, that were changed by hand, and so weren't updated.
  */
 public data class RegeneratedCode(
     val changedByHand: Set<String> = emptySet(),
     val removedLeftovers: List<String> = emptyList(),
     val leftoversChangedByHand: Set<String> = emptySet(),
     val managersNotCreated: Set<String> = emptySet(),
+    val supportFilesChangedByHand: Set<String> = emptySet(),
 )

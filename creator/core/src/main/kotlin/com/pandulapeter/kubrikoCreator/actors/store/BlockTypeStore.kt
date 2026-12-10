@@ -21,29 +21,24 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionPath
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths.definitionsFolder
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
+import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameList
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActedOnCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorListsCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
-import com.pandulapeter.kubrikoCreator.actors.codegen.AudioCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ConvertedCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode
-import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventDelivery
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFamilies
 import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinManagerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
-import com.pandulapeter.kubrikoCreator.actors.codegen.NamedActorCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
-import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode
-import com.pandulapeter.kubrikoCreator.actors.codegen.SpritesCodeGenerator
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectRoot
@@ -78,6 +73,7 @@ public class BlockTypeStore private constructor(
     public val generatedPath: String get() = codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE)
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
     private val generatedCode = GeneratedCodeFiles(rootDirectory, generatedDirectory) { ownWrites.record(it) }
+    private val supportFiles = GeneratedSupportFiles(generatedCode)
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
     private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites)
     private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory), "${settings.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
@@ -353,24 +349,18 @@ public class BlockTypeStore private constructor(
                 },
             )
         }
-        generatedCode.writeUnlessChangedByHand(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, settings.packageName, managerTypes, family.namesWithChildren))
-        generatedCode.writeUnlessChangedByHand(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(settings.packageName, families.countedTypes, CustomEventDelivery.of(receivable, customEvents, family)))
-        GeneratedFile.RESOURCES.forEach { generatedCode.writeUnlessChangedByHand(it, GeneratedFile.fromResource(it, settings.packageName)) }
-        generatedCode.writeUnlessChangedByHand(NamedActorCode.INTERFACE, NamedActorCode.generate(settings.packageName))
-        generatedCode.writeUnlessChangedByHand(ActedOnCode.INTERFACE, ActedOnCode.generate(settings.packageName))
-        generatedCode.writeUnlessChangedByHand(SceneSettingsCodeGenerator.SETTINGS_NAME, SceneSettingsCodeGenerator.generate(settings.packageName))
-        generatedCode.writeUnlessChangedByHand(ManagerTypeCodeGenerator.WIRING_NAME, ManagerTypeCodeGenerator.generateWiring(managerTypes.map { it.name }, settings.packageName, pluginManagers, generation.kotlin.managers, managerTypes.filter { it.kotlinParent != null }.mapTo(HashSet()) { it.name }))
-        generatedCode.writeUnlessChangedByHand(
-            AudioCodeGenerator.AUDIO_NAME,
-            if (pluginManagers.usesAudio) {
-                AudioCodeGenerator.generate(settings.packageName, pluginManagers.sounds, pluginManagers.music, AudioCodeGenerator.takesSoundVolume(generation.kubrikoVersion, pluginManagers.usesSoundVolume))
-            } else {
-                null
-            },
-        )
-        generatedCode.writeUnlessChangedByHand(
-            SpritesCodeGenerator.SPRITES_NAME,
-            if (pluginManagers.usesSprites) SpritesCodeGenerator.generate(settings.packageName, pluginManagers.sprites) else null,
+        supportFiles.write(
+            packageName = settings.packageName,
+            overwriting = overwriting,
+            receivable = receivable,
+            actorTypeNames = actorTypeNames,
+            managerTypes = managerTypes,
+            family = family,
+            families = families,
+            customEvents = customEvents,
+            pluginManagers = pluginManagers,
+            kotlinManagers = generation.kotlin.managers,
+            kubrikoVersion = generation.kubrikoVersion,
         )
         neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME
         val removedLeftovers = generatedCode.removeLeftovers(typeNames)
@@ -380,6 +370,7 @@ public class BlockTypeStore private constructor(
 
     private fun found(typeNames: Set<String>, removedLeftovers: List<String> = emptyList()) = RegeneratedCode(
         changedByHand = generatedCode.changedByHand.filterTo(HashSet()) { it in typeNames },
+        supportFilesChangedByHand = generatedCode.changedByHand.filterTo(HashSet()) { it in GeneratedNames.ALL },
         removedLeftovers = removedLeftovers,
         leftoversChangedByHand = generatedCode.leftoversChangedByHand,
         managersNotCreated = if (ManagerTypeCodeGenerator.WIRING_NAME in generatedCode.changedByHand) KotlinManagerCode.notCreatedBy(generatedFile(ManagerTypeCodeGenerator.WIRING_NAME).readText(), neededManagers) else emptySet(),

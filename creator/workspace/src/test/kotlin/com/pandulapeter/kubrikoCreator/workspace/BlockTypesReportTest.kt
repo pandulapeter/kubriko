@@ -67,15 +67,17 @@ class BlockTypesReportTest {
     }
 
     @Test
-    fun leftoversAreReportedWhenRemovedAndAsAnErrorWhenChangedByHand() {
+    fun leftoversAreReportedWhenRemovedAndGeneratedFilesAsAnErrorWhenChangedByHand() {
         report.onLeftoversRemoved(listOf("a.kt", "b.kt"))
         report.onLeftoverChangedByHand("c.kt")
         report.onManagersNotCreated(setOf("b.Weather", "a.Squads"))
+        report.onSupportFileChangedByHand("GeneratedScenes")
         assertEquals(
             listOf(
                 ConsoleEntry.Status(WorkspaceStatus.GENERATED_LEFTOVERS_REMOVED, arguments = listOf("a.kt, b.kt")),
                 ConsoleEntry.Status(WorkspaceStatus.GENERATED_LEFTOVER_CHANGED_BY_HAND, isError = true, arguments = listOf("c.kt")),
                 ConsoleEntry.Status(WorkspaceStatus.MANAGERS_NOT_CREATED, isError = true, arguments = listOf("a.Squads, b.Weather")),
+                ConsoleEntry.Status(WorkspaceStatus.SUPPORT_FILE_CHANGED_BY_HAND, isError = true, arguments = listOf("GeneratedScenes")),
             ),
             console.lines.value.entries,
         )

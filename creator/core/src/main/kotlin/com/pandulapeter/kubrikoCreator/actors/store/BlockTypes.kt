@@ -48,6 +48,13 @@ public interface BlockTypes {
     public val changedByHand: StateFlow<Set<String>>
 
     /**
+     * The generated files every project has besides its types' ([com.pandulapeter.kubrikoCreator.actors.GeneratedNames.ALL]),
+     * by name, that were changed by hand, and which Kubriko Creator therefore stopped updating until those changes are
+     * discarded ([discardChangesMadeByHand]).
+     */
+    public val supportFilesChangedByHand: StateFlow<Set<String>>
+
+    /**
      * The definition files that couldn't be read when they were last loaded, which are left out of [types].
      */
     public val unreadableFiles: StateFlow<List<UnreadableBlockTypeFile>>
@@ -172,7 +179,8 @@ public interface BlockTypes {
     public fun rename(oldName: String, newName: String)
 
     /**
-     * Throws away the changes made by hand to [name]'s generated code, so that Kubriko Creator updates it again.
+     * Throws away the changes made by hand to [name]'s generated code, or to the generated file [name] every project has
+     * ([supportFilesChangedByHand]), so that Kubriko Creator updates it again.
      */
     @EditorMutation
     public fun discardChangesMadeByHand(name: String)

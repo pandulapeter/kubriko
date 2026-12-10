@@ -206,6 +206,7 @@
     <string name="status_type_files_readable_again">Every type file can be read again, so the generated code is up to date again.</string>
     <string name="status_generated_leftovers_removed">Deleted the generated code of types that no longer exist: %1$s</string>
     <string name="status_managers_not_created">KubrikoWiring.kt was changed by hand, so Kubriko Creator doesn't update it, and it doesn't create what the game needs now: %1$s. Create it there, or the game may stop as soon as it starts.</string>
+    <string name="status_support_file_changed_by_hand">%1$s.kt was changed by hand, so Kubriko Creator no longer updates it, and the game may not follow your changes. Discard the changes to bring it back.</string>
     <string name="status_generated_leftover_changed_by_hand">%1$s is the generated code of a type that no longer exists, but it was changed by hand, so Kubriko Creator kept it. Delete it once nothing needs it, since it may break the build.</string>
     <string name="status_kubriko_version_changed">The project now uses Kubriko %1$s, the version of this Kubriko Creator, instead of %2$s.</string>
     <string name="status_kubriko_version_unavailable">Kubriko %1$s, the version of this Kubriko Creator, can't be downloaded, so the project stays on Kubriko %2$s. A Kubriko Creator run from its repository needs ./gradlew :creator:run, which publishes the libraries to Maven Local first.</string>

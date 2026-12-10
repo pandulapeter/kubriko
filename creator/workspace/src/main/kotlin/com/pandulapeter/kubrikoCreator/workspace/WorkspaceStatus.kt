@@ -77,6 +77,7 @@ public enum class WorkspaceStatus(override val english: String) : DomainText {
     SESSION_ENDED("Session ended."),
     SESSION_STARTED("Session started."),
     SESSION_STOPPED("Session stopped."),
+    SUPPORT_FILE_CHANGED_BY_HAND("%1\$s.kt was changed by hand, so Kubriko Creator no longer updates it, and the game may not follow your changes. Discard the changes to bring it back."),
     TYPE_FILE_NAME_DUPLICATE("%1\$s holds a type of the same name as %2\$s, so those types are left out and no code is generated until all but one are renamed or removed."),
     TYPE_FILE_NAME_INVALID("%1\$s holds a type named %2\$s, which can't be a type's name (it starts with an uppercase letter and uses only the letters a to z, without accents, and numbers), so that type is left out and no code is generated until it is renamed."),
     TYPE_FILE_NAME_MISMATCH("%1\$s holds a type named %2\$s rather than after the file, so that type is left out and no code is generated until the two names match."),

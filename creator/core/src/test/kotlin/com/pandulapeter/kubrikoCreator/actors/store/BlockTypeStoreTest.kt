@@ -416,6 +416,38 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun aSupportFileChangedByHandIsReportedAndKept() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ball)
+        val scenes = File(generated, "GeneratedScenes.kt")
+        scenes.appendText("// mine\n")
+        store.saveAndRegenerate(ActorTypeDefinition(name = "Wall"))
+        assertContains(scenes.readText(), "// mine")
+        val regenerated = store.regenerateAll()
+        assertEquals(setOf(ScenesCodeGenerator.SCENES_NAME), regenerated.supportFilesChangedByHand)
+        assertEquals(emptySet(), regenerated.changedByHand)
+    }
+
+    @Test
+    fun overwritingASupportFileDiscardsItsChanges() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ball)
+        val scenes = File(generated, "GeneratedScenes.kt")
+        val sight = File(generated, "GeneratedSight.kt")
+        val generatedScenes = scenes.readText()
+        val generatedSight = sight.readText()
+        scenes.appendText("// mine\n")
+        sight.appendText("// mine\n")
+        assertEquals(setOf("GeneratedScenes", "GeneratedSight"), store.regenerateAll().supportFilesChangedByHand)
+        assertEquals(setOf("GeneratedSight"), store.regenerateAll(overwriting = setOf("GeneratedScenes")).supportFilesChangedByHand)
+        assertEquals(generatedScenes, scenes.readText())
+        assertEquals(emptySet(), store.regenerateAll(overwriting = setOf("GeneratedSight")).supportFilesChangedByHand)
+        assertEquals(generatedSight, sight.readText())
+    }
+
+    @Test
     fun codeWhoseHeaderLostItsChecksumIsKept() {
         optIn()
         val store = BlockTypeStore.open(root)!!

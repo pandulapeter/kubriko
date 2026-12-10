@@ -22,6 +22,8 @@ internal class RegenerationFindings(
 ) {
     private val _changedByHand = MutableStateFlow(emptySet<String>())
     val changedByHand: StateFlow<Set<String>> = _changedByHand.asStateFlow()
+    private val _supportFilesChangedByHand = MutableStateFlow(emptySet<String>())
+    val supportFilesChangedByHand: StateFlow<Set<String>> = _supportFilesChangedByHand.asStateFlow()
 
     /**
      * The generated files of types that no longer exist that the last regeneration kept, since they were changed by hand.
@@ -33,7 +35,12 @@ internal class RegenerationFindings(
      * What a batch that can't regenerate stands in for its regeneration with: the last findings, so it neither clears
      * them nor gets them reported again later.
      */
-    fun unchanged(): RegeneratedCode = RegeneratedCode(changedByHand = _changedByHand.value, leftoversChangedByHand = leftoversChangedByHand, managersNotCreated = managersNotCreated)
+    fun unchanged(): RegeneratedCode = RegeneratedCode(
+        changedByHand = _changedByHand.value,
+        leftoversChangedByHand = leftoversChangedByHand,
+        managersNotCreated = managersNotCreated,
+        supportFilesChangedByHand = _supportFilesChangedByHand.value,
+    )
 
     fun update(regenerated: RegeneratedCode) {
         _changedByHand.value = regenerated.changedByHand
@@ -42,5 +49,7 @@ internal class RegenerationFindings(
         leftoversChangedByHand = regenerated.leftoversChangedByHand
         if (regenerated.managersNotCreated.any { it !in managersNotCreated }) listener.onManagersNotCreated(regenerated.managersNotCreated)
         managersNotCreated = regenerated.managersNotCreated
+        regenerated.supportFilesChangedByHand.filter { it !in _supportFilesChangedByHand.value }.sorted().forEach(listener::onSupportFileChangedByHand)
+        _supportFilesChangedByHand.value = regenerated.supportFilesChangedByHand
     }
 }

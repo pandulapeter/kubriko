@@ -58,6 +58,7 @@ class BlockTypesControllerTest {
     private val removedLeftoverReports = mutableListOf<List<String>>()
     private val leftoverChangedByHandReports = mutableListOf<String>()
     private val managersNotCreatedReports = mutableListOf<Set<String>>()
+    private val supportFileChangedByHandReports = mutableListOf<String>()
     private val brokenFile = UnreadableBlockTypeFile(".kubriko/actors/Brick.json", BlockTypeFileProblem.Unparsable("Unexpected JSON token at offset 12"))
 
     private fun TestScope.createController(
@@ -105,6 +106,10 @@ class BlockTypesControllerTest {
 
             override fun onManagersNotCreated(names: Set<String>) {
                 managersNotCreatedReports += names
+            }
+
+            override fun onSupportFileChangedByHand(name: String) {
+                supportFileChangedByHandReports += name
             }
 
             override fun onBuildFilesSynced(changes: KubrikoBuildFileChanges) = onBuildFilesSynced.invoke(changes)
@@ -235,6 +240,40 @@ class BlockTypesControllerTest {
         controller.regenerate()
         controller.regenerate()
         assertEquals(listOf(setOf("game.Weather")), managersNotCreatedReports)
+    }
+
+    @Test
+    fun aSupportFileChangedByHandIsReportedOnce() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(wall))
+        val controller = createController(repository)
+        repository.supportFilesChangedByHand = setOf("GeneratedScenes")
+        controller.regenerate()
+        controller.regenerate()
+        assertEquals(setOf("GeneratedScenes"), controller.supportFilesChangedByHand.value)
+        repository.supportFilesChangedByHand = setOf("GeneratedScenes", "KubrikoWiring")
+        controller.regenerate()
+        controller.discardChangesMadeByHand("GeneratedScenes")
+        assertEquals("regenerate overwriting GeneratedScenes", repository.writes.last())
+        assertEquals(setOf("KubrikoWiring"), controller.supportFilesChangedByHand.value)
+        assertEquals(emptySet(), controller.changedByHand.value)
+        assertEquals(listOf("GeneratedScenes", "KubrikoWiring"), supportFileChangedByHandReports)
+    }
+
+    @Test
+    fun aSupportFileStaysReportedWhileADefinitionFileIsUnreadable() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(wall)).apply { supportFilesChangedByHand = setOf("GeneratedScenes") }
+        val controller = createController(repository)
+        controller.awaitWrites()
+        repository.unreadableFiles = listOf(brokenFile)
+        controller.reload()
+        controller.put(wall.copy(width = 5f))
+        controller.awaitWrites()
+        assertEquals(setOf("GeneratedScenes"), controller.supportFilesChangedByHand.value)
+        repository.unreadableFiles = emptyList()
+        controller.reload()
+        controller.awaitWrites()
+        assertEquals(setOf("GeneratedScenes"), controller.supportFilesChangedByHand.value)
+        assertEquals(listOf("GeneratedScenes"), supportFileChangedByHandReports)
     }
 
     @Test

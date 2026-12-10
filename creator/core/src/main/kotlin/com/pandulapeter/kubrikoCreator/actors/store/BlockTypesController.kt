@@ -87,6 +87,7 @@ public class BlockTypesController(
     public val selectedName: StateFlow<String?> = _selectedName.asStateFlow()
     private val findings = RegenerationFindings(listener)
     override val changedByHand: StateFlow<Set<String>> = findings.changedByHand
+    override val supportFilesChangedByHand: StateFlow<Set<String>> = findings.supportFilesChangedByHand
     private val _convertedNames = MutableStateFlow(emptyList<String>())
     override val convertedNames: StateFlow<List<String>> = _convertedNames.asStateFlow()
     private val _unreadableFiles = MutableStateFlow(emptyList<UnreadableBlockTypeFile>())
