@@ -120,7 +120,8 @@ closed; the user's Play takes its checkpoint before the build; checkpoints are h
 **Files:** `commands/…/commands/RunApprovals.kt` (new), `commands/…/commands/CommandExecutor.kt`, `commands/…/commands/ActionCommand.kt`,
 `commands/…/commands/game/StartGame.kt`, `commands/…/commands/WriteCommand.kt`, `commands/…/commands/screenplay/AddPageImage.kt`,
 `commands/…/commands/CommandProblem.kt`, `core/…/project/OwnWrites.kt`, `ai/…/ai/assistant/ClaudeAgentOptions.kt`, `ai/…/ai/assistant/PermissionHandler.kt`,
-`scene-runtime/…/sceneRuntime/SceneEditingController.kt`, `workspace/…/workspace/WorkspaceController.kt` (Play and the Scene gate's wiring),
+`scene-runtime/…/sceneRuntime/SceneEditingController.kt`, `workspace/…/workspace/WorkspaceController.kt` (Play and the Scene's and web player's gates' wiring),
+`workspace/…/workspace/WebPlayer.kt`, `workspace/…/workspace/WorkspaceStatus.kt`, `src/main/kotlin/…/ui/texts/WorkspaceStatusTexts.kt`,
 `src/main/kotlin/…/ui/scenes/SceneEditorPane.kt`, `src/main/kotlin/…/ui/texts/CommandProblemTexts.kt`, `src/main/kotlin/…/ui/assistant/RunApprovalCard.kt` (new),
 `src/main/kotlin/…/ui/assistant/AssistantTranscriptList.kt`, `src/main/composeResources/values/strings.xml`, tests below,
 `ai/…/ai/assistant/CLAUDE.md`, `commands/…/commands/CLAUDE.md`, `commands/…/commands/game/CLAUDE.md`
@@ -146,12 +147,11 @@ on the computer into the project without a question, while the agent's own Read 
 
 ### Fix
 
-**Decision:** Recommended: gate running in Creator itself, for every agent, before `start_game` runs code changed by an
-agent since the user last played or allowed a run, and have the open Scene wait for a click on Reload instead of loading
-such code by itself. `build` stays ungated (it runs only the build scripts, which `UndoableEdits` already asks about),
-which differs from the README's "before a run or a build"; the user may choose to gate it too. The alternative, per-tool
-`allowedTools` and a `runsProjectCode` flag in `allowingCreatorTools`, depends on each agent asking, which an agent in an
-auto-approve mode doesn't, so it isn't recommended.
+Creator gates running itself, for every agent: `start_game` asks once before it runs code an agent changed since the
+user last played or allowed a run, the open Scene and the web player wait for the user instead of loading such code by
+themselves, and an image file outside the project is refused to an AI. `build` stays ungated: it runs only the build
+scripts, which `UndoableEdits` already asks about. Per-tool `allowedTools` and a flag in `allowingCreatorTools` would
+depend on each agent asking, which an agent in an auto-approve mode doesn't, so the gate is Creator's own.
 
 1. `RunApprovals` (commands, beside `UserQuestions`), made and owned by `CommandExecutor` beside `turns` and given its
    change lock (`CommandContext` is built before the executor and has no lock to give), reached as
@@ -206,6 +206,14 @@ auto-approve mode doesn't, so it isn't recommended.
 6. Leave `allowedTools` and `allowingCreatorTools` as they are (the gate is Creator's own, so they no longer decide
    anything about running), and correct `ai/assistant/CLAUDE.md`'s line about them; `commands/game/CLAUDE.md` gains the
    gate's rule.
+7. The web player: a game playing in the browser is built again and its page reloaded after every change
+   (`WebPlayer.onCodeChanged`), which runs code an agent changed as the Scene view's load does. `WebPlayer` takes
+   `mayLoadChangedCode: () -> Boolean`, wired by `WorkspaceController` as the Scene gate is; while it says no, a
+   settled change isn't built: the console says once that the assistant changed code and the game is built again once
+   the user allows it (a new `WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL`, with its line in `WorkspaceStatusTexts.kt`
+   and its string), and the change stays pending in the conflated channel. `WorkspaceController` sends it again
+   (`onCodeChanged`) when `needsApproval` turns false, whether by Run on a request, the Scene's Reload, or a turn that
+   ends having changed nothing but the user's files; Stop and Play approves through Play's own `approveCurrent()`.
 
 ### Tests
 
@@ -215,7 +223,8 @@ auto-approve mode doesn't, so it isn't recommended.
 `aCancelledRunTakesItsRequestAway`, `outsideClientsAreNeverAsked`, `aTurnThatChangedNothingNeedsNoApproval`,
 `aCheckpointThatCantBeTakenAsks`. `AddPageImageTest`: `aToolCallCantCopyAnImageFromOutsideTheProject`,
 `theUserCanAddOneFromAnywhere`. `SceneEditingControllerTest`: `aSceneWaitsForReloadAfterTheAssistantChangedCode`,
-`aSceneOpenedWhileWaitingKeepsTheLoadedClasses`, `reloadWhileWaitingApprovesAndUpdatesWithoutACleanBuild`. A snapshot of
+`aSceneOpenedWhileWaitingKeepsTheLoadedClasses`, `reloadWhileWaitingApprovesAndUpdatesWithoutACleanBuild`.
+`WebPlayerTest`: `aChangeWaitingForApprovalIsNotBuilt` (the console says so once) and `itIsBuiltOnceAllowed`. A snapshot of
 `RunApprovalCard` beside `QuestionCardTest`, and one of the waiting Scene header.
 
 ## C4: Renaming a Property onto a value left over in the Scenes is undone with that value back
@@ -623,7 +632,12 @@ agent that keeps sessions by working directory finds it; `hasAny` stays as it is
 **Kind:** bug  ·  **Severity:** low
 **Files:** `ai/…/ai/assistant/SavedConversationStore.kt`, `ai/…/ai/assistant/SavedConversation.kt`,
 `ai/…/ai/assistant/AssistantController.kt`, `ai/src/test/…/ai/assistant/SavedConversationStoreTest.kt`,
-`ai/src/test/…/ai/assistant/AssistantControllerTest.kt`, `ai/…/ai/assistant/CLAUDE.md`
+`ai/src/test/…/ai/assistant/AssistantControllerTest.kt`, `ai/…/ai/assistant/CLAUDE.md`, and for the setting
+`ai/…/ai/assistant/AssistantStorage.kt`, `src/main/kotlin/…/AppGraph.kt`, `src/main/kotlin/…/settings/CreatorSettings.kt`,
+`src/main/kotlin/…/settings/CreatorSettingsStore.kt`, `src/main/kotlin/…/settings/CreatorSettingsController.kt`,
+`src/main/kotlin/…/ui/settings/CreatorSettingsDialog.kt`, `src/main/kotlin/…/ui/AppContent.kt` (where the dialog is called), `src/main/composeResources/values/strings.xml`,
+`src/test/…/settings/CreatorSettingsStoreTest.kt`, `src/test/…/settings/CreatorSettingsControllerTest.kt`,
+`src/test/…/ui/settings/CreatorSettingsAiPagesTest.kt`, `src/test/…/ui/AiFeaturesOffTest.kt`
 
 ### Problem
 
@@ -657,9 +671,36 @@ and decodes all of them.
    IO dispatcher (`AssistantController` builds the conversation on the main thread). Entries saved under another
    spelling are not looked for: they belong to projects opened through a link before this, and step 2 forgets them in
    time. No version field.
-2. Forgetting: in `save`, after the per-project limit, keep the conversations of the most recently used
-   `MAXIMUM_PROJECTS` (50) project keys, by each key's newest `updatedAt`, and forget the rest, texts included
-   (`texts.delete`). By recency, never by whether the folder exists.
+2. Forgetting: in `save`, after the per-project limit, keep the conversations of the most recently used project keys,
+   as many as the user's setting says (50 by default), by each key's newest `updatedAt`, and forget the rest, texts
+   included (`texts.delete`). By recency, never by whether the folder exists. The store reads the number at every
+   save, from a `projectsKept: () -> Int` constructor parameter (default `{ DEFAULT_PROJECTS_KEPT }`, a public
+   constant of 50 in its companion), and never keeps fewer than one, whatever it is given, so the conversation
+   being saved is never the one forgotten.
+5. **The setting.** The number is one of Creator's settings, so the user can keep more or fewer:
+   - `CreatorSettings.conversationProjectsKept: Int` (`@SerialName("conversationProjectsKept")`, default
+     `SavedConversationStore.DEFAULT_PROJECTS_KEPT`, which the app may read: it depends on `:creator:ai`, never the
+     reverse), offered as `CreatorSettings.conversationProjectLimits = listOf(10, 25, 50, 100, 200)`, as the AI follow
+     delays and the Scene grid sizes are. `CreatorSettingsStore.closestConversationProjectLimit` snaps a saved value
+     that isn't offered (a zero or a negative one included) to the closest that is, in `load()` beside the other
+     three, and `CreatorSettingsController.setConversationProjectsKept` snaps what it is given the same way.
+   - The bounds: at least 10, so a user moving between a handful of projects never loses one's conversations to the
+     others, and never zero, which would forget the project open now (turning AI features off is how to keep none);
+     at most 200, since each project keeps up to 20 conversations and every `of`, `hasAny`, and `save` decodes them
+     all, so 200 bounds `conversations.json` to about 4,000 entries.
+   - Shown on Creator settings' AI page (`AiPage` in `ui/settings/CreatorSettingsDialog.kt`, beside the follow delay
+     and Keep and Undo, the other assistant settings `CreatorSettings` holds; the Assistant page shows only the AI
+     module's agent choices) as a `SettingsRow` holding the page's `SegmentedChoice` of the five numbers, enabled while
+     AI features are on, as the rows above it. `CreatorSettingsDialog` gains `onConversationProjectsKeptChange`, wired
+     in `ui/AppContent.kt` beside the dialog's other callbacks. Strings: `settings_conversation_projects`
+     ("Projects whose conversations are kept") and `settings_conversation_projects_description` ("Conversations are
+     kept for this many of the projects you used last, 20 each. Those of projects used longer ago are forgotten, their
+     messages too, the next time a conversation is saved."). Lowering it forgets nothing at once: the next `save` keeps that many, which the
+     description says, so nothing is forgotten without a word.
+   - How it reaches the store: `AssistantStorage.default` takes `projectsKept: () -> Int` and hands it to
+     `SavedConversationStore.default`, and `AppGraph.assistantController` passes
+     `{ creatorSettings.settings.value.conversationProjectsKept }`. The `ai` module sees only a function, never the
+     app's settings, so `PackageLayeringTest`'s layers hold.
 3. `hasAny` stays as it is: an agent whose every conversation was forgotten is treated as one not set up, so its first
    conversation starts when the panel asks for one rather than by itself (`startIfSetUp`). The package's `CLAUDE.md`
    says so.
@@ -672,8 +713,13 @@ and decodes all of them.
 `SavedConversationStoreTest`: `aProjectOpenedThroughALinkHasItsConversations` (skipped with `Assume` where links can't
 be made), `aProjectOpenedWithOtherCapitalLettersHasItsConversations` (skipped with `Assume` unless the folder exists
 under its upper-cased path), `theLeastRecentlyUsedProjectsAreForgottenWithTheirTexts`, and
-`aProjectWhoseFolderIsGoneKeepsItsConversations`. `AssistantControllerTest`: a conversation saved through one path is
-resumed through a link with the same working directory.
+`aProjectWhoseFolderIsGoneKeepsItsConversations`, `loweringTheLimitForgetsAtTheNextSave` (nothing is deleted until a
+save, then the oldest projects' entries and texts are), and `aLimitBelowOneStillKeepsTheProjectSaved`.
+`AssistantControllerTest`: a conversation saved through one path is resumed through a link with the same working
+directory. `CreatorSettingsStoreTest`: the setting survives a save and a load, a missing one reads 50, and one that
+isn't offered (0, 37, 10,000) reads as the closest offered. `CreatorSettingsControllerTest`: setting it snaps and
+saves it. `CreatorSettingsAiPagesTest`: picking a number on the AI page sends it; the `creator-settings-ai` snapshot
+(`AiFeaturesOffTest`) shows the new row, disabled, and is looked at.
 
 ## A16: A message streaming in costs what it adds, not the whole conversation, for every chunk
 
