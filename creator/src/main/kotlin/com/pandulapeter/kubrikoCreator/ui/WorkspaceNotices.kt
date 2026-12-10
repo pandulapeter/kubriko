@@ -15,10 +15,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiActivityBar
@@ -46,8 +42,7 @@ internal fun WorkspaceNotices(
         onFollowingChange = aiActivitySettings.onFollowingChange,
         onClick = uiState::showAiPanel,
     )
-    var shownReadOnlyReason by remember { mutableStateOf(readOnlyReason) }
-    if (readOnlyReason != null) shownReadOnlyReason = readOnlyReason
+    val shownReadOnlyReason = rememberLast(readOnlyReason)
     AnimatedVisibility(
         visible = readOnlyReason != null,
         enter = NoticeEnter,
@@ -56,8 +51,7 @@ internal fun WorkspaceNotices(
         shownReadOnlyReason?.let { ReadOnlyProjectNotice(reason = it) }
     }
     val settingsFindings = LocalHealthHints.current.ofPlace(HealthFindingPlace.GameSettings)
-    var shownSettingsFindings by remember { mutableStateOf(settingsFindings) }
-    if (settingsFindings.isNotEmpty()) shownSettingsFindings = settingsFindings
+    val shownSettingsFindings = rememberLast(settingsFindings.takeIf { it.isNotEmpty() }) ?: settingsFindings
     AnimatedVisibility(
         visible = settingsFindings.isNotEmpty(),
         enter = NoticeEnter,
