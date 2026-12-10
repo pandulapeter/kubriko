@@ -34,7 +34,7 @@ internal object ReplaceTypes : WriteCommand<ReplaceTypes.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val previous = input.definitions.map { context.requireType(it.name) }
-        input.definitions.forEach { context.requireBlockTypes.put(it) }
+        context.requireBlockTypes.putAll(input.definitions)
         return Applied(inverse = Invocation(ReplaceTypes, Input(previous)))
     }
 

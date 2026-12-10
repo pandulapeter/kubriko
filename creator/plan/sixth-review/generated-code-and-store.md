@@ -135,9 +135,8 @@ back: `PendingWrite.Overwrite(name)` reaches `writeUnlessChangedByHand(isOverwri
   back."). `KubrikoWiring`'s existing Managers message stays. In `writePending`, the `unregenerated` `RegeneratedCode`
   (built while a definition file is unreadable or the project is read-only) carries the current set as it carries
   `changedByHand`, so such a batch neither clears it nor reports its files again later. `BlockTypesController.kt` is at
-  492 of 500 lines: it gains only the flow (two lines), the carried field, and the listener calls beside
-  `leftoversChangedByHand`'s; M4, which goes first, moves `reportFailure` out, and the count is rechecked after
-  C12 (`assistant-and-commands.md`), which adds to it too.
+  497 of 500 lines: it gains only the flow (two lines), the carried field, and the listener calls beside
+  `leftoversChangedByHand`'s; M4, which goes first, moves `reportFailure` out, and the count is rechecked then.
 - A new command `DiscardGeneratedFileChanges` (`discard_generated_file_changes`, input `file`, one of
   `GeneratedNames.ALL`, `CommandTarget.Project`, `isDestructive = true`, no inverse, as `DiscardChangesMadeByHand`),
   rejected with the existing `CommandProblem.NOT_CHANGED_BY_HAND` when the file isn't changed by hand, and with a new

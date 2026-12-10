@@ -104,27 +104,33 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         }
         val previous = definition.properties.first { it.name == input.property }
         val previousTypes = LinkedHashMap<String, BlockTypeDefinition>()
-        fun put(type: BlockTypeDefinition, changed: BlockTypeDefinition) {
-            if (changed == type) return
+        val changedTypes = LinkedHashMap<String, BlockTypeDefinition>()
+        fun change(type: BlockTypeDefinition, edit: (BlockTypeDefinition) -> BlockTypeDefinition) {
+            val current = changedTypes[type.name] ?: type
+            val edited = edit(current)
+            if (edited == current) return
             previousTypes.putIfAbsent(type.name, type)
-            context.requireBlockTypes.put(changed)
+            changedTypes[type.name] = edited
         }
-        put(definition, definition.withPropertyReplaced(input.property, input.newProperty))
-        if (input.newProperty.name != input.property) {
+        change(definition) { it.withPropertyReplaced(input.property, input.newProperty) }
+        if (input.newProperty.name == input.property) {
+            context.requireBlockTypes.putAll(changedTypes.values)
+        } else {
             val sceneTypes = if (definition is ManagerTypeDefinition) {
-                context.typesWithProject().forEach { type -> put(type, type.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name)) }
+                context.typesWithProject().forEach { type -> change(type) { it.withManagerPropertyRenamed(definition.name, input.property, input.newProperty.name) } }
                 setOf(definition.name)
             } else {
-                renameInDescendants(context, input, ::put).also { members ->
+                renameInDescendants(context, input, ::change).also { members ->
                     val words = context.requireBlockTypes.words.value
-                    val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
-                    context.typesWithProject().forEach { type -> put(type, type.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family)) }
+                    val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value.map { changedTypes[it.name] as? ActorTypeDefinition ?: it })
+                    context.typesWithProject().forEach { type -> change(type) { it.withOtherPropertyRenamed(members, input.property, input.newProperty.name, words, family) } }
                 }
             }
+            context.requireBlockTypes.putAll(changedTypes.values)
             val replaced = try {
                 context.changeSceneStates(sceneTypes) { it.withValueRenamed(input.property, input.newProperty.name) }
             } catch (exception: Exception) {
-                previousTypes.values.forEach(context.requireBlockTypes::put)
+                context.requireBlockTypes.putAll(previousTypes.values)
                 throw exception
             }
             return Applied(inverse = renameBack(input, previous, leftoversIn(replaced, input.newProperty.name)), mergePart = mergePartOf(previous, input.newProperty))
@@ -159,13 +165,14 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
      *
      * @return The names of the whole family, whose Actors' Scene values follow.
      */
-    private fun renameInDescendants(context: CommandContext, input: Input, put: (BlockTypeDefinition, BlockTypeDefinition) -> Unit): Set<String> {
+    private fun renameInDescendants(context: CommandContext, input: Input, change: (BlockTypeDefinition, (BlockTypeDefinition) -> BlockTypeDefinition) -> Unit): Set<String> {
         val family = ActorTypeFamily(context.requireBlockTypes.actorTypes.value)
         val kind = PropertyKind.of(input.newProperty)
         family.descendantsOf(input.actorType).forEach { name ->
-            val type = context.requireActorType(name)
-            val redeclared = type.properties.firstOrNull { it.name == input.property && PropertyKind.of(it) == kind }
-            put(type, if (redeclared == null) type.withPropertyUsesRenamed(input.property, input.newProperty.name) else type.withPropertyReplaced(input.property, redeclared.withName(input.newProperty.name)))
+            change(context.requireActorType(name)) { type ->
+                val redeclared = type.properties.firstOrNull { it.name == input.property && PropertyKind.of(it) == kind }
+                if (redeclared == null) type.withPropertyUsesRenamed(input.property, input.newProperty.name) else type.withPropertyReplaced(input.property, redeclared.withName(input.newProperty.name))
+            }
         }
         return family.familyOf(input.actorType).toSet()
     }

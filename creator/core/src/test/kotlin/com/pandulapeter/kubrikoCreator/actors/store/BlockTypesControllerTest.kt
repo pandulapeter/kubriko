@@ -256,6 +256,33 @@ class BlockTypesControllerTest {
     }
 
     @Test
+    fun puttingSeveralTypesUpdatesTheTypesOnce() = runTest {
+        val controller = createController(FakeBlockTypeRepository(listOf(ball)))
+        val updates = mutableListOf<List<ActorTypeDefinition>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { controller.actorTypes.collect { updates += it } }
+        controller.putAll(listOf(wall, ball.copy(width = 5f)))
+        assertEquals(listOf(listOf(ball), listOf(ball.copy(width = 5f), wall)), updates)
+    }
+
+    @Test
+    fun puttingSeveralTypesWritesEachOfThem() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ball))
+        val controller = createController(repository)
+        controller.putAll(listOf(ball.copy(width = 5f), wall.copy(folder = "Walls")))
+        assertEquals(listOf(ball.copy(width = 5f), wall.copy(folder = "Walls")), listOf(repository.stored["Ball"], repository.stored["Wall"]))
+        assertEquals(setOf("Walls"), controller.folders.value[BlockTypeKind.ACTOR])
+    }
+
+    @Test
+    fun aNameGivenTwiceKeepsItsLastDefinition() = runTest {
+        val repository = FakeBlockTypeRepository(emptyList())
+        val controller = createController(repository)
+        controller.putAll(listOf(ball, wall, ball.copy(width = 5f)))
+        assertEquals(listOf(ball.copy(width = 5f), wall), controller.actorTypes.value)
+        assertEquals(ball.copy(width = 5f), repository.stored["Ball"])
+    }
+
+    @Test
     fun renamingUpdatesCollisionEventsAndKeepsTheSelection() = runTest {
         val hitsBall = wall.copy(events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Ball")))
         val repository = FakeBlockTypeRepository(listOf(ball, hitsBall))

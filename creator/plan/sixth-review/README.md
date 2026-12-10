@@ -63,7 +63,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-4. **Commands:** C12, C9, C13.
+4. **Commands:** C9, C13.
 5. **The type store:** M4, M5, M10.
 6. **Names:** I8, M14, I17.
 7. **Generated code:** G4, G5, G11.

@@ -49,7 +49,7 @@ public object SetCarriedActor : WriteCommand<SetCarriedActor.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val changed = changed(context, input)
         val previous = changed.map { context.requireActorType(it.name) }
-        changed.forEach { context.requireBlockTypes.put(it) }
+        context.requireBlockTypes.putAll(changed)
         return Applied(inverse = if (previous.isEmpty()) Invocation(SetCarriedActor, input) else Invocation(ReplaceTypes, ReplaceTypes.Input(previous)))
     }
 

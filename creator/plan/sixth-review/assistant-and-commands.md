@@ -221,49 +221,6 @@ The live test of step 1 (skipped without its switch, as the others there; with s
 `mcp__kubriko-creator__` tool is offered); `CreatorToolNameTest` for both names, including that
 `kubriko-creator-chat_read_console` isn't read as the outside server's, if step 3 is taken.
 
-## C12: Putting several types back is one model update
-
-**Challenged:** amended — `EditProperty` has no `put` loop: each change after the first reads the types the earlier
-ones put, so batching it unchanged would compute later changes from stale definitions and lose earlier ones; it now
-reads through what it has changed. `put` delegates to `putAll` so `BlockTypesController.kt` (484 lines) barely grows;
-a name given twice keeps its last definition.
-**Kind:** performance  ·  **Severity:** low
-**Files:** `core/…/actors/store/BlockTypes.kt`, `core/…/actors/store/BlockTypesController.kt`, `commands/…/commands/ReplaceTypes.kt`,
-`commands/…/commands/actorTypes/EditProperty.kt`, `commands/…/commands/actorTypes/SetCarriedActor.kt`,
-`commands/…/commands/actorTypes/FollowKotlinWords.kt`, `core/src/test/…/actors/store/BlockTypesControllerTest.kt`, the shared fake of `BlockTypes` in core's test fixtures
-
-### Problem
-
-`ReplaceTypes.apply` calls `put` per definition, and each `BlockTypesController.put` runs `setTypes`: a filter, a sort
-of every type, two `filterIsInstance`, the folders, and four `StateFlow` emissions. Replacing k of n types costs k sorts of n
-on the main thread, and the intermediate states are observable.
-
-### Fix
-
-`BlockTypes.putAll(definitions: Collection<BlockTypeDefinition>)` with the default `definitions.forEach(::put)`;
-`BlockTypesController` overrides it with one `setTypes`, the folders noted once, one `queue(PendingWrite.Save(…))` per
-definition, and the project's custom Blocks (`ProjectCustomBlocks.TYPE_NAME`, which `ReplaceTypes` may hold) split off to
-`putProjectBlocks` as `put` does; a name given twice keeps its last definition (`associateBy`). The controller's `put`
-becomes `putAll(listOf(definition))`, so the file (492 of 500 lines, which M5 also touches) grows by a few lines
-only; M4 moves `reportFailure` out, and whichever lands later rechecks the count.
-
-Callers:
-- `ReplaceTypes`, `SetCarriedActor`, and `FollowKotlinWords` put lists computed before any put: swap the loop for
-  `putAll`.
-- `EditProperty.apply` puts through its local `put(type, changed)`, and each later change reads the store again
-  (`renameInDescendants`' `requireActorType`, `typesWithProject()`), seeing what earlier puts changed: the edited type
-  itself comes back through `typesWithProject()` already holding its replaced Property. So `put` collects into a
-  `LinkedHashMap` of changed types instead, every change is made on `changed[name] ?: type`, and one `putAll` runs before
-  `changeSceneStates` (its failure path puts `previousTypes` back with one `putAll` too). The inherited-Property branch
-  keeps its single `put`.
-
-### Tests
-
-`BlockTypesControllerTest.puttingSeveralTypesUpdatesTheTypesOnce` (an undispatched collector counts one emission),
-`puttingSeveralTypesWritesEachOfThem`, and `aNameGivenTwiceKeepsItsLastDefinition`; the existing `EditProperty` rename
-tests (`PropertyCommandsTest`, `FamilyPropertyCommandsTest`, `RenamingFollowsReferencesTest`) stay green, which is what
-catches a change computed from a stale type.
-
 ## A15: Saved conversations follow a project reached by another path, and the list stops growing for good
 
 **Challenged:** amended — the key is worked out inside `save`, on the IO dispatcher, since `canonicalFile` reads the

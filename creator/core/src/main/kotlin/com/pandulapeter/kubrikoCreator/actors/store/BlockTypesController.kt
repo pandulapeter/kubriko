@@ -255,11 +255,16 @@ public class BlockTypesController(
     override fun deleteCustomEvent(name: String): Unit = definitions.deleteCustomEvent(name)
 
     @EditorMutation
-    override fun put(definition: BlockTypeDefinition) {
-        if (definition.name == ProjectCustomBlocks.TYPE_NAME) return definitions.putProjectBlocks(definition.events)
-        if (definition.folder.isNotEmpty()) knownFolders = knownFolders.withFolder(definition.kind, definition.folder)
-        setTypes(_types.value.filter { it.name != definition.name } + definition)
-        queue(PendingWrite.Save(definition))
+    override fun put(definition: BlockTypeDefinition): Unit = putAll(listOf(definition))
+
+    @EditorMutation
+    override fun putAll(types: Collection<BlockTypeDefinition>) {
+        types.lastOrNull { it.name == ProjectCustomBlocks.TYPE_NAME }?.let { definitions.putProjectBlocks(it.events) }
+        val byName = types.filter { it.name != ProjectCustomBlocks.TYPE_NAME }.associateBy { it.name }
+        if (byName.isEmpty()) return
+        byName.values.filter { it.folder.isNotEmpty() }.forEach { knownFolders = knownFolders.withFolder(it.kind, it.folder) }
+        setTypes(_types.value.filter { it.name !in byName } + byName.values)
+        byName.values.forEach { queue(PendingWrite.Save(it)) }
     }
 
     @EditorMutation

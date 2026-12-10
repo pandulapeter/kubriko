@@ -41,7 +41,7 @@ public object FollowKotlinWords : WriteCommand<NoInput> {
     override fun validate(context: CommandContext, input: NoInput): Rejection? = null
 
     override suspend fun apply(context: CommandContext, input: NoInput): Applied {
-        outdated(context).forEach(context.requireBlockTypes::put)
+        context.requireBlockTypes.putAll(outdated(context))
         return Applied(inverse = null)
     }
 

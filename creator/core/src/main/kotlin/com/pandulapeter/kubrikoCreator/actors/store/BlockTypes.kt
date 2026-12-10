@@ -146,6 +146,12 @@ public interface BlockTypes {
     @EditorMutation
     public fun put(definition: BlockTypeDefinition)
 
+    /**
+     * [put]s every one of [types] as one update of the types, a name given twice keeping its last definition.
+     */
+    @EditorMutation
+    public fun putAll(types: Collection<BlockTypeDefinition>): Unit = types.forEach(::put)
+
     @EditorMutation
     public fun createFolder(kind: BlockTypeKind, path: String)
 
