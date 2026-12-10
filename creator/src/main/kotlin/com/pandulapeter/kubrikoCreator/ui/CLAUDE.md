@@ -80,6 +80,9 @@ their own.
   (`LocalAiActivitySettings`).
 - The AI button of a description (`WriteDescriptionButton`) sends its prompt to the conversation shown rather than a
   hidden one, so the change is reviewed like any other turn, and shows only while that conversation takes prompts.
+- The toolbar's AI toggle says what the assistant needs while its panel may be closed (`AssistantAttention`): a dot while
+  a permission or a question (an outside client's too) waits, which also asks the system for the user's attention once
+  when the window isn't focused, and a slow pulse while a turn runs.
 - What the center shows beyond the selection reaches the AI panel as chips through `EditorAttention`, which the editors
   report to, since only they know it. A picture costs far more than a link, so the Scene's is off until the user turns
   it on.

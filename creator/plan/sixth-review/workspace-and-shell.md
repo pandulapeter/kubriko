@@ -15,7 +15,7 @@ They run after the fix batches, which touch the same files (fix-5's S1 quit hand
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
-`ui/Console.kt`); S4 reads `AssistantController.isWorking`, which leaving a project already asks. S12 comes last, after S9 (both add to what
+`ui/Console.kt`). S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group); S21's
 second half belongs to S9. S28 follows, moved here from fix-7; it stands alone, and so do W19 and W20. S29, the last,
@@ -84,54 +84,6 @@ lambda first called) throws `NoClassDefFoundError`.
   counting closes, on a test dispatcher whose time the test advances), and `.classesShownAndLoadingAreClosedOnce`.
 - `RememberSceneViewTest`: a view whose creation fails leaves the older view's classes retained.
 - `ClassLoaderReleaseTest`: the existing leak probe still finds the loader collected after the last release.
-
-## S4: Show on the AI button when the assistant waits for the user or is working
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** amended — `ui/WorkspaceScreen.kt` is at its 500-line limit, so the combining of the flows lives in
-`AssistantAttention.kt` (a `rememberAssistantAttention`) and the screen gains at most a line; the window's focus is
-read from `LocalWindowInfo`; a test of the working pulse drives the clock by hand.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceToolbar.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceScreen.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AssistantAttention.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/UserAttentionRequest.kt` (new),
-`ai/src/main/kotlin/com/pandulapeter/kubrikoCreator/ai/assistant/AssistantController.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/CLAUDE.md`, `src/main/composeResources/values/strings.xml`,
-tests: `src/test/.../ui/AssistantAttentionTest.kt` (new), `src/test/.../ui/WorkspaceToolbarTest.kt`,
-`src/test/.../ui/AiFeaturesOffTest.kt`
-
-### Problem
-A permission request (`AssistantChat.permissionRequest`) or an `ask_user` question (`UserQuestions.pending`) is shown
-only inside the AI panel. With the panel closed, nothing says the turn is waiting: the toolbar's AI toggle is tinted
-only by the MCP server (`ui/WorkspaceToolbar.kt`, `PanelToggles`):
-
-```kotlin
-tint = if (isAiConnected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-```
-
-so a closed panel looks the same whether the assistant is working, waiting, or idle, and a user in another app never
-learns a turn stopped for them.
-
-### Fix
-1. `AssistantAttention` (enum `NONE`, `WORKING`, `NEEDS_ANSWER`) and a pure `assistantAttentionOf(isWorking,
-   hasPermissionRequest, hasQuestion)`; `@Composable rememberAssistantAttention(assistant, questions)` in the same file
-   combines `assistant.isWorking`, every chat's `permissionRequest`
-   (`chats.flatMapLatest`), and `controller.commands.context.questions.pending` (which an outside MCP client's
-   `ask_user` fills too). `WorkspaceScreen.kt` is exactly 500 lines, so it only passes the result into
-   `WorkspaceToolbarOf` (fold another line there if needed); nothing else of this plan goes into that file.
-2. `PanelToggles` takes it: `NEEDS_ANSWER` draws a small accent dot on the AI icon's corner (fading in with
-   `CreatorMotion`) and the tooltip "The assistant is waiting for your answer"; `WORKING` a slow, calm pulse of the
-   icon's alpha and "The assistant is working". The MCP tint stays, since it is the other half of the toggle's meaning.
-3. `UserAttentionRequest`: when attention turns `NEEDS_ANSWER` while the window isn't focused
-   (`LocalWindowInfo.current.isWindowFocused`), call
-   `Taskbar.getTaskbar().requestUserAttention(true, false)` if `Taskbar.isTaskbarSupported()` and
-   `isSupported(Taskbar.Feature.USER_ATTENTION)` (the Dock bounces once on macOS, the taskbar flashes on Windows).
-4. Nothing shows while AI features are off (`LocalIsAiEnabled`); add the toggle to `AiFeaturesOffTest`.
-
-### Tests
-- `AssistantAttentionTest`: the three states, and a question winning over working.
-- `WorkspaceToolbarTest.theAiToggleShowsADotWhileAnAnswerIsAwaited` (snapshot), and one with `WORKING` whose
-  infinite pulse needs `mainClock.autoAdvance = false` (`README.md` → Rules for a fix agent).
 
 ## S7: Keep the window's place and size, and fit the first one to a small screen
 

@@ -65,6 +65,7 @@ class AiFeaturesOffTest {
             onRedo = {},
             gitState = MutableStateFlow(GitState.NoRepository),
             isAiConnected = true,
+            assistantAttention = AssistantAttention.NEEDS_ANSWER,
             openPanel = SidePanel.AI,
             onPanelToggled = {},
             playTargets = PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP),

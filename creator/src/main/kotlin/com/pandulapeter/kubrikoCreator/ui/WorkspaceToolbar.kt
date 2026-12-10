@@ -9,16 +9,28 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -34,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +61,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
+import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.workspace.GameModules
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +79,8 @@ import kubriko.creator.generated.resources.action_toggle_search
 import kubriko.creator.generated.resources.action_toggle_version_control
 import kubriko.creator.generated.resources.action_undo
 import kubriko.creator.generated.resources.action_undo_named
+import kubriko.creator.generated.resources.assistant_attention_needs_answer
+import kubriko.creator.generated.resources.assistant_attention_working
 import kubriko.creator.generated.resources.ic_ai
 import kubriko.creator.generated.resources.ic_branch
 import kubriko.creator.generated.resources.ic_close
@@ -96,6 +112,7 @@ internal fun WorkspaceToolbar(
     editorHistory: EditorHistory? = null,
     gitState: StateFlow<GitState>,
     isAiConnected: Boolean,
+    assistantAttention: AssistantAttention = AssistantAttention.NONE,
     openPanel: SidePanel?,
     onPanelToggled: (SidePanel) -> Unit,
     playTargets: PlayTargets,
@@ -162,6 +179,7 @@ internal fun WorkspaceToolbar(
         openPanel = openPanel,
         onPanelToggled = onPanelToggled,
         isAiConnected = isAiConnected,
+        assistantAttention = assistantAttention,
         gitState = gitState,
     )
     MenuIconButton(
@@ -260,6 +278,71 @@ private fun PanelToggle(
 }
 
 /**
+ * The AI panel's toggle, tinted while an outside AI client is connected, which also says what the assistant needs while
+ * the panel may be closed: a dot while it waits for an answer, and a slow pulse while it works, each with its tooltip.
+ */
+@Composable
+private fun AiToggle(
+    isOpen: Boolean,
+    onClick: () -> Unit,
+    isAiConnected: Boolean,
+    attention: AssistantAttention,
+) {
+    val description = when (attention) {
+        AssistantAttention.NONE -> null
+        AssistantAttention.WORKING -> stringResource(Res.string.assistant_attention_working)
+        AssistantAttention.NEEDS_ANSWER -> stringResource(Res.string.assistant_attention_needs_answer)
+    }
+    val toggle = @Composable {
+        PanelToggle(
+            isOpen = isOpen,
+            onClick = onClick,
+        ) {
+            Box {
+                Icon(
+                    modifier = Modifier.size(16.dp).alpha(if (attention == AssistantAttention.WORKING) workingPulse() else 1f),
+                    painter = painterResource(Res.drawable.ic_ai),
+                    contentDescription = description,
+                    tint = if (isAiConnected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                )
+                AttentionDot(
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp),
+                    isShown = attention == AssistantAttention.NEEDS_ANSWER,
+                )
+            }
+            Text(
+                modifier = Modifier.padding(start = 6.dp),
+                text = stringResource(Res.string.action_toggle_ai),
+            )
+        }
+    }
+    if (description == null) toggle() else WithTooltip(label = description, content = toggle)
+}
+
+@Composable
+private fun AttentionDot(
+    isShown: Boolean,
+    modifier: Modifier,
+) = AnimatedVisibility(
+    modifier = modifier,
+    visible = isShown,
+    enter = fadeIn(CreatorMotion.medium()),
+    exit = fadeOut(CreatorMotion.short()),
+) {
+    Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.tertiary, CircleShape))
+}
+
+@Composable
+private fun workingPulse(): Float {
+    val pulse by rememberInfiniteTransition().animateFloat(
+        initialValue = 1f,
+        targetValue = 0.4f,
+        animationSpec = infiniteRepeatable(tween(WORKING_PULSE_IN_MILLISECONDS, easing = CreatorMotion.easing), RepeatMode.Reverse),
+    )
+    return pulse
+}
+
+/**
  * Version control's toggle, which shows the checked-out branch in place of its own name, and then says what it is in its
  * tooltip and to screen readers.
  */
@@ -332,6 +415,11 @@ private fun playColors(): ButtonColors {
 }
 
 /**
+ * Half of one breath of the AI toggle's pulse while the assistant works, slow enough to stay calm beside the editor.
+ */
+private const val WORKING_PULSE_IN_MILLISECONDS = 1_200
+
+/**
  * How wide the toolbar shows a branch's name before cutting it short, so a long one leaves the buttons after it their room.
  */
 private val BRANCH_NAME_MAXIMUM_WIDTH = 160.dp
@@ -364,24 +452,16 @@ private fun PanelToggles(
     openPanel: SidePanel?,
     onPanelToggled: (SidePanel) -> Unit,
     isAiConnected: Boolean,
+    assistantAttention: AssistantAttention,
     gitState: StateFlow<GitState>,
 ) {
     if (LocalIsAiEnabled.current) {
-        PanelToggle(
+        AiToggle(
             isOpen = openPanel == SidePanel.AI,
             onClick = { onPanelToggled(SidePanel.AI) },
-        ) {
-            Icon(
-                modifier = Modifier.size(16.dp),
-                painter = painterResource(Res.drawable.ic_ai),
-                contentDescription = null,
-                tint = if (isAiConnected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-            )
-            Text(
-                modifier = Modifier.padding(start = 6.dp),
-                text = stringResource(Res.string.action_toggle_ai),
-            )
-        }
+            isAiConnected = isAiConnected,
+            attention = assistantAttention,
+        )
     }
     PanelToggle(
         isOpen = openPanel == SidePanel.SEARCH,

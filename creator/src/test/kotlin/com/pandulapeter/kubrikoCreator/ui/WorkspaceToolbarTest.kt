@@ -13,10 +13,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -34,6 +37,7 @@ import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.workspace.GameModules
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -129,6 +133,45 @@ class WorkspaceToolbarTest {
         saveSnapshot("workspace-toolbar-long-branch")
     }
 
+    @Test
+    fun theAiToggleShowsADotWhileAnAnswerIsAwaited() = uiTest(width = 1200, height = 80) {
+        var attention by mutableStateOf(AssistantAttention.NONE)
+        showing { Toolbar(SessionState.Idle, assistantAttention = attention) }
+        onNodeWithContentDescription("The assistant is waiting for your answer").assertDoesNotExist()
+        attention = AssistantAttention.NEEDS_ANSWER
+        waitForIdle()
+        onNodeWithContentDescription("The assistant is waiting for your answer").assertIsDisplayed()
+        saveSnapshot("workspace-toolbar-ai-needs-answer")
+    }
+
+    @Test
+    fun theAiTogglePulsesWhileTheAssistantWorks() = uiTest(width = 1200, height = 80) {
+        mainClock.autoAdvance = false
+        showing { Toolbar(SessionState.Idle, assistantAttention = AssistantAttention.WORKING) }
+        mainClock.advanceTimeByFrame()
+        val start = aiIconInk()
+        mainClock.advanceTimeBy(1_200)
+        saveSnapshot("workspace-toolbar-ai-working")
+        val faded = aiIconInk()
+        assertTrue(faded < start * 0.8f, "The icon faded from $start to $faded.")
+    }
+
+    /**
+     * How much the AI toggle's icon stands out from the toolbar: the sum of its pixels' distance from the corner's color.
+     */
+    private fun ComposeUiTest.aiIconInk(): Float {
+        val pixels = onNodeWithContentDescription("The assistant is working").captureToImage().toPixelMap()
+        val background = pixels[0, 0]
+        var ink = 0f
+        for (x in 0 until pixels.width) {
+            for (y in 0 until pixels.height) {
+                val pixel = pixels[x, y]
+                ink += abs(pixel.red - background.red) + abs(pixel.green - background.green) + abs(pixel.blue - background.blue)
+            }
+        }
+        return ink
+    }
+
     @Composable
     private fun Toolbar(
         sessionState: SessionState,
@@ -139,6 +182,7 @@ class WorkspaceToolbarTest {
         onUndo: () -> Unit = {},
         gitState: GitState = GitState.NoRepository,
         onPanelToggled: (SidePanel) -> Unit = {},
+        assistantAttention: AssistantAttention = AssistantAttention.NONE,
     ) = WorkspaceToolbar(
         sessionState = sessionState,
         isBuilding = isBuilding,
@@ -148,6 +192,7 @@ class WorkspaceToolbarTest {
         editorHistory = editorHistory,
         gitState = MutableStateFlow(gitState),
         isAiConnected = false,
+        assistantAttention = assistantAttention,
         openPanel = null,
         onPanelToggled = onPanelToggled,
         playTargets = PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP),

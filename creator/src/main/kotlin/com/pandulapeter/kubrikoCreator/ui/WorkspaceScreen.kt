@@ -144,6 +144,7 @@ private fun WorkspaceContent(
     val selectedBlockType = selectedBlockTypeName?.let { name -> blockTypes.firstOrNull { it.name == name } ?: controller.blockTypes?.get(name) }
     val sceneEditing by controller.sceneEditing.state.collectAsState()
     val mcpState by mcp.state.collectAsState()
+    val assistantAttention = rememberAssistantAttention(assistant.isWorking, assistant.chats, controller.commands.context.questions)
     val aiSteps by controller.commands.aiSteps.collectAsState()
     val followedAiStep = rememberFollowedAiStep(aiSteps, LocalAiActivitySettings.current.followDelayInMillis)
     val shownAiStep = shownAiStep(followedAiStep, uiState.revisitedAiStep, aiSteps.newestChange()?.id)?.takeIf { isAiEnabled }
@@ -155,6 +156,7 @@ private fun WorkspaceContent(
     WorkspaceDialogsOf(controller = controller, uiState = uiState, projectUpgrade = projectUpgrade)
     FollowingAiSteps(selectionController = controller.selection, followedAiStep = followedAiStep, selection = selection)
     RefreshingGitOnWindowFocus(controller.git::refresh)
+    UserAttentionRequest(isNeeded = assistantAttention == AssistantAttention.NEEDS_ANSWER)
     var columnHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
     Box(
@@ -173,6 +175,7 @@ private fun WorkspaceContent(
                 uiState = uiState,
                 sessionState = sessionState,
                 isAiConnected = mcpState is McpServerState.Running,
+                assistantAttention = assistantAttention,
                 onOpenSettings = onOpenSettings,
                 onCloseProject = onCloseProject,
             )
@@ -261,6 +264,7 @@ private fun WorkspaceToolbarOf(
     uiState: WorkspaceUiState,
     sessionState: SessionState,
     isAiConnected: Boolean,
+    assistantAttention: AssistantAttention,
     onOpenSettings: () -> Unit,
     onCloseProject: () -> Unit,
 ) = WorkspaceToolbar(
@@ -272,6 +276,7 @@ private fun WorkspaceToolbarOf(
     editorHistory = uiState.spriteEditor,
     gitState = controller.git.state,
     isAiConnected = isAiConnected,
+    assistantAttention = assistantAttention,
     openPanel = uiState.openPanel,
     onPanelToggled = { panel -> if (uiState.togglePanel(panel)) controller.git.refresh() },
     playTargets = controller.playTargets.targets.collectAsState().value,
