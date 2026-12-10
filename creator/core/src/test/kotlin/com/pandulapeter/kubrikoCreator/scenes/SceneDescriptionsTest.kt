@@ -43,6 +43,26 @@ class SceneDescriptionsTest {
     }
 
     @Test
+    fun aReadBegunBeforeAChangeDoesNotPublishWhatTheFileHeldBeforeIt() {
+        descriptions.set("level", "the first level")
+        var change: Thread? = null
+        lateinit var raced: SceneDescriptions
+        raced = SceneDescriptions(root, OwnWrites()) { file ->
+            file.readText().also {
+                // Only the read under test waits: until the change is made, or is held up by the read.
+                if (change == null && Thread.currentThread().name == READING_THREAD) {
+                    val changing = Thread { raced.set("level", "the cave") }.also { change = it }
+                    changing.start()
+                    while (changing.state != Thread.State.BLOCKED && changing.state != Thread.State.TERMINATED) Thread.onSpinWait()
+                }
+            }
+        }
+        Thread({ raced.all() }, READING_THREAD).apply { start() }.join()
+        checkNotNull(change).join()
+        assertEquals(mapOf("level" to "the cave"), raced.current.value)
+    }
+
+    @Test
     fun aFileThatCanNotBeReadIsNotWrittenOver() {
         file.parentFile.mkdirs()
         file.writeText("""{ "descriptions": { "menu": "the menu" } }""")
@@ -63,5 +83,9 @@ class SceneDescriptionsTest {
         descriptions.set("level", "the first level")
         assertEquals("{ \"descriptions\": ", File(root, ".kubriko/scenes.json.bak").readText())
         assertEquals(mapOf("level" to "the first level"), descriptions.all())
+    }
+
+    private companion object {
+        const val READING_THREAD = "reading the descriptions"
     }
 }

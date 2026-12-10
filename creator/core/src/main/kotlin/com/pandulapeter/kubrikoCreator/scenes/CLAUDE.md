@@ -35,5 +35,6 @@ The Scene files, read and written by `SceneStore`, without the project's classes
   loses nothing.
 - `.kubriko/scenes.json` (Scene descriptions) is read again whenever it is used and whenever the Scenes are refreshed,
   which a change to it outside Creator does, and a file that can't be read holds none but is never written over
-  (`JsonFileStore`). `SceneStore` changes a Scene's description before it creates, moves, or deletes the Scene's
+  (`JsonFileStore`). A read and a change each hold one lock until they publish (`SceneDescriptions.current`), so a scan
+  begun before a change never shows what the file held before it. `SceneStore` changes a Scene's description before it creates, moves, or deletes the Scene's
   file, and puts it back when the file then fails, so descriptions that can't be changed leave the Scene as it was.

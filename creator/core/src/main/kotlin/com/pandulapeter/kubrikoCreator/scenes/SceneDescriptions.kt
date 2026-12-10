@@ -25,14 +25,24 @@ import java.io.IOException
  * The one-line descriptions of a project's Scenes, which say what each is for (the first level, the menu), kept in
  * `.kubriko/scenes.json` by the Scene's name, since a Scene file holds nothing but its Actors. A file that can't be read
  * counts as holding none, but is never written over ([JsonFileStore]): a change sets one whose content is broken aside
- * first, and throws [IOException] for one that can't be read at all.
+ * first, and throws [IOException] for one that can't be read at all. Every call but [current] blocks, and is made off
+ * the main thread.
  */
-public class SceneDescriptions(
+public class SceneDescriptions internal constructor(
     rootDirectory: File,
     private val ownWrites: OwnWrites,
+    readText: (File) -> String,
 ) {
+    public constructor(rootDirectory: File, ownWrites: OwnWrites) : this(rootDirectory, ownWrites, File::readText)
+
     private val file = File(rootDirectory, FILE)
-    private val store = JsonFileStore(file, Contents.serializer())
+    private val store = JsonFileStore(file, Contents.serializer(), readText = readText)
+
+    /**
+     * Held from reading the file to publishing what it held, and from reading it to publishing what was written, so that
+     * a read begun before a change never publishes after it.
+     */
+    private val lock = Any()
     private val _current = MutableStateFlow(read())
 
     /**
@@ -43,7 +53,7 @@ public class SceneDescriptions(
     /**
      * The descriptions as the file has them now.
      */
-    public fun all(): Map<String, String> = read().also { _current.value = it }
+    public fun all(): Map<String, String> = synchronized(lock) { read().also { _current.value = it } }
 
     private fun read(): Map<String, String> = store.read().valueOrNull()?.descriptions.orEmpty()
 
@@ -74,7 +84,7 @@ public class SceneDescriptions(
         }
     }
 
-    private fun change(change: (Map<String, String>) -> Map<String, String>) {
+    private fun change(change: (Map<String, String>) -> Map<String, String>): Unit = synchronized(lock) {
         var isRead = false
         var next: Map<String, String>? = null
         val isWritten = store.update { current ->
@@ -83,7 +93,7 @@ public class SceneDescriptions(
             change(previous).toSortedMap().takeIf { it != previous }?.also { next = it }?.let(::Contents)
         }
         if (!isRead) throw IOException("$FILE couldn't be read, so it isn't written over.")
-        val written = next ?: return
+        val written = next ?: return@synchronized
         if (!isWritten) throw IOException("$FILE couldn't be written.")
         ownWrites.record(file)
         _current.value = written
