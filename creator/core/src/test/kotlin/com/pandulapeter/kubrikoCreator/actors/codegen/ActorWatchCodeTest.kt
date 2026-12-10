@@ -90,6 +90,14 @@ class ActorWatchCodeTest {
     }
 
     @Test
+    fun aCustomBlockIsGeneratedUnlessItsNameIsOneAnActorTypeCouldTellTheManagerThrough() {
+        val customBlocks = listOf("notifyPlayers", "notifyBrickAdded").map { EventDefinition(EventType.CUSTOM_BLOCK, name = it, blocks = log) }
+        val code = manager(game.copy(events = game.events + customBlocks))
+        assertContains(code, "    fun notifyPlayers() {\n")
+        assertEquals(1, Regex("fun notifyBrickAdded\\(").findAll(code).count())
+    }
+
+    @Test
     fun aManagerWithoutSuchEventsHasNoCounters() {
         val code = manager(ManagerTypeDefinition(name = "Hud", events = listOf(EventDefinition(EventType.ACTOR_ADDED, otherActorType = "Brick"))))
         assertFalse("AtomicIntArray" in code)

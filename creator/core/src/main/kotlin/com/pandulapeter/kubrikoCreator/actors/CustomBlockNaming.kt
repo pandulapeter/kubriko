@@ -31,10 +31,16 @@ public object CustomBlockNaming {
 
     /**
      * What begins the names of the functions the generated classes run Events in (`onEveryFrame`, `whileKeyHeldSpace`),
-     * those Kubriko calls (`onAdded`), those Actors tell a Manager type they came or went through (`notifyEnemyAdded`), and
-     * the accessors Kotlin gives Properties (`getScore`, `isAlive`), each followed by an uppercase letter or a digit.
+     * those Kubriko calls (`onAdded`), and the accessors Kotlin gives Properties (`getScore`, `isAlive`), each followed by
+     * an uppercase letter or a digit.
      */
-    private val reservedPrefixes = listOf("on", "whileKeyHeld", "notify", "get", "set", "is")
+    private val reservedPrefixes = listOf("on", "whileKeyHeld", "get", "set", "is")
+
+    /**
+     * The functions Actors tell a Manager type they came or went through (`notifyEnemyAdded`, `notifyEnemyRemoved`), for
+     * any Actor type the project has or gets later.
+     */
+    private val actorWatchFunctions = Regex("notify[^a-z]\\w*(?:Added|Removed)")
 
     internal fun isDeclaredByGeneratedClasses(function: String) = function in reservedNames
 
@@ -55,12 +61,14 @@ public object CustomBlockNaming {
         NameFlaw.CHARACTER -> NameProblem.CUSTOM_BLOCK_CHARACTERS
         null -> when {
             name in KotlinIdentifiers.hardKeywords -> NameProblem.NAME_KEYWORD
-            name in reservedNames || reservedPrefixes.any { prefix -> name.length > prefix.length && name.startsWith(prefix) && !name[prefix.length].isLowerCase() } ->
-                NameProblem.CUSTOM_BLOCK_RESERVED
+            name in reservedNames || startsWithReservedPrefix(name) || actorWatchFunctions.matches(name) -> NameProblem.CUSTOM_BLOCK_RESERVED
             takenNames.any { it.equals(name, ignoreCase = true) } -> NameProblem.CUSTOM_BLOCK_TAKEN
             else -> null
         }
     }
+
+    private fun startsWithReservedPrefix(name: String) =
+        reservedPrefixes.any { prefix -> name.length > prefix.length && name.startsWith(prefix) && !name[prefix.length].isLowerCase() }
 
     public fun isValid(name: String): Boolean = validate(name, emptyList()) == null
 }

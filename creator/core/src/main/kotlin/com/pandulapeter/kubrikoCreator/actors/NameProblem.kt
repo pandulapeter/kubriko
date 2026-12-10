@@ -40,7 +40,7 @@ public enum class NameProblem(override val english: String) : DomainText {
     CARRIED_ACTOR_CHARACTERS("What a state calls the Actor it carries uses only letters and numbers, with no spaces or other signs."),
     CUSTOM_BLOCK_FIRST_CHARACTER("A custom Block's name starts with a lowercase letter, like explode."),
     CUSTOM_BLOCK_CHARACTERS("A custom Block's name uses only letters and numbers, with no spaces or other signs."),
-    CUSTOM_BLOCK_RESERVED("That name is already used by the generated code (names starting with on, get, set, or is followed by a capital letter are too). Try another one."),
+    CUSTOM_BLOCK_RESERVED("That name is already used by the generated code (names starting with on, get, set, or is followed by a capital letter are too, and so are ones like notifyEnemyAdded and notifyEnemyRemoved). Try another one."),
     CUSTOM_BLOCK_TAKEN("This type already has a custom Block with that name, or one differing only in capital letters."),
     TYPE_BASE_SUFFIX("Names ending in \"Base\" are kept for the classes Kubriko Creator generates for parent types. Pick another one."),
     TYPE_FIRST_CHARACTER("Start with an uppercase letter, like Player or Enemy2."),
