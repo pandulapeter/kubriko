@@ -7,6 +7,7 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
+import com.pandulapeter.kubriko.buildLogic.plugins.useOwnCreatorSettingsDirectory
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
 plugins {
@@ -94,6 +95,7 @@ val writeRuntimeClasspath = tasks.register("writeRuntimeClasspath") {
 
 tasks.test {
     systemProperty("kubrikoCreator.directory", projectDir.absolutePath)
+    useOwnCreatorSettingsDirectory()
     dependsOn(writeRuntimeClasspath)
     systemProperty("kubrikoCreator.runtimeClasspathFile", layout.buildDirectory.file("creator-launch/classpath.txt").get().asFile.absolutePath)
     systemProperty("kubrikoCreator.java", creatorJavaLauncher.executablePath.asFile.absolutePath)

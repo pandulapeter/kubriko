@@ -13,7 +13,8 @@ import java.io.File
 
 /**
  * Kubriko Creator's settings folder, where each platform keeps application settings, unless the
- * [SETTINGS_DIRECTORY_PROPERTY] system property names another (the end-to-end checks give each run a folder of its own).
+ * [SETTINGS_DIRECTORY_PROPERTY] system property names another (the end-to-end checks give each run a folder of its own,
+ * and the build gives every module's unit tests one under its build folder).
  */
 public fun settingsDirectory(
     override: String? = System.getProperty(SETTINGS_DIRECTORY_PROPERTY),

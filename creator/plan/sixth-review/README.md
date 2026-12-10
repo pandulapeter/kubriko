@@ -14,13 +14,15 @@ A review of Kubriko Creator (`creator/` and this folder) started at commit `d987
 Its fixes are the commits after `d987efa4c` on `main`. This folder holds only what is not done yet; delete each item
 as it lands, and the folder with its last one.
 
-The findings below come from read-only reviewers at `d987efa4c` and are **not verified**: line numbers have moved,
-and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandulapeter/kubrikoCreator/` for the app
-(`ui/…`, the root package), and under the named module otherwise.
+The reviewers' findings that were simple are fixed, and their lists are gone from this file; the complex ones are the
+plans beside it, each verified against the code when it was written. Paths are under
+`creator/src/main/kotlin/com/pandulapeter/kubrikoCreator/` for the app (`ui/…`, the root package), and under the named
+module otherwise.
 
 ## Order
 
-1. **The fix batches** below, one after the other, each by one agent on the most capable model, in the main checkout.
+1. **The fix batches** are done: each finding in them was fixed, dropped, or moved to a plan. The regression read is
+   the first step with something left.
 2. **A regression read:** one fresh read-only agent reads `git diff d987efa4c..HEAD -- creator` against the commit
    messages, looking for a fix that breaks a caller, a documented usage, or another fix. What it finds is fixed in new
    commits. It must check these in particular:
@@ -34,7 +36,7 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
    E21, W19, W20, S29, and A16, from the notes made while writing the plans, are not challenged yet): `workspace-and-shell.md`,
    `editors.md`, `assistant-and-commands.md`, and `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
    user says to carry them out; then they go by the `codebase-review` skill's execution (section 4), a few plans per
-   agent, re-checking each quoted snippet first, since the fix batches change code after the plans were written.
+   agent, re-checking each quoted snippet first, since the fix batches changed code after the plans were written.
    Across the files: A12 lands before or with I5, I8 before M14, and S5 and S9 after fix-5's S1 and S8. Several files
    the plans add to are at or near the 500-line limit (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`,
    `BlockTypesController.kt`, `CommandExecutor.kt`); the plans say where the new code goes.
@@ -62,14 +64,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
   (`mainClock.autoAdvance = false`), or `waitForIdle` never returns. Nothing that opens a window runs on this Mac.
 - `engine/`, `plugins/`, and `tools/` are published: no public API change there.
 
-## The fix batches
-
-### Seen while writing the plans, unverified
-
-- `SessionInitScriptTest`, and the tests that call `SessionInitScript.file` or its `…ClasspathFileOf` functions,
-  resolve the user's real settings folder and write the init script there, since nothing sets
-  `kubriko.creator.settingsDirectory` for unit tests: every module's tests get a temporary one.
-
 ## Decisions
 
 Asked of the user when the review is reported, recommendation first:
@@ -80,7 +74,7 @@ Asked of the user when the review is reported, recommendation first:
   agent changed code since the user last played or allowed a run; the open Scene waits for a click on Reload instead
   of loading such code by itself; image files outside the project are refused to an AI. Builds stay ungated, since
   edits to build scripts are asked about already (the user may want them gated too). The web player's rebuild on
-  every edit (W16, in the fix batches) runs such code in the browser, and belongs under the same gate.
+  every edit (W16, one of the fixes) runs such code in the browser, and belongs under the same gate.
   As planned, a Scene opened while an agent's changes wait for approval keeps the classes it has or shows a waiting
   state with Reload, classes loaded when a project opens stay ungated, and outside MCP clients aren't gated.
 - **G4** (`generated-code-and-store.md`): generated movement caps a frame at 33 ms, so Actors move slower below

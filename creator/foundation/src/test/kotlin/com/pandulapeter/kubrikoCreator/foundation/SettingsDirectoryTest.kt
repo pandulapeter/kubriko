@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.foundation
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 class SettingsDirectoryTest {
 
@@ -28,5 +29,11 @@ class SettingsDirectoryTest {
         assertEquals(File("/runs/one/settings"), settingsDirectory("/runs/one/settings", "linux", "/home/me", null, "/xdg"))
         assertEquals(File("C:/runs/one"), settingsDirectory("C:/runs/one", "windows 11", "C:/Users/me", "C:/Users/me/AppData/Roaming", null))
         assertEquals(File("/home/me/.config/kubriko-creator"), settingsDirectory(" ", "linux", "/home/me", null, null))
+    }
+
+    @Test
+    fun unitTestsKeepTheirSettingsInAFolderOfTheBuildNotTheUsers() {
+        assertNotEquals(settingsDirectory(override = null), settingsDirectory())
+        assertEquals(File(System.getProperty(SETTINGS_DIRECTORY_PROPERTY)), settingsDirectory())
     }
 }

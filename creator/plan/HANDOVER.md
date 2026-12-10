@@ -17,8 +17,8 @@ with it; a finished item leaves here only what the next session has to do becaus
 ## First: the sixth review
 
 Before anything under Next: finish the review `sixth-review/README.md` describes, following its Order from the first
-step that still has something left (the fix batches, then the regression read, the plans, the decisions, and the
-memory note). It was stopped on 2026-12-09 with the tree clean and every landed fix tested; the work left is in that
+step that still has something left (the regression read, then the plans, the decisions, and the memory note; the fix
+batches are done). It was stopped on 2026-12-09 with the tree clean and every landed fix tested; the work left is in that
 folder and nowhere else. It builds a lot (the full tests on every commit), so it runs one agent at a time, and only
 when the user's Mac is free for it; writing its plans (step 3) reads code and builds nothing.
 

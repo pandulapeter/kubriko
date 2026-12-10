@@ -24,6 +24,8 @@ What is planned lives in `plan/` (start with `plan/README.md`).
   touched: tests elsewhere catch leaks and races (a server left running, an exception escaping a scope), and Windows
   paths differ (write expected paths with `File`, not `/`). Line breaks don't: `.gitattributes` checks every file out
   with `\n` on Windows too, so a test of Windows line breaks writes `\r\n` as a literal.
+- Unit tests never see the user's settings folder: the build gives each module's test task one of its own under its
+  build folder, emptied before every run (`useOwnCreatorSettingsDirectory`, for the app's tests too).
 - Opt-in tests are skipped without their switch. Each kind is described beside it: the template builds and the web game
   (`template/src/test/.../template`), the end-to-end checks (`src/test/.../endToEnd`), the benchmarks
   (`src/test/.../benchmark`), and the real Claude Agent (`ai/src/test/.../ai/assistant`).

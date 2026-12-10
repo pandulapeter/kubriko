@@ -19,12 +19,28 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.dependencies
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
+import java.io.File
 
 /**
  * The system property that tells a Kubriko Creator test where the `creator` folder is, for the tests that read the sources of
  * every module.
  */
 const val CREATOR_DIRECTORY_PROPERTY = "kubrikoCreator.directory"
+
+/**
+ * The system property that moves Kubriko Creator's settings folder (foundation's `SETTINGS_DIRECTORY_PROPERTY`).
+ */
+const val CREATOR_SETTINGS_DIRECTORY_PROPERTY = "kubriko.creator.settingsDirectory"
+
+/**
+ * Gives the tests of this task a settings folder of their own under the build folder, emptied before each run, so that
+ * a test reaching Kubriko Creator's settings never reads or writes the user's.
+ */
+fun Test.useOwnCreatorSettingsDirectory() {
+    val directory = File(temporaryDir, "creator-settings")
+    systemProperty(CREATOR_SETTINGS_DIRECTORY_PROPERTY, directory.absolutePath)
+    doFirst { directory.deleteRecursively() }
+}
 
 /**
  * A module of Kubriko Creator (a plain JVM library the `:creator` app depends on): Kotlin with serialization, the style check,
@@ -53,6 +69,7 @@ class CreatorModulePlugin : Plugin<Project> {
         }
         tasks.withType<Test>().configureEach {
             systemProperty(CREATOR_DIRECTORY_PROPERTY, rootProject.file("creator").absolutePath)
+            useOwnCreatorSettingsDirectory()
         }
     }
 }
