@@ -10,6 +10,10 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidthState
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
+import com.pandulapeter.kubrikoCreator.ui.git.CommitDraft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,6 +55,7 @@ class WorkspaceGitSidePanelTest {
                         invocations += invocation
                         onSuccess()
                     },
+                    commitDraft = remember { CommitDraft() },
                     width = width,
                     row = PanelRow(1200.dp, panelsInRow = 2),
                 )
@@ -60,5 +66,34 @@ class WorkspaceGitSidePanelTest {
         waitForIdle()
         assertEquals(listOf<Invocation<*>>(Invocation(Commit, Commit.Input("Make the Ball faster"))), invocations)
         onNodeWithText("What did you change?").assertExists()
+    }
+
+    @Test
+    fun aMessageBeingWrittenIsStillThereWhenThePanelOpensAgain() = uiTest {
+        val width = PanelWidthState(Panel.VERSION_CONTROL, PanelLayout(emptyMap(), { _, _ -> }, {}))
+        val commitDraft = CommitDraft()
+        var isOpen by mutableStateOf(true)
+        showing {
+            Row {
+                if (isOpen) {
+                    WorkspaceGitSidePanel(
+                        gitState = state,
+                        rootDirectory = testDirectory(),
+                        screenplayRevision = MutableStateFlow(0),
+                        onCommand = { _, _ -> },
+                        commitDraft = commitDraft,
+                        width = width,
+                        row = PanelRow(1200.dp, panelsInRow = 2),
+                    )
+                }
+            }
+        }
+        onNode(hasSetTextAction()).performTextReplacement("Make the Ball faster")
+        isOpen = false
+        waitForIdle()
+        onNodeWithText("Make the Ball faster").assertDoesNotExist()
+        isOpen = true
+        waitForIdle()
+        onNodeWithText("Make the Ball faster").assertExists()
     }
 }

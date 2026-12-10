@@ -62,6 +62,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param onCommit Commits the changes with the message, calling `onCommitted` once they are committed, which clears the
  * message (a commit that fails keeps it).
  * @param areScreenplayRemindersShown Whether to say when the game changed but no page of the screenplay did.
+ * @param draft The message being written, which whoever outlasts the panel keeps.
  */
 @Composable
 internal fun GitPanel(
@@ -71,6 +72,7 @@ internal fun GitPanel(
     onDiscard: (ChangeEntry) -> Unit,
     modifier: Modifier = Modifier,
     areScreenplayRemindersShown: Boolean = false,
+    draft: CommitDraft = remember { CommitDraft() },
 ) = Column(
     modifier = modifier,
 ) {
@@ -81,7 +83,7 @@ internal fun GitPanel(
     when (val state = state.collectAsState().value) {
         GitState.Loading -> CircularProgressIndicator(modifier = Modifier.padding(16.dp).align(Alignment.CenterHorizontally))
         GitState.NoRepository -> NoRepository(onStartVersionControl)
-        is GitState.Ready -> Repository(state, onCommit, onDiscard, areScreenplayRemindersShown, Modifier.weight(1f))
+        is GitState.Ready -> Repository(state, draft, onCommit, onDiscard, areScreenplayRemindersShown, Modifier.weight(1f))
     }
 }
 
@@ -109,6 +111,7 @@ private fun NoRepository(
 @Composable
 private fun Repository(
     state: GitState.Ready,
+    draft: CommitDraft,
     onCommit: (message: String, onCommitted: () -> Unit) -> Unit,
     onDiscard: (ChangeEntry) -> Unit,
     areScreenplayRemindersShown: Boolean,
@@ -116,7 +119,6 @@ private fun Repository(
 ) = Column(
     modifier = modifier,
 ) {
-    var message by remember { mutableStateOf("") }
     var entryToDiscard by remember { mutableStateOf<ChangeEntry?>(null) }
     Column(
         modifier = Modifier.atMostHalfTheHeight().verticalScroll(rememberScrollState()),
@@ -134,12 +136,12 @@ private fun Repository(
                 ScreenplayReminder(modifier = Modifier.padding(top = 8.dp))
             }
             CommitForm(
-                message = message,
+                message = draft.message,
                 changeCount = state.changes.size,
-                onMessageChange = { message = it },
+                onMessageChange = { draft.message = it },
                 onCommit = {
-                    val sent = message
-                    onCommit(sent) { if (message == sent) message = "" }
+                    val sent = draft.message
+                    onCommit(sent) { if (draft.message == sent) draft.message = "" }
                 },
             )
         }

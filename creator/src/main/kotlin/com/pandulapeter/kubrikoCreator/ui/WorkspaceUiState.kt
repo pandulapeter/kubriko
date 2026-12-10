@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenpl
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.ui.git.CommitDraft
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
 
@@ -37,6 +38,11 @@ internal class WorkspaceUiState {
      * What the sprite editor keeps, its draft's undo steps among it, which the toolbar's buttons take first.
      */
     val spriteEditor = SpriteEditorState()
+
+    /**
+     * The commit message being written in the Version control panel, which is gone from the screen while it is closed.
+     */
+    val commitDraft = CommitDraft()
 
     var openPanel: SidePanel? by mutableStateOf(null)
         private set

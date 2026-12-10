@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidthState
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
+import com.pandulapeter.kubrikoCreator.ui.git.CommitDraft
 import com.pandulapeter.kubrikoCreator.ui.git.GitPanel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +38,7 @@ import java.io.File
  * @param rootDirectory The project's folder, whose screenplay settings say whether to remind about the pages.
  * @param screenplayRevision Raised whenever those settings may have changed, here or outside Kubriko Creator.
  * @param onCommand Dispatches a command, calling its second argument once the command succeeded.
+ * @param commitDraft The commit message being written, which outlasts the panel.
  */
 @Composable
 internal fun WorkspaceGitSidePanel(
@@ -44,6 +46,7 @@ internal fun WorkspaceGitSidePanel(
     rootDirectory: File,
     screenplayRevision: StateFlow<Int>,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
+    commitDraft: CommitDraft,
     width: PanelWidthState,
     row: PanelRow,
 ) {
@@ -59,5 +62,6 @@ internal fun WorkspaceGitSidePanel(
         onCommit = { message, onCommitted -> onCommand(Invocation(Commit, Commit.Input(message)), onCommitted) },
         onDiscard = { change -> onCommand(Invocation(DiscardChanges, DiscardChanges.Input(change.paths))) {} },
         areScreenplayRemindersShown = areRemindersShown,
+        draft = commitDraft,
     )
 }

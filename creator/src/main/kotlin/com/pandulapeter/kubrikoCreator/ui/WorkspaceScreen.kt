@@ -360,27 +360,18 @@ private fun WorkspaceSidePanel(
             width = rememberPanelWidth(Panel.AI, panelLayout),
             row = row,
         )
-        SidePanel.VERSION_CONTROL -> WorkspaceGitSidePanelOf(controller, rememberPanelWidth(Panel.VERSION_CONTROL, panelLayout), row)
+        SidePanel.VERSION_CONTROL -> WorkspaceGitSidePanel(
+            gitState = controller.git.state,
+            rootDirectory = controller.project.rootDirectory,
+            screenplayRevision = controller.commands.context.screenplay.revision,
+            onCommand = controller.commands::dispatch,
+            commitDraft = uiState.commitDraft,
+            width = rememberPanelWidth(Panel.VERSION_CONTROL, panelLayout),
+            row = row,
+        )
         SidePanel.SEARCH -> WorkspaceSearchSidePanel(controller.commands, controller.selection, controller.project.rootDirectory, controller.outsideChanges, uiState, rememberPanelWidth(Panel.SEARCH, panelLayout), row)
     }
 }
-
-/**
- * Hands the Version control panel what it shows and does from [controller].
- */
-@Composable
-private fun WorkspaceGitSidePanelOf(
-    controller: WorkspaceController,
-    width: PanelWidthState,
-    row: PanelRow,
-) = WorkspaceGitSidePanel(
-    gitState = controller.git.state,
-    rootDirectory = controller.project.rootDirectory,
-    screenplayRevision = controller.commands.context.screenplay.revision,
-    onCommand = controller.commands::dispatch,
-    width = width,
-    row = row,
-)
 
 /**
  * Hands the AI panel what it shows and does from [controller] and [assistant].
