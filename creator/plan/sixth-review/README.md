@@ -129,6 +129,10 @@ S27 is unverified: check it first.
   draft included). Verify, then fix or plan it.
 - `ProjectFormatState.refresh()`'s KDoc says it is "migrating an older one". With one project format and no support
   for older ones, that is either stale wording or migration code that shouldn't exist: check `ProjectFormat.prepare()`.
+- `DigestText.cut` cuts at the last line break before the budget. At the names level, types without a folder are one
+  long line, so a project with thousands of them may lose its whole type list rather than part of it.
+- `KubrikoSources` leaves a partial `*.download` file in the cache folder when a download fails midway (the next try
+  overwrites it): delete it on failure.
 
 ## Decisions
 
