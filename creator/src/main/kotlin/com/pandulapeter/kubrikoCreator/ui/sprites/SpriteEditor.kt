@@ -36,8 +36,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -61,6 +59,7 @@ import com.pandulapeter.kubrikoCreator.sprites.pixels.SpriteFrames
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.spriteLabel
 import com.pandulapeter.kubrikoCreator.ui.components.ProgressScreen
 import com.pandulapeter.kubrikoCreator.ui.historyStep
+import com.pandulapeter.kubrikoCreator.ui.isPrimaryModifierPressed
 import com.pandulapeter.kubrikoCreator.ui.text
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_close
@@ -133,7 +132,7 @@ internal fun SpriteEditor(
             .focusable()
             .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { focusRequester.requestFocus() }
             .onKeyEvent { event ->
-                val isShortcut = event.isCtrlPressed || event.isMetaPressed
+                val isShortcut = event.isPrimaryModifierPressed
                 event.type == KeyEventType.KeyDown && (state.onDraftKey(event.key, isShortcut, event.isShiftPressed) { save {} } || state.onKey(event.key, isShortcut, frame, draw))
             },
     ) {
@@ -242,7 +241,7 @@ internal fun SpriteEditorState.save(
 }
 
 /**
- * What a key does to the draft, with Ctrl or Cmd held when [isShortcut]: saving it ([onSave]), and undoing and redoing its
+ * What a key does to the draft, with the system's shortcut key held when [isShortcut]: saving it ([onSave]), and undoing and redoing its
  * steps, which let go of the selection first, and drop what floats as a step of its own. Returns whether the key did something, so undo and redo go
  * on to the workspace once the draft has no steps left.
  */

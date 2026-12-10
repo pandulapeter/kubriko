@@ -14,7 +14,7 @@ import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 
 /**
- * What a key pressed in the sprite editor does on [frame], with Ctrl or Cmd held when [isShortcut]: copy, cut, and paste
+ * What a key pressed in the sprite editor does on [frame], with the system's shortcut key held when [isShortcut]: copy, cut, and paste
  * (pasting puts down what floated before), Delete deleting what is selected or floats, Enter putting floating pixels down,
  * Escape letting go of both (pixels lifted but not put down stay where they were, as nothing was drawn yet), X swapping
  * the two colors, and a tool's letter choosing it. Drawing goes through [draw]; returns whether the key did something, so the rest (undo and redo above

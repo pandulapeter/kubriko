@@ -30,9 +30,9 @@ internal sealed interface SceneKeyAction {
 
     companion object {
         /**
-         * What [key] does, with Shift ([isShiftPressed]) and Ctrl or Cmd ([isCommandPressed]) held or not: Delete and
-         * Backspace remove, Ctrl or Cmd with D duplicates and with A selects every Actor, Escape selects none, and the
-         * arrows move by [step], ten times as far with Shift.
+         * What [key] does, with Shift ([isShiftPressed]) and the system's shortcut key ([isCommandPressed]) held or not:
+         * Delete and Backspace remove, the shortcut key with D duplicates and with A selects every Actor, Escape selects
+         * none, and the arrows move by [step], ten times as far with Shift.
          */
         fun of(key: Key, isShiftPressed: Boolean, isCommandPressed: Boolean, step: Float): SceneKeyAction? {
             val distance = if (isShiftPressed) step * SHIFT_NUDGE_FACTOR else step

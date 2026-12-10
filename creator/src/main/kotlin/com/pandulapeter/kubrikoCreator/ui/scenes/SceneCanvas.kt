@@ -42,8 +42,6 @@ import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
@@ -67,6 +65,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.components.FLASH_MAXIMUM_ALPHA
+import com.pandulapeter.kubrikoCreator.ui.isPrimaryModifierPressed
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.scene_zoom
 import org.jetbrains.compose.resources.stringResource
@@ -162,7 +161,7 @@ internal fun SceneCanvas(
             .onKeyEvent { event ->
                 if (event.type == KeyEventType.KeyUp) return@onKeyEvent gestures.commitNudge()
                 if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
-                val action = SceneKeyAction.of(event.key, event.isShiftPressed, event.isCtrlPressed || event.isMetaPressed, step) ?: return@onKeyEvent false
+                val action = SceneKeyAction.of(event.key, event.isShiftPressed, event.isPrimaryModifierPressed, step) ?: return@onKeyEvent false
                 if (action !is SceneKeyAction.Nudge) gestures.commitNudge()
                 performSceneKeyAction(
                     action = action,

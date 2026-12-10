@@ -72,6 +72,8 @@ import com.pandulapeter.kubrikoCreator.ui.LocalHealthHints
 import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.healthHintsOf
+import com.pandulapeter.kubrikoCreator.ui.otherModifierKey
+import com.pandulapeter.kubrikoCreator.ui.shortcutKey
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -216,7 +218,9 @@ class SceneEditorPaneTest {
         onRoot().performKeyInput { keyUp(Key.DirectionRight) }
         assertEquals(listOf(31f, 231f), (commands.single().input as SetActorsValues.Input).actors.map { it.x!! })
         commands.clear()
-        onRoot().performKeyInput { withKeyDown(Key.MetaLeft) { pressKey(Key.D) } }
+        onRoot().performKeyInput { withKeyDown(otherModifierKey) { pressKey(Key.D) } }
+        assertEquals(emptyList(), commands, "The key that isn't the system's shortcut key duplicated the Actors.")
+        onRoot().performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.D) } }
         val copies = (commands.single().input as RestoreActors.Input).actors
         assertEquals(listOf(2, 3), copies.map { it.actorIndex })
         actors = actors + copies.map { SceneActorEntry(it.typeId, it.state, it.actorId!!) }

@@ -66,9 +66,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- Key handlers that still read `isMetaPressed || isCtrlPressed` instead of `isPrimaryModifierPressed` (S8):
-  `ui/screenplay/PageChunkField.kt`, `ui/scenes/SceneCanvas.kt`, `ui/sprites/SpriteEditor.kt` (`SceneEditorPaneTest`
-  presses `Key.MetaLeft`, so it has to choose the key by system).
 - UI state still `remember`ed where it is lost: the console's expanded state and the sidebar's filter (when the
   window's content is rebuilt after an exception, S26), `AssistantForms` and `ConversationSearchState` (when the AI
   panel closes). Move them to `WorkspaceUiState`.

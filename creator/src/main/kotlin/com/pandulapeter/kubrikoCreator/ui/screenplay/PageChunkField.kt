@@ -35,8 +35,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -48,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.components.rememberMenuAnchor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
+import com.pandulapeter.kubrikoCreator.ui.isPrimaryModifierPressed
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.page_format_bold
 import kubriko.creator.generated.resources.page_format_heading
@@ -126,10 +125,10 @@ internal fun PageChunkField(
                         onDone()
                         return@onPreviewKeyEvent true
                     }
-                    if (images != null && (event.isMetaPressed || event.isCtrlPressed) && event.key == Key.V && images.paste(pastedImagesOf())) {
+                    if (images != null && event.isPrimaryModifierPressed && event.key == Key.V && images.paste(pastedImagesOf())) {
                         return@onPreviewKeyEvent true
                     }
-                    val format = if (event.isMetaPressed || event.isCtrlPressed) shortcuts[event.key] else null
+                    val format = if (event.isPrimaryModifierPressed) shortcuts[event.key] else null
                     format?.let { state.change(it) } != null
                 },
             state = state,

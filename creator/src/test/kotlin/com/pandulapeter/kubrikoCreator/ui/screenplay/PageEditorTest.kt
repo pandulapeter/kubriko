@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
@@ -30,12 +32,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.withKeyDown
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
+import com.pandulapeter.kubrikoCreator.ui.otherModifierKey
+import com.pandulapeter.kubrikoCreator.ui.shortcutKey
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -168,6 +173,20 @@ class PageEditorTest {
         onNode(hasSetTextAction()).performTextInput("@b")
         waitForIdle()
         onNodeWithText("Ball").assertExists()
+    }
+
+    @Test
+    fun onlyTheSystemsShortcutKeyFormatsTheChunkTypedInto() = uiTest(width = 900, height = 640) {
+        showing { PageEditor(name = "hero", text = page, onTextChange = {}) }
+        onNodeWithText("Moves").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction()).performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.B) } }
+        waitForIdle()
+        onNode(hasSetTextAction()).assertTextEquals("## Moves****")
+        onNode(hasSetTextAction()).performKeyInput { withKeyDown(otherModifierKey) { pressKey(Key.B) } }
+        waitForIdle()
+        val text = onNode(hasSetTextAction()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+        assertEquals(4, text.count { it == '*' }, "The key that isn't the system's shortcut key formatted the text.")
     }
 
     @Test
