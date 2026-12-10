@@ -7,7 +7,7 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.ui.scenes
+package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,19 +27,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_close_scene
 import kubriko.creator.generated.resources.action_try_again
 import kubriko.creator.generated.resources.ic_warning
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Says why a Scene can't be shown in place of it, offering to try again when that may help.
+ * Says why the workspace's center can't show what is selected ([title]) in place of it, offering to try again when that
+ * may help.
  */
 @Composable
-internal fun SceneNotice(
-    sceneName: String,
+internal fun CenterNotice(
+    title: String,
     message: String,
+    closeLabel: String,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onTryAgain: (() -> Unit)? = null,
@@ -58,7 +59,7 @@ internal fun SceneNotice(
             tint = MaterialTheme.colorScheme.tertiary,
         )
         Text(
-            text = sceneName,
+            text = title,
             style = MaterialTheme.typography.titleSmall,
         )
         Text(
@@ -75,7 +76,7 @@ internal fun SceneNotice(
                 }
             }
             OutlinedButton(onClick = onClose) {
-                Text(stringResource(Res.string.action_close_scene))
+                Text(closeLabel)
             }
         }
     }

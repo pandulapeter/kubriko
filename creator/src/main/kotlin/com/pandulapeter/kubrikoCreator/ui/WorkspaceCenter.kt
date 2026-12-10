@@ -38,9 +38,9 @@ import com.pandulapeter.kubrikoCreator.ui.components.ProgressScreen
 import com.pandulapeter.kubrikoCreator.ui.components.fadeInOnChange
 import com.pandulapeter.kubrikoCreator.ui.customEvents.CustomEventsEditor
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneEditorPane
-import com.pandulapeter.kubrikoCreator.ui.scenes.SceneNotice
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
 import com.pandulapeter.kubrikoCreator.ui.screenplay.MarkdownIdentity
+import com.pandulapeter.kubrikoCreator.ui.screenplay.OpenMarkdown
 import com.pandulapeter.kubrikoCreator.ui.screenplay.PageEditor
 import com.pandulapeter.kubrikoCreator.ui.screenplay.PageImageSource
 import com.pandulapeter.kubrikoCreator.ui.screenplay.PageLinksState
@@ -52,12 +52,15 @@ import com.pandulapeter.kubrikoCreator.workspace.Reveal
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kotlinx.coroutines.flow.Flow
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_close
+import kubriko.creator.generated.resources.action_close_scene
+import kubriko.creator.generated.resources.markdown_not_utf8
 import kubriko.creator.generated.resources.scene_preparing
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The middle of the workspace: the Scene shown, the editor of the selected type, the page editor showing a page or a
- * document, or the hint when nothing is selected.
+ * document (or why it can't), or the hint when nothing is selected.
  *
  * @param modifier Applied to whichever of them is shown, which the workspace's row places.
  * @param changedByHand The names of the types whose generated code was changed by hand.
@@ -69,7 +72,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param onCommandIfValid Applies a command unless it is rejected, returning why it was.
  * @param broughtBack The Actors each undo or redo put back, which the Scene editor selects.
  * @param editorAttention Told what the editors show, which the assistant offers.
- * @param markdownText The text of the page or document shown, once it is read, or null.
+ * @param markdown What was read of the page or document shown, or null until it is read.
  * @param onMarkdownTextChange Saves the page or document shown.
  * @param markdownLinks What the links of the page or document shown point at.
  * @param onAddPageImage Puts an image on the page shown, or null if a document is shown.
@@ -103,7 +106,7 @@ internal fun WorkspaceCenter(
     onCloseScene: () -> Unit,
     onSceneViewFailed: (revision: Int, exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
     editorAttention: EditorAttention? = null,
-    markdownText: String? = null,
+    markdown: OpenMarkdown? = null,
     onMarkdownTextChange: (text: String) -> Unit = {},
     markdownLinks: PageLinksState? = null,
     markdownIdentity: Any? = null,
@@ -161,20 +164,18 @@ internal fun WorkspaceCenter(
             editorAttention = editorAttention,
         )
     } else if (markdownTitle != null && sceneEditing == SceneEditingState.Closed) {
-        if (markdownText != null) {
-            PageEditor(
-                modifier = contentModifier,
-                name = markdownTitle,
-                text = markdownText,
-                onTextChange = onMarkdownTextChange,
-                links = markdownLinks,
-                identity = markdownIdentity ?: markdownTitle,
-                sprites = remember(resources) { SpriteFiles.of(resources).paths },
-                onAddImage = onAddPageImage,
-                showsWritingHints = selection is WorkspaceSelection.Page,
-                review = (selection as? WorkspaceSelection.Page)?.let { LocalPageReviews.current.rememberReviewOf(it.name, markdownText) },
-            )
-        }
+        MarkdownContent(
+            modifier = contentModifier,
+            selection = selection,
+            title = markdownTitle,
+            markdown = markdown,
+            onTextChange = onMarkdownTextChange,
+            links = markdownLinks,
+            identity = markdownIdentity ?: markdownTitle,
+            sprites = remember(resources) { SpriteFiles.of(resources).paths },
+            onAddImage = onAddPageImage,
+            onClose = onCloseScene,
+        )
     } else if (selection is WorkspaceSelection.Sprite && sceneEditing == SceneEditingState.Closed) {
         key(selection.path) {
             SpriteEditor(
@@ -192,6 +193,45 @@ internal fun WorkspaceCenter(
             modifier = contentModifier,
         )
     }
+}
+
+/**
+ * The page or document [selection] shows under [title]: the page editor on its text, a notice in its place when the file
+ * isn't UTF-8 text, and nothing until it is read ([markdown]), so that no notice shows while a file that can be read loads.
+ */
+@Composable
+private fun MarkdownContent(
+    modifier: Modifier,
+    selection: WorkspaceSelection,
+    title: String,
+    markdown: OpenMarkdown?,
+    onTextChange: (text: String) -> Unit,
+    links: PageLinksState?,
+    identity: Any,
+    sprites: List<String>,
+    onAddImage: ((PageImageSource, section: String?) -> Unit)?,
+    onClose: () -> Unit,
+) = when (markdown) {
+    is OpenMarkdown.Text -> PageEditor(
+        modifier = modifier,
+        name = title,
+        text = markdown.text,
+        onTextChange = onTextChange,
+        links = links,
+        identity = identity,
+        sprites = sprites,
+        onAddImage = onAddImage,
+        showsWritingHints = selection is WorkspaceSelection.Page,
+        review = (selection as? WorkspaceSelection.Page)?.let { LocalPageReviews.current.rememberReviewOf(it.name, markdown.text) },
+    )
+    OpenMarkdown.NotUtf8 -> CenterNotice(
+        modifier = modifier,
+        title = title,
+        message = stringResource(Res.string.markdown_not_utf8),
+        closeLabel = stringResource(Res.string.action_close),
+        onClose = onClose,
+    )
+    null -> Unit
 }
 
 /**
@@ -239,16 +279,18 @@ private fun SceneContent(
             highlight = revealed?.highlightInScene(sceneEditing.sceneName, flashStartedAt)
                 ?: shownAiStep?.let { it.step.highlightInScene(sceneEditing.sceneName, it.flashKey, flashStartedAt) },
         )
-        is SceneEditingState.Unsupported -> SceneNotice(
+        is SceneEditingState.Unsupported -> CenterNotice(
             modifier = modifier,
-            sceneName = sceneEditing.scene.name,
+            title = sceneEditing.scene.name,
             message = sceneEditing.reason.text(sceneEditing.arguments),
+            closeLabel = stringResource(Res.string.action_close_scene),
             onClose = onCloseScene,
         )
-        is SceneEditingState.Failed -> SceneNotice(
+        is SceneEditingState.Failed -> CenterNotice(
             modifier = modifier,
-            sceneName = sceneEditing.scene.name,
+            title = sceneEditing.scene.name,
             message = sceneEditing.reason.text(sceneEditing.arguments),
+            closeLabel = stringResource(Res.string.action_close_scene),
             onClose = onCloseScene,
             onTryAgain = onReloadScene,
         )

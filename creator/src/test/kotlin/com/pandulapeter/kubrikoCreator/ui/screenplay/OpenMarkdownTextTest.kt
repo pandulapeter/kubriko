@@ -43,7 +43,7 @@ class OpenMarkdownTextTest {
         File(root, "docs/combat.md").writeText("Swords.")
         documents.refresh(listOf("docs/combat.md"))
         var goneCount = 0
-        showing { Text(rememberOpenMarkdownText(screenplay, documents, movedFiles, WorkspaceSelection.Document("docs/combat.md"), onMoved = {}) { goneCount++ } ?: "Nothing") }
+        showing { Text(rememberOpenMarkdown(screenplay, documents, movedFiles, WorkspaceSelection.Document("docs/combat.md"), onMoved = {}) { goneCount++ }?.text ?: "Nothing") }
         waitUntil { onAllNodesWithText("Swords.").fetchSemanticsNodes().isNotEmpty() }
         documents.write("docs/combat.md", "Spears.")
         waitUntil { onAllNodesWithText("Spears.").fetchSemanticsNodes().isNotEmpty() }
@@ -61,8 +61,43 @@ class OpenMarkdownTextTest {
         File(root, "screenplay").mkdirs()
         File(root, "screenplay/hero.md").writeText("A knight.")
         screenplay.refresh()
-        showing { Text(rememberOpenMarkdownText(screenplay, documents, movedFiles, WorkspaceSelection.Page("hero"), onMoved = {}) {} ?: "Nothing") }
+        showing { Text(rememberOpenMarkdown(screenplay, documents, movedFiles, WorkspaceSelection.Page("hero"), onMoved = {}) {}?.text ?: "Nothing") }
         waitUntil { onAllNodesWithText("A knight.").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun aFileThatIsntUtf8TextIsToldApartFromOneNotReadYetAndFromOneThatIsGone() = uiTest {
+        val latin1 = "# Café\n".toByteArray(Charsets.ISO_8859_1)
+        File(root, "screenplay").mkdirs()
+        File(root, "screenplay/menu.md").writeBytes(latin1)
+        File(root, "screenplay/hero.md").writeText("A knight.")
+        File(root, "notes.md").writeBytes(latin1)
+        screenplay.refresh()
+        documents.refresh(listOf("notes.md"))
+        var selection by mutableStateOf<WorkspaceSelection>(WorkspaceSelection.Page("hero"))
+        val seen = ArrayList<Pair<WorkspaceSelection, OpenMarkdown?>>()
+        showing { seen += selection to rememberOpenMarkdown(screenplay, documents, movedFiles, selection, onMoved = {}) {} }
+        waitUntil { seen.last() == WorkspaceSelection.Page("hero") to OpenMarkdown.Text("A knight.") }
+        selection = WorkspaceSelection.Page("menu")
+        waitUntil { seen.last() == WorkspaceSelection.Page("menu") to OpenMarkdown.NotUtf8 }
+        selection = WorkspaceSelection.Document("notes.md")
+        waitUntil { seen.last() == WorkspaceSelection.Document("notes.md") to OpenMarkdown.NotUtf8 }
+        File(root, "notes.md").writeText("# Café\n")
+        documents.onChangedOutside()
+        waitUntil { seen.last().second == OpenMarkdown.Text("# Café\n") }
+        selection = WorkspaceSelection.Page("hero")
+        waitUntil { seen.last() == WorkspaceSelection.Page("hero") to OpenMarkdown.Text("A knight.") }
+        assertEquals(emptyList(), seen.filter { it.first == WorkspaceSelection.Page("hero") && it.second == OpenMarkdown.NotUtf8 }, "A page that can be read never shows the notice.")
+        assertEquals(null, seen.first().second, "Nothing is said about a file before it is read.")
+    }
+
+    @Test
+    fun whatWasReadIsTextOrNotUtf8OrNothing() {
+        assertEquals(OpenMarkdown.Text("# Café\n"), openMarkdownOf("# Café\n".toByteArray()))
+        assertEquals(OpenMarkdown.Text(""), openMarkdownOf(ByteArray(0)))
+        assertEquals(OpenMarkdown.NotUtf8, openMarkdownOf("# Café\n".toByteArray(Charsets.ISO_8859_1)))
+        assertNull(openMarkdownOf(null))
+        assertNull(OpenMarkdown.NotUtf8.text)
     }
 
     @Test
@@ -75,7 +110,7 @@ class OpenMarkdownTextTest {
         documents.refresh(listOf("docs/combat.md"))
         var selection by mutableStateOf<WorkspaceSelection>(WorkspaceSelection.Page("hero"))
         var goneCount = 0
-        showing { Text(rememberOpenMarkdownText(screenplay, documents, movedFiles, selection, onMoved = { selection = it }) { goneCount++ } ?: "Nothing") }
+        showing { Text(rememberOpenMarkdown(screenplay, documents, movedFiles, selection, onMoved = { selection = it }) { goneCount++ }?.text ?: "Nothing") }
         waitUntil { onAllNodesWithText("A knight.").fetchSemanticsNodes().isNotEmpty() }
         screenplay.move("hero", "cast/hero")
         waitUntil { selection == WorkspaceSelection.Page("cast/hero") }

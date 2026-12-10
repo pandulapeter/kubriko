@@ -21,3 +21,5 @@ The editor of pages and documents.
   it was comes from the turn's checkpoint (`AssistantTurns.pageBefore`), which Undo restores too, following the turn's
   moves. A page Undo would leave alone has no review, and none has one while a later turn of the conversation runs, so
   the diff is always what Undo brings back.
+- A page or document that isn't UTF-8 text is neither shown nor edited: the center says so in its place
+  (`OpenMarkdown.NotUtf8`), and shows nothing while a file is still being read, so no notice flashes before a page.

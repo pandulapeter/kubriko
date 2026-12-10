@@ -1328,6 +1328,7 @@
     <string name="action_open_address">Open</string>
     <string name="page_review_title">The assistant changed this page</string>
     <string name="page_review_note">Keep or undo everything it changed in its answer, as its card in the conversation does.</string>
+    <string name="markdown_not_utf8">This file isn't UTF-8 text, so Kubriko Creator can't show or edit it here. Save it as UTF-8 in another editor, or delete it from the sidebar.</string>
     <string name="page_empty">This page is empty. Add a paragraph to start it.</string>
     <string name="page_format_heading">Heading</string>
     <string name="page_format_bold">Bold</string>

@@ -62,10 +62,11 @@ import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
 import com.pandulapeter.kubrikoCreator.ui.git.RefreshingGitOnWindowFocus
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
+import com.pandulapeter.kubrikoCreator.ui.screenplay.OpenMarkdown
 import com.pandulapeter.kubrikoCreator.ui.screenplay.markdownEditOf
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMarkdownIdentity
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMentionedIn
-import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberOpenMarkdownText
+import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberOpenMarkdown
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageImageAdder
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageLinks
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageReviews
@@ -148,7 +149,7 @@ private fun WorkspaceContent(
     val sidebarDragState = rememberSidebarDragState(controller.commands, controller.creation)
     val sceneNames = remember(resources) { resources[ResourceGroup.SCENES].orEmpty().map { SceneStore.nameOf(it.file) }.distinct().sorted() }
     val openSceneName = (selection as? WorkspaceSelection.Scene)?.name
-    val markdownText = rememberOpenMarkdownText(controller.commands.context, controller.selection, selection)
+    val markdown = rememberOpenMarkdown(controller.commands.context, controller.selection, selection)
     WorkspaceDialogsOf(controller = controller, uiState = uiState, projectUpgrade = projectUpgrade)
     FollowingAiSteps(controller = controller, followedAiStep = followedAiStep, selection = selection)
     RefreshingGitOnWindowFocus(controller.git::refresh)
@@ -212,7 +213,7 @@ private fun WorkspaceContent(
                         shownAiStep = shownAiStep,
                         sidebarDragState = sidebarDragState,
                         panelLayout = panelLayout,
-                        markdownText = markdownText,
+                        markdown = markdown,
                     )
                     WorkspaceSidePanel(
                         panel = shownPanel,
@@ -456,7 +457,7 @@ private fun WorkspaceCenterOf(
     shownAiStep: ShownAiStep?,
     sidebarDragState: SidebarDragState,
     panelLayout: PanelLayout,
-    markdownText: String?,
+    markdown: OpenMarkdown?,
 ) = WorkspaceCenter(
     modifier = modifier,
     selection = selection,
@@ -480,9 +481,9 @@ private fun WorkspaceCenterOf(
     onCloseScene = controller.selection::clear,
     onSceneViewFailed = controller.sceneEditing::onViewFailed,
     editorAttention = uiState.editorAttention,
-    markdownText = markdownText,
+    markdown = markdown,
     onMarkdownTextChange = { text -> markdownEditOf(selection, text)?.let(controller.commands::dispatch) },
-    markdownLinks = rememberPageLinks(controller.commands.context, controller.selection, selection, markdownText, blockTypes, resources),
+    markdownLinks = rememberPageLinks(controller.commands.context, controller.selection, selection, markdown?.text, blockTypes, resources),
     markdownIdentity = rememberMarkdownIdentity(selection, controller.commands.context.movedFiles),
     onAddPageImage = rememberPageImageAdder(selection) { controller.commands.dispatch(it) },
     sprites = rememberSpriteEditing(controller.commands, controller.selection, uiState.spriteEditor),

@@ -35,11 +35,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * [rememberOpenMarkdownText] for the project of [context], following moves and closing what is gone through
+ * [rememberOpenMarkdown] for the project of [context], following moves and closing what is gone through
  * [selectionController].
  */
 @Composable
-internal fun rememberOpenMarkdownText(context: CommandContext, selectionController: SelectionController, selection: WorkspaceSelection): String? = rememberOpenMarkdownText(
+internal fun rememberOpenMarkdown(context: CommandContext, selectionController: SelectionController, selection: WorkspaceSelection): OpenMarkdown? = rememberOpenMarkdown(
     screenplay = context.screenplay,
     documents = context.documents,
     movedFiles = context.movedFiles,
@@ -49,20 +49,21 @@ internal fun rememberOpenMarkdownText(context: CommandContext, selectionControll
 )
 
 /**
- * The text of the page or document [selection] shows, read off the main thread again after every change to them, or null
- * until it is read, if it can't be (another program holds it), or if [selection] shows neither. One that Kubriko Creator
- * moved ([MovedFiles]) calls [onMoved] with where it is now, and one that is gone otherwise (deleted, or moved outside
- * Kubriko Creator) calls [onGone].
+ * The page or document [selection] shows, read off the main thread again after every change to them: its text, or that
+ * it isn't UTF-8 text. Null until it is read, if it can't be (another program holds it), or if [selection] shows
+ * neither, so that nothing is said about a file before it is read. One that Kubriko Creator moved ([MovedFiles]) calls
+ * [onMoved] with where it is now, and one that is gone otherwise (deleted, or moved outside Kubriko Creator) calls
+ * [onGone].
  */
 @Composable
-internal fun rememberOpenMarkdownText(
+internal fun rememberOpenMarkdown(
     screenplay: ScreenplayStore,
     documents: DocumentStore,
     movedFiles: MovedFiles,
     selection: WorkspaceSelection,
     onMoved: (WorkspaceSelection) -> Unit,
     onGone: () -> Unit,
-): String? {
+): OpenMarkdown? {
     val currentOnMoved by rememberUpdatedState(onMoved)
     val currentOnGone by rememberUpdatedState(onGone)
     val pageRevision by screenplay.revision.collectAsState()
@@ -91,19 +92,19 @@ internal fun rememberOpenMarkdownText(
         is WorkspaceSelection.Document -> documentRevision
         else -> 0
     }
-    val read = produceState<Pair<WorkspaceSelection, String?>?>(null, selection, revision) {
-        val text = withContext(Dispatchers.IO) {
+    val read = produceState<Pair<WorkspaceSelection, OpenMarkdown?>?>(null, selection, revision) {
+        val bytes = withContext(Dispatchers.IO) {
             runCatching {
                 when (selection) {
-                    is WorkspaceSelection.Page -> screenplay.read(selection.name)
-                    is WorkspaceSelection.Document -> documents.read(selection.path)
+                    is WorkspaceSelection.Page -> screenplay.readBytes(selection.name)
+                    is WorkspaceSelection.Document -> documents.readBytes(selection.path)
                     else -> null
                 }
             }.getOrNull()
         }
-        value = selection to text
+        value = selection to openMarkdownOf(bytes)
     }.value
-    // A text read for what was shown before is never handed to what is shown now.
+    // What was read for what was shown before is never handed to what is shown now.
     return read?.takeIf { it.first == selection }?.second
 }
 

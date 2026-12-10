@@ -17,11 +17,16 @@ import java.nio.charset.CodingErrorAction
 /**
  * This file's text, or null if it isn't UTF-8 text, which writing it back would change.
  */
-internal fun File.readUtf8Text(): String? = try {
+internal fun File.readUtf8Text(): String? = readBytes().utf8TextOrNull()
+
+/**
+ * The text these bytes of a page or document are, or null if they aren't UTF-8 text.
+ */
+public fun ByteArray.utf8TextOrNull(): String? = try {
     Charsets.UTF_8.newDecoder()
         .onMalformedInput(CodingErrorAction.REPORT)
         .onUnmappableCharacter(CodingErrorAction.REPORT)
-        .decode(ByteBuffer.wrap(readBytes()))
+        .decode(ByteBuffer.wrap(this))
         .toString()
 } catch (_: CharacterCodingException) {
     null
