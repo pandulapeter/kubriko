@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ai.assistant
 
 import com.agentclientprotocol.model.AuthMethodId
+import com.agentclientprotocol.model.StopReason
 import com.pandulapeter.kubrikoCreator.mcp.McpToolServer
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiClient
 import com.pandulapeter.kubrikoCreator.testing.FakeProcessRunner
@@ -274,6 +275,39 @@ class AssistantControllerTest {
         isAiEnabled.value = false
         withTimeout(5.seconds) { while (controller.currentChat.value != null || launcher.channels.any { !it.isStopped }) delay(10) }
         assertTrue(controller.chats.value.isEmpty())
+    }
+
+    @Test
+    fun isWorkingFollowsTheBusyChats() = blockingTest {
+        val isAiEnabled = MutableStateFlow(true)
+        val controller = controller(isAiEnabled = isAiEnabled)
+        assertFalse(controller.isWorking.value)
+        val idle = controller.startChat()
+        idle.state.first { it == ChatState.Ready }
+        onMain { idle.send("hello") }
+        idle.isBusy.first { !it }
+        val busy = controller.startChat()
+        busy.state.first { it == ChatState.Ready }
+        onMain { busy.send("wait") }
+        controller.isWorking.first { it }
+        isAiEnabled.value = false
+        controller.isWorking.first { !it }
+    }
+
+    @Test
+    fun stopAllEndsTheTurnOfEveryBusyChat() = blockingTest {
+        val controller = controller()
+        val first = controller.startChat()
+        first.state.first { it == ChatState.Ready }
+        onMain { first.send("wait") }
+        val second = controller.startChat()
+        second.state.first { it == ChatState.Ready }
+        onMain { second.send("wait") }
+        controller.isWorking.first { it }
+        onMain { controller.stopAll() }
+        controller.isWorking.first { !it }
+        assertEquals(TranscriptItem.TurnEnded(StopReason.CANCELLED), first.transcript.value.items.last())
+        assertEquals(TranscriptItem.TurnEnded(StopReason.CANCELLED), second.transcript.value.items.last())
     }
 
     @Test

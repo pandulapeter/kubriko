@@ -25,6 +25,7 @@ import androidx.compose.ui.window.LocalWindowExceptionHandlerFactory
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.pandulapeter.kubrikoCreator.ui.AppContent
+import com.pandulapeter.kubrikoCreator.ui.AssistantBusyDialog
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorTheme
 import com.pandulapeter.kubrikoCreator.ui.theme.ProvideInterfaceScale
@@ -51,6 +52,7 @@ fun main(args: Array<String>) {
     // A Gradle or IDE run has no app bundle, so macOS would show the Java launcher's name in the menu bar.
     System.setProperty("apple.awt.application.name", "Kubriko Creator")
     val graph = AppGraph.create()
+    val leavingGuard = LeavingGuard(isAssistantWorking = { graph.assistant.isWorking.value }, stopAssistant = graph.assistant::stopAll)
     application {
         val controller = graph.controller
         val settings by graph.creatorSettings.settings.collectAsState()
@@ -68,12 +70,13 @@ fun main(args: Array<String>) {
         val quit = remember {
             AppQuit(
                 scope = graph.scope,
-                leaving = { proceed -> (controller.screen.value as? AppScreen.Workspace).leaving(proceed) },
+                leaving = { proceed -> leavingGuard.leave(controller.screen.value.projectGuard(), proceed) },
                 shutdown = { graph.shutdown() },
                 exit = { exitApplication() },
             ).also { handleSystemQuit(it::request) }
         }
         val isQuitting by quit.isQuitting.collectAsState()
+        val isAskingAboutTheAssistant by leavingGuard.isAsking.collectAsState()
         var recoveries by remember { mutableIntStateOf(0) }
         val exceptionHandler = remember {
             CreatorWindowExceptionHandler(
@@ -110,18 +113,21 @@ fun main(args: Array<String>) {
                                             isQuitting = isQuitting,
                                             recentProjects = recentProjects,
                                             defaultParentDirectory = defaultParentDirectory,
-                                            onNewProject = { (screen as? AppScreen.Workspace).leaving { controller.showNewProject() } },
+                                            onNewProject = { leavingGuard.leave(screen.projectGuard()) { controller.showNewProject() } },
                                             onForgetRecentProject = controller::forgetRecentProject,
                                             onCreateProject = controller::createProject,
                                             onCancelCreatingProject = controller::cancelCreatingProject,
-                                            onOpenProject = { file -> (screen as? AppScreen.Workspace).leaving { controller.openProject(file) } },
-                                            onCloseProject = { (screen as? AppScreen.Workspace).leaving { controller.closeProject() } },
+                                            onOpenProject = { file -> leavingGuard.leave(screen.projectGuard()) { controller.openProject(file) } },
+                                            onCloseProject = { leavingGuard.leave(screen.projectGuard()) { controller.closeProject() } },
                                             mcp = graph.mcp,
                                             aiClients = graph.aiClients,
                                             assistant = graph.assistant,
                                             creatorSettings = graph.creatorSettings,
                                             homeFolder = homeFolder,
                                         )
+                                        if (isAskingAboutTheAssistant && !isQuitting) {
+                                            AssistantBusyDialog(onStopAndLeave = leavingGuard::confirm, onKeepWorking = leavingGuard::dismiss)
+                                        }
                                     }
                                 }
                             }
@@ -134,7 +140,6 @@ fun main(args: Array<String>) {
 }
 
 /**
- * Runs [proceed] once the workspace may be left (asking about the sprite editor's unsaved changes first), or at once when
- * no project is open.
+ * What the open project asks before it is left (the sprite editor's unsaved changes), or null when no project is open.
  */
-private fun AppScreen.Workspace?.leaving(proceed: () -> Unit) = if (this == null) proceed() else controller.selection.leaving(proceed)
+private fun AppScreen.projectGuard(): ((proceed: () -> Unit) -> Unit)? = (this as? AppScreen.Workspace)?.controller?.selection?.let { it::leaving }

@@ -29,7 +29,7 @@ module otherwise.
    `codebase-review` skill's execution (section 4), a few plans per agent in the batches under Execution, one building
    agent at a time by the rules below, re-checking each quoted snippet first, since fixes changed code after the plans
    were written.
-   Across the files: S5 and S9 build on `AppQuit`, `QuittingScreen`, and `ui/PrimaryModifier.kt`. Several files the plans add to are at or near the 500-line limit
+   Across the files: S9 builds on `AppQuit`, `QuittingScreen`, `LeavingGuard`, and `ui/PrimaryModifier.kt`. Several files the plans add to are at or near the 500-line limit
    (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`, `BlockTypesController.kt`, `CommandExecutor.kt`, and the Scene
    runtime's `SceneView.kt`); the plans say where the new code goes.
 3. **The decisions** the plans asked for were taken by the user on 2026-12-10 and are written into the plans, each
@@ -62,7 +62,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-9. **Leaving a project and the assistant's state:** S5, S4, S16.
+9. **Leaving a project and the assistant's state:** S4, S16.
 10. **Menus:** S9, S21.
 11. **The window and the system:** S29, S12, S7, S28.
 12. **Editing values and Blocks:** T5, T23, T6, T7.

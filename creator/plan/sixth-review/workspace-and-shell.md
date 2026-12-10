@@ -15,66 +15,11 @@ They run after the fix batches, which touch the same files (fix-5's S1 quit hand
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
-`ui/Console.kt`); S7 and S9 after S5 (all change `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
+`ui/Console.kt`); S4 reads `AssistantController.isWorking`, which leaving a project already asks. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group); S21's
 second half belongs to S9. S28 follows, moved here from fix-7; it stands alone, and so do W19 and W20. S29, the last,
 goes after S9.
-
-## S5: Ask before leaving a project while the assistant is still working
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** amended — the assistant is asked before the sprite editor, not after: the sprite dialog's Discard drops
-the draft at once (`state.discard()` before `proceed`), so a "Keep working" answered after it kept the project open with
-the draft already gone; the turns are stopped only once both guards let the user leave; where the dialog is composed is
-named.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/KubrikoCreatorApp.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/LeavingGuard.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AssistantBusyDialog.kt` (new),
-`ai/src/main/kotlin/com/pandulapeter/kubrikoCreator/ai/assistant/AssistantController.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/CLAUDE.md`, `src/main/composeResources/values/strings.xml`,
-tests: `src/test/kotlin/com/pandulapeter/kubrikoCreator/LeavingGuardTest.kt` (new), `ai/src/test/.../AssistantControllerTest.kt`
-
-**Waits for:** fix-5's S1 (the quit handler joins the same leaving path) and S5 quitting screen. Both landed: every quit goes
-through `AppQuit` (`AppQuit.kt`), whose `leaving` parameter is where `LeavingGuard.leave` goes, and `QuittingScreen`
-shows while `AppQuit.isQuitting`.
-
-### Problem
-Leaving a project (Close project, New project, Open, the window's close button) only asks the sprite editor
-(`KubrikoCreatorApp.kt`):
-
-```kotlin
-private fun AppScreen.Workspace?.leaving(proceed: () -> Unit) = if (this == null) proceed() else controller.selection.leaving(proceed)
-```
-
-Then `graph.assistant.setProject(...)` calls `endChats()`, which closes every conversation mid-turn (since
-`97544a878` it asks the agent to stop). A turn that was halfway through writing files is cut off without a word, and
-what it already changed stays with no review.
-
-### Fix
-1. `AssistantController`: `public val isWorking: StateFlow<Boolean>`, true while any open chat `isBusy`
-   (`chats.flatMapLatest { combine(it.map(AssistantChat::isBusy)) { it.any { busy -> busy } } }`, `false` for none).
-2. `LeavingGuard` (app root package, a plain tested class, created once in `main` with `graph.assistant`):
-   `fun leave(workspace: AppScreen.Workspace?, proceed: () -> Unit)` asks about the assistant first: if `isWorking`, it
-   sets `pendingLeave: StateFlow<(() -> Unit)?>` instead of going on. Only then (at once when idle, or on `confirm()`)
-   does it run the sprite editor's guard (`selection.leaving`), whose own dialog may still keep the project open;
-   the order matters because that dialog's Discard drops the draft before it proceeds, while "Keep working" here loses
-   nothing. Once the sprite guard proceeds, it stops the turns (`AssistantChat.stop()` on each busy chat, through a new
-   `AssistantController.stopAll()`, so the quit path, which may never recompose into `setProject(null)`, stops them
-   too) and runs `proceed`. `dismiss()` clears `pendingLeave`. `KubrikoCreatorApp.leaving` and the close request use
-   it, and so does S1's quit handler; `AssistantBusyDialog` is composed in the window's content beside `AppContent`
-   while `pendingLeave` is set.
-3. `AssistantBusyDialog` (a `CreatorDialog`): "The assistant is still working", body "Leaving the project stops its
-   turn; what it changed so far stays, and can be reviewed after reopening the project in Version control.", buttons
-   **Stop and leave** and **Keep working** (default, Escape). Strings in `strings.xml`.
-4. Only leaving the project asks; selecting another type or Scene (`SelectionController.leaving`) never does.
-
-### Tests
-- `LeavingGuardTest`: `leavingWhileIdleProceeds`, `leavingWhileWorkingWaitsForConfirm`, `dismissKeepsTheProject`,
-  `theAssistantIsAskedBeforeTheSpriteGuard` (dismissing it never reaches the sprite guard), and
-  `aSpriteGuardThatKeepsTheProjectLeavesTheTurnRunning` (no `stopAll`).
-- `AssistantControllerTest.isWorkingFollowsTheBusyChats`.
-- A snapshot of `AssistantBusyDialog`.
 
 ## W6: Release the Scene editor's classes once no view uses them, not after a fixed five seconds
 
@@ -170,7 +115,7 @@ learns a turn stopped for them.
 ### Fix
 1. `AssistantAttention` (enum `NONE`, `WORKING`, `NEEDS_ANSWER`) and a pure `assistantAttentionOf(isWorking,
    hasPermissionRequest, hasQuestion)`; `@Composable rememberAssistantAttention(assistant, questions)` in the same file
-   combines `assistant.isWorking` (added by S5; add it here if S5 has not landed), every chat's `permissionRequest`
+   combines `assistant.isWorking`, every chat's `permissionRequest`
    (`chats.flatMapLatest`), and `controller.commands.context.questions.pending` (which an outside MCP client's
    `ask_user` fills too). `WorkspaceScreen.kt` is exactly 500 lines, so it only passes the result into
    `WorkspaceToolbarOf` (fold another line there if needed); nothing else of this plan goes into that file.
@@ -1121,7 +1066,7 @@ later, and the user has to ask for the logout again.
   itself (`System.exit(0)` in the JDK's `_AppEventHandler.performQuit`) and doesn't return, where `AppQuit.exit` is
   Compose's `exitApplication()`.
 - `AppQuit.leaving` runs `proceed` or never calls back at all when the user keeps the project open (the sprite
-  editor's dialog, S5's assistant dialog), so `AppQuit` can't tell a kept project from a dialog still open.
+  editor's dialog, `AssistantBusyDialog`), so `AppQuit` can't tell a kept project from a dialog still open.
   `SelectionController.leaveGuard` is also what a change of selection asks, and a dialog closed by the window's
   recovery (`closeDialogs()`) calls nothing back, so a callback for "kept" threaded through them would still leave a
   held response unanswered there, and the logout waiting until macOS gives up on Creator.
@@ -1137,7 +1082,7 @@ later, and the user has to ask for the logout again.
    answer is held and given `proceed()` after `shutdown`, also when `shutdown` throws, in place of `exit`. When
    `leaving` returns without having run it (a dialog asks), the answer is given `cancel()` at once: the logout is
    interrupted because Creator needs a decision, and a later Discard or Stop and leave quits as the window's close
-   button does. So `leaving` keeps its one callback, no dialog can leave a held answer behind, and S5's
+   button does. So `leaving` keeps its one callback, no dialog can leave a held answer behind, and
    `LeavingGuard` needs nothing for this. A second system request while an answer is held brings the same
    `QuitResponse`, so it is ignored, never cancelled.
 2. `handleSystemQuit` only wraps the `QuitResponse` (`performQuit` and `cancelQuit`) and passes it to `quit` on the UI

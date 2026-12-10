@@ -98,6 +98,12 @@ public class AssistantController(
     override val savedConversations: StateFlow<List<SavedConversation>> = chatList.saved
 
     override val currentChat: StateFlow<AssistantChat?> = chatList.current
+
+    /**
+     * Whether a turn runs in any open conversation, always false while AI features are off.
+     */
+    public val isWorking: StateFlow<Boolean> = combine(isAiEnabled, chats.flatMapLatest(::isAnyBusy)) { isOn, isBusy -> isOn && isBusy }
+        .stateIn(scope, SharingStarted.Eagerly, false)
     private val commands = AgentCommands(runner, sources.installer, home, ioDispatcher, sources.node)
     private val signIns: AssistantSignIn = AssistantSignIn(
         scope = scope,
@@ -366,6 +372,13 @@ public class AssistantController(
     }
 
     /**
+     * Asks every conversation that runs a turn to stop it, as leaving the project or quitting does.
+     */
+    public fun stopAll() {
+        chats.value.filter { it.isBusy.value }.forEach(AssistantChat::stop)
+    }
+
+    /**
      * Ends every conversation, the sign-in, and the agent, when AI features are turned off.
      */
     private fun turnOff() {
@@ -388,6 +401,8 @@ public class AssistantController(
      */
     public suspend fun awaitPending(): Unit = host.awaitPending()
 }
+
+private fun isAnyBusy(chats: List<AssistantChat>) = if (chats.isEmpty()) flowOf(false) else combine(chats.map(AssistantChat::isBusy)) { busy -> busy.any { it } }
 
 /**
  * How many messages a search of the conversations lists at most, enough to look through; a longer query finds the rest.

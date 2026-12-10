@@ -87,6 +87,10 @@
     <string name="prototype_banner">Early prototype – not ready for serious use.</string>
     <string name="opening_project">Opening %1$s…</string>
     <string name="quitting">Closing Kubriko Creator…</string>
+    <string name="assistant_busy_title">The assistant is still working</string>
+    <string name="assistant_busy_message">Leaving the project stops its turn. What it changed so far stays, and can be reviewed in Version control after you open the project again.</string>
+    <string name="action_stop_and_leave">Stop and leave</string>
+    <string name="action_keep_working">Keep working</string>
     <string name="status_unexpected_problem">Kubriko Creator ran into a problem: %1$s</string>
     <string name="error_not_a_gradle_project">Kubriko Creator couldn't open this folder as a Gradle project.</string>
     <string name="error_project_not_opened">Kubriko Creator couldn't open the project: %1$s</string>

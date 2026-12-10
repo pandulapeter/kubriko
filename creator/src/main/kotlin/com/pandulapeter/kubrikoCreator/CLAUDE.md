@@ -54,6 +54,9 @@ Use these rather than your own:
   controller (`PackageLayeringTest`).
 - Every way of quitting goes through `AppQuit`: the window's close button and the system's own Quit (on macOS the app
   menu's, the Dock's, and logging out, through `handleSystemQuit`, since the JDK's default ends the process at once).
+- Every way of leaving a project (closing it, opening or starting another, quitting) goes through `LeavingGuard`, which
+  asks about a running assistant turn before the sprite editor's unsaved changes, since that dialog's Discard drops the
+  draft at once while keeping the assistant working loses nothing; the turns are stopped only once both let the user go.
 - While the app quits, the window shows only `QuittingScreen`, which takes no input: closing the project puts the
   welcome screen behind it, where a click could otherwise open another project halfway through.
 - Quitting (`AppGraph.shutdown`) closes the AI server, the agent, and the open project side by side off the UI thread,
