@@ -19,7 +19,8 @@ the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceControll
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 with decisions to make first; S21's second half belongs to S9.
-S28 is last, moved here from fix-7 with a decision of its own; it stands alone.
+S28 follows, moved here from fix-7 with a decision of its own; it stands alone, and so does W19, the last, moved here
+from the README's unverified notes.
 
 ## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
 
@@ -1227,3 +1228,53 @@ shortening the label to something that no longer says what is sized.
 - `CreatorSettingsDialogTest`: the default size's segment reads as the design chosen and is the selected one; the
   label "Interface size" is on one line (its height equals Theme's) at the dialog's smallest width; picking a size
   still sends its saved scale. The snapshot `creator-settings` (`AiFeaturesOffTest`) is looked at.
+
+## W19: Read what a game played through the Gradle session task prints in the encoding it prints in
+
+**Kind:** bug  ·  **Severity:** low
+**Challenged:** not yet (moved here from the README's unverified notes: which encoding is right depends on how Gradle
+hands on a task's output, which no test on a Mac shows wrong).
+**Files:** `gradle-session/src/main/resources/kubriko-creator-session.init.gradle.kts`,
+`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/GameLaunch.kt` (KDoc),
+`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/CLAUDE.md`, tests below
+
+### Problem
+A game Creator starts itself prints in UTF-8, since `GameLaunch.command` adds `-Dstdout.encoding=UTF-8` and
+`-Dstderr.encoding=UTF-8` after the `run` task's own arguments and `GameProcess` reads its output as UTF-8
+(`GameProcessTest.theGamePrintsInTheEncodingItsOutputIsReadIn`). The fallback doesn't: when the classpath file has no
+`launch.` lines (`GameBuilds` answers `GameLaunchPreparation.Unavailable`), `SessionController.play` runs the init
+script's `kubrikoCreatorSession` task, a `JavaExec` that gets only the `run` task's arguments:
+
+```kotlin
+tasks.register<JavaExec>("kubrikoCreatorSession") {
+    …
+    jvmArgs(run.jvmArgs ?: emptyList<String>())
+```
+
+There the game's output takes three steps to the console: the game prints bytes in its own `stdout.encoding` (the
+system's encoding when its output is no terminal, so a Windows code page), the Gradle daemon turns them into text
+with its own default charset, and the Tooling API hands that text to Creator's `LineOutputStream`, which reads UTF-8.
+Where the first two differ (Windows, with the daemon on UTF-8), every accented letter a game prints or logs to
+standard output is garbled in the console. The session's own messages are not affected: they go through the socket,
+UTF-8 on both ends.
+
+Not verified: that the daemon decodes a `JavaExec`'s output with `Charset.defaultCharset()` (read from Gradle's
+`LineBufferingOutputStream`, from memory), and when a real project reaches the fallback at all (its `run` task needs
+a main class for the session task itself to work, and then the classpath task writes the `launch.` lines).
+
+### Fix
+1. First find out whether the fallback is still reachable with a project whose session task can run. If it isn't,
+   delete it (`GameLaunchPreparation.Unavailable`, the `kubrikoCreatorSession` task, `SessionInitScript.SESSION_TASK_NAME`,
+   and the `isSession` handling of `CreatorTaskRunner`) rather than fix it, and report a classpath file without
+   `launch.` lines as the failure it then is.
+2. Otherwise make the game print in what the daemon reads: in the task,
+   `systemProperty("stdout.encoding", java.nio.charset.Charset.defaultCharset().name())` and the same for
+   `stderr.encoding`, evaluated in the daemon, after the `run` task's arguments so they win. UTF-8 fixed there would be
+   wrong for a daemon that isn't on UTF-8.
+3. `GameLaunch.command`'s KDoc and the package's `CLAUDE.md` say which path prints in what.
+
+### Tests
+- `SessionInitScriptTest`: the session task sets both properties (the script's text, as its other tests read it), or
+  the task is gone.
+- `ProjectTemplateIntegrationTest` (opt-in): a game played through the session task with the daemon started on
+  `-Dfile.encoding=ISO-8859-1` logs an accented line that arrives whole.
