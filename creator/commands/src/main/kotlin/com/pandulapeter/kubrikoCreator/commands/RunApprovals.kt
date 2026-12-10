@@ -1,0 +1,223 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands
+
+import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Kubriko Creator's own gate before the project's code runs, for every agent, since an agent in an auto-approve mode asks
+ * nothing: the project's text reaches the model as instructions, so a cloned project could steer an agent into writing
+ * code and running it. Code an agent changed since the user last played, reloaded the Scene, or allowed a run is run only
+ * once the user allows it: `start_game` asks ([approve]), and the Scene editor and the web player wait ([needsApproval]).
+ * What the user changed through Creator (and the code Creator regenerated after it) is never asked about, nor are
+ * screenplay pages, which aren't code.
+ *
+ * @param changes The change lock, held while a checkpoint is taken, so it never catches a change half made.
+ */
+public class RunApprovals internal constructor(
+    private val context: CommandContext,
+    private val changes: Mutex,
+) {
+
+    /**
+     * A run waiting for the user's answer.
+     *
+     * @param origin The assistant's conversation and tool call that asked to run.
+     * @param changedCount How many files an agent changed since the last approval, or null if that couldn't be told.
+     */
+    public data class RunRequest(
+        val id: Long,
+        val origin: AiStepOrigin,
+        val changedCount: Int?,
+    )
+
+    private class Pending(
+        val request: RunRequest,
+        val answer: CompletableDeferred<Boolean>,
+    )
+
+    /**
+     * What the files were at the last approval, or at the start of the session's first turn: null before any turn, since
+     * no agent changed anything yet; [isBaselineKnown] false once one did but the files couldn't be kept.
+     */
+    private var baseline: FileCheckpoint? = null
+    private var isBaselineKnown = true
+    private var hasAgentChanges = false
+    private val runningTurns = HashSet<Pair<String, Int>>()
+    private val lock = Any()
+    private val ids = AtomicLong()
+    private val waiting = ArrayList<Pending>()
+    private val _requests = MutableStateFlow(emptyList<RunRequest>())
+
+    /**
+     * The runs waiting for the user's answer, the oldest first.
+     */
+    public val requests: StateFlow<List<RunRequest>> = _requests.asStateFlow()
+    private val _needsApproval = MutableStateFlow(false)
+
+    /**
+     * Whether code an agent changed may wait to be run: while a turn of the assistant runs, and once one ended having
+     * changed more than the user's own files, until the user allows a run. Cheap to read.
+     */
+    public val needsApproval: StateFlow<Boolean> = _needsApproval.asStateFlow()
+
+    /**
+     * Returns whether the project's code may run for [origin]: at once for an outside client (null), whose own permission
+     * prompts cover its tools, and when no agent changed anything since the last approval; otherwise once the user
+     * answers. A cancelled caller takes its request away. When the files can't be compared, it asks.
+     */
+    public suspend fun approve(origin: AiStepOrigin?): Boolean {
+        if (origin == null) return true
+        val from = synchronized(lock) { if (isBaselineKnown) baseline ?: return true else null }
+        val now = checkpoint()
+        val changed = if (from == null || now == null) null else withContext(context.ioDispatcher) { agentChangesBetween(from, now) }
+        if (changed?.isEmpty() == true) {
+            approved(now)
+            return true
+        }
+        val pending = Pending(RunRequest(ids.incrementAndGet(), origin, changed?.size), CompletableDeferred())
+        synchronized(lock) {
+            waiting += pending
+            publishRequests()
+        }
+        val isAllowed = try {
+            pending.answer.await()
+        } finally {
+            synchronized(lock) {
+                waiting.remove(pending)
+                publishRequests()
+            }
+        }
+        if (isAllowed) approved(now)
+        return isAllowed
+    }
+
+    /**
+     * Answers the run request [id]; nothing happens if it no longer waits.
+     */
+    public fun answer(id: Long, isAllowed: Boolean) {
+        synchronized(lock) { waiting.firstOrNull { it.request.id == id } }?.answer?.complete(isAllowed)
+    }
+
+    /**
+     * Approves the project as it is now, which the user is about to run: their own Play, or the Scene's Reload. Does
+     * nothing before any turn, so playing a project no agent worked on keeps no checkpoint.
+     */
+    public suspend fun approveCurrent() {
+        if (synchronized(lock) { baseline == null && isBaselineKnown }) return
+        approved(checkpoint())
+    }
+
+    /**
+     * Notes that a turn of the conversation [conversationId] began at [revision], with the files as they were then
+     * ([before]; null if they couldn't be kept).
+     */
+    internal fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?) = synchronized(lock) {
+        runningTurns += conversationId to revision
+        if (baseline == null && isBaselineKnown) {
+            baseline = before
+            isBaselineKnown = before != null
+        }
+        publishNeedsApproval()
+    }
+
+    /**
+     * Notes that a turn that began at [revision] ended, with the files as they are at [after] (null if they couldn't be
+     * kept), so a turn that changed nothing but the user's files leaves nothing to approve.
+     */
+    internal suspend fun onTurnEnded(conversationId: String, revision: Int, after: FileCheckpoint?) {
+        try {
+            recheck(after)
+        } finally {
+            onTurnLeft(conversationId, revision)
+        }
+    }
+
+    /**
+     * Notes that the turn that began at [revision] runs no more, leaving what it changed to approve as it was.
+     */
+    internal fun onTurnLeft(conversationId: String, revision: Int): Unit = synchronized(lock) {
+        runningTurns -= conversationId to revision
+        publishNeedsApproval()
+    }
+
+    /**
+     * Notes that the conversation [conversationId] ended, so none of its turns runs any more.
+     */
+    internal fun onConversationForgotten(conversationId: String): Unit = synchronized(lock) {
+        runningTurns.removeAll { it.first == conversationId }
+        publishNeedsApproval()
+    }
+
+    /**
+     * Compares the files at [now] (taken now if null and possible) with the last approval, after they were put back or a
+     * turn ended, so that nothing is left to approve once only the user's changes are left.
+     */
+    internal suspend fun recheck(now: FileCheckpoint? = null) {
+        val from = synchronized(lock) { if (isBaselineKnown) baseline ?: return else null }
+        val checkpoint = now ?: checkpoint()
+        val hasChanges = from == null || checkpoint == null || withContext(context.ioDispatcher) { agentChangesBetween(from, checkpoint) }.isNotEmpty()
+        synchronized(lock) {
+            hasAgentChanges = hasChanges
+            publishNeedsApproval()
+        }
+    }
+
+    private fun approved(now: FileCheckpoint?) = synchronized(lock) {
+        baseline = now
+        isBaselineKnown = now != null
+        hasAgentChanges = false
+        publishNeedsApproval()
+    }
+
+    /**
+     * The files that changed between [from] and [now] that weren't Creator's alone, written for the user: changed by an
+     * agent's own tools, by a command of an agent, or since by someone else. Screenplay pages aren't code. Reads the disk.
+     */
+    private fun agentChangesBetween(from: FileCheckpoint, now: FileCheckpoint): List<String> {
+        val root = context.project.rootDirectory.absoluteFile
+        val ownWrites = context.scenes.ownWrites
+        val writers = ownWrites.writersSince(from.ownWritesGeneration).mapKeys { (file, _) -> file.relativeTo(root).invariantSeparatorsPath }
+        return from.changesUntil(now).filter { path ->
+            PageNaming.nameOf(path) == null && writers[path].let { pathWriters ->
+                pathWriters == null || pathWriters.any { it != OwnWrites.USER && it != OwnWrites.CREATOR } || !ownWrites.isAsLastWritten(File(root, path))
+            }
+        }
+    }
+
+    private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {
+        context.blockTypes?.awaitWrites()
+        try {
+            withContext(context.ioDispatcher) { context.checkpoints.take() }
+        } catch (_: IOException) {
+            null
+        }
+    }
+
+    private fun publishRequests() {
+        _requests.value = waiting.map { it.request }
+    }
+
+    private fun publishNeedsApproval() {
+        _needsApproval.value = runningTurns.isNotEmpty() || hasAgentChanges
+    }
+}

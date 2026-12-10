@@ -310,6 +310,7 @@ private fun ChatContent(
                     onAnswer(question.id, answer)
                     if (isLate) answering.launch { chat.send(getString(Res.string.assistant_question_late_answer, question.text, answer)) }
                 },
+                runRequests = rememberRunRequests(toolsId),
                 jumpTo = jumpTo?.takeIf { state == ChatState.Ready },
                 onJumped = onJumped,
             )

@@ -41,6 +41,12 @@ public interface WriteCommand<I> : EditorCommand<I> {
     public fun validate(context: CommandContext, input: I): Rejection?
 
     /**
+     * Why an AI's tool call with [input] is refused before [validate], for what only the user may do: run, unlike
+     * [validate], only for tool calls, and may read the disk.
+     */
+    public suspend fun validateCall(context: CommandContext, input: I): Rejection? = null
+
+    /**
      * Why [input], made by undoing or redoing a change, can't restore what was there before. What was there may refer to
      * types, Scenes, or sounds deleted since, which is valid to keep though not to create, so a command whose input holds
      * such content checks only the structure here (that its type, Event, or Scene exists, and that names don't clash).

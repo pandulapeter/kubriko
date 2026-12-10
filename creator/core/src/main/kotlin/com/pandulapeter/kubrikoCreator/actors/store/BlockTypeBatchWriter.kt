@@ -23,8 +23,9 @@ internal class BlockTypeBatchWriter(
 ) {
 
     /**
-     * Writes [batch] in order, each as the writers that queued it, stopping at the first write that fails, and regenerates the code from [types] and
-     * [customEvents] once all are written, unless [unregenerated] stands in for the regeneration.
+     * Writes [batch] in order, each as the writers that queued it, stopping at the first write that fails, and regenerates
+     * the code from [types] and [customEvents] once all are written, as all of them, unless [unregenerated] stands in for
+     * the regeneration.
      */
     fun write(batch: List<PendingWrite>, types: List<BlockTypeDefinition>, customEvents: List<CustomEventDefinition>, unregenerated: RegeneratedCode?): BatchResult {
         batch.forEachIndexed { index, write ->
@@ -49,7 +50,9 @@ internal class BlockTypeBatchWriter(
         }
         if (unregenerated != null) return BatchResult(writtenCount = batch.size, regenerated = unregenerated)
         return try {
-            val regenerated = repository.regenerate(types, overwriting = batch.filterIsInstance<PendingWrite.Overwrite>().mapTo(mutableSetOf()) { it.name }, customEvents = customEvents)
+            val regenerated = repository.writingAs(batch.flatMapTo(HashSet()) { it.writers }) {
+                repository.regenerate(types, overwriting = batch.filterIsInstance<PendingWrite.Overwrite>().mapTo(mutableSetOf()) { it.name }, customEvents = customEvents)
+            }
             BatchResult(writtenCount = batch.size, regenerated = regenerated, buildFileChanges = syncBuildFiles())
         } catch (exception: Exception) {
             if (exception is CancellationException) throw exception

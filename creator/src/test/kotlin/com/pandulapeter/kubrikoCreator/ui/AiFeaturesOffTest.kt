@@ -23,14 +23,17 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.AiStep
+import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
+import com.pandulapeter.kubrikoCreator.commands.RunApprovals
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.assistant.RunApprovalCard
 import com.pandulapeter.kubrikoCreator.ui.assistant.ScreenplayOfferCard
 import com.pandulapeter.kubrikoCreator.ui.components.DescriptionPreview
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
@@ -87,6 +90,7 @@ class AiFeaturesOffTest {
         }
         WelcomeScreen(error = null, errorArguments = emptyList(), recentProjects = emptyList(), onNewProject = {}, onOpenProject = {}, onForgetRecentProject = {}, onOpenSettings = {})
         WorkspaceHint(Modifier.height(240.dp))
+        RunApprovalCard(request = RunApprovals.RunRequest(id = 1, origin = AiStepOrigin("conversation"), changedCount = 2), onAnswer = {})
         CompositionLocalProvider(LocalDescriptionWriter provides DescriptionWriter(isBusy = false) {}) {
             ScreenplayReminder()
             ScreenplayOfferCard(isShown = true, onAnswered = {})

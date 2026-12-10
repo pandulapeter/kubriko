@@ -77,7 +77,7 @@ public class BlockTypeStore private constructor(
      */
     public val generatedPath: String get() = codeLocation.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE)
     private val generatedDirectory get() = File(rootDirectory, generatedPath)
-    private val generatedCode = GeneratedCodeFiles(rootDirectory, generatedDirectory)
+    private val generatedCode = GeneratedCodeFiles(rootDirectory, generatedDirectory) { ownWrites.record(it) }
     private val converted = ConvertedTypes(rootDirectory, codeLocation, ownWrites)
     private val projectBlockFiles = NamedDefinitionFiles.projectBlocks(rootDirectory, ownWrites)
     private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory), "${settings.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
@@ -278,7 +278,7 @@ public class BlockTypeStore private constructor(
      */
     private fun deleteGeneratedCode(name: String, evenIfChangedByHand: Boolean = false) {
         val file = generatedFile(name)
-        if (evenIfChangedByHand || !file.isFile || GeneratedFile.isUnchanged(file.readText())) file.delete()
+        if ((evenIfChangedByHand || !file.isFile || GeneratedFile.isUnchanged(file.readText())) && file.delete()) ownWrites.record(file)
         generatedCode.forget(name)
         // Its code may be gone, so the next regeneration writes it even from the same types, as after an undone delete.
         lastGeneration = null

@@ -106,6 +106,7 @@ import kubriko.creator.generated.resources.error_command_number_edge_not_taken
 import kubriko.creator.generated.resources.error_command_number_invalid
 import kubriko.creator.generated.resources.error_command_only_parent_has_actors
 import kubriko.creator.generated.resources.error_command_opacity_out_of_range
+import kubriko.creator.generated.resources.error_command_page_image_outside_project
 import kubriko.creator.generated.resources.error_command_page_image_source
 import kubriko.creator.generated.resources.error_command_page_image_unreadable
 import kubriko.creator.generated.resources.error_command_page_not_moved
@@ -166,6 +167,7 @@ import kubriko.creator.generated.resources.error_command_rule_other_sections
 import kubriko.creator.generated.resources.error_command_rule_section_unended_not_last
 import kubriko.creator.generated.resources.error_command_rule_target_not_deciding
 import kubriko.creator.generated.resources.error_command_rule_unknown
+import kubriko.creator.generated.resources.error_command_run_declined
 import kubriko.creator.generated.resources.error_command_scale_negative
 import kubriko.creator.generated.resources.error_command_screenplay_settings_unreadable
 import kubriko.creator.generated.resources.error_command_sentence_invalid
@@ -234,6 +236,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.FOLDER_EXISTS, CommandProblem.FOLDER_TOP, CommandProblem.FOLDER_INTO_ITSELF, CommandProblem.FOLDER_ALREADY_THERE, CommandProblem.FOLDER_NOT_EMPTY, CommandProblem.FILE_NOT_PUT_IN_FOLDER,
     -> folderResource()
     CommandProblem.TURN_CANCELLED -> Res.string.assistant_turn_cancelled
+    CommandProblem.RUN_DECLINED -> Res.string.error_command_run_declined
     CommandProblem.COMPOSABLE_FILE_TAKEN -> Res.string.error_command_composable_file_taken
     CommandProblem.COMPOSABLE_NAME_INVALID -> Res.string.error_command_composable_name_invalid
     CommandProblem.COMPOSABLE_NOT_WRITTEN -> Res.string.error_command_composable_not_written
@@ -275,6 +278,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.MARKDOWN_MISSING -> Res.string.error_command_markdown_missing
     CommandProblem.PAGE_IMAGE_SOURCE -> Res.string.error_command_page_image_source
     CommandProblem.PAGE_IMAGE_UNREADABLE -> Res.string.error_command_page_image_unreadable
+    CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT -> Res.string.error_command_page_image_outside_project
     CommandProblem.SCREENPLAY_SETTINGS_UNREADABLE -> Res.string.error_command_screenplay_settings_unreadable
     CommandProblem.QUESTION_INVALID -> Res.string.error_command_question_invalid
     CommandProblem.PLAN_INVALID -> Res.string.error_command_plan_invalid

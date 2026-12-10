@@ -30,6 +30,7 @@ public object StartGame : ActionCommand<StartGame.Input> {
         "(compiler problems, the game's logs). Stop it with stop_game. A game that was already running is restarted. Give a scene to start " +
         "there instead of in the game's first Scene."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
+    override val runsProjectCode: Boolean = true
 
     @Serializable
     public data class Input(

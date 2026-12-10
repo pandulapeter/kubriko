@@ -98,6 +98,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param canSendMessage Whether the conversation takes a message now, which a late answer ([isLate]) is sent as.
  * @param composerQuestionId The question the composer answers ([waitingQuestions]' newest), whose card needs no field of its own.
  * @param onAnswer Answers a question, telling whether the agent stopped waiting for it.
+ * @param runRequests The conversation's requests to start the game with code an agent changed, and what answers them.
  * @param jumpTo A message a search of the conversations found, given once the conversation holds its whole history, which
  *   the list scrolls to ([jumpIndexOf]), no longer following the end, and hands back through [onJumped], found or not.
  */
@@ -115,13 +116,14 @@ internal fun AssistantTranscriptList(
     canSendMessage: Boolean = false,
     composerQuestionId: Long? = null,
     onAnswer: (question: UserQuestions.Question, answer: String, isLate: Boolean) -> Unit = { _, _, _ -> },
+    runRequests: RunRequests = RunRequests.None,
     jumpTo: ConversationMatch? = null,
     onJumped: () -> Unit = {},
 ) {
     val shownItems = remember(items, isTurnReviewShown) { shownItemsOf(items, isTurnReviewShown) }
     val keys = rememberReusing(shownItems, emptyList(), ::transcriptKeysOf)
     val toolCalls = rememberReusing(shownItems, emptyList(), ::toolCallsOf)
-    val isWaitingForAnswer = remember(questions, toolCalls, isBusy) { questions.waitingQuestions(toolCalls, isBusy).isNotEmpty() }
+    val isWaitingForAnswer = remember(questions, toolCalls, isBusy, runRequests) { runRequests.requests.isNotEmpty() || questions.waitingQuestions(toolCalls, isBusy).isNotEmpty() }
     val listState = rememberLazyListState()
     val last = shownItems.lastOrNull()
     var isFollowing by remember { mutableStateOf(true) }
@@ -144,7 +146,7 @@ internal fun AssistantTranscriptList(
         }
         onJumped()
     }
-    LaunchedEffect(shownItems.size, (last as? TranscriptItem.AgentMessage)?.text?.length, isBusy, questions) {
+    LaunchedEffect(shownItems.size, (last as? TranscriptItem.AgentMessage)?.text?.length, isBusy, questions, runRequests) {
         if (isFollowing && shownItems.isNotEmpty()) listState.scrollToItem(shownItems.lastIndex + if (isBusy) 1 else 0, Int.MAX_VALUE)
     }
     LazyColumn(
@@ -185,6 +187,9 @@ internal fun AssistantTranscriptList(
         }
         items(questions.trailing, key = { "question-${it.id}" }) { question ->
             TranscriptQuestion(question, isLate(toolCall = null, isBusy = isBusy), canSendMessage, question.id == composerQuestionId, onAnswer)
+        }
+        items(runRequests.requests, key = { "run-${it.id}" }) { request ->
+            RunApprovalCard(request = request, onAnswer = { isAllowed -> runRequests.onAnswer(request.id, isAllowed) })
         }
         if (isBusy && last !is TranscriptItem.AgentMessage && !isWaitingForAnswer) {
             item { Working() }

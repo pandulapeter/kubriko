@@ -10,7 +10,10 @@
 package com.pandulapeter.kubrikoCreator.commands.screenplay
 
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
+import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.FakeProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.GameStep
@@ -19,18 +22,23 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.PageImages
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(EditorMutation::class)
 class AddPageImageTest {
@@ -119,5 +127,31 @@ class AddPageImageTest {
         )
         assertEquals(before, context.files())
         assertNull(AddPageImage.validate(context, AddPageImage.Input("levels/cave", "x", file = source.path)))
+    }
+
+    @Test
+    fun aToolCallCantCopyAnImageFromOutsideTheProject() = runTest {
+        val executor = CommandExecutor(context(), testScope())
+        val outside = File(testDirectory(), "secret.png").apply { writeBytes(png()) }
+        val inside = File(executor.context.project.rootDirectory, "shots/shot.png").apply { parentFile.mkdirs(); writeBytes(png()) }
+        fun input(file: File) = buildJsonObject { put("page", "levels/cave"); put("description", "Shot"); put("file", file.path) }
+        assertEquals(
+            CommandOutcome.Rejected(Rejection(CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT, outside.path)),
+            executor.call(AddPageImage.name, input(outside), AiStepOrigin("conversation")),
+        )
+        assertEquals(
+            CommandOutcome.Rejected(Rejection(CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT, outside.path)),
+            executor.call(AddPageImage.name, input(outside)),
+        )
+        assertFalse(File(executor.context.project.rootDirectory, "screenplay/levels/cave-1.png").exists())
+        assertTrue(executor.call(AddPageImage.name, input(inside), AiStepOrigin("conversation")) is CommandOutcome.Success)
+    }
+
+    @Test
+    fun theUserCanAddOneFromAnywhere() = runTest {
+        val executor = CommandExecutor(context(), testScope())
+        val outside = File(testDirectory(), "shot.png").apply { writeBytes(png()) }
+        assertTrue(executor.execute(Invocation(AddPageImage, AddPageImage.Input("levels/cave", "Shot", file = outside.path))) is CommandOutcome.Success)
+        assertTrue(File(executor.context.project.rootDirectory, "screenplay/levels/cave-1.png").isFile)
     }
 }

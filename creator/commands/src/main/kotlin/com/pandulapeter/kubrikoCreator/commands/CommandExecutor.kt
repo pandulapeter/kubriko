@@ -101,9 +101,14 @@ public class CommandExecutor(
     public val changeLog: ChangeLog = ChangeLog()
 
     /**
+     * Whether the project's code may run after an agent changed it, which `start_game` asks the user before.
+     */
+    public val runApprovals: RunApprovals = RunApprovals(context, changes)
+
+    /**
      * The turns of the assistant's conversations, which can be undone.
      */
-    public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes, inFlight) { conversationId, sinceRevision ->
+    public val turns: AssistantTurns = AssistantTurns(context, changeLog, changes, inFlight, runApprovals) { conversationId, sinceRevision ->
         _history.update { history -> history.copy(undoable = history.undoable.filterNot { it.conversationId == conversationId && it.revision > sinceRevision }) }
     }
 
@@ -347,12 +352,12 @@ public class CommandExecutor(
         try {
             suspend fun run() = when (command) {
                 is ReadCommand -> if (command.readsProject) changes.withLock { command.read(context, input) } else command.read(context, input)
-                is WriteCommand -> execute(Invocation(command, input), origin, isByAi = true).also {
+                is WriteCommand -> command.validateCall(context, input)?.let { CommandOutcome.Rejected(it) } ?: execute(Invocation(command, input), origin, isByAi = true).also {
                     appliedTarget = it.target
                     isMade = it.outcome is CommandOutcome.Success
                     currentCoroutineContext().ensureActive()
                 }.outcome
-                is ActionCommand -> command.run(context, input, origin)
+                is ActionCommand -> if (command.runsProjectCode && !runApprovals.approve(origin)) CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)) else command.run(context, input, origin)
             }
             var outcome = run()
             // An agent uses a file right after making or deleting it, with a tool or on its own, before the watcher has seen it.

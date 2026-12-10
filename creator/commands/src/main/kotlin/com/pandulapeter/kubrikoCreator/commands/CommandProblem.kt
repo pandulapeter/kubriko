@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.foundation.DomainText
  */
 public enum class CommandProblem(override val english: String) : DomainText {
     TURN_CANCELLED("Stopped."),
+    RUN_DECLINED("The user didn't allow running the code changed since they last ran the game. Ask them what to change before starting it again."),
     ACTOR_ID_EMPTY("An Actor's ID can't be empty."),
     ACTOR_ID_LETTER_BEYOND_A_TO_Z("%1\$s can't be an Actor's ID: its letters have to be a to z, without accents."),
     ACTOR_ID_INVALID("%1\$s can't be an Actor's ID. Use only letters, numbers, dashes, and underscores, with no spaces or other signs."),
@@ -92,6 +93,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     MENTIONS_NOT_FOLLOWED("The links in %1\$s still point at where things were, since the page couldn't be written: %2\$s"),
     MARKDOWN_MISSING("There is no page or document at %1\$s any more, so its links couldn't be put back."),
     PAGE_IMAGE_SOURCE("Give exactly one of sprite, screenshot, and file."),
+    PAGE_IMAGE_OUTSIDE_PROJECT("%1\$s is outside the project, and add_page_image copies images only from inside it: copy it into the project with your own tools first."),
     PAGE_IMAGE_UNREADABLE("%1\$s isn't an image Kubriko Creator can read: use a PNG, JPEG, GIF, WebP, or BMP file."),
     SCREENPLAY_SETTINGS_UNREADABLE("Kubriko Creator can't read %1\$s right now, so it left it alone. Try again once no other program holds it."),
     PLAN_OUTSIDE_PANEL("Only Kubriko Creator's own assistant panel shows a plan, so nobody would see this one. Write the plan in your answer instead."),

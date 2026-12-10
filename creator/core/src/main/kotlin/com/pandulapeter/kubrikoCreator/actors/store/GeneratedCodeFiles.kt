@@ -18,10 +18,13 @@ import java.io.File
 /**
  * The generated files in [directory] that [BlockTypeStore] writes, with what it knows of each, so that it never writes
  * over one changed by hand and doesn't read again one that didn't change.
+ *
+ * @param record Notes each file it writes or deletes as Creator's own ([com.pandulapeter.kubrikoCreator.project.OwnWrites]).
  */
 internal class GeneratedCodeFiles(
     private val rootDirectory: File,
     private val directory: File,
+    private val record: (File) -> Unit = {},
 ) {
     /**
      * What each generated file held when Kubriko Creator last read or wrote it, by type name, with the length and
@@ -71,7 +74,10 @@ internal class GeneratedCodeFiles(
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             when {
                 !GeneratedFile.isUnchanged(file.readText()) -> keptChangedByHand += path
-                file.delete() -> removed += path
+                file.delete() -> {
+                    record(file)
+                    removed += path
+                }
             }
             forget(file.nameWithoutExtension)
         }
@@ -104,10 +110,13 @@ internal class GeneratedCodeFiles(
         }
         _changedByHand.remove(name)
         if (text == null) {
-            file.delete()
+            if (file.delete()) record(file)
             generatedTexts.remove(name)
         } else {
-            if (current?.replace("\r\n", "\n") != text) file.writeTextAtomically(current?.let(text::withLineBreaksOf) ?: text)
+            if (current?.replace("\r\n", "\n") != text) {
+                file.writeTextAtomically(current?.let(text::withLineBreaksOf) ?: text)
+                record(file)
+            }
             generatedTexts[name] = KnownFile(text, file.length(), file.lastModified())
         }
     }

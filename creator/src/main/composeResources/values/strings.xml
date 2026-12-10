@@ -875,6 +875,13 @@
     <string name="git_no_changes">Everything is committed.</string>
     <string name="question_other_answer">Another answer</string>
     <string name="action_answer">Answer</string>
+    <string name="assistant_run_request">The assistant wants to start the game with code an agent changed since you last ran it. Look at the changes first if you aren't sure what they do.</string>
+    <plurals name="assistant_run_request_files">
+        <item quantity="one">%1$d file changed</item>
+        <item quantity="other">%1$d files changed</item>
+    </plurals>
+    <string name="assistant_run_allow">Run</string>
+    <string name="assistant_run_decline">Don't run</string>
     <string name="question_late">The agent stopped waiting for this answer, so it goes to the agent as your next message.</string>
     <string name="assistant_question_late_answer">My answer to "%1$s": %2$s</string>
     <string name="action_write_screenplay">Write the screenplay</string>
@@ -988,6 +995,8 @@
     <string name="error_command_summary_invalid">The summary can't be empty or longer than %1$s characters.</string>
     <string name="error_command_question_invalid">Ask a question with two to four different answers, each at most %1$s characters long.</string>
     <string name="error_command_screenplay_settings_unreadable">Kubriko Creator can't read %1$s right now, so it left it alone. Try again once no other program holds it.</string>
+    <string name="error_command_page_image_outside_project">%1$s is outside the project, and an AI copies images only from inside it: add this one yourself.</string>
+    <string name="error_command_run_declined">You didn't allow running the code changed since you last ran the game.</string>
     <string name="error_command_page_image_unreadable">%1$s isn't an image Kubriko Creator can read: use a PNG, JPEG, GIF, WebP, or BMP file.</string>
     <string name="error_command_page_image_source">Give exactly one of sprite, screenshot, and file.</string>
     <string name="error_command_markdown_missing">There is no page or document at %1$s any more, so its links couldn't be put back.</string>

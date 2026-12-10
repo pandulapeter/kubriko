@@ -27,8 +27,10 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   (`AntigravityMeta`).
 - **Agents work on the project's files** in its folder, with their own tools. What a turn's Undo puts back needs no
   question (`UndoableEdits`); commands, moves, build scripts, hidden files, and anything outside the project are the
-  user's to allow. Creator's own tools are allowed without asking when their kind edits, deletes, moves, and runs nothing
-  (`PermissionHandler.allowingCreatorTools`), recognized however the agent names them (`CreatorToolName`). What it asks
+  user's to allow. Creator's own tools are allowed without asking when their kind edits, deletes, and moves nothing
+  (`PermissionHandler.allowingCreatorTools`), recognized however the agent names them (`CreatorToolName`); agents report
+  them as kind `other`, and Claude Agent allows them all (`ClaudeAgentOptions`), so running the game is gated by Creator
+  itself (`commands/RunApprovals`), whatever the agent's permission mode. What it asks
   at once is asked one request at a time, in order (`PermissionRequests`), and Stop cancels them all.
 - An agent without HTTP MCP reaches them through `mcp-remote`, pinned to one exact version (`McpToolServer.MCP_REMOTE`),
   since it runs with the conversation's token.

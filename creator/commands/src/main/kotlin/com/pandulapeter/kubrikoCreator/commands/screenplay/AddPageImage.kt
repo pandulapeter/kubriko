@@ -49,6 +49,16 @@ public object AddPageImage : WriteCommand<AddPageImage.Input> {
         ?: Rejection(CommandProblem.PAGE_IMAGE_SOURCE).takeIf { listOf(input.sprite != null, input.screenshot, input.file != null).count { it } != 1 }
         ?: input.sprite?.let(context::validateSprite)
 
+    /**
+     * An AI copies only images already in the project: one from anywhere else on the computer could be any file of the
+     * user's, put where the agent reads it.
+     */
+    override suspend fun validateCall(context: CommandContext, input: Input): Rejection? = input.file?.let { path ->
+        withContext(context.ioDispatcher) {
+            Rejection(CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT, path).takeUnless { File(path).canonicalFile.startsWith(context.project.rootDirectory.canonicalFile) }
+        }
+    }
+
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val image = when {
             input.sprite != null -> null
@@ -107,7 +117,7 @@ public object AddPageImage : WriteCommand<AddPageImage.Input> {
         @SerialName("sprite") val sprite: String? = null,
         @Description("Whether to show what the game start_game started shows right now.")
         @SerialName("screenshot") val screenshot: Boolean = false,
-        @Description("An image file on this computer to copy next to the page, by its full path.")
+        @Description("An image file in the project to copy next to the page, by its full path.")
         @SerialName("file") val file: String? = null,
         @Description("The heading of the section to end with it (without #), or none for the end of the page, before Planned.")
         @SerialName("section") val section: String? = null,

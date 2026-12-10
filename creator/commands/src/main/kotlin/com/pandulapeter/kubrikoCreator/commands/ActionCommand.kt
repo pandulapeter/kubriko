@@ -21,6 +21,12 @@ public interface ActionCommand<I> : EditorCommand<I> {
      */
     public val leavesEverythingAsItWas: Boolean get() = false
 
+    /**
+     * Whether it runs the project's code, which an agent's call does only once the user allows code an agent changed to
+     * run ([RunApprovals]).
+     */
+    public val runsProjectCode: Boolean get() = false
+
     public suspend fun run(context: CommandContext, input: I): CommandOutcome
 
     /**

@@ -1,0 +1,225 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.commands
+
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.game.StartGame
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.io.File
+import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * Creator's own gate before an agent's `start_game` runs code an agent changed, in a project on disk.
+ */
+class RunApprovalsTest {
+    private val root = createTempDirectory().toFile()
+    private val runner = FakeProjectRunner()
+    private val assistant = AiStepOrigin(conversationId = "conversation")
+    private val code get() = File(root, "src/Game.kt")
+
+    @AfterTest
+    fun tearDown() {
+        root.deleteRecursively()
+    }
+
+    private suspend fun TestScope.executor(): CommandExecutor {
+        File(root, ".kubriko").mkdirs()
+        File(root, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
+        code.apply { parentFile.mkdirs() }.writeText("fun main() = Unit\n")
+        val ownWrites = OwnWrites()
+        val store = BlockTypeStore.open(root, ownWrites)!!
+        store.save(ActorTypeDefinition(name = "Ball"), isReplacing = false)
+        val types = blockTypesController(repository = store)
+        return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root, runner = runner, ownWrites = ownWrites), testScope()).also { it.context.blockTypes!!.awaitWrites() }
+    }
+
+    private suspend fun CommandExecutor.startGame(origin: AiStepOrigin? = assistant) = call(StartGame.name, JsonObject(emptyMap()), origin)
+
+    private suspend fun CommandExecutor.setWidth(width: Int, origin: AiStepOrigin) = call(SetAppearance.name, buildJsonObject { put("actorType", "Ball"); put("width", width) }, origin)
+
+    private suspend fun CommandExecutor.turn(changes: suspend () -> Unit) {
+        val revision = changeLog.revision
+        turns.begin(assistant.conversationId, revision)
+        changes()
+        turns.end(assistant.conversationId, revision)
+    }
+
+    private fun starts() = runner.calls.count { it == "start" }
+
+    @Test
+    fun nothingIsAskedBeforeAnyTurn() = runTest {
+        val executor = executor()
+        code.writeText("fun main() = println()\n")
+        assertTrue(executor.startGame() is CommandOutcome.Success)
+        assertEquals(1, starts())
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun aRunAfterAnAgentChangedCodeIsAskedOnce() = runTest {
+        val executor = executor()
+        executor.turn { code.writeText("fun main() = println()\n") }
+        assertTrue(executor.runApprovals.needsApproval.value)
+        val started = async { executor.startGame() }
+        runCurrent()
+        val request = executor.runApprovals.requests.value.single()
+        assertEquals(assistant to 1, request.origin to request.changedCount)
+        assertEquals(0, starts())
+        executor.runApprovals.answer(request.id, isAllowed = true)
+        assertTrue(started.await() is CommandOutcome.Success)
+        assertTrue(executor.startGame() is CommandOutcome.Success)
+        assertEquals(2, starts())
+        assertEquals(emptyList(), executor.runApprovals.requests.value)
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun theUsersOwnChangesAreNeverAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn {
+            executor.execute(Invocation(SetAppearance, SetAppearance.Input("Ball", width = 20f)))
+            executor.context.blockTypes!!.awaitWrites()
+            executor.call(CreatePage.name, buildJsonObject { put("page", "levels/cave"); put("text", "# Cave\n") }, assistant)
+        }
+        assertFalse(executor.runApprovals.needsApproval.value)
+        assertTrue(executor.startGame() is CommandOutcome.Success)
+        assertEquals(1, starts())
+    }
+
+    @Test
+    fun aFileTheUserWroteAndTheAgentThenEditedIsAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn {
+            executor.execute(Invocation(SetAppearance, SetAppearance.Input("Ball", width = 20f)))
+            executor.context.blockTypes!!.awaitWrites()
+            val ball = File(root, ".kubriko/actors/Ball.json")
+            ball.writeText(ball.readText().replace("20", "30"))
+            ball.setLastModified(ball.lastModified() + 2_000)
+        }
+        assertTrue(executor.runApprovals.needsApproval.value)
+        async { executor.startGame() }.also { runCurrent() }.cancel()
+    }
+
+    @Test
+    fun anAgentsOwnCommandsAreAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn { executor.setWidth(20, assistant) }
+        assertTrue(executor.runApprovals.needsApproval.value)
+        val started = async { executor.startGame() }
+        runCurrent()
+        assertEquals(1, executor.runApprovals.requests.value.size)
+        started.cancel()
+    }
+
+    @Test
+    fun playingTheGameApprovesWhatChanged() = runTest {
+        val executor = executor()
+        executor.turn { code.writeText("fun main() = println()\n") }
+        executor.runApprovals.approveCurrent()
+        assertFalse(executor.runApprovals.needsApproval.value)
+        assertTrue(executor.startGame() is CommandOutcome.Success)
+        assertEquals(1, starts())
+    }
+
+    @Test
+    fun aDeclinedRunIsRejected() = runTest {
+        val executor = executor()
+        executor.turn { code.writeText("fun main() = println()\n") }
+        val started = async { executor.startGame() }
+        runCurrent()
+        executor.runApprovals.answer(executor.runApprovals.requests.value.single().id, isAllowed = false)
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.RUN_DECLINED)), started.await())
+        assertEquals(0, starts())
+        assertTrue(executor.runApprovals.needsApproval.value)
+        val again = async { executor.startGame() }
+        runCurrent()
+        assertEquals(1, executor.runApprovals.requests.value.size)
+        again.cancel()
+    }
+
+    @Test
+    fun aCancelledRunTakesItsRequestAway() = runTest {
+        val executor = executor()
+        executor.turn { code.writeText("fun main() = println()\n") }
+        val started = async { executor.startGame() }
+        runCurrent()
+        val request = executor.runApprovals.requests.value.single()
+        started.cancel()
+        runCurrent()
+        assertEquals(emptyList(), executor.runApprovals.requests.value)
+        executor.runApprovals.answer(request.id, isAllowed = true)
+        assertEquals(0, starts())
+    }
+
+    @Test
+    fun outsideClientsAreNeverAsked() = runTest {
+        val executor = executor()
+        executor.turn { code.writeText("fun main() = println()\n") }
+        assertTrue(executor.startGame(origin = null) is CommandOutcome.Success)
+        assertEquals(1, starts())
+    }
+
+    @Test
+    fun aTurnThatChangedNothingNeedsNoApproval() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin(assistant.conversationId, revision)
+        assertTrue(executor.runApprovals.needsApproval.value)
+        executor.turns.end(assistant.conversationId, revision)
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun anUndoneTurnLeavesNothingToApprove() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turn { code.writeText("fun main() = println()\n") }
+        executor.turns.undo(assistant.conversationId, revision)
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun aConversationThatEndsMidTurnStopsWaiting() = runTest {
+        val executor = executor()
+        executor.turns.begin(assistant.conversationId, executor.changeLog.revision)
+        executor.turns.forget(assistant.conversationId)
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun aCheckpointThatCantBeTakenAsks() = runTest {
+        val executor = executor()
+        File(root, ".kubriko/local").apply { deleteRecursively() }.writeText("")
+        executor.turn { code.writeText("fun main() = println()\n") }
+        assertTrue(executor.runApprovals.needsApproval.value)
+        val started = async { executor.startGame() }
+        runCurrent()
+        val request = executor.runApprovals.requests.value.single()
+        assertNull(request.changedCount)
+        executor.runApprovals.answer(request.id, isAllowed = true)
+        assertTrue(started.await() is CommandOutcome.Success)
+    }
+}

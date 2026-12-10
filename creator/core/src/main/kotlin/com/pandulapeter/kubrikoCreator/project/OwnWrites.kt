@@ -97,6 +97,12 @@ public class OwnWrites {
     }
 
     /**
+     * Whether [file] is as Creator last wrote or deleted it, judging by its length and modification time: false for one
+     * Creator never wrote, and for one changed since by anyone else.
+     */
+    public fun isAsLastWritten(file: File): Boolean = isOwn(file, FileStamp.of(file))
+
+    /**
      * Whether [file] is as Creator left it, judging by [stamp], its state now.
      */
     internal fun isOwn(file: File, stamp: FileStamp) = stamps[file.absoluteFile] == stamp

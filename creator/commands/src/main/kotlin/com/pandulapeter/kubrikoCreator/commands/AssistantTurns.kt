@@ -34,12 +34,15 @@ import java.util.concurrent.ConcurrentHashMap
  * @param changes Held while files are kept or put back, so no change is made meanwhile.
  * @param inFlight Counts an undo as a change in flight, which a closing workspace waits for, and refuses one once it closes.
  * @param forgetSteps Takes the undo steps a conversation made after a revision out of the history, once its turn is undone.
+ * @param runApprovals Hears when turns begin and end, and when one is undone, since what they changed waits for the user
+ *   to allow running it.
  */
 public class AssistantTurns internal constructor(
     private val context: CommandContext,
     private val changeLog: ChangeLog,
     private val changes: Mutex,
     private val inFlight: ChangesInFlight,
+    private val runApprovals: RunApprovals,
     private val forgetSteps: (conversationId: String, sinceRevision: Int) -> Unit,
 ) {
     private val turns = HashMap<Pair<String, Int>, Turn>()
@@ -70,14 +73,22 @@ public class AssistantTurns internal constructor(
      * Keeps the files as they are before a turn. If they can't be kept (a full disk), the turn goes on and can't be undone.
      */
     public suspend fun begin(conversationId: String, revision: Int) {
-        val before = checkpoint() ?: return
-        val turn = Turn(before)
-        turns.filter { (key, other) -> other.isRunning && key.first != conversationId }.values.forEach { other ->
-            other.overlapping += turn
-            turn.overlapping += other
+        val before = checkpoint()
+        runApprovals.onTurnBegun(conversationId, revision, before)
+        try {
+            if (before == null) return
+            val turn = Turn(before)
+            turns.filter { (key, other) -> other.isRunning && key.first != conversationId }.values.forEach { other ->
+                other.overlapping += turn
+                turn.overlapping += other
+            }
+            turns[conversationId to revision] = turn
+            turn.mistakes = mistakes()
+        } catch (throwable: Throwable) {
+            // The turn doesn't run, so it never ends.
+            runApprovals.onTurnLeft(conversationId, revision)
+            throw throwable
         }
-        turns[conversationId to revision] = turn
-        turn.mistakes = mistakes()
     }
 
     /**
@@ -133,8 +144,16 @@ public class AssistantTurns internal constructor(
      * Keeps the files as the turn left them, and records what it changed without a command as changes of the conversation's.
      */
     public suspend fun end(conversationId: String, revision: Int) {
-        val turn = turns[conversationId to revision] ?: return
+        val turn = turns[conversationId to revision]
         val after = checkpoint()
+        try {
+            if (turn != null) keepEnded(turn, conversationId, revision, after)
+        } finally {
+            runApprovals.onTurnEnded(conversationId, revision, after)
+        }
+    }
+
+    private suspend fun keepEnded(turn: Turn, conversationId: String, revision: Int, after: FileCheckpoint?) {
         turn.after = after
         turn.isRunning = false
         val changed = after?.let(turn.before::changesUntil).orEmpty()
@@ -183,6 +202,7 @@ public class AssistantTurns internal constructor(
         }
         turn.changes.distinctBy { it.commandName to it.target }.forEach { changeLog.record(it.commandName, it.target, step = ChangeRecord.Step.UNDO) }
         forgetSteps(conversationId, revision)
+        runApprovals.recheck()
         return left.size
     }
 
@@ -198,6 +218,7 @@ public class AssistantTurns internal constructor(
      * Forgets every turn of the conversation, which ended, so their checkpoints aren't held any longer.
      */
     public fun forget(conversationId: String) {
+        runApprovals.onConversationForgotten(conversationId)
         turns.keys.removeAll { it.first == conversationId }
     }
 

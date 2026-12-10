@@ -44,6 +44,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
+import com.pandulapeter.kubrikoCreator.ui.assistant.LocalRunApprovals
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.assistant.StartingTheWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.assistant.rememberWritersRoom
@@ -104,6 +105,7 @@ internal fun WorkspaceScreen(
         LocalHealthHints provides rememberHealthHints(controller.health.findings, controller.blockTypes?.types),
         LocalWritersRoom provides rememberWritersRoom(uiState::showAssistant, assistant::startWritersRoom),
         LocalPageReviews provides rememberPageReviews(assistant.chats, controller.commands.turns),
+        LocalRunApprovals provides controller.commands.runApprovals,
         LocalUsageFinder provides uiState::findUsages,
         *kotlinLocals(controller.resources.collectAsState().value, controller.blockTypes, controller.project.rootDirectory, controller::reportUnexpectedProblem),
     ) {

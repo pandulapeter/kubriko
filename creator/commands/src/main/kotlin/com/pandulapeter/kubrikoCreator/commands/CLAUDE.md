@@ -41,8 +41,8 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
 - **Every write is attributed:** a change sets `OwnWrites.writer` (its conversation, `OUTSIDE_CLIENT`, or `USER`; undo
   and redo are the user's) while it holds the lock, and a block-built type's write, made later by its controller, is made
   as the writers that queued it (`BlockTypeRepository.writingAs`), so a turn's Undo keeps every file someone else wrote.
-  Creator's automatic commands (`FollowKotlinWords`) count as the user's, and the build files synced after a batch
-  aren't recorded, so they count as the agent's.
+  Creator's automatic commands (`FollowKotlinWords`) count as the user's, the code regenerated after a batch as its
+  writers', and the build files synced after it aren't recorded, so they count as the agent's.
 - A command that throws is rejected with the reason (an undo step that throws is dropped), and commands that change
   several Scenes write them all or none (`SceneStore.writeAll`), putting their type change back when the Scenes can't be
   written. `dispatch` starts undispatched, so in-memory changes show before it returns, and rejections of dispatched
@@ -71,6 +71,13 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   from the start (`CommandRegistry.alwaysLoaded`, sent as `anthropic/alwaysLoad`, since a schema the model looks up
   stays in the conversation anyway), and a tool used in long runs takes many at once (`press_keys` steps with a
   screenshot).
+- **Running an agent's code:** an `ActionCommand` that `runsProjectCode` (`start_game`) asks the user first, through
+  `RunApprovals`, when an agent changed more than screenplay pages since the user last played, reloaded the Scene, or
+  allowed a run, whatever the agent's own permission mode; outside clients aren't asked, since their own prompts cover
+  their tools. A file counts as the user's only while every write since was the user's or Creator's and it is as
+  Creator left it, so code Creator regenerates is written as the writers whose types it follows. What an agent may only
+  ask the user for is refused through `WriteCommand.validateCall`, which only tool calls run: `add_page_image` copies no
+  file from outside the project.
 - **Questions:** `ask_user` waits in `UserQuestions` without holding up changes, until the user answers or its turn is
   stopped, which takes the question away. An agent may stop waiting without telling the server (Claude Code's timeout
   sends no cancellation), so a question whose call or turn ended (`isLate`) is answered as the user's next message,
