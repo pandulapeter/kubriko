@@ -32,7 +32,7 @@ class CameraCodeTest {
     fun onlyTheActorsOfTheSceneShownMoveTheCameraAndARemovedOneIsLetGoFor() {
         assertContains(hero, "class Hero private constructor(state: State) : Batched, Dynamic, Editable<Hero>, GeneratedScenes.CameraFollower, GeneratedNamedActor {\n")
         assertContains(hero, "    @kotlin.concurrent.Volatile\n    final override var sceneChangesWhenAdded = 0\n        private set\n")
-        assertContains(hero, "        sceneChangesWhenAdded = generatedScenes.sceneChanges\n")
+        assertContains(hero, "        sceneChangesWhenAdded = generatedScenes.sceneStarted\n")
         assertContains(hero, "generatedScenes.followWithCamera(this)\n")
         assertContains(hero, "    override fun onRemoved() {\n        sceneChangesWhenAdded = GeneratedScenes.NOT_IN_SCENE\n        generatedScenes.unfollowWithCamera(this)\n    }\n")
         assertContains(scenes, "        if (isInSceneEditor || cameraTarget === actor) return\n        withCameraLock {\n            if (!isOfSceneShown(actor)) return@withCameraLock\n            cameraTarget = actor\n")
@@ -42,7 +42,7 @@ class CameraCodeTest {
     @Test
     fun aNewSceneStopsTheFollowingAndTheShakeUnderTheLock() {
         assertContains(scenes, "    private fun startScene() = withCameraLock {\n        sceneChanges++\n        cameraTarget = null\n        stopShake()\n")
-        assertContains(scenes, "            if (!isFirst) {\n                startScene()\n")
+        assertContains(scenes, "                if (!isFirst) {\n                    startScene()\n")
     }
 
     @Test

@@ -73,8 +73,32 @@ class CustomEventCodeTest {
     fun onlyAnActorsAddedEventWaitsForTheNextFrame() {
         val queued = BlockTypeKind.entries.flatMap { kind -> EventType.entries.filter { CustomEvents.isSentNextFrame(it, kind) }.map { kind to it } }
         assertEquals(listOf(BlockTypeKind.ACTOR to EventType.ADDED_TO_SCENE), queued)
-        assertEquals(listOf("generatedScenes.queueLevelUp(GeneratedScenes.SEND_TO_EVERYONE, null)"), lines(BlockDefinition.SendEvent("LevelUp"), EventType.ADDED_TO_SCENE))
         assertFalse("TickSource" in ManagerTypeCodeGenerator.generateWiring(listOf("Game"), "com.example.game"))
+    }
+
+    @Test
+    fun aQueuedSendCarriesTheSceneItsActorWasAddedIn() {
+        assertEquals(
+            listOf("generatedScenes.queueLevelUp(sceneChangesWhenAdded, GeneratedScenes.SEND_TO_EVERYONE, null)"),
+            lines(BlockDefinition.SendEvent("LevelUp"), EventType.ADDED_TO_SCENE),
+        )
+        val herald = ActorTypeDefinition("Herald", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent("LevelUp")))))
+        val code = ActorTypeCodeGenerator.generateActorType(
+            herald,
+            "com.example.game",
+            families = GeneratedFamilies(listOf(herald), emptyList(), emptySet(), ActorTypeFamily(listOf(herald)), customEvents = listOf(levelUp)),
+        )
+        assertContains(code, "    private var sceneChangesWhenAdded = 0\n")
+        assertTrue(code.indexOf("        sceneChangesWhenAdded = generatedScenes.sceneStarted\n") in 0 until code.indexOf("generatedScenes.queueLevelUp("), code)
+    }
+
+    @Test
+    fun aSendFromASceneThatEndedIsDropped() {
+        val herald = ActorTypeDefinition("Herald", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent("LevelUp")))))
+        val code = ScenesCodeGenerator.generate("com.example.game", delivery = CustomEventDelivery.of(listOf(herald), listOf(levelUp), ActorTypeFamily(listOf(herald))))
+        assertContains(code, "    fun queueLevelUp(_scene: Int, _receivers: Int, _actor: Actor?) {")
+        assertContains(code, "            _queuedLevelUp._scene[_index] = _scene\n")
+        assertContains(code, "            if (!_isQueued) return\n            if (_scene != sceneChanges) continue\n            this.sendLevelUp(_receivers, _actor)\n")
     }
 
     @Test
@@ -107,10 +131,10 @@ class CustomEventCodeTest {
         assertContains(code, "        _actorLists = GeneratedActorLists.of(kubriko)\n")
         assertContains(code, "is Enemy -> if (!_receiver.isRemoved) _receiver.onHitReceived(_sender, damage, label)")
         assertContains(code, "    private inline fun <T> _withQueueLock(action: () -> T): T {")
-        assertContains(code, "            if (_index == _queuedHit._receivers.size) {")
+        assertContains(code, "            if (_index == _queuedHit._scene.size) {")
         assertContains(code, "                    _queuedHit._sender[_index] = null\n")
         assertContains(code, "        if (stateManager.isRunning.value) _sendQueuedHit()\n", message = "Nothing queued is delivered while the game is paused.")
-        assertContains(code, "                startScene()\n                _clearQueuedHit()\n                actorManager.removeAll()\n", message = "What the last Scene's Actors queued never reaches the next.")
+        assertContains(code, "                    startScene()\n                    _clearQueuedHit()\n                    actorManager.removeAll()\n", message = "What the last Scene's Actors queued is let go of.")
         assertContains(code, "    private fun _clearQueuedHit() = _withQueueLock {\n        _queuedHit._actor.fill(null)\n        _queuedHit._sender.fill(null)\n        _queuedHit.label.fill(null)\n        _queuedHit._count = 0\n        _queuedHit._read = 0\n    }\n")
         val drain = code.substringAfter("    private fun _sendQueuedHit() {").substringBefore("\n    }\n")
         assertContains(drain, "val _index = _queuedHit._read", message = "A receiver that throws mustn't make the next frame read the sends it already took.")

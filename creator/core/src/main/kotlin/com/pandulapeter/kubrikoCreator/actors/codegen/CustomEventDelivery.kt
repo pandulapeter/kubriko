@@ -27,7 +27,8 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.CustomEventCode.TO_ONE
  * What `GeneratedScenes` declares to deliver the project's custom Events ([CustomEventCode]): for each, a function sending
  * it at once, which calls the function receiving it of every Manager type receiving it, in the order they are created,
  * then of every Actor receiving it, in the order they were added (or of the Actors of one type, or of one Actor); and, if
- * an Actor's added Event sends it, a queue the next frame sends it from while the game runs, which a Scene change empties.
+ * an Actor's added Event sends it, a queue the next frame sends it from while the game runs, dropping what was sent in a
+ * Scene no longer shown.
  * Nothing here allocates, but a queue that has to grow.
  *
  * @param events The custom Events whose code is generated.
@@ -92,7 +93,7 @@ internal class CustomEventDelivery(
      * The lines of a Scene change dropping what the last Scene's Actors queued, each after a line break.
      */
     val clearingQueued: String
-        get() = events.filter { it.name in queuedEvents }.joinToString("") { "\n                ${clearQueuedFunction(it.name)}()" }
+        get() = events.filter { it.name in queuedEvents }.joinToString("") { "\n                    ${clearQueuedFunction(it.name)}()" }
 
     /**
      * The constants the receivers are named by.
@@ -170,7 +171,8 @@ internal class CustomEventDelivery(
     }
 
     /**
-     * A queue of sends of [event], whose columns grow together: what is sent where, by whom, and each parameter.
+     * A queue of sends of [event], whose columns grow together: the Scene it was sent in, what is sent where, by whom, and
+     * each parameter.
      * Delivering it reads from where it got to, so a receiver that throws leaves the sends before it delivered and the
      * rest for the next frame.
      */
@@ -187,13 +189,14 @@ internal class CustomEventDelivery(
         appendLine("    private val $queue = ${queueClass(event.name)}()")
         appendLine()
         appendLine("    /**")
-        appendLine("     * Sends ${event.name} as [${CustomEventCode.sendFunction(event.name)}] does, at the start of the next frame.")
+        appendLine("     * Sends ${event.name} as [${CustomEventCode.sendFunction(event.name)}] does, at the start of the next frame, if [$SCENE], the Scene")
+        appendLine("     * its sender was added in, is still the one shown ([$SCENE_CHANGES]).")
         appendLine("     */")
-        appendLine("    fun ${CustomEventCode.queueFunction(event.name)}(${parametersOf(event)}) {")
+        appendLine("    fun ${CustomEventCode.queueFunction(event.name)}($SCENE: Int, ${parametersOf(event)}) {")
         appendLine("        if (isInSceneEditor) return")
         appendLine("        _withQueueLock {")
         appendLine("            val _index = $queue._count")
-        appendLine("            if (_index == $queue._receivers.size) {")
+        appendLine("            if (_index == $queue.$SCENE.size) {")
         columns.forEach { (name, _) -> appendLine("                $queue.$name = $queue.$name.copyOf(_index * 2)") }
         appendLine("            }")
         columns.forEach { (name, column) -> appendLine("            $queue.$name[_index] = ${column.store(name)}") }
@@ -226,7 +229,8 @@ internal class CustomEventDelivery(
         appendLine("                }")
         appendLine("            }")
         appendLine("            if (!_isQueued) return")
-        val values = columns.map { (name, column) -> if (column.isReference && name != ACTOR) "$name!!" else name }
+        appendLine("            if ($SCENE != $SCENE_CHANGES) continue")
+        val values = columns.filter { (name, _) -> name != SCENE }.map { (name, column) -> if (column.isReference && name != ACTOR) "$name!!" else name }
         appendLine("            this.${CustomEventCode.sendFunction(event.name)}(${values.joinToString()})")
         appendLine("        }")
         appendLine("    }")
@@ -241,6 +245,7 @@ internal class CustomEventDelivery(
      * The columns of the queue of [event], named after the send function's parameters.
      */
     private fun columnsOf(event: CustomEventDefinition) = listOf(
+        SCENE to Column("Int", "IntArray", "0", isReference = false),
         RECEIVERS to Column("Int", "IntArray", "0", isReference = false),
         ACTOR to Column("Actor?", "arrayOfNulls<Actor>", "null", isReference = true),
     ) + listOfNotNull((SENDER to Column("Actor?", "arrayOfNulls<Actor>", "null", isReference = true)).takeIf { event.hasSender }) +
@@ -310,6 +315,12 @@ internal class CustomEventDelivery(
         private const val RECEIVERS = "_receivers"
         private const val ACTOR = "_actor"
         private const val SENDER = "_sender"
+
+        /**
+         * What a queued send was stamped with: the sender's `sceneChangesWhenAdded`, without which it is dropped.
+         */
+        private const val SCENE = "_scene"
+        private const val SCENE_CHANGES = ScenesCodeGenerator.SCENE_CHANGES_FIELD
         private const val INITIAL_CAPACITY = 4
     }
 }

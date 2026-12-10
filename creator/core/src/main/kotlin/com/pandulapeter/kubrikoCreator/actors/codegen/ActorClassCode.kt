@@ -193,9 +193,9 @@ internal object ActorClassCode {
 
     /**
      * The field of how many times the Scene had changed when the Actor was added, which the camera reads too where the
-     * Actor [usesCamera].
+     * Actor [usesCamera], and which a family's children read as they queue custom Events, so it has [visibility].
      */
-    fun StringBuilder.appendSceneChangesField(usesCamera: Boolean) {
+    fun StringBuilder.appendSceneChangesField(usesCamera: Boolean, visibility: String) {
         appendLine()
         appendLine("    /**")
         appendLine("     * How many times the Scene had changed when the Actor was added, which tells whether it belongs to the Scene shown.")
@@ -205,7 +205,7 @@ internal object ActorClassCode {
             appendLine("    final override var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
             appendLine("        private set")
         } else {
-            appendLine("    private var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
+            appendLine("    $visibility var $SCENE_CHANGES_WHEN_ADDED_FIELD = 0")
         }
     }
 }

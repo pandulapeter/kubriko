@@ -15,9 +15,8 @@ not repeated here; several plans below name the behavior test they add once that
 
 **Order.** `BlockTypeStore.kt` is at 479 of its 500 lines and `BlockTypesController.kt` at 479, so new logic goes into
 the store's helpers (`GeneratedCodeFiles`, new small classes), never into those two files.
-G12 changes generated text, so it updates `GeneratedCodeGoldenTest`'s golden files
-(`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. G15,
-from the regression read, changes generated text too, and goes after G12, which rewrites the same `load`.
+G15, from the regression read, changes generated text, so it updates `GeneratedCodeGoldenTest`'s golden files
+(`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit.
 
 ## I1: Apply exactly the upgrade the user confirmed, all files or none, and refuse one whose files changed since
 
@@ -84,80 +83,6 @@ The AI calling `upgrade_project` applies the same last check, which is what `val
 - `ProjectUpgradeCommandsTest.applyingChecksAgainWhenTheLastCheckIsStale` now expects `UPGRADE_CHANGED_SINCE_SHOWN` and an
   `onUpgraded` call; add `theUpgradeShownIsTheOneApplied` (a file changed after the check gets none of the new changes).
 
-## G12: Load Scenes one at a time, and keep the last Scene's Actors from reaching the next
-
-**Challenged:** amended — a send is stamped by its sender (the Actor's own stamp, or `sceneChanges` for a Manager)
-rather than by `sceneStarted` at queue time, which would drop a Manager's sends while a new Scene's `SceneStart` waits
-for the batch thread; the lock order is stated (verified: `onAdded` runs in queue order, and neither the queue lock
-nor the camera lock runs Blocks).
-**Kind:** bug  ·  **Severity:** low
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ScenesCodeGenerator.kt`,
-`core/.../actors/codegen/CustomEventDelivery.kt`, `core/.../actors/codegen/CameraCode.kt`,
-`core/.../actors/codegen/ActorLifecycleEmitter.kt`, `core/.../actors/codegen/CLAUDE.md`,
-`core/src/test/.../actors/codegen/ScenesCodeGeneratorTest.kt`, `CustomEventCodeTest.kt`, `CameraCodeTest.kt`, the golden files
-
-### Problem
-In the generated `GeneratedScenes`, `goTo` and `restart` run on whichever thread a Block runs on: the frame's, or
-Kubriko's batch thread for an Actor's added Event. `load` reads and writes `currentScene` and `loading` with no
-synchronization (neither is `@Volatile`):
-
-```kotlin
-private fun load(scene: String, isFirst: Boolean) {
-    currentScene = scene
-    loading?.cancel()
-    loading = scope.launch { ... actorManager.removeAll(); actorManager.add(managerActors) ... }
-}
-```
-
-Two concurrent calls can both cancel the old job and both launch, so two Scenes load into one; and a cancelled job past
-its last suspension point still removes and adds. Left from G6 (`1c9be9846`, which drops queued custom Events at a
-Scene change): the queues are cleared in the job, but an Actor of the old Scene whose add was queued before the
-`removeAll` gets its `onAdded` on the batch thread after the clear, so its added Event's send reaches the new Scene.
-The same Actor also reads the new `sceneChanges` in `onAdded`, so when `removeAll` removes it, its removed Event runs
-as if it were removed while the Scene plays (`ActorLifecycleEmitter.appendOnRemoved`'s `leftWithScene`), and it may
-move the camera of the new Scene.
-
-### Fix
-In the generated class (common code, so no `synchronized`; the spin lock pattern of `_withQueueLock` and
-`withCameraLock`, through `AtomicsCode`):
-- A `_loadLock` held by `goTo`, `restart`, and `load` for their bookkeeping, and by the job for its apply step.
-  `currentScene` becomes `@Volatile`, written only under it; `load` increments a `_loads` counter and the job captures
-  it, then applies (`startScene`, `removeAll`, the adds) under the lock only if `_loads` is still its number. `restart`'s
-  `loading?.isActive` check is made under the lock too. The apply step takes `withCameraLock` (`startScene`) and
-  `_withQueueLock` (the clears) inside `_loadLock`, never the other way round: neither of those runs a Block, so nothing
-  holding them reaches `goTo` or `restart`. Reading the Scene (`deserializeActors`) stays outside the lock.
-- A batch-ordered Scene start: the apply step adds, right after `removeAll`, a fresh instance of a private
-  `SceneStart(number)` Actor (never serialized, invisible, no traits), whose `onAdded` sets a `@Volatile sceneStarted =
-  number`. The engine runs `onAdded` in the order the operations were queued (`engine/CLAUDE.md` → Actor Batch
-  Processing), so every Actor queued before the Scene change gets its `onAdded` before it, and every Actor of the new
-  Scene after. A fresh instance each time, since re-adding one already present calls nothing.
-- Actors stamp `sceneChangesWhenAdded = scenes.sceneStarted` (`ActorLifecycleEmitter.appendOnAdded`), not
-  `sceneChanges`; `leftWithScene` and the camera's `isOfSceneShown` keep comparing with `sceneChanges`, which the apply
-  step still increments before `removeAll`. An old Actor whose `onAdded` runs late is then stamped with the old number
-  and counts as having left with its Scene.
-- Each queued custom Event send gets a stamp column (`IntArray`, `CustomEventDelivery.columnsOf`), passed by the call
-  site: an Actor type's send passes its own `sceneChangesWhenAdded` (so a type that sends one keeps it:
-  `keepsSceneChanges` becomes true for it; a removed Actor's is `NOT_IN_SCENE`, so its late sends are dropped too), a
-  Manager type's `sceneChanges` as it reads it then.
-  `_sendQueued…` drops a send whose stamp isn't `sceneChanges`. Not `sceneStarted` read at queue time: between the apply
-  step's `startScene` and `SceneStart`'s `onAdded` on the batch thread, `sceneStarted` still holds the old number while
-  `sceneChanges` holds the new, so a Manager's send from the frame thread in that window would be dropped, though
-  Managers belong to every Scene. The clear in the job stays as memory hygiene.
-- The first Scene adds no `SceneStart` and changes no number, as now.
-
-The window this can't close: an Actor a Manager adds from the frame thread exactly between the apply step's
-`removeAll` and its `SceneStart` add is stamped with the old number; the codegen `CLAUDE.md` says so. Update its lines on
-"Added and removed Events" and "Custom Events" for the stamps.
-
-### Tests
-- `ScenesCodeGeneratorTest`: the load lock, the `_loads` check, and the `SceneStart` add after `removeAll`.
-- `CustomEventCodeTest.aQueuedSendCarriesTheSceneItWasQueuedIn` (an Actor type's send passes its
-  `sceneChangesWhenAdded`, a Manager type's `sceneChanges`) and `aSendFromAnEndedSceneIsDropped` (generated text).
-- `CameraCodeTest`, `ActorTypeCodeGeneratorTest`: the stamp reads `sceneStarted`.
-- Once `01-proof-and-foundations.md`'s harness lands: a behavior test where an old Scene's Actor added during a Go to
-  Scene sends a custom Event from its added Event, which no Actor or Manager of the new Scene receives, and whose removed
-  Event doesn't run.
-
 ## I21: Stop waiting for Gradle to confirm a cancelled operation after 30 seconds
 
 **Challenged:** amended — a wait that gives up ends `run` with the caller's `CancellationException`, so the report is
@@ -205,7 +130,7 @@ frame or two, and on the web a request each), so the chosen design also waits a 
 
 ### Problem
 
-In the generated `GeneratedScenes`, `load` puts `currentScene` back to `shownScene` when the Scene's file can't be
+In the generated `GeneratedScenes`, `load` puts `currentScene` back to `loadedScene` when the Scene's file can't be
 read or decoded, so that `goTo` tries again when asked again. An Event that runs every frame with a Go to Scene to
 such a Scene therefore starts a new `load` as soon as the last attempt ends: the file is read again, and
 `Logger.log` and `println` report "The Scene … couldn't be loaded." again, every frame or two for as long as the

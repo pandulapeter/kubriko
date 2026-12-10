@@ -113,6 +113,12 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - **Added and removed Events** are counted by the Actors and run in the Manager's `onUpdate`, so never while paused.
   Removed never means a Scene change's `removeAll` (`sceneChangesWhenAdded`), which would end every level; added
   includes the Actors a Scene starts with. In a removed Event the last Brick counts 0.
+- **An Actor keeps the Scene it was added in** from `sceneStarted`, which a `_SceneStart` added right after a Scene
+  change's `removeAll` sets, never from `sceneChanges`: Kubriko adds Actors in the order they were queued, so one queued
+  before the change and added after it still belongs to the last Scene, leaves with it, and sends nothing to the next.
+  The window this can't close: an Actor queued from the frame thread between the `removeAll` and the `_SceneStart`.
+- **Loads** book under one lock (`_withLoadLock`), read the file outside it, and only the last one started applies its
+  Scene, so two Blocks going to Scenes from two threads never load both into one.
 - A text's `shownWhen` takes only conditions on Properties, since the `Composable` follows Compose state and nothing
   else.
 - An Actor's removed Event runs on the thread of the Block that first sets `isRemoved`, so its Blocks can still use
@@ -142,8 +148,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   like `GeneratedActorLists`, lives word for word among core's resources, so scene-runtime's tests run its geometry
   against the engine; the generated class only names the lists it reads.
 - **Custom Events** are sent at once, since a game ticks on the thread its input events arrive on; only an Actor's added
-  Event, which runs on Kubriko's, queues its send for the next frame, sent only while the game runs and dropped by a
-  Scene change, so the last Scene's never reach the next.
+  Event, which runs on Kubriko's, queues its send for the next frame, sent only while the game runs and stamped with
+  the Scene its Actor was added in, so one from a Scene that ended meanwhile is dropped.
 - A list Property is a read-only list that a Block replaces with a changed copy, so texts follow it. Its fields leave
   out `@Exposed`, since Kubriko's own Scene editor has no field for one, and numbers are looked for by the registry's
   functions, since the list's would box.

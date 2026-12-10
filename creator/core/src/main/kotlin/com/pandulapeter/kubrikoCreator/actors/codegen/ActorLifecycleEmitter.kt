@@ -44,7 +44,7 @@ internal class ActorLifecycleEmitter(
         }
         appendCall(features.kotlinParent, "onAdded", "kubriko")
         if (features.keepsStart) appendLine(MovingCode.START_LINE)
-        if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_CHANGES_FIELD}")
+        if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_STARTED_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
         appendNotifications(name, features.watches.filter { it.isAdded })
         val addedCall = callOf(features.addedEvents)

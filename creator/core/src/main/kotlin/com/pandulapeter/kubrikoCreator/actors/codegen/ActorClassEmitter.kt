@@ -170,7 +170,7 @@ internal class ActorClassEmitter(
         if (features.hasMaskOfParent && features.isDynamic) appendMaskedPosition()
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
-        if (features.keepsSceneChanges) appendSceneChangesField(features.usesCamera)
+        if (features.keepsSceneChanges) appendSceneChangesField(features.usesCamera, visibility)
         if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         appendTimerFields(features.timers, visibility)

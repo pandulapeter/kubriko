@@ -122,4 +122,7 @@ internal enum class BlockNeed {
 
     /** Whether the last moving Block going after an Actor ended because the Actor was gone ([MovingCode]). */
     LOST_ACTOR,
+
+    /** The Scene the Actor was added in, which the custom Events it queues are stamped with ([CustomEventDelivery]). */
+    SCENE_STAMP,
 }

@@ -28,15 +28,17 @@ class ScenesCodeGeneratorTest {
 
     @Test
     fun goingToTheSceneShownOrBeingLoadedDoesNotStartItOverAndTheSettingsAreSharedBetweenThreads() {
-        assertContains(code, "    fun goTo(scene: String) {\n        if (!isInSceneEditor && scene != currentScene) load(scene, isFirst = false)\n    }\n")
-        assertContains(code, "    private fun load(scene: String, isFirst: Boolean) {\n        currentScene = scene\n        loading?.cancel()\n")
+        assertContains(code, "    fun goTo(scene: String) {\n        if (isInSceneEditor) return\n        _withLoadLock { if (scene != currentScene) load(scene, isFirst = false) }\n    }\n")
+        assertContains(code, "    private fun load(scene: String, isFirst: Boolean) {\n        currentScene = scene\n        val load = ++_loads\n        loading?.cancel()\n")
+        assertContains(code, "    @Volatile\n    var currentScene: String? = null\n        private set\n")
         assertContains(code, "    @Volatile\n    var settings: SceneSettings? = null\n")
         assertContains(code, "import kotlin.concurrent.Volatile\n")
     }
 
     @Test
     fun aSceneThatCouldNotBeLoadedLeavesTheShownOneCurrentSoGoingToItTriesAgain() {
-        assertContains(code, "                if (currentScene == scene) currentScene = loadedScene\n                return@launch\n            }\n            loadedScene = scene\n")
+        assertContains(code, "                    if (_loads == load) {\n                        currentScene = loadedScene\n                        loading = null\n                    }\n")
+        assertContains(code, "                if (_loads != load) return@launch\n                loadedScene = scene\n                loading = null\n")
     }
 
     @Test
@@ -48,10 +50,25 @@ class ScenesCodeGeneratorTest {
     @Test
     fun onlyLaterScenesRemoveTheActorsBeforeThemCountingTheChangeAndManagersThatAreActorsStay() {
         assertContains(code, "    @Volatile\n    var sceneChanges = 0\n        private set\n")
-        assertContains(code, "if (!isFirst) {\n                startScene()\n                actorManager.removeAll()\n                actorManager.add(managerActors)\n            }\n")
-        assertContains(code, "            actorManager.add(actors.sortedBy { it !is SceneSettings })\n")
-        assertContains(code, "if (!isInSceneEditor && firstScene != null) load(firstScene, isFirst = true)")
-        assertContains(code, "    fun restart() {\n        val scene = currentScene ?: return\n        if (!isInSceneEditor && loading?.isActive != true) load(scene, isFirst = false)\n    }\n")
+        assertContains(code, "if (!isFirst) {\n                    startScene()\n                    actorManager.removeAll()\n                    actorManager.add(_SceneStart(sceneChanges))\n                    actorManager.add(managerActors)\n                }\n                actorManager.add(actors)\n")
+        assertContains(code, "                    .sortedBy { it !is SceneSettings }\n")
+        assertContains(code, "if (!isInSceneEditor && firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }")
+        assertContains(code, "    fun restart() {\n        if (isInSceneEditor) return\n        _withLoadLock {\n            val scene = currentScene ?: return\n            if (loading?.isActive != true) load(scene, isFirst = false)\n        }\n    }\n")
+    }
+
+    @Test
+    fun loadsAreBookedUnderOneLockAndOnlyTheLastOneStartedAppliesItsSceneReadOutsideIt() {
+        assertContains(code, "    private val _loadLock = kotlin.concurrent.atomics.AtomicInt(0)\n")
+        assertContains(code, "    private inline fun <T> _withLoadLock(action: () -> T): T {\n        while (!_loadLock.compareAndSet(0, 1)) Unit\n")
+        val job = code.substringAfter("        loading = scope.launch {\n").substringBefore("\n    }\n")
+        assertTrue(job.indexOf("Res.readBytes(") in 0 until job.indexOf("_withLoadLock {"), job)
+        assertTrue(job.indexOf("if (_loads != load) return@launch") in job.indexOf("_withLoadLock {") until job.indexOf("startScene()"), job)
+    }
+
+    @Test
+    fun theActorsAddedAfterASceneChangeAreOfTheNewSceneAndThoseQueuedBeforeItOfTheLastOne() {
+        assertContains(code, "    @Volatile\n    var sceneStarted = 0\n        private set\n")
+        assertContains(code, "    private inner class _SceneStart(private val number: Int) : Actor {\n        override fun onAdded(kubriko: Kubriko) {\n            sceneStarted = number\n            actorManager.remove(this)\n        }\n    }\n")
     }
 
     @Test

@@ -31,6 +31,7 @@ object PlayableProject {
             File(directory, "src/commonMain/composeResources/${ScenesCodeGenerator.SCENE_DIRECTORY}/$name.json").apply { parentFile.mkdirs() }.writeText(SceneDocument.format(actors))
         }
         PlayableTypes.all.forEach(store::save)
+        PlayableTypes.customEvents.forEach(store::saveCustomEvent)
         store.regenerateAll()
         return store
     }

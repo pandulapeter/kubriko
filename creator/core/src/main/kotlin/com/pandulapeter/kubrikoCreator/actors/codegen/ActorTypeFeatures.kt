@@ -252,11 +252,11 @@ internal class ActorTypeFeatures(
     val usesCamera = BlockNeed.CAMERA in needs
 
     /**
-     * Whether the Actors keep how many times the Scene had changed when they were added: to tell the Managers watching
-     * them only about Actors that didn't leave with their Scene, and to have the camera follow only Actors of the Scene
-     * shown.
+     * Whether the Actors keep the Scene they were added in: to tell the Managers watching them only about Actors that
+     * didn't leave with their Scene, to have the camera follow only Actors of the Scene shown, and to drop the custom
+     * Events they queued in a Scene that ended.
      */
-    val keepsSceneChanges = watches.any { !it.isAdded } || usesCamera
+    val keepsSceneChanges = watches.any { !it.isAdded } || usesCamera || BlockNeed.SCENE_STAMP in needs
 
     /**
      * The values the Animate Blocks animate, each of which the class plays ([AnimateCode]).
@@ -307,7 +307,7 @@ internal class ActorTypeFeatures(
             BlockNeed.AUDIO -> "$AUDIO_FIELD: ${AudioCodeGenerator.AUDIO_NAME}"
             BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
-        BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR,
+        BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR, BlockNeed.SCENE_STAMP,
             -> null
         }
 
@@ -318,7 +318,7 @@ internal class ActorTypeFeatures(
             BlockNeed.STATE_MANAGER -> STATE_MANAGER_IMPORT
             BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.AUDIO, BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
-        BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR,
+        BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR, BlockNeed.SCENE_STAMP,
             -> null
         }
     }

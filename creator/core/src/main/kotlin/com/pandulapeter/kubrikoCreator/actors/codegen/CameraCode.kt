@@ -44,8 +44,8 @@ internal object CameraCode {
     fun members(firstOnUpdate: String = "") = """
             |
             |    /**
-            |     * An Actor that uses the camera Blocks: [sceneChangesWhenAdded] is what [sceneChanges] was when it was added, or
-            |     * [$NOT_IN_SCENE] once it is removed, so that only the Actors of the Scene shown move the camera.
+            |     * An Actor that uses the camera Blocks: [sceneChangesWhenAdded] is the Scene it was added in ([${ScenesCodeGenerator.SCENE_STARTED_FIELD}] then),
+            |     * or [$NOT_IN_SCENE] once it is removed, so that only the Actors of the Scene shown move the camera.
             |     */
             |    interface $FOLLOWER_INTERFACE : com.pandulapeter.kubriko.actor.traits.Positionable {
             |        val sceneChangesWhenAdded: Int

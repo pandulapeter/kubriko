@@ -114,7 +114,7 @@ class ActorWatchCodeTest {
             "    override fun onAdded(kubriko: Kubriko) {\n" +
                 "        generatedScenes = kubriko.get()\n" +
                 "        gameManager = kubriko.get()\n" +
-                "        sceneChangesWhenAdded = generatedScenes.sceneChanges\n" +
+                "        sceneChangesWhenAdded = generatedScenes.sceneStarted\n" +
                 "        gameManager.notifyBrickAdded()\n" +
                 "    }\n",
         )

@@ -22,7 +22,29 @@ object ScenesTypes {
      */
     val pebble = ActorTypeDefinition(name = "Pebble")
 
-    val all: List<BlockTypeDefinition> = listOf(pebble)
+    /**
+     * Sends [HEARD] to everyone from its added Event, which goes out on the next frame.
+     */
+    val herald = ActorTypeDefinition(
+        name = "Herald",
+        events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent(HEARD)))),
+    )
+
+    /**
+     * Counts the [HEARD]s it receives (`heard`) and the [herald]s removed while their Scene plays (`heraldsRemoved`).
+     */
+    val heralds = ManagerTypeDefinition(
+        name = "Heralds",
+        properties = listOf(PropertyDefinition.Number("heard"), PropertyDefinition.Number("heraldsRemoved")),
+        events = listOf(
+            EventDefinition(EventType.CUSTOM_EVENT, customEvent = HEARD, blocks = listOf(BlockDefinition.ChangeNumber("heard"))),
+            EventDefinition(EventType.ACTOR_REMOVED, otherActorType = herald.name, blocks = listOf(BlockDefinition.ChangeNumber("heraldsRemoved"))),
+        ),
+    )
+
+    val all: List<BlockTypeDefinition> = listOf(pebble, herald, heralds)
+
+    val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(HEARD))
 
     /**
      * The fixture's Scenes, by their names: [ARENA] and [FIELD] hold one [pebble] each, at different places.
@@ -34,6 +56,7 @@ object ScenesTypes {
 
     private fun pebbleAt(x: Float) = SceneActorEntry(typeId = pebble.name, state = """{"body":{"position":{"x":$x,"y":0.0}}}""", id = "pebble")
 
+    const val HEARD = "Heard"
     const val ARENA = "Arena"
     const val FIELD = "Field"
     const val ARENA_PEBBLE_X = 10f

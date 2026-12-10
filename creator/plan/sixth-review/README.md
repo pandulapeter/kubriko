@@ -62,7 +62,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-8. **Loading Scenes:** G12, G15.
+8. **Loading Scenes:** G15.
 9. **Leaving a project and the assistant's state:** S5, S4, S16.
 10. **Menus:** S9, S21.
 11. **The window and the system:** S29, S12, S7, S28.
