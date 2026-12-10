@@ -14,17 +14,20 @@ The rules are in `../CLAUDE.md` and each package's own, what is planned in the o
 `git log`. A session that stopped before an item's review (`README.md`) says so under Next, so the next session starts
 with it; a finished item leaves here only what the next session has to do because of it.
 
-## First: the sixth review
+## The sixth review's plans
 
-Before anything under Next: finish the review `sixth-review/README.md` describes, following its Order from the first
-step that still has something left (the regression read, then the plans, the decisions, and the memory note; the fix
-batches are done). It was stopped on 2026-12-09 with the tree clean and every landed fix tested; the work left is in that
-folder and nowhere else. It builds a lot (the full tests on every commit), so it runs one agent at a time, and only
-when the user's Mac is free for it; writing its plans (step 3) reads code and builds nothing.
+The review in `sixth-review/README.md` has its fixes, its regression read, and its plans done. What is left there are
+the plans themselves, which wait for the user's word to carry them out, and the decisions listed in its `README.md`,
+asked on 2026-12-10: when the user answers, write each answer into its plan first. Until the user says to carry the
+plans out, work goes on under Next.
 
 ## Status
 
 - Ask before every push (`git log origin/main..HEAD` shows what would go).
+- Builds on the user's Mac run strictly one after the other, one building agent at a time, each Gradle run (a
+  commit's hook included) with `GRADLE_OPTS="-Dorg.gradle.priority=low -Dorg.gradle.workers.max=2"` exported, so
+  Android Studio stays usable beside it. There is no hurry, and nothing is skipped for it. Agents that only read may
+  run beside the one that builds.
 - `library.version` is 0.9.1, unreleased. 0.9.0 is on Maven Central with every library change Creator used up to it
   (session protocol 4, `SoundManager.play(uri, volume)`, `BoxCollisionMask.size`, `EllipseCollisionMask`). 0.9.1 so far
   adds `@BlockSentence` (with `isExpensive` and `step`) and `@EventSentence` to `tool-creator-api`, and the game test kit

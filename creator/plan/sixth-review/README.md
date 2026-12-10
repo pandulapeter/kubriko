@@ -21,28 +21,21 @@ module otherwise.
 
 ## Order
 
-1. **The fix batches** are done: each finding in them was fixed, dropped, or moved to a plan. The regression read is
-   the first step with something left.
-2. **A regression read:** one fresh read-only agent reads `git diff d987efa4c..HEAD -- creator` against the commit
-   messages, looking for a fix that breaks a caller, a documented usage, or another fix. What it finds is fixed in new
-   commits. It must check these in particular:
-   - `75a669728`: a Go to Scene Block naming the Scene already shown now does nothing. Look for templates, rehearsals,
-     fixtures, documentation, and AI guidance that use Go to Scene to restart a level (Restart the Scene does that).
-   - `5bb3352de`: a custom Event can no longer be renamed to a name differing only in capital letters.
-   - `506670fec`: generated code changed by hand is kept when its type is deleted, renamed, or replaced.
-   - `fdad7cb53`: consecutive edits merge into one undo step only while the same fields change.
-3. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
+1. **The fixes and the regression read** are done: every simple finding was fixed, dropped, or moved to a plan, and what
+   two reads of `d987efa4c..HEAD` found was fixed or planned the same way.
+2. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
    under its header): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
    `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
    user says to carry them out; then they go by the `codebase-review` skill's execution (section 4), a few plans per
-   agent, re-checking each quoted snippet first, since the fix batches changed code after the plans were written.
-   Across the files: A12 lands before or with I5, I8 before M14, and S5 and S9 after fix-5's S1 and S8. Several files
-   the plans add to are at or near the 500-line limit (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`,
-   `BlockTypesController.kt`, `CommandExecutor.kt`, and the Scene runtime's `SceneView.kt`); the plans say where the
-   new code goes.
-4. **The decisions** under Decisions are asked of the user, and the user is asked whether to carry out the plans.
-5. The memory note `sixth-review.md` (date 2026-12-09, commit `d987efa4c`, the range of the fixes, the plans, and the
-   decisions), with its line in `MEMORY.md`.
+   agent, one agent at a time by the rules below, re-checking each quoted snippet first, since fixes changed code
+   after the plans were written.
+   Across the files: A12 lands before or with I5, I8 before M14, and S5 and S9 build on `AppQuit`, `QuittingScreen`,
+   and `ui/PrimaryModifier.kt`. Several files the plans add to are at or near the 500-line limit
+   (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`, `BlockTypesController.kt`, `CommandExecutor.kt`, and the Scene
+   runtime's `SceneView.kt`); the plans say where the new code goes.
+3. **The decisions** under Decisions were asked of the user on 2026-12-10, with whether to carry out the plans. An
+   answer is written into its plan (the chosen design, the others removed) and its line under Decisions deleted; a
+   plan whose decision has no answer yet waits, and the others don't wait for it.
 
 ## Rules for a fix agent
 
