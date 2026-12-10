@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-6 (app shell)
 
-- **S15** LOW-MED S: ui/NewProjectTargets.kt:44 disabled chips without reason; Desktop looks greyed.
 - **S18** LOW S: ui/FolderTreeSection.kt:170,359 "Shared custom Blocks"/"Custom Events" under Actor types only; move to whole-game band; rename "Custom Blocks".
 - **S19** LOW S: terminology: resource_group_manager_types "Managers" -> "Manager types"; Platforms vs Targets vs Built for -> one word; version control toggle shows bare branch name (WorkspaceToolbar.kt:271).
 - **S20** LOW S: WorkspaceToolbar.kt:270 branch Text no maxLines/ellipsis.

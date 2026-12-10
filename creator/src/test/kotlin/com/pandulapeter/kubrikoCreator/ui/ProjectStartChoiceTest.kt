@@ -14,7 +14,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -114,11 +117,14 @@ class ProjectStartChoiceTest {
     }
 
     @Test
-    fun theTargetsThisComputerCantBuildForCantBeChosen() = uiTest(width = 600, height = 120) {
+    fun theTargetsThisComputerCantBuildForCantBeChosen() = uiTest(width = 600, height = 160) {
         var form by mutableStateOf(NewProjectForm(name = "My Game", packageName = "com.example.mygame", parentDirectory = File("/projects")))
         showing { NewProjectTargets(form = form, canBuild = { it != GameTarget.ANDROID }, onFormChange = { form = it }) }
         saveSnapshot("new-project-targets")
         onNodeWithText("Android").assertIsNotEnabled()
+        onNodeWithText("Android needs the Android SDK, which isn't on this computer. Install it (Android Studio does), or set ANDROID_HOME.").assertIsDisplayed()
+        onNodeWithText("iOS needs a Mac with Xcode, which this computer doesn't have.").assertDoesNotExist()
+        onNodeWithText("Desktop (Windows, macOS, and Linux)").assertIsEnabled().assertIsSelected()
         onNodeWithText("Web").performClick()
         onNodeWithText("iOS").performClick()
         assertEquals(setOf(GameTarget.IOS), form.request?.targets)
