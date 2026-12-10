@@ -30,7 +30,7 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
    - `506670fec`: generated code changed by hand is kept when its type is deleted, renamed, or replaced.
    - `fdad7cb53`: consecutive edits merge into one undo step only while the same fields change.
 3. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
-   under its header; W10, moved there from fix-3, and S12, from fix-5, are not challenged yet): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
+   under its header; W10, moved there from fix-3, S12, from fix-5, and S18, from fix-6, are not challenged yet): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
    `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
    user says to carry them out; then they go by the `codebase-review` skill's execution (section 4), a few plans per
    agent, re-checking each quoted snippet first, since the fix batches change code after the plans were written.
@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-6 (app shell)
 
-- **S18** LOW S: ui/FolderTreeSection.kt:170,359 "Shared custom Blocks"/"Custom Events" under Actor types only; move to whole-game band; rename "Custom Blocks".
 - **S21** LOW S: two gears (AssistantHeaderActions.kt:76) -> agent/model chip; Close project X in toolbar -> into gear/project menu.
 - **S22** LOW S: Game map / Write the screenplay only in AI panel overflow (ui/AiPanelHeader.kt MoreAiOptions); no starter prompts in empty conversation (AssistantPanel.kt Hint).
 
@@ -148,6 +147,9 @@ Asked of the user when the review is reported, recommendation first:
   single instance that hands its folder to the running one.
 - **S9** (`workspace-and-shell.md`): the menu on Windows and Linux. Recommended: a menu button in the title bar, since
   a menu bar row would sit under the extended title bar; macOS uses the system menu bar.
+- **S18** (`workspace-and-shell.md`): where Custom Events live in the sidebar. Recommended: a Game group of the
+  whole game's own rows, with Shared custom Blocks staying under Actor types, the only types that call them, under
+  their name.
 - Decisions the plans review already applied to this folder as recommended, for the user to confirm or reverse:
   Map Properties moved to `16-later.md`; saved facts name Properties by a stable ID; no "Advanced" fold;
   `CLAUDE.md` rules are written into a project only for agents that don't load them; `09-git.md`'s commit before risky operations no longer

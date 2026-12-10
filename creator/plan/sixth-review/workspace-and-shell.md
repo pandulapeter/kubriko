@@ -18,6 +18,7 @@ The plans are ordered by severity, data loss first, with these dependencies: W17
 the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceController.kt` is at its 500-line limit); S11 after S24 (both change `ui/Console.kt`); S7 and S9 after S5 (all change
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
+S18 follows it, moved here from fix-6 with a decision to make first.
 
 ## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
 
@@ -989,3 +990,60 @@ Two designs for the folders on Windows and Linux, to be chosen when this is chal
   `theFolderPropertyIsPutBackWhenTheDialogThrows` (the dialog itself behind a lambda the test replaces).
 - `FileChoosingTest`: Open on the welcome screen opens the folder the fake gives and does nothing when it gives none;
   Add sprite adds only the files that are sprites; frames come in the order of their numbers.
+
+## S18: Give what the whole game shares a place of its own in the sidebar
+
+**Kind:** UX  ·  **Severity:** low
+**Challenged:** not yet (moved here from the fix batch fix-6: the sidebar has no place for what belongs to the whole
+game, and there are several reasonable ones).
+**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FolderTreeSection.kt` (`projectWideItems`),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProjectSidebar.kt` (`moduleSections`),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarState.kt` (`isCustomEventsSelected`),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarKeys.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/CLAUDE.md` (The sidebar), `src/main/composeResources/values/strings.xml`,
+tests: `src/test/.../ui/ProjectSidebarTest.kt`
+
+### Problem
+"Shared custom Blocks" and "Custom Events" are two fixed rows at the top of the Actor types group
+(`folderTreeSection`):
+
+```kotlin
+if (group == FolderGroup.ACTOR_TYPES && isCreating) projectWideItems(groupKey, group, indent, state, actions)
+```
+
+Custom Events are sent and received by Manager types as well, so someone working on a Manager type has to look for them
+under Actor types, and both rows scroll away with a long list of Actor types collapsed or filtered.
+
+### What was learned
+- The two rows are not alike. The shared custom Blocks are called by Actor types only (`BlockScope.forType` adds
+  `ProjectCustomBlocks.signaturesCalledBy` only when `definition is ActorTypeDefinition`, and their editor says "Every
+  Actor type can call these as its own"), so their place under Actor types is accurate. Only Custom Events belong to
+  every type.
+- The finding's rename to "Custom Blocks" doesn't hold as written: that is the palette category of a type's own custom
+  Blocks (`block_category_custom`), and "Shared" is the word that tells the project's from a type's. Outside the Actor
+  types group the shorter name would also suggest that Manager types can call them.
+- A project of one module has no band at all (`ui/CLAUDE.md` → The sidebar: "Modules show their groups under a band
+  each (none in a project of one)"), and the group headers are all `FolderGroup`s with folders and a New entry, so
+  there is no existing "whole game" place to move a row into: it has to be made.
+- Whether the center shows the custom Events is kept in the Actor types group's `FolderTreeGroupState`
+  (`isCustomEventsSelected`), which moves with the row.
+
+### Fix
+Three designs, to be chosen when this is challenged:
+
+1. **A Game group (recommended):** a first group in the module holding the game, with a header like the others' but no
+   folders and no New entry, holding fixed rows: Custom Events, and the Game map if S22 puts it in the sidebar. Shared
+   custom Blocks stay under Actor types, the only types that call them. The rows keep their keys' form
+   (`SidebarKeys`), are matched by the filter by their titles as now, and the group is left out while the filter
+   matches none of its rows.
+2. **A row at the headers' level:** Custom Events as one row between Manager types and Scenes (`SidebarItem` with
+   `isTopLevel`, as a document's row is). The smallest change, but a lone row among headers reads as a document.
+3. **Leave both where they are** and show Custom Events at the top of Manager types too. Nothing moves, but one thing
+   then has two rows, which the sidebar has nowhere else.
+
+**Decision:** which of the three; and whether Shared custom Blocks keep their name (recommended, see above).
+
+### Tests
+- `ProjectSidebarTest`: Custom Events shows once, outside the Actor types group, in the module holding the game only;
+  it is selected while the center shows the custom Events; the filter finds it by its title and hides its group
+  otherwise; a module that isn't creating shows neither row.
