@@ -116,9 +116,9 @@ public class SceneEditingController(
         job = scope.launch {
             val firstRead = async(ioDispatcher) { read(scene) }
             _state.value = when (val result = loading.await()) {
-                is LoadResult.Loaded -> readOpening(scene, firstRead).let { read ->
+                is LoadResult.Loaded -> readOpening(firstRead).let { read ->
                     SceneEditingState.Open(
-                        scene = scene,
+                        scene = openingScene ?: scene,
                         entryPoint = show(loading, result),
                         actors = read.actors,
                         revision = ++revision,
@@ -128,20 +128,26 @@ public class SceneEditingController(
                 }.also {
                     report(ConsoleEntry.Status(SceneStatus.OPENED, arguments = listOf(((currentTimeMillis() - startTime) / 100 / 10f).toString())))
                 }
-                is LoadResult.Failed -> SceneEditingState.Failed(scene, result.reason).also { forget(loading) }
-                is LoadResult.Unsupported -> SceneEditingState.Unsupported(scene, result.reason, result.arguments).also { forget(loading) }
+                is LoadResult.Failed -> SceneEditingState.Failed(openingScene ?: scene, result.reason).also { forget(loading) }
+                is LoadResult.Unsupported -> SceneEditingState.Unsupported(openingScene ?: scene, result.reason, result.arguments).also { forget(loading) }
             }
             if (isLoadingOutdated) followChange()
         }
     }
 
     /**
-     * What the Scene being opened is made of: [firstRead], or what it is read as again for as long as it changes.
+     * The Scene being opened, where it is now: a rename moves it while it opens ([onSceneRenamed]).
      */
-    private suspend fun readOpening(scene: ProjectResource, firstRead: Deferred<SceneRead>): SceneRead {
+    private val openingScene get() = (_state.value as? SceneEditingState.Preparing)?.scene
+
+    /**
+     * What the Scene being opened is made of: [firstRead], or what it is read as again for as long as it changes or moves.
+     */
+    private suspend fun readOpening(firstRead: Deferred<SceneRead>): SceneRead {
         var read = firstRead.await()
         while (isOpeningReadStale) {
             isOpeningReadStale = false
+            val scene = openingScene ?: break
             read = withContext(ioDispatcher) { read(scene) }
         }
         return read
@@ -359,13 +365,18 @@ public class SceneEditingController(
     }
 
     /**
-     * Notes that a command moved the Scene [oldName] to [scene], which the open Scene follows if it was that one.
+     * Notes that a command moved the Scene [oldName] to [scene], which the Scene shown, or still being opened, follows if
+     * it was that one.
      */
-    public fun onSceneRenamed(oldName: String, scene: ProjectResource): Unit = _state.update { state ->
+    public fun onSceneRenamed(oldName: String, scene: ProjectResource) {
+        val state = _state.value
         when {
-            state is SceneEditingState.Open && state.sceneName == oldName -> state.copy(scene = scene)
-            state is SceneEditingState.Preparing && SceneStore.nameOf(state.scene.file) == oldName -> state.copy(scene = scene)
-            else -> state
+            state is SceneEditingState.Open && state.sceneName == oldName -> _state.value = state.copy(scene = scene)
+            state is SceneEditingState.Preparing && SceneStore.nameOf(state.scene.file) == oldName -> {
+                // What was read of it may be of the file that is gone now.
+                isOpeningReadStale = true
+                _state.value = state.copy(scene = scene)
+            }
         }
     }
 

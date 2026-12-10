@@ -686,6 +686,32 @@ class SceneEditingControllerTest {
     }
 
     @Test
+    fun aSceneRenamedWhileItOpensIsOpenUnderItsNewNameWithItsActors() = runTest {
+        writeScene(ball)
+        val gate = CompletableDeferred<Unit>().also { buildGate = it }
+        val controller = createController()
+        controller.open(scene)
+        scene.file.renameTo(otherScene.file)
+        controller.onSceneRenamed("main", otherScene)
+        gate.complete(Unit)
+        val open = assertIs<SceneEditingState.Open>(controller.state.value)
+        assertEquals(otherScene, open.scene)
+        assertEquals(listOf(ball), open.actors)
+        assertEquals(otherScene, sceneReads.last(), "the Scene is read again where it is now")
+    }
+
+    @Test
+    fun aSceneRenamedWhileItOpensFailsUnderItsNewName() = runTest {
+        isBuildSuccessful = false
+        val gate = CompletableDeferred<Unit>().also { buildGate = it }
+        val controller = createController()
+        controller.open(scene)
+        controller.onSceneRenamed("main", otherScene)
+        gate.complete(Unit)
+        assertEquals(otherScene, assertIs<SceneEditingState.Failed>(controller.state.value).scene)
+    }
+
+    @Test
     fun disposingReleasesTheProjectsClassesOnceTheEditorIsGone() = runTest {
         val controller = createController()
         controller.open(scene)
