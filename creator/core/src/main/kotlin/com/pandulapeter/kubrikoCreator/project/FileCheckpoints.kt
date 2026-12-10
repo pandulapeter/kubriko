@@ -15,17 +15,30 @@ import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * The project's files as they were at one moment ([FileCheckpoints.take]).
+ * The project's files as they were at one moment ([FileCheckpoints.take]), whose contents are kept until it is released
+ * ([FileCheckpoints.release]).
  *
  * @param hashes What each file held, by its path relative to the project's folder.
  * @param ownWritesGeneration Where Kubriko Creator's own writes were then ([OwnWrites.generation]).
+ * @param isForComparing Whether it holds no contents ([forComparing]).
  */
 public class FileCheckpoint internal constructor(
     internal val hashes: Map<String, String>,
     public val ownWritesGeneration: Long,
+    internal val isForComparing: Boolean = false,
 ) {
+    internal val isReleased = AtomicBoolean(false)
+
+    /**
+     * A copy that only compares: it holds no contents, so it is never released, and nothing can be put back from it or
+     * read at it. For a holder that only compares, so that releasing a checkpoint never frees what another holder reads.
+     */
+    public fun forComparing(): FileCheckpoint = FileCheckpoint(hashes, ownWritesGeneration, isForComparing = true)
+
     /**
      * Whether there was a file at [path], from the project's root.
      */
@@ -43,7 +56,8 @@ public class FileCheckpoint internal constructor(
  * whose size and time are as at the last checkpoint isn't read again. Build and tool folders ([ProjectTree.walk]) and
  * what belongs to this computer alone aren't kept.
  *
- * Every function blocks, and they run one at a time.
+ * Every function blocks, and they run one at a time, except [release]. A content is deleted once no checkpoint holding it
+ * is held any longer.
  *
  * @param storeDirectory Emptied before the first checkpoint, since those of an earlier session can't be reached any more.
  */
@@ -54,6 +68,17 @@ public class FileCheckpoints(
 ) {
     private val known = HashMap<String, Pair<FileStamp, String>>()
     private var isPrepared = false
+
+    /**
+     * How many checkpoints not released hold each content, by its hash.
+     */
+    private val holderCounts = HashMap<String, Int>()
+
+    /**
+     * The contents no checkpoint holds, deleted once [known] no longer names them either.
+     */
+    private val unheld = HashSet<String>()
+    private val released = ConcurrentLinkedQueue<FileCheckpoint>()
 
     /**
      * Keeps the files as they are now.
@@ -68,8 +93,24 @@ public class FileCheckpoints(
             File(storeDirectory, ".gitignore").writeTextAtomically("*\n")
             isPrepared = true
         }
+        deleteReleased()
         val generation = ownWrites.generation
         val hashes = HashMap<String, String>()
+        try {
+            walkInto(hashes)
+        } catch (exception: IOException) {
+            unheld += hashes.values.filter { it !in holderCounts }
+            throw exception
+        }
+        known.keys.retainAll(hashes.keys)
+        hashes.values.forEach { hash ->
+            holderCounts[hash] = (holderCounts[hash] ?: 0) + 1
+            unheld -= hash
+        }
+        return FileCheckpoint(hashes, generation)
+    }
+
+    private fun walkInto(hashes: MutableMap<String, String>) {
         ProjectTree.walk(rootDirectory, hiddenDirectory = LOCAL_DIRECTORY).filter { it.isFile && !it.name.endsWith(ATOMIC_WRITE_SUFFIX) }.forEach { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             val stamp = FileStamp.of(file)
@@ -81,8 +122,36 @@ public class FileCheckpoints(
             }
             hashes[path] = hash
         }
-        known.keys.retainAll(hashes.keys)
-        return FileCheckpoint(hashes, generation)
+    }
+
+    /**
+     * Lets go of [checkpoint]'s contents, which the next [take] deletes unless another checkpoint holds them. Doesn't wait
+     * for a [take] that runs, and does nothing the second time, or for a copy that only compares.
+     */
+    public fun release(checkpoint: FileCheckpoint) {
+        if (!checkpoint.isForComparing && checkpoint.isReleased.compareAndSet(false, true)) released += checkpoint
+    }
+
+    /**
+     * Deletes the contents the released checkpoints held that no other one holds, except those [known] names, which the next
+     * walk takes again without reading their files.
+     */
+    private fun deleteReleased() {
+        while (true) {
+            val checkpoint = released.poll() ?: break
+            checkpoint.hashes.values.forEach { hash ->
+                val count = holderCounts[hash] ?: return@forEach
+                if (count > 1) {
+                    holderCounts[hash] = count - 1
+                } else {
+                    holderCounts -= hash
+                    unheld += hash
+                }
+            }
+        }
+        if (unheld.isEmpty()) return
+        val stillKnown = known.values.mapTo(HashSet()) { it.second }
+        unheld.removeAll { hash -> hash !in stillKnown && contentFile(hash).let { !it.exists() || it.delete() } }
     }
 
     /**
@@ -91,9 +160,11 @@ public class FileCheckpoints(
      * of them may be all that is left of it (a moved file).
      *
      * @return The paths of the files left alone for any of these reasons.
+     * @throws IllegalArgumentException If [earlier] only compares ([FileCheckpoint.forComparing]).
      */
     @Synchronized
     public fun restore(earlier: FileCheckpoint, later: FileCheckpoint, excluded: Set<String> = emptySet()): List<String> {
+        require(!earlier.isForComparing) { "A checkpoint for comparing holds nothing to put back." }
         val (restored, left) = earlier.changesUntil(later).partition { path -> path !in excluded && isLeftAsAt(later, path) }
         val (written, created) = restored.partition { it in earlier }
         val failed = written.filterNot { path -> succeeds { write(path, contentFile(earlier.hashes.getValue(path)).readBytes(), replaceable = created) } }
@@ -163,9 +234,14 @@ public class FileCheckpoints(
 
     /**
      * What the file at [path] held at [checkpoint], or null if there was none.
+     *
+     * @throws IllegalArgumentException If [checkpoint] only compares ([FileCheckpoint.forComparing]).
      */
     @Synchronized
-    public fun contentAt(checkpoint: FileCheckpoint, path: String): ByteArray? = checkpoint.hashes[path]?.let { contentFile(it).readBytes() }
+    public fun contentAt(checkpoint: FileCheckpoint, path: String): ByteArray? {
+        require(!checkpoint.isForComparing) { "A checkpoint for comparing holds no contents." }
+        return checkpoint.hashes[path]?.let { contentFile(it).readBytes() }
+    }
 
     private fun keep(content: ByteArray): String {
         val hash = hashOf(content)

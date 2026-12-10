@@ -53,7 +53,7 @@ public class AssistantTurns internal constructor(
 
     /**
      * The project's last health check, with the files as they were when it was made, so a turn beginning with nothing
-     * changed since doesn't check again. Only compared.
+     * changed since doesn't check again. Only compared ([FileCheckpoint.forComparing]).
      */
     private var lastChecked: Pair<FileCheckpoint, List<ProjectMistake>>? = null
 
@@ -118,9 +118,12 @@ public class AssistantTurns internal constructor(
         val turn = turns[conversationId to revision] ?: return emptyList()
         val look = lookChecked()
         val mistakes = turn.newFileMistakes(look.mistakes).map { it.toString() } + look.checkpoint?.let { turn.newPageMistakes(conversationId, it) }.orEmpty()
+        turn.lastLook?.let(context.checkpoints::release)
         // Mistakes found are sent back, and the agent's own edits that follow raise neither number `end` compares.
         turn.lastLook = look.checkpoint.takeIf { mistakes.isEmpty() }
         turn.lastLookRevision = look.revision
+        if (mistakes.isNotEmpty()) look.checkpoint?.let(context.checkpoints::release)
+        if (turns[conversationId to revision] !== turn) turn.release()
         return mistakes
     }
 
@@ -161,19 +164,36 @@ public class AssistantTurns internal constructor(
      */
     public suspend fun end(conversationId: String, revision: Int): List<Int> {
         val turn = turns[conversationId to revision]
-        val after = turn?.lastLook?.takeIf { it.ownWritesGeneration == context.scenes.ownWrites.generation && turn.lastLookRevision == changeLog.revision } ?: checkpoint()
+        val lastLook = turn?.lastLook
+        val after = lastLook?.takeIf { it.ownWritesGeneration == context.scenes.ownWrites.generation && turn.lastLookRevision == changeLog.revision } ?: checkpoint()
+        if (lastLook != null && lastLook !== after) {
+            context.checkpoints.release(lastLook)
+            turn.lastLook = null
+        }
         try {
             if (turn == null) return emptyList()
             keepEnded(turn, conversationId, revision, after)
             return forgetOldest(conversationId)
         } finally {
             runApprovals.onTurnEnded(conversationId, revision, after)
+            if (turn == null) after?.let(context.checkpoints::release)
         }
     }
 
     private fun forgetOldest(conversationId: String): List<Int> {
         val ended = turns.filter { (key, turn) -> key.first == conversationId && !turn.isRunning }.keys.map { it.second }.sorted()
-        return ended.dropLast(UNDOABLE_TURNS).onEach { turns -= conversationId to it }
+        return ended.dropLast(UNDOABLE_TURNS).onEach { drop(conversationId to it) }
+    }
+
+    /**
+     * Forgets the turn at [key], letting go of the contents its checkpoints hold.
+     */
+    private fun drop(key: Pair<String, Int>) {
+        turns.remove(key)?.release()
+    }
+
+    private fun Turn.release() {
+        listOfNotNull(before, after, lastLook).distinct().forEach(context.checkpoints::release)
     }
 
     private suspend fun keepEnded(turn: Turn, conversationId: String, revision: Int, after: FileCheckpoint?) {
@@ -181,7 +201,7 @@ public class AssistantTurns internal constructor(
         turn.isRunning = false
         val changed = after?.let(turn.before::changesUntil).orEmpty()
         if (changed.isEmpty()) {
-            turns -= conversationId to revision
+            drop(conversationId to revision)
             return
         }
         val known = withContext(context.ioDispatcher) {
@@ -223,6 +243,7 @@ public class AssistantTurns internal constructor(
             turns[key] = turn
             throw exception
         }
+        turn.release()
         turn.changes.distinctBy { it.commandName to it.target }.forEach { changeLog.record(it.commandName, it.target, step = ChangeRecord.Step.UNDO) }
         forgetSteps(conversationId, revision)
         runApprovals.recheck()
@@ -234,7 +255,7 @@ public class AssistantTurns internal constructor(
      * aren't held any longer.
      */
     public fun keep(conversationId: String, revision: Int) {
-        if (turns[conversationId to revision]?.isRunning == false) turns -= conversationId to revision
+        if (turns[conversationId to revision]?.isRunning == false) drop(conversationId to revision)
     }
 
     /**
@@ -242,7 +263,7 @@ public class AssistantTurns internal constructor(
      */
     public fun forget(conversationId: String) {
         runApprovals.onConversationForgotten(conversationId)
-        turns.keys.removeAll { it.first == conversationId }
+        turns.keys.filter { it.first == conversationId }.forEach(::drop)
     }
 
     /**
@@ -319,7 +340,7 @@ public class AssistantTurns internal constructor(
         val checkpoint = takeCheckpoint() ?: return@withLock Look(null, null, changeLog.revision)
         val last = lastChecked
         val mistakes = if (last != null && withContext(context.ioDispatcher) { last.first.changesUntil(checkpoint).isEmpty() }) last.second else checkMistakes()
-        if (mistakes !== last?.second) mistakes?.let { lastChecked = checkpoint to it }
+        if (mistakes !== last?.second) mistakes?.let { lastChecked = checkpoint.forComparing() to it }
         Look(checkpoint, mistakes, changeLog.revision)
     }
 
@@ -330,7 +351,7 @@ public class AssistantTurns internal constructor(
     private suspend fun lookChecked(): Look = changes.withLock {
         val mistakes = checkMistakes()
         val checkpoint = takeCheckpoint()
-        if (checkpoint != null && mistakes != null) lastChecked = checkpoint to mistakes
+        if (checkpoint != null && mistakes != null) lastChecked = checkpoint.forComparing() to mistakes
         Look(checkpoint, mistakes, changeLog.revision)
     }
 

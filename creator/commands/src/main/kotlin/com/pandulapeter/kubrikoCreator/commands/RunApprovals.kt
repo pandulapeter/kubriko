@@ -57,7 +57,8 @@ public class RunApprovals internal constructor(
 
     /**
      * What the files were at the last approval, or at the start of the session's first turn: null before any turn, since
-     * no agent changed anything yet; [isBaselineKnown] false once one did but the files couldn't be kept.
+     * no agent changed anything yet; [isBaselineKnown] false once one did but the files couldn't be kept. Only compared
+     * ([FileCheckpoint.forComparing]), as is every checkpoint held here.
      */
     private var baseline: FileCheckpoint? = null
     private var isBaselineKnown = true
@@ -134,7 +135,7 @@ public class RunApprovals internal constructor(
     internal fun onTurnBegun(conversationId: String, revision: Int, before: FileCheckpoint?) = synchronized(lock) {
         runningTurns += conversationId to revision
         if (baseline == null && isBaselineKnown) {
-            baseline = before
+            baseline = before?.forComparing()
             isBaselineKnown = before != null
         }
         publishNeedsApproval()
@@ -207,7 +208,7 @@ public class RunApprovals internal constructor(
     private suspend fun checkpoint(): FileCheckpoint? = changes.withLock {
         context.blockTypes?.awaitWrites()
         try {
-            withContext(context.ioDispatcher) { context.checkpoints.take() }
+            withContext(context.ioDispatcher) { context.checkpoints.take() }.also(context.checkpoints::release).forComparing()
         } catch (_: IOException) {
             null
         }

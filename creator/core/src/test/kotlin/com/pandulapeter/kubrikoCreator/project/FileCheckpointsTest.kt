@@ -10,12 +10,14 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import java.io.File
+import kotlin.concurrent.thread
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -120,6 +122,72 @@ class FileCheckpointsTest {
         file(".kubriko/local/checkpoints").deleteRecursively()
         assertEquals(setOf("old.txt", "new.txt"), checkpoints.restore(before, after).toSet())
         assertEquals("text", file("new.txt").readText())
+    }
+
+    private fun storedContents() = file(".kubriko/local/checkpoints").walk().filter { it.isFile && it.name != ".gitignore" }.map { it.readText() }.toSet()
+
+    @Test
+    fun aReleasedCheckpointsContentIsDeletedByTheNextTake() {
+        write("a.txt", "first")
+        val first = checkpoints.take()
+        write("a.txt", "second")
+        checkpoints.take()
+        assertEquals(setOf("first", "second"), storedContents())
+        checkpoints.release(first)
+        checkpoints.release(first)
+        checkpoints.take()
+        assertEquals(setOf("second"), storedContents())
+    }
+
+    @Test
+    fun contentStillKnownIsKeptAfterItsCheckpointIsReleased() {
+        write("a.txt", "same")
+        checkpoints.release(checkpoints.take())
+        val before = checkpoints.take()
+        assertEquals(setOf("same"), storedContents())
+        write("a.txt", "changed")
+        assertEquals(emptyList(), checkpoints.restore(before, checkpoints.take()))
+        assertEquals("same", file("a.txt").readText())
+    }
+
+    @Test
+    fun restoringFromAnUnreleasedCheckpointStillWorks() {
+        write("a.txt", "shared")
+        val released = checkpoints.take()
+        val kept = checkpoints.take()
+        checkpoints.release(released)
+        write("a.txt", "changed")
+        val after = checkpoints.take()
+        checkpoints.take()
+        assertEquals(emptyList(), checkpoints.restore(kept, after))
+        assertEquals("shared", file("a.txt").readText())
+    }
+
+    @Test
+    fun releasingWhileATakeRunsDoesNotWaitForIt() {
+        write("a.txt", "text")
+        val checkpoint = checkpoints.take()
+        // The monitor take holds for its whole walk.
+        synchronized(checkpoints) {
+            val releasing = thread { checkpoints.release(checkpoint) }
+            releasing.join(10_000)
+            assertFalse(releasing.isAlive)
+        }
+    }
+
+    @Test
+    fun aComparingCopyNeverHoldsContent() {
+        write("a.txt", "text")
+        val checkpoint = checkpoints.take()
+        val copy = checkpoint.forComparing()
+        assertEquals(emptyList(), copy.changesUntil(checkpoint))
+        assertFailsWith<IllegalArgumentException> { checkpoints.contentAt(copy, "a.txt") }
+        assertFailsWith<IllegalArgumentException> { checkpoints.restore(copy, checkpoint) }
+        checkpoints.release(copy)
+        write("a.txt", "changed")
+        checkpoints.take()
+        checkpoints.take()
+        assertEquals("text", checkpoints.contentAt(checkpoint, "a.txt")?.decodeToString())
     }
 
     @Test

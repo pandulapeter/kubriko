@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
@@ -36,11 +37,13 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
+import java.io.IOException
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -58,13 +61,21 @@ class TurnUndoTest {
         root.deleteRecursively()
     }
 
+    private var isAwaitingWritesFailing = false
+
     private suspend fun TestScope.executor(rescan: suspend () -> Unit = {}): CommandExecutor {
         File(root, ".kubriko").mkdirs()
         File(root, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
         val ownWrites = OwnWrites()
         val store = BlockTypeStore.open(root, ownWrites)!!
         listOf("Ball", "Bat").forEach { store.save(ActorTypeDefinition(name = it), isReplacing = false) }
-        val types = blockTypesController(repository = store)
+        val controller = blockTypesController(repository = store)
+        val types = object : BlockTypes by controller {
+            override suspend fun awaitWrites(): Boolean {
+                if (isAwaitingWritesFailing) throw IOException("The disk is gone.")
+                return controller.awaitWrites()
+            }
+        }
         return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root, rescan = rescan, ownWrites = ownWrites), testScope()).also { it.context.blockTypes!!.awaitWrites() }
     }
 
@@ -189,6 +200,59 @@ class TurnUndoTest {
         assertEquals(0, executor.turns.undo("conversation", revisions[2]))
         assertFalse(notes(2).exists())
         assertTrue(notes(1).exists())
+    }
+
+    private fun storedContents() = File(root, ".kubriko/local/checkpoints").walk().filter { it.isFile && it.name != ".gitignore" }.map { it.readText() }.toSet()
+
+    @Test
+    fun keepingATurnReleasesItsCheckpoints() = runTest {
+        val executor = executor()
+        val notes = File(root, "Notes.kt").apply { writeText("before the turn") }
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        notes.writeText("the turn's")
+        assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
+        executor.turns.end("conversation", revision)
+        executor.turns.keep("conversation", revision)
+        notes.writeText("the user's")
+        // The first take still knows the file as the turn left it, without reading it again.
+        repeat(2) { executor.context.checkpoints.take() }
+        assertTrue("the user's" in storedContents())
+        assertFalse("before the turn" in storedContents())
+        assertFalse("the turn's" in storedContents())
+    }
+
+    @Test
+    fun aFailedUndoKeepsItsCheckpoints() = runTest {
+        val executor = executor()
+        val notes = File(root, "Notes.kt").apply { writeText("before the turn") }
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        notes.writeText("the turn's")
+        executor.turns.end("conversation", revision)
+        isAwaitingWritesFailing = true
+        assertFailsWith<IOException> { executor.turns.undo("conversation", revision) }
+        isAwaitingWritesFailing = false
+        executor.context.checkpoints.take()
+        assertEquals(0, executor.turns.undo("conversation", revision))
+        assertEquals("before the turn", notes.readText())
+    }
+
+    @Test
+    fun keepingTheTurnAfterTheLastCheckStillLetsTheNextTurnBeUndone() = runTest {
+        val executor = executor()
+        val notes = File(root, "Notes.kt")
+        suspend fun turn(text: String): Int = executor.changeLog.revision.also { revision ->
+            executor.turns.begin("conversation", revision)
+            notes.writeText(text)
+            assertEquals(emptyList(), executor.turns.newMistakes("conversation", revision))
+            executor.turns.end("conversation", revision)
+        }
+        executor.turns.keep("conversation", turn("first"))
+        val second = turn("second")
+        executor.context.checkpoints.take()
+        assertEquals(0, executor.turns.undo("conversation", second))
+        assertEquals("first", notes.readText())
     }
 
     @Test
