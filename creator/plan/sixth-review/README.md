@@ -63,7 +63,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-2 (infrastructure)
 
-- **I4** LOW-MED S: gradle-session/session/SessionServer.kt:52-59 accept loop breaks on first exception; break only when closed/inactive, else continue with delay.
 - **I9** LOW S: gradle/IncrementalCompilationPolicy.kt:38-45 clean-build flag restored only on cancellation; catch Throwable.
 - **I10** LOW S: tools/creator-session PlayCommandHandler.kt:120 catches Exception only (Errors unanswered); :182,:190 Skia Surface/Image/Bitmap not closed. (published lib, internal behaviour)
 - **I11** COSMETIC S (public KDoc, decision-ish): tools/creator-api CreatorEntryPoint.kt:52 getRunningInstances KDoc says background thread; also called on AWT event thread.

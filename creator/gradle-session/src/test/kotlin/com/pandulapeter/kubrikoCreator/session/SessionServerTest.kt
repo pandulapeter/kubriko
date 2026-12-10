@@ -27,9 +27,12 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.net.InetAddress
+import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -148,6 +151,31 @@ class SessionServerTest {
                 assertTrue(server.send(command))
                 assertEquals(command, second.readCommand())
             }
+        }
+    }
+
+    @Test
+    fun aFailedAcceptDoesNotEndTheListening() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val serverSocket = object : ServerSocket(0, 0, InetAddress.getLoopbackAddress()) {
+            private val isFirstAccept = AtomicBoolean(true)
+
+            override fun accept(): Socket {
+                if (isFirstAccept.getAndSet(false)) throw IOException("Too many open files")
+                return super.accept()
+            }
+        }
+        try {
+            SessionServer(scope, 10_000, serverSocket).use { server ->
+                server.expectSession()
+                val received = receive(server, 1)
+                server.connect().use { session ->
+                    session.writeLines(SessionProtocol.encode(hello))
+                    assertEquals(listOf(hello), received.await())
+                }
+            }
+        } finally {
+            scope.cancel()
         }
     }
 

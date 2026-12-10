@@ -14,6 +14,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -35,11 +36,16 @@ import java.net.Socket
  * A local process that connects and says Hello faster than the launched game becomes the session of that launch; a
  * token in the session protocol's next version closes it.
  */
-public class SessionServer(
+public class SessionServer internal constructor(
     private val scope: CoroutineScope,
-    private val helloTimeoutInMilliseconds: Int = HELLO_TIMEOUT_IN_MILLISECONDS,
+    private val helloTimeoutInMilliseconds: Int,
+    private val serverSocket: ServerSocket,
 ) : SessionChannel {
-    private val serverSocket = ServerSocket(0, 0, InetAddress.getLoopbackAddress())
+    public constructor(
+        scope: CoroutineScope,
+        helloTimeoutInMilliseconds: Int = HELLO_TIMEOUT_IN_MILLISECONDS,
+    ) : this(scope, helloTimeoutInMilliseconds, ServerSocket(0, 0, InetAddress.getLoopbackAddress()))
+
     private val _messages = MutableSharedFlow<SessionMessage>(extraBufferCapacity = 256)
     override val messages: SharedFlow<SessionMessage> = _messages.asSharedFlow()
     override val port: Int get() = serverSocket.localPort
@@ -55,7 +61,9 @@ public class SessionServer(
                 val socket = try {
                     serverSocket.accept()
                 } catch (_: Exception) {
-                    break
+                    // A failed accept (the process is out of file descriptors, say) must not end the listening.
+                    delay(ACCEPT_RETRY_DELAY_IN_MILLISECONDS)
+                    continue
                 }
                 val evicted = synchronized(lock) {
                     pendingSockets.addLast(socket)
@@ -163,5 +171,6 @@ public class SessionServer(
     private companion object {
         const val HELLO_TIMEOUT_IN_MILLISECONDS = 10_000
         const val MAXIMUM_PENDING_CONNECTIONS = 4
+        const val ACCEPT_RETRY_DELAY_IN_MILLISECONDS = 100L
     }
 }
