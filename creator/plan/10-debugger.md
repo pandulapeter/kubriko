@@ -17,8 +17,8 @@ older Kubriko keep working (`SessionProtocol`'s rules).
 
 - **Pause, step, and slow down** the running game through the session protocol, on a published engine addition to
   `TickSource`: a time scale applied to every tick's delta and a single step while stopped. It is justified as a game feature
-  (slow motion), not editor convenience (`../CLAUDE.md` → Principle 4), and as a public engine API addition it is confirmed
-  with the owner before it is built.
+  (slow motion), not editor convenience (`../CLAUDE.md` → Principle 4), and the owner agreed to it as a public engine API
+  addition (2026-12-10).
   - Pausing stops the instances' tick sources rather than `StateManager.updateIsRunning(false)`, which a game's own pause
     screen would show for.
   - A game of several instances (`CreatorEntryPoint.getRunningInstances`) is scaled and stepped through the instances whose
