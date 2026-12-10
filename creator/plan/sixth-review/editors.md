@@ -14,7 +14,8 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 (`ui-components/…`, `commands/…`, `core/…`). Tests of the app are under `creator/src/test/kotlin/…/kubrikoCreator/`.
 
 Order of work where plans touch the same code: T5 before T23 and E20 (both reuse its marker); E5 before E4 (both change
-`SceneEditorPane.kt`); T17 before E9 (E9's row menu offers T17's rename). The rest are independent.
+`SceneEditorPane.kt`); T17 before E9 (E9's row menu offers T17's rename); T13 before E21, moved here
+from the README's unverified notes (E21 keys the sprite editor as T13 keys the type editor). The rest are independent.
 
 ## T5: Make a value picked from a choice its own undo step, merging only what is typed
 
@@ -592,6 +593,65 @@ button beside it, or Rename in a menu only.
 `RenamableNameTest` (offscreen): click starts renaming, Escape restores the name, Enter with a refused name shows the
 error and stays, F2 starts renaming. Update `RoutineUiTest`, `StatesUiTest`, `BlockTypeHeaderTest`, and the custom
 Event and custom Block tests that typed into the always-visible field.
+
+## E21: Keep the sprite editor on its sprite when the sprite is renamed, and close it when the sprite is gone
+
+**Kind:** bug  ·  **Severity:** medium
+**Challenged:** not yet
+**Files:** `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/resources/RenameResource.kt`,
+`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/SelectionController.kt`, `ui/WorkspaceCenter.kt`,
+`ui/sprites/SpriteEditor.kt`, `ui/sprites/SpriteEditorState.kt`, a new `ui/sprites/OpenSpriteFollowing.kt`,
+`ui/sprites/CLAUDE.md`, tests below
+
+### Problem
+`SelectionController.openSprite(path)` keeps the path in `WorkspaceSelection.Sprite`, and nothing updates it. A page
+or document follows its file (`rememberOpenMarkdownText` asks `MovedFiles.whereIs` and calls `onMoved` or `onGone`);
+a sprite has no such follower:
+
+```kotlin
+// ui/WorkspaceCenter.kt
+key(selection.path) {
+    SpriteEditor(
+        path = selection.path,
+        file = remember(resources, selection.path) { SpriteFiles.of(resources).files[selection.path] },
+```
+
+So renaming the open sprite (the sidebar's Rename, `RenameResource` from the AI, or undoing either) leaves the editor
+on the old path: after the resource scan `file` is null, `rememberSpriteFrames` answers `Unreadable`, and the center
+reads "… can't be read: it isn't a PNG, JPEG, or WebP image, or it is gone" while the sidebar highlights nothing. A
+draft with changes is still held by `SpriteEditorState` (`showSprite` clears it only for another path), unreachable
+behind the notice, and the leave guard still asks to save it, to a path that is gone. Deleting the open sprite
+(`DeleteResource`, undoing `CreateSprite`) leaves the same notice instead of closing. Sprite folders are virtual, so
+only `RenameResource` changes a sprite's path.
+
+### Fix
+Several designs are reasonable; this is the one that reuses what pages have:
+
+1. `RenameResource.apply` records the move in `context.movedFiles` by the paths from the project's root it already
+   has (`moves`, the `PathMove`s of every `composeResources` folder holding the file), for a `movesOnly` restore too,
+   so undo and redo are followed.
+2. `SelectionController` gains `followSprite(path: String, newPath: String)`: when `current` is
+   `WorkspaceSelection.Sprite(path)`, it sets `openText` to the new one **without** `leaving` (the user isn't leaving
+   the sprite, so a draft must not ask), and does nothing otherwise.
+3. `rememberOpenSpriteFollowing` (the new file, beside `SpriteEditing`): a `LaunchedEffect(selection, resources)` that,
+   while the selected sprite isn't in `SpriteFiles.of(resources).files`, asks `movedFiles.whereIs` for each project path
+   the sprite had, and calls `followSprite` when the destination is a sprite the scan knows, or
+   `SelectionController.clear()` past the guard when the file is gone from the disk (checked on `Dispatchers.IO`, as
+   `rememberOpenMarkdownText` does; a scan that is merely behind must not close the editor). A draft with changes of a
+   sprite that is gone has nowhere to be saved: decide between dropping it with the sprite (as deleting a page drops
+   its text) and keeping the editor open with a notice that offers Save, which writes the file again.
+4. The draft follows: `SpriteEditorState.showSprite` gets a sibling `followSprite(newPath)` that only replaces
+   `shownSprite`, and `WorkspaceCenter` keys the editor by an identity that a follow keeps (as T13 plans for types)
+   instead of `selection.path`, so zoom, pan, the frame shown, and the draft's own undo survive. `SpriteFramesRead`
+   reads the new file, whose bytes equal what the draft was read from, so `onRead` raises no `outsideChange`.
+
+### Tests
+- `commands`: `RenameResourceTest.aRenamedSpriteIsRecordedAsMoved` and `undoingARenameRecordsTheMoveBack`.
+- `workspace`: `SelectionControllerTest.followingASpriteKeepsItShownWithoutAsking` (a leave guard set, never called)
+  and `followingASpriteThatIsNotShownChangesNothing`.
+- App, offscreen with the shared fakes: rename the open sprite and the editor shows it under its new name with the
+  sidebar's row highlighted; the same with a stroke drawn first, and the stroke is still there and Save writes the new
+  path; delete the open sprite and the center shows the workspace hint.
 
 ## Dropped after verification
 

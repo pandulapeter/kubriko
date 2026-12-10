@@ -30,7 +30,7 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
    - `506670fec`: generated code changed by hand is kept when its type is deleted, renamed, or replaced.
    - `fdad7cb53`: consecutive edits merge into one undo step only while the same fields change.
 3. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
-   under its header; W10, moved there from fix-3, S12, from fix-5, S18, S21, and S22, from fix-6, and S28, from fix-7, are not challenged yet): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
+   under its header; W10, moved there from fix-3, S12, from fix-5, S18, S21, and S22, from fix-6, S28, from fix-7, and E21, from the notes made while writing the plans, are not challenged yet): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
    `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
    user says to carry them out; then they go by the `codebase-review` skill's execution (section 4), a few plans per
    agent, re-checking each quoted snippet first, since the fix batches change code after the plans were written.
@@ -65,9 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- `SelectionController.openSprite` keeps the sprite's path in `WorkspaceSelection.Sprite`, and nothing seems to update
-  it when the open sprite is renamed or moved, so the sprite editor may point at a path that is gone (its unsaved
-  draft included). Verify, then fix or plan it.
 - `ProjectFormatState.refresh()`'s KDoc says it is "migrating an older one". With one project format and no support
   for older ones, that is either stale wording or migration code that shouldn't exist: check `ProjectFormat.prepare()`.
 - `DigestText.cut` cuts at the last line break before the budget. At the names level, types without a folder are one
