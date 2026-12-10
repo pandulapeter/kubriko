@@ -25,17 +25,16 @@ module otherwise.
    two reads of `d987efa4c..HEAD` found was fixed or planned the same way.
 2. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
    under its header): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
-   `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
-   user says to carry them out; then they go by the `codebase-review` skill's execution (section 4), a few plans per
-   agent, one agent at a time by the rules below, re-checking each quoted snippet first, since fixes changed code
-   after the plans were written.
+   `generated-code-and-store.md` here, each opening with the order its plans go in. They are carried out now, by the
+   `codebase-review` skill's execution (section 4), a few plans per agent in the batches under Execution, one building
+   agent at a time by the rules below, re-checking each quoted snippet first, since fixes changed code after the plans
+   were written.
    Across the files: A12 lands before or with I5, I8 before M14, and S5 and S9 build on `AppQuit`, `QuittingScreen`,
    and `ui/PrimaryModifier.kt`. Several files the plans add to are at or near the 500-line limit
    (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`, `BlockTypesController.kt`, `CommandExecutor.kt`, and the Scene
    runtime's `SceneView.kt`); the plans say where the new code goes.
-3. **The decisions** under Decisions were asked of the user on 2026-12-10, with whether to carry out the plans. An
-   answer is written into its plan (the chosen design, the others removed) and its line under Decisions deleted; a
-   plan whose decision has no answer yet waits, and the others don't wait for it.
+3. **The decisions** the plans asked for were taken by the user on 2026-12-10 and are written into the plans, each
+   stating only the design chosen.
 
 ## Rules for a fix agent
 
@@ -56,55 +55,32 @@ module otherwise.
 - A UI test that holds a drag, or leaves an animation or an auto-scroll loop running, drives the clock by hand
   (`mainClock.autoAdvance = false`), or `waitForIdle` never returns. Nothing that opens a window runs on this Mac.
 - `engine/`, `plugins/`, and `tools/` are published: no public API change there.
+- The agents that carry out the plans run on Opus (the user's instruction, 2026-12-10).
 
-## Decisions
+## Execution
 
-Asked of the user when the review is reported, recommendation first:
+The batches go one after the other, each to one agent, in this order; within a batch, in the order listed. The high
+severity plans come first (W1, S2, C1, and A1), then each area after what it depends on. Each batch keeps to one area,
+and the cross-file constraints above hold across them.
 
-- **A1** (`assistant-and-commands.md`): an agent, Claude or any other, can write code and then run it without a
-  question: its tools are allowed up front, `start_game` included, and an open Scene rebuilds and loads changed code
-  into Creator's own process. Recommended: Creator gates runs itself, for every agent. `start_game` asks once when an
-  agent changed code since the user last played or allowed a run; the open Scene waits for a click on Reload instead
-  of loading such code by itself; image files outside the project are refused to an AI. Builds stay ungated, since
-  edits to build scripts are asked about already (the user may want them gated too). The web player's rebuild on
-  every edit (W16, one of the fixes) runs such code in the browser, and belongs under the same gate.
-  As planned, a Scene opened while an agent's changes wait for approval keeps the classes it has or shows a waiting
-  state with Reload, classes loaded when a project opens stay ungated, and outside MCP clients aren't gated.
-- **G4** (`generated-code-and-store.md`): generated movement caps a frame at 33 ms, so Actors move slower below
-  30 frames per second and fall out of step with Timers. Recommended: cap a frame at 100 ms, so only hitches are cut. Its cost: the cap
-  is what limits how far an Actor moves between two collision checks, so below 30 frames per second a fast Actor
-  could then pass through a thin one.
-- **M14** (`generated-code-and-store.md`): renames differing only in capital letters. Recommended: make them work for
-  types and custom Events, and keep refusing them for folders.
-- **T23** (`editors.md`): Cmd+Z in a focused text field never reaches the project's undo. Recommended: send it to the
-  project's undo while a field whose every edit is already a command is focused.
-- **T17** (`editors.md`): one way to rename everywhere. Recommended: a click on the name (or F2) for everything that
-  titles something.
-- **S3** (`workspace-and-shell.md`): two Creators on one project. Recommended: a lock per project, rather than a
-  single instance that hands its folder to the running one.
-- **S9** (`workspace-and-shell.md`): the menu on Windows and Linux. Recommended: a menu button in the title bar, since
-  a menu bar row would sit under the extended title bar; macOS uses the system menu bar.
-- **S18** (`workspace-and-shell.md`): where Custom Events live in the sidebar. Recommended: a Game group of the
-  whole game's own rows, with Shared custom Blocks staying under Actor types, the only types that call them, under
-  their name. The Game group is worth its header only with S22's Game map row in it; with the map left in the AI
-  panel, Custom Events become one row at the headers' level instead.
-- **S21** (`workspace-and-shell.md`): the assistant's gear beside the toolbar's, and Close project's X. Recommended:
-  a chip naming the agent and model in place of the AI panel's title and gear, and the X leaving the toolbar when S9's
-  menus offer Close project.
-- **S22** (`workspace-and-shell.md`): where the Game map lives, and an empty conversation's first prompts.
-  Recommended: a Game map row in S18's Game group, opening in the center and staying with AI features off, and example
-  prompts that fill the composer rather than send. Its cost: the map moves out of the AI panel, so it no longer stays
-  beside the editor it leads to, and it is the larger change (a new center view). Each finding already shows where its
-  subject is edited, with AI features off too.
-- **S28** (`workspace-and-shell.md`): what the interface sizes are called. Recommended: percentages of Creator's own
-  size, so the default reads 100% rather than 85%; the five then read 88%, 100%, 118%, 135%, and 153%.
-- **A15** (`assistant-and-commands.md`): saved conversations of all but the 50 most recently used projects are
-  forgotten, their texts included, without a word. Recommended: as planned, since the 20 kept per project are limited
-  as silently today.
-- Decisions the plans review already applied to this folder as recommended, for the user to confirm or reverse:
-  Map Properties moved to `16-later.md`; saved facts name Properties by a stable ID; no "Advanced" fold;
-  `CLAUDE.md` rules are written into a project only for agents that don't load them; `09-git.md`'s commit before risky operations no longer
-  covers AI changes (an assistant turn still takes its own checkpoint for Undo); the debugger's pause, step, and time scale are a public `TickSource` addition (a published API,
-  so it needs the user's yes); the debug menu's retirement stays, with iOS added; the Codex date is dropped; Editions
-  and Tesselar's last check moved to `13-export.md`; the files were renumbered (gameplay in words 02, story 03,
-  reuse 04).
+1. **Closing a workspace:** W1, S2, S3, W17.
+2. **A turn's undo and the run gate:** C1, A1.
+3. **Turns, checkpoints, and the history:** A12, I5, C3.
+4. **Commands:** C4, C12, C9, C13.
+5. **The type store:** M4, M5, M10.
+6. **Names:** I8, M14, I17.
+7. **Generated code:** G4, G5, G11.
+8. **Loading Scenes:** G12, G15.
+9. **Leaving a project and the assistant's state:** S5, S4, S16.
+10. **Menus:** S9, S21.
+11. **The window and the system:** S29, S12, S7, S28.
+12. **Editing values and Blocks:** T5, T23, T6, T7.
+13. **Renaming:** T13, T17, E9.
+14. **The sidebar:** S17, S18, S22.
+15. **The Scene editor:** E5, E4, E6, E20.
+16. **The sprite editor:** E12, E21.
+17. **The Scene editor's classes:** W6, W8, W20, W10.
+18. **The console:** S24, S11, W19.
+19. **Templates, upgrades, and Gradle:** I1, W9, S10, I21.
+20. **The agent:** A5, A7, A10, A11.
+21. **Conversations and streaming:** A15, A16.
