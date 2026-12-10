@@ -16,7 +16,8 @@ W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: W17, S2, and S3 after W1 (all change
 the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceController.kt` is at its 500-line limit); S11 after S24 (both change `ui/Console.kt`); S7 and S9 after S5 (all change
-`KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds.
+`KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
+`KubrikoCreatorApp.kt` gives the window).
 
 ## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
 
@@ -266,7 +267,9 @@ named.
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/CLAUDE.md`, `src/main/composeResources/values/strings.xml`,
 tests: `src/test/kotlin/com/pandulapeter/kubrikoCreator/LeavingGuardTest.kt` (new), `ai/src/test/.../AssistantControllerTest.kt`
 
-**Waits for:** fix-5's S1 (the quit handler joins the same leaving path) and S5 quitting screen.
+**Waits for:** fix-5's S1 (the quit handler joins the same leaving path) and S5 quitting screen. Both landed: every quit goes
+through `AppQuit` (`AppQuit.kt`), whose `leaving` parameter is where `LeavingGuard.leave` goes, and `QuittingScreen`
+shows while `AppQuit.isQuitting`.
 
 ### Problem
 Leaving a project (Close project, New project, Open, the window's close button) only asks the sprite editor
@@ -477,7 +480,9 @@ tests: `src/test/.../ui/AppShortcutsTest.kt` (new), `src/test/.../ui/WorkspaceTo
 `AppContent`'s settings state, so both are hoisted to it; one press runs an action once (a menu accelerator and the
 key handler never both handle it), and the menu binds no accelerator a focused text field needs (undo, redo, find),
 which would take them from every field on macOS and break T23; there is no about text, so `setAboutHandler` is left out.
-**Waits for:** fix-5's S8 (`isPrimaryModifier`: Meta on macOS, Ctrl elsewhere) and S1 (`Desktop` handlers).
+**Waits for:** fix-5's S8 (`isPrimaryModifier`: Meta on macOS, Ctrl elsewhere) and S1 (`Desktop` handlers). Both landed:
+`ui/PrimaryModifier.kt` (`isPrimaryModifier`, `KeyEvent.isPrimaryModifierPressed`) and `window/SystemQuit.kt`
+(`handleSystemQuit`, beside which the preferences handler goes).
 
 ### Problem
 Creator has no menu bar (no `MenuBar` anywhere), no Settings entry in the macOS app menu (no
@@ -913,3 +918,74 @@ Two designs, to be chosen when this is challenged:
   `SceneEditingControllerTest.theOpenSceneKnowsTheNewerLibraries` (also after an update swaps classes), and
   `aViewThatDoesntLinkWithNewerLibrariesNamesThem`; a snapshot of the inspector's hint.
 - Design 2: `SharedLibrariesTest.aNewerMinorOfCoroutinesOrSerializationIsRefused`, a newer patch of them only warns.
+
+## S12: Ask for files and folders in the system's own dialogs
+
+**Kind:** UX  ·  **Severity:** medium
+**Challenged:** not yet (moved here from the fix batch fix-5: what is native differs on each of the three systems,
+there are several reasonable designs, and none of them can be checked without opening a window).
+**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FolderPicker.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ResourceActions.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/screenplay/PageImageChoices.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/window/SystemFileDialogs.kt` (new),
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FileChoosing.kt` (new), their callers
+(`ui/WelcomeScreen.kt`, `ui/NewProjectScreen.kt`, `ui/settings/CreatorSettingsDialog.kt`, `ui/SidebarActions.kt`,
+`ui/screenplay/PageChunkField.kt`), `KubrikoCreatorApp.kt`, `src/main/kotlin/com/pandulapeter/kubrikoCreator/CLAUDE.md`,
+tests: `src/test/.../ui/FileChoosingTest.kt` (new), `src/test/.../window/SystemFileDialogsTest.kt` (new)
+
+### Problem
+Every file and folder is asked for with a Swing `JFileChooser` that has no parent (`pickFolder`, `pickResourceFiles`,
+`pickFrameFiles`, `pickImageFile`):
+
+```kotlin
+internal fun pickFolder(title: String, initialDirectory: File? = null): File? = JFileChooser(initialDirectory).run {
+    dialogTitle = title
+    fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
+    if (showOpenDialog(null) == JFileChooser.APPROVE_OPTION) selectedFile else null
+}
+```
+
+Creator never sets a Swing look and feel (nothing in it mentions `UIManager`), so the chooser is Java's Metal one on
+every system: no sidebar of the user's places, no recent folders, no search, its own font. With a null parent it is
+centered on the screen rather than the window, and can end up behind it. The four functions are called straight from
+click handlers, so no test can click "Open" or "Add sprite" without opening a dialog; there is no seam yet.
+
+### What was learned
+`java.awt.FileDialog` is the system's dialog, but only partly, and differently on each system:
+
+- **macOS:** native for files and, only while the system property `apple.awt.fileDialogForDirectories` is `"true"`,
+  for folders (the property is global, so it is set around the one call and restored in a `finally`). A
+  `FilenameFilter` works, and so does `isMultipleMode`.
+- **Windows:** native for files, but a `FilenameFilter` is ignored there (the pattern goes into `file`, as
+  `*.png;*.jpg`), and it can't pick a folder at all.
+- **Linux:** the GTK dialog when GTK is there, otherwise the old Motif-like one; it can't pick a folder either.
+
+So folders on Windows and Linux stay with `JFileChooser`, which is only bearable there under the system look and feel
+(`UIManager.getSystemLookAndFeelClassName()`); setting that for the whole app is a change of its own to check, since
+Compose's own dialogs and the JetBrains Runtime title bar live in the same Swing windows.
+
+### Fix
+Two designs for the folders on Windows and Linux, to be chosen when this is challenged; the rest is common:
+
+- A seam first: `FileChoosing` (`ui/FileChoosing.kt`), an interface with `folder(title, initialDirectory)`,
+  `files(title, extensions, isMultiple)`, provided once near the root as `LocalFileChoosing` (`KubrikoCreatorApp.kt`
+  gives the real one, made with the window as the dialogs' parent; the UI tests' default is one that fails the test
+  when nothing was given). `pickFolder`, `pickResourceFiles`, `pickFrameFiles`, and `pickImageFile` become what the
+  callers do with its answers (`resourceFilesAmong`, the frames' order), which stays tested as it is.
+- `SystemFileDialogs` (`window/`), the real one: `FileDialog(window, title, LOAD)` for files on every system, with the
+  extensions as a `FilenameFilter` and, on Windows, as the `file` pattern; for folders on macOS the same with the
+  property. Which of the two a request takes is a pure function of the system's name and the request
+  (`dialogKindOf(osName, isFolder)`), so the decision is tested without a dialog.
+1. **`JFileChooser` under the system look and feel, for folders on Windows and Linux (recommended).** The look and feel
+   is installed for that one chooser (`UIManager.setLookAndFeel` before it is made, put back after), with the window
+   as its parent. Small, and nothing else changes its look.
+2. **The system's own folder dialog there too:** `IFileOpenDialog` through JNA on Windows and the desktop portal
+   (`org.freedesktop.portal.FileChooser`, or `zenity --file-selection --directory` where it is installed) on Linux.
+   Native everywhere, but a new dependency and two more code paths nobody can check without those systems.
+
+### Tests
+- `SystemFileDialogsTest`: `foldersOnMacOsUseTheSystemsDialog`, `foldersElsewhereUseTheChooser`,
+  `filesUseTheSystemsDialogEverywhere`, `onWindowsTheExtensionsAreThePattern`, and
+  `theFolderPropertyIsPutBackWhenTheDialogThrows` (the dialog itself behind a lambda the test replaces).
+- `FileChoosingTest`: Open on the welcome screen opens the folder the fake gives and does nothing when it gives none;
+  Add sprite adds only the files that are sprites; frames come in the order of their numbers.
