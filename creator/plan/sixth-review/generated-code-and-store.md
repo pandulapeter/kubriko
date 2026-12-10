@@ -9,7 +9,7 @@
 -->
 # Sixth review: generated code, infrastructure, and the type store
 
-Plans for the findings of `README.md` → Order, step 3, verified against `main` at `6cf9e992e`. Paths are under
+Plans for the findings of `README.md` → Order, step 2, verified against `main` at `6cf9e992e`. Paths are under
 `creator/`. G14 (nothing runs the generated code) is `../01-proof-and-foundations.md` → Generated code that runs, and is
 not repeated here; several plans below name the behavior test they add once that harness exists.
 
@@ -164,17 +164,17 @@ back: `PendingWrite.Overwrite(name)` reaches `writeUnlessChangedByHand(isOverwri
 ## G4: Move generated Actors by the frame's real time, capping only hitches
 
 **Challenged:** amended — the cap does do what its KDoc says (it bounds how far an Actor moves between two collision
-checks, which is what keeps a fast one from passing a thin one), so the decision now names that trade.
+checks, which is what keeps a fast one from passing a thin one), so the plan names that trade.
 **Kind:** bug  ·  **Severity:** medium
 **Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/codegen/ActorClassCode.kt`,
 `core/src/main/resources/codegen/GeneratedMovement.kt`, `core/.../actors/codegen/CLAUDE.md`,
 `core/src/test/.../actors/codegen/ActorTypeCodeGeneratorTest.kt`, `core/src/test/.../actors/codegen/MovingCodeTest.kt`,
 `scene-runtime/src/test/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/generated/GeneratedMovementTest.kt`, the golden files
 
-**Decision:** cap a frame's movement at 100 ms (recommended: Actors move in step with Timers and animations down to 10
-frames per second, and a real hitch still can't throw them far), at 33 ms as now, or not at all. The cost of 100 ms:
-below 30 frames per second a fast Actor moves up to three times as far between two collision checks as today, so one
-may pass through a thin wall or another Actor that it hits at 30 frames per second and up.
+A frame's movement is capped at 100 ms: Actors move in step with Timers and animations down to 10 frames per second,
+and a real hitch still can't throw them far. Its cost: below 30 frames per second a fast Actor moves up to three times
+as far between two collision checks as today, so one may pass through a thin wall or another Actor that it hits at 30
+frames per second and up.
 
 ### Problem
 Every generated Actor moves by its velocity times the frame's time, capped at 33 ms:
@@ -623,9 +623,9 @@ disk, either way); custom Events queue their move where `ProjectDefinitions` rep
 `commands/.../commands/CLAUDE.md`, `git/src/main/.../git/JGitRepository.kt`,
 `git/src/test/kotlin/com/pandulapeter/kubrikoCreator/testing/GitRepositoryContract.kt`, tests named below
 
-**Decision:** make case-only renames work for types and custom Events, and keep folders refused with today's honest
-reason (recommended: a type's or Event's name is code, where the case is the point, while a folder's only orders the
-tree, and its rename touches Scenes, sprites, audio, and pages through `relocateFolder`), or do folders too.
+Case-only renames work for types and custom Events, and folders stay refused with today's honest reason: a type's or
+Event's name is code, where the case is the point, while a folder's only orders the tree, and its rename touches
+Scenes, sprites, audio, and pages through `relocateFolder`.
 
 ### Problem
 Since `5bb3352de` such a rename is refused with `NAME_DIFFERS_ONLY_IN_CASE` ("Rename it to another name first"). The
