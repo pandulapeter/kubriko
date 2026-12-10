@@ -94,3 +94,5 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   says what is true.
 - The run gate's untested corners: regenerated code written with the union of its batch's writers, and the
   `CenterNotice` Reload label of a Scene waiting with no classes loaded (no snapshot).
+- A conversation forgotten (`AssistantTurns.forget`) while one of its turns is still in `begin`'s checkpoint and health
+  check gets that turn added afterwards, and nothing drops it: its checkpoints' contents stay until the project closes.
