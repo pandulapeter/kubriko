@@ -88,14 +88,24 @@ internal class KeyboardInputManagerImpl(
         }
         if ((activeKeysCache.isNotEmpty() || hasLatchedKeys) && stateManager.isFocused.value) {
             hasSentEmptyMap = false
-            keyboardInputAwareActors.value.forEach { it.handleActiveKeys(activeKeysSnapshot) }
+            sendActiveKeys()
         } else {
             if (!hasSentEmptyMap) {
                 hasSentEmptyMap = true
-                keyboardInputAwareActors.value.forEach { it.handleActiveKeys(activeKeysSnapshot) }
+                sendActiveKeys()
             }
         }
         keysPressedSinceLastSnapshot.clear()
+    }
+
+    /**
+     * Indexed rather than with `forEach`, which would allocate an iterator on every tick a key is held.
+     */
+    private fun sendActiveKeys() {
+        val actors = keyboardInputAwareActors.value
+        for (index in actors.indices) {
+            actors[index].handleActiveKeys(activeKeysSnapshot)
+        }
     }
 
     private fun buildActiveKeysSnapshot(): ImmutableSet<Key> {

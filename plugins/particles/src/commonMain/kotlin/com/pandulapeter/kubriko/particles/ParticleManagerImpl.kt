@@ -12,6 +12,7 @@ package com.pandulapeter.kubriko.particles
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.particles.implementation.ParticleBatch
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,12 @@ internal class ParticleManagerImpl(
             .flowOn(Dispatchers.Default)
             .asStateFlow(persistentListOf())
     }
+    /**
+     * The published emitters as the tick walks them: walking the persistent list would allocate an iterator on every
+     * tick, while this copy, refilled only when the list changes, is indexed in O(1).
+     */
+    private val emittersMirror = ArrayList<ParticleEmitter<*>>()
+    private var lastMirroredEmitters: ImmutableList<ParticleEmitter<*>>? = null
     private val cache: MutableMap<KClass<out ParticleEmitter.ParticleState>, ArrayDeque<ParticleEmitter.ParticleState>> = mutableMapOf()
 
     /**
@@ -101,8 +108,15 @@ internal class ParticleManagerImpl(
         for (i in batches.indices) {
             batches[i].beginFrame(deltaTimeInMilliseconds, recycle)
         }
-        val currentEmitters = particleEmitters.value
-        currentEmitters.forEach { emitter ->
+        val publishedEmitters = particleEmitters.value
+        if (publishedEmitters !== lastMirroredEmitters) {
+            lastMirroredEmitters = publishedEmitters
+            emittersMirror.clear()
+            emittersMirror.addAll(publishedEmitters)
+        }
+        val currentEmitters = emittersMirror
+        for (emitterIndex in currentEmitters.indices) {
+            val emitter = currentEmitters[emitterIndex]
             val mode = emitter.particleEmissionMode
             val spawnCount = when (mode) {
                 is ParticleEmitter.Mode.Burst -> {

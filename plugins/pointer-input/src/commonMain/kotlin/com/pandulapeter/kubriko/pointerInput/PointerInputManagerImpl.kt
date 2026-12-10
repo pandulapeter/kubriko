@@ -160,7 +160,11 @@ internal class PointerInputManagerImpl(
             }.build()
         }
         if (activePointers.isNotEmpty()) {
-            pointerInputAwareActors.value.forEach { it.handleActivePointers(activePointers) }
+            // Indexed rather than with forEach, which would allocate an iterator on every tick a pointer is held.
+            val actors = pointerInputAwareActors.value
+            for (index in actors.indices) {
+                actors[index].handleActivePointers(activePointers)
+            }
         }
         pointersPressedSinceLastTick.clear()
     }
