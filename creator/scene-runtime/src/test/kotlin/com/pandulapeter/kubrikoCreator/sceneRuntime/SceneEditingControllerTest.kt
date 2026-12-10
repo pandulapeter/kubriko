@@ -570,6 +570,45 @@ class SceneEditingControllerTest {
         assertEquals(listOf(ball), assertIs<SceneEditingState.Open>(controller.state.value).actors)
     }
 
+    @Test
+    fun aSceneChangedWhileItOpensShowsItsNewActors() = runTest {
+        writeScene(ball)
+        val gate = CompletableDeferred<Unit>().also { buildGate = it }
+        val controller = createController()
+        controller.open(scene)
+        writeScene(ball, brick)
+        controller.onScenesChanged(listOf("other"))
+        assertEquals(listOf(scene), sceneReads)
+        controller.onScenesChanged(listOf("main"))
+        gate.complete(Unit)
+        assertEquals(listOf(ball, brick), assertIs<SceneEditingState.Open>(controller.state.value).actors)
+    }
+
+    @Test
+    fun aSceneChangedOnDiskWhileItOpensShowsItsNewActors() = runTest {
+        writeScene(ball)
+        val gate = CompletableDeferred<Unit>().also { buildGate = it }
+        val controller = createController()
+        controller.open(scene)
+        writeScene(ball, brick)
+        controller.onScenesChangedOnDisk()
+        gate.complete(Unit)
+        assertEquals(listOf(ball, brick), assertIs<SceneEditingState.Open>(controller.state.value).actors)
+    }
+
+    @Test
+    fun aSceneDeletedWhileItOpensIsClosed() = runTest {
+        writeScene(ball)
+        val gate = CompletableDeferred<Unit>().also { buildGate = it }
+        val controller = createController()
+        controller.open(scene)
+        scene.file.delete()
+        controller.onScenesChanged(listOf("main"))
+        assertEquals(SceneEditingState.Closed, controller.state.value)
+        gate.complete(Unit)
+        assertEquals(SceneEditingState.Closed, controller.state.value)
+    }
+
     private fun writeScene(vararg actors: SceneActorEntry) {
         scene.file.parentFile.mkdirs()
         scene.file.writeText(SceneDocument.format(actors.toList()))

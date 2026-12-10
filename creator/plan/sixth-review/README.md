@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-3 (workspace, Scene runtime)
 
-- **W2** MED-HIGH S: SceneEditingController :109-118, :286-288: Scene read at open start; onScenesChanged ignored while Preparing -> stale Actors. Re-read after loading.await() (or note changes while Preparing). Test.
 - **W3** MED S: hit test uses AABB (SceneView.kt:407-413 boundsOf, SceneBoundsGrid.pick, SceneHitTest.Bounds.contains); rotated Actors picked in empty space. Precise check via ActorFrame.of(body).toBox(point) in [0,size] after broad phase.
 - **W4** MED-LOW S: GameBuilds.kt:75-78 and SceneEditingController :213,:360-366 share SessionInitScript.classpathFileOf(root), read outside classpathBuildLock, scene editor deletes it. Give GameBuilds its own file (as WorkspaceRunner buildClasspathFileOf), read inside lock.
 - **W5** MED-LOW S: SessionController.kt:165-169: Hello after Stop sets Running forever. Ignore Hello unless job active.

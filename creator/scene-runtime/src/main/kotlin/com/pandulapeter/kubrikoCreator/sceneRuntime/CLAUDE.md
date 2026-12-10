@@ -28,7 +28,7 @@ window of its own and not `tools/scene-editor`.
   swaps in a `SpriteManager` whose `ProjectSpriteLoader` reads sprites from disk, matching resources by ID
   (`drawable:<accessor>`, which is what Compose resources are equal by).
 - After each command the Scene is read again (`SceneStore` parses it in the background while the project builds, so the
-  first one doesn't parse on the main thread) and `ScenePatch` applies only what changed. A changed Actor is created
+  first one doesn't parse on the main thread, and once more if it changed during that build) and `ScenePatch` applies only what changed. A changed Actor is created
   again, and Kubriko draws Actors of one layer and drawing order in the order they were added, so `SceneView` also
   creates again the Actors after it in the Scene that share its layer and drawing order, keeping it in its place among
   them (re-adding the same instances could split their removal and addition between batches, disposing them first; 2,000

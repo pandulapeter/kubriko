@@ -11,6 +11,8 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.LatestRequests
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneFileProblem
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
@@ -83,6 +85,11 @@ public class SceneEditingController(
     private var isLoadingOutdated = false
     private var revision = 0
     private val sceneReads = LatestRequests()
+
+    /**
+     * Whether the Scene being opened changed since it was read, which is while the project builds.
+     */
+    private var isOpeningReadStale = false
     private var lastReportedNewer: List<SharedLibraries.NewerLibrary> = emptyList()
 
     /**
@@ -105,18 +112,21 @@ public class SceneEditingController(
         close()
         val startTime = currentTimeMillis()
         _state.value = SceneEditingState.Preparing(scene)
+        isOpeningReadStale = false
         val loading = loading?.takeUnless { isRebuilding || isLoadingOutdated } ?: startLoading()
         job = scope.launch {
-            val read = async(ioDispatcher) { sources.readScene(scene) to sources.readSceneProblem(scene) }
+            val firstRead = async(ioDispatcher) { read(scene) }
             _state.value = when (val result = loading.await()) {
-                is LoadResult.Loaded -> SceneEditingState.Open(
-                    scene = scene,
-                    entryPoint = show(loading, result),
-                    actors = read.await().first,
-                    revision = ++revision,
-                    previews = currentPreviews(),
-                    problem = read.await().second,
-                ).also {
+                is LoadResult.Loaded -> readOpening(scene, firstRead).let { read ->
+                    SceneEditingState.Open(
+                        scene = scene,
+                        entryPoint = show(loading, result),
+                        actors = read.actors,
+                        revision = ++revision,
+                        previews = currentPreviews(),
+                        problem = read.problem,
+                    )
+                }.also {
                     report(ConsoleEntry.Status(SceneStatus.OPENED, arguments = listOf(((currentTimeMillis() - startTime) / 100 / 10f).toString())))
                 }
                 is LoadResult.Failed -> SceneEditingState.Failed(scene, result.reason).also { forget(loading) }
@@ -124,6 +134,18 @@ public class SceneEditingController(
             }
             if (isLoadingOutdated) update()
         }
+    }
+
+    /**
+     * What the Scene being opened is made of: [firstRead], or what it is read as again for as long as it changes.
+     */
+    private suspend fun readOpening(scene: ProjectResource, firstRead: Deferred<SceneRead>): SceneRead {
+        var read = firstRead.await()
+        while (isOpeningReadStale) {
+            isOpeningReadStale = false
+            read = withContext(ioDispatcher) { read(scene) }
+        }
+        return read
     }
 
     /**
@@ -281,18 +303,22 @@ public class SceneEditingController(
 
     /**
      * Notes that commands changed the Scene files called [names]: the open Scene shows its new Actors if it is one of
-     * them, and is closed if it was deleted.
+     * them, and is closed if it was deleted, as is one still being opened.
      */
     public fun onScenesChanged(names: Collection<String>) {
-        val open = _state.value as? SceneEditingState.Open ?: return
+        val open = when (val state = _state.value) {
+            is SceneEditingState.Open -> state
+            is SceneEditingState.Preparing -> return onOpeningSceneChanged(state, names)
+            else -> return
+        }
         when {
             open.sceneName !in names -> Unit
             open.scene.file.isFile -> {
                 val request = sceneReads.start()
                 scope.launch {
-                    val (actors, problem) = withContext(ioDispatcher) { sources.readScene(open.scene) to sources.readSceneProblem(open.scene) }
+                    val read = withContext(ioDispatcher) { read(open.scene) }
                     if (sceneReads.isLatest(request)) {
-                        _state.update { if (it is SceneEditingState.Open && it.scene == open.scene) it.copy(actors = actors, problem = problem) else it }
+                        _state.update { if (it is SceneEditingState.Open && it.scene == open.scene) it.copy(actors = read.actors, problem = read.problem) else it }
                     }
                 }
             }
@@ -300,13 +326,26 @@ public class SceneEditingController(
         }
     }
 
+    private fun onOpeningSceneChanged(preparing: SceneEditingState.Preparing, names: Collection<String>) {
+        when {
+            SceneStore.nameOf(preparing.scene.file) !in names -> Unit
+            preparing.scene.file.isFile -> isOpeningReadStale = true
+            else -> close()
+        }
+    }
+
+    private fun read(scene: ProjectResource) = SceneRead(sources.readScene(scene), sources.readSceneProblem(scene))
+
     /**
      * Shows the open Scene again (or closes it if it is gone) after Scene files changed outside Kubriko Creator, which
      * doesn't say which ones.
      */
     public fun onScenesChangedOnDisk() {
-        val open = _state.value as? SceneEditingState.Open ?: return
-        onScenesChanged(listOf(open.sceneName))
+        when (val state = _state.value) {
+            is SceneEditingState.Open -> onScenesChanged(listOf(state.sceneName))
+            is SceneEditingState.Preparing -> onScenesChanged(listOf(SceneStore.nameOf(state.scene.file)))
+            else -> Unit
+        }
     }
 
     /**
@@ -369,6 +408,8 @@ public class SceneEditingController(
         const val RELEASE_DELAY_IN_MILLISECONDS = 5_000L
     }
 }
+
+private class SceneRead(val actors: List<SceneActorEntry>, val problem: SceneFileProblem?)
 
 private sealed interface LoadResult {
     /**
