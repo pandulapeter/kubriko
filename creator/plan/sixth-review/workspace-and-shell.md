@@ -19,6 +19,7 @@ the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceControll
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
 S18, S21, and S22 follow it, moved here from fix-6 with decisions to make first; S21's second half belongs to S9.
+S28 is last, moved here from fix-7 with a decision of its own; it stands alone.
 
 ## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
 
@@ -1177,3 +1178,52 @@ the first prompts are has several reasonable answers).
   and sends nothing; a conversation with a message shows none; the starters join `AiFeaturesOffTest`.
 - For the Game map, by the design chosen: `AiPanelPartsTest` (the header's button opens the map) or
   `ProjectSidebarTest` (the row opens it, with AI features off too).
+
+## S28: Name the interface sizes so the default doesn't read as shrunk, on one line
+
+**Kind:** UX  ·  **Severity:** cosmetic
+**Challenged:** not yet (moved here from the fix batch fix-7: what the sizes are called has several reasonable answers,
+and the row's layout is every settings row's).
+**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/settings/CreatorSettingsDialog.kt` (`AppearancePage`,
+`SegmentedChoice`, `interfaceScaleLabel`), `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/settings/SettingsRow.kt`,
+`src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CreatorSettings.kt` (`interfaceScales`),
+`src/main/composeResources/values/strings.xml`, tests: `src/test/.../ui/settings/CreatorSettingsDialogTest.kt` (new)
+
+### Problem
+On Creator settings' Appearance page (`build/ui-snapshots/creator-settings-popup.png`):
+
+1. The label "Interface size" wraps onto two lines, as no other row's does: `SettingsRow` gives the label what the
+   control leaves, and the five segments (75%, 85%, 100%, 115%, 130%) take most of the page's width.
+2. The size Creator starts at is labelled "85%" (`DEFAULT_INTERFACE_SCALE`, a share of Material's own sizes), so a new
+   user reads the app as shrunk and "100%" as the real size, which is a phone's.
+
+### What was learned
+- The scales are saved as they are (`"interfaceScale": 0.85` in `settings.json`) and a saved one is snapped to the
+  closest step (`CreatorSettingsStore.closestInterfaceScale`), so other steps keep every saved choice close by; only
+  the labels are free.
+- `SettingsRow` is shared by every settings page, and its label column holds the long descriptions too, which have to
+  wrap, so the label can't simply be kept from wrapping there.
+- `SegmentedChoice`'s segments share the width of the widest one, so longer names widen all five.
+
+### Fix
+**The names,** three designs:
+
+1. **Percentages of Creator's own size (recommended):** `interfaceScaleLabel` divides by `DEFAULT_INTERFACE_SCALE`, so
+   the steps read 88%, 100%, 118%, 135%, 153%, and the default is 100%. Nothing saved changes. The numbers aren't
+   round; rounding them to 90, 100, 120, 135, 155 would name sizes Creator doesn't draw.
+2. **Round steps of Creator's own size:** the steps themselves become 0.85 × (90%, 100%, 115%, 130%, 150%), labelled
+   so. Round numbers, but a saved 0.75 or 1.0 snaps to a slightly different size once.
+3. **Words:** Compact, Default, Large, Larger, Largest (string resources). Friendliest, and the widest: five such
+   segments don't fit the row, so the choice becomes a `MenuButton`, which hides the other sizes behind a click.
+
+**The line:** with the first or second design the segments stay as wide as now, so the label needs the room: the
+Appearance page's two rows put a wide control under its label rather than beside it once both don't fit on a line (a
+`FlowRow` in `SettingsRow`, which the other pages' rows, whose controls are narrow, never reach), rather than
+shortening the label to something that no longer says what is sized.
+
+**Decision:** one of the three names.
+
+### Tests
+- `CreatorSettingsDialogTest`: the default size's segment reads as the design chosen and is the selected one; the
+  label "Interface size" is on one line (its height equals Theme's) at the dialog's smallest width; picking a size
+  still sends its saved scale. The snapshot `creator-settings` (`AiFeaturesOffTest`) is looked at.
