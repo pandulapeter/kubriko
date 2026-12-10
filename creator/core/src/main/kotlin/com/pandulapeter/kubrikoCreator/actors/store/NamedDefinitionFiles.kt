@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameFlaw
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
@@ -62,6 +63,7 @@ internal class NamedDefinitionFiles<T : Any>(
             val problem = when {
                 name == null -> BlockTypeFileProblem.Unparsable(notOfKind)
                 name != file.nameWithoutExtension -> BlockTypeFileProblem.NameMismatch(name)
+                NameFlaw.isReservedOnWindows(name) -> BlockTypeFileProblem.NameReservedOnWindows(name)
                 !isValidName(name) -> BlockTypeFileProblem.InvalidName(name)
                 else -> null
             }

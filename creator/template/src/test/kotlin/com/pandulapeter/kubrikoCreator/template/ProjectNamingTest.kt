@@ -39,6 +39,8 @@ class ProjectNamingTest {
             "com.example.fun" to TemplateProblem.PACKAGE_NAME_KEYWORD,
             "com.example.my-game" to TemplateProblem.PACKAGE_NAME_CHARACTERS,
             "com.example.kalandjáték" to TemplateProblem.PACKAGE_NAME_LETTER_BEYOND_A_TO_Z,
+            "com.example.con" to TemplateProblem.PACKAGE_NAME_RESERVED_ON_WINDOWS,
+            "com.aux.game" to TemplateProblem.PACKAGE_NAME_RESERVED_ON_WINDOWS,
         ).forEach { (packageName, problem) -> assertEquals(problem, ProjectNaming.validatePackageName(packageName), packageName) }
     }
 
@@ -69,8 +71,13 @@ class ProjectNamingTest {
     }
 
     @Test
+    fun theProjectIdIsNoNameWindowsKeepsForADevice() {
+        mapOf("Con" to "con-game", "COM1" to "com1-game", "Aux!" to "aux-game", "Con 2" to "con-2", "Console" to "console").forEach { (name, id) -> assertEquals(id, ProjectNaming.projectId(name), name) }
+    }
+
+    @Test
     fun theDefaultPackageIsAlwaysValid() {
-        listOf("My Game" to "com.example.mygame", "2048 Clone" to "com.example.clone", "Fun" to "com.example.fungame", "!!!" to "com.example.game", "Kalandjáték" to "com.example.kalandjatek", "Игра" to "com.example.game").forEach { (name, expected) ->
+        listOf("My Game" to "com.example.mygame", "2048 Clone" to "com.example.clone", "Fun" to "com.example.fungame", "Con" to "com.example.congame", "LPT1" to "com.example.lpt1game", "!!!" to "com.example.game", "Kalandjáték" to "com.example.kalandjatek", "Игра" to "com.example.game").forEach { (name, expected) ->
             assertEquals(expected, ProjectNaming.defaultPackageName(name))
             assertNull(ProjectNaming.validatePackageName(ProjectNaming.defaultPackageName(name)))
         }

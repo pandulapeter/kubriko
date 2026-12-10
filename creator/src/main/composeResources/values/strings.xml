@@ -73,6 +73,7 @@
     <string name="error_package_name_first_character">Start every part with a lowercase letter, like com.example.mygame.</string>
     <string name="error_package_name_characters">Use only lowercase letters, numbers, and underscores in every part, like com.example.my_game.</string>
     <string name="error_package_name_letter_beyond_a_to_z">Use only the letters a to z, without accents, since the package is a name in the game's code.</string>
+    <string name="error_package_name_reserved_on_windows">One of the parts is a name Windows keeps for a device, such as con or aux, so no folder there can have it. Try another one.</string>
     <string name="error_package_name_keyword">One of the parts is a word that means something in Kotlin, the language of the game's code, such as fun or object. Try another one.</string>
     <string name="error_project_folder_not_empty">That folder already exists and isn't empty.</string>
     <string name="error_project_not_created">Kubriko Creator couldn't create the project: %1$s</string>
@@ -199,6 +200,7 @@
     <string name="status_type_file_unreadable">Kubriko Creator couldn't read %1$s, so that type is left out and no code is generated until the file is fixed: %2$s</string>
     <string name="status_type_file_name_mismatch">%1$s holds a type named %2$s rather than after the file, so that type is left out and no code is generated until the two names match.</string>
     <string name="status_type_file_name_invalid">%1$s holds a type named %2$s, which can't be a type's name (it starts with an uppercase letter and uses only the letters a to z, without accents, and numbers), so that type is left out and no code is generated until it is renamed.</string>
+    <string name="status_definition_file_name_reserved_on_windows">%1$s holds %2$s, a name Windows keeps for a device, so the project can't be checked out there, and it is left out until it is renamed.</string>
     <string name="status_type_file_name_reserved">%1$s holds a type named %2$s, a name Kubriko itself uses, so that type is left out and no code is generated until it is renamed.</string>
     <string name="status_type_file_property_name_invalid">%1$s has a Property named %2$s, which can't be a Property's name (it has to start with a lowercase letter, use only the letters a to z, without accents, and numbers, not be a name Kotlin or the generated code uses, and differ from the type's other Properties by more than case), so that type is left out and no code is generated until it is renamed.</string>
     <string name="status_type_file_name_duplicate">%1$s holds a type of the same name as %2$s, so those types are left out and no code is generated until all but one are renamed or removed.</string>
@@ -216,6 +218,7 @@
     <string name="status_unsupported_protocol">This version of Kubriko Creator doesn't support the project's Kubriko version.</string>
     <string name="error_name_empty">Give it a name.</string>
     <string name="error_name_letter_beyond_a_to_z">Use only the letters a to z, without accents, since the name becomes part of the game's code or files.</string>
+    <string name="error_name_reserved_on_windows">Windows keeps that name for a device, so no file or folder can have it. Try another one.</string>
     <string name="error_name_keyword">That word means something in Kotlin, the language of the game's code, so it can't be a name there. Try another one.</string>
     <string name="error_path_part_empty">Put a name on both sides of every /.</string>
     <string name="error_folder_name_first_character">Start with a letter or a number.</string>
@@ -983,7 +986,7 @@
     <string name="error_command_block_section_unended_not_last">A section without an end Block runs to the end of its Event, so it goes into another Event only after that Event's last Block.</string>
     <string name="error_command_composable_file_taken">There's already a file at %1$s. Show the Composable in it with set_composable, or give the new one another name.</string>
     <string name="error_command_composable_not_written">Kubriko Creator couldn't write %1$s, so nothing changed: %2$s</string>
-    <string name="error_command_composable_name_invalid">%1$s can't be a Composable's name: a function's name, in full with its package for set_composable (com.example.game.ui.HudUi), of letters, numbers, and underscores.</string>
+    <string name="error_command_composable_name_invalid">%1$s can't be a Composable's name: a function's name, in full with its package for set_composable (com.example.game.ui.HudUi), of letters, numbers, and underscores, and not one Windows keeps for a device, such as con.</string>
     <string name="error_command_number_edge_across">An x takes only the left and right edges, and a y only the top and bottom ones; a random number is drawn between two edges of the same axis.</string>
     <string name="error_command_number_invalid">Every number has to be finite.</string>
     <string name="error_placement_key_not_allowed">Only the key Events (pressed, released, and held) have a key.</string>

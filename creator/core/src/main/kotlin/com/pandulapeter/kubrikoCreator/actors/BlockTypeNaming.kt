@@ -58,6 +58,7 @@ public object BlockTypeNaming {
         NameFlaw.FIRST_CHARACTER -> NameProblem.TYPE_FIRST_CHARACTER
         NameFlaw.CHARACTER -> NameProblem.TYPE_CHARACTERS
         null -> when {
+            NameFlaw.isReservedOnWindows(name) -> NameProblem.NAME_RESERVED_ON_WINDOWS
             isReserved(name, kind) -> NameProblem.TYPE_RESERVED
             name.endsWith(BASE_SUFFIX) -> NameProblem.TYPE_BASE_SUFFIX
             existingNames.any { it.equals(name, ignoreCase = true) } -> NameProblem.TYPE_TAKEN

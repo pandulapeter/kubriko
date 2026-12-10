@@ -35,6 +35,7 @@ import kubriko.creator.generated.resources.status_building
 import kubriko.creator.generated.resources.status_building_with_unsaved_types
 import kubriko.creator.generated.resources.status_building_with_unwritten_generated_code
 import kubriko.creator.generated.resources.status_built
+import kubriko.creator.generated.resources.status_definition_file_name_reserved_on_windows
 import kubriko.creator.generated.resources.status_game_changes_not_applied
 import kubriko.creator.generated.resources.status_game_failed
 import kubriko.creator.generated.resources.status_game_not_started
@@ -154,6 +155,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.TYPE_FILE_NAME_DUPLICATE -> Res.string.status_type_file_name_duplicate
     WorkspaceStatus.TYPE_FILE_NAME_INVALID -> Res.string.status_type_file_name_invalid
     WorkspaceStatus.TYPE_FILE_NAME_MISMATCH -> Res.string.status_type_file_name_mismatch
+    WorkspaceStatus.DEFINITION_FILE_NAME_RESERVED_ON_WINDOWS -> Res.string.status_definition_file_name_reserved_on_windows
     WorkspaceStatus.TYPE_FILE_NAME_RESERVED -> Res.string.status_type_file_name_reserved
     WorkspaceStatus.TYPE_FILE_PROPERTY_NAME_INVALID -> Res.string.status_type_file_property_name_invalid
     WorkspaceStatus.TYPE_FILE_UNREADABLE -> Res.string.status_type_file_unreadable

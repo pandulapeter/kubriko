@@ -54,19 +54,25 @@ internal object ProjectNaming {
                 NameFlaw.LETTER_BEYOND_A_TO_Z -> TemplateProblem.PACKAGE_NAME_LETTER_BEYOND_A_TO_Z
                 NameFlaw.FIRST_CHARACTER -> TemplateProblem.PACKAGE_NAME_FIRST_CHARACTER
                 NameFlaw.CHARACTER -> TemplateProblem.PACKAGE_NAME_CHARACTERS
-                null -> if (segment in KotlinIdentifiers.hardKeywords) TemplateProblem.PACKAGE_NAME_KEYWORD else null
+                null -> when {
+                    segment in KotlinIdentifiers.hardKeywords -> TemplateProblem.PACKAGE_NAME_KEYWORD
+                    NameFlaw.isReservedOnWindows(segment) -> TemplateProblem.PACKAGE_NAME_RESERVED_ON_WINDOWS
+                    else -> null
+                }
             }
         } ?: if (segments.size < 2) TemplateProblem.PACKAGE_NAME_PARTS else null
     }
 
     /**
      * The folder and Gradle name of a project: "My Game" becomes "my-game", and "Kalandjáték" "kalandjatek". It starts
-     * with a letter even when the name's letters fold to none ("Игра 2" becomes "game-2").
+     * with a letter even when the name's letters fold to none ("Игра 2" becomes "game-2"), and is no name Windows keeps
+     * for a device ("Con" becomes "con-game").
      */
     fun projectId(name: String) = folded(name).split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }.joinToString("-").let { id ->
         when {
             id.isEmpty() -> "game"
             id.first() !in 'a'..'z' -> "game-$id"
+            NameFlaw.isReservedOnWindows(id) -> "$id-game"
             else -> id
         }
     }
@@ -77,7 +83,7 @@ internal object ProjectNaming {
     fun defaultPackageName(name: String) = "com.example." + folded(name).filter { it in 'a'..'z' || it in '0'..'9' }
         .dropWhile { it in '0'..'9' }
         .ifEmpty { "game" }
-        .let { if (it in KotlinIdentifiers.hardKeywords) "${it}game" else it }
+        .let { if (it in KotlinIdentifiers.hardKeywords || NameFlaw.isReservedOnWindows(it)) "${it}game" else it }
 
     /**
      * [name] in lowercase, with every letter that has an accent written without it.

@@ -21,6 +21,7 @@ public enum class TemplateProblem(override val english: String) : DomainText {
     PACKAGE_NAME_CHARACTERS("Use only lowercase letters, numbers, and underscores in every part, like com.example.my_game."),
     PACKAGE_NAME_LETTER_BEYOND_A_TO_Z("Use only the letters a to z, without accents, since the package is a name in the game's code."),
     PACKAGE_NAME_KEYWORD("One of the parts is a word that means something in Kotlin, the language of the game's code, such as fun or object. Try another one."),
+    PACKAGE_NAME_RESERVED_ON_WINDOWS("One of the parts is a name Windows keeps for a device, such as con or aux, so no folder there can have it. Try another one."),
     FOLDER_NOT_EMPTY("That folder already exists and isn't empty."),
     NAME_EMPTY("Give the project a name."),
     NAME_FIRST_CHARACTER("Start the name with a letter."),

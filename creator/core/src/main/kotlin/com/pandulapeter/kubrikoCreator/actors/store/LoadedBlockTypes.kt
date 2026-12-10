@@ -79,6 +79,12 @@ public sealed interface BlockTypeFileProblem {
     public data class ReservedName(val name: String) : BlockTypeFileProblem
 
     /**
+     * [name], a project custom Block's or a custom Event's and so its file's, is one Windows keeps for a device, so the
+     * project can't be checked out there.
+     */
+    public data class NameReservedOnWindows(val name: String) : BlockTypeFileProblem
+
+    /**
      * The type has a Property called [name], which can't be a Property's name ([PropertyNaming]).
      */
     public data class InvalidPropertyName(val name: String) : BlockTypeFileProblem

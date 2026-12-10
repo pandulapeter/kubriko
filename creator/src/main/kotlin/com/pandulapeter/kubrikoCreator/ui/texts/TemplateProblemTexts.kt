@@ -17,6 +17,7 @@ import kubriko.creator.generated.resources.error_package_name_keyword
 import kubriko.creator.generated.resources.error_package_name_letter_beyond_a_to_z
 import kubriko.creator.generated.resources.error_package_name_part_empty
 import kubriko.creator.generated.resources.error_package_name_parts
+import kubriko.creator.generated.resources.error_package_name_reserved_on_windows
 import kubriko.creator.generated.resources.error_project_folder_not_empty
 import kubriko.creator.generated.resources.error_project_kubriko_refused
 import kubriko.creator.generated.resources.error_project_kubriko_unavailable
@@ -40,6 +41,7 @@ internal fun TemplateProblem.toResource(): StringResource = when (this) {
     TemplateProblem.PACKAGE_NAME_CHARACTERS -> Res.string.error_package_name_characters
     TemplateProblem.PACKAGE_NAME_LETTER_BEYOND_A_TO_Z -> Res.string.error_package_name_letter_beyond_a_to_z
     TemplateProblem.PACKAGE_NAME_KEYWORD -> Res.string.error_package_name_keyword
+    TemplateProblem.PACKAGE_NAME_RESERVED_ON_WINDOWS -> Res.string.error_package_name_reserved_on_windows
     TemplateProblem.FOLDER_NOT_EMPTY -> Res.string.error_project_folder_not_empty
     TemplateProblem.NAME_EMPTY -> Res.string.error_project_name_empty
     TemplateProblem.NAME_FIRST_CHARACTER -> Res.string.error_project_name_first_character

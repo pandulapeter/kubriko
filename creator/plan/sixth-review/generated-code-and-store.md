@@ -16,7 +16,7 @@ not repeated here; several plans below name the behavior test they add once that
 **Order.** M14 touches the store: `BlockTypeStore.kt` is at 460 of its 500 lines and `BlockTypesController.kt` at
 477, so new logic goes into the store's helpers (`GeneratedCodeFiles`, new small classes), never into those two files.
 G4, G5, and G12 each change generated text, so each updates `GeneratedCodeGoldenTest`'s golden files
-(`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. I8 goes before M14, since both change naming validation. G15,
+(`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`) in its own commit. G15,
 from the regression read, changes generated text too, and goes after G12, which rewrites the same `load`.
 
 ## I1: Apply exactly the upgrade the user confirmed, all files or none, and refuse one whose files changed since
@@ -202,57 +202,6 @@ The window this can't close: an Actor a Manager adds from the frame thread exact
 - Once `01-proof-and-foundations.md`'s harness lands: a behavior test where an old Scene's Actor added during a Go to
   Scene sends a custom Event from its added Event, which no Actor or Manager of the new Scene receives, and whose removed
   Event doesn't run.
-
-## I8: Refuse the names Windows keeps for devices wherever a name becomes a file or a folder
-
-**Challenged:** amended — the project's custom Blocks are files named after them (`.kubriko/projectBlocks/<name>.json`,
-`NamedDefinitionFiles.projectBlocks`), and their lowercase names (`con`, `aux`, `nul`, `com1`) pass every rule today, so
-`CustomBlockNaming` refuses the reserved names too; and the loader of custom Events and project custom Blocks, which
-reads file names by these rules, then reports such a file as misnamed, which is said.
-**Kind:** bug  ·  **Severity:** low
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/NameFlaw.kt`, `core/.../actors/NameProblem.kt`,
-`core/.../actors/BlockTypeNaming.kt` (types and, through it, custom Events), `core/.../actors/FolderPaths.kt` (folders and
-pages), `core/.../scenes/SceneNaming.kt`, `core/.../actors/ResourceKind.kt`, `core/.../screenplay/DocumentNaming.kt`,
-`core/.../actors/codegen/ManagerComposables.kt`, `core/.../actors/CustomBlockNaming.kt`,
-`template/src/main/kotlin/com/pandulapeter/kubrikoCreator/template/ProjectNaming.kt`,
-`template/.../template/TemplateProblem.kt`, `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/texts/NameProblemTexts.kt`,
-the app's and template's `strings.xml`, the matching tests
-
-### Problem
-`CON`, `PRN`, `AUX`, `NUL`, `COM0` to `COM9`, and `LPT0` to `LPT9`, in any case and with any extension, can't be file
-or folder names on Windows. Every naming rule built on `NameFlaw.of` accepts them, e.g. `SceneNaming.validate("con")`,
-an Actor type `Aux` (`.kubriko/actors/Aux.json`, `Aux.kt`), a page or folder `nul`, a sprite `com1`, a Composable
-`con` (`ManagerComposables.pathOf` → `con.kt`), and a new project named "Con", whose `ProjectNaming.projectId` folder is
-`con`. The project then can't be checked out or built on Windows, and Creator's own write there fails.
-
-### Fix
-- `NameFlaw.isReservedOnWindows(part: String): Boolean`: the part before its first `.`, trailing spaces dropped,
-  compared ignoring case with the list above. A separate function rather than a new `NameFlaw` entry, since names that
-  never become files (Properties, states, Timers, routines, rule groups) mustn't be refused.
-- `NameProblem.NAME_RESERVED_ON_WINDOWS("Windows keeps that name for a device, so no file or folder can have it. Try
-  another one.")`, with its `NameProblemTexts` line and string, checked in the `null ->` branch of `BlockTypeNaming`,
-  `FolderPaths.validateName`, `SceneNaming.validate` (each part), `ResourceKind`'s `validateParts`, and
-  `DocumentNaming.partProblemOf`; `ManagerComposables.isValidFunctionName` returns false for one.
-- `CustomBlockNaming.validate` checks it in its `null ->` branch as well: a project custom Block is a file of its own
-  (`NamedDefinitionFiles.projectBlocks`, `isValidName = CustomBlockNaming::isValid`), while a type's own are not; one
-  rule for every custom Block is simpler than passing the owner to every caller (`AddEvent`, `RenameCustomBlock`,
-  `validateCustomBlock`, the UI's `CustomBlockSection`), and only these lowercase device names (`con`, `prn`, `aux`,
-  `nul`, `com0`…`com9`, `lpt0`…`lpt9`) are lost.
-- `NamedDefinitionFiles` loads custom Events and project custom Blocks only under names its `isValidName` accepts
-  (`CustomEventNaming::isValid`, which is `BlockTypeNaming.validate`, and `CustomBlockNaming::isValid`), so an existing
-  `con.json` there is then reported like any other name the rules refuse; that is right, since the project can't be
-  checked out on Windows with it, and with one project format there is nothing to migrate. The type store's own load
-  check (`isWellFormed`, `isReserved`) is left as it is, so an existing `Aux.json` type still loads and only a new name
-  or a rename is refused.
-- `ProjectNaming.projectId` appends `-game` to an id that is reserved ("con" becomes "con-game"), and
-  `validatePackageName` refuses a reserved segment with `TemplateProblem.PACKAGE_NAME_RESERVED_ON_WINDOWS` (its string in
-  the template module).
-
-### Tests
-`NameFlawTest.theNamesWindowsKeepsAreFoundInAnyCaseAndWithAnyExtension` (and `console`, `COM10`, `conference` are not);
-one case per validator (`BlockTypeNamingTest`, `ResourceKindTest`, `DocumentNamingTest`, `ManagerComposablesTest`,
-`ProjectNamingTest`, and new `CustomBlockNamingTest`, `SceneNamingTest`, and `FolderPathsTest` in `core/src/test`, which
-have none yet).
 
 ## G5: Carry a routine's Wait overshoot into the next Wait reached on the same frame
 

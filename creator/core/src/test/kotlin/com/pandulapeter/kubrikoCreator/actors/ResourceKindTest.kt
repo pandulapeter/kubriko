@@ -57,6 +57,10 @@ class ResourceKindTest {
         assertEquals(NameProblem.RESOURCE_CHARACTERS, ResourceKind.validate("files/sounds/big hit.wav"))
         assertEquals(NameProblem.RESOURCE_CHARACTERS, ResourceKind.validate("drawable/ball.old.png"))
         assertEquals(NameProblem.NAME_LETTER_BEYOND_A_TO_Z, ResourceKind.validate("drawable/labda-ö.png"))
+        assertEquals(NameProblem.NAME_RESERVED_ON_WINDOWS, ResourceKind.validate("drawable/com1.png"))
+        assertEquals(NameProblem.NAME_RESERVED_ON_WINDOWS, ResourceKind.validate("files/aux/hit.wav"))
+        assertEquals(NameProblem.NAME_RESERVED_ON_WINDOWS, ResourceKind.validateAudioFolder("sounds/NUL"))
+        assertNull(ResourceKind.validate("drawable/com10.png"))
     }
 
     @Test

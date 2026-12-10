@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.foundation.DomainText
 public enum class NameProblem(override val english: String) : DomainText {
     NAME_EMPTY("Give it a name."),
     NAME_LETTER_BEYOND_A_TO_Z("Use only the letters a to z, without accents, since the name becomes part of the game's code or files."),
+    NAME_RESERVED_ON_WINDOWS("Windows keeps that name for a device, so no file or folder can have it. Try another one."),
     NAME_KEYWORD("That word means something in Kotlin, the language of the game's code, so it can't be a name there. Try another one."),
     PATH_PART_EMPTY("Put a name on both sides of every /."),
     FOLDER_FIRST_CHARACTER("Start with a letter or a number."),

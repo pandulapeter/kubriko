@@ -71,6 +71,16 @@ class ProjectBlockFilesTest {
     }
 
     @Test
+    fun aCustomBlockNamedAsWindowsKeepsForADeviceIsReportedAsSuch() {
+        val store = store()
+        blocks.mkdirs()
+        File(blocks, "aux.json").writeText("""{ "type": "customBlock", "name": "aux" }""")
+        val loaded = store.load()
+        assertEquals(emptyList(), loaded.projectBlocks)
+        assertEquals(listOf(UnreadableBlockTypeFile(".kubriko/blocks/aux.json", BlockTypeFileProblem.NameReservedOnWindows("aux"))), loaded.unreadableFiles)
+    }
+
+    @Test
     fun twoFilesNamedAlikeIgnoringCaseAreBothLeftOut() {
         val store = store()
         blocks.mkdirs()

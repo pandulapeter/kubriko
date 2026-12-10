@@ -81,6 +81,7 @@ public enum class WorkspaceStatus(override val english: String) : DomainText {
     TYPE_FILE_NAME_DUPLICATE("%1\$s holds a type of the same name as %2\$s, so those types are left out and no code is generated until all but one are renamed or removed."),
     TYPE_FILE_NAME_INVALID("%1\$s holds a type named %2\$s, which can't be a type's name (it starts with an uppercase letter and uses only the letters a to z, without accents, and numbers), so that type is left out and no code is generated until it is renamed."),
     TYPE_FILE_NAME_MISMATCH("%1\$s holds a type named %2\$s rather than after the file, so that type is left out and no code is generated until the two names match."),
+    DEFINITION_FILE_NAME_RESERVED_ON_WINDOWS("%1\$s holds %2\$s, a name Windows keeps for a device, so the project can't be checked out there, and it is left out until it is renamed."),
     TYPE_FILE_NAME_RESERVED("%1\$s holds a type named %2\$s, a name Kubriko itself uses, so that type is left out and no code is generated until it is renamed."),
     TYPE_FILE_PROPERTY_NAME_INVALID("%1\$s has a Property named %2\$s, which can't be a Property's name (it has to start with a lowercase letter, use only the letters a to z, without accents, and numbers, not be a name Kotlin or the generated code uses, and differ from the type's other Properties by more than case), so that type is left out and no code is generated until it is renamed."),
     TYPE_FILE_UNREADABLE("Kubriko Creator couldn't read %1\$s, so that type is left out and no code is generated until the file is fixed: %2\$s"),

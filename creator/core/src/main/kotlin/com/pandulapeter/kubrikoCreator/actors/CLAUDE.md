@@ -96,6 +96,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - Names reserved only for what Actor classes declare are free in Manager types (`PropertyNaming.validate` takes the
   kind). No Property may end with `Manager` or like a Timer's fields, no type's name in `Base`, and no Manager type is
   called `Viewport`, `KeyboardInput`, or `Sprite`.
+- Every name that becomes a file or a folder refuses what Windows keeps for devices (`NameFlaw.isReservedOnWindows`),
+  custom Blocks included, since a project's own are files; names that never become files (Properties, states, Timers)
+  don't. The type store still loads such a type, so only a new name or a rename is refused.
 - An Actor's name (`ActorNames`) is none of its type's Properties, so no Block sets it, and several Actors may share
   one, so renaming an Actor changes no Block. It isn't the engine's `Identifiable`, whose `name` would take that name
   from Properties and which gives unnamed Actors a random one.

@@ -13,7 +13,9 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class NameFlawTest {
 
@@ -26,6 +28,12 @@ class NameFlawTest {
         assertEquals(NameFlaw.FIRST_CHARACTER, flawOf("Spawn"))
         assertEquals(NameFlaw.CHARACTER, flawOf("spawn enemy"))
         assertEquals(NameFlaw.CHARACTER, flawOf("spawn٣"))
+    }
+
+    @Test
+    fun theNamesWindowsKeepsAreFoundInAnyCaseAndWithAnyExtension() {
+        listOf("con", "CON", "Prn", "aux", "nUl", "com0", "COM9", "lpt1", "LPT0", "con.txt", "Aux.tar.gz", "nul ", "nul .json").forEach { assertTrue(NameFlaw.isReservedOnWindows(it), it) }
+        listOf("console", "COM10", "conference", "lpt", "com", "xcon", "con-2", "my.con", "").forEach { assertFalse(NameFlaw.isReservedOnWindows(it), it) }
     }
 
     @Test

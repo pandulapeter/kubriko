@@ -32,6 +32,7 @@ import kubriko.creator.generated.resources.error_folder_name_first_character
 import kubriko.creator.generated.resources.error_name_empty
 import kubriko.creator.generated.resources.error_name_keyword
 import kubriko.creator.generated.resources.error_name_letter_beyond_a_to_z
+import kubriko.creator.generated.resources.error_name_reserved_on_windows
 import kubriko.creator.generated.resources.error_page_name_too_long
 import kubriko.creator.generated.resources.error_path_part_empty
 import kubriko.creator.generated.resources.error_property_name_characters
@@ -64,6 +65,7 @@ import org.jetbrains.compose.resources.StringResource
 internal fun NameProblem.toResource(): StringResource = when (this) {
     NameProblem.NAME_EMPTY -> Res.string.error_name_empty
     NameProblem.NAME_LETTER_BEYOND_A_TO_Z -> Res.string.error_name_letter_beyond_a_to_z
+    NameProblem.NAME_RESERVED_ON_WINDOWS -> Res.string.error_name_reserved_on_windows
     NameProblem.NAME_KEYWORD -> Res.string.error_name_keyword
     NameProblem.PATH_PART_EMPTY -> Res.string.error_path_part_empty
     NameProblem.FOLDER_FIRST_CHARACTER -> Res.string.error_folder_name_first_character

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.actors.KotlinIdentifiers
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameFlaw
 
 /**
  * The hand-written Composables Manager types show ([ManagerTypeDefinition.composable]): what one is called, and the file
@@ -37,9 +38,10 @@ public object ManagerComposables {
 
     /**
      * Whether [name] can be what a new Composable for the Manager type [managerTypeName] is called: a Kotlin identifier
-     * that none of its file's imports has.
+     * that none of its file's imports has, and that its file, named after it, can have on Windows.
      */
-    public fun isValidFunctionName(name: String, managerTypeName: String): Boolean = isIdentifier(name) && name !in importedNames && name != managerTypeName
+    public fun isValidFunctionName(name: String, managerTypeName: String): Boolean =
+        isIdentifier(name) && name !in importedNames && name != managerTypeName && !NameFlaw.isReservedOnWindows(name)
 
     private fun isIdentifier(name: String) = identifier.matches(name) && name !in KotlinIdentifiers.hardKeywords
 

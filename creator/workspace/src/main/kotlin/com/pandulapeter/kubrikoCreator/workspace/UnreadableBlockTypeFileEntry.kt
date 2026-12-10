@@ -21,6 +21,7 @@ internal fun UnreadableBlockTypeFile.toConsoleEntry() = when (val problem = prob
     is BlockTypeFileProblem.NameMismatch -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_NAME_MISMATCH, isError = true, arguments = listOf(path, problem.name))
     is BlockTypeFileProblem.InvalidName -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_NAME_INVALID, isError = true, arguments = listOf(path, problem.name))
     is BlockTypeFileProblem.ReservedName -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_NAME_RESERVED, isError = true, arguments = listOf(path, problem.name))
+    is BlockTypeFileProblem.NameReservedOnWindows -> ConsoleEntry.Status(WorkspaceStatus.DEFINITION_FILE_NAME_RESERVED_ON_WINDOWS, isError = true, arguments = listOf(path, problem.name))
     is BlockTypeFileProblem.InvalidPropertyName -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_PROPERTY_NAME_INVALID, isError = true, arguments = listOf(path, problem.name))
     is BlockTypeFileProblem.DuplicateName -> ConsoleEntry.Status(WorkspaceStatus.TYPE_FILE_NAME_DUPLICATE, isError = true, arguments = listOf(path, problem.otherPaths.joinToString()))
 }

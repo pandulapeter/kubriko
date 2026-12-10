@@ -61,6 +61,7 @@ public object CustomBlockNaming {
         NameFlaw.CHARACTER -> NameProblem.CUSTOM_BLOCK_CHARACTERS
         null -> when {
             name in KotlinIdentifiers.hardKeywords -> NameProblem.NAME_KEYWORD
+            NameFlaw.isReservedOnWindows(name) -> NameProblem.NAME_RESERVED_ON_WINDOWS
             name in reservedNames || startsWithReservedPrefix(name) || actorWatchFunctions.matches(name) -> NameProblem.CUSTOM_BLOCK_RESERVED
             takenNames.any { it.equals(name, ignoreCase = true) } -> NameProblem.CUSTOM_BLOCK_TAKEN
             else -> null

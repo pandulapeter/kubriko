@@ -66,8 +66,14 @@ class DocumentNamingTest {
     }
 
     @Test
+    fun theNamesWindowsKeepsForDevicesAreRefusedForDocumentsAndTheirFolders() {
+        listOf("con.md", "docs/Aux.md", "nul/notes.md", "COM1.notes.md", "prn .md").forEach { assertEquals(NameProblem.NAME_RESERVED_ON_WINDOWS, DocumentNaming.validate(it)?.first, it) }
+        listOf("console.md", "docs/com10.md").forEach { assertNull(DocumentNaming.validate(it), it) }
+    }
+
+    @Test
     fun aDocumentBecomesAPageOfItsOwnNameAsAPageCanHoldIt() {
-        listOf("docs/combat.md" to "combat", "v1.2 notes.md" to "v1-2 notes", "_draft.md" to "draft", "....md" to "document").forEach { (path, page) ->
+        listOf("docs/combat.md" to "combat", "v1.2 notes.md" to "v1-2 notes", "_draft.md" to "draft", "....md" to "document", "docs/Con.md" to "Con document").forEach { (path, page) ->
             assertEquals(page, DocumentNaming.pageNameOf(path))
             assertNull(PageNaming.validate(page), page)
         }

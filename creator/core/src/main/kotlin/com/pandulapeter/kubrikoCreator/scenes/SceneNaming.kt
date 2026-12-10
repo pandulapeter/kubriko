@@ -30,7 +30,7 @@ public object SceneNaming {
                 NameFlaw.LETTER_BEYOND_A_TO_Z -> NameProblem.NAME_LETTER_BEYOND_A_TO_Z
                 NameFlaw.FIRST_CHARACTER -> NameProblem.SCENE_FIRST_CHARACTER
                 NameFlaw.CHARACTER -> NameProblem.SCENE_CHARACTERS
-                null -> null
+                null -> if (NameFlaw.isReservedOnWindows(part)) NameProblem.NAME_RESERVED_ON_WINDOWS else null
             }
         }
     }

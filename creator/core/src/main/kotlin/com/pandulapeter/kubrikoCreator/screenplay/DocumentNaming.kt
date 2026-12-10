@@ -52,7 +52,11 @@ public object DocumentNaming {
         NameFlaw.LETTER_BEYOND_A_TO_Z -> NameProblem.NAME_LETTER_BEYOND_A_TO_Z
         NameFlaw.FIRST_CHARACTER -> NameProblem.DOCUMENT_FIRST_CHARACTER
         NameFlaw.CHARACTER -> NameProblem.DOCUMENT_CHARACTERS
-        null -> if (part.endsWith(' ') || part.endsWith('.')) NameProblem.DOCUMENT_END else null
+        null -> when {
+            part.endsWith(' ') || part.endsWith('.') -> NameProblem.DOCUMENT_END
+            NameFlaw.isReservedOnWindows(part) -> NameProblem.NAME_RESERVED_ON_WINDOWS
+            else -> null
+        }
     }
 
     /**
@@ -71,12 +75,14 @@ public object DocumentNaming {
 
     /**
      * The name of the page the document at [path] becomes in the screenplay: its own name, at the screenplay's top, with
-     * what a page's name can't hold ([PageNaming]) turned into dashes.
+     * what a page's name can't hold ([PageNaming]) turned into dashes, and a name Windows keeps for a device followed by
+     * " document".
      */
     public fun pageNameOf(path: String): String = nameOf(path)
         .replace(Regex("[^A-Za-z0-9 _-]"), "-")
         .trim(' ', '-', '_')
         .ifEmpty { "document" }
+        .let { if (NameFlaw.isReservedOnWindows(it)) "$it document" else it }
         .take(PAGE_NAME_LENGTH)
         .trimEnd()
 

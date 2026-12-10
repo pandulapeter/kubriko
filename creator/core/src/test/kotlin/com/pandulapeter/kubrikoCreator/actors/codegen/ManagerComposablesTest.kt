@@ -28,7 +28,7 @@ class ManagerComposablesTest {
         assertFalse(ManagerComposables.isValid("com.example.2Hud"))
         assertFalse(ManagerComposables.isValid("com.example.fun.HudUi"))
         assertTrue(ManagerComposables.isValidFunctionName("HudScreen", "Hud"))
-        listOf("fun", "Composable", "WindowInsets", "Hud", "Hud Ui", "").forEach { assertFalse(ManagerComposables.isValidFunctionName(it, "Hud"), it) }
+        listOf("fun", "Composable", "WindowInsets", "Hud", "Hud Ui", "", "Con", "aux", "COM1").forEach { assertFalse(ManagerComposables.isValidFunctionName(it, "Hud"), it) }
     }
 
     @Test

@@ -22,7 +22,8 @@ New projects, template upgrades, and the game's targets.
   which a Creator started without its libraries would otherwise do to every project it opens: it keeps its version, the
   console says why, and a new project isn't created at all.
 - **New projects:** the name is the game's, shown to players, so it may hold any letters; `ProjectNaming` folds what
-  goes into paths, Gradle, and code to a to z.
+  goes into paths, Gradle, and code to a to z, and keeps it off the names Windows keeps for devices (`con`), which no
+  folder there can have.
 - A creation that fails removes what it wrote and comes back to the form as filled in (`AppScreen.NewProject.form`, not
   the request, which drops the template behind an idea). `CreationFailure` tells the causes by class name, since the
   Gradle daemon's reach the Tooling API as placeholders, and blames a folder only when a path names it.

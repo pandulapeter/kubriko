@@ -23,7 +23,11 @@ public object FolderPaths {
         NameFlaw.LETTER_BEYOND_A_TO_Z -> NameProblem.NAME_LETTER_BEYOND_A_TO_Z
         NameFlaw.FIRST_CHARACTER -> NameProblem.FOLDER_FIRST_CHARACTER
         NameFlaw.CHARACTER -> NameProblem.FOLDER_CHARACTERS
-        null -> if (name.endsWith(' ')) NameProblem.FOLDER_END_SPACE else null
+        null -> when {
+            name.endsWith(' ') -> NameProblem.FOLDER_END_SPACE
+            NameFlaw.isReservedOnWindows(name) -> NameProblem.NAME_RESERVED_ON_WINDOWS
+            else -> null
+        }
     }
 
     /**

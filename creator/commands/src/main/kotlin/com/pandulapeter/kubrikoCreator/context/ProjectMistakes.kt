@@ -53,6 +53,7 @@ private fun CommandContext.unreadableFiles() = blockTypes?.unreadableFiles?.valu
         is BlockTypeFileProblem.NameMismatch -> "holds \"${problem.name}\", which has to be the file's name."
         is BlockTypeFileProblem.InvalidName -> "\"${problem.name}\" can't be a name here."
         is BlockTypeFileProblem.ReservedName -> "\"${problem.name}\" is a name Kubriko or the generated code uses."
+        is BlockTypeFileProblem.NameReservedOnWindows -> "\"${problem.name}\" is a name Windows keeps for a device, so the file can't be checked out there."
         is BlockTypeFileProblem.InvalidPropertyName -> "\"${problem.name}\" can't be a Property's name, or is there twice."
         is BlockTypeFileProblem.DuplicateName -> "has the same name as ${problem.otherPaths.joinToString()}, so none of them is loaded."
     }

@@ -39,6 +39,15 @@ public enum class NameFlaw {
             else -> null
         }
 
+        private val namesReservedOnWindows = setOf("con", "prn", "aux", "nul") + (0..9).flatMap { listOf("com$it", "lpt$it") }
+
+        /**
+         * Whether [part], a file's or a folder's name, is one Windows keeps for a device (`CON`, `PRN`, `AUX`, `NUL`, `COM0`
+         * to `COM9`, and `LPT0` to `LPT9`), in any case and with any extension, so no file or folder there can have it.
+         * Apart from [of], since names that never become files may be these.
+         */
+        public fun isReservedOnWindows(part: String): Boolean = part.substringBefore('.').trimEnd(' ').lowercase() in namesReservedOnWindows
+
         /**
          * Whether [character] is one of the letters a to z (in either case) or a digit from 0 to 9.
          */

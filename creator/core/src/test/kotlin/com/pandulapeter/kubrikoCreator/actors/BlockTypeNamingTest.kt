@@ -80,6 +80,16 @@ class BlockTypeNamingTest {
     }
 
     @Test
+    fun theNamesWindowsKeepsForDevicesAreRefusedForTypesAndCustomEvents() {
+        listOf("Con", "Aux", "Nul", "Prn", "Com1", "Lpt9").forEach { name ->
+            assertEquals(NameProblem.NAME_RESERVED_ON_WINDOWS, BlockTypeNaming.validate(name, emptyList()), name)
+            assertEquals(NameProblem.NAME_RESERVED_ON_WINDOWS, BlockTypeNaming.validate(name, emptyList(), BlockTypeKind.MANAGER), name)
+            assertEquals(NameProblem.NAME_RESERVED_ON_WINDOWS, CustomEventNaming.validate(name, emptyList()), name)
+        }
+        listOf("Console", "Com10", "Auxiliary").forEach { assertNull(BlockTypeNaming.validate(it, emptyList()), it) }
+    }
+
+    @Test
     fun namesMustBeUniqueIgnoringCase() {
         assertEquals(NameProblem.TYPE_TAKEN, BlockTypeNaming.validate("Ball", listOf("Ball")))
         assertEquals(NameProblem.TYPE_TAKEN, BlockTypeNaming.validate("BALL", listOf("Ball")))
