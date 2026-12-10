@@ -32,15 +32,14 @@ module otherwise.
    - `506670fec`: generated code changed by hand is kept when its type is deleted, renamed, or replaced.
    - `fdad7cb53`: consecutive edits merge into one undo step only while the same fields change.
 3. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
-   under its header; W10, moved there from fix-3, S12, from fix-5, S18, S21, and S22, from fix-6, S28, from fix-7, and
-   E21, W19, W20, S29, and A16, from the notes made while writing the plans, and C13, G15, and I22, from the regression read, are
-   not challenged yet): `workspace-and-shell.md`,
-   `editors.md`, `assistant-and-commands.md`, and `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
+   under its header): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
+   `generated-code-and-store.md` here, each opening with the order its plans go in. Nothing is owed on them until the
    user says to carry them out; then they go by the `codebase-review` skill's execution (section 4), a few plans per
    agent, re-checking each quoted snippet first, since the fix batches changed code after the plans were written.
    Across the files: A12 lands before or with I5, I8 before M14, and S5 and S9 after fix-5's S1 and S8. Several files
    the plans add to are at or near the 500-line limit (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`,
-   `BlockTypesController.kt`, `CommandExecutor.kt`); the plans say where the new code goes.
+   `BlockTypesController.kt`, `CommandExecutor.kt`, and the Scene runtime's `SceneView.kt`); the plans say where the
+   new code goes.
 4. **The decisions** under Decisions are asked of the user, and the user is asked whether to carry out the plans.
 5. The memory note `sixth-review.md` (date 2026-12-09, commit `d987efa4c`, the range of the fixes, the plans, and the
    decisions), with its line in `MEMORY.md`.
@@ -94,15 +93,21 @@ Asked of the user when the review is reported, recommendation first:
   a menu bar row would sit under the extended title bar; macOS uses the system menu bar.
 - **S18** (`workspace-and-shell.md`): where Custom Events live in the sidebar. Recommended: a Game group of the
   whole game's own rows, with Shared custom Blocks staying under Actor types, the only types that call them, under
-  their name.
+  their name. The Game group is worth its header only with S22's Game map row in it; with the map left in the AI
+  panel, Custom Events become one row at the headers' level instead.
 - **S21** (`workspace-and-shell.md`): the assistant's gear beside the toolbar's, and Close project's X. Recommended:
   a chip naming the agent and model in place of the AI panel's title and gear, and the X leaving the toolbar when S9's
   menus offer Close project.
 - **S22** (`workspace-and-shell.md`): where the Game map lives, and an empty conversation's first prompts.
   Recommended: a Game map row in S18's Game group, opening in the center and staying with AI features off, and example
-  prompts that fill the composer rather than send.
+  prompts that fill the composer rather than send. Its cost: the map moves out of the AI panel, so it no longer stays
+  beside the editor it leads to, and it is the larger change (a new center view). Each finding already shows where its
+  subject is edited, with AI features off too.
 - **S28** (`workspace-and-shell.md`): what the interface sizes are called. Recommended: percentages of Creator's own
-  size, so the default reads 100% rather than 85%.
+  size, so the default reads 100% rather than 85%; the five then read 88%, 100%, 118%, 135%, and 153%.
+- **A15** (`assistant-and-commands.md`): saved conversations of all but the 50 most recently used projects are
+  forgotten, their texts included, without a word. Recommended: as planned, since the 20 kept per project are limited
+  as silently today.
 - Decisions the plans review already applied to this folder as recommended, for the user to confirm or reverse:
   Map Properties moved to `16-later.md`; saved facts name Properties by a stable ID; no "Advanced" fold;
   `CLAUDE.md` rules are written into a project only for agents that don't load them; `09-git.md`'s commit before risky operations no longer
