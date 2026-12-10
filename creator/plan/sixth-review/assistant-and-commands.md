@@ -15,7 +15,8 @@ before A1 (A1's run gate reuses C1's write attribution), C1 before A12 (both cha
 either order (both touch `EditProperty.apply`: C4 its Scene step and inverse, C12 its local `put`), C9's `targetOfPath`
 in a file of its own, since C1 may delete `TurnFiles.kt`. A1 and A12 hold checkpoints only to compare
 them; whichever of them lands after I5 (`generated-code-and-store.md`) uses its `forComparing()` copies, and I5, if it
-lands after them, converts their holders. A16, moved here from the README's unverified notes, stands alone and goes last.
+lands after them, converts their holders. A16, moved here from the README's unverified notes, stands alone and goes last. C13, from the regression read, stands
+alone.
 
 ## C1: Undoing an assistant turn leaves every file the user changed through Creator during the turn as the user left it
 
@@ -720,6 +721,52 @@ copies are what scales with the conversation.
 - `TranscriptStructureTest`: the keys of a transcript whose revision didn't change are the same instance, and the
   tests of the removed functions go with them.
 - `AssistantPanelTest` and the transcript list's snapshot tests pass unchanged.
+
+## C13: A composite change tells a part that changed nothing from one that can't be undone
+
+**Challenged:** not yet. Moved here from the regression read of `020e94ea3`: `Applied` can't tell the two apart, so the
+fix is a choice between two contracts rather than a local change.
+**Kind:** bug (latent)  ·  **Severity:** low
+**Files:** `commands/…/commands/CompositeCommand.kt`, `commands/…/commands/Applied.kt`,
+`commands/…/commands/actorTypes/SetCustomBlockKotlinBody.kt`, `commands/…/commands/resources/SetSpriteSheet.kt`,
+`commands/src/test/…/commands/CompositeCommandTest.kt`, `commands/…/commands/CLAUDE.md`
+
+### Problem
+
+`CompositeCommand.rollBack` names every part without an inverse as one that stays (`CHANGE_PARTLY_UNDONE`), and
+`apply` gives the whole composite no inverse when any part has none (`null in inverses`). A part that succeeded
+without changing anything can return `Applied(inverse = null)`: `SetCustomBlockKotlinBody` does when the custom Block
+is already written that way, and `SetSpriteSheet` when the sprite had no file before and has none after. Such a part
+would be reported as "couldn't be put back" on a rollback, and would leave a composite that did change something
+without an undo step.
+
+Nothing builds a composite with either command as a part today (both are only dispatched alone), so no user can
+reach this yet; it is a trap for the next composite.
+
+### What was learned
+
+Skipping the parts with neither an inverse nor `isRewritingFiles` is wrong: `Commit`, `StartVersionControl`,
+`DiscardChangesMadeByHand`, and `FollowKotlinWords` return exactly that after changing something for good, and must
+still be named.
+
+### Fix
+
+One of:
+
+1. **A no-op is its own inverse**, as `SetCarriedActor`, `KeepPageImages`, and `UnlinkMentions` already do
+   (`Invocation(SetCustomBlockKotlinBody, input)`, and for `SetSpriteSheet` the same input). Nothing changes in
+   `CompositeCommand` or `Applied`. Its cost: dispatched alone, a no-op then records an undo step that does nothing,
+   unless `CommandExecutor` drops a step whose hashes are the same before and after.
+2. **`Applied` says so**: an `Applied.unchanged()` (a flag beside `isRewritingFiles`) that `CompositeCommand` leaves
+   out of both the rollback and the inverse, and `CommandExecutor` records no step for. The three commands above could
+   then use it too, and lose their no-op undo steps.
+
+Recommended: 2, since it also removes the undo steps that do nothing.
+
+### Tests
+- `CompositeCommandTest`: a composite of a change, a part that changed nothing, and a part that fails is rejected for
+  the failure, not as `CHANGE_PARTLY_UNDONE`; a composite of a change and a part that changed nothing has the
+  change's inverse; a part without an inverse that isn't marked unchanged is still named.
 
 ## Dropped after verification
 
