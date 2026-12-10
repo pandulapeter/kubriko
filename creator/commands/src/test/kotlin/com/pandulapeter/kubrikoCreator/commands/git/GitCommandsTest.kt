@@ -123,7 +123,7 @@ class GitCommandsTest {
     }
 
     @Test
-    fun discardingClearsTheHistoryAndReadsTheTypesBackBeforeTheNextChange() = runTest {
+    fun discardingATypesFileDropsItsStepAndReadsTheTypesBackBeforeTheNextChange() = runTest {
         val repository = changed(".kubriko/actors/Wall.json")
         val types = FakeBlockTypeRepository()
         val context = commandContext(git = gitController(repository), blockTypes = blockTypesController(repository = types))

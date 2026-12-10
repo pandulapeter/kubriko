@@ -23,7 +23,9 @@ with a `description` are tools, generated from `CommandRegistry.editor`.
   (`LookupProblem`) offers the close ones (`SimilarNames`, through a `_SIMILAR` reason of its own, since a reason's
   arguments can't carry English) or says the name is of the other kind of type, and an index the ones there are.
 - Its `apply` returns the inverse `Invocation` (none for git operations, which can't be undone); one that rewrites files
-  without an inverse (discarding changes, the template upgrade) says `isRewritingFiles`, which clears the history.
+  without an inverse (discarding changes, the template upgrade) says `isRewritingFiles`, which clears the history, or,
+  when it names its `rewrittenPaths`, drops only the steps touching what those files hold, matched by type, Scene, page,
+  or file without Event, Block, or Actor (`HistoryPruning.kt`), and the steps touching what a dropped one touches.
 - An `ActionCommand` (build, play) runs outside the change lock (one that starts nothing and touches no file, such as
   `ask_user`, says `leavesEverythingAsItWas`, so its tool is marked read-only and an agent's read-only mode lets it
   run); a `ReadCommand` runs under it, so an AI never reads a change half made (one that reads only Creator's own

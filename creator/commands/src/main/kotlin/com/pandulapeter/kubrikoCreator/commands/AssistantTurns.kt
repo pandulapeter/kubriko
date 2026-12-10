@@ -9,15 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
-import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
-import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.screenplay.newStyleMistakes
 import com.pandulapeter.kubrikoCreator.context.ProjectMistake
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
-import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -208,7 +204,7 @@ public class AssistantTurns internal constructor(
             turn.othersFiles = turn.filesOthersChanged(conversationId)
             turn.writersSinceBegun().keys + (turn.filesOtherTurnsEdited() - turn.editedPaths.toProjectPaths())
         }
-        changed.filter { it !in known && !isGenerated(it) }.map(::targetOf).distinct()
+        changed.filter { it !in known && !isGenerated(it) }.map(context::targetOfPath).distinct()
             .forEach { changeLog.record(EDIT_FILES, it, AiStepOrigin(conversationId), isByAi = true) }
         turn.changes = changeLog.since(revision).filter { it.step == null && it.origin?.conversationId == conversationId }
     }
@@ -380,17 +376,6 @@ public class AssistantTurns internal constructor(
         }
     }
 
-    private fun targetOf(path: String): CommandTarget {
-        val name = File(path).nameWithoutExtension
-        return when {
-            BlockTypeKind.entries.any { path.startsWith(DefinitionPaths.folderPath(it, "") + "/") } -> CommandTarget.BlockType(name)
-            path.startsWith(DefinitionPaths.PROJECT_BLOCKS_DIRECTORY + "/") -> CommandTarget.BlockType(ProjectCustomBlocks.TYPE_NAME)
-            path.startsWith(DefinitionPaths.CUSTOM_EVENTS_DIRECTORY + "/") -> CommandTarget.CustomEvent(name)
-            SCENES_FOLDER in path && path.endsWith(".json") -> CommandTarget.Scene(SceneStore.nameOf(File(context.project.rootDirectory, path)))
-            else -> PageNaming.nameOf(path)?.let(CommandTarget::Page) ?: CommandTarget.File(path)
-        }
-    }
-
     public companion object {
         /**
          * What [end] calls the changes it records, which no command made.
@@ -402,6 +387,5 @@ public class AssistantTurns internal constructor(
          */
         public const val UNDOABLE_TURNS: Int = 20
         private const val GENERATED_PACKAGE = "generated"
-        private const val SCENES_FOLDER = "/files/scenes/"
     }
 }

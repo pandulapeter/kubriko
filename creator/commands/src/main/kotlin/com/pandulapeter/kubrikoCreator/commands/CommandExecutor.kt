@@ -197,7 +197,7 @@ public class CommandExecutor(
             return AppliedChange(CommandOutcome.Rejected(failureOf(exception)))
         }
         applied.failure?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
-        if (applied.isRewritingFiles) _history.value = CommandHistory()
+        if (applied.isRewritingFiles) _history.value = applied.rewrittenPaths?.let { _history.value.withoutStepsTouchingPaths(context, it) } ?: CommandHistory()
         if (hashesBefore.isNotEmpty()) {
             val hashes = context.contentHashesOf(hashesBefore.keys)
             _history.update { it.withContentHashesChanged(hashesBefore, hashes) }
@@ -408,21 +408,6 @@ public class CommandExecutor(
     private suspend fun HistoryEntry.withContentHashes(): HistoryEntry {
         val hashes = context.contentHashesOf(revert.targets(context) + reapply.targets(context))
         return copy(contentHashes = hashes.mapNotNull { (target, hash) -> hash?.let { target to it } }.toMap())
-    }
-
-    /**
-     * [steps] without the newest, which is dropped, and without the older ones that change what it or another step dropped
-     * with it changes: what they remember of it is from before the dropped step changed it, so it would only make them
-     * pass for changed outside Kubriko Creator, one Undo at a time.
-     */
-    private fun withoutNewestAndItsTargets(steps: List<HistoryEntry>): List<HistoryEntry> {
-        val targets = HashSet(steps.last().contentHashes.keys)
-        val kept = ArrayList<HistoryEntry>(steps.size)
-        for (index in steps.lastIndex - 1 downTo 0) {
-            val step = steps[index]
-            if (step.contentHashes.keys.any(targets::contains)) targets += step.contentHashes.keys else kept += step
-        }
-        return kept.asReversed()
     }
 
     /**

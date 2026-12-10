@@ -23,8 +23,10 @@ import kotlinx.serialization.json.JsonObject
  * @param details What the AI hears about the change besides what it changed, in the summary a change without a [result]
  *   returns (what a delete cleaned up, for example).
  * @param isRewritingFiles Whether the change rewrote the project's files without an inverse (discarding changes through
- *   git, for example), which leaves the steps recorded against the files before it pointless or wrong, so the history is
- *   cleared.
+ *   git, for example), which leaves the steps recorded against the files before it pointless or wrong, so they are
+ *   dropped: those touching [rewrittenPaths], or the whole history.
+ * @param rewrittenPaths The files, by their paths from the project's root, a change [isRewritingFiles] rewrote, or null
+ *   if it may have rewritten any.
  * @param broughtBack The Actors the change put back into a Scene, for following them in the editor.
  * @param target What the change turned out to be about, when its input can't say (the ID a placed Actor got), in place of
  *   the command's own [EditorCommand.target]; the Actors [broughtBack] are what it is about otherwise.
@@ -36,6 +38,7 @@ public data class Applied(
     val result: JsonElement = JsonNull,
     val failure: Rejection? = null,
     val isRewritingFiles: Boolean = false,
+    val rewrittenPaths: Set<String>? = null,
     val details: JsonObject? = null,
     val broughtBack: ActorsBroughtBack? = null,
     val target: CommandTarget? = null,

@@ -10,9 +10,8 @@
 # Sixth review: the assistant, the MCP server, and commands
 
 Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `commands/…` means
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. C9's
-`targetOfPath` goes in a file of its own. A16 stands alone and goes last. C13 and C9 both add to `Applied` and to
-`CompositeCommand`'s merge, so whichever lands second merges both.
+`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. A16
+stands alone and goes last.
 
 ## A5: A resumed conversation hears the project's digest as it is now
 
@@ -139,45 +138,6 @@ during a call over this streamable HTTP transport; if it doesn't, list roots rig
 
 `McpToolServerTest` with the SDK's `Client` and real localhost: `aClientInAnotherFolderIsToldWhichProjectIsOpen`,
 `aClientInsideTheProjectWorks`, `aClientWithoutRootsWorksOnTheOpenProject`.
-
-## C9: Discarding files' changes drops only the undo steps that touch them
-
-**Challenged:** amended — steps name targets with Event and Block indexes or Actor IDs, so they are matched by the
-normalized targets their `contentHashes` keep, not by equality; `targetOf` goes to a file of its own; `CompositeCommand` merges the paths; the pruning lives outside `CommandExecutor.kt`, which
-is near its limit.
-**Kind:** UX  ·  **Severity:** low
-**Files:** `commands/…/commands/git/DiscardChanges.kt`, `commands/…/commands/Applied.kt`, `commands/…/commands/CommandExecutor.kt`,
-`commands/…/commands/CompositeCommand.kt`, `commands/…/commands/HistoryPruning.kt` (new), `commands/…/commands/PathTargets.kt` (new),
-`commands/…/commands/AssistantTurns.kt` (`targetOf`), `commands/src/test/…/commands/git/DiscardChangesTest.kt`, `commands/…/commands/CLAUDE.md`
-
-### Problem
-
-An empty list is refused now (`8a9b4bfd0`). Left: `DiscardChanges.apply` returns `isRewritingFiles = true`, and
-`applyChange` then clears the whole history (`if (applied.isRewritingFiles) _history.value = CommandHistory()`), so
-discarding one file loses the undo steps of every other file.
-
-### Fix
-
-`Applied` gains `rewrittenPaths: Set<String>?` (null: everything, as today for `SetTarget`, `UpgradeProject`, and
-`ConvertToCode`); `isRewritingFiles` stays the switch, and `CompositeCommand` merges its parts' paths (a union, null if
-any part's is null). `DiscardChanges` sets it to its paths. `applyChange` then drops, from undoable and redoable, the
-steps that touch a target of those paths, and, as `withoutNewestAndItsTargets` does, every step touching what a dropped
-one touches (walking each list from its newest end). Matching is by normalized target, since steps name theirs with
-Event and Block indexes (`BlockType(name, eventIndex)`) or Actor IDs (`Scene(name, actorIds)`): a step touches a path's
-target when its `contentHashes` keys (already `BlockType(name)`, `Scene(name)`, `Page`, `Document`, `CustomEvent`) hold
-it, or, for targets that aren't hashed, when `revert.targets(context) + reapply.targets(context)` hold the same
-`CommandTarget.File`, or `CommandTarget.Project` (which may have written anything: `ReplaceFiles`, `SaveSprite`), so
-every Project step goes with any discard. The pruning is a function of its own in `HistoryPruning.kt` beside
-`withoutNewestAndItsTargets`'s rule, so `CommandExecutor.kt` (480 lines, near its limit) gains only the
-call. Paths become targets through `targetOf`, moved out of `AssistantTurns` into a new `PathTargets.kt` as
-`CommandContext.targetOfPath`. A discarded file that no step names (generated
-code, Kotlin) drops nothing.
-
-### Tests
-
-`DiscardChangesTest.discardingAFileKeepsTheStepsOfOtherFiles`, `stepsSharingADroppedStepsTargetsAreDroppedToo`, and
-`aStepNamingAnEventOfTheDiscardedTypeIsDropped` (a step targeting `BlockType(name, eventIndex = 0)` and one targeting
-`Scene(name, actorIds)` are dropped by discarding that type's and that Scene's files).
 
 ## A11: The in-app assistant's tools can't be shadowed by the user's own `kubriko-creator` server
 
@@ -408,9 +368,8 @@ Chosen: 2, since it also removes the undo steps that do nothing.
    is (an empty inverse list would fail `Input`'s `require`). `CommandExecutor.applyChange` already records no step
    without an inverse; `stepHistory` moves the entry to the other list as it is when the step it applied was
    unchanged, where it now drops it. `SetCarriedActor`, `KeepPageImages`, and `UnlinkMentions` use it too, and lose
-   their undo steps that do nothing. `CommandExecutor.kt` (near its limit, which C9 also grows) gains one
-   branch in `stepHistory`; C9 adds `rewrittenPaths` to the same `Applied` and the same merge in `CompositeCommand`, so
-   whichever lands second merges both.
+   their undo steps that do nothing. `CommandExecutor.kt` (465 lines) gains one branch in
+   `stepHistory`; `CompositeCommand`'s merge already joins the parts' `rewrittenPaths`, beside which this one goes.
 
 ### Tests
 - `CompositeCommandTest`: a composite of a change, a part that changed nothing, and a part that fails is rejected for
@@ -421,5 +380,4 @@ Chosen: 2, since it also removes the undo steps that do nothing.
 
 ## Dropped after verification
 
-None. Narrowed: C9
-(the empty list was fixed in `8a9b4bfd0`); `RenameTimer` and `RenameActorType` are left to the roadmap's matrix test.
+None. Narrowed: `RenameTimer` and `RenameActorType` are left to the roadmap's matrix test.

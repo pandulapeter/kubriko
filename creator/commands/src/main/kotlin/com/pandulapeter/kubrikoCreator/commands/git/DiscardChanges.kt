@@ -42,7 +42,7 @@ public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
         if (!context.awaitWrites()) return Applied.failed(context.unsavedWrite())
         if (!context.git.discard(input.paths)) return Applied.failed(GitStatus.FAILED)
         context.reloadTypes()
-        return Applied(inverse = null, isRewritingFiles = true)
+        return Applied(inverse = null, isRewritingFiles = true, rewrittenPaths = input.paths.toSet())
     }
 
     @Serializable

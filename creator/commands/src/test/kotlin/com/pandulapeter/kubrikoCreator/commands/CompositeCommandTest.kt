@@ -70,6 +70,30 @@ class CompositeCommandTest {
         assertEquals(JsonObject(mapOf("deleted" to JsonArray(listOf(JsonPrimitive("a"), JsonPrimitive("b"))), "note" to JsonPrimitive("last"))), details)
     }
 
+    private fun rewriting(paths: Set<String>?) = Invocation(
+        object : WriteCommand<NoInput> {
+            override val name = "rewriting"
+            override val description = "Rewrites files."
+            override val inputSerializer = NoInput.serializer()
+
+            override fun validate(context: CommandContext, input: NoInput): Rejection? = null
+
+            override suspend fun apply(context: CommandContext, input: NoInput) = Applied(inverse = null, isRewritingFiles = true, rewrittenPaths = paths)
+        },
+        NoInput,
+    )
+
+    @Test
+    fun theFilesThePartsRewroteAreJoinedAndAnyFileWhenOnePartMayHaveRewrittenAny() = runTest {
+        val context = commandContext(ball)
+        val joined = composite(rewriting(setOf("a.md")), width(10f), rewriting(setOf("b.md"))).apply(context)
+        assertEquals(true to setOf("a.md", "b.md"), joined.isRewritingFiles to joined.rewrittenPaths)
+        val any = composite(rewriting(setOf("a.md")), rewriting(null)).apply(context)
+        assertEquals(true to null, any.isRewritingFiles to any.rewrittenPaths)
+        val none = composite(width(20f)).apply(context)
+        assertEquals(false to null, none.isRewritingFiles to none.rewrittenPaths)
+    }
+
     @Test
     fun partsAreAppliedInOrderAndUndoneTogether() = runTest {
         val context = commandContext(ball)

@@ -43,6 +43,7 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val inverses = ArrayList<Invocation<*>?>(input.parts.size)
         var isRewritingFiles = false
+        var rewrittenPaths: Set<String>? = emptySet()
         var result: JsonElement = JsonNull
         val details = LinkedHashMap<String, JsonElement>()
         val broughtBack = ArrayList<ActorsBroughtBack>()
@@ -57,7 +58,10 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
             }
             applied.failure?.let { failure -> return failedRollingBack(context, input, inverses, failure) }
             inverses += applied.inverse?.copy(isRestoring = true)
-            isRewritingFiles = isRewritingFiles || applied.isRewritingFiles
+            if (applied.isRewritingFiles) {
+                isRewritingFiles = true
+                rewrittenPaths = applied.rewrittenPaths?.let { paths -> rewrittenPaths?.plus(paths) }
+            }
             result = applied.result
             applied.details?.forEach { (key, value) ->
                 val earlier = details[key]
@@ -70,6 +74,7 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
             inverse = inverse,
             result = result,
             isRewritingFiles = isRewritingFiles,
+            rewrittenPaths = rewrittenPaths.takeIf { isRewritingFiles },
             details = details.takeIf { it.isNotEmpty() }?.let(::JsonObject),
             broughtBack = ActorsBroughtBack.merged(broughtBack),
         )
