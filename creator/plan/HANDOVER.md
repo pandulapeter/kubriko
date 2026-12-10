@@ -16,10 +16,9 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## The sixth review's plans
 
-The review in `sixth-review/README.md` has its fixes, its regression read, and its plans done. What is left there are
-the plans themselves, which wait for the user's word to carry them out, and the decisions listed in its `README.md`,
-asked on 2026-12-10: when the user answers, write each answer into its plan first. Until the user says to carry the
-plans out, work goes on under Next.
+The review in `sixth-review/README.md` has its fixes, its regression read, and its plans done, and the user's decisions
+are written into the plans. The plans are being carried out now, batch by batch in the order of that `README.md`'s
+Execution section, by its rules for a fix agent, before anything under Next that isn't already under way.
 
 ## Status
 
