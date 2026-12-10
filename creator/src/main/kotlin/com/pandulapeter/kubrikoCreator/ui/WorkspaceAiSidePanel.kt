@@ -132,5 +132,6 @@ internal fun WorkspaceAiSidePanel(
         onScreenplayOfferAnswered = { screenplayOffer?.answer() },
         questions = questions?.pending?.collectAsState()?.value.orEmpty(),
         onAnswer = { id, answer -> questions?.answer(id, answer) },
+        assistantDrafts = uiState.assistantDrafts,
     )
 }

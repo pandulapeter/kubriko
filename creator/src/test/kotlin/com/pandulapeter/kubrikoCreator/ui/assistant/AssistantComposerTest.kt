@@ -9,6 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.assistant
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -82,5 +86,30 @@ class AssistantComposerTest {
         onNodeWithText("/compact").assertDoesNotExist()
         onNodeWithContentDescription("Answer").performClick()
         onNodeWithText("/comp").assertExists()
+    }
+
+    @Test
+    fun whatIsBeingWrittenIsStillThereWhenTheComposerShowsAgain() = uiTest {
+        val draft = TextFieldState()
+        var isShown by mutableStateOf(true)
+        showing {
+            if (isShown) {
+                AssistantComposer(
+                    commands = emptyList(),
+                    isEnabled = true,
+                    isBusy = false,
+                    onSend = { true },
+                    onStop = {},
+                    state = draft,
+                )
+            }
+        }
+        onNode(hasSetTextAction()).performTextInput("half a thought")
+        isShown = false
+        waitForIdle()
+        onNodeWithText("half a thought").assertDoesNotExist()
+        isShown = true
+        waitForIdle()
+        onNodeWithText("half a thought").assertExists()
     }
 }

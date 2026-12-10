@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-5 (app shell)
 
-- **S6** MED S each: panel-local input lost when panel closes (AnimatedSidePanel disposes): AssistantComposer.kt:70 draft (also not per chat). Move to WorkspaceUiState (ui/CLAUDE.md rule).
 - **S12** MED S: ui/FolderPicker.kt:18, ui/ResourceActions.kt:92,103 JFileChooser Metal, null parent; java.awt.FileDialog(window).
 
 ### fix-6 (app shell)

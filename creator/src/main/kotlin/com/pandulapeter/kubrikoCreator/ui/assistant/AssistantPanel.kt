@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,6 +64,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * @param captureScreenshot Takes the picture an [AttentionChip.Screenshot] sends.
  * @param questions The questions waiting for an answer, which the conversation that asked shows.
  * @param onAnswer Answers a question.
+ * @param drafts What is being written in each conversation, which whoever outlasts the panel keeps.
  */
 @Composable
 internal fun AssistantPanel(
@@ -75,6 +77,7 @@ internal fun AssistantPanel(
     forms: AssistantForms = rememberAssistantForms(),
     questions: List<UserQuestions.Question> = emptyList(),
     onAnswer: (id: Long, answer: String) -> Unit = { _, _ -> },
+    drafts: AssistantDrafts = remember { AssistantDrafts() },
 ) {
     val agent by model.agent.collectAsState()
     CompositionLocalProvider(LocalAgent provides agent) {
@@ -88,6 +91,7 @@ internal fun AssistantPanel(
             modifier = modifier,
             questions = questions,
             onAnswer = onAnswer,
+            drafts = drafts,
         )
     }
 }
@@ -103,6 +107,7 @@ private fun AssistantPanelContent(
     modifier: Modifier = Modifier,
     questions: List<UserQuestions.Question>,
     onAnswer: (id: Long, answer: String) -> Unit,
+    drafts: AssistantDrafts,
 ) = Column(
     modifier = modifier,
 ) {
@@ -150,6 +155,7 @@ private fun AssistantPanelContent(
             ChatContent(
                 modifier = Modifier.fillMaxSize(),
                 chat = current,
+                draft = drafts.of(current),
                 download = model.download.collectAsState().value,
                 attention = attention,
                 captureScreenshot = captureScreenshot,
@@ -250,6 +256,7 @@ private fun ChatFailure(
 @Composable
 private fun ChatContent(
     chat: AssistantChat,
+    draft: TextFieldState,
     onInstallNode: (() -> Unit)?,
     nodeInstallFailure: String?,
     attention: List<AttentionChip>,
@@ -349,6 +356,7 @@ private fun ChatContent(
         isEnabled = state == ChatState.Ready,
         isBusy = isBusy,
         isAnswering = waitingQuestion != null,
+        state = draft,
         onSend = { text ->
             // The transcript lags behind the questions, so only one still asked takes the answer.
             val question = waitingQuestion?.takeIf { waiting -> questions.any { it.id == waiting.id } }

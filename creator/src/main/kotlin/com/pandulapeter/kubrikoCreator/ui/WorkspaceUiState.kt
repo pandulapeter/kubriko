@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenpl
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
+import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantDrafts
 import com.pandulapeter.kubrikoCreator.ui.git.CommitDraft
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
@@ -43,6 +44,12 @@ internal class WorkspaceUiState {
      * The commit message being written in the Version control panel, which is gone from the screen while it is closed.
      */
     val commitDraft = CommitDraft()
+
+    /**
+     * What is being written to the assistant in each conversation, which is gone from the screen while the AI panel is
+     * closed.
+     */
+    val assistantDrafts = AssistantDrafts()
 
     var openPanel: SidePanel? by mutableStateOf(null)
         private set

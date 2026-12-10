@@ -34,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.context.ProjectDigest
 import com.pandulapeter.kubrikoCreator.mcp.McpController
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiClientsController
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiConfigFileClient
+import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantDrafts
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantForms
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantHeaderActions
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantPanel
@@ -77,6 +78,7 @@ internal fun AiPanel(
     onScreenplayOfferAnswered: () -> Unit = {},
     questions: List<UserQuestions.Question> = emptyList(),
     onAnswer: (id: Long, answer: String) -> Unit = { _, _ -> },
+    assistantDrafts: AssistantDrafts = remember { AssistantDrafts() },
 ) = Column(
     modifier = modifier,
 ) {
@@ -104,6 +106,7 @@ internal fun AiPanel(
             view = shownView,
             assistant = assistant,
             assistantForms = assistantForms,
+            assistantDrafts = assistantDrafts,
             mcp = mcp,
             aiClients = aiClients,
             aiSteps = aiSteps,
@@ -129,6 +132,7 @@ private fun AiPanelContent(
     view: AiPanelView,
     assistant: AssistantPanelModel,
     assistantForms: AssistantForms,
+    assistantDrafts: AssistantDrafts,
     mcp: McpController,
     aiClients: AiClientsController,
     aiSteps: List<AiStep>,
@@ -152,6 +156,7 @@ private fun AiPanelContent(
             modifier = content,
             model = assistant,
             forms = assistantForms,
+            drafts = assistantDrafts,
             aiSteps = aiSteps,
             onShowStep = onShowStep,
             attention = attention,

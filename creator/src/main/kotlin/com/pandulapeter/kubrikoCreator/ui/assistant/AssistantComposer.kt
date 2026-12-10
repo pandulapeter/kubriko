@@ -54,6 +54,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param isAnswering Whether the turn waits for the user to answer the agent's question, which what is sent then answers
  *   (slash commands aren't offered meanwhile, since one would only be sent as the answer).
  * @param onSend Sends the text, returning whether it was taken; the field keeps text that wasn't.
+ * @param state What is being written, which whoever outlasts the composer keeps.
  */
 @Composable
 internal fun AssistantComposer(
@@ -64,10 +65,10 @@ internal fun AssistantComposer(
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
     isAnswering: Boolean = false,
+    state: TextFieldState = remember { TextFieldState() },
 ) = Column(
     modifier = modifier,
 ) {
-    val state = remember { TextFieldState() }
     val text = state.text.toString()
     val completions = remember(text, commands, isAnswering) { if (isAnswering) emptyList() else slashCompletions(text, commands) }
     fun send() {
