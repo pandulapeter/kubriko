@@ -9,7 +9,7 @@
 -->
 # Sixth review: workspace, Scene runtime, and app shell
 
-Plans for the complex findings of the sixth review (`README.md` → Order, step 3), verified against `main` after
+Plans for the complex findings of the sixth review (`README.md` → Order, step 2), verified against `main` after
 `6cf9e992e`. Paths are under `creator/`; the app's are under `src/main/kotlin/com/pandulapeter/kubrikoCreator/`.
 They run after the fix batches, which touch the same files (fix-5's S1 quit handler and S8 shortcut helper, fix-3's
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
@@ -18,8 +18,8 @@ The plans are ordered by severity, data loss first, with these dependencies: W17
 the close sequence W1 moves into `WorkspaceClosing.kt`, since `WorkspaceController.kt` is at its 500-line limit); S11 after S24 (both change `ui/Console.kt`); S7 and S9 after S5 (all change
 `KubrikoCreatorApp.kt`); S4 reads the `AssistantController.isWorking` S5 adds. S12 comes last, after S9 (both add to what
 `KubrikoCreatorApp.kt` gives the window).
-S18, S21, and S22 follow it, moved here from fix-6 with decisions to make first; S21's second half belongs to S9.
-S28 follows, moved here from fix-7 with a decision of its own; it stands alone, and so do W19 and W20. S29, the last,
+S18, S21, and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group); S21's
+second half belongs to S9. S28 follows, moved here from fix-7; it stands alone, and so do W19 and W20. S29, the last,
 goes after S9.
 
 ## W1: Let a change that started finish, and refuse new ones, before a closing workspace cancels its scope
@@ -244,9 +244,8 @@ so the theme one window changed is written back over by the other's next change 
    process changed are read only at start, which is acceptable. Two processes saving in the same instant can still
    interleave a read and a write; with saves only on a user's click that is accepted.
 
-**Decision:** a per-project lock (recommended: two projects in two windows stays possible, and it needs no
-inter-process channel) or a single instance with hand-off (a second launch sends its folder argument to the first
-over a localhost socket and exits; more machinery, and it would also have to bring the window forward on every system).
+A lock per project, rather than a single instance, keeps two projects in two windows possible and needs no
+inter-process channel.
 
 ### Tests
 - `ProjectLockTest.aSecondLockOfTheSameProjectIsRefused` (two `FileChannel`s in one JVM throw
@@ -525,9 +524,8 @@ shortcut, so quick open (Cmd/Ctrl+P or Shift twice) is found only by accident.
 5. **Windows and Linux:** an in-window `JMenuBar` would sit under the extended title bar, so the same entries go into
    a ⋮ menu button at the title bar's start (`MenuIconButton`), with the shortcuts shown beside each entry; there the
    key handler runs every shortcut.
-
-**Decision:** the Windows and Linux menu as a title-bar menu button (recommended, keeps the extended title bar) or a
-classic menu bar row under it.
+6. **Close project:** the commit that gives the menus their Close project entry also removes the toolbar's X (S21's
+   second half, whose `WorkspaceToolbarTest` changes come with it).
 
 ### Tests
 - `AppShortcutsTest`: every action has one shortcut, none collides with another or with the search and history ones,
@@ -1015,7 +1013,7 @@ Two designs for the folders on Windows and Linux, of which the first is chosen; 
 ## S18: Give what the whole game shares a place of its own in the sidebar
 
 **Kind:** UX  ·  **Severity:** low
-**Challenged:** amended — the Game group is worth its header only with S22's Game map row in it, so the two decisions
+**Challenged:** amended — the Game group is worth its header only with S22's Game map row in it, so the two plans
 go together; it sits where the Screenplay group does, keeps its open state by a key of its own, and joins the row
 order S17 gathers.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FolderTreeSection.kt` (`projectWideItems`),
@@ -1053,23 +1051,14 @@ under Actor types, and both rows scroll away with a long list of Actor types col
   (`isCustomEventsSelected`), which moves with the row.
 
 ### Fix
-Three designs, of which the user chooses:
-
-1. **A Game group (recommended):** a first group in the module holding the game, with a header like the others' but no
-   folders and no New entry, holding fixed rows: Custom Events, and the Game map if S22 puts it in the sidebar. Shared
-   custom Blocks stay under Actor types, the only types that call them. The rows keep their keys' form
-   (`SidebarKeys`), are matched by the filter by their titles as now, and the group is left out while the filter
-   matches none of its rows. The group goes where the Screenplay group goes: in the module holding the game only. With
-   Custom Events alone it is a header over one row, so it is worth its header only if S22 puts the Game map there too;
-   if S22's first design is chosen, the second design here is the one to take. The header's open state gets a key of
-   its own in `SidebarKeys`, and the header and its rows join the row order S17 gathers (whichever lands second adds
-   them).
-2. **A row at the headers' level:** Custom Events as one row between Manager types and Scenes (`SidebarItem` with
-   `isTopLevel`, as a document's row is). The smallest change, but a lone row among headers reads as a document.
-3. **Leave both where they are** and show Custom Events at the top of Manager types too. Nothing moves, but one thing
-   then has two rows, which the sidebar has nowhere else.
-
-**Decision:** which of the three; and whether Shared custom Blocks keep their name (recommended, see above).
+A Game group: a first group in the module holding the game, with a header like the others' but no folders and no New
+entry, holding fixed rows: Custom Events, and the Game map, which S22 adds. Shared custom Blocks stay under Actor
+types, the only types that call them, under their name. The rows keep their keys' form (`SidebarKeys`), are matched by
+the filter by their titles as now, and the group is left out while the filter matches none of its rows. The group goes
+where the Screenplay group goes: in the module holding the game only. With Custom Events alone it is a header over one
+row, so S18 lands first and S22 right after it, in the same batch, adding the Game map row. The header's open state
+gets a key of its own in `SidebarKeys`, and the header and its rows join the row order S17 gathers (whichever lands
+second adds them).
 
 ### Tests
 - `ProjectSidebarTest`: Custom Events shows once, outside the Actor types group, in the module holding the game only;
@@ -1119,27 +1108,12 @@ tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`, `src/test/.../ui/AiPan
   once the X is gone.
 
 ### Fix
-**The two gears,** three designs:
-
-1. **A chip in place of the title (recommended):** the header reads `[✦ Claude Agent · Opus ▾]  [+] [⋮]`: the agent's
-   name and the current choices (the `summary` the tooltip has now) as a `MenuButtonFace`-like chip that opens the same
-   `Popover`, cut short with an ellipsis and never wrapping, in place of the "Assistant" title and the gear. The Game
-   map's and the own tool's headers keep their titles.
-2. **Another icon:** keep an icon-only button but not a gear (a new sliders drawable). The smallest change; the agent
-   and model stay in a tooltip.
-3. **The chip beside the composer's Send button,** as other assistants show their model. Nearest to where it matters,
-   but the composer's row has the least room in a narrow panel.
-
-**Close project,** three designs:
-
-1. **With S9 (recommended):** the commit that gives S9's menus their Close project entry removes the toolbar's X, so
-   it never has two homes or none. Until then it stays.
-2. **Into the toolbar's gear menu** as a third, separated entry. Quick, but "Settings" then holds something that isn't
-   one, and S9 would move it again.
-3. **Keep the X and ask first.** S5 asks only while the assistant is working; asking always would slow down the one
-   safe way of leaving.
-
-**Decision:** one design for each half.
+1. **The two gears:** a chip in place of the AI panel's title: the header reads `[✦ Claude Agent · Opus ▾]  [+] [⋮]`:
+   the agent's name and the current choices (the `summary` the tooltip has now) as a `MenuButtonFace`-like chip that
+   opens the same `Popover`, cut short with an ellipsis and never wrapping, in place of the "Assistant" title and the
+   gear. The own tool's header keeps its title (the Game map leaves the AI panel with S22).
+2. **Close project:** the commit that gives S9's menus their Close project entry removes the toolbar's X, so it never
+   has two homes or none; this half lands with S9, and until then the X stays.
 
 ### Tests
 - `AiPanelPartsTest`: the header names the agent and its choices, opens the setup on a click, and cuts a long model name
@@ -1154,14 +1128,14 @@ tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`, `src/test/.../ui/AiPan
 
 **Kind:** UX  ·  **Severity:** low
 **Challenged:** amended — each finding already shows where its subject is edited, with AI features off too, so only
-the one list of them and the digest are out of reach; the recommended place for the map is a new center view, whose
-files, reworded texts, and cost (the map no longer stays beside the editor it leads to) are named.
+the one list of them and the digest are out of reach; the map's place is a new center view, whose files, reworded
+texts, and cost (the map no longer stays beside the editor it leads to) are named.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AiPanelHeader.kt` (`MoreAiOptions`),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/AssistantPanel.kt` (`Hint`, 440 lines),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/StarterPrompts.kt` (new),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceUiState.kt` (`assistantDrafts`),
 `src/main/composeResources/values/strings.xml`, tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`,
-`src/test/.../ui/AiPanelPartsTest.kt`, `src/test/.../ui/AiFeaturesOffTest.kt`; for the map in the center also
+`src/test/.../ui/AiPanelPartsTest.kt`, `src/test/.../ui/AiFeaturesOffTest.kt`, and for the map in the center
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceSelection.kt` and `SelectionController.kt`,
 `ui/WorkspaceCenter.kt`, `ui/WorkspaceScreen.kt`, `ui/AiPanel.kt`, `ui/WorkspaceAiSidePanel.kt`,
 `ui/gameMap/GameMapPanel.kt`, `ui/gameMap/CLAUDE.md`, `ui/ProjectSidebar.kt`, `ui/SidebarState.kt`, and
@@ -1185,48 +1159,34 @@ files, reworded texts, and cost (the map no longer stays beside the editor it le
 - The workspace's empty hint now says where the assistant is (fix-6); S9 rewords that hint again.
 
 ### Fix
-**The Game map,** three designs:
+S22 lands right after S18, whose Game group it adds its row to.
 
-1. **A button in the AI panel's header (smallest):** an `IconActionButton` with `ic_map` beside New conversation,
-   leaving the ⋮ menu to the rarely used entries. It stays an AI surface, hidden with AI features off.
-2. **A row in the sidebar's Game group (recommended, with S18's first design):** the map opens in the center, where its
-   lists have room, titled "Game map", and stays with AI features off, since the digest and the findings are the
-   workspace's (`GameMapState`); the AI panel's menu entry then leads to the same place. It needs a
-   `WorkspaceSelection.GameMap` (and `SelectionController` opening it), the map drawn by `ui/WorkspaceCenter.kt` from a
-   flow `ui/WorkspaceScreen.kt` (491 lines, so the wiring is one argument) hands on in place of the AI panel's,
-   `AiPanelView.GAME_MAP` and its header branch removed, a layout of `GameMapPanel` for the center's width, and its
-   texts reworded for a user without AI (`game_map_title` is "What the AI knows about your game", and `game_map_hint`
-   and `game_map_description` speak of conversations). Its cost: the map no longer stays beside the editor it leads
-   to, so every click on a type or Scene leaves it, and the way back is its sidebar row.
-3. **A side panel of its own** with a toolbar toggle beside Search. Always one click away, but one more toggle in a
-   toolbar that is already full at narrow widths.
-
-**The first prompts,** three designs:
-
-1. **Examples that fill the composer (recommended):** under the hint, three or four quiet rows (`StarterPrompts`), such
-   as "Add a player that moves with the arrow keys", "Explain how this game works", and "What should I do next?"; a
-   click writes the text into the conversation's draft and focuses the composer, so the user reads, changes, and sends
-   it. Nothing is sent by a click.
-2. **The prepared actions as buttons:** Write the screenplay, Continue the writers' room, and Plan a feature from the ⋮
-   menu, shown in the empty conversation too. No new texts, but they are about the screenplay only, and each sends a
-   long prompt at once.
-3. **Prompts that follow the project:** an empty project is offered a first Scene, one with findings "Fix what the Game
-   map lists". The most helpful and the most work, and it can grow out of the first design later.
-
-**Decision:** one design for each half.
+1. **The Game map, a row in the sidebar's Game group:** the map opens in the center, where its lists have room, titled
+   "Game map", and stays with AI features off, since the digest and the findings are the workspace's (`GameMapState`);
+   the AI panel's menu entry then leads to the same place. It needs a `WorkspaceSelection.GameMap` (and
+   `SelectionController` opening it), the map drawn by `ui/WorkspaceCenter.kt` from a flow `ui/WorkspaceScreen.kt`
+   (491 lines, so the wiring is one argument) hands on in place of the AI panel's, `AiPanelView.GAME_MAP` and its
+   header branch removed, a layout of `GameMapPanel` for the center's width, and its texts reworded for a user without
+   AI (`game_map_title` is "What the AI knows about your game", and `game_map_hint` and `game_map_description` speak
+   of conversations). The map no longer stays beside the editor it leads to, so every click on a type or Scene leaves
+   it, and the way back is its sidebar row.
+2. **The first prompts, examples that fill the composer:** under the hint, three or four quiet rows
+   (`StarterPrompts`), such as "Add a player that moves with the arrow keys", "Explain how this game works", and "What
+   should I do next?"; a click writes the text into the conversation's draft and focuses the composer, so the user
+   reads, changes, and sends it. Nothing is sent by a click.
 
 ### Tests
 - `AssistantPanelTest`: an empty conversation lists the starters; a click puts the text into that conversation's draft
   and sends nothing; a conversation with a message shows none; the starters join `AiFeaturesOffTest`.
-- For the Game map, by the design chosen: `AiPanelPartsTest` (the header's button opens the map) or
-  `ProjectSidebarTest` (the row opens it, with AI features off too).
+- `ProjectSidebarTest`: the Game group's Game map row opens the map in the center, with AI features off too; and
+  `AiPanelPartsTest`: the AI panel's menu entry opens the same center view.
 
 ## S28: Name the interface sizes so the default doesn't read as shrunk, on one line
 
 **Kind:** UX  ·  **Severity:** cosmetic
 **Challenged:** amended — a `FlowRow` can't place the control (the label's column is weighted and holds the
 description), so `SettingsRow` measures it in a `Layout` of its own; `AiFeaturesOffTest` clicks "100%" for the scale
-1.0, which the first two designs rename.
+1.0, which the new names rename.
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/settings/CreatorSettingsDialog.kt` (`AppearancePage`,
 `SegmentedChoice`, `interfaceScaleLabel`), `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/settings/SettingsRow.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CreatorSettings.kt` (`interfaceScales`),
@@ -1249,32 +1209,22 @@ On Creator settings' Appearance page (`build/ui-snapshots/creator-settings.png`)
 - `SegmentedChoice`'s segments share the width of the widest one, so longer names widen all five.
 
 ### Fix
-**The names,** three designs:
-
-1. **Percentages of Creator's own size (recommended):** `interfaceScaleLabel` divides by `DEFAULT_INTERFACE_SCALE`, so
+1. **The names, percentages of Creator's own size:** `interfaceScaleLabel` divides by `DEFAULT_INTERFACE_SCALE`, so
    the steps read 88%, 100%, 118%, 135%, 153%, and the default is 100%. Nothing saved changes. The numbers aren't
    round; rounding them to 90, 100, 120, 135, 155 would name sizes Creator doesn't draw.
-2. **Round steps of Creator's own size:** the steps themselves become 0.85 × (90%, 100%, 115%, 130%, 150%), labelled
-   so. Round numbers, but a saved 0.75 or 1.0 snaps to a slightly different size once.
-3. **Words:** Compact, Default, Large, Larger, Largest (string resources). Friendliest, and the widest: five such
-   segments don't fit the row, so the choice becomes a `MenuButton`, which hides the other sizes behind a click.
-
-**The line:** with the first or second design the segments stay as wide as now, so the label needs the room: the
-Appearance page's two rows put a wide control under its label rather than beside it once both don't fit on a line (a
-small `Layout` in `SettingsRow` that measures the control first and puts it under the label when what it leaves is
-narrower than the label's own one-line width, the description not counted, so the other pages' rows, whose controls
-are narrow, stay as they are; a `FlowRow` can't do it, since the weighted label column never asks for more than its
-longest word, and unweighted every described row's control would drop below), rather than
-shortening the label to something that no longer says what is sized.
-
-**Decision:** one of the three names.
+2. **The line:** the segments stay as wide as now, so the label needs the room: the Appearance page's two rows put a
+   wide control under its label rather than beside it once both don't fit on a line (a small `Layout` in `SettingsRow`
+   that measures the control first and puts it under the label when what it leaves is narrower than the label's own
+   one-line width, the description not counted, so the other pages' rows, whose controls are narrow, stay as they are;
+   a `FlowRow` can't do it, since the weighted label column never asks for more than its longest word, and unweighted
+   every described row's control would drop below), rather than shortening the label to something that no longer says
+   what is sized.
 
 ### Tests
-- `CreatorSettingsDialogTest`: the default size's segment reads as the design chosen and is the selected one; the
-  label "Interface size" is on one line (its height equals Theme's) at the dialog's smallest width; picking a size
-  still sends its saved scale. The snapshot `creator-settings` (`AiFeaturesOffTest`) is looked at.
-- `AiFeaturesOffTest` clicks the segment of scale 1.0 by its new label ("118%" under the first design) and still
-  expects `1f`.
+- `CreatorSettingsDialogTest`: the default size's segment reads "100%" and is the selected one; the label "Interface
+  size" is on one line (its height equals Theme's) at the dialog's smallest width; picking a size still sends its
+  saved scale. The snapshot `creator-settings` (`AiFeaturesOffTest`) is looked at.
+- `AiFeaturesOffTest` clicks the segment of scale 1.0 by its new label, "118%", and still expects `1f`.
 
 ## W19: Read what a game played through the Gradle session task prints in the encoding it prints in
 
