@@ -64,6 +64,19 @@ class GameProcessTest {
     }
 
     @Test
+    fun copiesLeftByAKubrikoCreatorThatIsGoneAreDeletedAndThoseOfARunningOneAreKept() = runBlocking {
+        val ended = ProcessBuilder(launch.java.path, "-version").redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        ended.waitFor()
+        val left = File(snapshots, "game-${ended.pid()}-1").apply { File(this, "0/game/Ball.class").apply { parentFile.mkdirs() }.writeText("ball") }
+        val unnamed = File(snapshots, "game123").apply { mkdirs() }
+        val used = File(snapshots, "game-${ProcessHandle.current().pid()}-1").apply { mkdirs() }
+        assertEquals(0, process.run(launch, emptyMap()).exitCode)
+        assertFalse(left.exists())
+        assertFalse(unnamed.exists())
+        assertEquals(listOf(used), snapshots.listFiles().orEmpty().toList())
+    }
+
+    @Test
     fun cancellingStopsTheGame() = runBlocking {
         val pidFile = File(root, "pid")
         val game = async(Dispatchers.Default) {

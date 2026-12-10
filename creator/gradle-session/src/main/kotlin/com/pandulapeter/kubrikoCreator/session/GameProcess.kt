@@ -28,7 +28,8 @@ import java.util.concurrent.TimeoutException
  *
  * The game runs from a copy of the project's class files, made in [snapshotDirectory] and deleted once it ends: the
  * Scene editor builds the project again while the game plays, and a class the game loads later must be the version it
- * started with. Resources are read from where they are. A game started with Compose Hot Reload runs from Hot Reload's own
+ * started with. A copy is named after the Kubriko Creator process that made it, so that the next game deletes the ones
+ * a Kubriko Creator that crashed or was killed left behind. Resources are read from where they are. A game started with Compose Hot Reload runs from Hot Reload's own
  * copy instead, which its reloads update.
  *
  * @param projectDirectory The project's folder: the classpath entries in it are the ones a build changes.
@@ -59,7 +60,8 @@ public class GameProcess(
      * returns once it is gone.
      */
     public suspend fun run(gameLaunch: GameLaunch, systemProperties: Map<String, String>): Exit = withContext(Dispatchers.IO) {
-        val snapshot = Files.createTempDirectory(snapshotDirectory.apply { mkdirs() }.toPath(), "game").toFile()
+        deleteSnapshotsOfEndedProcesses()
+        val snapshot = Files.createTempDirectory(snapshotDirectory.apply { mkdirs() }.toPath(), "$SNAPSHOT_PREFIX-${ProcessHandle.current().pid()}-").toFile()
         try {
             val classpath = if (gameLaunch.reloadTaskName == null) snapshotOf(gameLaunch.classpath, snapshot) else gameLaunch.classpath
             val classpathArgumentFile = File(snapshot, CLASSPATH_ARGUMENT_FILE_NAME).apply { writeText(GameLaunch.classpathArguments(classpath)) }
@@ -92,6 +94,13 @@ public class GameProcess(
             }
         } finally {
             snapshot.deleteRecursively()
+        }
+    }
+
+    private fun deleteSnapshotsOfEndedProcesses() {
+        snapshotDirectory.listFiles { file -> file.isDirectory && file.name.startsWith(SNAPSHOT_PREFIX) }?.forEach { snapshot ->
+            val owner = snapshot.name.removePrefix("$SNAPSHOT_PREFIX-").substringBefore('-').toLongOrNull()
+            if (owner == null || !ProcessHandle.of(owner).isPresent) snapshot.deleteRecursively()
         }
     }
 
@@ -141,6 +150,7 @@ public class GameProcess(
         private const val OUTPUT_TAIL_SIZE = 30
         private const val STOP_WAIT_IN_MILLISECONDS = 3_000L
         private const val CLASSPATH_ARGUMENT_FILE_NAME = "classpath.args"
+        private const val SNAPSHOT_PREFIX = "game"
 
         /**
          * How long stopping the game may take at most: a wait for it and every process it started to end, and another
