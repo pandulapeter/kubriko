@@ -16,6 +16,8 @@ Files, the settings folder, typed texts, and small helpers without a project. Us
   left it readable (`restrictToOwner`), and the watcher ignores the temporary files.
 - `JsonFileStore` for every settings file: one it can't decode is set aside as `.bak` rather than replaced, and a change
   built from what the file holds goes through `update`, which reads it once.
+- `ProcessFolders` for every folder of copies that lasts only while Creator runs: a Creator that crashed never deletes
+  its own, so the next one does.
 - `LatestRequests` for background reads whose results may land out of order.
 - `NameMatching` for every search of names: it is IDE-like (`brk` finds `Brick`), and results rank by `NameMatch`'s
   order, so the sidebar's filter, quick open, the choice lists, and the mention suggestions never disagree about what

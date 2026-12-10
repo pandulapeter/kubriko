@@ -9,13 +9,13 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
+import com.pandulapeter.kubrikoCreator.foundation.ProcessFolders
 import com.pandulapeter.kubrikoCreator.project.ProjectOutput
 import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
 import java.io.File
 import java.io.IOException
 import java.util.ServiceConfigurationError
 import java.util.ServiceLoader
-import kotlin.io.path.createTempDirectory
 
 /**
  * Loads a project's classes into a class loader whose parent is Kubriko Creator's own, so that everything Creator
@@ -25,15 +25,24 @@ import kotlin.io.path.createTempDirectory
  *
  * The jars under the project's root are copied, and the class files of the folders under it read, before they are loaded, so that the
  * next build can replace them while these classes are still in use (Windows can't overwrite a jar that is open, and a
- * class loaded later from a rebuilt folder wouldn't match the ones loaded before; [ProjectClassLoader]).
+ * class loaded later from a rebuilt folder wouldn't match the ones loaded before; [ProjectClassLoader]). The copies are
+ * deleted when the classes are closed, and those a Kubriko Creator that quit, crashed, or was killed before that left
+ * behind by the next load ([ProcessFolders]).
+ *
+ * @param copiesDirectory Where each load keeps its copies, in a folder of its own.
  */
 public class ClassLoaderEntryPointLoader(
     private val rootDirectory: File,
     private val parent: ClassLoader = ClassLoaderEntryPointLoader::class.java.classLoader,
+    private val copiesDirectory: File = File(System.getProperty("java.io.tmpdir"), "kubriko-creator-classes"),
 ) : EntryPointLoader {
 
     override fun load(classpath: ProjectClasspath): LoadedEntryPoint {
-        val copies = createTempDirectory("kubriko-creator-classes").toFile().apply { deleteOnExit() }
+        val copies = try {
+            ProcessFolders.create(copiesDirectory, COPIES_PREFIX)
+        } catch (exception: IOException) {
+            throw EntryPointLoadingException(SceneProblem.ENTRY_POINT_NOT_LOADED, exception)
+        }
         val classLoader = try {
             classLoaderOf(classpath.files, copies, parent)
         } catch (exception: IOException) {
@@ -97,4 +106,8 @@ public class ClassLoaderEntryPointLoader(
      */
     private fun isProjectOutput(file: File, canonicalRoot: File) =
         (file.isDirectory || (file.isFile && file.extension == "jar")) && ProjectOutput.isOwnUnderCanonicalRoot(file, canonicalRoot)
+
+    private companion object {
+        const val COPIES_PREFIX = "classes"
+    }
 }

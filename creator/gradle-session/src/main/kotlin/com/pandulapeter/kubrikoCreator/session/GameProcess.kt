@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.session
 
+import com.pandulapeter.kubrikoCreator.foundation.ProcessFolders
 import com.pandulapeter.kubrikoCreator.project.ProjectOutput
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
@@ -60,8 +60,7 @@ public class GameProcess(
      * returns once it is gone.
      */
     public suspend fun run(gameLaunch: GameLaunch, systemProperties: Map<String, String>): Exit = withContext(Dispatchers.IO) {
-        deleteSnapshotsOfEndedProcesses()
-        val snapshot = Files.createTempDirectory(snapshotDirectory.apply { mkdirs() }.toPath(), "$SNAPSHOT_PREFIX-${ProcessHandle.current().pid()}-").toFile()
+        val snapshot = ProcessFolders.create(snapshotDirectory, SNAPSHOT_PREFIX)
         try {
             val classpath = if (gameLaunch.reloadTaskName == null) snapshotOf(gameLaunch.classpath, snapshot) else gameLaunch.classpath
             val classpathArgumentFile = File(snapshot, CLASSPATH_ARGUMENT_FILE_NAME).apply { writeText(GameLaunch.classpathArguments(classpath)) }
@@ -94,13 +93,6 @@ public class GameProcess(
             }
         } finally {
             snapshot.deleteRecursively()
-        }
-    }
-
-    private fun deleteSnapshotsOfEndedProcesses() {
-        snapshotDirectory.listFiles { file -> file.isDirectory && file.name.startsWith(SNAPSHOT_PREFIX) }?.forEach { snapshot ->
-            val owner = snapshot.name.removePrefix("$SNAPSHOT_PREFIX-").substringBefore('-').toLongOrNull()
-            if (owner == null || !ProcessHandle.of(owner).isPresent) snapshot.deleteRecursively()
         }
     }
 

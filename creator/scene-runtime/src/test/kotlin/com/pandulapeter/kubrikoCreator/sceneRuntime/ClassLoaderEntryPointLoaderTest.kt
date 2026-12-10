@@ -35,7 +35,10 @@ class ClassLoaderEntryPointLoaderTest {
             .writeText(classNames.joinToString("\n"))
     }
 
-    private fun load(vararg files: File) = ClassLoaderEntryPointLoader(root).load(ProjectClasspath(kubrikoVersion = "1.0.0", files = files.toList()))
+    private val copiesDirectory = File(root, "copies-of-classes")
+
+    private fun load(vararg files: File) = ClassLoaderEntryPointLoader(root, copiesDirectory = copiesDirectory)
+        .load(ProjectClasspath(kubrikoVersion = "1.0.0", files = files.toList()))
 
     @Test
     fun theProjectsEntryPointIsFoundThroughItsServicesFile() {
@@ -103,12 +106,25 @@ class ClassLoaderEntryPointLoaderTest {
             parentFile.mkdirs()
             JarOutputStream(outputStream()).close()
         }
-        fun copiesOfTheJar() = File(System.getProperty("java.io.tmpdir")).listFiles().orEmpty()
-            .filter { it.name.startsWith("kubriko-creator-classes") && File(it, "0-$jarName").isFile }
         val loaded = load(File(root, "build/libs/$jarName"), classesRegistering(TestEntryPoint::class.java.name))
-        val copies = copiesOfTheJar().single()
+        val copies = copiesDirectory.listFiles().orEmpty().single()
+        assertTrue(File(copies, "0-$jarName").isFile)
         loaded.close()
         assertFalse(copies.exists(), "$copies is left after closing")
+    }
+
+    @Test
+    fun theCopiesAKubrikoCreatorThatIsGoneLeftBehindAreDeletedByTheNextLoad() {
+        val ended = ProcessBuilder(File(System.getProperty("java.home"), "bin/java").path, "-version")
+            .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        ended.waitFor()
+        val left = File(copiesDirectory, "classes-${ended.pid()}-1").apply { File(this, "0-game.jar").apply { parentFile.mkdirs() }.writeText("jar") }
+        val inUse = load(classesRegistering(TestEntryPoint::class.java.name))
+        assertFalse(left.exists())
+        val copies = copiesDirectory.listFiles().orEmpty().single()
+        load(classesRegistering(TestEntryPoint::class.java.name)).close()
+        assertEquals(listOf(copies), copiesDirectory.listFiles().orEmpty().toList(), "the copies of classes still loaded are kept")
+        inUse.close()
     }
 
     @Test

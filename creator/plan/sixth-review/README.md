@@ -65,7 +65,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### fix-3 (workspace, Scene runtime)
 
-- **W7** LOW-MED S: ClassLoaderEntryPointLoader.kt:36 temp dir kubriko-creator-classes leaks on quit/crash; clean stale at startup or keep under cache folder.
 - **W10** LOW-MED S: SharedLibraries.kt:63-65 gate kotlinx-serialization/coroutines like Compose/stdlib, or name library in uncreated notice on LinkageError.
 - **W11** LOW S(UX): SceneEditingController :277-280 Failed/Unsupported Scene doesn't retry after fix (test aFailedBuildSaysSoUntilItIsTriedAgain pins it); re-open in markOutdated.
 
