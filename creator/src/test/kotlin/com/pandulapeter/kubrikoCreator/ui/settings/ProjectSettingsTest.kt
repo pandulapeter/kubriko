@@ -141,8 +141,8 @@ class ProjectSettingsTest {
                 onDismiss = {},
             )
         }
-        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Targets")).fetchSemanticsNodes().isNotEmpty() }
-        onNodeWithText("Targets").performClick()
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Platforms")).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Platforms").performClick()
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Android")).fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("iOS needs a Mac with Xcode, which this computer doesn't have.").performScrollTo()
         saveSnapshot("project-settings-targets")

@@ -33,6 +33,8 @@ Use these rather than your own:
 - **Friendly, and told as a film:** Actor types are the cast, Manager types the crew, and Scenes the scenes being shot,
   never scenery. Each kind of thing keeps one `Accent` everywhere it shows (the cast, the crew, the Scenes, Events, and
   every Block category), and Play is green.
+- What a game is built for (the desktop, the web, Android, iOS) is a **platform** in every text the user reads; "target"
+  is the code's and the commands' word for it.
 - Beginner-friendly by default: one Block category at a time, Blocks added by a click or a drag, and anything advanced
   under More options.
 - **Calm and desktop-like:** soft, low-contrast colors, compact controls, small corners, and dialogs of several groups

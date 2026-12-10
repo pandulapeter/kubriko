@@ -30,7 +30,7 @@ public enum class TemplateProblem(override val english: String) : DomainText {
     KUBRIKO_REFUSED("Kubriko Creator couldn't create the project, since Maven Central, where a new project's Kubriko comes from, answered with an error. A proxy may be in the way, or it may be down for a while. Try again later."),
     NOT_CREATED_DISK_FULL("Kubriko Creator couldn't create the project, since the disk is full. Make some room, and try again."),
     NOT_CREATED_NOT_ALLOWED("Kubriko Creator isn't allowed to write in %1\$s. Choose another location, or change that folder's permissions."),
-    TARGET_NOT_SET_UP("The project couldn't be built for one of its targets on this computer, so it wasn't created."),
+    TARGET_NOT_SET_UP("The project couldn't be built for one of its platforms on this computer, so it wasn't created."),
     KUBRIKO_UNAVAILABLE(
         "Kubriko %1\$s, the version of this Kubriko Creator, can't be downloaded, so a project made with it wouldn't build. A Kubriko " +
             "Creator run from its repository needs ./gradlew :creator:run, which publishes the libraries to Maven Local first.",

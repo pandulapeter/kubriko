@@ -55,7 +55,7 @@
     <string name="new_project_version_control">Start version control (a git repository with a first commit)</string>
     <string name="new_project_folder">The project will be created in %1$s.</string>
     <string name="creating_project">Creating %1$s… The first project takes a while, as Gradle downloads itself.</string>
-    <string name="new_project_targets">Built for</string>
+    <string name="new_project_targets">Platforms</string>
     <string name="new_project_from_idea">Start from an idea</string>
     <string name="new_project_from_idea_description">Say what the game is in a paragraph. The assistant asks about it, writes its first pages with you, and builds the smallest playable version of them, then the next.</string>
     <string name="new_project_pitch">Your idea</string>
@@ -80,7 +80,7 @@
     <string name="error_project_kubriko_refused">Kubriko Creator couldn't create the project, since Maven Central, where a new project's Kubriko comes from, answered with an error. A proxy may be in the way, or it may be down for a while. Try again later.</string>
     <string name="error_project_not_created_disk_full">Kubriko Creator couldn't create the project, since the disk is full. Make some room, and try again.</string>
     <string name="error_project_not_created_not_allowed">Kubriko Creator isn't allowed to write in %1$s. Choose another location, or change that folder's permissions.</string>
-    <string name="error_project_target_not_set_up">The project couldn't be built for one of its targets on this computer, so it wasn't created.</string>
+    <string name="error_project_target_not_set_up">The project couldn't be built for one of its platforms on this computer, so it wasn't created.</string>
     <string name="error_project_kubriko_unavailable">Kubriko %1$s, the version of this Kubriko Creator, can't be downloaded, so a project made with it wouldn't build. A Kubriko Creator run from its repository needs ./gradlew :creator:run, which publishes the libraries to Maven Local first.</string>
     <string name="welcome_subtitle">Make games with Kubriko: build Actor types from Events and Blocks, place them in Scenes, and play.</string>
     <string name="prototype_banner">Early prototype – not ready for serious use.</string>
@@ -1724,7 +1724,7 @@
     <string name="action_open_project_settings">Project settings</string>
     <string name="action_open_creator_settings">Kubriko Creator settings</string>
     <string name="command_set_project_settings">Change the project settings</string>
-    <string name="command_set_target">Turn a target on or off</string>
+    <string name="command_set_target">Turn a platform on or off</string>
     <string name="error_command_project_settings_empty">Name at least one setting to change.</string>
     <string name="error_command_first_scene_not_followed">The game still starts with %1$s, since gradle.properties couldn't be changed: %2$s</string>
     <string name="error_command_game_settings_unavailable">This project's build doesn't read its first Scene, aspect ratio, and frame rate from gradle.properties yet. Upgrade its template files first.</string>
@@ -1814,7 +1814,7 @@
     <string name="library_sprites">Sprites</string>
     <string name="library_creator_api">Kubriko Creator's entry point</string>
     <string name="library_scene_editor_api">Scene editor API</string>
-    <string name="project_settings_section_targets">Targets</string>
+    <string name="project_settings_section_targets">Platforms</string>
     <string name="project_settings_targets_description">The platforms the game is built for. Turning one on or off changes the build files, which are yours, so you see every change first.</string>
     <string name="target_desktop">Desktop (Windows, macOS, and Linux)</string>
     <string name="target_web">Web</string>
