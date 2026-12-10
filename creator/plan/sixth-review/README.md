@@ -66,11 +66,6 @@ and a finding may be wrong. Paths are under `creator/src/main/kotlin/com/pandula
 
 ### Seen while writing the plans, unverified
 
-- A preview sprite's file changed on disk is read again only at the next `SceneView.load` (W14): check that saving a
-  sprite loads the open Scene whose previews show it.
-- `WorkspaceWebPlayTest` runs on the web player's real one-second settling time (W16): give it 0 as `WebPlayerTest` does.
-- `ActorFrame.resized` (W13) divides by the scale when it snaps a rotated box's side, so a box scaled to nothing
-  divides by zero, as `toBox` does: check every caller looks at `isInvertible` first, or guard it.
 - The macOS quit handler (`window/SystemQuit.kt`, S1) answers with `cancelQuit()`, which also cancels a logout or
   restart that asked Creator to quit: Creator quits in order, but the logout has to be asked for again. Holding the
   `QuitResponse` and calling `performQuit()` after the shutdown would let it go on.
