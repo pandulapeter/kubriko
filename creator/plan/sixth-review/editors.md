@@ -89,9 +89,8 @@ component; the flag is also cleared when a focused field leaves composition.
 `LocalIsProjectBound`), `ui/actorTypes/BlockTypeEditor.kt`, `ui/scenes/SceneInspector.kt`,
 `ui/customEvents/CustomEventsEditor.kt`, the dialogs named in step 2, `ui/CLAUDE.md`, `ui-components/…/ui/components/CLAUDE.md`, tests below
 
-**Decision:** route the shortcut to the project's undo while a field whose every edit is already a command
-(recommended), or let the project's undo always win in every field (simpler, but a search or name field would lose
-its own undo), or leave it to the field.
+The shortcut goes to the project's undo while a field whose every edit is already a command is focused; every other
+field keeps its own undo, so a search or name field doesn't lose it.
 
 ### Problem
 The workspace handles the history shortcuts in a bubbling handler:
@@ -560,8 +559,8 @@ public fun colors(): List<Int> = pixels.filter { it ushr 24 != 0 }.groupingBy { 
 **Challenged:** amended — the renaming state is remembered by the name, as `BlockTypeHeader`'s `isRenaming` is now and
 T13 relies on (a finished rename closes the field even though T13 keeps the editor); the sidebar's F2 is shared with
 S17 (`workspace-and-shell.md`).
-**Decision:** one way for every name that titles something: a click on the name (recommended), against a pencil
-button beside it, or Rename in a menu only.
+
+Every name that titles something is renamed one way: a click on the name, or F2 with it focused.
 
 ### Problem
 `bf54ca68b` made a routine rename by a click on its name. Every other thing still renames its own way:
