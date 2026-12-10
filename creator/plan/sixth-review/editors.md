@@ -14,8 +14,7 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 (`ui-components/…`, `commands/…`, `core/…`). Tests of the app are under `creator/src/test/kotlin/…/kubrikoCreator/`.
 
 Order of work where plans touch the same code: T5 before T23 and E20 (both reuse its marker); E5 before E4 (both change
-`SceneEditorPane.kt`); T17 before E9 (E9's row menu offers T17's rename); T13 before E21, moved here
-from the README's unverified notes (E21 keys the sprite editor as T13 keys the type editor). The rest are independent.
+`SceneEditorPane.kt`); T17 before E9 (E9's row menu offers T17's rename). The rest are independent.
 
 ## T5: Make a value picked from a choice its own undo step, merging only what is typed
 
@@ -597,8 +596,12 @@ Event and custom Block tests that typed into the always-visible field.
 ## E21: Keep the sprite editor on its sprite when the sprite is renamed, and close it when the sprite is gone
 
 **Kind:** bug  ·  **Severity:** medium
-**Challenged:** not yet
+**Challenged:** amended — a draft of a sprite that is gone goes with it and the console says so (`SaveSprite` refuses
+a sprite that doesn't exist); the follower remembers the files' paths while the scan lists them, and follows before
+the scan knows the new name, so the "can't be read" notice never shows for a rename; the editor's identity is
+`SpriteEditorState`'s own, so nothing waits for T13.
 **Files:** `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/resources/RenameResource.kt`,
+`core/src/main/kotlin/com/pandulapeter/kubrikoCreator/screenplay/MovedFiles.kt` (its KDoc names pages and documents),
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/SelectionController.kt`, `ui/WorkspaceCenter.kt`,
 `ui/sprites/SpriteEditor.kt`, `ui/sprites/SpriteEditorState.kt`, a new `ui/sprites/OpenSpriteFollowing.kt`,
 `ui/sprites/CLAUDE.md`, tests below
@@ -637,11 +640,15 @@ Several designs are reasonable; this is the one that reuses what pages have:
    while the selected sprite isn't in `SpriteFiles.of(resources).files`, asks `movedFiles.whereIs` for each project path
    the sprite had, and calls `followSprite` when the destination is a sprite the scan knows, or
    `SelectionController.clear()` past the guard when the file is gone from the disk (checked on `Dispatchers.IO`, as
-   `rememberOpenMarkdownText` does; a scan that is merely behind must not close the editor). A draft with changes of a
-   sprite that is gone has nowhere to be saved: decide between dropping it with the sprite (as deleting a page drops
-   its text) and keeping the editor open with a notice that offers Save, which writes the file again.
+   `rememberOpenMarkdownText` does; a scan that is merely behind must not close the editor). It remembers the project
+   paths of the sprite's files while the scan still lists them, which is what it asks `whereIs` with. The effect is
+   keyed by `sprites.imagesRevision` too, which `RenameResource` raises at once, and follows as soon as `whereIs` names
+   a file that exists, handing the editor that file until the scan lists it, so the "can't be read" notice never
+   shows for a rename. A draft with changes of a sprite that is gone goes with it (`SaveSprite` refuses a sprite that
+   doesn't exist), and the console says that the unsaved changes to it were dropped, so it isn't silent.
 4. The draft follows: `SpriteEditorState.showSprite` gets a sibling `followSprite(newPath)` that only replaces
-   `shownSprite`, and `WorkspaceCenter` keys the editor by an identity that a follow keeps (as T13 plans for types)
+   `shownSprite`, and `WorkspaceCenter` keys the editor by an identity that a follow keeps (one `SpriteEditorState`
+   holds: new when `showSprite` gets another path, kept by `followSprite`, as `MarkdownIdentity` keeps a moved page's)
    instead of `selection.path`, so zoom, pan, the frame shown, and the draft's own undo survive. `SpriteFramesRead`
    reads the new file, whose bytes equal what the draft was read from, so `onRead` raises no `outsideChange`.
 
@@ -650,8 +657,9 @@ Several designs are reasonable; this is the one that reuses what pages have:
 - `workspace`: `SelectionControllerTest.followingASpriteKeepsItShownWithoutAsking` (a leave guard set, never called)
   and `followingASpriteThatIsNotShownChangesNothing`.
 - App, offscreen with the shared fakes: rename the open sprite and the editor shows it under its new name with the
-  sidebar's row highlighted; the same with a stroke drawn first, and the stroke is still there and Save writes the new
-  path; delete the open sprite and the center shows the workspace hint.
+  sidebar's row highlighted, the "can't be read" notice never shown while the fake scan is held back; the same with a
+  stroke drawn first, and the stroke is still there and Save writes the new path; delete the open sprite and the
+  center shows the workspace hint, with a console line when a stroke was drawn first.
 
 ## Dropped after verification
 
