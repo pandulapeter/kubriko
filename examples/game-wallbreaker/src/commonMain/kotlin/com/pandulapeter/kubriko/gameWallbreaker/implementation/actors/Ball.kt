@@ -149,7 +149,7 @@ internal class Ball(
     }
 
     override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isOnly(button)) return
         if (stateManager.isRunning.value) {
             trackingPointerId = pointerId
             if (state == State.UNINITIALIZED) {
@@ -159,7 +159,7 @@ internal class Ball(
     }
 
     override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isEmpty) return
         if (stateManager.isRunning.value && state == State.POSITIONING && trackingPointerId == pointerId) {
             state = State.LAUNCHED
             audioManager.playPaddleHitSoundEffect()

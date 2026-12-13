@@ -57,7 +57,7 @@ internal abstract class DraggableActor(
     }
 
     override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isOnly(button)) return
         if (!isBeingDragged) {
             val sceneOffset = screenOffset.toSceneOffset(viewportManager)
             isBeingDragged = sceneOffset.isCollidingWith(collisionMask)
@@ -70,7 +70,7 @@ internal abstract class DraggableActor(
     }
 
     override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isEmpty) return
         if (pointerId == trackingPointerId) {
             isBeingDragged = false
         }

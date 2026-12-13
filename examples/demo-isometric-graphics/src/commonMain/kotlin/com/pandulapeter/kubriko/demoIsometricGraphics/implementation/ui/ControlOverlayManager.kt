@@ -177,7 +177,7 @@ internal class ControlOverlayManager(
     }
 
     override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isOnly(button)) return
         registerInteraction()
         val joystickLayout = joystickLayout
         val isBottomLeftQuadrant = joystickLayout.isEnabled && joystickLayout.isWithinTriggerRegion(screenOffset, viewportManager.size.value.height)
@@ -259,7 +259,7 @@ internal class ControlOverlayManager(
     }
 
     override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isEmpty) return
         registerInteraction()
         when (pointerId) {
             joystickPointerId -> {

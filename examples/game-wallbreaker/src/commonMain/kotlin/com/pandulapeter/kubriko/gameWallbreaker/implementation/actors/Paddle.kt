@@ -129,14 +129,14 @@ internal class Paddle(
     }
 
     override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isOnly(button)) return
         if (movementPointerId == null) {
             movementPointerId = pointerId
         }
     }
 
     override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isEmpty) return
         if (movementPointerId == pointerId) {
             movementPointerId = null
             previousPointerOffset = null

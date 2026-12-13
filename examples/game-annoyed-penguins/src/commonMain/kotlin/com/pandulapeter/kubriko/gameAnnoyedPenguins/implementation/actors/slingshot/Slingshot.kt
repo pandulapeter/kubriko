@@ -166,7 +166,7 @@ internal class Slingshot private constructor(state: State) : Visible, Editable<S
     }
 
     override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isOnly(button)) return
         activePenguin?.shouldBeFollowedByCamera = false
     }
 
@@ -182,7 +182,7 @@ internal class Slingshot private constructor(state: State) : Visible, Editable<S
     }
 
     override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isEmpty) return
         if (pointerId == aimingPointerId) {
             aimingPointerId = null
         }

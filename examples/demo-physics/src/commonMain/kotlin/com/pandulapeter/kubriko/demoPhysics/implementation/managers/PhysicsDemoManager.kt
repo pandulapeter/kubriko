@@ -92,7 +92,7 @@ internal class PhysicsDemoManager(
     }
 
     override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
-        if (button != PointerButton.Primary) return
+        if (!pressedButtons.isEmpty) return
         if (!shouldShowLoadingIndicator.value) {
             screenOffset.toSceneOffset(viewportManager).let { pointerSceneOffset ->
                 when (actionType.value) {
