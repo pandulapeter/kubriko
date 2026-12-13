@@ -24,6 +24,7 @@ import com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.Manager
 import com.pandulapeter.kubriko.manager.ViewportManager
+import com.pandulapeter.kubriko.pointerInput.PointerButton
 import com.pandulapeter.kubriko.pointerInput.PointerInputManager
 import com.pandulapeter.kubriko.serialization.SerializationManager
 import com.pandulapeter.kubriko.types.SceneOffset
@@ -178,13 +179,24 @@ class GameTest internal constructor(
     }
 
     /**
-     * Presses a pointer at [position] in the scene, as a touch or a mouse button would, until [releasePointer] releases
-     * it. Needs a [PointerInputManager].
+     * Presses a pointer at [position] in the scene, as a touch or the primary mouse button would, until [releasePointer]
+     * releases it. Needs a [PointerInputManager].
      *
      * @param pointerId Which pointer, so that several can be held at once.
      */
     fun pressPointer(position: SceneOffset, pointerId: PointerId = DEFAULT_POINTER_ID) =
-        pointerInputManager.pressPointer(pointerId, position.toViewportPixels())
+        pressPointer(position, PointerButton.Primary, pointerId)
+
+    /**
+     * Presses [button] of a pointer at [position] in the scene, as a mouse button would, until [releasePointer] releases
+     * it. A further button pressed while the pointer is held joins the ones it holds, where the pointer is. Needs a
+     * [PointerInputManager].
+     *
+     * @param button Which button, such as [PointerButton.Secondary] for a right-click.
+     * @param pointerId Which pointer, so that several can be held at once.
+     */
+    fun pressPointer(position: SceneOffset, button: PointerButton, pointerId: PointerId = DEFAULT_POINTER_ID) =
+        pointerInputManager.pressPointer(pointerId, position.toViewportPixels(), button)
 
     /**
      * Moves a pointer to [position] in the scene: a pressed one is dragged there, one that isn't hovers there.
@@ -193,9 +205,16 @@ class GameTest internal constructor(
         pointerInputManager.movePointer(pointerId, position.toViewportPixels())
 
     /**
-     * Releases a pointer where it was last pressed or moved to.
+     * Releases a pointer, with every button it holds, where it was last pressed or moved to.
      */
     fun releasePointer(pointerId: PointerId = DEFAULT_POINTER_ID) = pointerInputManager.releasePointer(pointerId)
+
+    /**
+     * Releases [button] of a pointer where it was last pressed or moved to. The pointer stays pressed while it holds
+     * other buttons.
+     */
+    fun releasePointer(button: PointerButton, pointerId: PointerId = DEFAULT_POINTER_ID) =
+        pointerInputManager.releasePointer(pointerId, button)
 
     /**
      * The gamepad the test plays with in the [gamepadIndex] slot, connected on first use: its sticks, triggers, and

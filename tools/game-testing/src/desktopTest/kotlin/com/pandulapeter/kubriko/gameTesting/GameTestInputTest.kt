@@ -16,6 +16,7 @@ import com.pandulapeter.kubriko.gamepadInput.GamepadInputManager
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager
 import com.pandulapeter.kubriko.manager.ViewportManager
+import com.pandulapeter.kubriko.pointerInput.PointerButton
 import com.pandulapeter.kubriko.pointerInput.PointerInputManager
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.test.Test
@@ -71,6 +72,22 @@ class GameTestInputTest {
 
         assertEquals(setOf(PointerId(2L)), manager<PointerInputManager>().pressedPointerPositions.value.keys)
         assertEquals(listOf("pressed 1 at 960.0, 540.0", "pressed 2 at 960.0, 540.0", "released 1 at 960.0, 540.0"), recorder.events)
+    }
+
+    @Test
+    fun aRightClickIsReportedWithItsButton() = gameTest(PointerInputManager.newInstance()) {
+        val recorder = InputRecorder().also { add(it) }
+
+        pressPointer(SceneOffset.Zero)
+        pressPointer(SceneOffset.Zero, PointerButton.Secondary)
+        releasePointer(PointerButton.Secondary)
+        assertEquals(setOf(PointerId(0L)), manager<PointerInputManager>().pressedPointerPositions.value.keys)
+        releasePointer()
+
+        assertEquals(
+            listOf("pressed 0 at 960.0, 540.0", "pressed 0 Secondary at 960.0, 540.0", "released 0 Secondary at 960.0, 540.0", "released 0 at 960.0, 540.0"),
+            recorder.events,
+        )
     }
 
     @Test

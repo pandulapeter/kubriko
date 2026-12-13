@@ -22,6 +22,8 @@ import com.pandulapeter.kubriko.gamepadInput.GamepadState
 import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware
 import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.pointerInput.PointerButton
+import com.pandulapeter.kubriko.pointerInput.PointerButtonSet
 import com.pandulapeter.kubriko.pointerInput.PointerInputAware
 import com.pandulapeter.kubriko.serialization.Serializable
 import com.pandulapeter.kubriko.serialization.SerializableMetadata
@@ -108,17 +110,19 @@ internal class Resource : Disposable {
 internal class InputRecorder : PointerInputAware, GamepadInputAware {
     val events = mutableListOf<String>()
 
-    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) {
-        events.add("pressed ${pointerId.value} at ${screenOffset.x}, ${screenOffset.y}")
+    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        events.add("pressed ${pointerId.value}${button.describe()} at ${screenOffset.x}, ${screenOffset.y}")
     }
 
     override fun onPointerOffsetChanged(pointerId: PointerId?, screenOffset: Offset) {
         events.add("moved ${pointerId?.value} to ${screenOffset.x}, ${screenOffset.y}")
     }
 
-    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) {
-        events.add("released ${pointerId.value} at ${screenOffset.x}, ${screenOffset.y}")
+    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        events.add("released ${pointerId.value}${button.describe()} at ${screenOffset.x}, ${screenOffset.y}")
     }
+
+    private fun PointerButton.describe() = if (this == PointerButton.Primary) "" else " $this"
 
     override fun onGamepadButtonPressed(gamepad: GamepadState, button: GamepadButton) {
         events.add("pressed $button on ${gamepad.index}")

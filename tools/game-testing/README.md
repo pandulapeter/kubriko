@@ -43,7 +43,8 @@ What a test can do:
 - **Actors and Managers:** `actor<T>()` (exactly one), `actors<T>()`, `manager<T>()`, `add`, `remove`, and `loadScene(json)`,
   which replaces the scene with what the game's `SerializationManager` reads.
 - **Input:** `press`, `release`, and `hold` for keys (with a `KeyboardInputManager`), `pressPointer`, `movePointer`, and
-  `releasePointer` at a `SceneOffset` (with a `PointerInputManager`), and `gamepad()`, `press(button)`, and `release(button)`
+  `releasePointer` at a `SceneOffset`, optionally with a `PointerButton` such as `Secondary` for a right-click (with a
+  `PointerInputManager`), and `gamepad()`, `press(button)`, and `release(button)`
   (with a `GamepadInputManager`).
 - **Allocation:** `measureAllocatedBytesPerFrame()` returns what a frame of the game allocates beyond the engine's own share,
   so a test can hold the game's hot paths to zero; `measureAllocatedBytesPerRun { }` measures any other code.
