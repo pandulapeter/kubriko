@@ -100,6 +100,29 @@ class PointerInputManagerTest {
     }
 
     @Test
+    fun aHoveringPointerMovedToWhereItAlreadyIsReportsNoChange() {
+        val actor = recordingActor()
+        pointerInputManager.movePointer(POINTER, Offset(5f, 6f))
+        pointerInputManager.movePointer(POINTER, Offset(5f, 6f))
+        pointerInputManager.movePointer(POINTER, Offset(7f, 6f))
+        pointerInputManager.movePointer(POINTER, Offset(7f, 6f))
+        manualKubriko.tick()
+
+        assertEquals(listOf("moved $POINTER to ${Offset(5f, 6f)}", "moved $POINTER to ${Offset(7f, 6f)}"), actor.events)
+        assertEquals(Offset(7f, 6f), pointerInputManager.hoveringPointerPosition.value)
+    }
+
+    @Test
+    fun aPressedPointerMovedToWhereItAlreadyIsIsStillReported() {
+        val actor = recordingActor()
+        pointerInputManager.pressPointer(POINTER, Offset(5f, 6f))
+        pointerInputManager.movePointer(POINTER, Offset(5f, 6f))
+        manualKubriko.tick()
+
+        assertEquals(listOf("pressed $POINTER at ${Offset(5f, 6f)}", "moved $POINTER to ${Offset(5f, 6f)}"), actor.events)
+    }
+
+    @Test
     fun pressingAPressedPointerAndReleasingOneNeverPressedDoNothing() {
         val actor = recordingActor()
         pointerInputManager.pressPointer(POINTER, Offset(10f, 20f))

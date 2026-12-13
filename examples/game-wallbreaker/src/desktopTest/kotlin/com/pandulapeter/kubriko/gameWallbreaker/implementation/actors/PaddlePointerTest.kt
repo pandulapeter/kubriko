@@ -41,8 +41,9 @@ class PaddlePointerTest {
             val paddle = Paddle()
             val listener = MoveListener()
             manualKubriko.actorManager.add(paddle, listener)
+            var probeDistance = 0f
             manualKubriko.tickUntil {
-                pointerInputManager.movePointer(MOUSE, CENTER)
+                pointerInputManager.movePointer(MOUSE, CENTER - Offset(++probeDistance, 0f))
                 listener.hasHeardAMove
             }
             pointerInputManager.movePointer(MOUSE, CENTER)

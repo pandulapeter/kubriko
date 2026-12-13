@@ -9,17 +9,23 @@
  */
 package com.pandulapeter.kubriko.pointerInput
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.MouseInjectionScope
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.KubrikoViewport
 import com.pandulapeter.kubriko.actor.body.BoxBody
@@ -69,25 +75,53 @@ class MouseEventDispatchTest {
         )
     }
 
+    @Test
+    fun aHoveringMoveAfterTheContentIsLaidOutAgainIsReportedOnce() {
+        val layoutSize = mutableIntStateOf(1)
+        val events = recordScriptedMouseInput(
+            isActiveAboveViewport = true,
+            otherContent = { Box(Modifier.size(layoutSize.intValue.dp)) },
+        ) {
+            HOVERED_POSITIONS.take(3).forEach { position ->
+                onRoot().performMouseInput { moveTo(position) }
+                waitForIdle()
+                layoutSize.intValue++
+                waitForIdle()
+            }
+        }
+
+        assertEquals(listOf("entered") + HOVERED_POSITIONS.take(3).map { "moved to $it" }, events)
+    }
+
     private fun recordMouseInput(
         isActiveAboveViewport: Boolean,
         input: MouseInjectionScope.() -> Unit,
+    ) = recordScriptedMouseInput(isActiveAboveViewport) { onRoot().performMouseInput(input) }
+
+    private fun recordScriptedMouseInput(
+        isActiveAboveViewport: Boolean,
+        otherContent: @Composable () -> Unit = {},
+        script: ComposeUiTest.() -> Unit,
     ): List<String> {
         val actor = RecordingActor()
         runDesktopComposeUiTest(width = 400, height = 300) {
             val pointerInputManager = PointerInputManager.newInstance(isActiveAboveViewport = isActiveAboveViewport)
             val kubriko = Kubriko.newInstance(pointerInputManager)
             try {
-                setContent { KubrikoViewport(modifier = Modifier.fillMaxSize(), kubriko = kubriko) }
+                setContent {
+                    KubrikoViewport(modifier = Modifier.fillMaxSize(), kubriko = kubriko)
+                    otherContent()
+                }
                 waitForIdle()
                 kubriko.get(ActorManager::class).add(actor)
+                var probePosition = 0f
                 waitUntil(timeoutMillis = 5_000) {
-                    pointerInputManager.movePointer(PROBE_POINTER, Offset.Zero)
+                    pointerInputManager.movePointer(PROBE_POINTER, Offset(probePosition++, 0f))
                     actor.events.isNotEmpty()
                 }
                 waitForIdle()
                 actor.events.clear()
-                onRoot().performMouseInput(input)
+                script()
                 waitForIdle()
             } finally {
                 kubriko.dispose()

@@ -255,8 +255,13 @@ internal class PointerInputManagerImpl(
         }
     }
 
+    /**
+     * A move to where the hovering pointer already is changes nothing, so it is not reported: Compose sends one after
+     * every layout pass, repeating the last position so that hover state follows content moving under the cursor.
+     */
     private fun onHoveringPointerMoved(id: PointerId, position: Offset) {
         if (stateManager.isFocused.value) {
+            if (mouseId == id && _hoveringPointerPosition.value == position) return
             mouseId = id
             _hoveringPointerPosition.value = position
             pointerInputAwareActors.value.forEach { it.onPointerOffsetChanged(id, position) }

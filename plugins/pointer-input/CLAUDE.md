@@ -42,6 +42,13 @@ cleared at the end of every `onUpdate` and on focus loss. Discrete `onPointerPre
 fire off-tick and were never affected; this only fixes the per-tick polling path. The merge allocates a
 map only on the rare tap path.
 
+Compose (on desktop since 1.13, on Android long before) sends a synthetic move after every layout pass, repeating the
+last position so hover state follows content moving under a still cursor. A hover move to where the mouse already hovers
+is therefore not dispatched: an `onPointerOffsetChanged` at an unchanged position broke the skip-one-event parity of the
+cursor-recentering games (see Cursor control), and changes nothing for any other actor. Pressed moves are always
+dispatched, since a multi-touch event repeats every held finger and actors have always seen those.
+`MouseEventDispatchTest` forces a relayout between real mouse moves to keep this covered.
+
 ## Buttons
 `PointerButton` and `PointerButtonSet` are the plugin's own value classes rather than Compose's: in common code Compose
 only has `PointerEvent.buttons` (its `PointerButton` and `PointerEvent.button` are Skia-only), and its `PointerButtons`

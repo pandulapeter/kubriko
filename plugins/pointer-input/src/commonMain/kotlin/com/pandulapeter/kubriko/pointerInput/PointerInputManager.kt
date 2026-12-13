@@ -92,7 +92,8 @@ sealed class PointerInputManager(
     /**
      * Moves the pointer [id] to [position], calling [PointerInputAware.onPointerOffsetChanged] right away. A pressed pointer is
      * dragged, its position in [pressedPointerPositions] following on the next tick; one that isn't pressed hovers, becoming
-     * the [hoveringPointerPosition], as a mouse moved without a button does. Nothing moves while the instance isn't focused.
+     * the [hoveringPointerPosition], as a mouse moved without a button does, and reports nothing when moved to where it already
+     * hovers. Nothing moves while the instance isn't focused.
      * Drags and zooms ([PointerInputAware.onPointerDrag], [PointerInputAware.onPointerZoom]) are only recognized in the
      * device's own events. Call it on the main thread, where the device's own events arrive, or, for an instance nothing shows, on the thread that ticks it.
      *

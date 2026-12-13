@@ -112,7 +112,9 @@ interface PointerInputAware : Actor {
     fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) = Unit
 
     /**
-     * Called when the position of a pointer (either pressed or hovering) changes.
+     * Called when the position of a pointer (either pressed or hovering) changes. A hovering pointer is only reported when
+     * its position actually differs from the last one reported, although a platform may repeat it (Compose does after
+     * every layout pass); a pressed one is reported with every event that names it.
      *
      * @param pointerId The unique ID of the pointer, or null if it's a hovering pointer without an ID.
      * @param screenOffset The new position of the pointer in screen pixels.
