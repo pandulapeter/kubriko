@@ -104,6 +104,11 @@ pointerManager.releasePointer(pointerId, PointerButton.Secondary)
 ### Platform Limitations
 - **Multitouch**: Multitouch support is fully available on Android, iOS, and Web (Wasm). On Desktop (JVM) only a single pointer (the mouse) is handled, and touchscreens are not properly supported (see below).
 - **Web**: touch pinch gestures are not reported as zoom yet (Compose Multiplatform issue CMP-6957); mouse-wheel zoom works.
+- **Web mouse buttons**: a right click doesn't open the browser's context menu. The mouse's back and forward buttons are reported, but the browser also goes back or forward in its history with them, leaving the game. A game that uses them can stop that in its `index.html`:
+
+  ```javascript
+  window.addEventListener('mouseup', (event) => { if (event.button === 3 || event.button === 4) event.preventDefault(); });
+  ```
 - **Desktop touchscreens**: Compose Multiplatform has no touchscreen support on Desktop ([CMP-1609](https://youtrack.jetbrains.com/issue/CMP-1609/Desktop.-Support-touch-screens-natively), [CMP-2209](https://youtrack.jetbrains.com/issue/CMP-2209/Desktop.-Unable-to-zoom-using-detectTransformGestures-in-Modifier.pointerInput-using-touch-screens)), so a game cannot rely on one there. See [Touchscreens on Desktop](#touchscreens-on-desktop).
 - **Pointer Movement**: The `tryToMoveHoveringPointer` function is only supported on Desktop and may require specific platform permissions. On desktop it needs the engine's `windowState` (`com.pandulapeter.kubriko.implementation.windowState`) to be set, `windowState = rememberWindowState(...)`; while it is unset the function returns `false`.
 
