@@ -237,6 +237,8 @@ The bridge is the only place in the engine that calls `drawVertices`, so it acce
 
 Alongside it: `ImageBitmap.markImmutable()` (mark every bitmap you draw into once it is finished, or Skia copies it on every draw), `ImageBitmap.meanArgb()`, `imageBitmapFromArgb` (an immutable bitmap from a procedurally generated ARGB `IntArray` in one call; written straight into Skia's memory on the web), `RenderWarmUp` (times the drawing until its cost stops falling, so a loading screen can wait for a smooth game), and `BackgroundPass` (a heavy field computed off the frame thread from a snapshot of what it reads).
 
+`RetainedDrawing` (`helpers/RetainedDrawing.kt`) keeps what was drawn between `beginRecording` and `endRecording` and replays it into any canvas with `draw`: for a part of a scene too large to emit every frame that stays the same for many of them (flushing a `TriangleBatch` into the recording canvas keeps its geometry on the native side, so a replay copies nothing). Recording again replaces the content, and `clear` frees it at once rather than at the next garbage collection. It is a Skia picture on the Skia targets and a `Picture` on Android, behind the internal `PlatformDrawingRecording`.
+
 ## Plugins
 
 Each plugin requires its Manager to be passed to `Kubriko.newInstance()`. Omitting the Manager means the plugin's Traits will not function.
