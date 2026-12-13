@@ -261,7 +261,8 @@ internal class PointerInputManagerImpl(
      */
     private fun onHoveringPointerMoved(id: PointerId, position: Offset) {
         if (stateManager.isFocused.value) {
-            if (mouseId == id && _hoveringPointerPosition.value == position) return
+            val hoveringPosition = _hoveringPointerPosition.value
+            if (mouseId == id && hoveringPosition != null && hoveringPosition == position) return
             mouseId = id
             _hoveringPointerPosition.value = position
             pointerInputAwareActors.value.forEach { it.onPointerOffsetChanged(id, position) }
