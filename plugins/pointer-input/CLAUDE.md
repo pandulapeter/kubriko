@@ -48,9 +48,10 @@ only has `PointerEvent.buttons` (its `PointerButton` and `PointerEvent.button` a
 can't be built there, which injection needs. Each event's buttons are compared with the pointer's last ones
 (`HeldPointerButtons`), one callback per changed button, presses before releases, so a pointer whose buttons change in
 one event never appears released in between. Only a mouse reports buttons (`pressedButtons`); a touch, a stylus, and a
-mouse reporting none press `Primary`. Every pressed pointer holds at least one button, which the held map keeps in a
-`StateFlow` of an immutable map so `getPressedButtons` can be read from the ticking thread, with a one-tick latch like the
-positions'. Focus loss and an expired cancellation release every held button, the last call with an empty set; a pending
+mouse reporting none press `Primary`. Every pressed pointer holds at least one button. The held buttons and their one-tick latch (like the
+positions') are `StateFlow`s of immutable maps, so `getPressedButtons` can be read from the ticking thread. A callback
+that releases the pointer or a button while a change is being dispatched has the last word: the rest of that change is
+dropped. Focus loss and an expired cancellation release every held button, the last call with an empty set; a pending
 cancellation keeps them.
 
 The two-argument `onPointerPressed`/`onPointerReleased` are deprecated: the button variants' default bodies call them
