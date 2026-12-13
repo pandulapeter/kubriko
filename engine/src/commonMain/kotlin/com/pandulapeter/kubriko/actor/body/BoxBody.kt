@@ -14,8 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Stroke
-import com.pandulapeter.kubriko.helpers.extensions.bottomRight
-import com.pandulapeter.kubriko.helpers.extensions.clamp
 import com.pandulapeter.kubriko.helpers.extensions.cos
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.helpers.extensions.sin
@@ -23,6 +21,8 @@ import com.pandulapeter.kubriko.types.AngleRadians
 import com.pandulapeter.kubriko.types.Scale
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * A body type that represents a rectangular box in the scene.
@@ -50,7 +50,7 @@ class BoxBody(
         set(value) {
             if (field != value) {
                 field = value
-                pivot = pivot.clamp(min = SceneOffset.Zero, max = value.bottomRight)
+                pivot = pivot.clampedWithin(value)
                 isAxisAlignedBoundingBoxDirty = true
             }
         }
@@ -58,9 +58,9 @@ class BoxBody(
     /**
      * The point around which rotation and scaling are applied, relative to the box's top-left corner.
      */
-    var pivot = initialPivot.clamp(min = SceneOffset.Zero, max = size.bottomRight)
+    var pivot = initialPivot.clampedWithin(size)
         set(value) {
-            val newValue = value.clamp(min = SceneOffset.Zero, max = size.bottomRight)
+            val newValue = value.clampedWithin(size)
             if (field != newValue) {
                 field = newValue
                 isAxisAlignedBoundingBoxDirty = true
@@ -181,3 +181,12 @@ class BoxBody(
         }
     }
 }
+
+/**
+ * The offset held inside a box of [size], as `clamp(min = SceneOffset.Zero, max = size.bottomRight)` does, without the
+ * two boxed bounds that its nullable parameters cost on every write to a size or a pivot.
+ */
+private fun SceneOffset.clampedWithin(size: SceneSize) = SceneOffset(
+    x = max(0f, min(size.width.raw, x.raw)).sceneUnit,
+    y = max(0f, min(size.height.raw, y.raw)).sceneUnit,
+)

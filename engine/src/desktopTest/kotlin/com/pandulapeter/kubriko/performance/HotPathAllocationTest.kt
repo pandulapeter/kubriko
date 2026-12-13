@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubriko.performance
 
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.body.BoxBody
@@ -29,6 +31,7 @@ import com.pandulapeter.kubriko.helpers.extensions.rotateAround
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.implementation.FrameTickScheduler
 import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.manager.readUnboxed
 import com.pandulapeter.kubriko.newTestKubriko
 import com.pandulapeter.kubriko.testFixtures.awaitProcessed
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
@@ -115,6 +118,49 @@ class HotPathAllocationTest {
         }
         assertTrue(bytes < 1, "$bytes B per BoxBody refresh")
         assertTrue(sink != 0f)
+    }
+
+    @Test
+    fun boxBodyResizeDoesNotAllocate() {
+        val body = BoxBody(initialSize = SceneSize(10f.sceneUnit, 20f.sceneUnit))
+        var step = 0
+        var sink = 0f
+        val bytes = measureAllocatedBytesPerRun {
+            step++
+            body.size = SceneSize((10 + step % 7).toFloat().sceneUnit, (20 + step % 5).toFloat().sceneUnit)
+            body.pivot = SceneOffset((step % 13).toFloat().sceneUnit, (step % 11).toFloat().sceneUnit)
+            sink += body.pivot.x.raw + body.axisAlignedBoundingBox.bottom.raw
+        }
+        assertTrue(bytes < 1, "$bytes B per BoxBody resize")
+        assertTrue(sink != 0f)
+    }
+
+    @Test
+    fun readingUnchangedViewportBoundsDoesNotAllocate() {
+        val (kubriko, _) = newTestKubriko()
+        val viewportManager = kubriko.viewportManager
+        var sink = 0f
+        val bytes = measureAllocatedBytesPerRun {
+            sink += viewportManager.scaleFactor.value.horizontal
+            sink += viewportManager.topLeft.value.x.raw
+            sink += viewportManager.bottomRight.value.y.raw
+        }
+        kubriko.dispose()
+        assertTrue(bytes < 1, "$bytes B per read of the viewport's scale factor and bounds")
+        assertTrue(sink != 0f)
+    }
+
+    @Test
+    fun readingTheGameTimeDoesNotAllocate() {
+        val gameTime = mutableLongStateOf(0L)
+        val observedGameTime: State<Long> = gameTime
+        var sink = 0L
+        val bytes = measureAllocatedBytesPerRun {
+            gameTime.longValue += 1_000L
+            sink += observedGameTime.readUnboxed()
+        }
+        assertTrue(bytes < 1, "$bytes B per read of the game time")
+        assertTrue(sink != 0L)
     }
 
     @Test

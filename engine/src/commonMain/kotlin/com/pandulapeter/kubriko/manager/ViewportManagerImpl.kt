@@ -56,7 +56,7 @@ internal class ViewportManagerImpl(
             raw * multiplier
         }.stateIn(scope + Dispatchers.Main, SharingStarted.WhileSubscribed(), Scale.Unit)
 
-        SyncStateFlow(combinedFlow, ::currentScaleFactor)
+        SyncStateFlow(combinedFlow, _scaleFactor, scaleFactorMultiplier, getSyncValue = ::currentScaleFactor)
     }
     override val topLeft by autoInitializingLazy {
         val combinedFlow = combine(cameraPosition, size, scaleFactor) { viewportCenter, viewportSize, scale ->
@@ -66,7 +66,7 @@ internal class ViewportManagerImpl(
                 viewportScaleFactor = scale,
             )
         }.stateIn(scope + Dispatchers.Main, SharingStarted.WhileSubscribed(), SceneOffset.Zero)
-        SyncStateFlow(combinedFlow) {
+        SyncStateFlow(combinedFlow, cameraPosition, size, scaleFactor) {
             Offset.Zero.toSceneOffset(
                 viewportCenter = cameraPosition.value,
                 viewportSize = size.value,
@@ -82,7 +82,7 @@ internal class ViewportManagerImpl(
                 viewportScaleFactor = scale,
             )
         }.stateIn(scope + Dispatchers.Main, SharingStarted.WhileSubscribed(), SceneOffset.Zero)
-        SyncStateFlow(combinedFlow) {
+        SyncStateFlow(combinedFlow, cameraPosition, size, scaleFactor) {
             val currentSize = size.value
             Offset(currentSize.width, currentSize.height).toSceneOffset(
                 viewportCenter = cameraPosition.value,
@@ -93,8 +93,8 @@ internal class ViewportManagerImpl(
     }
 
     /**
-     * The same value as `scaleFactor.value`, for per-frame engine reads: the generic [SyncStateFlow] getter boxes a
-     * fresh [Scale] on every read, while this returns it unboxed.
+     * The same value as `scaleFactor.value`, for per-frame engine reads: the generic [SyncStateFlow] getter hands out a
+     * boxed [Scale], while this returns it unboxed.
      */
     fun currentScaleFactor() = _scaleFactor.value * scaleFactorMultiplier.value
 

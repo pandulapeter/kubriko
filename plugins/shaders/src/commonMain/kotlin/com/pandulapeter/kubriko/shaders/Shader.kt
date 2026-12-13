@@ -85,7 +85,8 @@ interface Shader<T : Shader.State> : LayerAware {
         internal var cachedRenderEffect: RenderEffect? = null
         internal var cachedPaint: Any? = null
         internal var cachedDirtinessToken: Int = State.DIRTINESS_UNKNOWN
-        internal var cachedSize: Size? = null
+        // Unspecified rather than null: a nullable size is boxed each time one is stored.
+        internal var cachedSize: Size = Size.Unspecified
         internal var cachedState: State? = null
     }
 

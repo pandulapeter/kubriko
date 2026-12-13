@@ -28,6 +28,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 class SyncStateFlowTest {
 
@@ -72,6 +73,50 @@ class SyncStateFlowTest {
         }
 
         assertEquals(listOf(1, 2), emissions)
+    }
+
+    @Test
+    fun valueWithInputsIsKeptUntilAnInputChanges() {
+        val input = MutableStateFlow("a")
+        var calculations = 0
+        val flow = SyncStateFlow(MutableStateFlow(emptyList()), input) {
+            calculations++
+            listOf(input.value)
+        }
+
+        val first = flow.value
+        val second = flow.value
+        input.value = "b"
+        val third = flow.value
+
+        assertEquals(listOf("a"), first)
+        assertSame(first, second)
+        assertEquals(listOf("b"), third)
+        assertEquals(2, calculations)
+    }
+
+    @Test
+    fun viewportBoundsFollowTheCameraTheSizeAndTheScale() {
+        val kubriko = newStartedKubriko(ViewportManager.newInstance())
+        try {
+            val viewportManager = kubriko.viewportManager
+            viewportManager.updateSize(Size(800f, 600f))
+            assertEquals(SceneOffset((-400f).sceneUnit, (-300f).sceneUnit), viewportManager.topLeft.value)
+            assertEquals(SceneOffset(400f.sceneUnit, 300f.sceneUnit), viewportManager.bottomRight.value)
+
+            viewportManager.setCameraPosition(SceneOffset(100f.sceneUnit, 0f.sceneUnit))
+            assertEquals(SceneOffset((-300f).sceneUnit, (-300f).sceneUnit), viewportManager.topLeft.value)
+
+            viewportManager.setScaleFactor(2f)
+            assertEquals(Scale(2f, 2f), viewportManager.scaleFactor.value)
+            assertEquals(SceneOffset((-100f).sceneUnit, (-150f).sceneUnit), viewportManager.topLeft.value)
+            assertEquals(SceneOffset(300f.sceneUnit, 150f.sceneUnit), viewportManager.bottomRight.value)
+
+            viewportManager.updateSize(Size(400f, 600f))
+            assertEquals(SceneOffset(0f.sceneUnit, (-150f).sceneUnit), viewportManager.topLeft.value)
+        } finally {
+            kubriko.dispose()
+        }
     }
 
     @Test

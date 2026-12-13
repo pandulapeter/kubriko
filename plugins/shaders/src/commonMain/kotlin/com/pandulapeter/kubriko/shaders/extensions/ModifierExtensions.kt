@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubriko.shaders.extensions
 
+import androidx.compose.runtime.LongState
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -41,7 +42,7 @@ fun <T : Shader.State> Modifier.shader(
     shader: Shader<T>,
     gameTime: State<Long>,
 ) = if (shader is ContentShader<*>) this then Modifier.graphicsLayer {
-    @Suppress("UNUSED_EXPRESSION") gameTime.value // Invalidates the Canvas, causing a refresh on every frame
+    gameTime.readUnboxed() // Invalidates the Canvas, causing a refresh on every frame
     clip = true
     val cache = shader.shaderCache
     val shaderState = shader.shaderState
@@ -59,9 +60,12 @@ fun <T : Shader.State> Modifier.shader(
     // bounds rather than as a render effect: an effect with nothing to read still renders into an offscreen target the
     // size of the layer on every frame (two on Android, which gives any node carrying one a layer of its own), where
     // a fill blends straight into the target already being drawn.
-    @Suppress("UNUSED_EXPRESSION") gameTime.value // Invalidates the draw, causing a refresh on every frame
+    gameTime.readUnboxed() // Invalidates the draw, causing a refresh on every frame
     if (!drawGenerativeShader(shader)) clipRect { this@drawWithContent.drawContent() }
 }
+
+/** The engine's game time is a [LongState], read here as the primitive it holds: `value` would box it on every frame. */
+private fun State<Long>.readUnboxed(): Long = if (this is LongState) longValue else value
 
 /**
  * Whether what [Shader.Cache] last built for [shaderState] at [size] still holds: the layer size is unchanged, and

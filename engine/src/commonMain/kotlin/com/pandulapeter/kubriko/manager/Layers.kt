@@ -12,6 +12,7 @@ package com.pandulapeter.kubriko.manager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LongState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.key
@@ -77,7 +78,7 @@ private fun Layer(
             }
         },
         onDraw = {
-            @Suppress("UNUSED_EXPRESSION") gameTime.value
+            gameTime.readUnboxed()
             val visibles = culler.sortedVisibleActorsByLayer[layerIndex]
             if (!visibles.isNullOrEmpty()) {
                 val viewportCenter = viewportManager.cameraPosition.value
@@ -114,3 +115,9 @@ private fun Layer(
         }
     )
 }
+
+/**
+ * The game time, read where the read is only there to invalidate the reader as the time advances. The engine's own is a
+ * [LongState], read here as the primitive it holds: `value` would box it on every frame.
+ */
+internal fun State<Long>.readUnboxed(): Long = if (this is LongState) longValue else value
