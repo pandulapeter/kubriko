@@ -15,6 +15,13 @@ python3 .github/scripts/check_license_headers.py
 python3 .github/scripts/check_sizes.py
 python3 .github/scripts/check_doc_names.py --staged
 python3 .github/scripts/check_regexes.py
+# The IDE drops the shared run configurations and Xcode schemes now and then, and a commit staging everything has carried
+# that deletion along. Removing one on purpose takes `git commit --no-verify`.
+deleted=$(git diff --cached --name-only --diff-filter=D -- .run app/ios/iosApp/iosApp.xcodeproj/xcshareddata/xcschemes)
+if [ -n "$deleted" ]; then
+    printf 'The commit deletes shared run configurations or schemes; restore them with git restore --staged --worktree:\n%s\n' "$deleted" >&2
+    exit 1
+fi
 # Spotless and the unit tests need Gradle, so they run only when the commit stages more than Markdown. Gradle reruns only
 # the tests of the modules a change reaches: seconds when none, longer for Kubriko Creator or the engine. Both read the
 # working tree, which is what the staged files are unless a commit stages part of a file. The opt-in suites and the

@@ -10,7 +10,13 @@
 .gradle
 /.kotlin/
 /local.properties
-/.idea/
+/.idea/*
+# Where the Xcode project is, which the shared iOS run configurations in .run/ need and a fresh clone would otherwise
+# have to be told by hand. It names the project relative to the checkout.
+!/.idea/xcode.xml
+# The Kotlin Multiplatform plugin's switch for generating run configurations of its own, which is off: the shared ones in
+# .run/ are the project's.
+!/.idea/kmp-plugin-settings.xml
 .DS_Store
 build
 /app/android/release.keystore
