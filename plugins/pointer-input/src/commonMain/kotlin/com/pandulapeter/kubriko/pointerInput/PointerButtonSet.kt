@@ -43,6 +43,10 @@ value class PointerButtonSet internal constructor(internal val mask: Int) {
      */
     operator fun minus(button: PointerButton) = PointerButtonSet(mask and button.bit.inv())
 
+    internal operator fun plus(other: PointerButtonSet) = PointerButtonSet(mask or other.mask)
+
+    internal operator fun minus(other: PointerButtonSet) = PointerButtonSet(mask and other.mask.inv())
+
     override fun toString(): String {
         if (isEmpty) return "PointerButtonSet()"
         val names = StringBuilder()

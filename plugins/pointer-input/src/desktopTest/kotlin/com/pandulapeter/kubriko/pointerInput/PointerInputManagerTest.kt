@@ -154,16 +154,20 @@ class PointerInputManagerTest {
             activePointers.add(pointers.toMap())
         }
 
-        override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) {
-            events.add("pressed $pointerId at $screenOffset")
+        override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+            if (pressedButtons.isOnly(button)) {
+                events.add("pressed $pointerId at $screenOffset")
+            }
         }
 
         override fun onPointerOffsetChanged(pointerId: PointerId?, screenOffset: Offset) {
             events.add("moved $pointerId to $screenOffset")
         }
 
-        override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) {
-            events.add("released $pointerId at $screenOffset")
+        override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+            if (pressedButtons.isEmpty) {
+                events.add("released $pointerId at $screenOffset")
+            }
         }
     }
 
