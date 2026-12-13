@@ -24,5 +24,10 @@ kotlin {
         commonMain.dependencies {
             api(projects.engine)
         }
+        // The manager's handlers are tested with the events of an offscreen scene, which needs Compose's UI tests and Skia's native library.
+        desktopTest.dependencies {
+            implementation(compose.desktop.uiTestJUnit4)
+            implementation(compose.desktop.currentOs)
+        }
     }
 }

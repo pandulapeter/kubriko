@@ -1,0 +1,133 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubriko.pointerInput
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.PointerId
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.MouseInjectionScope
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import com.pandulapeter.kubriko.Kubriko
+import com.pandulapeter.kubriko.KubrikoViewport
+import com.pandulapeter.kubriko.actor.body.BoxBody
+import com.pandulapeter.kubriko.actor.traits.Visible
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.types.SceneSize
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * The mouse of an offscreen scene, whose events reach the manager through its own handlers, as a device's do; the other
+ * tests press and move pointers through the manager's calls.
+ */
+@OptIn(ExperimentalTestApi::class)
+class MouseEventDispatchTest {
+
+    @Test
+    fun everyHoveringMoveIsReportedOnceWithoutAPress() = listOf(false, true).forEach { isActiveAboveViewport ->
+        val events = recordMouseInput(isActiveAboveViewport) {
+            HOVERED_POSITIONS.forEach { moveTo(it) }
+        }
+
+        assertEquals(listOf("entered") + HOVERED_POSITIONS.map { "moved to $it" }, events, "Above the viewport: $isActiveAboveViewport")
+    }
+
+    @Test
+    fun aClickBetweenHoveringMovesIsOnePressAndOneReleaseOfThePrimaryButton() {
+        val events = recordMouseInput(isActiveAboveViewport = true) {
+            moveTo(HOVERED_POSITIONS[0])
+            press(MouseButton.Primary)
+            moveTo(HOVERED_POSITIONS[1])
+            release(MouseButton.Primary)
+            moveTo(HOVERED_POSITIONS[2])
+        }
+
+        assertEquals(
+            listOf(
+                "entered",
+                "moved to ${HOVERED_POSITIONS[0]}",
+                "pressed Primary, holding PointerButtonSet(Primary)",
+                "moved to ${HOVERED_POSITIONS[1]}",
+                "released Primary, holding PointerButtonSet()",
+                "moved to ${HOVERED_POSITIONS[2]}",
+            ),
+            events,
+        )
+    }
+
+    private fun recordMouseInput(
+        isActiveAboveViewport: Boolean,
+        input: MouseInjectionScope.() -> Unit,
+    ): List<String> {
+        val actor = RecordingActor()
+        runDesktopComposeUiTest(width = 400, height = 300) {
+            val pointerInputManager = PointerInputManager.newInstance(isActiveAboveViewport = isActiveAboveViewport)
+            val kubriko = Kubriko.newInstance(pointerInputManager)
+            try {
+                setContent { KubrikoViewport(modifier = Modifier.fillMaxSize(), kubriko = kubriko) }
+                waitForIdle()
+                kubriko.get(ActorManager::class).add(actor)
+                waitUntil(timeoutMillis = 5_000) {
+                    pointerInputManager.movePointer(PROBE_POINTER, Offset.Zero)
+                    actor.events.isNotEmpty()
+                }
+                waitForIdle()
+                actor.events.clear()
+                onRoot().performMouseInput(input)
+                waitForIdle()
+            } finally {
+                kubriko.dispose()
+            }
+        }
+        return actor.events
+    }
+
+    /**
+     * Visible, so that the viewport has a layer: its handlers' container is as large as its layers.
+     */
+    private class RecordingActor : PointerInputAware, Visible {
+        val events = mutableListOf<String>()
+        override val body = BoxBody(initialSize = SceneSize(10f.sceneUnit, 10f.sceneUnit))
+
+        override fun DrawScope.draw() = Unit
+
+        override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+            events.add("pressed $button, holding $pressedButtons")
+        }
+
+        override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+            events.add("released $button, holding $pressedButtons")
+        }
+
+        override fun onPointerOffsetChanged(pointerId: PointerId?, screenOffset: Offset) {
+            events.add("moved to $screenOffset")
+        }
+
+        override fun onPointerEnteringTheViewport() {
+            events.add("entered")
+        }
+
+        override fun onPointerLeavingTheViewport() {
+            events.add("left")
+        }
+    }
+
+    private companion object {
+        val PROBE_POINTER = PointerId(99L)
+        val HOVERED_POSITIONS = List(12) { Offset(160f + it * 5f, 150f) }
+    }
+}
