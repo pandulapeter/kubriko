@@ -25,7 +25,8 @@ class KotlinClassTest {
                 qualifiedName = "com.example.integration.words.Rider",
                 path = EveryKotlinWord.PATH,
                 memberNames = InputTrait.entries.flatMapTo(HashSet()) { it.functionNames },
-                overrides = InputTrait.entries.flatMapTo(HashSet()) { it.functionNames },
+                overrides = InputTrait.entries.flatMapTo(HashSet()) { it.functionNames } - setOf("onPointerPressed", "onPointerReleased") +
+                    setOf("onPointerPressed(button)", "onPointerReleased(button)"),
                 inputTraits = setOf("KeyboardInputAware", "PointerInputAware", "GamepadInputAware"),
             ),
             KotlinParent("com.example.integration.words.Creature", EveryKotlinWord.PATH, memberNames = setOf("ageInFrames", "grow", "rest", "onStruck")),
@@ -105,6 +106,21 @@ class KotlinClassTest {
         assertEquals(walker.copy(isDrawn = true), parent("abstract class Walker : Batched {\n    override val look = RectangleLook(Color.Red)\n    override fun DrawScope.draw() = Unit\n}"))
         assertEquals(walker, parent("abstract class Walker : Batched"))
         assertEquals(walker.copy(hasCollisionMask = true), parent("abstract class Walker : Collidable {\n    override val collisionMask = CircleCollisionMask()\n}"))
+    }
+
+    @Test
+    fun aParentsPointerCallbacksAreKnownByTheOverloadTheyOverride() {
+        fun overridesOf(members: String) = parentsIn(
+            "package game\n\nimport androidx.compose.ui.geometry.Offset\nimport androidx.compose.ui.input.pointer.PointerId\n" +
+                "import com.pandulapeter.kubriko.pointerInput.PointerButton\nimport com.pandulapeter.kubriko.pointerInput.PointerButtonSet\n" +
+                "import com.pandulapeter.kubriko.pointerInput.PointerInputAware\n\nopen class Walker : PointerInputAware {\n$members}\n",
+        ).single().overrides
+
+        val legacy = "    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) = Unit\n"
+        val withButton = "    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) = Unit\n"
+        assertEquals(setOf("onPointerPressed"), overridesOf(legacy))
+        assertEquals(setOf("onPointerPressed(button)"), overridesOf(withButton))
+        assertEquals(setOf("onPointerPressed", "onPointerPressed(button)"), overridesOf(legacy + withButton))
     }
 
     @Test

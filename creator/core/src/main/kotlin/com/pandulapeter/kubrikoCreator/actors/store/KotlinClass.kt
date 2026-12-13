@@ -110,8 +110,8 @@ internal data class KotlinClass(
         if ("Batched" in traits) traits += "Visible"
         val members = membersOf(types)
         val inputs = InputTrait.entries.filter { it.trait in traits }
-        val overridable = generatedOverrides + inputs.flatMap { it.functionNames }
-        val overrides = members.filter { it.isFunction && it.name in overridable && "override" in it.modifiers && "abstract" !in it.modifiers }
+        val overrideKeys = members.associateWith { member -> member.overrideKeyAmong(inputs) }.filterValues { it != null }
+        val overrides = overrideKeys.keys.toList()
         val (abstract, concrete) = (members - overrides.toSet()).partition { "abstract" in it.modifiers }
         if (traits.isEmpty() || overrides.any { "final" in it.modifiers } || ("Dynamic" in traits && overrides.none { it.name == "update" })) return null
         val body = concrete.firstOrNull { !it.isFunction && it.name == "body" && "override" in it.modifiers }
@@ -133,7 +133,7 @@ internal data class KotlinClass(
             path = path,
             properties = properties,
             memberNames = concrete.flatMapTo(HashSet()) { it.takenNames } + inputs.flatMap { it.functionNames },
-            overrides = overrides.mapTo(HashSet()) { it.name },
+            overrides = overrideKeys.values.filterNotNullTo(HashSet()),
             types = types.mapTo(LinkedHashSet()) { it.qualifiedName },
             bodyParameter = needs.singleOrNull()?.name,
             hasBody = body != null,
@@ -142,6 +142,16 @@ internal data class KotlinClass(
             inputTraits = inputs.mapTo(HashSet()) { it.trait },
             appearance = read.mapTo(HashSet()) { it.name },
         )
+    }
+
+    /**
+     * The key the generated class knows this member by when it overrides one of the functions Kubriko calls (an input
+     * function's overloads tell apart by their parameters), or null when it is none of them.
+     */
+    private fun Member.overrideKeyAmong(inputs: List<InputTrait>): String? {
+        if (!isFunction || "override" !in modifiers || "abstract" in modifiers) return null
+        if (name in generatedOverrides) return name
+        return inputs.firstNotNullOfOrNull { it.keyOf(name, parameters.size) }
     }
 
     /**
@@ -378,8 +388,19 @@ internal data class KotlinClass(
             }
         }
 
+        /**
+         * The parts of [code] between its commas in no brackets, type arguments' angle brackets included: one opens right
+         * after a name, and an arrow's `>` closes none.
+         */
         private fun splitOutsideBrackets(code: String): List<String> {
-            val commas = outsideBrackets(code, 0).filter { it.second == ',' }.map { it.first }.toList()
+            var typeArgumentDepth = 0
+            val commas = outsideBrackets(code, 0).filter { (index, char) ->
+                when {
+                    char == '<' && code.getOrNull(index - 1)?.isLetterOrDigit() == true -> typeArgumentDepth++
+                    char == '>' && typeArgumentDepth > 0 && code.getOrNull(index - 1) != '-' -> typeArgumentDepth--
+                }
+                char == ',' && typeArgumentDepth == 0
+            }.map { it.first }.toList()
             return (listOf(-1) + commas).zip(commas + code.length) { from, to -> code.substring(from + 1, to).trim() }.filter { it.isNotEmpty() }
         }
 

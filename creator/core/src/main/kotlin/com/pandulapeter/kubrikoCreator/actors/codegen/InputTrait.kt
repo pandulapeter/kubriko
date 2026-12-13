@@ -17,54 +17,62 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_
  * The Traits a hand-written parent may hear input with, whose Managers the game then has.
  *
  * @param trait Its name in the library, in [packageName].
- * @param functions What each of its functions takes, with the packages of the types, which its file may not import.
+ * @param functions Those a hand-written parent may override, overloads included.
  */
 internal enum class InputTrait(
     val trait: String,
     val packageName: String,
     val managerName: String,
-    private val functions: Map<String, List<Pair<String, String>>>,
+    private val functions: List<InputFunction>,
 ) {
     KEYBOARD(
         trait = "KeyboardInputAware",
         packageName = "com.pandulapeter.kubriko.keyboardInput",
         managerName = "KeyboardInputManager",
-        functions = mapOf(
-            "handleActiveKeys" to listOf("activeKeys" to "kotlinx.collections.immutable.ImmutableSet<androidx.compose.ui.input.key.Key>"),
-            "onKeyPressed" to listOf("key" to "androidx.compose.ui.input.key.Key"),
-            "onKeyReleased" to listOf("key" to "androidx.compose.ui.input.key.Key"),
+        functions = listOf(
+            InputFunction("handleActiveKeys", listOf("activeKeys" to "kotlinx.collections.immutable.ImmutableSet<androidx.compose.ui.input.key.Key>")),
+            InputFunction("onKeyPressed", listOf("key" to "androidx.compose.ui.input.key.Key")),
+            InputFunction("onKeyReleased", listOf("key" to "androidx.compose.ui.input.key.Key")),
         ),
     ),
     POINTER(
         trait = "PointerInputAware",
         packageName = "com.pandulapeter.kubriko.pointerInput",
         managerName = "PointerInputManager",
-        functions = mapOf(
-            "handleActivePointers" to listOf("pointers" to "kotlinx.collections.immutable.PersistentMap<$POINTER_ID, $OFFSET>"),
-            "onPointerPressed" to listOf("pointerId" to POINTER_ID, "screenOffset" to OFFSET),
-            "onPointerReleased" to listOf("pointerId" to POINTER_ID, "screenOffset" to OFFSET),
-            "onPointerOffsetChanged" to listOf("pointerId" to "$POINTER_ID?", "screenOffset" to OFFSET),
-            "onPointerDrag" to listOf("screenOffset" to OFFSET),
-            "onPointerZoom" to listOf("position" to OFFSET, "factor" to "Float"),
-            "onPointerEnteringTheViewport" to emptyList(),
-            "onPointerLeavingTheViewport" to emptyList(),
+        functions = listOf(
+            InputFunction("handleActivePointers", listOf("pointers" to "kotlinx.collections.immutable.PersistentMap<$POINTER_ID, $OFFSET>")),
+            InputFunction("onPointerPressed", listOf("pointerId" to POINTER_ID, "screenOffset" to OFFSET)),
+            InputFunction("onPointerPressed", BUTTON_PARAMETERS, key = "onPointerPressed(button)"),
+            InputFunction("onPointerReleased", listOf("pointerId" to POINTER_ID, "screenOffset" to OFFSET)),
+            InputFunction("onPointerReleased", BUTTON_PARAMETERS, key = "onPointerReleased(button)"),
+            InputFunction("onPointerOffsetChanged", listOf("pointerId" to "$POINTER_ID?", "screenOffset" to OFFSET)),
+            InputFunction("onPointerDrag", listOf("screenOffset" to OFFSET)),
+            InputFunction("onPointerZoom", listOf("position" to OFFSET, "factor" to "Float")),
+            InputFunction("onPointerEnteringTheViewport", emptyList()),
+            InputFunction("onPointerLeavingTheViewport", emptyList()),
         ),
     ),
     GAMEPAD(
         trait = "GamepadInputAware",
         packageName = "com.pandulapeter.kubriko.gamepadInput",
         managerName = "GamepadInputManager",
-        functions = mapOf(
-            "handleGamepadState" to listOf("gamepad" to GAMEPAD_STATE),
-            "onGamepadButtonPressed" to listOf("gamepad" to GAMEPAD_STATE, "button" to GAMEPAD_BUTTON),
-            "onGamepadButtonReleased" to listOf("gamepad" to GAMEPAD_STATE, "button" to GAMEPAD_BUTTON),
-            "onGamepadConnected" to listOf("gamepad" to GAMEPAD_STATE),
-            "onGamepadDisconnected" to listOf("gamepad" to GAMEPAD_STATE),
+        functions = listOf(
+            InputFunction("handleGamepadState", listOf("gamepad" to GAMEPAD_STATE)),
+            InputFunction("onGamepadButtonPressed", listOf("gamepad" to GAMEPAD_STATE, "button" to GAMEPAD_BUTTON)),
+            InputFunction("onGamepadButtonReleased", listOf("gamepad" to GAMEPAD_STATE, "button" to GAMEPAD_BUTTON)),
+            InputFunction("onGamepadConnected", listOf("gamepad" to GAMEPAD_STATE)),
+            InputFunction("onGamepadDisconnected", listOf("gamepad" to GAMEPAD_STATE)),
         ),
     ),
     ;
 
-    val functionNames get() = functions.keys
+    val functionNames get() = functions.mapTo(LinkedHashSet()) { it.name }
+
+    /**
+     * The key of the function called [name] taking [parameterCount] parameters, which a parent's overrides name it by, or
+     * null when the Trait has none such.
+     */
+    fun keyOf(name: String, parameterCount: Int) = functions.firstOrNull { it.name == name && it.parameters.size == parameterCount }?.key
 
     /**
      * Its Manager's full name, for where a type of the project may have the short one.
@@ -75,25 +83,29 @@ internal enum class InputTrait(
         /**
          * Whether [parent] hears input, which the Scene editor has too and no Actor may react to there.
          */
-        fun isHeardBy(parent: KotlinParent?) = parent != null && entries.any { input -> input.functionNames.any { it in parent.overrides } }
+        fun isHeardBy(parent: KotlinParent?) = parent != null && entries.any { input -> input.functions.any { it.key in parent.overrides } }
 
         /**
-         * The line running what [parent] does in [function], if anything, outside the Scene editor.
+         * The line running what [parent] does in [function], an input function without overloads, if anything, outside the
+         * Scene editor.
          */
         fun callOf(parent: KotlinParent?, function: String, arguments: String): List<String> =
-            if (parent == null || function !in parent.overrides) emptyList() else listOf("        if (!this.$SCENES_FIELD.isInSceneEditor) super<${KotlinParentCode.NAME}>.$function($arguments)")
+            if (parent == null || function !in parent.overrides) emptyList() else listOf(callLine(function, arguments))
+
+        private fun callLine(function: String, arguments: String) = "        if (!this.$SCENES_FIELD.isInSceneEditor) super<${KotlinParentCode.NAME}>.$function($arguments)"
 
         /**
          * Keeps the input functions of [parent] from running in the Scene editor and once a Block removed the Actor, other than
          * those in [written], which the class overrides for its Events.
          */
-        fun StringBuilder.appendInputOverrides(parent: KotlinParent?, written: Set<String>) = entries.forEach { input ->
-            input.functions.filterKeys { it !in written }.forEach { (function, parameters) ->
-                callOf(parent, function, parameters.joinToString { it.first }).forEach { call ->
+        fun StringBuilder.appendInputOverrides(parent: KotlinParent?, written: Set<String>) {
+            if (parent == null) return
+            entries.forEach { input ->
+                input.functions.filter { it.key !in written && it.key in parent.overrides }.forEach { function ->
                     appendLine()
-                    appendLine("    override fun $function(${parameters.joinToString { (name, type) -> "$name: $type" }}) {")
+                    appendLine("    override fun ${function.name}(${function.parameters.joinToString { (name, type) -> "$name: $type" }}) {")
                     appendLine(REMOVED_GUARD)
-                    appendLine(call)
+                    appendLine(callLine(function.name, function.parameters.joinToString { it.first }))
                     appendLine("    }")
                 }
             }
@@ -103,5 +115,11 @@ internal enum class InputTrait(
 
 private const val OFFSET = "androidx.compose.ui.geometry.Offset"
 private const val POINTER_ID = "androidx.compose.ui.input.pointer.PointerId"
+private val BUTTON_PARAMETERS = listOf(
+    "pointerId" to POINTER_ID,
+    "screenOffset" to OFFSET,
+    "button" to "com.pandulapeter.kubriko.pointerInput.PointerButton",
+    "pressedButtons" to "com.pandulapeter.kubriko.pointerInput.PointerButtonSet",
+)
 private const val GAMEPAD_STATE = "com.pandulapeter.kubriko.gamepadInput.GamepadState"
 private const val GAMEPAD_BUTTON = "com.pandulapeter.kubriko.gamepadInput.GamepadButton"

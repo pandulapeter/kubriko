@@ -18,7 +18,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param properties Its abstract properties, which the type has to have as Properties.
  * @param memberNames What else it declares, which the type's Properties and custom Blocks can't be called.
  * @param types It and the other hand-written classes and interfaces it is, whose members the types extending it have.
- * @param overrides Those of the functions Kubriko calls that it has, which the generated ones call first.
+ * @param overrides Those of the functions Kubriko calls that it has, which the generated ones call first: by name, an input
+ * function with overloads by the key of the one it overrides (`InputFunction.key`).
  * @param bodyParameter The parameter its constructor takes the Actor's body as, if any.
  * @param hasBody Whether it keeps that body itself.
  * @param isDrawn Whether it says itself what its Actors look like, rather than leaving that to their type.

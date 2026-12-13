@@ -177,7 +177,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   classes newly declare or override has to be refused there too, and code is generated without one that no longer fits.
   What it does itself (its body, look, or collision mask) the generated classes leave out. The sprite of a type it draws stays
   in the type's file, so whatever shows Actor types' sprites takes them through `KotlinParent.withSpritesDrawn`. The
-  input it hears (`InputTrait`) reaches it only through the generated class, since the Scene editor has those Managers too.
+  input it hears (`InputTrait`) reaches it only through the generated class, since the Scene editor has those Managers too;
+  where a callback has overloads (the pointer's with and without the button), the class overrides exactly the ones it does,
+  so the code needs no Kubriko version check: a parent can only override what its Kubriko has.
 - **The project's own words** (`KotlinWord`): hand-written functions with a `@BlockSentence`, read from the source text
   (`KotlinWordReader`), never from classes, so a project that doesn't compile keeps them. A call names one by its full name,
   whose dots tell it from a custom Block's, and `KotlinWord.OWNER` owns them all. One extending a generated class fits only

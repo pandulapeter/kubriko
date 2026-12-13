@@ -56,6 +56,8 @@ object EveryKotlinWord {
         import com.pandulapeter.kubriko.gamepadInput.GamepadState
         import com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware
         import com.pandulapeter.kubriko.manager.Manager
+        import com.pandulapeter.kubriko.pointerInput.PointerButton
+        import com.pandulapeter.kubriko.pointerInput.PointerButtonSet
         import com.pandulapeter.kubriko.pointerInput.PointerInputAware
         import com.pandulapeter.kubriko.types.SceneOffset
         import com.pandulapeter.kubriko.types.SceneUnit
@@ -186,9 +188,9 @@ object EveryKotlinWord {
 
             override fun handleActivePointers(pointers: PersistentMap<PointerId, Offset>) = println(pointers)
 
-            override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) = println(screenOffset)
+            override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) = println(button)
 
-            override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) = println(screenOffset)
+            override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) = println(button)
 
             override fun onPointerOffsetChanged(pointerId: PointerId?, screenOffset: Offset) = println(screenOffset)
 
