@@ -247,7 +247,7 @@ Each plugin requires its Manager to be passed to `Kubriko.newInstance()`. Omitti
 | `particles` | `ParticleManager(cacheSize)` | `ParticleEmitter<S>` (continuous or burst emission, pooled `ParticleState`) | `plugin-particles` |
 | `persistence` | `PersistenceManager(fileName)` | — | `plugin-persistence` |
 | `physics` | `PhysicsManager(initialGravity)` | `RigidBody` (mass, friction, forces/impulses), `JointWrapper` | `plugin-physics` |
-| `pointer-input` | `PointerInputManager` | `PointerInputAware` (`onPointerPressed/Released/Moved`, zoom/drag) | `plugin-pointer-input` |
+| `pointer-input` | `PointerInputManager` | `PointerInputAware` (`onPointerPressed/Released` per `PointerButton`, `onPointerOffsetChanged`, zoom/drag) | `plugin-pointer-input` |
 | `serialization` | `SerializationManager` (via `SerializableMetadata.newSerializationManagerInstance(...)`) | `Serializable<T>` (save/restore state as string) | `plugin-serialization` |
 | `shaders` | `ShaderManager` | `Shader` (SKSL, layer-based), `ContentShader` (reads existing scene as input) | `plugin-shaders` |
 | `sprites` | `SpriteManager` | — | `plugin-sprites` |

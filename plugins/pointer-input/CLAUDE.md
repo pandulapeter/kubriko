@@ -42,6 +42,20 @@ cleared at the end of every `onUpdate` and on focus loss. Discrete `onPointerPre
 fire off-tick and were never affected; this only fixes the per-tick polling path. The merge allocates a
 map only on the rare tap path.
 
+## Buttons
+`PointerButton` and `PointerButtonSet` are the plugin's own value classes rather than Compose's: in common code Compose
+only has `PointerEvent.buttons` (its `PointerButton` and `PointerEvent.button` are Skia-only), and its `PointerButtons`
+can't be built there, which injection needs. Each event's buttons are compared with the pointer's last ones
+(`HeldPointerButtons`), one callback per changed button, presses before releases, so a pointer whose buttons change in
+one event never appears released in between. Only a mouse reports buttons (`pressedButtons`); a touch, a stylus, and a
+mouse reporting none press `Primary`. Every pressed pointer holds at least one button, which the held map keeps in a
+`StateFlow` of an immutable map so `getPressedButtons` can be read from the ticking thread, with a one-tick latch like the
+positions'. Focus loss and an expired cancellation release every held button, the last call with an empty set; a pending
+cancellation keeps them.
+
+The two-argument `onPointerPressed`/`onPointerReleased` are deprecated: the button variants' default bodies call them
+for a pointer's first press (`isOnly`) and last release (`isEmpty`), so an existing actor sees exactly what it did before.
+
 ## Gesture detection split
 Raw press/release/move events come from a `pointerInput { awaitPointerEventScope }` loop.
 Drag and zoom come from a second `gestureDetector` modifier chained via `.then()` using

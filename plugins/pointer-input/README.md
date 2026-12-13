@@ -14,6 +14,7 @@ The `pointer-input` plugin provides a unified way to handle touch, mouse, and ot
 ## Features
 
 - **Multi-pointer Tracking**: Track the positions and states of multiple simultaneous touch points.
+- **Mouse Buttons**: Tell the primary, secondary, middle, back, and forward mouse buttons apart, chords included.
 - **Hover Support**: Detect the position of a hovering pointer (e.g., a mouse cursor) even when not pressed.
 - **Trait Integration**: Simple integration using the `PointerInputAware` trait for actors.
 - **Gesture Support**: Built-in support for drag and zoom (pinch/scroll) gestures.
@@ -39,8 +40,15 @@ Implement the `PointerInputAware` interface in your actor to react to specific e
 ```kotlin
 class ButtonActor : Actor(), PointerInputAware {
 
-    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) {
-        // Handle press
+    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        when (button) {
+            PointerButton.Primary -> {
+                // Handle a tap or a left click
+            }
+            PointerButton.Secondary -> {
+                // Handle a right click
+            }
+        }
     }
 
     override fun onPointerZoom(position: Offset, factor: Float) {
@@ -48,6 +56,15 @@ class ButtonActor : Actor(), PointerInputAware {
     }
 }
 ```
+
+`onPointerPressed` and `onPointerReleased` are called once for every button a pointer presses or releases, also for a
+button pressed while another one is held. A touch or a stylus always presses `PointerButton.Primary`, and so do pointers
+pressed with `pressPointer` unless they name another button. `pressedButtons` holds every button the pointer holds after
+the change, so a pointer is pressed (in `pressedPointerPositions`) from the press where `pressedButtons.isOnly(button)` to
+the release where `pressedButtons.isEmpty`; checking those reacts to the pointer as a whole, whichever buttons it uses.
+
+The variants without the button are deprecated: they are only called for a pointer's first press and its last release,
+and only while the variants with the button aren't overridden.
 
 ### 3. Access Pointer State Manually
 
@@ -61,6 +78,9 @@ val pressedPointers = pointerManager.pressedPointerPositions.value
 
 // Check for hovering pointer
 val hoveringPosition = pointerManager.hoveringPointerPosition.value
+
+// Check which buttons a pressed pointer holds
+val isRightButtonHeld = PointerButton.Secondary in pointerManager.getPressedButtons(pointerId)
 ```
 
 ### 4. Input Without a Pointer Device
@@ -73,6 +93,10 @@ val pointerId = PointerId(0L)
 pointerManager.pressPointer(pointerId, Offset(100f, 200f))
 pointerManager.movePointer(pointerId, Offset(150f, 200f))
 pointerManager.releasePointer(pointerId)
+
+// A right click
+pointerManager.pressPointer(pointerId, Offset(100f, 200f), PointerButton.Secondary)
+pointerManager.releasePointer(pointerId, PointerButton.Secondary)
 ```
 
 ## Technical Details
