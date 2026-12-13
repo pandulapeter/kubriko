@@ -273,6 +273,8 @@ internal class PointerInputManagerImpl(
         val allButtons = previousButtons + buttons
         heldButtons.press(id, allButtons)
         dispatchButtonPresses(id, position, previousButtons, allButtons)
+        // A callback may have released the pointer or some of its buttons meanwhile, which then stands.
+        if (heldButtons[id] != allButtons) return
         heldButtons.keepOnly(id, buttons)
         dispatchButtonReleases(id, position, allButtons, buttons)
     }

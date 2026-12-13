@@ -121,6 +121,27 @@ class PointerButtonInputTest {
     }
 
     @Test
+    fun aPointerReleasedByACallbackWhileItsButtonsChangeStaysReleased() {
+        val actor = add(ButtonRecordingActor(pointerInputManager))
+        actor.onSecondaryPressed = { pointerInputManager.releasePointer(POINTER) }
+        pointerInputManager.pressPointer(POINTER, POSITION)
+        pointerInputManager.pressPointer(POINTER, POSITION, PointerButton.Secondary)
+        manualKubriko.tick()
+
+        assertTrue(pointerInputManager.pressedPointerPositions.value.isEmpty())
+        assertTrue(pointerInputManager.getPressedButtons(POINTER).isEmpty)
+        assertEquals(
+            listOf(
+                "pressed Primary, holding Primary",
+                "pressed Secondary, holding Primary, Secondary",
+                "released Primary, holding Secondary",
+                "released Secondary, holding nothing",
+            ),
+            actor.events,
+        )
+    }
+
+    @Test
     fun theDeprecatedCallbacksHearOnlyAPointersFirstPressAndLastRelease() {
         val actor = add(LegacyRecordingActor())
         pointerInputManager.pressPointer(POINTER, POSITION, PointerButton.Secondary)
@@ -152,6 +173,7 @@ class PointerButtonInputTest {
     private class ButtonRecordingActor(private val pointerInputManager: PointerInputManager) : RecordingActor() {
         var readButtonsOf: PointerId? = null
         val buttonsWhileActive = mutableListOf<PointerButtonSet>()
+        var onSecondaryPressed: () -> Unit = {}
         override fun handleActivePointers(pointers: PersistentMap<PointerId, Offset>) {
             readButtonsOf?.let { buttonsWhileActive.add(pointerInputManager.getPressedButtons(it)) }
         }
@@ -159,6 +181,7 @@ class PointerButtonInputTest {
         override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
             events.add("pressed $button, holding ${pressedButtons.describe()}")
             positions.add(screenOffset)
+            if (button == PointerButton.Secondary) onSecondaryPressed()
         }
 
         override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
