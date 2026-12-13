@@ -34,7 +34,10 @@ helpful [extension functions](https://github.com/pandulapeter/kubriko/tree/main/
 Finally, it offers [TriangleBatch](https://github.com/pandulapeter/kubriko/blob/main/engine/src/commonMain/kotlin/com/pandulapeter/kubriko/helpers/TriangleBatch.kt),
 an optional drawing primitive for scenes made of many small shapes: triangles, quads, lines and strokes are accumulated into flat vertex and index arrays and
 rasterized with a single native call rather than one canvas operation each. On the Web the upload goes through an adapter that hands Skia the whole mesh in one
-copy, which for a large batch is the difference between a playable and an unplayable frame rate.
+copy, which for a large batch is the difference between a playable and an unplayable frame rate. A batch can be painted by a texture or by any shader of the
+caller's own, a runtime shader included (`TriangleBatchSupport.isRuntimeShaderSampledPerVertex()` says whether a device honors one), so a single batch can sample
+several images in painter's order. For a part of the scene that stays the same for many frames, [RetainedDrawing](https://github.com/pandulapeter/kubriko/blob/main/engine/src/commonMain/kotlin/com/pandulapeter/kubriko/helpers/RetainedDrawing.kt)
+records what is drawn into it once and replays it with one call per frame.
 
 A `Visible` actor still draws through a plain `DrawScope`, exactly as before. An actor that implements `Batched` instead describes its look, and the engine
 draws consecutive batched actors of a layer together, one native call per run, rebuilding an actor's geometry only when its body or look changes:
