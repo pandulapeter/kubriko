@@ -12,6 +12,7 @@ package com.pandulapeter.kubriko.implementation
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.TileMode
 import com.pandulapeter.kubriko.helpers.TriangleBatch
 
@@ -26,7 +27,9 @@ import com.pandulapeter.kubriko.helpers.TriangleBatch
  * source-replace compositing instead of the default source-over. [texCoords] and [texture] are either both
  * present — the vertex colors are then modulated by the pattern sampled at each vertex's own coordinate, in
  * texels — or both absent, which is the plain color-only path. [tileMode] and [filterQuality] say how the texture is
- * sampled (see [TriangleBatch.textureTileMode] and [TriangleBatch.textureFilterQuality]).
+ * sampled (see [TriangleBatch.textureTileMode] and [TriangleBatch.textureFilterQuality]). A [shader] takes the
+ * texture's place when given (it then needs [texCoords] too, which reach it unchanged as its local coordinates), and
+ * the sampling parameters do not apply to it (see [TriangleBatch.shader]).
  */
 internal expect fun drawTriangles(
     canvas: Canvas,
@@ -41,6 +44,7 @@ internal expect fun drawTriangles(
     isAntiAlias: Boolean = false,
     tileMode: TileMode = TileMode.Repeated,
     filterQuality: FilterQuality = FilterQuality.Medium,
+    shader: Shader? = null,
 )
 
 /** One integer per combination of [tileMode] and [filterQuality], so a paint cache can key on it without boxing. */

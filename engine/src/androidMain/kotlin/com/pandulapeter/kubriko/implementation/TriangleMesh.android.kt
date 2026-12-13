@@ -81,6 +81,35 @@ private fun texturePaintFor(texture: ImageBitmap, replace: Boolean, tileMode: Ti
     return paint.withBlendMode(replace)
 }
 
+/**
+ * One paint for every caller-supplied shader, repointed only when the shader changes. A shader needs no native
+ * object of the engine's own built around it, unlike a texture, so there is nothing a keyed cache could keep. The
+ * first batch drawn without a shader lets go of it again ([releaseShaderPaint]), so a shader a game has stopped using
+ * (and whatever bitmaps it holds) does not stay reachable through here; that costs a native setter call per switch
+ * between the two kinds of batch, and no allocation. Bitmap filtering is on, which an image shader without a filter
+ * mode of its own (any BitmapShader below Android 13) takes from the paint.
+ */
+private val shaderPaint = Paint().apply {
+    color = android.graphics.Color.WHITE
+    isFilterBitmap = true
+}
+private var shaderPaintSource: Shader? = null
+
+private fun shaderPaintFor(shader: Shader, replace: Boolean): Paint {
+    if (shaderPaintSource !== shader) {
+        shaderPaint.shader = shader
+        shaderPaintSource = shader
+    }
+    return shaderPaint.withBlendMode(replace)
+}
+
+private fun releaseShaderPaint() {
+    if (shaderPaintSource != null) {
+        shaderPaint.shader = null
+        shaderPaintSource = null
+    }
+}
+
 private fun TileMode.toAndroidTileMode() = when (this) {
     TileMode.Clamp -> Shader.TileMode.CLAMP
     TileMode.Mirror -> Shader.TileMode.MIRROR
@@ -105,11 +134,14 @@ internal actual fun drawTriangles(
     isAntiAlias: Boolean,
     tileMode: TileMode,
     filterQuality: FilterQuality,
+    shader: Shader?,
 ) {
-    val paint = if (texture != null) {
-        texturePaintFor(texture, replace, tileMode, filterQuality)
-    } else {
-        if (replace) replaceTrianglePaint else trianglePaint
+    if (shader == null) releaseShaderPaint()
+    val paint = when {
+        shader != null -> shaderPaintFor(shader, replace)
+        texture != null -> texturePaintFor(texture, replace, tileMode, filterQuality)
+        replace -> replaceTrianglePaint
+        else -> trianglePaint
     }
     paint.isAntiAlias = isAntiAlias
     // The framework modulates the vertex colors with the shader wherever both are given, which is exactly
@@ -119,7 +151,7 @@ internal actual fun drawTriangles(
         vertexCount * 2,
         positions,
         0,
-        if (texture == null) null else texCoords,
+        if (texture == null && shader == null) null else texCoords,
         0,
         colors,
         0,

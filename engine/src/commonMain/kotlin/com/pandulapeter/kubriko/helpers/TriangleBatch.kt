@@ -12,8 +12,8 @@ package com.pandulapeter.kubriko.helpers
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.TileMode
-import com.pandulapeter.kubriko.implementation.drawTriangles
 import kotlin.math.sqrt
 
 /**
@@ -45,7 +45,8 @@ class TriangleBatch {
      *
      * Only geometry appended through [addTexturedVertex] samples it. Everything else in the same batch is
      * given [defaultU]/[defaultV], so a single pattern can serve a batch holding both, as long as those
-     * coordinates address an opaque white texel — modulating by opaque white leaves a color untouched.
+     * coordinates address an opaque white texel — modulating by opaque white leaves a color untouched. A [shader]
+     * takes its place whenever one is set.
      */
     var texture: ImageBitmap? = null
 
@@ -69,6 +70,31 @@ class TriangleBatch {
      * also sample mipmaps, so a texture shown smaller than its size averages out instead of shimmering.
      */
     var textureFilterQuality = FilterQuality.Medium
+
+    /**
+     * A shader that paints the batch in place of [texture], or null (the default) to leave that to [texture]. Any
+     * platform shader will do: an image shader, a gradient, or a runtime shader (`android.graphics.RuntimeShader` on
+     * Android 13 and up; everywhere else an `org.jetbrains.skia.RuntimeEffect` shader passed through `asComposeShader()`),
+     * which is what lets one batch, and so one native call in painter's order, sample several images (an atlas and a
+     * detail pattern, say) at once.
+     *
+     * It reaches exactly the geometry [texture] would, and in the same way: only geometry appended with texture
+     * coordinates samples it, everything else is given [defaultU]/[defaultV], and its result is multiplied by the
+     * vertex color (opaque white leaves it untouched). It is evaluated at every pixel's texture coordinate,
+     * interpolated across the triangle from the values given to [addTexturedVertex] and [addTexturedQuad] and handed
+     * over unchanged as the shader's local coordinates: the units are the caller's own, identical on every platform,
+     * and an image shader reads them as texels, just as [texture] does. They do not follow the canvas transform, and
+     * a shader's own local matrix still applies on top of them.
+     *
+     * [textureTileMode] and [textureFilterQuality] do not apply: a shader brings its own tiling, and on the Skia targets
+     * its own sampling too. On Android an image shader without a filter mode of its own (every `BitmapShader` below
+     * Android 13, and one left at `FILTER_MODE_DEFAULT` above) is filtered bilinearly; set `FILTER_MODE_NEAREST` on it
+     * for nearest-neighbor texels. The shader is held by reference and drawn as it is at [draw] time, so build it once
+     * rather than per frame; swapping prebuilt shaders costs nothing, and the engine lets go of the last one at the
+     * next batch drawn without a shader. [TriangleBatchSupport.isRuntimeShaderSampledPerVertex] says whether a device
+     * honours a runtime shader here; an image shader is what [TriangleBatchSupport.isTextureSampledPerVertex] answers.
+     */
+    var shader: Shader? = null
 
     /**
      * Texture coordinates are written only where a caller supplies them, and the gaps between those runs are
@@ -444,26 +470,7 @@ class TriangleBatch {
      * to occlude a farther one (and its own overlapping parts) rather than double-darken it inside the buffer,
      * with the whole layer then composited once at the group's alpha.
      */
-    fun draw(canvas: Canvas, replace: Boolean = false, isAntiAlias: Boolean = false) {
-        if (vertexCount == 0) return
-        val texture = texture
-        val hasTexCoords = texture != null && texCoordsWritten > 0
-        if (hasTexCoords) padTexCoordsTo(vertexCount)
-        drawTriangles(
-            canvas = canvas,
-            positions = positions,
-            colors = colors,
-            indices = indices,
-            vertexCount = vertexCount,
-            indexCount = indexCount,
-            texCoords = if (hasTexCoords) texCoords else null,
-            texture = if (hasTexCoords) texture else null,
-            replace = replace,
-            isAntiAlias = isAntiAlias,
-            tileMode = textureTileMode,
-            filterQuality = textureFilterQuality,
-        )
-    }
+    fun draw(canvas: Canvas, replace: Boolean = false, isAntiAlias: Boolean = false) = drawAccumulated(canvas, replace, isAntiAlias)
 
     /** Empties the batch without drawing it, bumping [generation] so cached vertex indices read as stale. */
     fun reset() {

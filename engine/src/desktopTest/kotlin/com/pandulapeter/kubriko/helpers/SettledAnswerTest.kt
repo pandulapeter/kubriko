@@ -12,10 +12,12 @@ package com.pandulapeter.kubriko.helpers
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -74,5 +76,21 @@ class SettledAnswerTest {
         dispatcher.scheduler.runCurrent()
         assertEquals(true, answer.known)
         assertEquals(2, askCount)
+    }
+
+    @Test
+    fun `an attempt that throws leaves the question open`() {
+        var shouldThrow = true
+        val throwing = SettledAnswer {
+            if (shouldThrow) error("Not ready to ask yet.")
+            true
+        }
+
+        assertFailsWith<IllegalStateException> { runBlocking { throwing.get() } }
+        assertNull(throwing.known)
+
+        shouldThrow = false
+        assertEquals(true, runBlocking { throwing.get() })
+        assertEquals(true, throwing.known)
     }
 }

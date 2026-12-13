@@ -12,9 +12,11 @@ package com.pandulapeter.kubriko.implementation
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.skiaCanvas
+import androidx.compose.ui.graphics.skiaShader
 import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
@@ -59,6 +61,32 @@ private fun texturePaintFor(texture: ImageBitmap, replace: Boolean, tileMode: Ti
     texturePaints[nextTexturePaintSlot] = paint
     nextTexturePaintSlot = (nextTexturePaintSlot + 1) % TEXTURE_PAINT_CACHE_SIZE
     return paint.apply { blendMode = if (replace) BlendMode.SRC else BlendMode.SRC_OVER }
+}
+
+/**
+ * One paint for every caller-supplied shader, repointed only when the shader changes. A shader needs no native
+ * object of the engine's own built around it, unlike a texture, so there is nothing a keyed cache could keep. The
+ * first batch drawn without a shader lets go of it again ([releaseShaderPaint]), so a shader a game has stopped using
+ * (and whatever images it holds) does not stay reachable through here; that costs a native setter call per switch
+ * between the two kinds of batch, and no allocation. [shaderPaintSource] tracks the Compose wrapper, which is what
+ * the caller keeps, because reading the paint's shader back wraps it in a new object.
+ */
+private val shaderPaint = Paint().apply { color = -1 }
+private var shaderPaintSource: Shader? = null
+
+private fun shaderPaintFor(shader: Shader, replace: Boolean): Paint {
+    if (shaderPaintSource !== shader) {
+        shaderPaint.shader = shader.skiaShader
+        shaderPaintSource = shader
+    }
+    return shaderPaint.apply { blendMode = if (replace) BlendMode.SRC else BlendMode.SRC_OVER }
+}
+
+private fun releaseShaderPaint() {
+    if (shaderPaintSource != null) {
+        shaderPaint.shader = null
+        shaderPaintSource = null
+    }
 }
 
 private fun TileMode.toSkiaTileMode() = when (this) {
@@ -107,11 +135,14 @@ internal actual fun drawTriangles(
     isAntiAlias: Boolean,
     tileMode: TileMode,
     filterQuality: FilterQuality,
+    shader: Shader?,
 ) {
-    val paint = if (texture != null) {
-        texturePaintFor(texture, replace, tileMode, filterQuality)
-    } else {
-        if (replace) replaceTrianglePaint else trianglePaint
+    if (shader == null) releaseShaderPaint()
+    val paint = when {
+        shader != null -> shaderPaintFor(shader, replace)
+        texture != null -> texturePaintFor(texture, replace, tileMode, filterQuality)
+        replace -> replaceTrianglePaint
+        else -> trianglePaint
     }
     paint.isAntiAlias = isAntiAlias
     if (drawTrianglesThroughFastPath(canvas.skiaCanvas, paint, positions, colors, indices, vertexCount, indexCount, texCoords)) return
