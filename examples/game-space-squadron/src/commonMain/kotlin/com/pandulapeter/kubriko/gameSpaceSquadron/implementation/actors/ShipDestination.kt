@@ -27,6 +27,8 @@ import com.pandulapeter.kubriko.keyboardInput.extensions.KeyboardDirectionState
 import com.pandulapeter.kubriko.keyboardInput.extensions.directionState
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.ViewportManager
+import com.pandulapeter.kubriko.pointerInput.PointerButton
+import com.pandulapeter.kubriko.pointerInput.PointerButtonSet
 import com.pandulapeter.kubriko.pointerInput.PointerInputAware
 import com.pandulapeter.kubriko.pointerInput.PointerInputManager
 import com.pandulapeter.kubriko.types.SceneOffset
@@ -84,13 +86,15 @@ internal class ShipDestination : Positionable, PointerInputAware, KeyboardInputA
         }
     }
 
-    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         if (movementPointerId == null) {
             movementPointerId = pointerId
         }
     }
 
-    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         if (movementPointerId == pointerId) {
             movementPointerId = null
             previousPointerOffset = null

@@ -34,6 +34,8 @@ import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.Manager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.ViewportManager
+import com.pandulapeter.kubriko.pointerInput.PointerButton
+import com.pandulapeter.kubriko.pointerInput.PointerButtonSet
 import com.pandulapeter.kubriko.pointerInput.PointerInputAware
 import com.pandulapeter.kubriko.types.AngleRadians
 import com.pandulapeter.kubriko.types.SceneOffset
@@ -174,7 +176,8 @@ internal class ControlOverlayManager(
         }
     }
 
-    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         registerInteraction()
         val joystickLayout = joystickLayout
         val isBottomLeftQuadrant = joystickLayout.isEnabled && joystickLayout.isWithinTriggerRegion(screenOffset, viewportManager.size.value.height)
@@ -255,7 +258,8 @@ internal class ControlOverlayManager(
         }
     }
 
-    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         registerInteraction()
         when (pointerId) {
             joystickPointerId -> {

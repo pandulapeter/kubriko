@@ -35,6 +35,8 @@ import com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.ViewportManager
+import com.pandulapeter.kubriko.pointerInput.PointerButton
+import com.pandulapeter.kubriko.pointerInput.PointerButtonSet
 import com.pandulapeter.kubriko.pointerInput.PointerInputAware
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
@@ -146,7 +148,8 @@ internal class Ball(
         collisionMask.position = body.position
     }
 
-    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         if (stateManager.isRunning.value) {
             trackingPointerId = pointerId
             if (state == State.UNINITIALIZED) {
@@ -155,7 +158,8 @@ internal class Ball(
         }
     }
 
-    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         if (stateManager.isRunning.value && state == State.POSITIONING && trackingPointerId == pointerId) {
             state = State.LAUNCHED
             audioManager.playPaddleHitSoundEffect()

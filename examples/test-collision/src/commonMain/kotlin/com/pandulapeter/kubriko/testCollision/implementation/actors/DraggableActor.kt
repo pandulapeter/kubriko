@@ -28,6 +28,8 @@ import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.toSceneOffset
 import com.pandulapeter.kubriko.manager.ViewportManager
+import com.pandulapeter.kubriko.pointerInput.PointerButton
+import com.pandulapeter.kubriko.pointerInput.PointerButtonSet
 import com.pandulapeter.kubriko.pointerInput.PointerInputAware
 import com.pandulapeter.kubriko.types.AngleRadians
 import kotlin.random.Random
@@ -54,7 +56,8 @@ internal abstract class DraggableActor(
         viewportManager = kubriko.get()
     }
 
-    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         if (!isBeingDragged) {
             val sceneOffset = screenOffset.toSceneOffset(viewportManager)
             isBeingDragged = sceneOffset.isCollidingWith(collisionMask)
@@ -66,7 +69,8 @@ internal abstract class DraggableActor(
         }
     }
 
-    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         if (pointerId == trackingPointerId) {
             isBeingDragged = false
         }

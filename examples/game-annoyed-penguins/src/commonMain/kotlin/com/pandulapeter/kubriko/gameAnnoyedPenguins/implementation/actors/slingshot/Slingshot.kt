@@ -32,6 +32,8 @@ import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.ViewportManager
 import com.pandulapeter.kubriko.physics.PhysicsBody
 import com.pandulapeter.kubriko.physics.RigidBody
+import com.pandulapeter.kubriko.pointerInput.PointerButton
+import com.pandulapeter.kubriko.pointerInput.PointerButtonSet
 import com.pandulapeter.kubriko.pointerInput.PointerInputAware
 import com.pandulapeter.kubriko.pointerInput.PointerInputManager
 import com.pandulapeter.kubriko.sceneEditor.Editable
@@ -163,7 +165,8 @@ internal class Slingshot private constructor(state: State) : Visible, Editable<S
         }
     }
 
-    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         activePenguin?.shouldBeFollowedByCamera = false
     }
 
@@ -178,7 +181,8 @@ internal class Slingshot private constructor(state: State) : Visible, Editable<S
         viewportManager.multiplyScaleFactor(factor)
     }
 
-    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) {
+    override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+        if (button != PointerButton.Primary) return
         if (pointerId == aimingPointerId) {
             aimingPointerId = null
         }
