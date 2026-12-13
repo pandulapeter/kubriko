@@ -124,6 +124,15 @@ class KotlinClassTest {
     }
 
     @Test
+    fun aParametersTypeArgumentsAndItsDefaultValueKeepTheParametersApart() {
+        val text = "package game\n\nimport com.pandulapeter.kubriko.actor.body.BoxBody\nimport com.pandulapeter.kubriko.actor.traits.Visible\n\n" +
+            "abstract class Walker(val label: String = \"hp<10\", val limit: Boolean = 1<2, body: BoxBody) : Visible {\n" +
+            "    abstract val tags: Map<String, Int>\n}\n"
+
+        assertEquals(listOf(KotlinClass.Parameter("body", "BoxBody")), KotlinClass.allIn(text, "Walker.kt").single().needs)
+    }
+
+    @Test
     fun aFunctionMayShareItsNameWithAGeneratedProperty() =
         assertEquals(listOf("Walker"), namesIn("open class Walker : Actor {\n    fun isTouchingGround() = true\n    fun color() = 1\n    fun findManager() = 1\n}"))
 

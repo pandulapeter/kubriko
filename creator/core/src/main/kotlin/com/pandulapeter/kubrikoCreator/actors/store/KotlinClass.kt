@@ -390,16 +390,19 @@ internal data class KotlinClass(
 
         /**
          * The parts of [code] between its commas in no brackets, type arguments' angle brackets included: one opens right
-         * after a name, and an arrow's `>` closes none.
+         * after a name in a part's type, never in a default value after its `=`, and an arrow's `>` closes none.
          */
         private fun splitOutsideBrackets(code: String): List<String> {
             var typeArgumentDepth = 0
+            var isInDefaultValue = false
             val commas = outsideBrackets(code, 0).filter { (index, char) ->
                 when {
+                    isInDefaultValue -> Unit
+                    char == '=' && typeArgumentDepth == 0 -> isInDefaultValue = true
                     char == '<' && code.getOrNull(index - 1)?.isLetterOrDigit() == true -> typeArgumentDepth++
                     char == '>' && typeArgumentDepth > 0 && code.getOrNull(index - 1) != '-' -> typeArgumentDepth--
                 }
-                char == ',' && typeArgumentDepth == 0
+                (char == ',' && typeArgumentDepth == 0).also { if (it) isInDefaultValue = false }
             }.map { it.first }.toList()
             return (listOf(-1) + commas).zip(commas + code.length) { from, to -> code.substring(from + 1, to).trim() }.filter { it.isNotEmpty() }
         }
