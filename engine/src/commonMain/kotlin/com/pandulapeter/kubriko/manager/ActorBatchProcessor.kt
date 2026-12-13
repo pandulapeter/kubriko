@@ -64,6 +64,14 @@ internal class ActorBatchProcessor(
     val overlayActors: StateFlow<ImmutableList<Overlay>> = _overlayActors.asStateFlow()
 
     /**
+     * Which actors [membershipOf] holds, kept from one batch to the next: building it anew costs an entry for every
+     * actor in the scene, on every batch. It is trusted only for the very list it was left describing, so a batch
+     * that failed halfway leaves the next one to build it again.
+     */
+    private val membership = HashSet<Actor>()
+    private var membershipOf: List<Actor>? = null
+
+    /**
      * Applies every operation queued so far synchronously on the calling thread, round after round until the
      * callbacks enqueue nothing more, then starts the background batch processor. Runs once per instance, when the
      * Kubriko instance is first started, so that `onAdded` always sees every Manager initialized and the first tick
@@ -148,8 +156,12 @@ internal class ActorBatchProcessor(
         // linear and bulk removal never scans the whole list per removed actor.
         val workingList = ArrayList<Actor>(publishedList.size)
         workingList.addAll(publishedList)
-        val workingSet = HashSet<Actor>(workingList.size * 2)
-        workingSet.addAll(workingList)
+        val workingSet = membership
+        if (membershipOf !== publishedList) {
+            workingSet.clear()
+            workingSet.addAll(workingList)
+        }
+        membershipOf = null
         var didChange = false
         val newlyAdded = LinkedHashSet<Actor>()
         val newlyRemoved = LinkedHashSet<Actor>()
@@ -222,7 +234,11 @@ internal class ActorBatchProcessor(
         }
         if (didChange) {
             publishDerivedActorLists(workingList)
-            _allActors.value = workingList.toImmutableList()
+            val newPublishedList = workingList.toImmutableList()
+            _allActors.value = newPublishedList
+            membershipOf = newPublishedList
+        } else {
+            membershipOf = publishedList
         }
         if (isDisposing.load()) return
         for (actor in newlyRemoved) {

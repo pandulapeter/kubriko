@@ -63,6 +63,29 @@ class ActorManagerMembershipTest {
     }
 
     @Test
+    fun membershipCarriesOverFromOneBatchToTheNext() {
+        val kept = CountingActor()
+        val removed = CountingActor()
+        addAndAwait(kept, removed)
+
+        actorManager.remove(removed)
+        actorManager.awaitProcessed()
+        addAndAwait(kept)
+        addAndAwait(removed)
+        addAndAwait(removed)
+        actorManager.remove(kept)
+        actorManager.awaitProcessed()
+        actorManager.remove(kept)
+        actorManager.awaitProcessed()
+
+        assertEquals(listOf<Actor>(removed), actorManager.allActors.value)
+        assertEquals(1, kept.added.get())
+        assertEquals(1, kept.removed.get())
+        assertEquals(2, removed.added.get())
+        assertEquals(1, removed.removed.get())
+    }
+
+    @Test
     fun actorAddedSeveralTimesIsRemovedWithOneCall() {
         val actor = CountingActor()
         addAndAwait(actor, actor)
