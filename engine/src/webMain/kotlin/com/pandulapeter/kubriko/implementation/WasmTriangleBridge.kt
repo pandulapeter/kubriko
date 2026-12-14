@@ -23,8 +23,8 @@ import kotlin.wasm.unsafe.withScopedMemoryAllocator
  * local Wasm stores, then copy those bytes in one JavaScript call and pass the native API exact counts.
  *
  * This adapter is deliberately wasm-only and falls back to public drawVertices if the expected exports
- * or the draw signature are unavailable. It depends on Skiko's native draw ABI and Kotlin's generated
- * wasmExports binding (also used by Compose resources). The arity check cannot detect same-signature
+ * or the draw signature are unavailable. It depends on Skiko's native draw ABI and on finding the Kotlin
+ * module's own memory ([KOTLIN_WASM_MEMORY_JS]). The arity check cannot detect same-signature
  * semantic changes, so recheck the adapter when either dependency changes.
  *
  * Geometry storage is reused after growth. Each draw creates only the scoped allocator's small control
@@ -91,11 +91,12 @@ internal object WasmTriangleBridge {
     // Diagnostic A/B switch, read once before setup; normal draws carry no flag check.
     if (globalThis.__kubrikoLegacyVertices === true) return null;
     const native = module && module.wasmExports;
-    if (typeof wasmExports === 'undefined' || !wasmExports.memory || !native || !native.memory
+    const source = $KOTLIN_WASM_MEMORY_JS;
+    if (!source || !native || !native.memory
         || typeof native.malloc !== 'function' || typeof native.free !== 'function'
         || typeof native.org_jetbrains_skia_Canvas__1nDrawVertices !== 'function'
         || native.org_jetbrains_skia_Canvas__1nDrawVertices.length !== 10) return null;
-    const bridge = { native, pointer: 0, capacity: 0, sourceHeap: null, targetHeap: null };
+    const bridge = { native, source, pointer: 0, capacity: 0, sourceHeap: null, targetHeap: null };
     // A cached page can resume after pagehide: its next draw simply reacquires native scratch space.
     globalThis.addEventListener?.('pagehide', () => {
         if (bridge.pointer) native.free(bridge.pointer);
@@ -119,7 +120,7 @@ private external fun createBridge(module: JsAny): JsAny?
         bridge.capacity = capacity;
     }
     // Either allocator can grow its memory, detaching previous views. Resolve both after allocation.
-    const sourceBuffer = wasmExports.memory.buffer;
+    const sourceBuffer = bridge.source.buffer;
     const targetBuffer = native.memory.buffer;
     if (!bridge.sourceHeap || bridge.sourceHeap.buffer !== sourceBuffer) bridge.sourceHeap = new Uint8Array(sourceBuffer);
     if (!bridge.targetHeap || bridge.targetHeap.buffer !== targetBuffer) bridge.targetHeap = new Uint8Array(targetBuffer);

@@ -24,7 +24,7 @@ import kotlin.wasm.unsafe.withScopedMemoryAllocator
  * module is unavailable. The module only arrives through a promise this object subscribes to when it is first used, so
  * the first write of a page, and any other made before control returns to the event loop, takes the fallback.
  *
- * Like `WasmTriangleBridge`, it reaches Skiko's module and Kotlin's generated `wasmExports` binding directly, so it
+ * Like `WasmTriangleBridge`, it reaches Skiko's module and the Kotlin module's own memory ([KOTLIN_WASM_MEMORY_JS]) directly, so it
  * depends on that layout: recheck it when Skiko or Kotlin/Wasm is bumped. Only one row is staged at a time, since Wasm
  * memory grown for a whole image never shrinks.
  */
@@ -84,8 +84,9 @@ internal object WasmPixelBridge {
 @JsFun(
     """(module, sourceAddress, byteCount, targetAddress) => {
     const native = module && module.wasmExports;
-    if (typeof wasmExports === 'undefined' || !wasmExports.memory || !native || !native.memory) return false;
-    new Uint8Array(native.memory.buffer).set(new Uint8Array(wasmExports.memory.buffer, sourceAddress, byteCount), targetAddress);
+    const source = $KOTLIN_WASM_MEMORY_JS;
+    if (!source || !native || !native.memory) return false;
+    new Uint8Array(native.memory.buffer).set(new Uint8Array(source.buffer, sourceAddress, byteCount), targetAddress);
     return true;
 }""",
 )
