@@ -27,7 +27,8 @@ nothing but Node.
   reason it exists: that JavaScript never sees the Kotlin compiler, so a typo in it is invisible
   until a browser silently falls back to the slow path or draws the wrong bytes.
 - **After bumping Kotlin, Skiko or Compose Multiplatform.** The bridge reaches past the public API
-  into Skiko's native draw export and Kotlin's generated `wasmExports` binding, and either can move
+  into Skiko's native draw export and into Kotlin's generated glue for the module's own memory
+  (`KOTLIN_WASM_MEMORY_JS`, whose value the check substitutes into the bodies), and either can move
   under it. Pair this with a real browser run — see the limits below.
 - **When a web build renders geometry wrongly, or the web frame rate drops back to what it was
   before the bridge existed.** Running the check first settles whether the staging arithmetic or the
@@ -43,7 +44,8 @@ Byte-exact staging of positions, colors, texture coordinates and indices into th
 argument list and offsets handed to the native draw; untextured batches; growth of either Wasm
 memory between draws (both heap views must be re-resolved, never cached across a growth); scratch
 reallocation on a larger mesh; a failed allocation reporting `false` so the caller falls back; the
-`pagehide` reset; and the setup guard rejecting a module whose exports are missing or whose draw
+`pagehide` reset; finding the module's memory through either Kotlin layout (`wasmExports` before
+2.5, `importObject.intrinsics` since), or through neither; and the setup guard rejecting a module whose exports are missing or whose draw
 function has the wrong arity.
 
 ## What it does not cover

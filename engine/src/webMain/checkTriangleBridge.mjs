@@ -16,9 +16,15 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-const bridgeSource = await readFile(new URL('./kotlin/com/pandulapeter/kubriko/implementation/WasmTriangleBridge.kt', import.meta.url), 'utf8');
-const functions = [...bridgeSource.matchAll(/@JsFun\("""([\s\S]*?)"""\)/g)].map(m => m[1]);
+const kotlinSource = name => readFile(new URL(`./kotlin/com/pandulapeter/kubriko/implementation/${name}.kt`, import.meta.url), 'utf8');
+// The bodies interpolate the Kotlin constant naming the module's memory, so substitute its value as the compiler does.
+const memoryDeclaration = (await kotlinSource('KotlinWasmMemory')).match(/KOTLIN_WASM_MEMORY_JS\s*=\s*((?:"[^"]*"\s*\+?\s*)+)/);
+assert.ok(memoryDeclaration);
+const memoryExpression = [...memoryDeclaration[1].matchAll(/"([^"]*)"/g)].map(m => m[1]).join('');
+const functions = [...(await kotlinSource('WasmTriangleBridge')).matchAll(/@JsFun\("""([\s\S]*?)"""\)/g)]
+  .map(m => m[1].replaceAll('$KOTLIN_WASM_MEMORY_JS', memoryExpression));
 assert.equal(functions.length, 2);
+assert.ok(functions.every(f => !f.includes('$')));
 const sourceMemory = new WebAssembly.Memory({initial: 32});
 const targetMemory = new WebAssembly.Memory({initial: 32});
 let hide, drawArgs, frees = 0, allocations = 0, failAllocation = false;
@@ -62,5 +68,15 @@ assert.equal(draw(bridge,128,42,11,22,3,24,-1,3,36,13), false);
 failAllocation = false;
 assert.equal(draw(bridge,128,42,11,22,3,24,-1,3,36,13), true);
 assert.equal(frees, 2);
+
+// Kotlin 2.5 imports the module's memory from importObject.intrinsics instead of exporting it through wasmExports.
+const importedMemory = new WebAssembly.Memory({initial: 32});
+const importContext = vm.createContext({importObject: {intrinsics: {memory: importedMemory}}, globalThis: {addEventListener: () => {}}});
+const importedBridge = vm.runInContext(`(${functions[0]})`, importContext)({wasmExports: native});
+new Uint8Array(importedMemory.buffer).set([1, 2, 3, 4, 5, 6], 256);
+assert.equal(vm.runInContext(`(${functions[1]})`, importContext)(importedBridge,256,6,11,22,3,24,-1,3,0,13), true);
+assert.deepEqual([...new Uint8Array(targetMemory.buffer,64,6)], [1, 2, 3, 4, 5, 6]);
+// Without either layout there is no memory to copy from, so setup leaves drawing on the fallback.
+assert.equal(vm.runInContext(`(${functions[0]})`, vm.createContext({globalThis: {}}))({wasmExports: native}), null);
 
 console.log('PASS: WasmTriangleBridge byte/count/lifetime/fallback checks. Not full GPU equivalence.');
