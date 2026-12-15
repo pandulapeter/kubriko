@@ -16,7 +16,7 @@ W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
 `ui/Console.kt`).
-W19 and W20 stand alone.
+W19 stands alone.
 
 ## S10: Say what creating a project is doing, and for how long, instead of a bare spinner
 
@@ -323,76 +323,3 @@ a main class for the session task itself to work, and then the classpath task wr
   the task is gone.
 - `ProjectTemplateIntegrationTest` (opt-in): a game played through the session task with the daemon started on
   `-Dfile.encoding=ISO-8859-1` logs an accented line that arrives whole.
-
-## W20: Read the Scene editor's classpath file before the next build can write it, and say why it couldn't be read
-
-**Kind:** bug  ·  **Severity:** low
-**Challenged:** amended — the Scene controller is the only writer of its classpath file, so a lock of its own around
-the build and the read is chosen, with no change to what `SceneClassesBuild` hands on; the play and reload builds'
-reads of their own files are named and left.
-**Files:** `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneEditingController.kt`
-(`buildAndLoad`, `readClasspath`),
-`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/SceneProblem.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/texts/SceneProblemTexts.kt`, `src/main/composeResources/values/strings.xml`,
-tests below
-
-### Problem
-1. Every build of the Scene editor's classes writes the same file (`SessionInitScript.classpathFileOf`), and
-   `CreatorTaskRunner` keeps those builds from overlapping (`classpathBuildLock`). The file is read, and then
-   deleted, after the lock is released:
-
-   ```kotlin
-   val isBuilt = classes.runTask(SessionInitScript.CLASSPATH_TASK_NAME, mapOf(…, "kubrikoCreatorClasspathFile" to classes.classpathFile.absolutePath))
-   val classpath = if (isBuilt) withContext(ioDispatcher) { readClasspath(classes.classpathFile) } else null
-   ```
-
-   ```kotlin
-   private fun readClasspath(file: File) = try {
-       ProjectClasspath.parse(file.readText())
-   } catch (_: Exception) {
-       null
-   } finally {
-       file.delete()
-   }
-   ```
-
-   A second build can already wait for the lock while the first runs (`prepare()` followed by `reload()`, or `update()`
-   after a change), and starts the moment the first returns. Its task has to finish between the first build's
-   `readText` and `delete` for the delete to take the second build's file, which then reads nothing and fails the
-   Scene with `CLASSPATH_NOT_READ`; a Gradle task takes far longer than that gap, so this needs a starved IO thread,
-   but nothing rules it out. On Windows a read overlapping the next write can also fail either of them.
-   `GameBuilds.prepareLaunch` and `buildProjectClasses` read their own files after the lock too and never delete them,
-   so a build that succeeded without writing would be read as the build before it; they are left, since the same init
-   script writes all three.
-2. `SceneProblem.CLASSPATH_NOT_READ` says only that the classes couldn't be read: `readClasspath` swallows the
-   exception, and the file is gone by the time anyone could look at it, so neither the cause (missing, unreadable, not
-   a classpath) nor the path reaches the console.
-
-### Fix
-Several designs are reasonable; the first is chosen:
-
-0. **A lock in the controller (chosen):** `SceneEditingController` holds a `Mutex` around the classpath task and the
-   read and delete of its file. Only this controller builds into `classpathFileOf`, so nothing else has to know;
-   `SceneClassesBuild` and `CreatorTaskRunner` stay as they are. A load cancelled while it reads still holds the lock
-   until its read and delete finished (`withContext` returns only then). Its cost: a build waiting here isn't counted
-   in `runningBuilds` until it starts, while the one it waits for is.
-1. **Read under the build's lock:** `SceneClassesBuild` gains `suspend fun buildClasspath(): ClasspathBuild`
-   (built and read, built but not read with the cause, or not built) in place of `classpathFile` and the
-   `runTask` call for the classpath task; `WorkspaceSceneClasses` implements it through a new
-   `CreatorTaskRunner.run` overload that takes what to do with the lock still held after a successful build, where the
-   file is read on the IO dispatcher and deleted. `SceneEditingController.buildAndLoad` keeps only the verdicts.
-2. **A file per build:** the controller passes a fresh file name (a counter beside the project's hash, in the same
-   settings folder) for every build, and deletes its own after reading. No contract change, but a Creator that is
-   killed leaves files behind, so `SessionInitScript` would have to sweep them when a workspace opens.
-3. **Never delete:** the file is overwritten by every build. Smallest, but a build that succeeds without writing (an
-   init script that is out of date) would then load the classpath of an earlier build without a word.
-
-With any of them, `CLASSPATH_NOT_READ` gets the file's path and the cause as arguments (the exception's text, "the
-file is missing", or "it isn't a classpath"), shown in the console entry and the Scene's notice, as `VIEW_FAILED`
-shows its exception.
-
-### Tests
-- `SceneEditingControllerTest`: `aBuildWhoseClasspathCantBeReadSaysSoRatherThanThatTheBuildFailed` also expects the
-  path and the cause among the arguments, for a missing file and for one that isn't a classpath; a second build
-  queued behind the first starts only once the first read its classpath (the fake holds the first read at a gate and
-  counts the builds started, on the injected dispatchers, with `awaitIdle`).

@@ -14,6 +14,8 @@ import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -33,37 +35,67 @@ internal class SceneClassesLoader(
     private val ioDispatcher: CoroutineDispatcher,
     private val report: (ConsoleEntry) -> Unit,
 ) {
+    /**
+     * Held from the start of a build until the classpath file it wrote is read and deleted, since every build writes the
+     * same one, and a cancelled load may still be reading it when the next build is asked for.
+     */
+    private val classpathFileLock = Mutex()
     private var lastReportedNewer: List<SharedLibraries.NewerLibrary> = emptyList()
 
     /**
      * Builds the project and loads its classes, or says why it couldn't.
      */
-    suspend fun buildAndLoad(): LoadResult {
+    suspend fun buildAndLoad(): LoadResult = when (val built = build()) {
+        Built.Failed -> LoadResult.Failed(SceneProblem.BUILD_FAILED)
+        is Built.Unread -> {
+            report(ConsoleEntry.Status(built.reason, isError = true, arguments = built.arguments))
+            LoadResult.Failed(built.reason, built.arguments)
+        }
+        is Built.Read -> load(built.classpath, built.looks)
+    }
+
+    /**
+     * What a build left: nothing, a classpath that can't be read, or one built from the Actor types' looks at the time.
+     */
+    private sealed interface Built {
+        data object Failed : Built
+
+        class Unread(val reason: SceneProblem, val arguments: List<String>) : Built
+
+        class Read(val classpath: ProjectClasspath, val looks: Map<String, ActorTypeLook>) : Built
+    }
+
+    /**
+     * Builds the project and reads the classpath the build wrote, before another one can write it again.
+     */
+    private suspend fun build(): Built = classpathFileLock.withLock {
         classes.awaitWrites()
         val looks = sources.actorTypeLooks()
         val isBuilt = classes.runTask(
             SessionInitScript.CLASSPATH_TASK_NAME,
             mapOf("kubrikoCreatorMode" to "classpath", "kubrikoCreatorClasspathFile" to classes.classpathFile.absolutePath),
         )
-        val classpath = if (isBuilt) withContext(ioDispatcher) { readClasspath(classes.classpathFile) } else null
-        return when {
-            !isBuilt -> LoadResult.Failed(SceneProblem.BUILD_FAILED)
-            classpath == null -> LoadResult.Failed(SceneProblem.CLASSPATH_NOT_READ).also { report(ConsoleEntry.Status(SceneProblem.CLASSPATH_NOT_READ, isError = true)) }
-            classpath.kubrikoVersion != runtime.creatorKubrikoVersion -> LoadResult.Unsupported(SceneProblem.UNSUPPORTED, listOf(runtime.creatorKubrikoVersion, classpath.kubrikoVersion))
-            else -> when (val verdict = SharedLibraries.check(classpath.libraries, runtime.creatorLibraries)) {
-                is SharedLibraries.Verdict.Refused -> LoadResult.Unsupported(
-                    SceneProblem.UNSUPPORTED_LIBRARY,
-                    verdict.library.let { listOf(it.module, it.projectVersion, it.creatorVersion) },
-                )
-                else -> {
-                    reportNewer(verdict)
-                    load(classpath, looks)
-                }
+        if (isBuilt) withContext(ioDispatcher) { readClasspath(classes.classpathFile, looks) } else Built.Failed
+    }
+
+    /**
+     * Loads the classes of [classpath] if they can share Creator's, which is said in the console when it isn't certain.
+     */
+    private suspend fun load(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>): LoadResult = when {
+        classpath.kubrikoVersion != runtime.creatorKubrikoVersion -> LoadResult.Unsupported(SceneProblem.UNSUPPORTED, listOf(runtime.creatorKubrikoVersion, classpath.kubrikoVersion))
+        else -> when (val verdict = SharedLibraries.check(classpath.libraries, runtime.creatorLibraries)) {
+            is SharedLibraries.Verdict.Refused -> LoadResult.Unsupported(
+                SceneProblem.UNSUPPORTED_LIBRARY,
+                verdict.library.let { listOf(it.module, it.projectVersion, it.creatorVersion) },
+            )
+            else -> {
+                reportNewer(verdict)
+                loadEntryPoint(classpath, looks)
             }
         }
     }
 
-    private suspend fun load(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>) = try {
+    private suspend fun loadEntryPoint(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>) = try {
         val loaded = createDisposingIfCancelled(
             ioDispatcher,
             create = { runtime.entryPointLoader.load(classpath).also(actorTypes::update) },
@@ -97,12 +129,17 @@ internal class SceneClassesLoader(
     }
 
     /**
-     * The classpath the build wrote into [file], or null if it can't be read or isn't one.
+     * The classpath the build wrote into [file], which is deleted, as a build that writes none must not pass for the one
+     * before it.
      */
-    private fun readClasspath(file: File) = try {
-        ProjectClasspath.parse(file.readText())
-    } catch (_: Exception) {
-        null
+    private fun readClasspath(file: File, looks: Map<String, ActorTypeLook>): Built = try {
+        if (file.isFile) {
+            ProjectClasspath.parse(file.readText())?.let { Built.Read(it, looks) } ?: Built.Unread(SceneProblem.CLASSPATH_INVALID, listOf(file.path))
+        } else {
+            Built.Unread(SceneProblem.CLASSPATH_MISSING, listOf(file.path))
+        }
+    } catch (exception: Exception) {
+        Built.Unread(SceneProblem.CLASSPATH_NOT_READ, listOf(file.path, exception.toString()))
     } finally {
         file.delete()
     }

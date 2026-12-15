@@ -143,7 +143,7 @@ public class SceneEditingController(
                 }.also {
                     report(ConsoleEntry.Status(SceneStatus.OPENED, arguments = listOf(((currentTimeMillis() - startTime) / 100 / 10f).toString())))
                 }
-                is LoadResult.Failed -> SceneEditingState.Failed(openingScene ?: scene, result.reason).also { forget(loading) }
+                is LoadResult.Failed -> SceneEditingState.Failed(openingScene ?: scene, result.reason, result.arguments).also { forget(loading) }
                 is LoadResult.Unsupported -> SceneEditingState.Unsupported(openingScene ?: scene, result.reason, result.arguments).also { forget(loading) }
             }
             if (isLoadingOutdated) followChange()

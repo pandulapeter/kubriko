@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneFileProblem
 import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -30,10 +31,12 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeFalse
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -68,6 +71,7 @@ class SceneEditingControllerTest {
      * What a build writes as its classpath file, given what it should; null to write none.
      */
     private var writtenClasspath: (String) -> String? = { it }
+    private var isClasspathFileReadable = true
     private val ballLook = ActorTypeLook(ActorShape.CIRCLE, color = 0xFFFFFFFF, width = 20f, height = 20f)
     private val brickLook = ActorTypeLook(ActorShape.RECTANGLE, color = 0xFFE0605A, width = 100f, height = 36f)
     private var actorTypeLooks = mapOf("Ball" to ballLook, "Brick" to brickLook)
@@ -87,6 +91,7 @@ class SceneEditingControllerTest {
     private fun TestScope.createController(
         scope: CoroutineScope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
         creatorLibraries: Map<String, String> = emptyMap(),
+        ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
     ) = SceneEditingController(
         runtime = SceneRuntimeSetup("1.0.0", creatorLibraries, entryPointLoader = { loader.load(it) }),
         classes = object : SceneClassesBuild {
@@ -95,7 +100,9 @@ class SceneEditingControllerTest {
             override suspend fun runTask(taskName: String, properties: Map<String, String>): Boolean {
                 tasks += taskName to properties
                 buildGate?.await()
-                writtenClasspath("kubrikoVersion=$projectVersion\n/game/build/libs/game.jar$projectLibraries")?.let(File(properties.getValue("kubrikoCreatorClasspathFile"))::writeText)
+                writtenClasspath("kubrikoVersion=$projectVersion\n/game/build/libs/game.jar$projectLibraries")?.let { written ->
+                    File(properties.getValue("kubrikoCreatorClasspathFile")).apply { writeText(written); setReadable(isClasspathFileReadable) }
+                }
                 return isBuildSuccessful
             }
 
@@ -123,7 +130,7 @@ class SceneEditingControllerTest {
         },
         scope = scope,
         releaseScope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
-        ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+        ioDispatcher = ioDispatcher,
         report = { reports += it },
         currentTimeMillis = { 1_500L * tasks.size },
         mayLoadChangedCode = { mayLoadChangedCode },
@@ -408,16 +415,44 @@ class SceneEditingControllerTest {
     @Test
     fun aBuildWhoseClasspathCantBeReadSaysSoRatherThanThatTheBuildFailed() = runTest {
         val controller = createController()
-        listOf<(String) -> String?>({ null }, { "Not a classpath." }).forEach { written ->
+        val path = File(root, "classpath.txt").path
+        listOf<Pair<(String) -> String?, SceneProblem>>({ _: String -> null } to SceneProblem.CLASSPATH_MISSING, { _: String -> "Not a classpath." } to SceneProblem.CLASSPATH_INVALID).forEach { (written, problem) ->
             writtenClasspath = written
             reports.clear()
             controller.open(scene)
-            assertEquals(SceneEditingState.Failed(scene, SceneProblem.CLASSPATH_NOT_READ), controller.state.value)
-            assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(SceneProblem.CLASSPATH_NOT_READ, isError = true)), reports)
+            assertEquals(SceneEditingState.Failed(scene, problem, listOf(path)), controller.state.value)
+            assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(problem, isError = true, arguments = listOf(path))), reports)
         }
         writtenClasspath = { it }
         controller.reload()
         assertIs<SceneEditingState.Open>(controller.state.value)
+    }
+
+    @Test
+    fun aClasspathFileThatCantBeReadIsNamedWithWhatWentWrong() = runTest {
+        isClasspathFileReadable = false
+        assumeFalse(File(root, "probe").apply { writeText(""); setReadable(false) }.canRead())
+        val controller = createController()
+        controller.open(scene)
+        val failed = assertIs<SceneEditingState.Failed>(controller.state.value)
+        assertEquals(SceneProblem.CLASSPATH_NOT_READ, failed.reason)
+        assertEquals(File(root, "classpath.txt").path, failed.arguments.first())
+        assertContains(failed.arguments.last(), "Exception")
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(SceneProblem.CLASSPATH_NOT_READ, isError = true, arguments = failed.arguments)), reports)
+    }
+
+    @Test
+    fun aBuildStartsOnlyOnceTheOneBeforeItHadItsClasspathRead() = runTest {
+        val controller = createController(ioDispatcher = StandardTestDispatcher(testScheduler))
+        controller.open(scene)
+        assertEquals(1, tasks.size)
+        assertTrue(File(root, "classpath.txt").isFile, "built, and not read yet")
+        controller.reload()
+        assertEquals(1, tasks.size, "the cancelled load may still read the file the next build writes")
+        runCurrent()
+        assertEquals(2, tasks.size)
+        assertIs<SceneEditingState.Open>(controller.state.value)
+        assertFalse(File(root, "classpath.txt").exists())
     }
 
     @Test

@@ -22,7 +22,7 @@ internal sealed interface LoadResult {
         val looks: Map<String, ActorTypeLook>,
     ) : LoadResult
 
-    data class Failed(val reason: SceneProblem) : LoadResult
+    data class Failed(val reason: SceneProblem, val arguments: List<String> = emptyList()) : LoadResult
 
     data class Unsupported(val reason: SceneProblem, val arguments: List<String>) : LoadResult
 }
