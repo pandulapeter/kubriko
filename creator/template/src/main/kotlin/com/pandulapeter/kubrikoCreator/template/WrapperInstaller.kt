@@ -13,7 +13,8 @@ import java.io.File
 
 /**
  * Adds the Gradle wrapper (`gradlew` and its files) to a new project. Interrupting the calling thread cancels a download
- * in progress: [install] then throws an [InterruptedException], once Gradle stopped.
+ * in progress: [install] then throws an [InterruptedException], once Gradle stopped, or
+ * didn't in time.
  */
 public fun interface WrapperInstaller {
 

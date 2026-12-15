@@ -35,6 +35,7 @@ public enum class WorkspaceStatus(override val english: String) : DomainText {
     BLOCK_TYPES_SAVED_AGAIN("Kubriko Creator could write its changes again."),
     BROWSER_NOT_OPENED("The browser couldn't be opened, so open this address in one to play: %1\$s"),
     BUILD_FAILED("The build failed."),
+    BUILD_NOT_STOPPED("Gradle didn't stop the cancelled build within %1\$s seconds, so it may still be running beside the next one."),
     BUILDING("Building the project…"),
     BUILDING_WITH_UNSAVED_TYPES("Building with %1\$s as it is on disk, since Kubriko Creator couldn't save it: %2\$s"),
     BUILDING_WITH_UNWRITTEN_GENERATED_CODE("Building with the generated code as it is on disk, since Kubriko Creator couldn't write it: %1\$s"),

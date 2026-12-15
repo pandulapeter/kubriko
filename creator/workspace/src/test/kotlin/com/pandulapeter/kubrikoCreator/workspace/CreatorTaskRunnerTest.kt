@@ -36,6 +36,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreatorTaskRunnerTest {
@@ -245,6 +246,13 @@ class CreatorTaskRunnerTest {
         build.currentRun.onEvent(GradleBuildEvent.Problem("Through the link", File(link, "src/Ball.kt"), line = null, column = null))
         build.currentRun.onEvent(GradleBuildEvent.Problem("The file itself", File(project, "src/Ball.kt"), line = null, column = null))
         assertEquals(listOf("src/Ball.kt", "src/Ball.kt"), console.lines.value.entries.filterIsInstance<ConsoleEntry.Problem>().map { it.path })
+    }
+
+    @Test
+    fun aCancelledBuildGradleDoesNotStopIsSaid() = runTest {
+        start(createRunner())
+        build.currentRun.onEvent(GradleBuildEvent.NotStopped(30.seconds))
+        assertEquals(ConsoleEntry.Status(WorkspaceStatus.BUILD_NOT_STOPPED, isError = true, arguments = listOf("30")), console.lines.value.entries.last())
     }
 
     @Test

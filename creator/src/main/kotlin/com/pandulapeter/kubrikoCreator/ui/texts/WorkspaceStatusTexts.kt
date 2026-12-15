@@ -31,6 +31,7 @@ import kubriko.creator.generated.resources.status_block_type_not_saved
 import kubriko.creator.generated.resources.status_block_types_saved_again
 import kubriko.creator.generated.resources.status_browser_not_opened
 import kubriko.creator.generated.resources.status_build_failed
+import kubriko.creator.generated.resources.status_build_not_stopped
 import kubriko.creator.generated.resources.status_building
 import kubriko.creator.generated.resources.status_building_with_unsaved_types
 import kubriko.creator.generated.resources.status_building_with_unwritten_generated_code
@@ -128,6 +129,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.BLOCK_TYPES_SAVED_AGAIN -> Res.string.status_block_types_saved_again
     WorkspaceStatus.BROWSER_NOT_OPENED -> Res.string.status_browser_not_opened
     WorkspaceStatus.BUILD_FAILED -> Res.string.status_build_failed
+    WorkspaceStatus.BUILD_NOT_STOPPED -> Res.string.status_build_not_stopped
     WorkspaceStatus.REFERENCE_MISSING -> Res.string.status_reference_missing
     WorkspaceStatus.BUILDING -> Res.string.status_building
     WorkspaceStatus.BUILDING_WITH_UNSAVED_TYPES -> Res.string.status_building_with_unsaved_types

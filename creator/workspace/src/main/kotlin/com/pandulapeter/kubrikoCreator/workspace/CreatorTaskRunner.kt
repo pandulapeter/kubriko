@@ -127,6 +127,8 @@ internal class CreatorTaskRunner(
                 onEvent = { event ->
                     when (event) {
                         is GradleBuildEvent.Output -> outputTail.add(event.line)
+                        is GradleBuildEvent.NotStopped ->
+                            console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_NOT_STOPPED, isError = true, arguments = listOf(event.timeout.inWholeSeconds.toString())))
                         is GradleBuildEvent.Problem -> {
                             hasReportedProblems.set(true)
                             console.append(event.toConsoleEntry())

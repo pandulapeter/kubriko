@@ -88,7 +88,7 @@ class ToolingOutcomeTest {
         val outcome = stoppingOutcome()
         val waiting = async(start = CoroutineStart.UNDISPATCHED) {
             try {
-                outcome.await()
+                outcome.await(onGivenUp = { events += "given up" })
             } catch (exception: CancellationException) {
                 events += "returned"
                 throw exception
@@ -113,7 +113,8 @@ class ToolingOutcomeTest {
     @Test
     fun aCancelledCoroutineWaitsForAnOperationThatNeverStopsOnlyUntilTheStopTimeout() = blockingTest {
         val outcome = ToolingOutcome<Unit>(cancel = {}, stopTimeout = 50.milliseconds)
-        async(start = CoroutineStart.UNDISPATCHED) { outcome.await() }.cancelAndJoin()
+        async(start = CoroutineStart.UNDISPATCHED) { outcome.await(onGivenUp = { events += "given up" }) }.cancelAndJoin()
         assertFalse(outcome.hasEnded)
+        assertEquals(listOf("given up"), events.toList())
     }
 }

@@ -16,7 +16,7 @@ public interface ProjectBuild : AutoCloseable {
 
     /**
      * Runs [taskPath] and suspends until it finishes. Cancelling the calling coroutine cancels the build, which also
-     * stops a running session process.
+     * stops a running session process; Gradle then has a while to stop it ([GradleBuildEvent.NotStopped]).
      *
      * @return Whether the build succeeded.
      */

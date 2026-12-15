@@ -18,7 +18,6 @@ import org.gradle.tooling.events.ProgressListener
 import org.gradle.tooling.events.StatusEvent
 import org.gradle.tooling.events.download.FileDownloadOperationDescriptor
 import java.io.File
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * Generates the wrapper by running Gradle's own `wrapper` task, so Kubriko Creator doesn't have to ship the wrapper's
@@ -28,7 +27,7 @@ internal object GradleWrapperInstaller : WrapperInstaller {
 
     override fun install(projectDirectory: File, gradleVersion: String, onProgress: (CreationProgress) -> Unit) {
         val cancellation = GradleConnector.newCancellationTokenSource()
-        val outcome = ToolingOutcome<Void?>(cancel = cancellation::cancel, stopTimeout = STOP_TIMEOUT)
+        val outcome = ToolingOutcome<Void?>(cancel = cancellation::cancel)
         val connection = GradleConnector.newConnector()
             .forProjectDirectory(projectDirectory)
             .useGradleVersion(gradleVersion)
@@ -65,10 +64,4 @@ internal object GradleWrapperInstaller : WrapperInstaller {
             else -> null
         }
     }
-
-    /**
-     * How long a cancelled download is waited for before what was written is removed anyway, so that a Gradle that never
-     * confirms the cancel can't hold the creation, the next one, or quitting.
-     */
-    private val STOP_TIMEOUT = 30.seconds
 }

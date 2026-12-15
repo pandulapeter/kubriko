@@ -40,7 +40,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   then compiles one generated file (`CreatorTaskRunner.warmUpCompiler`), since Kotlin's compile daemon starts only when
   something needs compiling. The warm-up is silent and never a failed build.
 - **One build at a time:** builds never overlap, a play session's among them (`CreatorTaskRunner.buildLock`), since a
-  second would need a daemon of its own; a cancelled build returns only once Gradle stopped it.
+  second would need a daemon of its own; a cancelled build returns only once Gradle stopped it, or didn't within
+  30 seconds, as the console then says.
 - **The game's module** (`GameModuleChoice`) is the desktop module every build, play session, and Scene class comes
   from. A changed build file asks Gradle for the modules again before the next build rather than at once, since that
   configures the whole build.

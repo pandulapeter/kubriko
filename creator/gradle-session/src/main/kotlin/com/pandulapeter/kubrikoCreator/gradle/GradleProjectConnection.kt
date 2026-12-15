@@ -18,6 +18,7 @@ import org.gradle.tooling.events.problems.LineInFileLocation
 import org.gradle.tooling.events.problems.Severity
 import org.gradle.tooling.events.problems.SingleProblemEvent
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * A long-lived connection to a project's Gradle build, through the Gradle Tooling API, made on first use, so that
@@ -28,11 +29,12 @@ public class GradleProjectConnection(
 ) : ProjectBuild {
     private val lazyConnection = lazy { GradleConnector.newConnector().forProjectDirectory(rootDirectory).connect() }
     private val connection by lazyConnection
+    private val pendingOperations = PendingOperations()
 
     internal suspend fun <T> model(type: Class<T>): T {
         val cancellation = GradleConnector.newCancellationTokenSource()
         val outcome = ToolingOutcome<T>(cancel = cancellation::cancel)
-        connection.model(type).withCancellationToken(cancellation.token()).get(outcome)
+        pendingOperations.follow(outcome) { connection.model(type).withCancellationToken(cancellation.token()).get(outcome) }
         return outcome.await()
     }
 
@@ -44,9 +46,11 @@ public class GradleProjectConnection(
         val cancellation = GradleConnector.newCancellationTokenSource()
         // Until Gradle stops a cancelled build, its daemon is busy, and the next build would start another one.
         val outcome = ToolingOutcome<Void?>(cancel = cancellation::cancel)
-        val output = LineOutputStream { onEvent(GradleBuildEvent.Output(it, isError = false)) }
-        val errors = LineOutputStream { onEvent(GradleBuildEvent.Output(it, isError = true)) }
-        connection.newBuild()
+        val isGivenUp = AtomicBoolean(false)
+        val report = { event: GradleBuildEvent -> if (!isGivenUp.get()) onEvent(event) }
+        val output = LineOutputStream { report(GradleBuildEvent.Output(it, isError = false)) }
+        val errors = LineOutputStream { report(GradleBuildEvent.Output(it, isError = true)) }
+        val launcher = connection.newBuild()
             .forTasks(taskPath)
             .withArguments(arguments)
             .withCancellationToken(cancellation.token())
@@ -54,13 +58,18 @@ public class GradleProjectConnection(
             .setStandardError(errors)
             .addProgressListener({ event ->
                 if (event is SingleProblemEvent) {
-                    event.toBuildEvent()?.let(onEvent)
+                    event.toBuildEvent()?.let(report)
                 }
             }, setOf(OperationType.PROBLEMS))
-            .run(outcome)
+        pendingOperations.follow(outcome) { launcher.run(outcome) }
         return try {
             try {
-                outcome.await()
+                outcome.await(
+                    onGivenUp = {
+                        isGivenUp.set(true)
+                        onEvent(GradleBuildEvent.NotStopped(ToolingOutcome.STOP_TIMEOUT))
+                    },
+                )
             } finally {
                 output.close()
                 errors.close()
@@ -70,14 +79,18 @@ public class GradleProjectConnection(
             // A failed build has printed why, but Gradle failing to start (offline, an unusable JDK) prints nothing.
             if (failure !is BuildException && failure !is BuildCancelledException) {
                 val cause = generateSequence<Throwable>(failure) { it.cause }.last()
-                onEvent(GradleBuildEvent.Output(cause.message ?: cause.toString(), isError = true))
+                report(GradleBuildEvent.Output(cause.message ?: cause.toString(), isError = true))
             }
             false
         }
     }
 
+    /**
+     * Closes the connection once the operations cancelled before it ended, or leaves it open when Gradle doesn't confirm
+     * that in time, since closing it would wait for good. Blocks the calling thread meanwhile.
+     */
     override fun close() {
-        if (lazyConnection.isInitialized()) connection.close()
+        if (lazyConnection.isInitialized() && pendingOperations.awaitEnd(ToolingOutcome.STOP_TIMEOUT)) connection.close()
     }
 
     private fun SingleProblemEvent.toBuildEvent(): GradleBuildEvent.Problem? {

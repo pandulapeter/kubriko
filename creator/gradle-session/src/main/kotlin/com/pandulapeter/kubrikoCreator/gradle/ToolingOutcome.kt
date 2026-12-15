@@ -20,15 +20,17 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The outcome of a Tooling API operation, which is handed this as its [ResultHandler]. Waiting for it, from a coroutine
  * or a thread, cancels the operation through [cancel] when the wait is cancelled or interrupted, and waits on until Gradle
- * stopped it, so nothing the operation does outlives the wait: for as long as it takes, or at most [stopTimeout].
+ * stopped it, so nothing the operation does outlives the wait, but for at most [stopTimeout], since a daemon that is stuck
+ * never confirms it.
  */
 public class ToolingOutcome<T>(
     private val cancel: () -> Unit,
-    private val stopTimeout: Duration = Duration.INFINITE,
+    private val stopTimeout: Duration = STOP_TIMEOUT,
 ) : ResultHandler<T> {
     private val outcome = CompletableFuture<T>()
 
@@ -48,34 +50,53 @@ public class ToolingOutcome<T>(
     /**
      * The operation's result, or what it failed with, thrown as it is.
      *
-     * @throws CancellationException When the calling coroutine is cancelled, once Gradle stopped the operation.
+     * @param onGivenUp Called when Gradle didn't stop the cancelled operation in time, so it may still run.
+     * @throws CancellationException When the calling coroutine is cancelled, once Gradle stopped the operation, or didn't
+     *   in time.
      */
-    public suspend fun await(): T = try {
+    public suspend fun await(onGivenUp: () -> Unit = {}): T = try {
         outcome.copy().await()
     } catch (exception: CancellationException) {
         cancel()
-        withContext(NonCancellable) { withTimeoutOrNull(stopTimeout) { stopped().await() } }
+        withContext(NonCancellable) { withTimeoutOrNull(stopTimeout) { stopped().await() } } ?: onGivenUp()
         throw exception
     }
 
     /**
      * The operation's result, or what it failed with, thrown as it is, blocking the calling thread.
      *
-     * @throws InterruptedException When the calling thread is interrupted, once Gradle stopped the operation.
+     * @throws InterruptedException When the calling thread is interrupted, once Gradle stopped the operation, or
+     *   didn't in time.
      */
     public fun awaitBlocking(): T = try {
         outcome.get()
     } catch (exception: InterruptedException) {
         cancel()
-        val stopped = stopped()
-        if (stopTimeout.isInfinite()) stopped.join() else stopped.completeOnTimeout(Unit, stopTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS).join()
+        awaitEnd(stopTimeout)
         throw exception
     } catch (exception: ExecutionException) {
         throw exception.cause ?: exception
     }
 
     /**
+     * Blocks the calling thread until the operation ended, however it did, for at most [timeout].
+     *
+     * @return Whether it ended.
+     */
+    internal fun awaitEnd(timeout: Duration): Boolean {
+        stopped().completeOnTimeout(Unit, timeout.inWholeMilliseconds, TimeUnit.MILLISECONDS).join()
+        return hasEnded
+    }
+
+    /**
      * Completes once the operation ended, however it did, without affecting it.
      */
     private fun stopped() = outcome.handle { _, _ -> }
+
+    public companion object {
+        /**
+         * How long Gradle may take to confirm that it stopped an operation before it isn't waited for any longer.
+         */
+        public val STOP_TIMEOUT: Duration = 30.seconds
+    }
 }
