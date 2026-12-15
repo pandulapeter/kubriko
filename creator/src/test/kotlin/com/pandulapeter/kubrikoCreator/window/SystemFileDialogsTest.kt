@@ -12,8 +12,6 @@ package com.pandulapeter.kubrikoCreator.window
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.ui.components.OpenDialogs
 import java.io.File
-import javax.swing.UIManager
-import javax.swing.plaf.nimbus.NimbusLookAndFeel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -27,7 +25,6 @@ class SystemFileDialogsTest {
 
     private fun dialogs(
         osName: String,
-        folderLookAndFeel: String = NimbusLookAndFeel::class.java.name,
         chooseFolder: (File?) -> File? = { error("The folder chooser isn't expected.") },
         answer: (SystemDialogRequest) -> List<File> = { error("The system's dialog isn't expected.") },
     ) = SystemFileDialogs(
@@ -35,7 +32,6 @@ class SystemFileDialogsTest {
         osName = osName,
         showSystemDialog = { _, request -> answer(request.also(requests::add)) },
         showFolderChooser = { _, _, directory -> chooseFolder(directory) },
-        folderLookAndFeel = { folderLookAndFeel },
     )
 
     @Test
@@ -55,18 +51,8 @@ class SystemFileDialogsTest {
     @Test
     fun foldersElsewhereUseTheChooser() = listOf("Windows 11", "Linux").forEach { osName ->
         val folder = testDirectory()
-        val before = UIManager.getLookAndFeel()
-        var during: String? = null
-        val picked = dialogs(
-            osName = osName,
-            chooseFolder = {
-                during = UIManager.getLookAndFeel().javaClass.name
-                folder
-            },
-        ).folder("Choose")
-        assertEquals(folder, picked)
-        assertEquals("javax.swing.plaf.nimbus.NimbusLookAndFeel", during)
-        assertEquals(before, UIManager.getLookAndFeel())
+        assertEquals(folder, dialogs(osName, chooseFolder = { folder }).folder("Choose"))
+        assertEquals(emptyList(), requests)
     }
 
     @Test
@@ -105,29 +91,6 @@ class SystemFileDialogsTest {
         } finally {
             System.clearProperty(FOLDERS_PROPERTY)
         }
-    }
-
-    @Test
-    fun theLookAndFeelIsPutBackWhenTheChooserThrows() {
-        val before = UIManager.getLookAndFeel()
-        var during: Any? = null
-        assertFailsWith<IllegalStateException> {
-            dialogs(
-                osName = "Linux",
-                chooseFolder = {
-                    during = UIManager.getLookAndFeel()
-                    throw IllegalStateException("Broken.")
-                },
-            ).folder("Choose")
-        }
-        assertTrue(during is NimbusLookAndFeel)
-        assertEquals(before, UIManager.getLookAndFeel())
-    }
-
-    @Test
-    fun aLookAndFeelTheSystemDoesNotHaveLeavesTheChooserUsable() {
-        val folder = testDirectory()
-        assertEquals(folder, dialogs("Linux", folderLookAndFeel = "no.such.LookAndFeel", chooseFolder = { folder }).folder("Choose"))
     }
 
     @Test

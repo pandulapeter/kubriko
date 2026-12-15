@@ -16,23 +16,21 @@ import java.awt.Frame
 import java.io.File
 import java.io.FilenameFilter
 import javax.swing.JFileChooser
-import javax.swing.UIManager
 
 /**
  * Asks for files and folders in the system's own dialogs, over the window ([owner]). Only macOS's can be asked for a
- * folder, so the other systems' folders are picked in Swing's chooser, made to look like the system.
+ * folder, so the other systems' folders are picked in Swing's chooser, which wears the
+ * system's look and feel, as Compose sets it for the whole app when it starts.
  *
  * @param openDialogs What the dialog counts as open in, since the system's menu bar is reached past it.
  * @param showSystemDialog Shows the system's dialog until it is answered, returning what was picked.
  * @param showFolderChooser Shows Swing's folder chooser until it is answered, returning what was picked.
- * @param folderLookAndFeel The class of the Swing look and feel the folder chooser is made in.
  */
 internal class SystemFileDialogs(
     private val openDialogs: OpenDialogs,
     private val osName: String = System.getProperty("os.name").orEmpty(),
     private val showSystemDialog: (owner: Frame?, request: SystemDialogRequest) -> List<File> = ::showFileDialog,
     private val showFolderChooser: (owner: Frame?, title: String, initialDirectory: File?) -> File? = ::showSwingChooser,
-    private val folderLookAndFeel: () -> String = UIManager::getSystemLookAndFeelClassName,
 ) : FileChoosing {
 
     /**
@@ -47,7 +45,7 @@ internal class SystemFileDialogs(
                 DialogKind.SYSTEM -> withSystemProperty(FOLDERS_PROPERTY, "true") {
                     showSystemDialog(owner, SystemDialogRequest(title = title, initialDirectory = directory)).firstOrNull()
                 }
-                DialogKind.SWING -> withLookAndFeel(folderLookAndFeel()) { showFolderChooser(owner, title, directory) }
+                DialogKind.SWING -> showFolderChooser(owner, title, directory)
             }
         }
     }
@@ -99,20 +97,6 @@ private inline fun <T> withSystemProperty(name: String, value: String, block: ()
         return block()
     } finally {
         if (previous == null) System.clearProperty(name) else System.setProperty(name, previous)
-    }
-}
-
-/**
- * Runs [block] with the Swing look and feel [className], or the current one where it can't be used. It is put back only
- * once [block] is done, since a chooser makes its popups and its New folder dialog while it is open.
- */
-private inline fun <T> withLookAndFeel(className: String, block: () -> T): T {
-    val previous = UIManager.getLookAndFeel()
-    try {
-        runCatching { UIManager.setLookAndFeel(className) }
-        return block()
-    } finally {
-        UIManager.setLookAndFeel(previous)
     }
 }
 

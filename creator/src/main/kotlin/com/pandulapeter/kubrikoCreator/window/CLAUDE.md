@@ -11,8 +11,8 @@
 
 The app's window, its title bar, and its failures.
 
-- A folder on Windows and Linux is picked in Swing's chooser, since AWT's system dialog can't ask for one there. The
-  system's look and feel is on only while that chooser is, as Compose's windows and the title bar live in Swing too.
+- A folder on Windows and Linux is picked in Swing's chooser, since AWT's system dialog can't ask for one there. It
+  looks like the system because Compose sets Swing's look and feel as the app starts, so nothing here changes it.
 - What the window's UI throws is reported and its content is built again (`CreatorWindowExceptionHandler`), unless it
   repeats (more than three within 10 seconds), when Compose's dialog shows it and closes the window through the orderly
   quit.
