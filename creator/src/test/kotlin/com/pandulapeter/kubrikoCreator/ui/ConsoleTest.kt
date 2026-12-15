@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -148,6 +149,37 @@ class ConsoleTest {
         waitForIdle()
         onNodeWithText("Copy all").assertIsDisplayed()
         onNodeWithText("Copy line").assertDoesNotExist()
+    }
+
+    @Test
+    fun aProblemsLocationIsALinkAndItsMenuAsksTheAssistant() = uiTest {
+        val done = mutableListOf<String>()
+        val problem = ConsoleEntry.Problem("Unresolved reference: speed", location = "src/Ball.kt:3:5", path = "src/Ball.kt", line = 3, column = 5)
+        val somewhere = ConsoleEntry.Problem("The build is broken", location = null)
+        showing {
+            Console(
+                lines = ConsoleLines(1, listOf(problem, somewhere)),
+                isExpanded = true,
+                onExpandedChange = {},
+                onClear = {},
+                listHeight = 200.dp,
+                problemActions = ConsoleProblemActions(onOpen = { done += "open ${it.path}" }, onAskToFix = { done += "ask about ${it.message}" }),
+            )
+        }
+        val line = onNodeWithText("src/Ball.kt:3:5: Unresolved reference: speed")
+        line.performMouseInput { click(Offset(10f, 5f)) }
+        assertEquals(listOf("open src/Ball.kt"), done)
+        line.performMouseInput { click(centerRight - Offset(5f, 0f)) }
+        assertEquals(1, done.size, "only the location is a link")
+        line.performMouseInput { rightClick(Offset(10f, 5f)) }
+        waitForIdle()
+        saveSnapshot("console-problem-menu")
+        onNodeWithText("Copy line").assertIsDisplayed()
+        onNodeWithText("Ask the assistant to fix this").performClick()
+        waitForIdle()
+        onNodeWithText("The build is broken").performMouseInput { rightClick() }
+        onNodeWithText("Ask the assistant to fix this").performClick()
+        assertEquals(listOf("open src/Ball.kt", "ask about Unresolved reference: speed", "ask about The build is broken"), done)
     }
 
     @Test

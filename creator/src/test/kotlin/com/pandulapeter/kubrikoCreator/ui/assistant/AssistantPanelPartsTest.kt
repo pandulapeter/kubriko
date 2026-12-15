@@ -64,11 +64,11 @@ class AssistantPanelPartsTest {
                 onToggle = { chip -> toggled = if (chip.key in toggled) toggled - chip.key else toggled + chip.key },
             )
         }
-        onNodeWithText("With your message: Scene level-1 · The latest problem · Game screenshot").assertExists()
+        onNodeWithText("With your message: Scene level-1 · A problem in the console · Game screenshot").assertExists()
         saveSnapshot("attention-line")
         onNodeWithText("With your message", substring = true).performClick()
         saveSnapshot("attention-line-menu")
-        onNodeWithText("The latest problem").performClick()
+        onNodeWithText("A problem in the console").performClick()
         onNodeWithText("With your message: Scene level-1 · Game screenshot").assertExists()
         onNodeWithText("With your message", substring = true).performClick()
         onNodeWithText("Scene picture").performClick()

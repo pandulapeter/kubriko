@@ -178,12 +178,16 @@ internal class CreatorTaskRunner(
 
     private fun taskPathOf(modulePath: String, taskName: String) = if (modulePath == ":") ":$taskName" else "$modulePath:$taskName"
 
-    private fun GradleBuildEvent.Problem.toConsoleEntry() = ConsoleEntry.Problem(
-        message = message,
-        location = file?.let { file ->
-            listOfNotNull(file.relativeToOrSelf(rootDirectory).invariantSeparatorsPath, line, column).joinToString(":")
-        },
-    )
+    private fun GradleBuildEvent.Problem.toConsoleEntry(): ConsoleEntry.Problem {
+        val path = file?.let { if (it.startsWith(rootDirectory)) it.relativeTo(rootDirectory) else it }?.invariantSeparatorsPath
+        return ConsoleEntry.Problem(
+            message = message,
+            location = path?.let { listOfNotNull(it, line, column).joinToString(":") },
+            path = path,
+            line = line,
+            column = column,
+        )
+    }
 
     private fun secondsSince(startTime: Long) = ((currentTimeMillis() - startTime) / 100 / 10f).toString()
 }

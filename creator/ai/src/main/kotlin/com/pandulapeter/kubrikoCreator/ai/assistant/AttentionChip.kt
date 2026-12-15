@@ -128,15 +128,17 @@ public sealed interface AttentionChip {
     }
 
     /**
-     * The latest problem in the console.
+     * A problem in the console: the latest one, or the one the user asks about ([isChosen]), which is sent even after the
+     * latest one was turned off while it was the same.
      */
     public data class Problem(
         val message: String,
         val location: String?,
+        val isChosen: Boolean = false,
     ) : AttentionChip {
-        override val key: String get() = "problem:$location:$message"
+        override val key: String get() = (if (isChosen) "chosen-problem" else "problem") + ":$location:$message"
 
-        override fun toContent(): ContentBlock = ContentBlock.Text("The latest problem in the console: " + listOfNotNull(location, message).joinToString(": "))
+        override fun toContent(): ContentBlock = ContentBlock.Text("A problem in the console: " + listOfNotNull(location, message).joinToString(": "))
     }
 
     public companion object {
@@ -145,7 +147,8 @@ public sealed interface AttentionChip {
         /**
          * The chips for the editor's state: the open Scene (and its picture), otherwise the selected type and the Event shown
          * of it ([shownEvent], left out when it is another type's), and the console's latest problem, unless something went
-         * well after it ([latestProblem], as `ConsoleLines.latestProblem` keeps it).
+         * well after it ([latestProblem], as `ConsoleLines.latestProblem` keeps it), or instead the one the user asks about
+         * ([chosenProblem]).
          */
         public fun of(
             openScene: String?,
@@ -155,12 +158,13 @@ public sealed interface AttentionChip {
             canSendGameScreen: Boolean = false,
             shownEvent: Event? = null,
             canSendSceneScreen: Boolean = false,
+            chosenProblem: ConsoleEntry.Failing? = null,
         ): List<AttentionChip> = listOfNotNull(
             openScene?.let(::Scene),
             openScene?.takeIf { canSendSceneScreen }?.let(::SceneScreen),
             selectedType?.takeIf { openScene == null }?.let { BlockType(it, isSelectedTypeManager) },
             shownEvent?.takeIf { openScene == null && it.typeName == selectedType },
-            latestProblem?.let { Problem(it.message, it.location) },
+            (chosenProblem ?: latestProblem)?.let { Problem(it.message, it.location, isChosen = chosenProblem != null) },
             GameScreen.takeIf { canSendGameScreen },
         )
 

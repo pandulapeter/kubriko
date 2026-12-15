@@ -83,6 +83,7 @@ internal fun WorkspaceAiSidePanel(
                 canSendGameScreen = sessionState is SessionState.Running && sessionState.target == PlayTarget.DESKTOP && isAcceptingImages.value,
                 shownEvent = editorAttention.shownEvent,
                 canSendSceneScreen = editorAttention.scenePicture != null && isAcceptingImages.value,
+                chosenProblem = uiState.assistantDrafts.chosenProblem,
             )
         }
     }

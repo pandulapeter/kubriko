@@ -237,7 +237,7 @@ private fun WorkspaceContent(
                     )
                 }
             }
-            WorkspaceConsoleOf(controller, uiState, panelLayout, columnHeight)
+            WorkspaceConsoleOf(controller, uiState, assistant, panelLayout, columnHeight)
         }
         SidebarDragPreview(sidebarDragState, blockTypes, resources, controller.commands.context)
     }
@@ -247,16 +247,21 @@ private fun WorkspaceContent(
 private fun WorkspaceConsoleOf(
     controller: WorkspaceController,
     uiState: WorkspaceUiState,
+    assistant: AssistantController,
     panelLayout: PanelLayout,
     availableHeight: Dp,
 ) = WorkspaceConsole(
     lines = controller.console,
-    onClear = controller::clearConsole,
+    onClear = {
+        controller.clearConsole()
+        uiState.assistantDrafts.forgetProblem()
+    },
     panelLayout = panelLayout,
     availableHeight = availableHeight,
     expansion = uiState.consoleExpansion,
     isWebGameWaiting = controller.isWebGameWaitingForApproval.collectAsState().value,
     onRunWaitingWebGame = controller::runWaitingWebGame,
+    problemActions = rememberConsoleProblemActions(uiState, controller.selection, controller.blockTypes?.codeLocation, controller.project.rootDirectory, assistant.currentChat, controller::reportUnexpectedProblem),
 )
 
 @Composable

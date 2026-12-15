@@ -41,10 +41,17 @@ public sealed interface ConsoleEntry {
 
     /**
      * A compiler or build error, with its location when Gradle reported one.
+     *
+     * @param path The file of the [location], relative to the project's folder, or absolute for one outside it.
+     * @param line The line in that file, counted from 1, if known.
+     * @param column The column in that line, counted from 1, if known.
      */
     public data class Problem(
         override val message: String,
         override val location: String?,
+        val path: String? = null,
+        val line: Int? = null,
+        val column: Int? = null,
     ) : Failing
 
     /**

@@ -36,6 +36,7 @@ import kubriko.creator.generated.resources.action_run_waiting_web_game
  *
  * @param isWebGameWaiting Whether the game playing in the browser waits for the user to allow its changed code to run,
  *   which the lines saying so offer ([onRunWaitingWebGame]).
+ * @param problemActions What the lines naming a build problem offer, if anything.
  */
 @Composable
 internal fun WorkspaceConsole(
@@ -46,6 +47,7 @@ internal fun WorkspaceConsole(
     expansion: MutableState<Boolean>,
     isWebGameWaiting: Boolean = false,
     onRunWaitingWebGame: () -> Unit = {},
+    problemActions: ConsoleProblemActions? = null,
 ) {
     val console by lines.collectAsState()
     var isExpanded by expansion
@@ -66,6 +68,7 @@ internal fun WorkspaceConsole(
         onClear = onClear,
         listHeight = height.heightIn(availableHeight),
         actionOf = remember(isWebGameWaiting, onRunWaitingWebGame) { webGameActionOf(isWebGameWaiting, onRunWaitingWebGame) },
+        problemActions = problemActions,
     )
 }
 

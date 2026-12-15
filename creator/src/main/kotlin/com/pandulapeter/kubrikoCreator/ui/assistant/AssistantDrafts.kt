@@ -10,7 +10,12 @@
 package com.pandulapeter.kubrikoCreator.ui.assistant
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantChat
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import java.util.WeakHashMap
 
 /**
@@ -19,9 +24,36 @@ import java.util.WeakHashMap
  */
 internal class AssistantDrafts {
     private val drafts = WeakHashMap<AssistantChat, TextFieldState>()
+    private var textOfNextConversation = ""
+
+    /**
+     * The problem the user asks the assistant about, which goes with the next message sent, in place of the latest one.
+     */
+    var chosenProblem: ConsoleEntry.Failing? by mutableStateOf(null)
+        private set
 
     /**
      * The composer's text in [chat], empty until something is typed there.
      */
-    fun of(chat: AssistantChat): TextFieldState = drafts.getOrPut(chat) { TextFieldState() }
+    fun of(chat: AssistantChat): TextFieldState = drafts.getOrPut(chat) { TextFieldState(textOfNextConversation).also { textOfNextConversation = "" } }
+
+    /**
+     * Sends [problem] with the next message, and writes [request] into the composer of [chat], unless the user is writing
+     * something there already; without a conversation yet, into the next one's.
+     */
+    fun askAbout(problem: ConsoleEntry.Failing, request: String, chat: AssistantChat?) {
+        chosenProblem = problem
+        if (chat == null) {
+            textOfNextConversation = request
+        } else {
+            of(chat).let { if (it.text.isBlank()) it.setTextAndPlaceCursorAtEnd(request) }
+        }
+    }
+
+    /**
+     * Forgets the [chosenProblem], once it was sent or the console no longer shows it.
+     */
+    fun forgetProblem() {
+        chosenProblem = null
+    }
 }

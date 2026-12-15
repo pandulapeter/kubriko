@@ -53,8 +53,8 @@ internal class WorkspaceUiState(
     val commitDraft = CommitDraft()
 
     /**
-     * What is being written to the assistant in each conversation, which is gone from the screen while the AI panel is
-     * closed.
+     * What is being written to the assistant in each conversation, and the problem asked about, which are
+     * gone from the screen while the AI panel is closed.
      */
     val assistantDrafts = AssistantDrafts()
 

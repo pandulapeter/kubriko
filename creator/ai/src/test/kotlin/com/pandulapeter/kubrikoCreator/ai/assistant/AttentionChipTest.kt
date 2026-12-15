@@ -36,13 +36,24 @@ class AttentionChipTest {
     }
 
     @Test
+    fun aChosenProblemReplacesTheLatestOneAndIsSentEvenWhenThatWasTurnedOff() {
+        val chosen = ConsoleEntry.Problem("Type mismatch", "Paddle.kt:3")
+        assertEquals(
+            listOf<AttentionChip>(AttentionChip.Problem("Type mismatch", "Paddle.kt:3", isChosen = true)),
+            AttentionChip.of(null, null, false, latestProblem = problem, chosenProblem = chosen),
+        )
+        val latest = AttentionChip.of(null, null, false, latestProblem = problem).single()
+        assertTrue(AttentionChip.of(null, null, false, latestProblem = problem, chosenProblem = problem).single().isSentWith(setOf(latest.key)))
+    }
+
+    @Test
     fun chipsAreLinksNamingTheFilesToReadAndAProblemIsText() {
         val scene = AttentionChip.Scene("levels/1-1").toContent() as ContentBlock.ResourceLink
         assertEquals("kubriko-creator://scenes/levels/1-1", scene.uri)
         val type = AttentionChip.BlockType("Ball", isManager = false).toContent() as ContentBlock.ResourceLink
         assertEquals("Actor type Ball", type.name)
         assertContains(type.description.orEmpty(), "Ball.json")
-        assertEquals("The latest problem in the console: Ball.kt:12: Unresolved reference: speed", (AttentionChip.Problem(problem.message, problem.location).toContent() as ContentBlock.Text).text)
+        assertEquals("A problem in the console: Ball.kt:12: Unresolved reference: speed", (AttentionChip.Problem(problem.message, problem.location).toContent() as ContentBlock.Text).text)
     }
 
     @Test

@@ -22,6 +22,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
@@ -29,6 +31,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.commands.RunApprovals
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -134,6 +138,27 @@ class AiFeaturesOffTest {
         assertTrue(shownTexts().any { AI_WORDS.containsMatchIn(it) })
         onNodeWithText("AI").assertExists()
         onNodeWithText("What should I do next?").assertExists()
+    }
+
+    @Test
+    fun aProblemsMenuInTheConsoleAsksTheAssistantOnlyWithAiFeaturesOn() = listOf(true, false).forEach { isAiEnabled ->
+        uiTest {
+            showing {
+                CompositionLocalProvider(LocalIsAiEnabled provides isAiEnabled) {
+                    Console(
+                        lines = ConsoleLines(1, listOf(ConsoleEntry.Problem("Unresolved reference", location = null))),
+                        isExpanded = true,
+                        onExpandedChange = {},
+                        onClear = {},
+                        listHeight = 200.dp,
+                        problemActions = ConsoleProblemActions(onOpen = {}, onAskToFix = {}),
+                    )
+                }
+            }
+            onNodeWithText("Unresolved reference").performMouseInput { rightClick() }
+            onNodeWithText("Copy line").assertExists()
+            assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) })
+        }
     }
 
     @Test

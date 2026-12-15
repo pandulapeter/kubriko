@@ -230,13 +230,16 @@ class CreatorTaskRunnerTest {
     }
 
     @Test
-    fun problemsAppearWithTheirLocationRelativeToTheProject() = runTest {
+    fun aProblemKeepsItsPathLineAndColumnRelativeToTheProject() = runTest {
+        val outside = File.listRoots().first().resolve("outside.gradle.kts")
         start(createRunner())
         build.currentRun.onEvent(GradleBuildEvent.Problem("Unresolved reference", File(rootDirectory, "src/Ball.kt"), line = 3, column = 5))
+        build.currentRun.onEvent(GradleBuildEvent.Problem("Outside", outside, line = null, column = null))
         build.currentRun.onEvent(GradleBuildEvent.Problem("Somewhere else", file = null, line = null, column = null))
         assertEquals(
             listOf(
-                ConsoleEntry.Problem("Unresolved reference", "src/Ball.kt:3:5"),
+                ConsoleEntry.Problem("Unresolved reference", "src/Ball.kt:3:5", path = "src/Ball.kt", line = 3, column = 5),
+                ConsoleEntry.Problem("Outside", outside.invariantSeparatorsPath, path = outside.invariantSeparatorsPath),
                 ConsoleEntry.Problem("Somewhere else", null),
             ),
             console.lines.value.entries.filterIsInstance<ConsoleEntry.Problem>(),

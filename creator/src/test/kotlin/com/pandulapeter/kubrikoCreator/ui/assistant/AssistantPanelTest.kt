@@ -43,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.ai.assistant.AgentCommand
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentConfiguration
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantChat
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantPanelModel
+import com.pandulapeter.kubrikoCreator.ai.assistant.AttentionChip
 import com.pandulapeter.kubrikoCreator.ai.assistant.AuthStatus
 import com.pandulapeter.kubrikoCreator.ai.assistant.ChatState
 import com.pandulapeter.kubrikoCreator.ai.assistant.FakeAgent
@@ -50,6 +51,7 @@ import com.pandulapeter.kubrikoCreator.ai.assistant.FakeAgentLauncher
 import com.pandulapeter.kubrikoCreator.ai.assistant.RegistryAgent
 import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.UserQuestions
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiClient
 import com.pandulapeter.kubrikoCreator.testing.PANEL_WIDTH
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -85,6 +87,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -419,6 +422,28 @@ class AssistantPanelTest {
         onNodeWithContentDescription("Answer").performClick()
         assertEquals(listOf(1L to "Rides a dragon"), answered)
         assertEquals(listOf("wait"), launcher.agents.single().prompts)
+    }
+
+    @Test
+    fun aProblemAskedAboutGoesWithTheMessageSentAndNoneAfterIt() = uiTest {
+        val chat = readyChat()
+        val model = FakeAssistantPanelModel().apply { currentChat.value = chat }
+        val drafts = AssistantDrafts()
+        drafts.askAbout(ConsoleEntry.Problem("Unresolved reference", location = null), "Fix this build error.", chat)
+        showing {
+            AssistantPanel(
+                model = model,
+                aiSteps = emptyList(),
+                onShowStep = {},
+                drafts = drafts,
+                attention = AttentionChip.of(null, null, false, latestProblem = null, chosenProblem = drafts.chosenProblem),
+            )
+        }
+        onNodeWithContentDescription("Send").performClick()
+        waitUntil(timeoutMillis = 10_000) { "A problem in the console: Unresolved reference" in launcher.agents.single().leadingTexts }
+        assertEquals(listOf("Fix this build error."), launcher.agents.single().prompts)
+        assertNull(drafts.chosenProblem)
+        assertEquals("", drafts.of(chat).text.toString())
     }
 
     @Test

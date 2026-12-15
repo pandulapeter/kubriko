@@ -102,6 +102,8 @@ their own.
 - The toolbar's AI toggle says what the assistant needs while its panel may be closed (`AssistantAttention`): a dot while
   a permission or a question (an outside client's too) waits, which also asks the system for the user's attention once
   when the window isn't focused, and a slow pulse while a turn runs.
+- Asking the assistant about a build problem (a console line's menu) only writes the request and adds the problem to what
+  goes with the next message (`AssistantDrafts.chosenProblem`), so the user reads it, or adds to it, before sending it.
 - What the center shows beyond the selection reaches the AI panel as chips through `EditorAttention`, which the editors
   report to, since only they know it. A picture costs far more than a link, so the Scene's is off until the user turns
   it on.

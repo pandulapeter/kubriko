@@ -164,6 +164,7 @@ private fun AssistantPanelContent(
                 draft = drafts.of(current),
                 download = model.download.collectAsState().value,
                 attention = attention,
+                onAttentionSent = drafts::forgetProblem,
                 captureScreenshot = captureScreenshot,
                 onInstallNode = model::installNode.takeIf { model.canInstallNode },
                 nodeInstallFailure = model.nodeInstallFailure.collectAsState().value,
@@ -266,6 +267,7 @@ private fun ChatContent(
     onInstallNode: (() -> Unit)?,
     nodeInstallFailure: String?,
     attention: List<AttentionChip>,
+    onAttentionSent: () -> Unit,
     captureScreenshot: suspend (AttentionChip.Screenshot) -> ByteArray?,
     download: AgentDownload?,
     isBilledToApiKey: Boolean,
@@ -367,6 +369,7 @@ private fun ChatContent(
                 else -> true.also {
                     val chips = attention.filter { it.isSentWith(toggled) }
                     chat.send(text) { AttentionChip.contentOf(chips, captureScreenshot) }
+                    onAttentionSent()
                 }
             }
         },

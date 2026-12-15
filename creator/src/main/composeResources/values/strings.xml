@@ -49,6 +49,7 @@
     <string name="action_play_from_scene">Play from this Scene</string>
     <string name="action_stop">Stop</string>
     <string name="action_clear_console">Clear</string>
+    <string name="action_ask_to_fix_problem">Ask the assistant to fix this</string>
     <string name="action_copy_console">Copy all</string>
     <string name="action_copy_console_line">Copy line</string>
     <string name="action_new_project">New project…</string>
@@ -931,6 +932,7 @@
     <string name="action_write_screenplay_description">The assistant reads the game and proposes its pages, for you to keep page by page.</string>
     <string name="action_no_thanks">No, thanks</string>
     <string name="screenplay_offer_text">This game has no screenplay yet: no pages saying what it is, for you and the assistant. The assistant can read the game and propose its first pages.</string>
+    <string name="assistant_prompt_fix_problem">Fix this build error.</string>
     <string name="assistant_prompt_writers_room_idea">Let's make a game in the writers' room. My idea: %1$s</string>
     <string name="action_continue_writers_room">Continue in the writers' room</string>
     <string name="action_continue_writers_room_description">The assistant reads the pages and suggests the next slice of what is Planned to build.</string>
@@ -1670,7 +1672,7 @@
     <string name="assistant_chip_game_screen">Game screenshot</string>
     <string name="assistant_chip_event">Event %1$s</string>
     <string name="assistant_chip_scene_screen">Scene picture</string>
-    <string name="assistant_chip_problem">The latest problem</string>
+    <string name="assistant_chip_problem">A problem in the console</string>
     <string name="assistant_chip_hint">Sent with your next message, so the assistant knows what you mean. Click to choose what goes with it.</string>
     <string name="assistant_context_with">With your message: %1$s</string>
     <string name="assistant_context_none">Nothing else goes with your message</string>

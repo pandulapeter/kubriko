@@ -47,6 +47,11 @@ import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +61,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
+import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.components.copyToClipboard
@@ -66,12 +72,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_ask_to_fix_problem
 import kubriko.creator.generated.resources.action_clear_console
 import kubriko.creator.generated.resources.action_collapse_console
 import kubriko.creator.generated.resources.action_copy_console
 import kubriko.creator.generated.resources.action_copy_console_line
 import kubriko.creator.generated.resources.action_expand_console
 import kubriko.creator.generated.resources.console_title
+import kubriko.creator.generated.resources.ic_ai
 import kubriko.creator.generated.resources.ic_clear
 import kubriko.creator.generated.resources.ic_console
 import kubriko.creator.generated.resources.ic_copy
@@ -82,9 +90,9 @@ import org.jetbrains.compose.resources.stringResource
  * The console at the bottom of the workspace, which can be collapsed to its header.
  *
  * @param actionOf What a line offers to do about what it says, shown after it, if anything.
+ * @param problemActions What the lines naming a build problem offer, if anything.
  * @param onCopy Puts a text on the clipboard.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun Console(
     lines: ConsoleLines,
@@ -93,6 +101,7 @@ internal fun Console(
     onClear: () -> Unit,
     listHeight: Dp,
     actionOf: (ConsoleEntry) -> ConsoleLineAction? = { null },
+    problemActions: ConsoleProblemActions? = null,
     onCopy: (String) -> Unit = ::copyToClipboard,
 ) = Column(
     modifier = Modifier.fillMaxWidth(),
@@ -149,56 +158,84 @@ internal fun Console(
         enter = expandVertically(CreatorMotion.medium()) + fadeIn(CreatorMotion.medium()),
         exit = shrinkVertically(CreatorMotion.medium()) + fadeOut(CreatorMotion.short()),
     ) {
-        val listState = rememberLazyListState()
-        val currentLines by rememberUpdatedState(lines)
-        LaunchedEffect(listState) {
-            var shownLastNumber: Long? = null
-            // One collector rather than an effect per revision, so only the user's own scrolling can cut a scroll short.
-            snapshotFlow { currentLines }.collect { shown ->
-                val visibleItems = listState.layoutInfo.visibleItemsInfo
-                val previousLastNumber = shownLastNumber
-                shownLastNumber = shown.lastNumber
-                val isFollowingNow = isFollowing(previousLastNumber, shown.firstNumber) { number -> visibleItems.any { item -> item.key.let { it is Long && it == number } } }
-                if (shown.entries.isNotEmpty() && isFollowingNow) {
-                    try {
-                        listState.scrollToItem(shown.entries.lastIndex)
-                    } catch (exception: CancellationException) {
-                        // The user scrolled meanwhile (dragging, the wheel, keys, or selecting text): what they look at now decides.
-                        ensureActive()
-                    }
-                }
-            }
-        }
-        val menu = rememberRightClickMenuState()
-        var clickedEntry by remember { mutableStateOf<ConsoleEntry?>(null) }
-        SelectionContainer {
-            LazyColumn(
-                // The menu belongs to the list rather than to each line, so it stays open while new lines scroll the clicked
-                // one away. It takes the right-click inside the SelectionContainer, whose own menu would open beside it.
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(listHeight)
-                    .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { if (it.buttons.isSecondaryPressed) clickedEntry = null }
-                    .rightClickMenu(menu),
-                state = listState,
-            ) {
-                itemsIndexed(lines.entries, key = { index, _ -> lines.firstNumber + index }) { _, entry ->
-                    ConsoleLine(
-                        modifier = Modifier.onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) clickedEntry = entry },
-                        entry = entry,
-                        action = actionOf(entry),
-                    )
-                }
-            }
-        }
-        RightClickMenu(
-            state = menu,
-            actions = listOfNotNull(
-                clickedEntry?.let { entry -> ContextAction(stringResource(Res.string.action_copy_console_line), Res.drawable.ic_copy) { copy(listOf(entry)) } },
-                ContextAction(stringResource(Res.string.action_copy_console), Res.drawable.ic_copy, isEnabled = lines.entries.isNotEmpty()) { copy(lines.entries) },
-            ),
+        ConsoleList(
+            lines = lines,
+            height = listHeight,
+            actionOf = actionOf,
+            problemActions = problemActions,
+            onCopy = copy,
         )
     }
+}
+
+/**
+ * The console's lines, the newest ones in view until the user scrolls away from them, and the menu of the one
+ * right-clicked.
+ *
+ * @param onCopy Copies the given lines.
+ */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun ConsoleList(
+    lines: ConsoleLines,
+    height: Dp,
+    actionOf: (ConsoleEntry) -> ConsoleLineAction?,
+    problemActions: ConsoleProblemActions?,
+    onCopy: (List<ConsoleEntry>) -> Unit,
+) = Column {
+    val listState = rememberLazyListState()
+    val currentLines by rememberUpdatedState(lines)
+    LaunchedEffect(listState) {
+        var shownLastNumber: Long? = null
+        // One collector rather than an effect per revision, so only the user's own scrolling can cut a scroll short.
+        snapshotFlow { currentLines }.collect { shown ->
+            val visibleItems = listState.layoutInfo.visibleItemsInfo
+            val previousLastNumber = shownLastNumber
+            shownLastNumber = shown.lastNumber
+            val isFollowingNow = isFollowing(previousLastNumber, shown.firstNumber) { number -> visibleItems.any { item -> item.key.let { it is Long && it == number } } }
+            if (shown.entries.isNotEmpty() && isFollowingNow) {
+                try {
+                    listState.scrollToItem(shown.entries.lastIndex)
+                } catch (exception: CancellationException) {
+                    // The user scrolled meanwhile (dragging, the wheel, keys, or selecting text): what they look at now decides.
+                    ensureActive()
+                }
+            }
+        }
+    }
+    val menu = rememberRightClickMenuState()
+    var clickedEntry by remember { mutableStateOf<ConsoleEntry?>(null) }
+    SelectionContainer {
+        LazyColumn(
+            // The menu belongs to the list rather than to each line, so it stays open while new lines scroll the clicked
+            // one away. It takes the right-click inside the SelectionContainer, whose own menu would open beside it.
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(height)
+                .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { if (it.buttons.isSecondaryPressed) clickedEntry = null }
+                .rightClickMenu(menu),
+            state = listState,
+        ) {
+            itemsIndexed(lines.entries, key = { index, _ -> lines.firstNumber + index }) { _, entry ->
+                ConsoleLine(
+                    modifier = Modifier.onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) clickedEntry = entry },
+                    entry = entry,
+                    action = actionOf(entry),
+                    onOpenProblem = problemActions?.onOpen,
+                )
+            }
+        }
+    }
+    RightClickMenu(
+        state = menu,
+        actions = listOfNotNull(
+            (clickedEntry as? ConsoleEntry.Problem)?.takeIf { LocalIsAiEnabled.current }?.let { problem ->
+                problemActions?.let { ContextAction(stringResource(Res.string.action_ask_to_fix_problem), Res.drawable.ic_ai) { it.onAskToFix(problem) } }
+            },
+            clickedEntry?.let { entry -> ContextAction(stringResource(Res.string.action_copy_console_line), Res.drawable.ic_copy) { onCopy(listOf(entry)) } },
+            ContextAction(stringResource(Res.string.action_copy_console), Res.drawable.ic_copy, isEnabled = lines.entries.isNotEmpty()) { onCopy(lines.entries) },
+        ),
+    )
 }
 
 /**
@@ -215,6 +252,7 @@ private val ConsoleLines.lastNumber get() = entries.lastIndex.takeIf { it >= 0 }
 private fun ConsoleLine(
     entry: ConsoleEntry,
     action: ConsoleLineAction?,
+    onOpenProblem: ((ConsoleEntry.Problem) -> Unit)?,
     modifier: Modifier = Modifier,
 ) = Row(
     modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp),
@@ -222,7 +260,7 @@ private fun ConsoleLine(
 ) {
     Text(
         modifier = Modifier.weight(1f, fill = false),
-        text = entry.text(),
+        text = entry.text().withLocationLink(entry, onOpenProblem),
         color = entry.color(),
         style = MaterialTheme.typography.bodySmall,
         fontFamily = FontFamily.Monospace,
@@ -236,6 +274,26 @@ private fun ConsoleLine(
             fontFamily = FontFamily.Monospace,
             textDecoration = TextDecoration.Underline,
         )
+    }
+}
+
+/**
+ * This line's text with the place of the problem [entry] is, if it is one in a file that is known, as a link calling
+ * [onOpen].
+ */
+@Composable
+private fun String.withLocationLink(entry: ConsoleEntry, onOpen: ((ConsoleEntry.Problem) -> Unit)?): AnnotatedString {
+    val linkColor = MaterialTheme.colorScheme.primary
+    return remember(this, entry, onOpen, linkColor) {
+        buildAnnotatedString {
+            append(this@withLocationLink)
+            val location = (entry as? ConsoleEntry.Problem)?.takeIf { it.path != null }?.location
+            if (location != null && onOpen != null) {
+                val start = this@withLocationLink.indexOf(location)
+                val styles = TextLinkStyles(style = SpanStyle(color = linkColor), hoveredStyle = SpanStyle(textDecoration = TextDecoration.Underline), focusedStyle = SpanStyle(textDecoration = TextDecoration.Underline))
+                if (start >= 0) addLink(LinkAnnotation.Clickable(location, styles) { onOpen(entry) }, start, start + location.length)
+            }
+        }
     }
 }
 

@@ -76,56 +76,6 @@ Opening shows the same bare spinner (`AppContent`, `AppScreen.Opening`), which m
 - `GradleWrapperInstaller`'s listener as a small pure mapping (`creationProgressOf(event)`), tested with a
   `StatusEvent` of a download and of something else.
 
-## S11: Make a build problem in the console lead to its place and to the assistant
-
-**Kind:** UX  ·  **Severity:** medium
-**Files:** `foundation/src/main/kotlin/com/pandulapeter/kubrikoCreator/console/ConsoleEntry.kt`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/CreatorTaskRunner.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/Console.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceConsole.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProblemOpening.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceUiState.kt`,
-`ai/src/main/kotlin/com/pandulapeter/kubrikoCreator/ai/assistant/AttentionChip.kt` (`chosenProblem`),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceAiSidePanel.kt`, `ai/src/test/.../AttentionChipTest.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/CLAUDE.md`, `src/main/composeResources/values/strings.xml`,
-tests: `workspace/src/test/.../CreatorTaskRunnerTest.kt`, `src/test/.../ui/ConsoleTest.kt`,
-`src/test/.../ui/ProblemOpeningTest.kt` (new)
-
-**Challenged:** amended — attention chips are computed (`AttentionChip.of(…, latestProblem = …)`), not set, so a chosen
-problem needs a new input that wins over the latest one, and the chip's text no longer says "latest"; the three new
-fields are trailing defaults rather than a derived `location` (ten files construct `ConsoleEntry.Problem`); the Scene
-branch of `ProblemOpening` goes, since a compiler problem never points at a Scene's JSON.
-
-### Problem
-A compiler error reaches the console as `ConsoleEntry.Problem(message, location: String?)`, the location joined into
-plain text (`CreatorTaskRunner.toConsoleEntry`: `listOfNotNull(path, line, column).joinToString(":")`), and is drawn
-as plain monospace text. The user can't click through to the file, the type whose generated code failed, or ask the
-assistant about this particular error (the AI panel's chip offers only the latest problem).
-
-### Fix
-1. `ConsoleEntry.Problem` gains trailing `path: String? = null`, `line: Int? = null`, `column: Int? = null` (the
-   relative path as the runner computes it), which `CreatorTaskRunner.toConsoleEntry` fills beside the `location` it
-   builds now; `location` stays a constructor value, for `Failing` and the AI, so the other constructions keep
-   compiling.
-2. `ProblemOpening` (tested, off the main thread): a path under the generated package
-   (`BlockTypes.codeLocation?.directoryOf("generated")`) whose file name is a block-built type's → select that type
-   (`controller.selection.selectType`); any other file → `openInSystemEditor` on the I/O dispatcher, as
-   `UsageOpening` does for Kotlin files. A path outside the project (`relativeToOrSelf` leaves it absolute) opens too.
-3. In `Console`, a `Problem` with a `path` has its location drawn as a link (primary color, underline on hover,
-   pointer cursor) that calls it. Its right-click menu (the console's, whose `clickedEntry` is the line) adds **Ask the assistant to fix this**, shown only
-   while AI features are on: it sets `WorkspaceUiState.chosenProblem` and opens the AI panel with the draft "Fix this
-   build error." (the composer's draft is in `WorkspaceUiState` since fix-5's S6), leaving the sending to the user.
-   `AttentionChip.of` takes `chosenProblem: ConsoleEntry.Failing?`, which replaces `latestProblem` in the
-   `AttentionChip.Problem` while set (the side panel passes it); it is cleared when the message is sent or the console
-   cleared. `AttentionChip.Problem.toContent` says "A problem in the console:" rather than "The latest problem", true of
-   both.
-
-### Tests
-- `CreatorTaskRunnerTest.aProblemKeepsItsPathLineAndColumn`.
-- `ProblemOpeningTest`: generated file → type, other → system editor.
-- `AttentionChipTest.aChosenProblemReplacesTheLatestOne`.
-- `ConsoleTest.aProblemsLocationIsALink` and `AiFeaturesOffTest` for the new menu entry.
-
 ## W9: Run the format and template checks one at a time, the newest result last
 
 **Kind:** bug  ·  **Severity:** low
