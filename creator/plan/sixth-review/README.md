@@ -112,3 +112,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
 - A page or document created where another one was moved away from (`hero` moved to `cast/hero`, then a new `hero`), and
   deleted while it is open, shows the one moved instead of closing, since its writes never take the old move back, as a
   sprite's do (`MovedFiles.forget` in `ReplaceFiles`): forget it in `ScreenplayStore`'s and `DocumentStore`'s writes too.
+- A sprite just made in the sidebar (`CreateSprite`, `ImportSpriteFrames`) is opened before its file is written and
+  scanned, so the sprite editor says for a moment that it can't be read: show the progress while the sprite was never
+  found yet and its command still runs.
