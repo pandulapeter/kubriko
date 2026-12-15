@@ -46,6 +46,7 @@ class CreatorSettingsControllerTest {
         controller.setFollowingAi(false)
         controller.setAiFollowDelay(600)
         controller.setTurnReviewShown(true)
+        controller.setWindow(SavedWindow(x = -20, y = 40, width = 1100, height = 700, isMaximized = true))
         assertFalse(controller.isAiEnabled.value)
         val expected = CreatorSettings(
             isAiEnabled = false,
@@ -55,6 +56,7 @@ class CreatorSettingsControllerTest {
             isFollowingAi = false,
             aiFollowDelayInMillis = 600,
             isTurnReviewShown = true,
+            window = SavedWindow(x = -20, y = 40, width = 1100, height = 700, isMaximized = true),
         )
         assertEquals(expected, controller.settings.value)
         runCurrent()

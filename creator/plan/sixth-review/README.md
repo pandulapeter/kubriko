@@ -68,7 +68,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-11. **The window and the system:** S7, S28.
+11. **The window and the system:** S28.
 12. **Editing values and Blocks:** T5, T23, T6, T7.
 13. **Renaming:** T13, T17, E9.
 14. **The sidebar:** S17, S18, S22.

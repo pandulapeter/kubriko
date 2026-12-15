@@ -73,6 +73,8 @@ internal class CreatorSettingsController(
      */
     fun resetPanelSize(panel: Panel) = update { it.copy(panelWidths = it.panelWidths - panel.id) }
 
+    fun setWindow(window: SavedWindow) = update { it.copy(window = window) }
+
     /**
      * Waits until the last change is saved, which quitting does so that a setting changed just before it is kept. The
      * first save to run writes every change made by then, so once the last one started is done, every change is saved.

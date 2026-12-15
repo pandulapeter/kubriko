@@ -19,8 +19,8 @@ import javax.swing.JFileChooser
 
 /**
  * Asks for files and folders in the system's own dialogs, over the window ([owner]). Only macOS's can be asked for a
- * folder, so the other systems' folders are picked in Swing's chooser, which wears the
- * system's look and feel, as Compose sets it for the whole app when it starts.
+ * folder, so the other systems' folders are picked in Swing's chooser, which wears the system's look and
+ * feel, as Compose sets it for the whole app when it starts.
  *
  * @param openDialogs What the dialog counts as open in, since the system's menu bar is reached past it.
  * @param showSystemDialog Shows the system's dialog until it is answered, returning what was picked.

@@ -83,46 +83,6 @@ lambda first called) throws `NoClassDefFoundError`.
 - `RememberSceneViewTest`: a view whose creation fails leaves the older view's classes retained.
 - `ClassLoaderReleaseTest`: the existing leak probe still finds the loader collected after the last release.
 
-## S7: Keep the window's place and size, and fit the first one to a small screen
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** amended — saving `position` and `size` whatever the placement would store a maximized or full screen
-window's bounds as its own, so un-maximizing after a restart restored nothing; only a floating window's bounds are
-saved now, with the maximized flag beside them, and an unspecified position is never saved.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/KubrikoCreatorApp.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/window/WindowBounds.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CreatorSettings.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CreatorSettingsController.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/window/CLAUDE.md`,
-tests: `src/test/kotlin/com/pandulapeter/kubrikoCreator/window/WindowBoundsTest.kt` (new)
-
-### Problem
-`KubrikoCreatorApp.kt` opens every window at `rememberWindowState(width = 1280.dp, height = 820.dp)`, centered, and
-never keeps where the user put it or whether it was maximized. On a 1366 × 768 screen, whose usable height is about
-680 points after the menu bar and the Dock or taskbar, the bottom of the window (the console, the status) is off
-screen.
-
-### Fix
-1. `CreatorSettings` gains `window: SavedWindow? = null` (`x`, `y`, `width`, `height` in dp, `isMaximized`);
-   `CreatorSettingsController.setWindow(SavedWindow)`.
-2. `WindowBounds` (pure, tested): `initialWindow(saved, screens: List<Rect>)`, where `screens` are the usable bounds
-   (`GraphicsEnvironment.getLocalGraphicsEnvironment().screenDevices`, each configuration's `bounds` minus
-   `Toolkit.getScreenInsets`). A saved window is used when at least 120 × 80 of it lies on a screen, with its size
-   clamped to that screen; otherwise, and with none saved, the default is 1280 × 820 capped to 90 % of the primary
-   usable area (never below the window's minimum 960 × 600), centered.
-3. In `main`, read the screens before `application` (once, on the main thread, as the settings are), build the
-   `WindowState` from `initialWindow` (`WindowPlacement.Maximized` when saved so, over the saved floating bounds), and
-   save it with `snapshotFlow { windowState.placement, position, size }` debounced by 500 ms, and once more in the
-   close request before `graph.shutdown()` (which already awaits `awaitSaves()`). Bounds are taken only while the
-   placement is `Floating` and the position `isSpecified`; while `Maximized` only `isMaximized` changes, keeping the
-   last floating bounds, and `Fullscreen` saves nothing (a window is never reopened in full screen).
-
-### Tests
-- `WindowBoundsTest`: `theDefaultFitsA1366By768Screen`, `aSavedWindowOnAScreenIsKept`,
-  `aSavedWindowOnAScreenThatIsGoneFallsBackToTheDefault`, `aSavedWindowLargerThanItsScreenIsShrunk`, and (with the
-  saving rule as a pure `savedWindowOf(previous, placement, position, size)`) `maximizingKeepsTheFloatingBounds` and
-  `fullScreenSavesNothing`.
-
 ## S10: Say what creating a project is doing, and for how long, instead of a bare spinner
 
 **Kind:** UX  ·  **Severity:** medium

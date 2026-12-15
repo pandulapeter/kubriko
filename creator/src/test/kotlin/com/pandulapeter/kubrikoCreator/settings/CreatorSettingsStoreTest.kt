@@ -96,6 +96,15 @@ class CreatorSettingsStoreTest {
     }
 
     @Test
+    fun aWindowThatCannotBeReadInFullIsNoneAndResetsNothingElse() {
+        file.parentFile.mkdirs()
+        listOf("""{"x":10,"y":"top","width":1000,"height":700,"isMaximized":false}""", """{"x":10}""", "3").forEach { window ->
+            file.writeText("""{"theme":"DARK","window":$window}""")
+            assertEquals(CreatorSettings(theme = ThemeChoice.DARK), store.load(), window)
+        }
+    }
+
+    @Test
     fun theAiIsFollowedWithAShortDelayAndKeepAndUndoAreHiddenUntilChanged() {
         val defaults = store.load()
         assertTrue(defaults.isFollowingAi)

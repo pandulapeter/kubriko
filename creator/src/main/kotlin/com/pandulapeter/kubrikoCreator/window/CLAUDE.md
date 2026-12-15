@@ -11,6 +11,8 @@
 
 The app's window, its title bar, and its failures.
 
+- Only a floating window's bounds are saved, with whether it was maximized beside them, so un-maximizing after a restart
+  has bounds to go back to, and the window never opens in full screen.
 - A folder on Windows and Linux is picked in Swing's chooser, since AWT's system dialog can't ask for one there. It
   looks like the system because Compose sets Swing's look and feel as the app starts, so nothing here changes it.
 - What the window's UI throws is reported and its content is built again (`CreatorWindowExceptionHandler`), unless it

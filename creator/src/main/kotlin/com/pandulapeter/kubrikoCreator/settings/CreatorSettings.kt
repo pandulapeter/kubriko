@@ -30,6 +30,7 @@ import kotlinx.serialization.Serializable
  * @param isSnappingToGrid Whether the Scene editor starts with snapping to its grid on.
  * @param panelWidths The sizes in dp the user dragged the panels to (the side panels' widths, the console's height), by
  *   their `PanelWidths.Panel.id`; the others have their default size. Its key predates the console's height.
+ * @param window Where the window was when it was last moved, or null before it ever was.
  */
 @Serializable
 internal data class CreatorSettings(
@@ -43,6 +44,7 @@ internal data class CreatorSettings(
     @SerialName("isTurnReviewShown") val isTurnReviewShown: Boolean = false,
     @SerialName("sceneGridSize") val sceneGridSize: Int = DEFAULT_SCENE_GRID_SIZE,
     @SerialName("isSnappingToGrid") val isSnappingToGrid: Boolean = true,
+    @SerialName("window") val window: SavedWindow? = null,
 ) {
     companion object {
         /**

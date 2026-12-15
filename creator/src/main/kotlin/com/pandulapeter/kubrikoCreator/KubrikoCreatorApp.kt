@@ -20,10 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.awt.SwingWindow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.LocalWindowExceptionHandlerFactory
 import androidx.compose.ui.window.application
-import androidx.compose.ui.window.rememberWindowState
 import com.pandulapeter.kubrikoCreator.ui.AppAction
 import com.pandulapeter.kubrikoCreator.ui.AppActions
 import com.pandulapeter.kubrikoCreator.ui.AppContent
@@ -33,10 +31,14 @@ import com.pandulapeter.kubrikoCreator.ui.windowTitle
 import com.pandulapeter.kubrikoCreator.window.CreatorWindowContent
 import com.pandulapeter.kubrikoCreator.window.CreatorWindowExceptionHandler
 import com.pandulapeter.kubrikoCreator.window.ExtendedTitleBar
+import com.pandulapeter.kubrikoCreator.window.MINIMUM_WINDOW_HEIGHT
+import com.pandulapeter.kubrikoCreator.window.MINIMUM_WINDOW_WIDTH
 import com.pandulapeter.kubrikoCreator.window.SystemFileDialogs
+import com.pandulapeter.kubrikoCreator.window.WindowKeeper
 import com.pandulapeter.kubrikoCreator.window.extendContentIntoTitleBar
 import com.pandulapeter.kubrikoCreator.window.handleSystemQuit
 import com.pandulapeter.kubrikoCreator.window.handleSystemSettings
+import com.pandulapeter.kubrikoCreator.window.usableScreens
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.choose_project_folder
 import kubriko.creator.generated.resources.ic_icon
@@ -65,7 +67,9 @@ fun main(args: Array<String>) {
         val recentProjects by controller.recentProjects.collectAsState()
         val homeFolder = remember { File(System.getProperty("user.home")) }
         val defaultParentDirectory = settings.defaultProjectFolder?.let(::File) ?: homeFolder
-        val windowState = rememberWindowState(width = 1280.dp, height = 820.dp)
+        // Not read before: Compose sets Linux's scale as the application starts, which AWT reads only once.
+        val windowKeeper = remember { WindowKeeper(settings.window, usableScreens(), graph.creatorSettings::setWindow) }
+        LaunchedEffect(windowKeeper) { windowKeeper.saveChanges() }
         var titleBar by remember { mutableStateOf<ExtendedTitleBar?>(null) }
         LaunchedEffect(Unit) {
             args.firstOrNull()?.let { controller.openProject(File(it)) }
@@ -74,7 +78,10 @@ fun main(args: Array<String>) {
             AppQuit(
                 scope = graph.scope,
                 leaving = { proceed -> leavingGuard.leave(controller.screen.value.projectGuard(), proceed) },
-                shutdown = { graph.shutdown() },
+                shutdown = {
+                    windowKeeper.saveNow()
+                    graph.shutdown()
+                },
                 exit = { exitApplication() },
             ).also { handleSystemQuit(it::request) }
         }
@@ -112,13 +119,13 @@ fun main(args: Array<String>) {
             SwingWindow(
                 title = screen.windowTitle(),
                 icon = painterResource(Res.drawable.ic_icon),
-                state = windowState,
+                state = windowKeeper.state,
                 onCloseRequest = quit::request,
                 onPreviewKeyEvent = actions::onKey,
                 init = { window ->
                     fileChoosing.owner = window
                     titleBar = window.extendContentIntoTitleBar()
-                    window.minimumSize = Dimension(960, 600)
+                    window.minimumSize = Dimension(MINIMUM_WINDOW_WIDTH, MINIMUM_WINDOW_HEIGHT)
                 },
             ) {
                 CreatorWindowContent(
@@ -126,7 +133,7 @@ fun main(args: Array<String>) {
                     fileChoosing = fileChoosing,
                     settings = settings,
                     titleBar = titleBar,
-                    windowState = windowState,
+                    windowState = windowKeeper.state,
                     recoveries = recoveries,
                 ) {
                     AppContent(
