@@ -42,7 +42,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class WorkspaceDevicePlayTest {
-    private val directory = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _ -> }, startVersionControl = { _, _ -> })
+    private val directory = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
         .create(NewProjectRequest(name = "My Game", packageName = "com.example.mygame", parentDirectory = testDirectory()))
     private val sdk = testDirectory().also { File(it, "platforms").mkdirs() }
     private val targets = GameTargets(

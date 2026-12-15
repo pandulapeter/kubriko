@@ -53,7 +53,7 @@ class ProjectGeneratorTest {
 
     private fun generator(
         configuration: CreatorConfiguration = this.configuration,
-        wrapperInstaller: WrapperInstaller = WrapperInstaller { directory, version -> wrapperInstallations += directory to version },
+        wrapperInstaller: WrapperInstaller = WrapperInstaller { directory, version, _ -> wrapperInstallations += directory to version },
     ) = ProjectGenerator(configuration, wrapperInstaller, loadTemplate = { template }, startVersionControl = { directory, message -> versionControlStarts += directory to message })
 
     @AfterTest
@@ -77,7 +77,7 @@ class ProjectGeneratorTest {
     fun thePaddleGamesTypesLoadAndEverySoundTheyPlayIsMadeAsAWaveFile() {
         val generator = ProjectGenerator(
             configuration,
-            { _, _ -> },
+            { _, _, _ -> },
             lookUpKubriko = { KubrikoAvailability.Lookup.FOUND },
             startVersionControl = { _, _ -> },
         )
@@ -108,7 +108,7 @@ class ProjectGeneratorTest {
 
     @Test
     fun theWrapperIsInstalledLastWithTheBundledGradleVersion() {
-        val directory = generator(wrapperInstaller = { installedDirectory, version ->
+        val directory = generator(wrapperInstaller = { installedDirectory, version, _ ->
             assertTrue(File(installedDirectory, "settings.gradle.kts").isFile)
             wrapperInstallations += installedDirectory to version
         }).create(request)
@@ -123,7 +123,7 @@ class ProjectGeneratorTest {
 
     @Test
     fun aProjectIsntCreatedOnAKubrikoVersionThatCantBeDownloaded() {
-        val generator = ProjectGenerator(configuration, { _, _ -> wrapperInstallations += parentDirectory to "" }, loadTemplate = { template }, lookUpKubriko = { KubrikoAvailability.Lookup.MISSING })
+        val generator = ProjectGenerator(configuration, { _, _, _ -> wrapperInstallations += parentDirectory to "" }, loadTemplate = { template }, lookUpKubriko = { KubrikoAvailability.Lookup.MISSING })
         val exception = assertFailsWith<ProjectCreationException> { generator.create(request) }
         assertEquals(TemplateProblem.KUBRIKO_UNAVAILABLE, exception.reason)
         assertEquals(listOf("1.0.0"), exception.arguments)
@@ -156,7 +156,7 @@ class ProjectGeneratorTest {
     @Test
     fun aFailingWrapperInstallationIsReportedAsAFailedCreation() {
         val exception = assertFailsWith<ProjectCreationException> {
-            generator(wrapperInstaller = { _, _ -> throw IOException("Offline.") }).create(request)
+            generator(wrapperInstaller = { _, _, _ -> throw IOException("Offline.") }).create(request)
         }
         assertEquals(TemplateProblem.NOT_CREATED, exception.reason)
         assertEquals(listOf("Offline."), exception.arguments)
@@ -166,7 +166,7 @@ class ProjectGeneratorTest {
     @Test
     fun aWrapperDownloadWithoutANetworkSaysSo() {
         val exception = assertFailsWith<ProjectCreationException> {
-            generator(wrapperInstaller = { _, _ -> throw IllegalStateException("Could not install Gradle distribution.", UnknownHostException("services.gradle.org")) }).create(request)
+            generator(wrapperInstaller = { _, _, _ -> throw IllegalStateException("Could not install Gradle distribution.", UnknownHostException("services.gradle.org")) }).create(request)
         }
         assertEquals(TemplateProblem.NOT_CREATED_OFFLINE, exception.reason)
         assertFalse(File(parentDirectory, "my-game").exists())
@@ -174,14 +174,14 @@ class ProjectGeneratorTest {
 
     @Test
     fun aKubrikoVersionThatCantBeLookedUpSaysTheNetworkIsMissing() {
-        val generator = ProjectGenerator(configuration, { _, _ -> }, loadTemplate = { template }, lookUpKubriko = { KubrikoAvailability.Lookup.UNREACHABLE })
+        val generator = ProjectGenerator(configuration, { _, _, _ -> }, loadTemplate = { template }, lookUpKubriko = { KubrikoAvailability.Lookup.UNREACHABLE })
         assertEquals(TemplateProblem.NOT_CREATED_OFFLINE, assertFailsWith<ProjectCreationException> { generator.create(request) }.reason)
         assertFalse(File(parentDirectory, "my-game").exists())
     }
 
     @Test
     fun aRepositoryAnsweringWithAnErrorIsToldApartFromAMissingNetwork() {
-        val generator = ProjectGenerator(configuration, { _, _ -> }, loadTemplate = { template }, lookUpKubriko = { KubrikoAvailability.Lookup.REFUSED })
+        val generator = ProjectGenerator(configuration, { _, _, _ -> }, loadTemplate = { template }, lookUpKubriko = { KubrikoAvailability.Lookup.REFUSED })
         assertEquals(TemplateProblem.KUBRIKO_REFUSED, assertFailsWith<ProjectCreationException> { generator.create(request) }.reason)
     }
 
@@ -203,9 +203,9 @@ class ProjectGeneratorTest {
     @Test
     fun aCreationInterruptedDuringTheWrapperDownloadRemovesWhatItWrote() {
         listOf(
-            WrapperInstaller { _, _ -> throw InterruptedException() },
-            WrapperInstaller { _, _ -> Thread.currentThread().interrupt() },
-            WrapperInstaller { _, _ ->
+            WrapperInstaller { _, _, _ -> throw InterruptedException() },
+            WrapperInstaller { _, _, _ -> Thread.currentThread().interrupt() },
+            WrapperInstaller { _, _, _ ->
                 Thread.currentThread().interrupt()
                 throw IOException("Closed by interrupt.")
             },
@@ -223,7 +223,7 @@ class ProjectGeneratorTest {
     fun aCreationInterruptedWhileItsTemplateIsWrittenStopsBeforeTheNextStep() {
         val generator = ProjectGenerator(
             configuration,
-            wrapperInstaller = { directory, version -> wrapperInstallations += directory to version },
+            wrapperInstaller = { directory, version, _ -> wrapperInstallations += directory to version },
             loadTemplate = { template.also { Thread.currentThread().interrupt() } },
         )
         try {
@@ -236,8 +236,33 @@ class ProjectGeneratorTest {
     }
 
     @Test
+    fun reportsEachStepInOrder() {
+        val download = CreationProgress(CreationStep.DOWNLOADING_GRADLE, detail = "gradle.zip", fraction = 0.5f)
+        val reported = mutableListOf<CreationProgress>()
+        generator(wrapperInstaller = { _, _, onProgress -> onProgress(download) }).create(request, reported::add)
+        assertEquals(
+            listOf(
+                CreationProgress(CreationStep.CHECKING_KUBRIKO),
+                CreationProgress(CreationStep.WRITING_FILES),
+                CreationProgress(CreationStep.GENERATING_CODE),
+                CreationProgress(CreationStep.DOWNLOADING_GRADLE),
+                download,
+                CreationProgress(CreationStep.STARTING_VERSION_CONTROL),
+            ),
+            reported,
+        )
+    }
+
+    @Test
+    fun aProjectWithoutVersionControlNeverSaysItStartsIt() {
+        val reported = mutableListOf<CreationStep>()
+        generator().create(request.copy(isUnderVersionControl = false)) { reported += it.step }
+        assertEquals(CreationStep.DOWNLOADING_GRADLE, reported.last())
+    }
+
+    @Test
     fun aCreationInterruptedWhileCommittingRemovesWhatItWrote() {
-        val generator = ProjectGenerator(configuration, { _, _ -> }, loadTemplate = { template }, startVersionControl = { _, _ -> Thread.currentThread().interrupt() })
+        val generator = ProjectGenerator(configuration, { _, _, _ -> }, loadTemplate = { template }, startVersionControl = { _, _ -> Thread.currentThread().interrupt() })
         try {
             assertFailsWith<InterruptedException> { generator.create(request) }
             assertFalse(File(parentDirectory, "my-game").exists())
@@ -262,13 +287,13 @@ class ProjectGeneratorTest {
     @Test
     fun aFailedCreationInAnExistingEmptyFolderLeavesItEmpty() {
         val directory = File(parentDirectory, "my-game").apply { mkdirs() }
-        assertFailsWith<ProjectCreationException> { generator(wrapperInstaller = { _, _ -> throw IOException("Offline.") }).create(request) }
+        assertFailsWith<ProjectCreationException> { generator(wrapperInstaller = { _, _, _ -> throw IOException("Offline.") }).create(request) }
         assertEquals(emptyList(), directory.list()?.toList())
     }
 
     @Test
     fun theStarterTemplateGeneratesARunnableLayout() {
-        val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _ -> }).create(request)
+        val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _, _ -> }).create(request)
         val repository = assertNotNull(JGitRepository.open(directory))
         assertEquals(listOf(ProjectGenerator.FIRST_COMMIT_MESSAGE), repository.history(10).map { it.message })
         assertTrue(repository.status().changes.isEmpty(), repository.status().changes.toString())
@@ -296,7 +321,7 @@ class ProjectGeneratorTest {
 
     @Test
     fun theStartersBallBouncesInsideTheScene() {
-        val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _ -> }).create(request)
+        val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _, _ -> }).create(request)
         val ball = assertNotNull(BlockTypeStore.open(directory)).load().types.single { it.name == "Ball" } as ActorTypeDefinition
         assertTrue(ball.staysInsideScene)
         assertTrue(ball.events.any { event -> event.type == EventType.EDGE_TOUCHED && BlockDefinition.BounceOffEdge in event.blocks })
@@ -305,7 +330,7 @@ class ProjectGeneratorTest {
     @Test
     fun aNameWithAccentsReachesWhatPlayersSeeAndIsFoldedEverywhereElse() {
         val name = "Kalandjáték"
-        val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _ -> }, startVersionControl = { _, _ -> })
+        val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
             .create(NewProjectRequest(name = name, packageName = ProjectNaming.defaultPackageName(name), parentDirectory = parentDirectory))
         assertEquals(File(parentDirectory, "kalandjatek"), directory)
         assertTrue("rootProject.name = \"kalandjatek\"" in File(directory, "settings.gradle.kts").readText())
@@ -316,7 +341,7 @@ class ProjectGeneratorTest {
 
     @Test
     fun theProjectStartsUnderVersionControlAfterEverythingIsWritten() {
-        val directory = generator(wrapperInstaller = { installed, version -> wrapperInstallations += installed to version }).create(request)
+        val directory = generator(wrapperInstaller = { installed, version, _ -> wrapperInstallations += installed to version }).create(request)
         assertEquals(listOf(directory to ProjectGenerator.FIRST_COMMIT_MESSAGE), versionControlStarts)
         assertEquals(1, wrapperInstallations.size)
     }
@@ -335,7 +360,7 @@ class ProjectGeneratorTest {
 
     private fun starterGenerator() = ProjectGenerator(
         configuration = configuration,
-        wrapperInstaller = { _, _ -> },
+        wrapperInstaller = { _, _, _ -> },
         startVersionControl = { _, _ -> },
         targetHost = noTargetsHost,
     )

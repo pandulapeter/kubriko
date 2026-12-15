@@ -40,7 +40,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class WorkspaceWebPlayTest {
-    private val directory = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _ -> }, startVersionControl = { _, _ -> })
+    private val directory = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
         .create(NewProjectRequest(name = "My Game", packageName = "com.example.mygame", parentDirectory = testDirectory()))
     private val targets = GameTargets(directory, testAndroidVersions)
     private val build = FakeProjectBuild()

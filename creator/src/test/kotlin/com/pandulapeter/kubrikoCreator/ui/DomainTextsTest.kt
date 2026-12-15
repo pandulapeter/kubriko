@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneProblem
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneStatus
 import com.pandulapeter.kubrikoCreator.screenplay.ScreenplayStyle
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheetProblem
+import com.pandulapeter.kubrikoCreator.template.CreationStep
 import com.pandulapeter.kubrikoCreator.template.TargetProblem
 import com.pandulapeter.kubrikoCreator.template.TemplateProblem
 import com.pandulapeter.kubrikoCreator.testing.creatorSourceRoots
@@ -44,6 +45,7 @@ class DomainTextsTest {
         GameSettingsProblem::class to GameSettingsProblem.entries,
         ProjectProblem::class to ProjectProblem.entries,
         TemplateProblem::class to TemplateProblem.entries,
+        CreationStep::class to CreationStep.entries,
         TargetProblem::class to TargetProblem.entries,
         SceneProblem::class to SceneProblem.entries,
         SceneStatus::class to SceneStatus.entries,

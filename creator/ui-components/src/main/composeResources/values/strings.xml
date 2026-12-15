@@ -29,5 +29,7 @@
     <string name="description_hint_without_ai">What it is for in the game, in one line</string>
     <string name="description_dialog_title">What %1$s is for</string>
     <string name="description_length">%1$d / %2$d</string>
+    <string name="progress_elapsed_seconds">%1$d s</string>
+    <string name="progress_elapsed_minutes">%1$d min %2$d s</string>
     <string name="action_save">Save</string>
 </resources>

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.AppScreen
+import com.pandulapeter.kubrikoCreator.CreationActivity
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantController
 import com.pandulapeter.kubrikoCreator.mcp.McpController
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiClientsController
@@ -50,6 +51,7 @@ import kubriko.creator.generated.resources.settings_section_ai_connection
 import kubriko.creator.generated.resources.settings_section_ai_connection_description
 import kubriko.creator.generated.resources.settings_section_assistant
 import kubriko.creator.generated.resources.settings_section_assistant_description
+import kubriko.creator.generated.resources.waiting_for_previous_project
 import kubriko.creator.generated.resources.window_title_project
 import org.jetbrains.compose.resources.stringResource
 import java.io.File
@@ -57,6 +59,8 @@ import java.io.File
 @Composable
 internal fun AppContent(
     screen: AppScreen,
+    creation: CreationActivity?,
+    isWaitingForPreviousProject: Boolean,
     isQuitting: Boolean,
     recentProjects: List<RecentProject>,
     defaultParentDirectory: File,
@@ -121,6 +125,8 @@ internal fun AppContent(
                     } else {
                         ScreenContent(
                             screen = screen,
+                            creation = creation,
+                            isWaitingForPreviousProject = isWaitingForPreviousProject,
                             recentProjects = recentProjects,
                             defaultParentDirectory = defaultParentDirectory,
                             onNewProject = onNewProject,
@@ -145,6 +151,8 @@ internal fun AppContent(
 @Composable
 private fun ScreenContent(
     screen: AppScreen,
+    creation: CreationActivity?,
+    isWaitingForPreviousProject: Boolean,
     recentProjects: List<RecentProject>,
     defaultParentDirectory: File,
     onNewProject: () -> Unit,
@@ -179,11 +187,15 @@ private fun ScreenContent(
         )
         is AppScreen.CreatingProject -> CreatingProjectScreen(
             directoryName = screen.directory.name,
+            progress = creation?.progress?.collectAsState()?.value,
+            startedAt = creation?.startedAt,
+            isWaitingForPreviousProject = isWaitingForPreviousProject,
             onCancel = onCancelCreatingProject,
         )
         is AppScreen.Opening -> ProgressScreen(
             text = stringResource(Res.string.opening_project, screen.directory.name),
             onCancel = onCloseProject,
+            detail = if (isWaitingForPreviousProject) stringResource(Res.string.waiting_for_previous_project) else null,
         )
         is AppScreen.Workspace -> WorkspaceScreen(
             controller = screen.controller,

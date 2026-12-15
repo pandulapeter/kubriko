@@ -30,6 +30,8 @@ New projects, template upgrades, and the game's targets.
   Gradle daemon's reach the Tooling API as placeholders, and blames a folder only when a path names it.
 - A location Creator may not write in (`Files.isWritable`, which reads Windows' access lists) is refused before anything
   is written, and Maven Central answering with an error is told apart from no network.
+- What a creation is doing (`CreationProgress`) is reported from whichever thread does it, Gradle's own included, and
+  may still come after the creation was cancelled.
 - Cancelling a creation interrupts its thread (`runInterruptible`, so `ProjectCreator` stays a plain blocking call) and
   waits for Gradle to stop, at most 30 seconds, so one that never confirms can't hold everything after it. The next
   opening or creation waits for the cleanup without a time limit, since it may remove where that one writes; quitting

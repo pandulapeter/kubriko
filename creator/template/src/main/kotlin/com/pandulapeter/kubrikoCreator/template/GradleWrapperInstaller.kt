@@ -11,6 +11,12 @@ package com.pandulapeter.kubrikoCreator.template
 
 import com.pandulapeter.kubrikoCreator.gradle.ToolingOutcome
 import org.gradle.tooling.GradleConnector
+import org.gradle.tooling.events.FinishEvent
+import org.gradle.tooling.events.OperationType
+import org.gradle.tooling.events.ProgressEvent
+import org.gradle.tooling.events.ProgressListener
+import org.gradle.tooling.events.StatusEvent
+import org.gradle.tooling.events.download.FileDownloadOperationDescriptor
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
 
@@ -20,7 +26,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 internal object GradleWrapperInstaller : WrapperInstaller {
 
-    override fun install(projectDirectory: File, gradleVersion: String) {
+    override fun install(projectDirectory: File, gradleVersion: String, onProgress: (CreationProgress) -> Unit) {
         val cancellation = GradleConnector.newCancellationTokenSource()
         val outcome = ToolingOutcome<Void?>(cancel = cancellation::cancel, stopTimeout = STOP_TIMEOUT)
         val connection = GradleConnector.newConnector()
@@ -33,12 +39,30 @@ internal object GradleWrapperInstaller : WrapperInstaller {
             connection.newBuild()
                 .forTasks("wrapper")
                 .withCancellationToken(cancellation.token())
+                .addProgressListener(ProgressListener { event -> creationProgressOf(event)?.let(onProgress) }, setOf(OperationType.FILE_DOWNLOAD))
                 .run(outcome)
             isStarted = true
             outcome.awaitBlocking()
         } finally {
             // Closing waits for the operation, so one that never confirmed its cancel keeps its connection.
             if (outcome.hasEnded || !isStarted) connection.close()
+        }
+    }
+
+    /**
+     * What [event] says about a download, of Gradle itself or of what its build needs: how far it is, or, once it ended,
+     * the step alone. Null for any other event.
+     */
+    internal fun creationProgressOf(event: ProgressEvent): CreationProgress? {
+        val download = event.descriptor as? FileDownloadOperationDescriptor ?: return null
+        return when (event) {
+            is StatusEvent -> CreationProgress(
+                step = CreationStep.DOWNLOADING_GRADLE,
+                detail = download.uri.path?.substringAfterLast('/')?.ifEmpty { null },
+                fraction = if (event.total > 0) (event.progress.toFloat() / event.total).coerceIn(0f, 1f) else null,
+            )
+            is FinishEvent -> CreationProgress(CreationStep.DOWNLOADING_GRADLE)
+            else -> null
         }
     }
 

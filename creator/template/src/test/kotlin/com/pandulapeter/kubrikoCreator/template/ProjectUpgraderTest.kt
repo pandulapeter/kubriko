@@ -30,7 +30,7 @@ import kotlin.test.assertTrue
 class ProjectUpgraderTest {
     private val parentDirectory = createTempDirectory().toFile()
     private val configuration = testConfiguration()
-    private val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _ -> }, startVersionControl = { _, _ -> })
+    private val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
         .create(NewProjectRequest(name = "My Game", packageName = "com.example.mygame", parentDirectory = parentDirectory))
     private val packageDirectory = File(directory, "src/commonMain/kotlin/com/example/mygame")
     private val settingsFile = File(directory, ".kubriko/project.json")

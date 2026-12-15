@@ -57,7 +57,7 @@ internal object BenchmarkProject {
 
     private val offlineGenerator = ProjectGenerator(
         testConfiguration(),
-        wrapperInstaller = { _, _ -> },
+        wrapperInstaller = { _, _, _ -> },
         startVersionControl = { _, _ -> },
     )
 

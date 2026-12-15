@@ -39,7 +39,7 @@ public class ProjectGenerator(
      *   no permission).
      * @throws InterruptedException If the calling thread was interrupted, once what was written is removed.
      */
-    override fun create(request: NewProjectRequest): File {
+    override fun create(request: NewProjectRequest, onProgress: (CreationProgress) -> Unit): File {
         val directory = request.directory
         if (directory.exists() && (!directory.isDirectory || !directory.list().isNullOrEmpty())) {
             throw ProjectCreationException(TemplateProblem.FOLDER_NOT_EMPTY)
@@ -47,6 +47,7 @@ public class ProjectGenerator(
         CreationFailure.nearestExisting(directory)?.takeUnless(CreationFailure::isWritable)?.let { folder ->
             throw ProjectCreationException(TemplateProblem.NOT_CREATED_NOT_ALLOWED, arguments = listOf(folder.path))
         }
+        onProgress(CreationProgress(CreationStep.CHECKING_KUBRIKO))
         val lookup = lookUpKubriko(configuration.kubrikoVersion)
         throwIfInterrupted()
         when (lookup) {
@@ -58,6 +59,7 @@ public class ProjectGenerator(
         val values = placeholderValues(request)
         val didExist = directory.exists()
         try {
+            onProgress(CreationProgress(CreationStep.WRITING_FILES))
             loadTemplate(request.template).forEach { file ->
                 throwIfInterrupted()
                 File(directory, TemplateRenderer.renderPath(file.path, request.packageName)).apply {
@@ -69,11 +71,22 @@ public class ProjectGenerator(
                 File(directory, "$RESOURCES_DIRECTORY/${sound.path}").apply { parentFile.mkdirs() }.writeBytes(sound.waveBytes())
             }
             listOf(
-                { BlockTypeStore.open(directory)?.regenerateAll() },
+                {
+                    onProgress(CreationProgress(CreationStep.GENERATING_CODE))
+                    BlockTypeStore.open(directory)?.regenerateAll()
+                },
                 { request.targets?.let { targets -> setTargets(directory, targets) } },
                 { KubrikoBuildFiles(directory, configuration.kubrikoVersion, configuration.useMavenLocal).sync() },
-                { wrapperInstaller.install(directory, configuration.gradleVersion) },
-                { if (request.isUnderVersionControl) startVersionControl(directory, FIRST_COMMIT_MESSAGE) },
+                {
+                    onProgress(CreationProgress(CreationStep.DOWNLOADING_GRADLE))
+                    wrapperInstaller.install(directory, configuration.gradleVersion, onProgress)
+                },
+                {
+                    if (request.isUnderVersionControl) {
+                        onProgress(CreationProgress(CreationStep.STARTING_VERSION_CONTROL))
+                        startVersionControl(directory, FIRST_COMMIT_MESSAGE)
+                    }
+                },
             ).forEach { step ->
                 throwIfInterrupted()
                 step()

@@ -34,7 +34,7 @@ import kotlin.test.assertNull
 
 class TargetCommandsTest {
     private val parentDirectory = createTempDirectory().toFile()
-    private val root = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _ -> }, startVersionControl = { _, _ -> })
+    private val root = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
         .create(NewProjectRequest(name = "My Game", packageName = "com.example.mygame", parentDirectory = parentDirectory))
     private val sdk = File(parentDirectory, "sdk").apply { File(this, "platforms").mkdirs() }
     private val targets = GameTargets(
@@ -102,7 +102,7 @@ class TargetCommandsTest {
         assertEquals("PRODUCT_BUNDLE_IDENTIFIER=com.example.other\n", File(root, "iosApp/Configuration/Config.xcconfig").readText())
     }
 
-    private fun newBuild() = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _ -> }, startVersionControl = { _, _ -> })
+    private fun newBuild() = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
         .create(NewProjectRequest(name = "My Game", packageName = "com.example.mygame", parentDirectory = File(parentDirectory, "other")))
         .resolve("build.gradle.kts").readText()
 

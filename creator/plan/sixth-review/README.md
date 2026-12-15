@@ -24,8 +24,8 @@ module otherwise.
 1. **The fixes and the regression read** are done: every simple finding was fixed, dropped, or moved to a plan, and what
    two reads of `d987efa4c..HEAD` found was fixed or planned the same way.
 2. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
-   under its header): `workspace-and-shell.md`, `assistant-and-commands.md`, and `generated-code-and-store.md` here, each
-   opening with the order its plans go in. Batches 1 to 18 of Execution are carried out; the
+   under its header): `assistant-and-commands.md` and `generated-code-and-store.md` here, each opening with the order its
+   plans go in (those of `workspace-and-shell.md` are all carried out). Batches 1 to 18 of Execution are carried out; the
    rest go on in the order listed, as the user asked on 2026-12-15, asking the user whether to continue about every half
    hour. A batch goes to one fresh agent on Opus, whose whole brief is
    `BATCH-BRIEF.md` here plus the batch's line and what the batches before it changed under its plans (the last
@@ -68,7 +68,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-19. **Templates, upgrades, and Gradle:** S10, I21.
+19. **Templates, upgrades, and Gradle:** I21.
 20. **The agent:** A5, A7, A10, A11.
 21. **Conversations and streaming:** A15, A16.
 

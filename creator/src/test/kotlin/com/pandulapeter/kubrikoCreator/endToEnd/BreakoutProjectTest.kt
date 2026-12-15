@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 
 class BreakoutProjectTest {
     private val configuration = testConfiguration(kubrikoVersion = "9.9.9-creator", useMavenLocal = true)
-    private val directory = BreakoutProject.create(testDirectory(), configuration, wrapperInstaller = { _, _ -> })
+    private val directory = BreakoutProject.create(testDirectory(), configuration, wrapperInstaller = { _, _, _ -> })
 
     @Test
     fun itIsAtTemplateVersion7WithNoFormatVersion() {

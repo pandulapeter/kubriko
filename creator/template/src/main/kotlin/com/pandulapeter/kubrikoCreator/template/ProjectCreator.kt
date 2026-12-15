@@ -17,5 +17,13 @@ import java.io.File
  */
 public fun interface ProjectCreator {
 
-    public fun create(request: NewProjectRequest): File
+    /**
+     * @param onProgress Called with each step as it starts and as a download goes on, from any thread.
+     */
+    public fun create(request: NewProjectRequest, onProgress: (CreationProgress) -> Unit): File
+
+    /**
+     * Creates the project without saying how it is coming along.
+     */
+    public fun create(request: NewProjectRequest): File = create(request) {}
 }

@@ -29,7 +29,7 @@ import kotlin.test.assertTrue
 
 class GameTargetsTest {
     private val parentDirectory = createTempDirectory().toFile()
-    private val directory = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _ -> }, startVersionControl = { _, _ -> })
+    private val directory = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
         .create(NewProjectRequest(name = "My Game", packageName = "com.example.mygame", parentDirectory = parentDirectory))
     private val sdk = File(parentDirectory, "sdk").apply { File(this, "platforms").mkdirs() }
     private var host = FakeHost(sdk = sdk, canBuildIos = true)

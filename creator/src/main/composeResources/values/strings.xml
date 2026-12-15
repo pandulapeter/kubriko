@@ -65,7 +65,14 @@
     <string name="new_project_location">Location</string>
     <string name="new_project_version_control">Start version control (a git repository with a first commit)</string>
     <string name="new_project_folder">The project will be created in %1$s.</string>
-    <string name="creating_project">Creating %1$s… The first project takes a while, as Gradle downloads itself.</string>
+    <string name="creating_project">Creating %1$s…</string>
+    <string name="creating_project_download">%1$s\n%2$s</string>
+    <string name="creation_step_checking_kubriko">Looking for the Kubriko libraries</string>
+    <string name="creation_step_writing_files">Writing the project's files</string>
+    <string name="creation_step_generating_code">Generating the game's code</string>
+    <string name="creation_step_downloading_gradle">Setting up Gradle, which downloads itself for the first project</string>
+    <string name="creation_step_starting_version_control">Starting version control</string>
+    <string name="waiting_for_previous_project">Waiting for the previous project to close</string>
     <string name="new_project_targets">Platforms</string>
     <string name="new_project_from_idea">Start from an idea</string>
     <string name="new_project_from_idea_description">Say what the game is in a paragraph. The assistant asks about it, writes its first pages with you, and builds the smallest playable version of them, then the next.</string>

@@ -17,5 +17,8 @@ import java.io.File
  */
 public fun interface WrapperInstaller {
 
-    public fun install(projectDirectory: File, gradleVersion: String)
+    /**
+     * @param onProgress Called as a download goes on, from any thread.
+     */
+    public fun install(projectDirectory: File, gradleVersion: String, onProgress: (CreationProgress) -> Unit)
 }

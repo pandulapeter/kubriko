@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
 import com.pandulapeter.kubrikoCreator.recent.RecentProject
 import com.pandulapeter.kubrikoCreator.recent.RecentProjectsStore
 import com.pandulapeter.kubrikoCreator.template.CreationFailure
+import com.pandulapeter.kubrikoCreator.template.CreationProgress
 import com.pandulapeter.kubrikoCreator.template.NewProjectForm
 import com.pandulapeter.kubrikoCreator.template.NewProjectRequest
 import com.pandulapeter.kubrikoCreator.template.ProjectCreationException
@@ -46,6 +47,7 @@ import kubriko.creator.generated.resources.error_project_not_opened
 import kubriko.creator.generated.resources.status_unexpected_problem
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.TimeSource
 
 /**
  * Creates, opens, and closes projects, deciding which [AppScreen] the window shows.
@@ -56,6 +58,7 @@ internal class AppController(
     private val projectCreator: ProjectCreator,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val recentProjectsStore: RecentProjectsStore = RecentProjectsStore.default(),
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     /**
      * Where everything app-wide runs: what one of its coroutines throws unexpectedly is reported
@@ -64,6 +67,19 @@ internal class AppController(
     val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[Job]) + unexpectedProblemHandler(::reportUnexpectedProblem))
     private val _screen = MutableStateFlow<AppScreen>(AppScreen.Welcome())
     val screen = _screen.asStateFlow()
+    private val _creation = MutableStateFlow<CreationActivity?>(null)
+
+    /**
+     * How the project being created is coming along, kept apart from [screen], which only says that one is, so that a late
+     * report can't bring back a screen that was left. Null while none is created.
+     */
+    val creation = _creation.asStateFlow()
+    private val _isWaitingForPreviousProject = MutableStateFlow(false)
+
+    /**
+     * Whether an opening or a creation waits for the project before it to close, or to be removed if it was cancelled.
+     */
+    val isWaitingForPreviousProject = _isWaitingForPreviousProject.asStateFlow()
     private val _recentProjects = MutableStateFlow(emptyList<RecentProject>())
 
     /**
@@ -112,11 +128,12 @@ internal class AppController(
     fun createProject(form: NewProjectForm) {
         val request = form.request ?: return
         closeProject()
+        val activity = CreationActivity(startedAt = timeSource.markNow())
+        _creation.value = activity
         _screen.value = AppScreen.CreatingProject(form)
         launchOperation {
-            awaitClosing()
             val directory = try {
-                create(request)
+                create(request, activity::report)
             } catch (exception: CancellationException) {
                 throw exception
             } catch (exception: Throwable) {
@@ -143,14 +160,15 @@ internal class AppController(
     }
 
     /**
-     * Creates the project [request] asks for, interrupting the creation when this is cancelled. A project finished just as
-     * it was cancelled is removed, as the creation removes one cancelled halfway, leaving a folder that was there before.
+     * Creates the project [request] asks for, telling [onProgress] how it goes, and interrupting the creation when this is
+     * cancelled. A project finished just as it was cancelled is removed, as the creation removes one cancelled halfway,
+     * leaving a folder that was there before.
      */
-    private suspend fun create(request: NewProjectRequest): File {
+    private suspend fun create(request: NewProjectRequest, onProgress: (CreationProgress) -> Unit): File {
         val didExist = withContext(ioDispatcher) { request.directory.exists() }
         var created: File? = null
         try {
-            val directory = runInterruptible(ioDispatcher) { projectCreator.create(request).also { created = it } }
+            val directory = runInterruptible(ioDispatcher) { projectCreator.create(request, onProgress).also { created = it } }
             currentCoroutineContext().ensureActive()
             return directory
         } catch (exception: CancellationException) {
@@ -171,7 +189,6 @@ internal class AppController(
         closeProject()
         _screen.value = AppScreen.Opening(directory)
         launchOperation {
-            awaitClosing()
             _screen.value = try {
                 val workspace = workspaceOpener.open(directory, scope)
                 try {
@@ -193,14 +210,21 @@ internal class AppController(
     }
 
     /**
-     * Starts [operation] as the current job only once it's assigned, so a close coming from inside the operation can
-     * cancel it however the scope dispatches.
+     * Starts [operation] once the previous project is out of its way, as the current job only once it's assigned, so a
+     * close coming from inside the operation can cancel it however the scope dispatches.
      */
     private fun launchOperation(operation: suspend CoroutineScope.() -> Unit) {
         val previous = job
         val operationJob = scope.launch(start = CoroutineStart.LAZY) {
-            // A cancelled creation removes what it wrote, which may be where this one writes; it bounds its own wait for Gradle.
-            previous?.join()
+            _isWaitingForPreviousProject.value = true
+            try {
+                // A cancelled creation removes what it wrote, which may be where this one writes; it bounds its own wait for Gradle.
+                previous?.join()
+                awaitClosing()
+            } finally {
+                // One cancelled while it waits leaves the flag to the one after it, which waits by then.
+                if (job === coroutineContext[Job]) _isWaitingForPreviousProject.value = false
+            }
             operation()
         }
         job = operationJob
@@ -227,6 +251,7 @@ internal class AppController(
         val workspaceClosing = (_screen.value as? AppScreen.Workspace)?.controller?.close()
         val unfinished = listOfNotNull(closing, operation, workspaceClosing).filterNot { it.isCompleted }.distinct()
         closing = if (unfinished.size > 1) allOf(unfinished) else unfinished.firstOrNull() ?: closing
+        _creation.value = null
         _screen.value = AppScreen.Welcome()
         return closing
     }

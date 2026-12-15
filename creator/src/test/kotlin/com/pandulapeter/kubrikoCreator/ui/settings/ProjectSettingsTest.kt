@@ -114,7 +114,7 @@ class ProjectSettingsTest {
 
     @Test
     fun aTargetIsTurnedOnOnlyOnceItsChangeIsConfirmed() = uiTest(width = 960, height = 720) {
-        val project = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _ -> }, startVersionControl = { _, _ -> })
+        val project = ProjectGenerator(testConfiguration(), wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
             .create(NewProjectRequest(name = "Breakout", packageName = "com.example.breakout", parentDirectory = root))
         val sdk = File(root, "sdk").apply { File(this, "platforms").mkdirs() }
         val targets = GameTargets(

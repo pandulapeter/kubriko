@@ -77,7 +77,7 @@ class AppControllerTest {
     private val openedDirectories = mutableListOf<File>()
 
     private fun TestScope.createController(
-        creator: ProjectCreator = ProjectCreator { it.directory },
+        creator: ProjectCreator = ProjectCreator { request, _ -> request.directory },
         ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
         opener: WorkspaceOpener = WorkspaceOpener { directory, scope -> openedDirectories += directory; workspace(scope) },
     ) = AppController(
@@ -300,7 +300,7 @@ class AppControllerTest {
     fun aCreatedProjectIsOpenedRightAway() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val created = mutableListOf<NewProjectRequest>()
-        val controller = createController(creator = { created += it; File("/projects/my-game") }, ioDispatcher = dispatcher)
+        val controller = createController(creator = { request, _ -> created += request; File("/projects/my-game") }, ioDispatcher = dispatcher)
         controller.createProject(form)
         assertEquals(AppScreen.CreatingProject(form), controller.screen.value)
         runCurrent()
@@ -311,7 +311,7 @@ class AppControllerTest {
 
     @Test
     fun aProjectCreatedFromAnIdeaOpensWithItsWritersRoomRequestedOnce() = runTest {
-        val controller = createController(creator = { File("/projects/my-game") })
+        val controller = createController(creator = { _, _ -> File("/projects/my-game") })
         controller.createProject(form.copy(pitch = "A cat who herds sheep."))
         val workspace = assertIs<AppScreen.Workspace>(controller.screen.value)
         assertEquals("A cat who herds sheep.", workspace.writersRoom?.take())
@@ -322,7 +322,7 @@ class AppControllerTest {
 
     @Test
     fun aProjectThatCantBeCreatedReturnsToTheFormWithItsReason() = runTest {
-        val controller = createController(creator = { throw ProjectCreationException(TemplateProblem.FOLDER_NOT_EMPTY) })
+        val controller = createController(creator = { _, _ -> throw ProjectCreationException(TemplateProblem.FOLDER_NOT_EMPTY) })
         controller.createProject(form)
         assertEquals(AppScreen.NewProject(form, error = Res.string.error_project_folder_not_empty), controller.screen.value)
         assertTrue(openedDirectories.isEmpty())
@@ -330,14 +330,14 @@ class AppControllerTest {
 
     @Test
     fun aProjectThatFailsToBeCreatedUnexpectedlyReturnsToTheFormSayingWhy() = runTest {
-        val controller = createController(creator = { throw IllegalStateException("Broken template.") })
+        val controller = createController(creator = { _, _ -> throw IllegalStateException("Broken template.") })
         controller.createProject(form)
         assertEquals(AppScreen.NewProject(form, error = Res.string.error_project_not_created, errorArguments = listOf("Broken template.")), controller.screen.value)
     }
 
     @Test
     fun anIncompleteFormCreatesNothing() = runTest {
-        val controller = createController(creator = { error("Nothing is created.") })
+        val controller = createController(creator = { _, _ -> error("Nothing is created.") })
         controller.showNewProject()
         controller.createProject(NewProjectForm(parentDirectory = File("/projects")))
         assertEquals(AppScreen.NewProject(), controller.screen.value)
@@ -346,21 +346,21 @@ class AppControllerTest {
     @Test
     fun aFailedCreationKeepsTheTemplateChosenBeforeTheIdea() = runTest {
         val fromIdea = form.copy(template = ProjectTemplate.STARTER, pitch = "A cat who herds sheep.")
-        val controller = createController(creator = { throw ProjectCreationException(TemplateProblem.NOT_CREATED_OFFLINE) })
+        val controller = createController(creator = { _, _ -> throw ProjectCreationException(TemplateProblem.NOT_CREATED_OFFLINE) })
         controller.createProject(fromIdea)
         assertEquals(fromIdea, assertIs<AppScreen.NewProject>(controller.screen.value).form)
     }
 
     @Test
     fun anErrorDuringCreationStillComesBackToTheFormBeforeItIsReported() = runTest {
-        val controller = createController(creator = { throw StackOverflowError() })
+        val controller = createController(creator = { _, _ -> throw StackOverflowError() })
         controller.createProject(form)
         assertEquals(AppScreen.NewProject(form, error = Res.string.error_project_not_created, errorArguments = listOf("java.lang.StackOverflowError")), controller.screen.value)
     }
 
     @Test
     fun aProjectCreatedWithoutANetworkReturnsToTheFormSayingSo() = runTest {
-        val controller = createController(creator = { throw ProjectCreationException(TemplateProblem.NOT_CREATED_OFFLINE) })
+        val controller = createController(creator = { _, _ -> throw ProjectCreationException(TemplateProblem.NOT_CREATED_OFFLINE) })
         controller.createProject(form)
         assertEquals(AppScreen.NewProject(form, error = Res.string.error_project_not_created_offline), controller.screen.value)
     }
@@ -369,7 +369,7 @@ class AppControllerTest {
     fun closingWhileCreatingNeverOpensTheProject() = runTest {
         lateinit var controller: AppController
         var createdCount = 0
-        controller = createController(creator = { createdCount++; controller.closeProject(); it.directory })
+        controller = createController(creator = { request, _ -> createdCount++; controller.closeProject(); request.directory })
         controller.createProject(form)
         assertEquals(1, createdCount)
         assertEquals(AppScreen.Welcome(), controller.screen.value)
@@ -379,7 +379,7 @@ class AppControllerTest {
     @Test
     fun closingBeforeCreationStartsNeverCreatesTheProject() = runTest {
         var createdCount = 0
-        val controller = createController(creator = { createdCount++; it.directory }, ioDispatcher = StandardTestDispatcher(testScheduler))
+        val controller = createController(creator = { request, _ -> createdCount++; request.directory }, ioDispatcher = StandardTestDispatcher(testScheduler))
         controller.createProject(form)
         controller.closeProject()
         runCurrent()

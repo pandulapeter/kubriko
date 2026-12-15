@@ -62,6 +62,8 @@ fun main(args: Array<String>) {
         val controller = graph.controller
         val settings by graph.creatorSettings.settings.collectAsState()
         val screen by controller.screen.collectAsState()
+        val creation by controller.creation.collectAsState()
+        val isWaitingForPreviousProject by controller.isWaitingForPreviousProject.collectAsState()
         val openProjectDirectory = (screen as? AppScreen.Workspace)?.controller?.project?.rootDirectory
         LaunchedEffect(openProjectDirectory) { graph.assistant.setProject(openProjectDirectory) }
         val recentProjects by controller.recentProjects.collectAsState()
@@ -138,6 +140,8 @@ fun main(args: Array<String>) {
                 ) {
                     AppContent(
                         screen = screen,
+                        creation = creation,
+                        isWaitingForPreviousProject = isWaitingForPreviousProject,
                         isQuitting = isQuitting,
                         recentProjects = recentProjects,
                         defaultParentDirectory = defaultParentDirectory,

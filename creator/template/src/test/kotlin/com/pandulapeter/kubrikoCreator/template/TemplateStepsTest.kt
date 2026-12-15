@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class TemplateStepsTest {
     private val parentDirectory = createTempDirectory().toFile()
     private val configuration = testConfiguration()
-    private val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _ -> }, startVersionControl = { _, _ -> })
+    private val directory = ProjectGenerator(configuration, wrapperInstaller = { _, _, _ -> }, startVersionControl = { _, _ -> })
         .create(NewProjectRequest(name = "My Game", packageName = "com.example.mygame", parentDirectory = parentDirectory))
     private val context = TemplateContext("com.example.mygame", "src/commonMain/kotlin", { path -> File(directory, path).takeIf { it.isFile }?.readText()?.withUnixLineBreaks() }) { "my-game" }
 
