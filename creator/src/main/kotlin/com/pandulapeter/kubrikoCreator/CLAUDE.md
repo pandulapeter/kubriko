@@ -44,7 +44,7 @@ Use these rather than your own:
 - A name that titles something (a type, a state, a routine, a custom Block, a custom Event) is renamed one way: by a click
   on it or F2, in place (`RenamableName`), its row's menu, if it has one, opening the same field. A name that is one field of
   a form beside a value (a Property, a parameter) is a `CommittedNameField`, and a row a click opens (the sidebar's, the custom Events') is
-  renamed in the row, from its menu or by F2. A menu's Rename is a `renameAction`, whose shortcut the row's `renamedByShortcut` takes.
+  renamed in the row, from its menu or by F2. A menu's Rename is a `renameAction`, whose shortcut the row's `renamedByShortcut` takes (in the sidebar, `SidebarWalk`).
 - Settings that rarely change stay behind a button rather than on screen.
 - A clickable row's background and press feedback span its whole panel (`fullBleed` on a padded page); only what is
   drawn as a card (a Block, a chip) keeps its own shape.

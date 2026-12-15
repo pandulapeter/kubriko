@@ -38,6 +38,14 @@ internal sealed interface FolderTreeRow {
 }
 
 /**
+ * The key of this row of the sidebar in the tree [groupKey].
+ */
+internal fun FolderTreeRow.rowKey(groupKey: String) = when (this) {
+    is FolderTreeRow.Folder -> SidebarKeys.folderRow(groupKey, path)
+    is FolderTreeRow.Item -> SidebarKeys.itemRow(groupKey, name)
+}
+
+/**
  * The rows of a group whose [items] (each a name and the path of the folder it is in, empty for none) are in [folders]:
  * at every level, folders first, then items, each sorted by name, and nothing inside a folder in [collapsed].
  */

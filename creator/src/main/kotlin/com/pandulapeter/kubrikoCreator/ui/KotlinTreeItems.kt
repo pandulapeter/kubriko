@@ -9,8 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import kubriko.creator.generated.resources.Res
@@ -22,12 +20,18 @@ import org.jetbrains.compose.resources.stringResource
  * The [rows] of the Kotlin files of the group [groupKey] ([kotlinTreeRows]), [indent] levels further in: platform
  * containers and package folders, opened and closed in [tree] by a click, and the files.
  */
-internal fun LazyListScope.kotlinTreeItems(
+internal fun SidebarListScope.kotlinTreeItems(
     groupKey: String,
     rows: List<KotlinTreeRow>,
     indent: Int,
     tree: SidebarTree,
-) = items(rows, key = { row -> SidebarKeys.folder(groupKey, row.key) }) { row ->
+) = treeRows(
+    items = rows,
+    parent = groupKey,
+    key = { row -> SidebarKeys.folder(groupKey, row.key) },
+    depthOf = { it.depth },
+    treeKeyOf = { row -> if (row is KotlinTreeRow.File) null else SidebarKeys.folder(groupKey, row.key) },
+) { row ->
     val key = SidebarKeys.folder(groupKey, row.key)
     when (row) {
         is KotlinTreeRow.Container -> SidebarFolderRow(

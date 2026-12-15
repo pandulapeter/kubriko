@@ -33,6 +33,12 @@ public class RightClickMenuState {
     internal var coordinates: LayoutCoordinates? = null
 
     /**
+     * Whether the menu was opened with the keyboard, which then starts at its first entry.
+     */
+    internal var isOpenedByKey = false
+        private set
+
+    /**
      * Whether the menu is open.
      */
     public val isOpen: Boolean get() = positionInWindow != null
@@ -42,6 +48,14 @@ public class RightClickMenuState {
      */
     public fun openBelow(coordinates: LayoutCoordinates) {
         if (coordinates.isAttached) positionInWindow = coordinates.localToWindow(Offset(0f, coordinates.size.height.toFloat()))
+    }
+
+    /**
+     * Opens the menu under the element whose [rightClickMenu] this is, for a key that asks for it.
+     */
+    public fun openByKey() {
+        coordinates?.let(::openBelow)
+        isOpenedByKey = isOpen
     }
 
     /**
@@ -56,6 +70,7 @@ public class RightClickMenuState {
      */
     public fun close() {
         positionInWindow = null
+        isOpenedByKey = false
     }
 }
 

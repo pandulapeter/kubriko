@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -62,12 +61,12 @@ internal fun SidebarFolderRow(
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
+    val isPointedAt = hover.isActive || menu.isOpen || isAtSidebarKeys()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(32.dp)
-            .renamedByShortcut(actions)
-            .clickable(onClick = onToggle)
+            .sidebarRow(onClick = onToggle, actions = actions, menu = menu)
             .hoverReveal(hover)
             .rightClickMenu(menu)
             .padding(
@@ -98,13 +97,13 @@ internal fun SidebarFolderRow(
             modifier = Modifier.padding(start = if (isTopLevel) 0.dp else 4.dp).weight(1f),
             text = rememberFilterHighlighted(name),
             style = MaterialTheme.typography.bodyMedium,
-            isPointedAt = hover.isActive || menu.isOpen,
+            isPointedAt = isPointedAt,
             subfolderActions = subfolderActions,
             background = MaterialTheme.colorScheme.surfaceContainerLow,
         )
         if (actions.isNotEmpty()) {
             RowActionsButton(
-                modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt),
                 menu = menu,
                 actions = actions,
                 label = Res.string.action_more_options,

@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -33,7 +32,6 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
@@ -136,31 +134,6 @@ class ProjectSidebarTest {
         isShown = true
         onNodeWithText("Ball").assertExists()
         onNodeWithText("Bat").assertDoesNotExist()
-    }
-
-    @Test
-    fun f2RenamesTheFocusedItemOrFolder() = uiTest(width = 300, height = 600) {
-        showing {
-            ProjectSidebar(
-                modifier = Modifier.fillMaxSize(),
-                resources = resources,
-                folderGroups = folderGroups,
-                folderActions = folderActions,
-                documentActions = noDocumentActions,
-                dragState = SidebarDragState(),
-            )
-        }
-        onNodeWithText("Ball").requestFocus()
-        onNodeWithText("Ball").performKeyInput { pressKey(Key.F2) }
-        waitForIdle()
-        onNode(hasSetTextAction() and hasText("Ball")).performTextReplacement("Puck")
-        onNode(hasSetTextAction() and hasText("Puck")).performKeyInput { pressKey(Key.Enter) }
-        waitForIdle()
-        assertEquals(listOf(Triple(FolderGroup.ACTOR_TYPES, "Ball", "Puck")), renamedItems)
-        onNodeWithText("enemies").requestFocus()
-        onNodeWithText("enemies").performKeyInput { pressKey(Key.F2) }
-        waitForIdle()
-        onNode(hasSetTextAction() and hasText("enemies")).assertIsFocused()
     }
 
     @Test

@@ -18,6 +18,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -168,7 +169,7 @@ class CustomEventsEditorTest {
             onNode(hasSetTextAction() and hasText("LevelUp")).performTextReplacement("Zap")
             onNode(hasSetTextAction() and hasText("Zap")).performKeyInput { pressKey(Key.Enter) }
             waitForIdle()
-            onNodeWithText("Zap").assertIsFocused()
+            onNodeWithText("Zap").assertIsFocused().assertIsDisplayed()
         }
     }
 

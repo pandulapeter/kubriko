@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,12 +53,13 @@ internal fun SidebarModuleHeader(
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
+    val isPointedAt = hover.isActive || isAtSidebarKeys()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(36.dp)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onToggle)
+            .sidebarRow(onClick = onToggle, actions = actions, menu = menu)
             .hoverReveal(hover)
             .then(if (actions.isEmpty()) Modifier else Modifier.rightClickMenu(menu))
             .padding(start = 12.dp + SIDEBAR_INDENT * depth, end = SIDEBAR_ROW_END),
@@ -76,13 +76,13 @@ internal fun SidebarModuleHeader(
             modifier = Modifier.weight(1f),
             text = AnnotatedString(moduleFolderName(path)),
             style = MaterialTheme.typography.titleSmall,
-            isPointedAt = hover.isActive,
+            isPointedAt = isPointedAt,
             subfolderActions = subfolderActions,
             background = MaterialTheme.colorScheme.surfaceContainerHigh,
         )
         if (actions.isNotEmpty()) {
             RowActionsButton(
-                modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt || menu.isOpen),
                 menu = menu,
                 actions = actions,
                 label = Res.string.action_more_options,

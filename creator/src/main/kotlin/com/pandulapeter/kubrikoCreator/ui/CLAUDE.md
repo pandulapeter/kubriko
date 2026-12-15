@@ -40,6 +40,11 @@ their own.
 - Groups, folders, and items all work alike: the same ⋮ and right-click menu, F2 for its Rename, names typed in place as a field looking
   like the row it becomes, and an item or folder dropped on any row moves into that row's folder (onto the header or an
   item outside every folder, out of them all), through `move_folder` for a folder, never into itself.
+- **The keys walk the list, not its rows:** the list holds the focus as one Tab stop, and `SidebarWalk` keeps the row it is
+  at by key, since a row's own focus would go with the row when it is deleted, closed over, or brought back late under a new
+  name. So every row is listed through `SidebarListScope`, which gathers the order the arrows follow, does what keys ask of
+  it through `sidebarRow` (never its own `clickable`), and gives its buttons `sidebarRowButton`. A naming ends through
+  `SidebarNamingState.finish`, which gives the focus back to the row of what was named.
 - Headers have no + of their own: the one + is the New menu beside the filter, offering every kind the project can make
   (a document always, so a project without bands or documents can still start one). It opens the band the new thing goes
   in and scrolls its name field into view (`revealItem`, since a lazy list knows only what it laid out).

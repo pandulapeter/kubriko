@@ -307,43 +307,6 @@ W7 changes the same file's temporary folder; build on it.
   `anUnchangedClassFileIsNotReadAgain`, `aChangedClassFileIsRead`, and `aDeletedClassFileIsDropped`; and the existing
   `ClassLoaderEntryPointLoaderTest` still loads a class rebuilt between two loads with its new bytes.
 
-## S17: Let the sidebar be walked with the keyboard
-
-**Kind:** UX  ·  **Severity:** low
-**Challenged:** amended — `SidebarRows` holds each tree's rows apart, and the module bands, group headers, and Kotlin
-rows are emitted by `ProjectSidebar`'s list itself, so there is no flat list to walk; the order is gathered where the
-`LazyColumn`'s items are emitted. F2 is there already (`Modifier.renamedByShortcut`, for a row holding the Compose focus).
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProjectSidebar.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarItem.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarRows.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarKeyboard.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarTree.kt`, `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/CLAUDE.md`,
-tests: `src/test/.../ui/SidebarKeyboardTest.kt` (new), `src/test/.../ui/ProjectSidebarTest.kt`
-
-### Problem
-The sidebar's rows are `Modifier.clickable` only (`SidebarItem.kt`); nothing in the sidebar handles arrow keys, and
-the only key handled is Escape in the filter field. A keyboard user can't move from the filter into the tree, walk it,
-open or close a folder, or open an item.
-
-### Fix
-1. `SidebarKeyboard` (pure): over the flat list of the rows the sidebar shows, in order, each as
-   `(key, parentKey, isExpandable)`, `next(current, key)` for Up, Down, Home, End, Left (close an open row, else go to
-   its parent), and Right (open a closed row, else go to its first child), using `SidebarTree.isExpanded` and
-   `toggle`. `SidebarRows` keeps each tree's rows apart and the bands and headers are emitted by `ProjectSidebar`'s
-   `LazyColumn` content directly, so that list is gathered while the content is built: each place that emits a
-   focusable row's item also appends its entry to a list made per build, which the key handler reads.
-2. The sidebar keeps a `focusedKey` in its state; the `LazyColumn` gets `focusable()` with an `onKeyEvent` that moves it,
-   scrolls it into view (`LazyListReveal`'s helper), and draws the focused row with the hover background plus a 1 dp
-   outline. Enter opens the item (the row's `onClick`), Shift+F10 and the context-menu key open its right-click menu,
-   F2 starts renaming where the row offers it: `SidebarItem` and `SidebarFolderRow` already run their menu's
-   `renameAction` through `Modifier.renamedByShortcut(actions)` (`ui/RenameShortcut.kt`) while they hold the focus, so the
-   walk runs the focused row's the same way, for a row a click does nothing on (a sound) too. After a rename, or Escape in
-   its field, the focus now goes to the workspace: give it back to the sidebar, on the renamed row. Down in the filter field moves focus to the first row.
-
-### Tests
-- `SidebarKeyboardTest`: every key on a small outline, at the top and bottom edges.
-- `ProjectSidebarTest.arrowKeysMoveAndEnterOpens` (offscreen, key injection).
-
 ## W10: Say which newer library it is when a project's classes don't link against Creator's
 
 **Kind:** improvement  ·  **Severity:** low
@@ -410,7 +373,7 @@ Chosen: 1. The second design stays written down as the one not taken.
 **Kind:** UX  ·  **Severity:** low
 **Challenged:** amended — the Game group is worth its header only with S22's Game map row in it, so the two plans
 go together; it sits where the Screenplay group does, keeps its open state by a key of its own, and joins the row
-order S17 gathers.
+order the arrow keys follow (`SidebarListScope`).
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FolderTreeSection.kt` (`projectWideItems`),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProjectSidebar.kt` (`moduleSections`),
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarState.kt` (`isCustomEventsSelected`),
@@ -452,8 +415,8 @@ types, the only types that call them, under their name. The rows keep their keys
 the filter by their titles as now, and the group is left out while the filter matches none of its rows. The group goes
 where the Screenplay group goes: in the module holding the game only. With Custom Events alone it is a header over one
 row, so S18 lands first and S22 right after it, in the same batch, adding the Game map row. The header's open state
-gets a key of its own in `SidebarKeys`, and the header and its rows join the row order S17 gathers (whichever lands
-second adds them).
+gets a key of its own in `SidebarKeys`, and the header and its rows are listed through `SidebarListScope`, so the arrow
+keys reach them.
 
 ### Tests
 - `ProjectSidebarTest`: Custom Events shows once, outside the Actor types group, in the module holding the game only;

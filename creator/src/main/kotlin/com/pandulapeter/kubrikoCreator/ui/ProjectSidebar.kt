@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,10 +29,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
@@ -103,7 +108,6 @@ internal fun ProjectSidebar(
     modifier = modifier,
 ) {
     val query = filter.query
-    var naming by remember { mutableStateOf<SidebarNaming?>(null) }
     val isFiltering = query.isNotBlank()
     val selectedSprite = (selection as? WorkspaceSelection.Sprite)?.path
     val modules = remember(resources, folderGroups, layout, gameModule, virtualFolders, selectedSprite) {
@@ -115,7 +119,10 @@ internal fun ProjectSidebar(
     val expansion = rememberSidebarExpansion(folderExpansion, outline) { group -> modules.map { SidebarKeys.treeOf(it.path, group) } }
     val shownModules = remember(query, modules) { if (isFiltering) filteredModules(modules, query) else modules }
     val tree = remember(outline, expansion, isFiltering) { SidebarTree(outline, expansion, isFiltering) }
+    val fixedRows = rememberMatchingFixedRows(query)
     val listState = rememberLazyListState()
+    val walk = rememberSidebarWalk(listState)
+    val naming = walk.naming
     val previousRows = remember { arrayOfNulls<SidebarRows>(1) }
     val rows by remember(shownModules, isGrouped, tree) {
         derivedStateOf { SidebarRows.of(shownModules, isGrouped, tree, previousRows[0]).also { previousRows[0] = it } }
@@ -127,63 +134,63 @@ internal fun ProjectSidebar(
         revealedKey?.let { listState.revealItem(it) }
         revealedKey = null
     }
+    LaunchedEffect(shownModules, rows, naming.current) {
+        // The list is built with its new rows only once this frame is laid out.
+        withFrameNanos { }
+        walk.settle()
+    }
     SidebarTopRow(
         query = query,
         onQueryChange = { filter.query = it },
         filterFocus = filter.focus,
+        onWalked = walk::enterFromAbove,
         newItems = remember(modules) { sidebarNewItems(modules) },
         resourceActions = resourceActions,
         onNew = { item ->
             item.target(modules)?.let { target ->
                 filter.query = ""
                 target.openedKeys.forEach(tree::expand)
-                naming = target.naming
+                naming.start(target.naming)
                 revealedKey = target.revealKey
             }
         },
     )
-    CompositionLocalProvider(LocalSidebarFilter provides query) {
+    CompositionLocalProvider(LocalSidebarFilter provides query, LocalSidebarWalk provides walk) {
         LazyColumn(
-            modifier = Modifier.weight(1f).pointerInput(folderActions) { detectTapGestures { folderActions.onSelectionCleared() } }.fileDropTarget(::resourceFilesAmong, resourceActions.onAdd),
+            modifier = Modifier.weight(1f).pointerInput(folderActions) { detectTapGestures { folderActions.onSelectionCleared() } }.fileDropTarget(::resourceFilesAmong, resourceActions.onAdd).walkedBy(walk, tree),
             state = listState,
         ) {
-            // A first row that is always there, so the list keeps its top in place, not whatever row came first: module bands
-            // that appear once the project is read are inserted above that row, and would otherwise be scrolled out of view.
-            item(key = "sidebar-top") { Spacer(Modifier.height(1.dp)) }
-            newProjectDocumentRow(naming, documentActions, onNamingChange = { naming = it })
-            val openModules = HashSet<String>()
-            shownModules.forEach { module ->
-                if (module.parent != null && module.parent !in openModules) return@forEach
-                val moduleKey = SidebarKeys.module(module.path)
-                if (isGrouped) moduleHeaderRow(module, tree, dragState, onNamingChange = { naming = it })
-                if (!isGrouped || tree.isExpanded(moduleKey)) {
-                    openModules += module.path
-                    moduleSections(
-                        module = module,
-                        folderActions = folderActions,
-                        resourceActions = resourceActions,
-                        dragState = dragState,
-                        tree = tree,
-                        naming = naming,
-                        onNamingChange = { naming = it },
-                        rows = rows,
-                        flash = flash,
-                    )
-                    documentRows(
-                        module = module,
-                        actions = documentActions,
-                        dragState = dragState,
-                        tree = tree,
-                        naming = naming,
-                        onNamingChange = { naming = it },
-                        selectedDocument = (selection as? WorkspaceSelection.Document)?.path,
-                        onSelectionCleared = folderActions.onSelectionCleared,
-                        rows = rows,
-                        flash = flash,
-                    )
-                }
-            }
-            if (isFiltering && shownModules.isEmpty()) noneFoundRow()
+            walk.onListBuilt(
+                SidebarListScope(this, tree).apply {
+                    // A first row that is always there, so the list keeps its top in place, not whatever row came first: module bands
+                    // that appear once the project is read are inserted above that row, and would otherwise be scrolled out of view.
+                    passedOver(key = "sidebar-top") { Spacer(Modifier.height(1.dp)) }
+                    newProjectDocumentRow(naming, documentActions)
+                    val openModules = HashSet<String>()
+                    shownModules.forEach { module ->
+                        if (module.parent != null && module.parent !in openModules) return@forEach
+                        val bandKey = SidebarKeys.module(module.path).takeIf { isGrouped }
+                        if (bandKey != null) moduleHeaderRow(module, tree, dragState, naming)
+                        if (bandKey == null || tree.isExpanded(bandKey)) {
+                            openModules += module.path
+                            moduleSections(module, bandKey, fixedRows, folderActions, resourceActions, dragState, tree, naming, rows, flash)
+                            documentRows(
+                                module = module,
+                                bandKey = bandKey,
+                                actions = documentActions,
+                                dragState = dragState,
+                                tree = tree,
+                                naming = naming,
+                                selectedDocument = (selection as? WorkspaceSelection.Document)?.path,
+                                onSelectionCleared = folderActions.onSelectionCleared,
+                                rows = rows,
+                                flash = flash,
+                            )
+                        }
+                    }
+                    if (isFiltering && shownModules.isEmpty()) noneFoundRow()
+                }.rows,
+            )
         }
     }
 }
@@ -191,14 +198,14 @@ internal fun ProjectSidebar(
 /**
  * The band of [module] in a project of several modules, which opens and closes what it holds and offers New document.
  */
-private fun LazyListScope.moduleHeaderRow(
+private fun SidebarListScope.moduleHeaderRow(
     module: SidebarModule,
     tree: SidebarTree,
     dragState: SidebarDragState,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
 ) {
     val moduleKey = SidebarKeys.module(module.path)
-    item(key = moduleKey) {
+    row(key = moduleKey, parent = module.parent?.let(SidebarKeys::module), treeKey = moduleKey) {
         SidebarModuleHeader(
             modifier = sidebarItemMotion().folderDropTarget(dragState, SidebarDragState.FolderKey(group = null, path = module.path)),
             path = module.path,
@@ -209,7 +216,7 @@ private fun LazyListScope.moduleHeaderRow(
             actions = listOf(
                 newDocumentAction {
                     tree.expand(moduleKey)
-                    onNamingChange(SidebarNaming.NewDocument(module.path, ""))
+                    naming.start(SidebarNaming.NewDocument(module.path, ""))
                 },
             ),
         )
@@ -219,7 +226,7 @@ private fun LazyListScope.moduleHeaderRow(
 /**
  * What the sidebar shows when nothing matches the filter.
  */
-private fun LazyListScope.noneFoundRow() = item(key = "filter-none") {
+private fun SidebarListScope.noneFoundRow() = passedOver(key = "filter-none") {
     Text(
         modifier = sidebarItemMotion(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)),
         text = stringResource(Res.string.choice_none_found),
@@ -231,14 +238,15 @@ private fun LazyListScope.noneFoundRow() = item(key = "filter-none") {
 /**
  * The groups of one [module]: those with folders, then its other files ([documentRows] follow them).
  */
-private fun LazyListScope.moduleSections(
+private fun SidebarListScope.moduleSections(
     module: SidebarModule,
+    bandKey: String?,
+    fixedRows: Set<SidebarFixedRow>,
     folderActions: FolderTreeActions,
     resourceActions: ResourceActions,
     dragState: SidebarDragState,
     tree: SidebarTree,
-    naming: SidebarNaming?,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
     rows: SidebarRows,
     flash: () -> SidebarFlash,
 ) {
@@ -246,11 +254,12 @@ private fun LazyListScope.moduleSections(
         folderTreeSection(
             module = module,
             group = group,
+            bandKey = bandKey,
+            fixedRows = fixedRows,
             actions = folderActions,
             dragState = dragState,
             tree = tree,
             naming = naming,
-            onNamingChange = onNamingChange,
             rows = rows,
             flash = flash,
         )
@@ -259,13 +268,13 @@ private fun LazyListScope.moduleSections(
         resourceGroupSection(
             module = module,
             group = group,
+            bandKey = bandKey,
             tree = tree,
             rows = rows,
             actions = resourceActions,
             folderActions = folderActions,
             dragState = dragState,
             naming = naming,
-            onNamingChange = onNamingChange,
         )
     }
 }
@@ -279,6 +288,7 @@ private fun SidebarTopRow(
     query: String,
     onQueryChange: (String) -> Unit,
     filterFocus: FocusRequest,
+    onWalked: () -> Unit,
     newItems: List<SidebarNewItem>,
     resourceActions: ResourceActions,
     onNew: (SidebarNewItem) -> Unit,
@@ -293,6 +303,7 @@ private fun SidebarTopRow(
         query = query,
         onQueryChange = onQueryChange,
         focus = filterFocus,
+        onWalked = onWalked,
     )
     MenuIconButton(
         icon = Res.drawable.ic_add,
@@ -332,6 +343,7 @@ private fun SidebarFilterField(
     query: String,
     onQueryChange: (String) -> Unit,
     focus: FocusRequest,
+    onWalked: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -346,8 +358,15 @@ private fun SidebarFilterField(
         label = stringResource(Res.string.sidebar_filter),
         shortcut = AppAction.FILTER_SIDEBAR.shortcut?.label(),
     ) {
-        SidebarFilterField(query, onQueryChange, Modifier.fillMaxWidth().focusRequester(focusRequester))
+        SidebarFilterField(query, onQueryChange, Modifier.fillMaxWidth().focusRequester(focusRequester).leftByDown(onWalked))
     }
+}
+
+/**
+ * Down in the filter field goes on to the list under it.
+ */
+private fun Modifier.leftByDown(onWalked: () -> Unit) = onPreviewKeyEvent { event ->
+    (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown).also { isLeft -> if (isLeft) onWalked() }
 }
 
 @Composable

@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -70,14 +69,14 @@ internal fun SidebarItem(
 ) {
     val menu = rememberRightClickMenuState()
     val hover = rememberHoverRevealState()
+    val isPointedAt = hover.isActive || menu.isOpen || isAtSidebarKeys()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(32.dp)
             .then(if (isSelected) Modifier.background(accent?.container ?: MaterialTheme.colorScheme.secondaryContainer) else Modifier)
             .flashBackground(flashKey)
-            .renamedByShortcut(actions)
-            .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+            .sidebarRow(onClick = onClick, actions = actions, menu = menu, isSelected = isSelected)
             .rightClickMenu(menu)
             .hoverReveal(hover)
             .semantics { selected = isSelected }
@@ -122,7 +121,7 @@ internal fun SidebarItem(
         if (hints.isNotEmpty()) HintMarker(hints)
         if (actions.isNotEmpty()) {
             RowActionsButton(
-                modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt),
                 menu = menu,
                 actions = actions,
                 label = Res.string.action_more_options,

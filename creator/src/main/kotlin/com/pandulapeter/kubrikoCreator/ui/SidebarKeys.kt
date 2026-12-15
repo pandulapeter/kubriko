@@ -37,4 +37,19 @@ internal object SidebarKeys {
      * A folder of the group [groupKey]: its path, or the Kotlin tree's own key for its rows ([KotlinTreeRow.key]).
      */
     fun folder(groupKey: String, path: String) = "$groupKey|$path"
+
+    /**
+     * The row of the header of the group [groupKey], of those whose headers are never closed.
+     */
+    fun headerRow(groupKey: String) = "$groupKey-header"
+
+    /**
+     * The row of the folder at [path] in the tree [groupKey].
+     */
+    fun folderRow(groupKey: String, path: String) = "$groupKey-folder-$path"
+
+    /**
+     * The row of the item or document called [name] in the tree [groupKey].
+     */
+    fun itemRow(groupKey: String, name: String) = "$groupKey-item-$name"
 }

@@ -33,19 +33,19 @@ internal fun FolderTreeFolder(
     actions: FolderTreeActions,
     dragState: SidebarDragState,
     tree: SidebarTree,
-    naming: SidebarNaming?,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     val key = SidebarKeys.folder(groupKey, row.path)
-    if (isCreating && naming == SidebarNaming.RenamedFolder(group, row.path)) {
+    if (isCreating && naming.current == SidebarNaming.RenamedFolder(group, row.path)) {
         SidebarNameField(
             group = group,
             isFolder = true,
             depth = row.depth + indent,
             initialName = row.name,
+            rowKeyOf = { name -> SidebarKeys.folderRow(groupKey, FolderPaths.child(FolderPaths.parentOf(row.path), name)) },
             onName = { name -> actions.onRenameFolder(group, row.path, name) },
-            onNamingChange = onNamingChange,
+            naming = naming,
         )
     } else {
         SidebarFolderRow(
@@ -64,9 +64,9 @@ internal fun FolderTreeFolder(
                 folderActions(
                     onNewFolder = {
                         tree.expand(key)
-                        onNamingChange(SidebarNaming.NewFolder(group, row.path))
+                        naming.start(SidebarNaming.NewFolder(group, row.path))
                     },
-                    onRename = { onNamingChange(SidebarNaming.RenamedFolder(group, row.path)) },
+                    onRename = { naming.start(SidebarNaming.RenamedFolder(group, row.path)) },
                     onDelete = { actions.onDeleteFolder(group, row.path, row.isEmpty) },
                 )
             } else {
@@ -75,13 +75,14 @@ internal fun FolderTreeFolder(
             subfolderActions = tree.subfolderActions(key),
         )
     }
-    if (isCreating && naming == SidebarNaming.NewFolder(group, row.path)) {
+    if (isCreating && naming.current == SidebarNaming.NewFolder(group, row.path)) {
         SidebarNameField(
             group = group,
             isFolder = true,
             depth = row.depth + indent + 1,
+            rowKeyOf = { name -> SidebarKeys.folderRow(groupKey, FolderPaths.child(row.path, name)) },
             onName = { name -> actions.onCreateFolder(group, FolderPaths.child(row.path, name)) },
-            onNamingChange = onNamingChange,
+            naming = naming,
         )
     }
 }

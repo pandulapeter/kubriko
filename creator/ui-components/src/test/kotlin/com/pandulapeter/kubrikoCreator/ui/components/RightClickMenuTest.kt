@@ -11,13 +11,23 @@ package com.pandulapeter.kubrikoCreator.ui.components
 
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -44,6 +54,44 @@ class RightClickMenuTest {
         saveSnapshot("right-click-menu-scrolling")
         onNodeWithText("Entry 40").performScrollTo().assertIsDisplayed()
         saveSnapshot("right-click-menu-scrolled")
+    }
+
+    @Test
+    fun upAndDownGoThroughTheEntriesThatCanBeChosenFromTheFirstOneWhenAKeyOpenedIt() = uiTest(width = 480, height = 320) {
+        val chosen = mutableListOf<String>()
+        lateinit var menu: RightClickMenuState
+        showing {
+            menu = rememberRightClickMenuState()
+            Text(modifier = Modifier.rightClickMenu(menu), text = "Row")
+            RightClickMenu(
+                state = menu,
+                actions = listOf(
+                    ContextAction(label = "First") { chosen += "first" },
+                    ContextAction(label = "Disabled", isEnabled = false) { chosen += "disabled" },
+                    ContextAction(label = "Last") { chosen += "last" },
+                ),
+            )
+        }
+        fun press(key: Key) {
+            onAllNodes(isRoot()).onLast().performKeyInput { pressKey(key) }
+            waitForIdle()
+        }
+        runOnIdle { menu.openByKey() }
+        waitForIdle()
+        onNodeWithText("First").assertIsFocused()
+        press(Key.DirectionDown)
+        onNodeWithText("Last").assertIsFocused()
+        press(Key.DirectionUp)
+        onNodeWithText("First").assertIsFocused()
+        press(Key.DirectionDown)
+        press(Key.Enter)
+        onNodeWithText("First").assertDoesNotExist()
+        assertEquals(listOf("last"), chosen)
+        onNodeWithText("Row").performMouseInput { rightClick() }
+        waitForIdle()
+        onNode(hasText("First") and isFocused()).assertDoesNotExist()
+        press(Key.DirectionDown)
+        onNodeWithText("First").assertIsFocused()
     }
 
     @Test

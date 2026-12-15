@@ -9,8 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
@@ -39,7 +37,6 @@ import kubriko.creator.generated.resources.action_new_manager_type
 import kubriko.creator.generated.resources.action_new_page
 import kubriko.creator.generated.resources.action_new_scene
 import kubriko.creator.generated.resources.action_new_shared_custom_block
-import kubriko.creator.generated.resources.custom_events
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_font
@@ -55,7 +52,6 @@ import kubriko.creator.generated.resources.new_manager_type_hint
 import kubriko.creator.generated.resources.new_page_hint
 import kubriko.creator.generated.resources.new_resource_hint
 import kubriko.creator.generated.resources.new_scene_hint
-import kubriko.creator.generated.resources.project_custom_blocks
 import kubriko.creator.generated.resources.resource_group_actor_types
 import kubriko.creator.generated.resources.resource_group_fonts
 import kubriko.creator.generated.resources.resource_group_manager_types
@@ -131,19 +127,22 @@ internal sealed interface SidebarNaming {
  * folder, out of them all), and an Actor type dragged into the open Scene is placed there. Only in the groups the module
  * is creating in ([SidebarModule.creatingGroups]) are items and folders added, and their folders renamed and deleted.
  *
+ * @param bandKey The key of the row of [module]'s band, or null in a project of one module.
+ * @param fixedRows The rows of what the whole project shares that are shown.
  * @param tree Which folders are open, by their [SidebarKeys].
- * @param naming What is being named in the sidebar, if anything.
+ * @param naming What is being named in the sidebar.
  * @param rows The rows of every group ([SidebarRows]), worked out outside the list's builder.
  * @param flash What the AI just changed, read by the rows.
  */
-internal fun LazyListScope.folderTreeSection(
+internal fun SidebarListScope.folderTreeSection(
     module: SidebarModule,
     group: FolderGroup,
+    bandKey: String?,
+    fixedRows: Set<SidebarFixedRow>,
     actions: FolderTreeActions,
     dragState: SidebarDragState,
     tree: SidebarTree,
-    naming: SidebarNaming?,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
     rows: SidebarRows,
     flash: () -> SidebarFlash,
 ) {
@@ -151,7 +150,8 @@ internal fun LazyListScope.folderTreeSection(
     val isCreating = group in module.creatingGroups
     val indent = module.depth
     val groupKey = SidebarKeys.folderGroup(module.path, group)
-    item(key = "$groupKey-header") {
+    val headerKey = SidebarKeys.headerRow(groupKey)
+    row(key = headerKey, parent = bandKey) {
         SidebarGroupHeader(
             modifier = sidebarItemMotion(),
             group = group,
@@ -160,46 +160,46 @@ internal fun LazyListScope.folderTreeSection(
             isCreating = isCreating,
             isEmpty = state.items.isEmpty() && state.folders.isEmpty(),
             dragState = dragState,
-            onNewItem = { onNamingChange(SidebarNaming.NewItem(group)) },
-            onNewFolder = { onNamingChange(SidebarNaming.NewFolder(group, "")) },
+            onNewItem = { naming.start(SidebarNaming.NewItem(group)) },
+            onNewFolder = { naming.start(SidebarNaming.NewFolder(group, "")) },
             subfolderActions = tree.subfolderActions(groupKey),
         )
     }
-    if (group == FolderGroup.ACTOR_TYPES && isCreating) projectWideItems(groupKey, group, indent, state, actions)
-    if (isCreating && naming == SidebarNaming.NewItem(group)) {
-        item(key = newItemKey(groupKey)) {
+    if (group == FolderGroup.ACTOR_TYPES && isCreating) projectWideItems(groupKey, headerKey, group, indent, state, fixedRows, actions)
+    if (isCreating && naming.current == SidebarNaming.NewItem(group)) {
+        passedOver(key = newItemKey(groupKey)) {
             SidebarNameField(
                 modifier = sidebarItemMotion(),
                 group = group,
                 isFolder = false,
                 depth = indent,
+                rowKeyOf = { name -> SidebarKeys.itemRow(groupKey, name) },
                 onName = { name -> actions.onCreateItem(group, name) },
-                onNamingChange = onNamingChange,
+                naming = naming,
             )
         }
     }
-    if (isCreating && naming == SidebarNaming.NewFolder(group, "")) {
-        item(key = "$groupKey-new-folder") {
+    if (isCreating && naming.current == SidebarNaming.NewFolder(group, "")) {
+        passedOver(key = "$groupKey-new-folder") {
             SidebarNameField(
                 modifier = sidebarItemMotion(),
                 group = group,
                 isFolder = true,
                 depth = indent,
+                rowKeyOf = { name -> SidebarKeys.folderRow(groupKey, name) },
                 onName = { name -> actions.onCreateFolder(group, name) },
-                onNamingChange = onNamingChange,
+                naming = naming,
             )
         }
     }
     val groupRows = rows.groupOf(module, group, tree) ?: return
     val folderOfItem = groupRows.folderOfItem
-    items(
-        groupRows.rows,
-        key = { row ->
-            when (row) {
-                is FolderTreeRow.Folder -> "$groupKey-folder-${row.path}"
-                is FolderTreeRow.Item -> "$groupKey-item-${row.name}"
-            }
-        },
+    treeRows(
+        items = groupRows.rows,
+        parent = headerKey,
+        key = { it.rowKey(groupKey) },
+        depthOf = { it.depth },
+        treeKeyOf = { row -> (row as? FolderTreeRow.Folder)?.let { SidebarKeys.folder(groupKey, it.path) } },
     ) { row ->
         when (row) {
             is FolderTreeRow.Folder -> FolderTreeFolder(
@@ -214,20 +214,20 @@ internal fun LazyListScope.folderTreeSection(
                 dragState = dragState,
                 tree = tree,
                 naming = naming,
-                onNamingChange = onNamingChange,
             )
             is FolderTreeRow.Item -> FolderTreeItem(
                 modifier = sidebarItemMotion(),
                 module = module.path,
                 group = group,
+                groupKey = groupKey,
                 row = row,
                 indent = indent,
                 folder = folderOfItem[row.name].orEmpty(),
                 isSelected = row.name == state.selectedName,
-                isRenaming = naming == SidebarNaming.RenamedItem(group, row.name),
+                isRenaming = naming.current == SidebarNaming.RenamedItem(group, row.name),
                 actions = actions,
                 dragState = dragState,
-                onNamingChange = onNamingChange,
+                naming = naming,
                 flashKey = flash().keyFor(row.name),
             )
         }
@@ -242,6 +242,7 @@ internal fun LazyListScope.folderTreeSection(
 private fun FolderTreeItem(
     module: String,
     group: FolderGroup,
+    groupKey: String,
     row: FolderTreeRow.Item,
     indent: Int,
     folder: String,
@@ -249,7 +250,7 @@ private fun FolderTreeItem(
     isRenaming: Boolean,
     actions: FolderTreeActions,
     dragState: SidebarDragState,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
     flashKey: Any?,
     modifier: Modifier = Modifier,
 ) = if (isRenaming) {
@@ -259,8 +260,9 @@ private fun FolderTreeItem(
         isFolder = false,
         depth = row.depth + indent,
         initialName = FolderPaths.nameOf(row.name),
+        rowKeyOf = { name -> SidebarKeys.itemRow(groupKey, if (group.kind != null) name else FolderPaths.child(FolderPaths.parentOf(row.name), name)) },
         onName = { name -> actions.onRenameItem(group, row.name, name) },
-        onNamingChange = onNamingChange,
+        naming = naming,
     )
 } else {
     SidebarItem(
@@ -283,7 +285,7 @@ private fun FolderTreeItem(
         hints = LocalHealthHints.current.ofRow(group, row.name),
         actions = listOf(
             ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search) { actions.onFindUsages(group, row.name) },
-            renameAction { onNamingChange(SidebarNaming.RenamedItem(group, row.name)) },
+            renameAction { naming.start(SidebarNaming.RenamedItem(group, row.name)) },
             ContextAction(stringResource(group.deleteItemLabel), Res.drawable.ic_delete, isDestructive = true) { actions.onDeleteItem(group, row.name) },
         ),
     )
@@ -354,39 +356,40 @@ internal val FolderGroup.newItemHint
  * The rows of what the whole project shares, under the Actor types: its own custom Blocks, which every Actor type calls,
  * and its custom Events, which every type sends and receives.
  */
-private fun LazyListScope.projectWideItems(
+private fun SidebarListScope.projectWideItems(
     groupKey: String,
+    headerKey: String,
     group: FolderGroup,
     indent: Int,
     state: FolderTreeGroupState,
+    fixedRows: Set<SidebarFixedRow>,
     actions: FolderTreeActions,
 ) {
-    item(key = "$groupKey-project-blocks") {
-        // The project's own custom Blocks, which every Actor type calls, edited as one type's Events are; the sidebar's
-        // filter matches the row by its title, as it matches items by their names.
-        val title = stringResource(Res.string.project_custom_blocks)
-        if (matchesSidebarFilter(title, LocalSidebarFilter.current)) SidebarItem(
-            modifier = sidebarItemMotion(),
-            icon = CustomBlockIcon.BLOCK.drawable,
-            text = title,
-            onClick = { actions.onSelected(group, ProjectCustomBlocks.TYPE_NAME) },
-            isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME,
-            depth = indent,
-            accent = Accent.EVENT,
-            actions = listOf(ContextAction(stringResource(Res.string.action_new_shared_custom_block), Res.drawable.ic_add, onClick = actions.onNewSharedCustomBlock)),
-        )
+    if (SidebarFixedRow.SHARED_CUSTOM_BLOCKS in fixedRows) {
+        row(key = "$groupKey-project-blocks", parent = headerKey) {
+            SidebarItem(
+                modifier = sidebarItemMotion(),
+                icon = CustomBlockIcon.BLOCK.drawable,
+                text = stringResource(SidebarFixedRow.SHARED_CUSTOM_BLOCKS.title),
+                onClick = { actions.onSelected(group, ProjectCustomBlocks.TYPE_NAME) },
+                isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME,
+                depth = indent,
+                accent = Accent.EVENT,
+                actions = listOf(ContextAction(stringResource(Res.string.action_new_shared_custom_block), Res.drawable.ic_add, onClick = actions.onNewSharedCustomBlock)),
+            )
+        }
     }
-    item(key = "$groupKey-custom-events") {
-        // The project's custom Events, which every type sends and receives, edited in an editor of their own.
-        val title = stringResource(Res.string.custom_events)
-        if (matchesSidebarFilter(title, LocalSidebarFilter.current)) SidebarItem(
-            modifier = sidebarItemMotion(),
-            icon = Res.drawable.ic_send,
-            text = title,
-            onClick = actions.onCustomEventsSelected,
-            isSelected = state.isCustomEventsSelected,
-            depth = indent,
-            accent = Accent.EVENT,
-        )
+    if (SidebarFixedRow.CUSTOM_EVENTS in fixedRows) {
+        row(key = "$groupKey-custom-events", parent = headerKey) {
+            SidebarItem(
+                modifier = sidebarItemMotion(),
+                icon = Res.drawable.ic_send,
+                text = stringResource(SidebarFixedRow.CUSTOM_EVENTS.title),
+                onClick = actions.onCustomEventsSelected,
+                isSelected = state.isCustomEventsSelected,
+                depth = indent,
+                accent = Accent.EVENT,
+            )
+        }
     }
 }

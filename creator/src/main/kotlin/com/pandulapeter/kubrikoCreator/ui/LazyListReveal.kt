@@ -45,7 +45,7 @@ internal suspend fun LazyListState.keepInView(index: Int) {
         visible.isEmpty() || index < visible.first().index -> scrollToItem(index)
         else -> {
             scrollToItem(index)
-            layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.let { shown -> scrollBy((shown.size - (viewportEnd - viewportStart)).toFloat()) }
+            layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.let { shown -> scrollBy((shown.offset + shown.size - viewportEnd).toFloat()) }
         }
     }
 }

@@ -11,8 +11,6 @@ package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -51,17 +49,18 @@ internal class DocumentActions(
  * `notes/combat`), and a document also Rename, Add to the screenplay, and Delete. A document dragged onto a document
  * folder, a band, or another document moves into that one's folder, in any module.
  *
+ * @param bandKey The key of the row of [module]'s band, or null in a project of one module.
  * @param selectedDocument The path of the document shown in the center, if any.
  * @param rows The documents' rows ([SidebarRows]), worked out outside the list's builder.
  * @param flash What the AI just changed, read by the rows.
  */
-internal fun LazyListScope.documentRows(
+internal fun SidebarListScope.documentRows(
     module: SidebarModule,
+    bandKey: String?,
     actions: DocumentActions,
     dragState: SidebarDragState,
     tree: SidebarTree,
-    naming: SidebarNaming?,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
     selectedDocument: String?,
     onSelectionCleared: () -> Unit,
     rows: SidebarRows,
@@ -69,26 +68,25 @@ internal fun LazyListScope.documentRows(
 ) {
     val documentsKey = SidebarKeys.documents(module.path)
     val indent = module.depth
-    if (naming == SidebarNaming.NewDocument(module.path, "")) {
-        item(key = "$documentsKey-new") {
+    if (naming.current == SidebarNaming.NewDocument(module.path, "")) {
+        passedOver(key = "$documentsKey-new") {
             DocumentNameField(
                 modifier = sidebarItemMotion(),
                 depth = indent,
                 isTopLevel = true,
+                rowKeyOf = { name -> module.documentRowKey(DocumentNaming.pathOf(module.documentFolderPath(""), name)) },
                 onName = { name -> actions.onCreate(module.documentFolderPath(""), name) },
-                onNamingChange = onNamingChange,
+                naming = naming,
             )
         }
     }
     if (module.documents.isEmpty()) return
-    items(
-        rows.documentsOf(module, tree),
-        key = { row ->
-            when (row) {
-                is FolderTreeRow.Folder -> "$documentsKey-folder-${row.path}"
-                is FolderTreeRow.Item -> "$documentsKey-item-${row.name}"
-            }
-        },
+    treeRows(
+        items = rows.documentsOf(module, tree),
+        parent = bandKey,
+        key = { it.rowKey(documentsKey) },
+        depthOf = { it.depth },
+        treeKeyOf = { row -> (row as? FolderTreeRow.Folder)?.let { SidebarKeys.folder(documentsKey, it.path) } },
     ) { row ->
         when (row) {
             is FolderTreeRow.Folder -> DocumentFolder(
@@ -99,7 +97,6 @@ internal fun LazyListScope.documentRows(
                 actions = actions,
                 dragState = dragState,
                 naming = naming,
-                onNamingChange = onNamingChange,
             )
             is FolderTreeRow.Item -> DocumentItem(
                 modifier = sidebarItemMotion(),
@@ -112,7 +109,6 @@ internal fun LazyListScope.documentRows(
                 actions = actions,
                 dragState = dragState,
                 naming = naming,
-                onNamingChange = onNamingChange,
                 onSelectionCleared = onSelectionCleared,
             )
         }
@@ -122,15 +118,16 @@ internal fun LazyListScope.documentRows(
 /**
  * The field naming a new document at the top of the sidebar, in the project's own folder, while [naming] says so.
  */
-internal fun LazyListScope.newProjectDocumentRow(naming: SidebarNaming?, actions: DocumentActions, onNamingChange: (SidebarNaming?) -> Unit) {
-    if (naming != SidebarNaming.NewProjectDocument) return
-    item(key = NEW_PROJECT_DOCUMENT_KEY) {
+internal fun SidebarListScope.newProjectDocumentRow(naming: SidebarNamingState, actions: DocumentActions) {
+    if (naming.current != SidebarNaming.NewProjectDocument) return
+    passedOver(key = NEW_PROJECT_DOCUMENT_KEY) {
         DocumentNameField(
             modifier = sidebarItemMotion(),
             depth = 0,
             isTopLevel = true,
+            rowKeyOf = { name -> SidebarKeys.itemRow(SidebarKeys.documents(module = ""), DocumentNaming.pathOf(folder = "", name)) },
             onName = { name -> actions.onCreate("", name) },
-            onNamingChange = onNamingChange,
+            naming = naming,
         )
     }
 }
@@ -145,8 +142,7 @@ private fun DocumentFolder(
     tree: SidebarTree,
     actions: DocumentActions,
     dragState: SidebarDragState,
-    naming: SidebarNaming?,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     val key = SidebarKeys.folder(SidebarKeys.documents(module.path), row.path)
@@ -160,17 +156,18 @@ private fun DocumentFolder(
         actions = listOf(
             newDocumentAction {
                 tree.expand(key)
-                onNamingChange(SidebarNaming.NewDocument(module.path, row.path))
+                naming.start(SidebarNaming.NewDocument(module.path, row.path))
             },
         ),
         subfolderActions = tree.subfolderActions(key),
     )
-    if (naming == SidebarNaming.NewDocument(module.path, row.path)) {
+    if (naming.current == SidebarNaming.NewDocument(module.path, row.path)) {
         DocumentNameField(
             depth = documentDepth(row.depth + 1, module.depth),
             isTopLevel = false,
+            rowKeyOf = { name -> module.documentRowKey(DocumentNaming.pathOf(module.documentFolderPath(row.path), name)) },
             onName = { name -> actions.onCreate(module.documentFolderPath(row.path), name) },
-            onNamingChange = onNamingChange,
+            naming = naming,
         )
     }
 }
@@ -189,19 +186,19 @@ private fun DocumentItem(
     flashKey: Any?,
     actions: DocumentActions,
     dragState: SidebarDragState,
-    naming: SidebarNaming?,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
     onSelectionCleared: () -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(modifier) {
     val fileName = path.substringAfterLast('/')
-    if (naming == SidebarNaming.RenamedDocument(path)) {
+    if (naming.current == SidebarNaming.RenamedDocument(path)) {
         DocumentNameField(
             depth = depth,
             isTopLevel = isTopLevel,
             initialName = fileName,
+            rowKeyOf = { name -> module.documentRowKey(DocumentNaming.pathOf(DocumentNaming.folderOf(path), name)) },
             onName = { name -> actions.onRename(path, name) },
-            onNamingChange = onNamingChange,
+            naming = naming,
         )
     } else {
         val folder = DocumentNaming.folderOf(path)
@@ -224,14 +221,19 @@ private fun DocumentItem(
                 }
             },
             actions = listOf(
-                newDocumentAction { onNamingChange(SidebarNaming.NewDocument(module.path, module.documentFolderOf(path))) },
-                renameAction { onNamingChange(SidebarNaming.RenamedDocument(path)) },
+                newDocumentAction { naming.start(SidebarNaming.NewDocument(module.path, module.documentFolderOf(path))) },
+                renameAction { naming.start(SidebarNaming.RenamedDocument(path)) },
                 ContextAction(stringResource(Res.string.action_add_to_screenplay), Res.drawable.ic_page) { actions.onAddToScreenplay(path) },
                 ContextAction(stringResource(Res.string.action_delete_document), Res.drawable.ic_delete, isDestructive = true) { actions.onDelete(path) },
             ),
         )
     }
 }
+
+/**
+ * The key of the row of the document at [path], listed in this module's band.
+ */
+private fun SidebarModule.documentRowKey(path: String) = SidebarKeys.itemRow(SidebarKeys.documents(this.path), path)
 
 @Composable
 internal fun newDocumentAction(onClick: () -> Unit) = ContextAction(stringResource(Res.string.action_new_document), Res.drawable.ic_add, onClick = onClick)
@@ -245,14 +247,15 @@ internal fun documentDepth(treeDepth: Int, moduleDepth: Int) = if (treeDepth == 
 
 /**
  * A document's name being typed at [depth], looking like its row (at the headers' level while [isTopLevel]). [onName]
- * says why a name can't be used, or null once it is used, which ends the naming.
+ * says why a name can't be used, or null once it is used, which ends the [naming], at the row [rowKeyOf] names.
  */
 @Composable
 private fun DocumentNameField(
     depth: Int,
     isTopLevel: Boolean,
+    rowKeyOf: (String) -> String,
     onName: (String) -> Rejection?,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
     modifier: Modifier = Modifier,
     initialName: String = "",
 ) = Box(modifier) {
@@ -263,7 +266,7 @@ private fun DocumentNameField(
         confirmLabel = if (initialName.isEmpty()) Res.string.action_add else Res.string.action_rename,
         icon = Res.drawable.ic_file,
         iconTint = Accent.CODE.color,
-        onCreate = { name -> onName(name).also { if (it == null) onNamingChange(null) }?.toFieldError() },
-        onCancel = { onNamingChange(null) },
+        onCreate = { name -> onName(name).also { if (it == null) naming.finish(rowKeyOf(name)) }?.toFieldError() },
+        onCancel = { naming.finish(null) },
     )
 }

@@ -52,9 +52,19 @@ internal fun SidebarGroupHeader(
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
+    val isPointedAt = hover.isActive || menu.isOpen || isAtSidebarKeys()
+    val actions = if (isCreating) {
+        listOf(
+            ContextAction(stringResource(group.newItemLabel), Res.drawable.ic_add, onClick = onNewItem),
+            ContextAction(stringResource(Res.string.action_new_folder), Res.drawable.ic_create_new_folder, onClick = onNewFolder),
+        )
+    } else {
+        emptyList()
+    }
     PanelHeader(
         modifier = modifier
             .folderDropTarget(dragState, SidebarDragState.FolderKey(group, "", module))
+            .sidebarRow(onClick = null, actions = actions, menu = menu)
             .hoverReveal(hover)
             .then(if (isCreating) Modifier.rightClickMenu(menu) else Modifier)
             .then(if (isEmpty && !isCreating) Modifier.alpha(EMPTY_GROUP_ALPHA) else Modifier)
@@ -65,18 +75,15 @@ internal fun SidebarGroupHeader(
     ) {
         if (subfolderActions != null) {
             ExpandCollapseButtons(
-                isShown = hover.isActive || menu.isOpen,
+                isShown = isPointedAt,
                 actions = subfolderActions,
             )
         }
         if (!isCreating) return@PanelHeader
         RowActionsButton(
-            modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+            modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt),
             menu = menu,
-            actions = listOf(
-                ContextAction(stringResource(group.newItemLabel), Res.drawable.ic_add, onClick = onNewItem),
-                ContextAction(stringResource(Res.string.action_new_folder), Res.drawable.ic_create_new_folder, onClick = onNewFolder),
-            ),
+            actions = actions,
             label = Res.string.action_more_options,
         )
     }

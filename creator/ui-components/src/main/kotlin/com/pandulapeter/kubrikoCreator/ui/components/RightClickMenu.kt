@@ -13,6 +13,7 @@ package com.pandulapeter.kubrikoCreator.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,11 +41,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
@@ -56,7 +66,7 @@ import org.jetbrains.compose.resources.painterResource
  * The menu of [actions] that opens right where the element with [rightClickMenu] of [state] was right-clicked (or under the
  * button that opened it): a [Popover] holding compact rows, as tall as the window lets it, which scrolls when they are
  * still too many, its scrolling reaching the popover's edges and the edge with more beyond it fading out. An action with children opens their menu beside it when pointed at or clicked, and choosing in it
- * closes every menu. Every menu of Kubriko Creator is one.
+ * closes every menu. Up and Down go through the entries, and Enter chooses one. Every menu of Kubriko Creator is one.
  */
 @Composable
 public fun RightClickMenu(
@@ -100,7 +110,7 @@ private fun MenuLevel(
     ) {
         val scroll = rememberScrollState()
         Column(
-            modifier = Modifier.scrollEdgeFades(scroll, MenuStyle.color).verticalScroll(scroll).padding(vertical = 4.dp),
+            modifier = (if (isSubmenu) Modifier else Modifier.walkedByArrows(isStartingInside = state.isOpenedByKey)).scrollEdgeFades(scroll, MenuStyle.color).verticalScroll(scroll).padding(vertical = 4.dp),
         ) {
             actions.forEachIndexed { index, action ->
                 if (action.isSeparated) HorizontalDivider(Modifier.padding(vertical = 4.dp))
@@ -135,6 +145,31 @@ private fun MenuLevel(
             isSubmenu = true,
         )
     }
+}
+
+/**
+ * Gives a menu the focus as it opens, so that Up and Down go through its entries, as Tab does; at its first entry right
+ * away when [isStartingInside].
+ */
+@Composable
+private fun Modifier.walkedByArrows(isStartingInside: Boolean): Modifier {
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(focusRequester) {
+        focusRequester.requestFocus()
+        if (isStartingInside) focusManager.moveFocus(FocusDirection.Next)
+    }
+    return focusRequester(focusRequester)
+        .onKeyEvent { event ->
+            val direction = when (event.key) {
+                Key.DirectionDown -> FocusDirection.Next
+                Key.DirectionUp -> FocusDirection.Previous
+                else -> null
+            }
+            if (direction != null && event.type == KeyEventType.KeyDown) focusManager.moveFocus(direction)
+            direction != null
+        }
+        .focusable()
 }
 
 @Composable

@@ -9,10 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -59,20 +57,21 @@ import org.jetbrains.compose.resources.stringResource
  * place) and Delete, in its ⋮ and right-click menu; another module's are another `Res`, which the game's commands never
  * change.
  *
+ * @param bandKey The key of the row of [module]'s band, or null in a project of one module.
  * @param rows The trees' rows ([SidebarRows]), worked out outside the list's builder.
  * @param folderActions What the sprites', sounds', and music's folders and files do.
- * @param naming What is being named in the sidebar, if anything.
+ * @param naming What is being named in the sidebar.
  */
-internal fun LazyListScope.resourceGroupSection(
+internal fun SidebarListScope.resourceGroupSection(
     module: SidebarModule,
     group: ResourceGroup,
+    bandKey: String?,
     tree: SidebarTree,
     rows: SidebarRows,
-    actions: ResourceActions = ResourceActions(),
+    actions: ResourceActions,
     folderActions: FolderTreeActions,
-    dragState: SidebarDragState = SidebarDragState(),
-    naming: SidebarNaming? = null,
-    onNamingChange: (SidebarNaming?) -> Unit = {},
+    dragState: SidebarDragState,
+    naming: SidebarNamingState,
 ) {
     val groupKey = SidebarKeys.resourceGroup(module.path, group)
     val isExpanded = tree.isExpanded(groupKey)
@@ -81,7 +80,7 @@ internal fun LazyListScope.resourceGroupSection(
     val resourceTree = module.resourceTrees[group]
     val folderGroup = group.folderGroup?.takeIf { resourceTree != null }
     val isEmpty = groupResources.isEmpty() && resourceTree?.hasShownFolders != true
-    item(key = groupKey) {
+    row(key = groupKey, parent = bandKey, treeKey = groupKey.takeUnless { isEmpty }) {
         ResourceGroupHeader(
             modifier = sidebarItemMotion().then(
                 if (kind != null && folderGroup != null) Modifier.folderDropTarget(dragState, SidebarDragState.FolderKey(folderGroup, resourceTree?.root.orEmpty(), module.path)) else Modifier,
@@ -97,7 +96,7 @@ internal fun LazyListScope.resourceGroupSection(
                     folderGroup?.let { folders ->
                         ContextAction(stringResource(Res.string.action_new_folder), Res.drawable.ic_create_new_folder) {
                             tree.expand(groupKey)
-                            onNamingChange(SidebarNaming.NewFolder(folders, resourceTree?.root.orEmpty()))
+                            naming.start(SidebarNaming.NewFolder(folders, resourceTree?.root.orEmpty()))
                         }
                     },
                 )
@@ -105,7 +104,7 @@ internal fun LazyListScope.resourceGroupSection(
         )
     }
     when {
-        !isExpanded || (isEmpty && naming !is SidebarNaming.NewFolder) -> Unit
+        !isExpanded || (isEmpty && naming.current !is SidebarNaming.NewFolder) -> Unit
         resourceTree != null -> resourceTreeItems(
             module = module,
             group = group,
@@ -116,7 +115,6 @@ internal fun LazyListScope.resourceGroupSection(
             tree = tree,
             rows = rows,
             naming = naming,
-            onNamingChange = onNamingChange,
         )
         group == ResourceGroup.KOTLIN -> kotlinTreeItems(
             groupKey = groupKey,
@@ -146,9 +144,11 @@ private fun ResourceGroupHeader(
 ) {
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
+    val isPointedAt = hover.isActive || isAtSidebarKeys()
     PanelHeader(
         modifier = modifier
-            .then(if (isEmpty) Modifier.alpha(EMPTY_GROUP_ALPHA) else Modifier.clickable(onClick = onToggle))
+            .then(if (isEmpty) Modifier.alpha(EMPTY_GROUP_ALPHA) else Modifier)
+            .sidebarRow(onClick = onToggle.takeUnless { isEmpty }, actions = actions, menu = menu)
             .hoverReveal(hover)
             .then(if (actions.isEmpty()) Modifier else Modifier.rightClickMenu(menu))
             .padding(start = SIDEBAR_INDENT * indent),
@@ -158,7 +158,7 @@ private fun ResourceGroupHeader(
     ) {
         if (subfolderActions != null) {
             ExpandCollapseButtons(
-                isShown = hover.isActive,
+                isShown = isPointedAt,
                 actions = subfolderActions,
             )
         }
@@ -170,7 +170,7 @@ private fun ResourceGroupHeader(
         }
         if (actions.isNotEmpty()) {
             RowActionsButton(
-                modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt || menu.isOpen),
                 menu = menu,
                 actions = actions,
                 label = Res.string.action_more_options,

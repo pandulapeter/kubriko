@@ -9,8 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.FolderPaths
@@ -34,7 +32,7 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param rows The rows of every tree ([SidebarRows]), worked out outside the list's builder.
  */
-internal fun LazyListScope.resourceTreeItems(
+internal fun SidebarListScope.resourceTreeItems(
     module: SidebarModule,
     group: ResourceGroup,
     indent: Int,
@@ -43,33 +41,31 @@ internal fun LazyListScope.resourceTreeItems(
     dragState: SidebarDragState,
     tree: SidebarTree,
     rows: SidebarRows,
-    naming: SidebarNaming?,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
 ) {
     val folderGroup = group.folderGroup ?: return
     val state = module.resourceTrees[group] ?: return
     val groupKey = SidebarKeys.resourceGroup(module.path, group)
-    if (isChangeable && naming == SidebarNaming.NewFolder(folderGroup, state.root)) {
-        item(key = "$groupKey-new-folder") {
+    if (isChangeable && naming.current == SidebarNaming.NewFolder(folderGroup, state.root)) {
+        passedOver(key = "$groupKey-new-folder") {
             SidebarNameField(
                 modifier = sidebarItemMotion(),
                 group = folderGroup,
                 isFolder = true,
                 depth = indent,
+                rowKeyOf = { name -> SidebarKeys.folderRow(groupKey, FolderPaths.child(state.root, name)) },
                 onName = { name -> actions.onCreateFolder(folderGroup, FolderPaths.child(state.root, name)) },
-                onNamingChange = onNamingChange,
+                naming = naming,
             )
         }
     }
     val groupRows = rows.resourceTreeOf(module, group, tree) ?: return
-    items(
-        groupRows.rows,
-        key = { row ->
-            when (row) {
-                is FolderTreeRow.Folder -> "$groupKey-folder-${row.path}"
-                is FolderTreeRow.Item -> "$groupKey-item-${row.name}"
-            }
-        },
+    treeRows(
+        items = groupRows.rows,
+        parent = groupKey,
+        key = { it.rowKey(groupKey) },
+        depthOf = { it.depth },
+        treeKeyOf = { row -> (row as? FolderTreeRow.Folder)?.let { SidebarKeys.folder(groupKey, it.path) } },
     ) { row ->
         when (row) {
             is FolderTreeRow.Folder -> FolderTreeFolder(
@@ -84,21 +80,21 @@ internal fun LazyListScope.resourceTreeItems(
                 dragState = dragState,
                 tree = tree,
                 naming = naming,
-                onNamingChange = onNamingChange,
             )
             is FolderTreeRow.Item -> ResourceTreeItem(
                 modifier = sidebarItemMotion(),
                 module = module.path,
                 group = folderGroup,
+                groupKey = groupKey,
                 row = row,
                 indent = indent,
                 folder = groupRows.folderOfItem[row.name].orEmpty(),
                 isChangeable = isChangeable,
-                isRenaming = naming == SidebarNaming.RenamedItem(folderGroup, row.name),
+                isRenaming = naming.current == SidebarNaming.RenamedItem(folderGroup, row.name),
                 isSelected = row.name == state.selectedName,
                 actions = actions,
                 dragState = dragState,
-                onNamingChange = onNamingChange,
+                naming = naming,
             )
         }
     }
@@ -113,6 +109,7 @@ internal fun LazyListScope.resourceTreeItems(
 private fun ResourceTreeItem(
     module: String,
     group: FolderGroup,
+    groupKey: String,
     row: FolderTreeRow.Item,
     indent: Int,
     folder: String,
@@ -121,7 +118,7 @@ private fun ResourceTreeItem(
     isSelected: Boolean,
     actions: FolderTreeActions,
     dragState: SidebarDragState,
-    onNamingChange: (SidebarNaming?) -> Unit,
+    naming: SidebarNamingState,
     modifier: Modifier = Modifier,
 ) {
     val isOwnFile = ResourceKind.of(row.name) != null
@@ -134,8 +131,9 @@ private fun ResourceTreeItem(
             isFolder = false,
             depth = row.depth + indent,
             initialName = ResourceKind.nameOf(row.name),
+            rowKeyOf = { name -> SidebarKeys.itemRow(groupKey, ResourceKind.renamed(row.name, name)) },
             onName = { name -> actions.onRenameItem(group, row.name, name) },
-            onNamingChange = onNamingChange,
+            naming = naming,
         )
     } else {
         SidebarItem(
@@ -160,7 +158,7 @@ private fun ResourceTreeItem(
             actions = if (canChange) {
                 listOf(
                     ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search) { actions.onFindUsages(group, row.name) },
-                    renameAction { onNamingChange(SidebarNaming.RenamedItem(group, row.name)) },
+                    renameAction { naming.start(SidebarNaming.RenamedItem(group, row.name)) },
                     ContextAction(stringResource(group.deleteItemLabel), Res.drawable.ic_delete, isDestructive = true) { actions.onDeleteItem(group, row.name) },
                 )
             } else {

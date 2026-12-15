@@ -34,12 +34,14 @@ internal fun ExpandCollapseButtons(
     IconActionButton(
         icon = Res.drawable.ic_unfold_more,
         label = Res.string.action_expand_all,
+        modifier = Modifier.sidebarRowButton(),
         onClick = actions.onExpandAll,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     IconActionButton(
         icon = Res.drawable.ic_unfold_less,
         label = Res.string.action_collapse_all,
+        modifier = Modifier.sidebarRowButton(),
         onClick = actions.onCollapseAll,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
     )
