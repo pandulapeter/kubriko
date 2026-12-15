@@ -111,7 +111,3 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
 - A sprite just made in the sidebar (`CreateSprite`, `ImportSpriteFrames`) is opened before its file is written and
   scanned, so the sprite editor says for a moment that it can't be read: show the progress while the sprite was never
   found yet and its command still runs.
-- When Gradle never confirms a cancelled operation, a closing project's lock is released only after the connection's
-  30-second wait (`ToolingOutcome.STOP_TIMEOUT`), while `AppController` waits only 5 seconds beyond the project's own
-  close steps, so opening the same project again in between may say that it is open elsewhere: check, and make the two
-  waits agree or the message say what is true.

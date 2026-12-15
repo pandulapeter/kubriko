@@ -695,20 +695,21 @@ class WorkspaceControllerTest {
     }
 
     @Test
-    fun closingReleasesTheLockAfterTheBuild() = runTest {
+    fun closingReleasesTheLockWithoutWaitingForGradleToStop() = runTest {
         val root = testDirectory()
         val lock = assertNotNull(ProjectLock.acquire(root))
-        var wasBuildClosedFirst: Boolean? = null
+        var wasBuildOpenWhenReleased: Boolean? = null
         val controller = createController(
             rootDirectory = root,
             projectLock = {
-                wasBuildClosedFirst = build.isClosed
+                wasBuildOpenWhenReleased = !build.isClosed
                 lock.close()
             },
         )
         assertNull(ProjectLock.acquire(root))
         controller.close()
-        assertEquals(true, wasBuildClosedFirst)
+        assertEquals(true, wasBuildOpenWhenReleased)
+        assertTrue(build.isClosed)
         assertNotNull(ProjectLock.acquire(root)).close()
     }
 
