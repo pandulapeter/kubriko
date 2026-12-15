@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 public object SetActorsValues : WriteCommand<SetActorsValues.Input> {
     override val name: String = "set_actors_values"
@@ -29,12 +30,24 @@ public object SetActorsValues : WriteCommand<SetActorsValues.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val previous = context.changeActorValues(input.scene, input.actors)
-        return Applied(inverse = Invocation(SetActorsState, SetActorsState.Input(input.scene, previous)))
+        // What is typed goes to every Actor alike, so the first one's change stands for all.
+        val first = input.actors.first()
+        return Applied(
+            inverse = Invocation(SetActorsState, SetActorsState.Input(input.scene, previous)),
+            mergePart = context.mergePartOf(input.scene, first, previous.first { it.actorId == first.actorId }.state),
+        )
     }
 
+    override fun mergeKey(input: Input): Any? = if (input.isTyped) input.scene to input.actors.map { it.actorId to it.changedFields } else null
+
+    /**
+     * @param isTyped Whether the change is typed into the inspector of several Actors, which merges with what was typed into
+     *   the same field before it; any other, such as a drag, is a step of its own.
+     */
     @Serializable
     public data class Input(
         @SerialName("scene") val scene: String,
         @SerialName("actors") val actors: List<ActorValueChanges>,
+        @Transient val isTyped: Boolean = false,
     )
 }

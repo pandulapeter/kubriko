@@ -10,3 +10,6 @@
 # commands/scenes
 
 Commands on Scenes and their Actors, which are addressed by ID.
+
+- `SetActorValues` and `SetActorsValues` merge only what is typed (`isTyped`) into the same field of the same Actors, so
+  that a drag and each choice stay steps of their own.

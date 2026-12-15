@@ -9,21 +9,17 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
-import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
-import com.pandulapeter.kubrikoCreator.commands.mergePartOf
-import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 public object SetActorValues : WriteCommand<SetActorValues.Input> {
     override val name: String = "set_actor_values"
@@ -37,21 +33,16 @@ public object SetActorValues : WriteCommand<SetActorValues.Input> {
         val previous = context.changeActorValues(input.scene, listOf(input.changes)).single()
         return Applied(
             inverse = Invocation(SetActorState, SetActorState.Input(input.scene, input.actorId, previous.state)),
-            mergePart = mergePartOf(input.properties, SceneDocument.stateObject(previous.state).orEmpty(), propertiesOf(context, input)),
+            mergePart = context.mergePartOf(input.scene, input.changes, previous.state),
         )
     }
 
-    private fun propertiesOf(context: CommandContext, input: Input): List<PropertyDefinition> {
-        if (input.properties.isEmpty()) return emptyList()
-        val actorType = context.readScene(input.scene).first { it.id == input.actorId }.typeId
-        return ActorTypeFamily(context.requireBlockTypes.actorTypes.value).propertiesOf(actorType)
-    }
+    override fun mergeKey(input: Input): Any? = if (input.isTyped) Triple(input.scene, input.actorId, input.changes.changedFields) else null
 
-    override fun mergeKey(input: Input): Any? = listOf(
-        input.scene, input.actorId, input.x != null, input.y != null, input.width != null, input.height != null, input.rotation != null,
-        input.scaleHorizontal != null, input.scaleVertical != null, input.color != null, input.name != null, input.properties.map { it.name },
-    )
-
+    /**
+     * @param isTyped Whether the change is typed, which merges with what was typed into the same field before it, unlike a
+     *   choice, each of which is a step; the inspector says which, and the AI's changes count as typed.
+     */
     @Serializable
     public data class Input(
         @SerialName("scene") val scene: String,
@@ -66,6 +57,7 @@ public object SetActorValues : WriteCommand<SetActorValues.Input> {
         @SerialName("color") @Serializable(with = HexColorSerializer::class) val color: Long? = null,
         @SerialName("name") val name: String? = null,
         @SerialName("properties") val properties: List<ActorValueChanges.PropertyValue> = emptyList(),
+        @Transient val isTyped: Boolean = true,
     ) {
         internal val changes get() = ActorValueChanges(actorId, x, y, width, height, rotation, scaleHorizontal, scaleVertical, color, name, properties)
     }

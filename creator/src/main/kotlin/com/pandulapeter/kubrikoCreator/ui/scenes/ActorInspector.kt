@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.ui.scenes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -127,20 +126,4 @@ internal fun ActorInspector(
     } else if (!isMarker) {
         HandWrittenStateFields(state = state, onValueChange = onStateValueChange)
     }
-}
-
-@Composable
-private fun NumberPair(
-    firstLabel: String,
-    first: Float,
-    onFirstChange: (Float) -> Unit,
-    secondLabel: String,
-    second: Float,
-    onSecondChange: (Float) -> Unit,
-    isValid: (Float) -> Boolean = { true },
-) = Row(
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-) {
-    NumberField(modifier = Modifier.weight(1f), label = firstLabel, value = first, onValueChange = onFirstChange, isValid = isValid)
-    NumberField(modifier = Modifier.weight(1f), label = secondLabel, value = second, onValueChange = onSecondChange, isValid = isValid)
 }

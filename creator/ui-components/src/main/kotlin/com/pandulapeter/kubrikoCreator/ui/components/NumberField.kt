@@ -25,6 +25,8 @@ import org.jetbrains.compose.resources.stringResource
  * A field for a number that keeps whatever is being typed, and reports the value whenever it is a number the field takes;
  * a value changed elsewhere shows at once, while the field's own reports coming back late leave what is typed alone.
  *
+ * @param value The number, or null for none to show (several things with different ones), which leaves the field empty.
+ * @param placeholder What an empty field shows.
  * @param textWidth How wide the number is, for a field as wide as its label and that (see [CompactTextField]).
  * @param isValid Which numbers the field takes: one it doesn't is shown as an error, as text that is no number is, and
  *   isn't reported.
@@ -32,9 +34,10 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 public fun NumberField(
     label: StringResource,
-    value: Float,
+    value: Float?,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String? = null,
     textWidth: Dp? = null,
     isValid: (Float) -> Boolean = { true },
 ): Unit = NumberField(
@@ -42,6 +45,7 @@ public fun NumberField(
     value = value,
     onValueChange = onValueChange,
     modifier = modifier,
+    placeholder = placeholder,
     textWidth = textWidth,
     isValid = isValid,
 )
@@ -52,9 +56,10 @@ public fun NumberField(
 @Composable
 public fun NumberField(
     label: String?,
-    value: Float,
+    value: Float?,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    placeholder: String? = null,
     textWidth: Dp? = null,
     isValid: (Float) -> Boolean = { true },
 ) {
@@ -62,15 +67,16 @@ public fun NumberField(
     var isFocused by remember { mutableStateOf(false) }
     val sentValues = remember { SentValues<Float>() }
     LaunchedEffect(value) {
-        if ((!sentValues.isEcho(value) || !isFocused) && parseNumber(text) != value) text = formatNumber(value)
+        val isEcho = value != null && sentValues.isEcho(value)
+        if ((!isEcho || !isFocused) && !shows(text, value)) text = formatNumber(value)
     }
     LaunchedEffect(isFocused) {
         if (!isFocused) {
             sentValues.clear()
-            if (parseNumber(text) != value) text = formatNumber(value)
+            if (!shows(text, value)) text = formatNumber(value)
         }
     }
-    val isError = acceptedNumber(text, isValid) == null
+    val isError = acceptedNumber(text, isValid) == null && !(value == null && text.isEmpty())
     CompactTextField(
         modifier = modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentValues, holdsDraft = isError),
         value = text,
@@ -82,12 +88,15 @@ public fun NumberField(
             }
         },
         label = label,
+        placeholder = placeholder,
         isError = isError,
         textWidth = textWidth,
     )
 }
 
-internal fun formatNumber(value: Float) = if (value == value.toLong().toFloat()) value.toLong().toString() else value.toString()
+private fun shows(text: String, value: Float?) = if (value == null) text.isEmpty() else parseNumber(text) == value
+
+internal fun formatNumber(value: Float?) = if (value == null) "" else if (value == value.toLong().toFloat()) value.toLong().toString() else value.toString()
 
 internal fun parseNumber(text: String) = text.trim().replace(',', '.').toFloatOrNull()?.takeIf { it.isFinite() }
 

@@ -67,6 +67,20 @@ class ColorFieldTest {
     }
 
     @Test
+    fun aFieldWithoutAColorShowsItsPlaceholderUntilOneIsTypedAndAgainOnceThatIsUndone() = uiTest {
+        var color by mutableStateOf<Long?>(null)
+        showing { ColorField(color = color, onColorChange = { color = it }, placeholder = "Mixed") }
+        onNodeWithText("Mixed").assertExists()
+        saveSnapshot("color-field-mixed")
+        onNode(hasSetTextAction()).performTextReplacement("#00FF00")
+        waitForIdle()
+        assertEquals(0xFF00FF00, color)
+        color = null
+        waitForIdle()
+        onNodeWithText("Mixed").assertExists()
+    }
+
+    @Test
     fun theSwatchIsAButtonThatEnterOpensAndTheMiddleButtonDoesNot() = uiTest {
         showing { ColorField(color = 0xFFFF0000, onColorChange = {}) }
         val swatch = onNodeWithContentDescription("Choose a color")

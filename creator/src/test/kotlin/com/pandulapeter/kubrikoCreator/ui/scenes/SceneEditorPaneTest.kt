@@ -26,6 +26,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.withKeyDown
@@ -53,6 +55,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
@@ -403,6 +406,23 @@ class SceneEditorPaneTest {
         waitForIdle()
         pinches.tryEmit(0.5)
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("150%")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun typingAWidthForActorsOfDifferentOnesSetsItForAllInOneStep() = uiTest(width = 900, height = 600) {
+        val commands = mutableListOf<Invocation<*>>()
+        val wall = ball.copy(id = "wall", state = SceneDocument.blockBuiltState(200f, 0f, 60f, 60f))
+        showPane(MutableSharedFlow(), actors = { listOf(bigBall, wall) }, previews = mapOf("Ball" to blue), onCommand = { commands += it }, actorTypes = listOf(ActorTypeDefinition("Ball", properties = listOf(PropertyDefinition.Text("maker")))))
+        waitUntil(timeoutMillis = 5_000) { ballColor() == Color(blue.color) }
+        onRoot().performMouseInput { click(Offset(BALL_X.toFloat(), BALL_Y.toFloat())) }
+        onRoot().performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.A) } }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("2 Actors")).fetchSemanticsNodes().isNotEmpty() }
+        saveSnapshot("scene-editor-shared-values")
+        onNodeWithText("maker", substring = true).assertExists()
+        onNode(hasSetTextAction() and hasText("Width", substring = true)).performTextReplacement("45")
+        waitForIdle()
+        val expected = SetActorsValues.Input("level", listOf(ActorValueChanges("ball", width = 45f), ActorValueChanges("wall", width = 45f)), isTyped = true)
+        assertEquals(listOf<Invocation<*>>(Invocation(SetActorsValues, expected)), commands)
     }
 
     private fun MouseInjectionScope.dragBy(start: Offset, by: Offset) {

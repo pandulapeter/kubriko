@@ -23,6 +23,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param paths The files to choose from, or null while they aren't known, when none is marked as missing.
  * @param placeholder What is shown while nothing is chosen, which is offered as the first option, choosing nothing, if
  *   [canChooseNone].
+ * @param mixedLabel Shown in place of a file, if given, for several things with different ones.
  * @param noneYet Shown in the menu when the project has no such files, saying how to add some.
  */
 @Composable
@@ -32,12 +33,13 @@ internal fun AudioFileChoice(
     placeholder: StringResource,
     noneYet: StringResource,
     canChooseNone: Boolean = false,
+    mixedLabel: String? = null,
     onSelected: (String) -> Unit,
 ) {
     val isMissing = isMissingChoice(path, paths)
     val none = stringResource(placeholder)
     SearchableChoiceButton(
-        label = when {
+        label = mixedLabel ?: when {
             isMissing -> missingChoiceLabel(audioFileLabel(path))
             else -> path.ifEmpty { null }?.let(::audioFileLabel) ?: none
         },

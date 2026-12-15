@@ -28,8 +28,10 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorValues
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.setActorStateValue
 import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorBodyValues
@@ -39,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.ui.actorTypes.ReferenceChoices
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
+import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
 import kotlinx.serialization.json.JsonElement
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_bring_actor_to_front
@@ -62,7 +65,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The column beside the Scene: the selected Actor's values, how many are selected while several are, or with nothing
+ * The column beside the Scene: the selected Actor's values, what several selected ones share, or with nothing
  * selected, how to place Actors and a way to the Scene settings.
  *
  * @param actorTypes The project's block-built Actor types, whose Properties and colors their Actors show.
@@ -97,9 +100,12 @@ internal fun SceneInspector(
     val family = remember(actorTypes) { ActorTypeFamily(actorTypes) }
     val selectedManager = entry?.let { selected -> managerTypes.firstOrNull { it.name == selected.typeId } }
     when {
-        selectedIds.size > 1 -> PanelHeader(icon = Res.drawable.ic_actor_type, title = pluralStringResource(Res.plurals.scene_actors_selected, selectedIds.size, selectedIds.size), accent = Accent.CAST) {
-            IconActionButton(icon = Res.drawable.ic_copy, label = Res.string.action_duplicate_actors, onClick = { onDuplicate(selectedIds) })
-            IconActionButton(icon = Res.drawable.ic_delete, label = Res.string.action_remove_actors, onClick = { onRemove(selectedIds) })
+        selectedIds.size > 1 -> {
+            PanelHeader(icon = Res.drawable.ic_actor_type, title = pluralStringResource(Res.plurals.scene_actors_selected, selectedIds.size, selectedIds.size), accent = Accent.CAST) {
+                IconActionButton(icon = Res.drawable.ic_copy, label = Res.string.action_duplicate_actors, onClick = { onDuplicate(selectedIds) })
+                IconActionButton(icon = Res.drawable.ic_delete, label = Res.string.action_remove_actors, onClick = { onRemove(selectedIds) })
+            }
+            SharedValues(view, selectedIds, sceneName, family, managerTypes, ReferenceChoices(actorTypes.map { it.name }, audioFiles), onCommand)
         }
         selectedId == null || entry == null -> {
             Text(
@@ -150,7 +156,7 @@ internal fun SceneInspector(
                         isMarker = view.isMarker(entry.id),
                         appearance = family.appearanceOf(entry.typeId),
                         choices = ReferenceChoices(actorTypes.map { it.name }, audioFiles),
-                        onChange = { change -> onCommand(Invocation(SetActorValues, SetActorValues.Input(sceneName, selectedId).change())) },
+                        onChange = { change -> onCommand(Invocation(SetActorValues, SetActorValues.Input(sceneName, selectedId, isTyped = TypedEdits.isTyping).change())) },
                         onStateValueChange = { key, value, isTyped -> onCommand(setActorStateValue(sceneName, selectedId, key, value, isTyped)) },
                     )
                 }
@@ -163,6 +169,37 @@ internal fun SceneInspector(
                 )
             }
         }
+    }
+}
+
+/**
+ * The fields of what the Actors among [selectedIds] share, each change made to all of them as one step. What the Scene
+ * gives a Manager type and the Scene settings are no Actors, so they neither count nor change.
+ */
+@Composable
+private fun SharedValues(
+    view: SceneView,
+    selectedIds: List<String>,
+    sceneName: String,
+    family: ActorTypeFamily,
+    managerTypes: List<ManagerTypeDefinition>,
+    choices: ReferenceChoices,
+    onCommand: (Invocation<*>) -> Unit,
+) {
+    val loadRevision by view.loadRevision.collectAsState()
+    val actors = remember(view, loadRevision, selectedIds, managerTypes) {
+        selectedIds.mapNotNull(view::entryOf)
+            .filter { entry -> !view.isBackground(entry.id) && managerTypes.none { it.name == entry.typeId } }
+            .map { entry -> SelectedActor(entry, view.actorOf(entry.id)?.let { ActorBodyValues.of(it.body) }) }
+    }
+    val values = remember(actors, family) { SharedActorValues.of(actors, family) }
+    key(selectedIds) {
+        ActorsInspector(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            values = values,
+            onChange = { change -> onCommand(Invocation(SetActorsValues, SetActorsValues.Input(sceneName, actors.map { ActorValueChanges(it.entry.id).change() }, isTyped = TypedEdits.isTyping))) },
+            choices = choices,
+        )
     }
 }
 

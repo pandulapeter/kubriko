@@ -17,8 +17,8 @@ The Scene editor's panel, canvas, and inspector. Every edit is a command.
   (`canDragActor`); any other press pans, and a right-click that doesn't drag opens the menu of the Actor under it, or of
   the Scene. Such an Actor with a box has handles (`ActorFrame`, in Kubriko's own
   transform), resizing it with the opposite edge staying and its pivot kept in proportion, as `set_actor_values` keeps a
-  saved one, or rotating it around its pivot, as one `set_actors_values` when let go, which never merges, so each drag
-  is an undo step of its own. Moving, resizing, placing, and nudging snap to a grid (`SceneGrid`) whose size and default
+  saved one, or rotating it around its pivot, as one `set_actors_values` when let go, which merges only what is
+  typed into the inspector, so each drag is an undo step of its own. Moving, resizing, placing, and nudging snap to a grid (`SceneGrid`) whose size and default
   are Creator settings, since they are the user's habit rather than the project's; the header's switch holds for the
   open Scene only, and Alt turns it the other way while a drag lasts; a drag that doesn't snap lands on a tenth of a
   scene unit.
@@ -32,6 +32,9 @@ The Scene editor's panel, canvas, and inspector. Every edit is a command.
 - The canvas and the Actor list offer the same menu (`sceneActorActions`), for the whole selection when it is opened on a
   selected Actor and otherwise for that one, which it selects. Only Actors are selected together in the list: the Scene
   settings open, and what the Scene gives a Manager type is selected alone.
+- Several selected Actors show what they all have (`SharedActorValues`), "Mixed" where they differ, and a change goes to all
+  of them as one `set_actors_values`. Their names and hand-written values stay each one's own, and what the Scene gives a
+  Manager type and the Scene settings never count as Actors there.
 - Hiding and locking layers (`SceneLayerFilter`) is the editor's own state, never the Scene's. Hidden or locked layers'
   Actors are left out of picking, box selection, and selecting all, and out of the selection when the filter changes.
 - An Actor of a type written by hand shows the values its state keeps besides its body as fields of their kinds

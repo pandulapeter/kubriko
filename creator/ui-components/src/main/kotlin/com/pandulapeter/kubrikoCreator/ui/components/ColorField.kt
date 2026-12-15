@@ -45,34 +45,41 @@ import org.jetbrains.compose.resources.stringResource
  * A hex code field (`#RRGGBB`, or `#AARRGGBB` for a translucent color) with a swatch of the current color, which
  * opens the color picker.
  *
+ * @param color The color, or null for none to show (several things with different ones), which leaves the field and its
+ *   swatch empty.
+ * @param placeholder What an empty field shows.
  * @param isAlphaEnabled False for a field that takes only opaque colors: its picker has no opacity, it marks an
  *   `#AARRGGBB` code as an error rather than taking it, and it shows a translucent [color] as opaque.
  * @param label What the field is labeled with, or null for "Color".
  */
 @Composable
 public fun ColorField(
-    color: Long,
+    color: Long?,
     onColorChange: (Long) -> Unit,
     modifier: Modifier = Modifier,
     isAlphaEnabled: Boolean = true,
     label: String? = null,
+    placeholder: String? = null,
 ): Unit = Row(
     modifier = modifier,
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    val shownColor = if (isAlphaEnabled) color else ColorHex.opaque(color)
+    val shownColor = if (color == null || isAlphaEnabled) color else ColorHex.opaque(color)
+    val shownText = shownColor?.let(ColorHex::format).orEmpty()
     fun parse(text: String) = ColorHex.parse(text)?.takeIf { isAlphaEnabled || ColorHex.isOpaque(it) }
-    var text by remember { mutableStateOf(ColorHex.format(shownColor)) }
+    fun shows(text: String) = if (shownColor == null) text.isEmpty() else parse(text) == shownColor
+    var text by remember { mutableStateOf(shownText) }
     var isFocused by remember { mutableStateOf(false) }
     val sentColors = remember { SentValues<Long>() }
     LaunchedEffect(shownColor) {
-        if ((!sentColors.isEcho(shownColor) || !isFocused) && parse(text) != shownColor) text = ColorHex.format(shownColor)
+        val isEcho = shownColor != null && sentColors.isEcho(shownColor)
+        if ((!isEcho || !isFocused) && !shows(text)) text = shownText
     }
     LaunchedEffect(isFocused) {
         if (!isFocused) {
             sentColors.clear()
-            if (parse(text) != shownColor) text = ColorHex.format(shownColor)
+            if (!shows(text)) text = shownText
         }
     }
     var isPickerOpen by remember { mutableStateOf(false) }
@@ -85,7 +92,7 @@ public fun ColorField(
                 .size(24.dp)
                 .clip(CircleShape)
                 .checkerboard()
-                .background(Color(shownColor))
+                .background(shownColor?.let(::Color) ?: Color.Transparent)
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                 .pointerHoverIcon(PointerIcon.Hand)
                 .clickable(role = Role.Button) { isPickerOpen = true }
@@ -94,7 +101,7 @@ public fun ColorField(
     }
     if (isPickerOpen) {
         ColorPickerDialog(
-            initialColor = shownColor,
+            initialColor = shownColor ?: OPAQUE_WHITE,
             isAlphaEnabled = isAlphaEnabled,
             onColorSelected = {
                 isPickerOpen = false
@@ -104,7 +111,7 @@ public fun ColorField(
             onDismiss = { isPickerOpen = false },
         )
     }
-    val isError = parse(text) == null
+    val isError = parse(text) == null && !(shownColor == null && text.isEmpty())
     CompactTextField(
         modifier = Modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentColors, holdsDraft = isError),
         value = text,
@@ -116,6 +123,7 @@ public fun ColorField(
             }
         },
         label = label ?: stringResource(Res.string.actor_type_color),
+        placeholder = placeholder,
         isError = isError,
         textWidth = COLOR_CODE_WIDTH,
     )
@@ -125,3 +133,8 @@ public fun ColorField(
  * How wide a [ColorField]'s code is: room for `#AARRGGBB`, whatever its label.
  */
 private val COLOR_CODE_WIDTH = 84.dp
+
+/**
+ * What the picker of a field without a color starts from.
+ */
+private const val OPAQUE_WHITE = 0xFFFFFFFF

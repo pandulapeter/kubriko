@@ -18,16 +18,17 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Which of the project's Actor types a Block is about, or, where [isNoneOffered] (an Actor type reference Property's
- * value), none: the empty name.
+ * value), none: the empty name. [mixedLabel], if given, is shown in place of one, for several things with different ones.
  */
 @Composable
 internal fun ActorTypeChoice(
     actorType: String,
     actorTypeNames: List<String>,
     isNoneOffered: Boolean = false,
+    mixedLabel: String? = null,
     onSelected: (String) -> Unit,
 ) = SearchableChoiceButton(
-    label = when {
+    label = mixedLabel ?: when {
         isMissingChoice(actorType, actorTypeNames) -> missingChoiceLabel(actorType)
         actorType.isEmpty() && isNoneOffered -> stringResource(Res.string.actor_type_none)
         else -> actorType.ifEmpty { stringResource(Res.string.event_collision_choose) }

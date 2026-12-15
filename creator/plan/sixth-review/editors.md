@@ -15,61 +15,6 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 
 The plans are independent.
 
-## E20: Show and change the values the selected Actors share
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** amended — a typed change merges by its key and by `Applied.mergePart`, which `SetActorValues` sets
-from the Properties' changed parts (`mergePartOf`) so that typing into one item of a list Property and then another
-doesn't merge; `SetActorsValues` returns none, so it now computes it the same way.
-**Files:** `ui/scenes/SceneInspector.kt`, a new `ui/scenes/SharedActorValues.kt` (the pure part) and
-`ui/scenes/ActorsInspector.kt` (the UI), `ui/scenes/ActorInspector.kt` (shared pieces),
-`ui-components/…/ui/components/NumberField.kt`, `commands/…/commands/scenes/SetActorsValues.kt`,
-`creator/src/main/composeResources/values/strings.xml`, `commands/…/commands/scenes/CLAUDE.md`, `ui/scenes/CLAUDE.md`,
-tests below
-
-### Problem
-With several Actors selected the inspector shows only their count and two buttons:
-
-```kotlin
-// ui/scenes/SceneInspector.kt
-selectedIds.size > 1 -> PanelHeader(icon = …, title = pluralStringResource(Res.plurals.scene_actors_selected, …), accent = Accent.CAST) {
-    IconActionButton(icon = Res.drawable.ic_copy, label = Res.string.action_duplicate_actors, …)
-    IconActionButton(icon = Res.drawable.ic_delete, label = Res.string.action_remove_actors, …)
-}
-```
-
-Giving ten Actors the same size, color, or Property value means selecting them one by one.
-
-### Fix
-1. **What is shared** (pure, in `SharedActorValues.kt`): from the selected Actors' `ActorBodyValues` and entries, each
-   field's value if they all have it and agree, `null` for mixed, absent if not every Actor has the field: X, Y, and
-   for Actors that all have a box, width, height, rotation, and scale; color when every type is block-built and tints
-   (`ActorAppearance`); and the Properties every Actor's type has with the same name and kind
-   (`ActorTypeFamily.propertiesOf`). Names, Markers' names, and hand-written state values are left out. Manager value
-   entries and the Scene settings never count as selected Actors here.
-2. **Fields:** reuse `ActorInspector`'s field Composables (make `NumberPair` and the color and Property fields take a
-   nullable value). `NumberField` gets `value: Float?` and `placeholder: String?` overloads: a null value shows an
-   empty field with the placeholder `scene_inspector_mixed` ("Mixed"), and typing sets the number for all.
-3. **The change:** one `SetActorsValues` with the same `ActorValueChanges` for every selected Actor, so it is one undo
-   step and the canvas reloads once. Give `SetActorsValues.Input` `@Transient val isTyped: Boolean = false` (the
-   `EditBlock` pattern, so the AI's tool schema doesn't change and drags keep never merging) and
-   `mergeKey = if (isTyped) listOf(scene, actorIds, which fields are set, property names) else null`, as
-   `SetActorValues.mergeKey` lists them for one Actor; `apply` returns `mergePart` as `SetActorValues` does
-   (`mergePartOf(properties, the first Actor's previous state, ActorTypeFamily.propertiesOf(its type))`: every Actor
-   gets the same change, so the first one's changed parts stand for all), since the history merges only entries whose
-   `mergePart` is equal. The inspector passes `isTyped = TypedEdits.isTyping`. Update the commands `CLAUDE.md` and `ui/scenes/CLAUDE.md` ("never
-   merges" becomes "never merges unless typed into the inspector").
-4. Setting X or Y lines the Actors up on it, as every editor's shared fields do; say so in the field's tooltip
-   (`scene_inspector_shared_position_hint`).
-5. Keep the header with Duplicate and Remove above the fields.
-
-### Tests
-- `SharedActorValuesTest`: agreeing values shown, disagreeing ones mixed, a field missing from one Actor absent,
-  Properties shared only by name and kind, hand-written types contributing only their body.
-- `commands`: a new `SetActorsValuesTest` (with `CommandTesting.kt`): `typedChangesOfTheSameFieldsMerge`,
-  `typedChangesOfAnotherFieldDoNot`, `typedChangesOfAnotherItemOfAListPropertyDoNot`, and `untypedChangesNeverMerge`.
-- `ActorInspectorTest` (offscreen): two Actors of different widths show Mixed; typing a width changes both in one step.
-
 ## E12: Keep the sprite editor fast on large images
 
 **Kind:** performance  ·  **Severity:** low

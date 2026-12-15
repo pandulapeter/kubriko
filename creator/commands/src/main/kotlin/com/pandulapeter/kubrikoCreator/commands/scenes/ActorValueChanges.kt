@@ -22,7 +22,9 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.missingMusic
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.missingSound
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateActorTypeName
+import com.pandulapeter.kubrikoCreator.commands.mergePartOf
 import com.pandulapeter.kubrikoCreator.scenes.ActorStateEdits
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -50,6 +52,15 @@ public data class ActorValueChanges(
     @SerialName("name") val name: String? = null,
     @SerialName("properties") val properties: List<PropertyValue> = emptyList(),
 ) {
+    /**
+     * Which values are changed, whatever they are changed to: typing that changes the same ones is one step to undo.
+     */
+    internal val changedFields: List<Any>
+        get() = listOf(
+            x != null, y != null, width != null, height != null, rotation != null,
+            scaleHorizontal != null, scaleVertical != null, color != null, name != null, properties.map { it.name },
+        )
+
     @Serializable
     public data class PropertyValue(
         @SerialName("name") val name: String,
@@ -96,6 +107,16 @@ public data class ActorValueChanges(
             textList?.let { items -> JsonArray(items.map(::JsonPrimitive)) },
         ).singleOrNull()
     }
+}
+
+/**
+ * The [com.pandulapeter.kubrikoCreator.commands.Applied.mergePart] of [changes] to an Actor of the Scene [scene] whose
+ * state was [previousState]: which item of a list is changed.
+ */
+internal fun CommandContext.mergePartOf(scene: String, changes: ActorValueChanges, previousState: String): Any? {
+    if (changes.properties.isEmpty()) return null
+    val actorType = readScene(scene).first { it.id == changes.actorId }.typeId
+    return mergePartOf(changes.properties, SceneDocument.stateObject(previousState).orEmpty(), ActorTypeFamily(requireBlockTypes.actorTypes.value).propertiesOf(actorType))
 }
 
 /**

@@ -833,6 +833,9 @@
     <string name="scene_inspector_name_hint">For Blocks to find it by</string>
     <string name="scene_inspector_x">X</string>
     <string name="scene_inspector_y">Y</string>
+    <string name="scene_inspector_mixed">Mixed</string>
+    <string name="scene_inspector_mixed_value">%1$s (mixed)</string>
+    <string name="scene_inspector_shared_position_hint">Setting X or Y lines all the selected Actors up on it.</string>
     <string name="scene_inspector_rotation">Rotation (degrees)</string>
     <string name="scene_inspector_scale_horizontal">Scale across</string>
     <string name="scene_inspector_scale_vertical">Scale down</string>

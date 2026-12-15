@@ -46,6 +46,24 @@ class NumberFieldTest {
     }
 
     @Test
+    fun aFieldWithoutANumberShowsItsPlaceholderUntilOneIsTypedAndAgainOnceThatIsUndone() = uiTest {
+        var value by mutableStateOf<Float?>(null)
+        showing { NumberField(label = "Speed", value = value, onValueChange = { value = it }, placeholder = "Mixed") }
+        onNodeWithText("Mixed").assertExists()
+        saveSnapshot("number-field-mixed")
+        val field = onNode(hasSetTextAction())
+        field.requestFocus()
+        field.performTextReplacement("12")
+        waitForIdle()
+        assertEquals(12f, value)
+        onNodeWithText("12").assertExists()
+        value = null
+        waitForIdle()
+        onNodeWithText("12").assertDoesNotExist()
+        onNodeWithText("Mixed").assertExists()
+    }
+
+    @Test
     fun aLateModelDoesNotOverwriteWhatIsTyped() = uiTest {
         var value by mutableStateOf(5f)
         val changes = mutableListOf<Float>()
