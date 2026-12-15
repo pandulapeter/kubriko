@@ -28,12 +28,12 @@ import com.pandulapeter.kubrikoCreator.ui.AppAction
 import com.pandulapeter.kubrikoCreator.ui.AppActions
 import com.pandulapeter.kubrikoCreator.ui.AppContent
 import com.pandulapeter.kubrikoCreator.ui.AssistantBusyDialog
-import com.pandulapeter.kubrikoCreator.ui.pickFolder
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsOpening
 import com.pandulapeter.kubrikoCreator.ui.windowTitle
 import com.pandulapeter.kubrikoCreator.window.CreatorWindowContent
 import com.pandulapeter.kubrikoCreator.window.CreatorWindowExceptionHandler
 import com.pandulapeter.kubrikoCreator.window.ExtendedTitleBar
+import com.pandulapeter.kubrikoCreator.window.SystemFileDialogs
 import com.pandulapeter.kubrikoCreator.window.extendContentIntoTitleBar
 import com.pandulapeter.kubrikoCreator.window.handleSystemQuit
 import com.pandulapeter.kubrikoCreator.window.handleSystemSettings
@@ -82,6 +82,7 @@ fun main(args: Array<String>) {
         val isAskingAboutTheAssistant by leavingGuard.isAsking.collectAsState()
         val settingsOpening = remember { CreatorSettingsOpening() }
         val actions = remember { AppActions().also { actions -> handleSystemSettings { actions[AppAction.SETTINGS]?.invoke() } } }
+        val fileChoosing = remember { SystemFileDialogs(actions.openDialogs) }
         val onNewProject = { leavingGuard.leave(controller.screen.value.projectGuard()) { controller.showNewProject() } }
         val onOpenProject = { file: File -> leavingGuard.leave(controller.screen.value.projectGuard()) { controller.openProject(file) } }
         val onCloseProject = { leavingGuard.leave(controller.screen.value.projectGuard()) { controller.closeProject() } }
@@ -90,7 +91,7 @@ fun main(args: Array<String>) {
             screen = screen,
             isQuitting = isQuitting,
             onNewProject = onNewProject,
-            onPickProject = { pickFolder(pickerTitle)?.let(onOpenProject) },
+            onPickProject = { fileChoosing.folder(pickerTitle)?.let(onOpenProject) },
             onCloseProject = onCloseProject,
             onOpenSettings = settingsOpening::open,
         )
@@ -115,12 +116,14 @@ fun main(args: Array<String>) {
                 onCloseRequest = quit::request,
                 onPreviewKeyEvent = actions::onKey,
                 init = { window ->
+                    fileChoosing.owner = window
                     titleBar = window.extendContentIntoTitleBar()
                     window.minimumSize = Dimension(960, 600)
                 },
             ) {
                 CreatorWindowContent(
                     actions = actions,
+                    fileChoosing = fileChoosing,
                     settings = settings,
                     titleBar = titleBar,
                     windowState = windowState,

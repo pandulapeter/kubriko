@@ -15,8 +15,8 @@ They run after the fix batches, which touch the same files (fix-5's S1 quit hand
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
-`ui/Console.kt`). S12 comes last.
-S18 and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group). S28
+`ui/Console.kt`).
+S18 and S22 come last, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group). S28
 follows, moved here from fix-7; it stands alone, and so do W19 and W20.
 
 ## W6: Release the Scene editor's classes once no view uses them, not after a fixed five seconds
@@ -442,83 +442,6 @@ Chosen: 1. The second design stays written down as the one not taken.
   `aViewThatDoesntLinkWithNewerLibrariesNamesThem`, and `anEntryPointThatDoesntLinkNamesTheNewerLibraries`; a snapshot
   of the inspector's hint.
 - Design 2: `SharedLibrariesTest.aNewerMinorOfCoroutinesOrSerializationIsRefused`, a newer patch of them only warns.
-
-## S12: Ask for files and folders in the system's own dialogs
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** amended — the first design is chosen for the folders on Windows and Linux; the look and feel is put
-back only after the chooser closed, in a `finally`, with a test of it; a library wrapping the systems' dialogs is named
-as the second design's cheaper form.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FolderPicker.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ResourceActions.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/screenplay/PageImageChoices.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/window/SystemFileDialogs.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FileChoosing.kt` (new), their callers
-(`ui/WelcomeScreen.kt`, `ui/NewProjectScreen.kt`, `ui/settings/CreatorSettingsDialog.kt`, `ui/SidebarActions.kt`,
-`ui/screenplay/PageChunkField.kt`), `KubrikoCreatorApp.kt`, `src/main/kotlin/com/pandulapeter/kubrikoCreator/CLAUDE.md`,
-tests: `src/test/.../ui/FileChoosingTest.kt` (new), `src/test/.../window/SystemFileDialogsTest.kt` (new)
-
-### Problem
-Every file and folder is asked for with a Swing `JFileChooser` that has no parent (`pickFolder`, `pickResourceFiles`,
-`pickFrameFiles`, `pickImageFile`):
-
-```kotlin
-internal fun pickFolder(title: String, initialDirectory: File? = null): File? = JFileChooser(initialDirectory).run {
-    dialogTitle = title
-    fileSelectionMode = JFileChooser.DIRECTORIES_ONLY
-    if (showOpenDialog(null) == JFileChooser.APPROVE_OPTION) selectedFile else null
-}
-```
-
-Creator never sets a Swing look and feel (nothing in it mentions `UIManager`), so the chooser is Java's Metal one on
-every system: no sidebar of the user's places, no recent folders, no search, its own font. With a null parent it is
-centered on the screen rather than the window, and can end up behind it. The four functions are called straight from
-click handlers, so no test can click "Open" or "Add sprite" without opening a dialog; there is no seam yet.
-
-### What was learned
-`java.awt.FileDialog` is the system's dialog, but only partly, and differently on each system:
-
-- **macOS:** native for files and, only while the system property `apple.awt.fileDialogForDirectories` is `"true"`,
-  for folders (the property is global, so it is set around the one call and restored in a `finally`). A
-  `FilenameFilter` works, and so does `isMultipleMode`.
-- **Windows:** native for files, but a `FilenameFilter` is ignored there (the pattern goes into `file`, as
-  `*.png;*.jpg`), and it can't pick a folder at all.
-- **Linux:** the GTK dialog when GTK is there, otherwise the old Motif-like one; it can't pick a folder either.
-
-So folders on Windows and Linux stay with `JFileChooser`, which is only bearable there under the system look and feel
-(`UIManager.getSystemLookAndFeelClassName()`); setting that for the whole app is a change of its own to check, since
-Compose's own dialogs and the JetBrains Runtime title bar live in the same Swing windows.
-
-### Fix
-Two designs for the folders on Windows and Linux, of which the first is chosen; the rest is common:
-
-- A seam first: `FileChoosing` (`ui/FileChoosing.kt`), an interface with `folder(title, initialDirectory)`,
-  `files(title, extensions, isMultiple)`, provided once near the root as `LocalFileChoosing` (`KubrikoCreatorApp.kt`
-  gives the real one, made with the window as the dialogs' parent; the UI tests' default is one that fails the test
-  when nothing was given). `pickFolder`, `pickResourceFiles`, `pickFrameFiles`, and `pickImageFile` become what the
-  callers do with its answers (`resourceFilesAmong`, the frames' order), which stays tested as it is.
-- `SystemFileDialogs` (`window/`), the real one: `FileDialog(window, title, LOAD)` for files on every system, with the
-  extensions as a `FilenameFilter` and, on Windows, as the `file` pattern; for folders on macOS the same with the
-  property. Which of the two a request takes is a pure function of the system's name and the request
-  (`dialogKindOf(osName, isFolder)`), so the decision is tested without a dialog.
-1. **`JFileChooser` under the system look and feel, for folders on Windows and Linux (chosen).** The look and feel
-   is installed for that one chooser (`UIManager.setLookAndFeel` before it is made), with the window
-   as its parent, and put back in a `finally` after the chooser closed, never before, since its popups and its New
-   folder dialog are made while it is open. `UIManager.setLookAndFeel` is global, but only components made while it is
-   set take it. Small, and nothing else changes its look.
-2. **The system's own folder dialog there too:** `IFileOpenDialog` through JNA on Windows and the desktop portal
-   (`org.freedesktop.portal.FileChooser`, or `zenity --file-selection --directory` where it is installed) on Linux.
-   Native everywhere, but a new dependency and two more code paths nobody can check without those systems. A library
-   that already wraps the three systems' dialogs would take the two code paths off Creator's hands; it is one more
-   dependency of the app, weighed only if the first design's chooser turns out unbearable on Windows.
-
-### Tests
-- `SystemFileDialogsTest`: `foldersOnMacOsUseTheSystemsDialog`, `foldersElsewhereUseTheChooser`,
-  `filesUseTheSystemsDialogEverywhere`, `onWindowsTheExtensionsAreThePattern`,
-  `theFolderPropertyIsPutBackWhenTheDialogThrows`, and `theLookAndFeelIsPutBackWhenTheChooserThrows` (the dialog itself
-  behind a lambda the test replaces).
-- `FileChoosingTest`: Open on the welcome screen opens the folder the fake gives and does nothing when it gives none;
-  Add sprite adds only the files that are sprites; frames come in the order of their numbers.
 
 ## S18: Give what the whole game shares a place of its own in the sidebar
 

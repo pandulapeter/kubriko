@@ -16,7 +16,9 @@ import androidx.compose.ui.window.FrameWindowScope
 import androidx.compose.ui.window.WindowState
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.ui.AppActions
+import com.pandulapeter.kubrikoCreator.ui.FileChoosing
 import com.pandulapeter.kubrikoCreator.ui.LocalAppActions
+import com.pandulapeter.kubrikoCreator.ui.LocalFileChoosing
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.LocalOpenDialogs
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorTheme
@@ -31,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.ui.theme.ProvideInterfaceScale
 @Composable
 internal fun FrameWindowScope.CreatorWindowContent(
     actions: AppActions,
+    fileChoosing: FileChoosing,
     settings: CreatorSettings,
     titleBar: ExtendedTitleBar?,
     windowState: WindowState,
@@ -50,6 +53,7 @@ internal fun FrameWindowScope.CreatorWindowContent(
                         LocalIsAiEnabled provides settings.isAiEnabled,
                         LocalAppActions provides actions,
                         LocalOpenDialogs provides actions.openDialogs,
+                        LocalFileChoosing provides fileChoosing,
                     ) {
                         ProvideTrackpadPinches(window.rootPane, content)
                     }

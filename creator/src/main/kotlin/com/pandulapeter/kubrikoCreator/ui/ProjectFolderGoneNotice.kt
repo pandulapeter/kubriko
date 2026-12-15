@@ -73,8 +73,9 @@ internal fun ProjectFolderGoneNotice(
             Text(stringResource(Res.string.action_close_project))
         }
         val pickerTitle = stringResource(Res.string.choose_project_folder)
+        val fileChoosing = LocalFileChoosing.current
         Button(
-            onClick = { pickFolder(pickerTitle, folder.parentFile)?.let(onLocate) },
+            onClick = { fileChoosing.folder(pickerTitle, folder.parentFile)?.let(onLocate) },
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.error,
                 contentColor = MaterialTheme.colorScheme.onError,

@@ -9,11 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
-import com.pandulapeter.kubrikoCreator.screenplay.PageImages
-import java.io.File
-import javax.swing.JFileChooser
-import javax.swing.filechooser.FileNameExtensionFilter
-
 /**
  * What the page editor's Image menu and pasting offer.
  *
@@ -44,13 +39,4 @@ internal class PageImageChoices(
             onChoose(PageImageSource.Pasted(pasted))
         }
     }
-}
-
-/**
- * Asks the user for an image file, returning null if they cancel.
- */
-internal fun pickImageFile(title: String): File? = JFileChooser().run {
-    dialogTitle = title
-    fileFilter = FileNameExtensionFilter(title, *PageImages.EXTENSIONS.toTypedArray())
-    if (showOpenDialog(null) == JFileChooser.APPROVE_OPTION) selectedFile else null
 }

@@ -59,6 +59,8 @@ Use these rather than your own:
 - Every way of leaving a project (closing it, opening or starting another, quitting) goes through `LeavingGuard`, which
   asks about a running assistant turn before the sprite editor's unsaved changes, since that dialog's Discard drops the
   draft at once while keeping the assistant working loses nothing; the turns are stopped only once both let the user go.
+- Files and folders are asked for through `LocalFileChoosing`, never a chooser made where it is needed: the app gives it
+  the system's dialogs (`SystemFileDialogs`), and a test its answers, without which asking fails it.
 - What the app does from its menus and shortcuts is an `AppAction`, the one table of shortcuts, which the key handlers,
   the menus, and the tooltips read; `AppActions` holds what each does now, and nothing for one that can't be done, so a
   menu entry and its key are never out of step with the toolbar. They do nothing past an open dialog, which the system's

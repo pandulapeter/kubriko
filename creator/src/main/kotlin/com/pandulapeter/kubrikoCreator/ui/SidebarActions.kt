@@ -177,15 +177,16 @@ internal fun rememberDocumentActions(
 @Composable
 internal fun rememberResourceActions(commands: CommandExecutor, selection: SelectionController? = null): ResourceActions {
     val scope = rememberCoroutineScope()
+    val fileChoosing = LocalFileChoosing.current
     val chooseTitles = ResourceKind.entries.associateWith { stringResource(it.addLabel) }
     val framesTitle = stringResource(Res.string.sprite_from_frames_choose)
-    return remember(commands, selection, scope, chooseTitles, framesTitle) {
+    return remember(commands, selection, scope, fileChoosing, chooseTitles, framesTitle) {
         val add = { sources: List<ResourceSource> ->
             val paths = commands.context.newResourcePathsOf(sources.map { it.name })
             sources.zip(paths).forEach { (source, path) -> if (path != null) commands.dispatch(Invocation(AddResource, AddResource.Input(source.file.path, path))) }
         }
         ResourceActions(
-            onChoose = { kind -> add(pickResourceFiles(kind, chooseTitles.getValue(kind))) },
+            onChoose = { kind -> add(fileChoosing.resourceFiles(kind, chooseTitles.getValue(kind))) },
             onAdd = add,
             onPaste = { scope.launch { withContext(Dispatchers.IO) { pastedResources() }.takeIf { it.isNotEmpty() }?.let(add) } },
             onCreateSprite = { name, width, height ->
@@ -193,7 +194,7 @@ internal fun rememberResourceActions(commands: CommandExecutor, selection: Selec
                 commands.dispatchIfValid(Invocation(CreateSprite, CreateSprite.Input(path, width, height))).also { if (it == null) selection?.openSprite(path) }
             },
             onImportFrames = {
-                val files = pickFrameFiles(framesTitle)
+                val files = fileChoosing.frameFiles(framesTitle)
                 commands.context.newResourcePathsOf(listOfNotNull(files.firstOrNull()?.let { frameSpriteNameOf(files) + ".png" })).firstOrNull()?.let { path ->
                     if (commands.dispatchIfValid(Invocation(ImportSpriteFrames, ImportSpriteFrames.Input(files.map { it.path }, path))) == null) selection?.openSprite(path)
                 }

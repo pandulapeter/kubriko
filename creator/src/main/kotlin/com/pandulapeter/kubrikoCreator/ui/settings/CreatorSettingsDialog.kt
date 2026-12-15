@@ -23,9 +23,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
+import com.pandulapeter.kubrikoCreator.ui.LocalFileChoosing
 import com.pandulapeter.kubrikoCreator.ui.components.DialogPage
 import com.pandulapeter.kubrikoCreator.ui.components.MasterDetailDialog
-import com.pandulapeter.kubrikoCreator.ui.pickFolder
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_browse
@@ -170,6 +170,7 @@ private fun EditorPage(
     verticalArrangement = Arrangement.spacedBy(4.dp),
 ) {
     val pickerTitle = stringResource(Res.string.choose_parent_folder)
+    val fileChoosing = LocalFileChoosing.current
     SettingsRow(
         label = stringResource(Res.string.settings_default_project_folder),
         description = defaultProjectFolder.path,
@@ -180,7 +181,7 @@ private fun EditorPage(
                     Text(stringResource(Res.string.action_use_home_folder))
                 }
             }
-            OutlinedButton(onClick = { pickFolder(pickerTitle, defaultProjectFolder)?.let(onDefaultProjectFolderChange) }) {
+            OutlinedButton(onClick = { fileChoosing.folder(pickerTitle, defaultProjectFolder)?.let(onDefaultProjectFolderChange) }) {
                 Text(stringResource(Res.string.action_browse))
             }
         }

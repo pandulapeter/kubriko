@@ -86,6 +86,7 @@ internal fun NewProjectScreen(
     var form by remember(initialForm) { mutableStateOf(initialForm ?: NewProjectForm(parentDirectory = defaultParentDirectory)) }
     var areMoreOptionsShown by remember(initialForm) { mutableStateOf(form.isPackageNameEdited) }
     val pickerTitle = stringResource(Res.string.choose_parent_folder)
+    val fileChoosing = LocalFileChoosing.current
     val create = { if (form.request != null) onCreate(form) }
     val nameFocus = remember { FocusRequester() }
     LaunchedEffect(nameFocus) { nameFocus.requestFocus() }
@@ -124,7 +125,7 @@ internal fun NewProjectScreen(
                     onSubmit = create,
                 )
                 OutlinedButton(
-                    onClick = { pickFolder(pickerTitle, form.parentDirectory)?.let { form = form.copy(parentDirectory = it) } },
+                    onClick = { fileChoosing.folder(pickerTitle, form.parentDirectory)?.let { form = form.copy(parentDirectory = it) } },
                 ) {
                     Text(stringResource(Res.string.action_browse))
                 }

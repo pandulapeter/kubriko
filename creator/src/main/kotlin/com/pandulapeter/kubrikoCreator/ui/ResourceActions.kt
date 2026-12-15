@@ -18,8 +18,6 @@ import java.awt.Toolkit
 import java.awt.datatransfer.Clipboard
 import java.awt.datatransfer.DataFlavor
 import java.io.File
-import javax.swing.JFileChooser
-import javax.swing.filechooser.FileNameExtensionFilter
 
 /**
  * What the sidebar's sprites, sounds, and music groups do besides their folders' and files' own ([FolderTreeActions]).
@@ -87,25 +85,17 @@ internal fun pastedResources(clipboard: Clipboard = Toolkit.getDefaultToolkit().
 }.getOrDefault(emptyList())
 
 /**
- * Asks the user for files of [kind], returning none if they cancel.
+ * Asks the user for files of [kind], leaving out any other file they picked all the same, and returning none if they
+ * cancel.
  */
-internal fun pickResourceFiles(kind: ResourceKind, title: String): List<ResourceSource> = JFileChooser().run {
-    dialogTitle = title
-    isMultiSelectionEnabled = true
-    fileFilter = FileNameExtensionFilter(title, *kind.extensions.toTypedArray())
-    if (showOpenDialog(null) == JFileChooser.APPROVE_OPTION) resourceFilesAmong(selectedFiles.toList()) else emptyList()
-}
+internal fun FileChoosing.resourceFiles(kind: ResourceKind, title: String): List<ResourceSource> =
+    resourceFilesAmong(files(title, kind.extensions, isMultiple = true).filter { it.extension.lowercase() in kind.extensions })
 
 /**
  * Asks the user for images to make the frames of a new sprite of, in the order of their names (`walk-2` before
  * `walk-10`), returning none if they cancel.
  */
-internal fun pickFrameFiles(title: String): List<File> = JFileChooser().run {
-    dialogTitle = title
-    isMultiSelectionEnabled = true
-    fileFilter = FileNameExtensionFilter(title, *ResourceKind.SPRITE.extensions.toTypedArray())
-    if (showOpenDialog(null) == JFileChooser.APPROVE_OPTION) selectedFiles.filter { it.isFile }.sortedWith(compareBy(::framesOrderOf)) else emptyList()
-}
+internal fun FileChoosing.frameFiles(title: String): List<File> = resourceFiles(ResourceKind.SPRITE, title).map { it.file }.sortedWith(compareBy(::framesOrderOf))
 
 /**
  * How frame files sort: by their names, with each run of digits as the number it is, so `walk-2` comes before `walk-10`.

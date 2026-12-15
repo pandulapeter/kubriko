@@ -61,6 +61,7 @@ internal fun WelcomeScreen(
     onOpenSettings: () -> Unit,
 ) {
     val pickerTitle = stringResource(Res.string.choose_project_folder)
+    val fileChoosing = LocalFileChoosing.current
     Column(
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -72,9 +73,9 @@ internal fun WelcomeScreen(
             recentProjects = recentProjects,
             onNewProject = onNewProject,
             onOpenProject = onOpenProject,
-            onPickFolder = { pickFolder(pickerTitle)?.let(onOpenProject) },
+            onPickFolder = { fileChoosing.folder(pickerTitle)?.let(onOpenProject) },
             onLocateRecentProject = { project ->
-                pickFolder(pickerTitle)?.let { located ->
+                fileChoosing.folder(pickerTitle)?.let { located ->
                     onForgetRecentProject(project)
                     onOpenProject(located)
                 }

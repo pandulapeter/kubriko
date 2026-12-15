@@ -41,6 +41,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.screenplay.PageImages
+import com.pandulapeter.kubrikoCreator.ui.LocalFileChoosing
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
@@ -162,6 +164,7 @@ private fun PageImageButton(images: PageImageChoices) = Box {
     val menu = rememberRightClickMenuState()
     val anchor = rememberMenuAnchor(menu)
     val chooseTitle = stringResource(Res.string.page_image_choose)
+    val fileChoosing = LocalFileChoosing.current
     TextButton(
         modifier = anchor.modifier.focusProperties { canFocus = false },
         onClick = {
@@ -174,7 +177,9 @@ private fun PageImageButton(images: PageImageChoices) = Box {
     RightClickMenu(
         state = menu,
         actions = listOfNotNull(
-            ContextAction(label = stringResource(Res.string.page_image_from_file)) { pickImageFile(chooseTitle)?.let { images.onChoose(PageImageSource.ImageFile(it)) } },
+            ContextAction(label = stringResource(Res.string.page_image_from_file)) {
+                fileChoosing.files(chooseTitle, PageImages.EXTENSIONS).firstOrNull()?.let { images.onChoose(PageImageSource.ImageFile(it)) }
+            },
             images.sprites.takeIf { it.isNotEmpty() }?.let { sprites ->
                 ContextAction(
                     label = stringResource(Res.string.page_image_sprite),

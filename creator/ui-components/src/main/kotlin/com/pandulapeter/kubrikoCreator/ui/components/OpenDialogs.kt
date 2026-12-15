@@ -39,6 +39,19 @@ public class OpenDialogs {
     }
 
     /**
+     * Counts a dialog that isn't composed here (the system's own) as open while [block], which shows it, runs.
+     */
+    public fun <T> whileOpen(block: () -> T): T {
+        val dialog = Any()
+        add(dialog)
+        try {
+            return block()
+        } finally {
+            remove(dialog)
+        }
+    }
+
+    /**
      * Forgets every dialog, for a window whose content is thrown away without being disposed in order.
      */
     public fun reset() {
