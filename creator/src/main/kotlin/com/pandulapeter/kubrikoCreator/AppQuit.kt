@@ -16,11 +16,12 @@ import kotlinx.coroutines.launch
 
 /**
  * Quits the app in order, once, however it was asked to: by the window's close button or by the system (the macOS Quit
- * menu, the Dock, logging out). Used on the main thread.
+ * menu, the Dock, logging out). A system that asked gets its answer only once the app has shut down, so a logout goes on after it, or at once
+ * a refusal when leaving the project has to ask, since nothing tells when the user decided to stay. Used on the main thread.
  *
  * @param leaving Runs what it is given once the open project may be left, or never when the user keeps it open.
  * @param shutdown Closes everything app-wide, bounded by its own timeout.
- * @param exit Ends the app, also after a [shutdown] that threw.
+ * @param exit Ends the app, also after a [shutdown] that threw, unless the system waits for an answer, which ends it then.
  */
 internal class AppQuit(
     private val scope: CoroutineScope,
@@ -35,14 +36,43 @@ internal class AppQuit(
      */
     val isQuitting = _isQuitting.asStateFlow()
 
-    fun request() = leaving {
-        if (_isQuitting.compareAndSet(expect = false, update = true)) {
-            scope.launch {
-                try {
-                    shutdown()
-                } finally {
-                    exit()
+    private var heldAnswer: SystemQuitAnswer? = null
+
+    /**
+     * Quits once the open project may be left.
+     *
+     * @param answer What the system that asked waits for, null when it was the user. While one is held, another request
+     *   brings the same one again, so it is ignored.
+     */
+    fun request(answer: SystemQuitAnswer? = null) {
+        if (_isQuitting.value) {
+            heldAnswer = heldAnswer ?: answer
+            return
+        }
+        var isDecided = false
+        try {
+            leaving {
+                if (!_isQuitting.value) {
+                    if (!isDecided) heldAnswer = answer
+                    isDecided = true
+                    quit()
                 }
+            }
+        } finally {
+            if (!isDecided) {
+                isDecided = true
+                answer?.cancel()
+            }
+        }
+    }
+
+    private fun quit() {
+        _isQuitting.value = true
+        scope.launch {
+            try {
+                shutdown()
+            } finally {
+                heldAnswer?.proceed() ?: exit()
             }
         }
     }

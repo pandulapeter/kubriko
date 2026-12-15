@@ -53,7 +53,9 @@ Use these rather than your own:
 - Only the screens' entry files (`ui/AppContent.kt` and `ui/WorkspaceScreen.kt`) take the app, workspace, or assistant
   controller (`PackageLayeringTest`).
 - Every way of quitting goes through `AppQuit`: the window's close button and the system's own Quit (on macOS the app
-  menu's, the Dock's, and logging out, through `handleSystemQuit`, since the JDK's default ends the process at once).
+  menu's, the Dock's, and logging out, through `handleSystemQuit`, since the JDK's default ends the process at once). The
+  system is answered once the app has shut down, so a logout goes on, or refused at once when leaving the project has to
+  ask: a dialog can close without calling back, which would leave the logout waiting.
 - Every way of leaving a project (closing it, opening or starting another, quitting) goes through `LeavingGuard`, which
   asks about a running assistant turn before the sprite editor's unsaved changes, since that dialog's Discard drops the
   draft at once while keeping the assistant working loses nothing; the turns are stopped only once both let the user go.

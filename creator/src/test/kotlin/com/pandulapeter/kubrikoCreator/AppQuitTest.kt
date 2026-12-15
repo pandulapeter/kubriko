@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -80,6 +81,89 @@ class AppQuitTest {
         quit.request()
         runCurrent()
         assertEquals(listOf("exit"), events)
+    }
+
+    @Test
+    fun aSystemQuitIsAnsweredOnlyAfterTheShutdown() = runTest {
+        val isShutDown = CompletableDeferred<Unit>()
+        val quit = quit(shutdown = { isShutDown.await() })
+        quit.request(RecordingAnswer())
+        runCurrent()
+        assertTrue(quit.isQuitting.value)
+        assertEquals(emptyList(), events)
+        isShutDown.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("proceed"), events)
+    }
+
+    @Test
+    fun aSystemQuitIsAnsweredAfterAShutdownThatThrows() = runTest {
+        val quit = AppQuit(
+            scope = CoroutineScope(StandardTestDispatcher(testScheduler) + CoroutineExceptionHandler { _, _ -> }),
+            leaving = { it() },
+            shutdown = { throw IllegalStateException("Broken.") },
+            exit = { events += "exit" },
+        )
+        quit.request(RecordingAnswer())
+        runCurrent()
+        assertEquals(listOf("proceed"), events)
+    }
+
+    @Test
+    fun aSystemQuitThatHasToAskIsCancelledAtOnce() = runTest {
+        var proceed: (() -> Unit)? = null
+        val quit = quit(leaving = { proceed = it }, shutdown = { events += "shutdown" })
+        quit.request(RecordingAnswer())
+        assertEquals(listOf("cancel"), events)
+        assertFalse(quit.isQuitting.value)
+        requireNotNull(proceed)()
+        runCurrent()
+        assertEquals(listOf("cancel", "shutdown", "exit"), events)
+    }
+
+    @Test
+    fun aSystemQuitWhoseGuardThrowsIsCancelled() = runTest {
+        val quit = quit(leaving = { throw IllegalStateException("Broken.") }, shutdown = { events += "shutdown" })
+        assertFailsWith<IllegalStateException> { quit.request(RecordingAnswer()) }
+        runCurrent()
+        assertEquals(listOf("cancel"), events)
+    }
+
+    @Test
+    fun aSecondSystemQuitWhileOneIsHeldAnswersOnce() = runTest {
+        val isShutDown = CompletableDeferred<Unit>()
+        val quit = quit(shutdown = { isShutDown.await() })
+        val answer = RecordingAnswer()
+        quit.request(answer)
+        runCurrent()
+        quit.request(answer)
+        runCurrent()
+        assertEquals(emptyList(), events)
+        isShutDown.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("proceed"), events)
+    }
+
+    @Test
+    fun aSystemQuitWhileTheWindowsCloseIsShuttingDownIsAnsweredAfterIt() = runTest {
+        val isShutDown = CompletableDeferred<Unit>()
+        val quit = quit(shutdown = { isShutDown.await() })
+        quit.request()
+        runCurrent()
+        quit.request(RecordingAnswer())
+        isShutDown.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("proceed"), events)
+    }
+
+    private inner class RecordingAnswer : SystemQuitAnswer {
+        override fun proceed() {
+            events += "proceed"
+        }
+
+        override fun cancel() {
+            events += "cancel"
+        }
     }
 
     private fun TestScope.quit(
