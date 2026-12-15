@@ -10,9 +10,18 @@
 package com.pandulapeter.kubrikoCreator.ui.components
 
 import java.awt.Toolkit
+import java.awt.datatransfer.Clipboard
 import java.awt.datatransfer.StringSelection
 
 /**
- * Puts [text] on the system clipboard.
+ * Puts [text] on the system clipboard, or leaves it as it is while another app holds it, which Windows allows for a moment.
  */
-public fun copyToClipboard(text: String): Unit = Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
+public fun copyToClipboard(text: String): Unit = Toolkit.getDefaultToolkit().systemClipboard.copy(text)
+
+internal fun Clipboard.copy(text: String) {
+    try {
+        setContents(StringSelection(text), null)
+    } catch (_: IllegalStateException) {
+        // The clipboard is busy: copying again works, while the exception would take the window's UI down.
+    }
+}

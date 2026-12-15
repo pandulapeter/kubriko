@@ -31,12 +31,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
@@ -45,19 +54,27 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
+import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
+import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.components.copyToClipboard
+import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
+import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_clear_console
 import kubriko.creator.generated.resources.action_collapse_console
+import kubriko.creator.generated.resources.action_copy_console
+import kubriko.creator.generated.resources.action_copy_console_line
 import kubriko.creator.generated.resources.action_expand_console
 import kubriko.creator.generated.resources.console_title
-import kubriko.creator.generated.resources.console_with_prefix
 import kubriko.creator.generated.resources.ic_clear
 import kubriko.creator.generated.resources.ic_console
+import kubriko.creator.generated.resources.ic_copy
 import kubriko.creator.generated.resources.ic_move_up
 import org.jetbrains.compose.resources.stringResource
 
@@ -65,7 +82,9 @@ import org.jetbrains.compose.resources.stringResource
  * The console at the bottom of the workspace, which can be collapsed to its header.
  *
  * @param actionOf What a line offers to do about what it says, shown after it, if anything.
+ * @param onCopy Puts a text on the clipboard.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun Console(
     lines: ConsoleLines,
@@ -74,9 +93,15 @@ internal fun Console(
     onClear: () -> Unit,
     listHeight: Dp,
     actionOf: (ConsoleEntry) -> ConsoleLineAction? = { null },
+    onCopy: (String) -> Unit = ::copyToClipboard,
 ) = Column(
     modifier = Modifier.fillMaxWidth(),
 ) {
+    val copying = rememberCoroutineScope()
+    val copy = { entries: List<ConsoleEntry> ->
+        copying.launch { onCopy(consoleText(entries)) }
+        Unit
+    }
     PanelHeader(
         icon = Res.drawable.ic_console,
         title = stringResource(Res.string.console_title),
@@ -99,6 +124,12 @@ internal fun Console(
                 )
             }
         }
+        IconActionButton(
+            icon = Res.drawable.ic_copy,
+            label = Res.string.action_copy_console,
+            onClick = { copy(lines.entries) },
+            isEnabled = lines.entries.isNotEmpty(),
+        )
         IconActionButton(
             icon = Res.drawable.ic_clear,
             label = Res.string.action_clear_console,
@@ -138,16 +169,35 @@ internal fun Console(
                 }
             }
         }
+        val menu = rememberRightClickMenuState()
+        var clickedEntry by remember { mutableStateOf<ConsoleEntry?>(null) }
         SelectionContainer {
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().height(listHeight),
+                // The menu belongs to the list rather than to each line, so it stays open while new lines scroll the clicked
+                // one away. It takes the right-click inside the SelectionContainer, whose own menu would open beside it.
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(listHeight)
+                    .onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { if (it.buttons.isSecondaryPressed) clickedEntry = null }
+                    .rightClickMenu(menu),
                 state = listState,
             ) {
                 itemsIndexed(lines.entries, key = { index, _ -> lines.firstNumber + index }) { _, entry ->
-                    ConsoleLine(entry, actionOf(entry))
+                    ConsoleLine(
+                        modifier = Modifier.onPointerEvent(PointerEventType.Press) { if (it.buttons.isSecondaryPressed) clickedEntry = entry },
+                        entry = entry,
+                        action = actionOf(entry),
+                    )
                 }
             }
         }
+        RightClickMenu(
+            state = menu,
+            actions = listOfNotNull(
+                clickedEntry?.let { entry -> ContextAction(stringResource(Res.string.action_copy_console_line), Res.drawable.ic_copy) { copy(listOf(entry)) } },
+                ContextAction(stringResource(Res.string.action_copy_console), Res.drawable.ic_copy, isEnabled = lines.entries.isNotEmpty()) { copy(lines.entries) },
+            ),
+        )
     }
 }
 
@@ -165,8 +215,9 @@ private val ConsoleLines.lastNumber get() = entries.lastIndex.takeIf { it >= 0 }
 private fun ConsoleLine(
     entry: ConsoleEntry,
     action: ConsoleLineAction?,
+    modifier: Modifier = Modifier,
 ) = Row(
-    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp),
+    modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 1.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     Text(
@@ -186,15 +237,6 @@ private fun ConsoleLine(
             textDecoration = TextDecoration.Underline,
         )
     }
-}
-
-@Composable
-private fun ConsoleEntry.text() = when (this) {
-    is ConsoleEntry.Status -> text.text(arguments)
-    is ConsoleEntry.Problem -> location?.let { stringResource(Res.string.console_with_prefix, it, message) } ?: message
-    is ConsoleEntry.BuildOutput -> line
-    is ConsoleEntry.Log -> source?.let { stringResource(Res.string.console_with_prefix, it, message) } ?: message
-    is ConsoleEntry.SessionFailure -> message
 }
 
 @Composable

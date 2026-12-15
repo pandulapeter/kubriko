@@ -12,12 +12,16 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -87,6 +91,63 @@ class ConsoleTest {
         saveSnapshot("console-web-game-waiting")
         onNodeWithText("Run it").performClick()
         assertEquals(1, runs)
+    }
+
+    @Test
+    fun copyAllCopiesLinesScrolledOutOfView() = uiTest {
+        val copied = mutableListOf<String>()
+        val entries = listOf(ConsoleEntry.Status(WorkspaceStatus.BUILT, arguments = listOf("2.5")), ConsoleEntry.Problem("Unresolved reference: speed", location = "Ball.kt:12")) +
+            (1..40).map { ConsoleEntry.BuildOutput("Line $it") } +
+            ConsoleEntry.Log("Score: 3", source = "Paddle", isImportant = true)
+        showing {
+            Console(lines = ConsoleLines(1, entries), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, onCopy = { copied += it })
+        }
+        waitForIdle()
+        onNodeWithText("Line 1").assertDoesNotExist()
+        saveSnapshot("console-copy-all")
+        onNodeWithContentDescription("Copy all").performClick()
+        waitForIdle()
+        val lines = copied.single().lines()
+        assertEquals(listOf("Built in 2.5 seconds.", "Ball.kt:12: Unresolved reference: speed", "Line 1"), lines.take(3))
+        assertEquals(listOf("Line 40", "Paddle: Score: 3"), lines.takeLast(2))
+        assertEquals(entries.size, lines.size)
+    }
+
+    @Test
+    fun copyLineCopiesOnlyThatLineAndAMenuStaysOpenWhileNewLinesScrollItAway() = uiTest {
+        val copied = mutableListOf<String>()
+        var entries by mutableStateOf((1..3).map { ConsoleEntry.BuildOutput("Line $it") })
+        showing {
+            Console(lines = ConsoleLines(entries.size.toLong(), entries), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, onCopy = { copied += it })
+        }
+        onNodeWithText("Line 2").performMouseInput { rightClick() }
+        waitForIdle()
+        saveSnapshot("console-line-menu")
+        entries = (1..40).map { ConsoleEntry.BuildOutput("Line $it") }
+        waitForIdle()
+        onNodeWithText("Line 2").assertDoesNotExist()
+        onNodeWithText("Copy line").performClick()
+        waitForIdle()
+        assertEquals(listOf("Line 2"), copied)
+        onNodeWithText("Copy line").assertDoesNotExist()
+    }
+
+    @Test
+    fun aRightClickOpensOnlyTheConsolesMenuWhichHasNoLineToCopyBelowTheLastOne() = uiTest {
+        showing {
+            Console(lines = ConsoleLines(1, listOf(ConsoleEntry.BuildOutput("Line 1"))), isExpanded = true, onExpandedChange = {}, onClear = {}, listHeight = 200.dp, onCopy = {})
+        }
+        onNodeWithText("Line 1").performMouseInput { rightClick() }
+        waitForIdle()
+        onNodeWithText("Copy line").assertIsDisplayed()
+        onNodeWithText("Copy all").assertIsDisplayed()
+        listOf("Copy", "Select all", "Select All").forEach { onNodeWithText(it).assertDoesNotExist() }
+        onNodeWithText("Copy all").performClick()
+        waitForIdle()
+        onNode(hasScrollAction()).performMouseInput { rightClick(bottomCenter - Offset(0f, 5f)) }
+        waitForIdle()
+        onNodeWithText("Copy all").assertIsDisplayed()
+        onNodeWithText("Copy line").assertDoesNotExist()
     }
 
     @Test

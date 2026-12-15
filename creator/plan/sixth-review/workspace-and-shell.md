@@ -14,9 +14,7 @@ Plans for the complex findings of the sixth review (`README.md` → Order, step 
 They run after the fix batches, which touch the same files (fix-5's S1 quit handler and S8 shortcut helper, fix-3's
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
-The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
-`ui/Console.kt`).
-W19 stands alone.
+The plans are ordered by severity, data loss first. W19 stands alone.
 
 ## S10: Say what creating a project is doing, and for how long, instead of a bare spinner
 
@@ -78,39 +76,6 @@ Opening shows the same bare spinner (`AppContent`, `AppScreen.Opening`), which m
 - `GradleWrapperInstaller`'s listener as a small pure mapping (`creationProgressOf(event)`), tested with a
   `StatusEvent` of a download and of something else.
 
-## S24: Let the console's whole text be copied
-
-**Kind:** UX  ·  **Severity:** low
-**Challenged:** amended — a `Status` line's text is a string resource per entry (`DomainText.text` is `@Composable`),
-so the lines out of view are resolved on the click with the suspending `getString`; the copy goes through an
-injectable `onCopy`, since a test can't use the system clipboard (headless on Linux CI, the user's own on a Mac); the
-row's menu has to win the right-click over the `SelectionContainer` around it.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/Console.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ConsoleText.kt` (new),
-`ui-components/src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/components/Clipboard.kt` (read for its helper),
-`src/main/composeResources/values/strings.xml`, tests: `src/test/.../ui/ConsoleTest.kt`
-
-### Problem
-The console wraps its `LazyColumn` in a `SelectionContainer` (`ui/Console.kt`). A lazy list composes only the rows in
-view, so a selection dragged past the visible rows loses the ones scrolled away, and Cmd/Ctrl+C copies only what is
-still composed: a long build failure can't be copied whole, which is what a user pastes into an issue or a chat.
-
-### Fix
-1. `suspend fun consoleText(entries, resolve: suspend (StringResource, List<String>) -> String)`: every entry's text,
-   one per line, built by the same mapping the rows show (`ConsoleEntry.text()` becomes a thin `@Composable` over a
-   non-Composable `textOf(entry, resolve)`), where the app passes `org.jetbrains.compose.resources.getString` and the
-   rows `stringResource`: a `Status`'s `DomainText` and the `console_with_prefix` lines need a string resource each,
-   which can't be resolved for rows that aren't composed. Run it from a `rememberCoroutineScope` on the click.
-2. A **Copy all** `IconActionButton` in the console header beside Clear (the app's `ic_copy`), and a right-click menu on each row (`RightClickMenu`) with **Copy line** and **Copy all**,
-   through `Console`'s new `onCopy: (String) -> Unit = ::copyToClipboard` (`Clipboard.kt`). Keep the
-   `SelectionContainer` for selecting within what is in view; the row's `rightClickMenu` sits inside it and consumes
-   the secondary press first, so the selection's own text menu doesn't open beside it.
-
-### Tests
-- `ConsoleTest.copyAllCopiesLinesScrolledOutOfView` (a list longer than the height, a `Status` line among them; the
-  text given to `onCopy` holds the first and last lines) and `.copyLineCopiesOnlyThatLine`, and that a right-click
-  on a row opens only its menu.
-
 ## S11: Make a build problem in the console lead to its place and to the assistant
 
 **Kind:** UX  ·  **Severity:** medium
@@ -130,7 +95,6 @@ tests: `workspace/src/test/.../CreatorTaskRunnerTest.kt`, `src/test/.../ui/Conso
 problem needs a new input that wins over the latest one, and the chip's text no longer says "latest"; the three new
 fields are trailing defaults rather than a derived `location` (ten files construct `ConsoleEntry.Problem`); the Scene
 branch of `ProblemOpening` goes, since a compiler problem never points at a Scene's JSON.
-**After:** S24 (the row's right-click menu).
 
 ### Problem
 A compiler error reaches the console as `ConsoleEntry.Problem(message, location: String?)`, the location joined into
@@ -148,7 +112,7 @@ assistant about this particular error (the AI panel's chip offers only the lates
    (`controller.selection.selectType`); any other file → `openInSystemEditor` on the I/O dispatcher, as
    `UsageOpening` does for Kotlin files. A path outside the project (`relativeToOrSelf` leaves it absolute) opens too.
 3. In `Console`, a `Problem` with a `path` has its location drawn as a link (primary color, underline on hover,
-   pointer cursor) that calls it. Its right-click menu (from S24) adds **Ask the assistant to fix this**, shown only
+   pointer cursor) that calls it. Its right-click menu (the console's, whose `clickedEntry` is the line) adds **Ask the assistant to fix this**, shown only
    while AI features are on: it sets `WorkspaceUiState.chosenProblem` and opens the AI panel with the draft "Fix this
    build error." (the composer's draft is in `WorkspaceUiState` since fix-5's S6), leaving the sending to the user.
    `AttentionChip.of` takes `chosenProblem: ConsoleEntry.Failing?`, which replaces `latestProblem` in the
