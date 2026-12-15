@@ -13,7 +13,10 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 
-private val isRunningOnMacOs = System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)
+/**
+ * Whether Creator runs on macOS, where the shortcuts are built on Cmd and the system has a menu bar of its own.
+ */
+internal val isRunningOnMacOs = System.getProperty("os.name").orEmpty().startsWith("Mac", ignoreCase = true)
 
 /**
  * Whether the key the system's shortcuts are built on is held: Cmd on macOS, where Ctrl moves the cursor in a text

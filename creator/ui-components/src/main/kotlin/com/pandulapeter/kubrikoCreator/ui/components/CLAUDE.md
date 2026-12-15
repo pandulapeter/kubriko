@@ -18,5 +18,7 @@ sit below the commands.
   isn't, and every menu and popup looks like one (`MenuStyle`: brighter than any panel, with an edge and a shadow), so
   it never reads as part of the panel it opened from, and is held by the button it belongs to (`RowActionsButton`, or a
   `Box` with it), since a popup counts as one more child of the row it is in and would move its neighbours.
+- Every dialog is a `CreatorDialog` or a `MasterDetailDialog`, which count themselves in `LocalOpenDialogs`: the menu bar and
+  the window's shortcuts are reached past a dialog, and stay off only while they know of it.
 - A panel's background reaches its divider: a `PanelSplitter` is a one-pixel line with its grip laid over both
   neighbours.

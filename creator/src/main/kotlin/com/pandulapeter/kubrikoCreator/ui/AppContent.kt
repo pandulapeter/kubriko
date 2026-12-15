@@ -19,9 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.AppScreen
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantController
@@ -40,9 +38,9 @@ import com.pandulapeter.kubrikoCreator.ui.scenes.LocalSceneGrid
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneGrid
 import com.pandulapeter.kubrikoCreator.ui.settings.AssistantSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsDialog
+import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsOpening
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.settings.LocalOpenCreatorSettings
-import com.pandulapeter.kubrikoCreator.ui.settings.OpenCreatorSettings
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.app_name
 import kubriko.creator.generated.resources.ic_send
@@ -72,24 +70,17 @@ internal fun AppContent(
     aiClients: AiClientsController,
     assistant: AssistantController,
     creatorSettings: CreatorSettingsController,
+    settingsOpening: CreatorSettingsOpening,
     homeFolder: File,
 ) = Surface(
     modifier = Modifier.fillMaxSize(),
     color = MaterialTheme.colorScheme.surface,
 ) {
-    var isShowingSettings by remember { mutableStateOf(false) }
-    var settingsPage by remember { mutableStateOf<CreatorSettingsPage?>(null) }
-    val openSettings = remember {
-        OpenCreatorSettings { page ->
-            settingsPage = page
-            isShowingSettings = true
-        }
-    }
     val settings by creatorSettings.settings.collectAsState()
     val panelLayout = remember(settings.panelWidths, creatorSettings) {
         PanelLayout(settings.panelWidths, creatorSettings::setPanelSize, creatorSettings::resetPanelSize)
     }
-    if (isShowingSettings && !isQuitting) {
+    if (settingsOpening.isOpen && !isQuitting) {
         CreatorSettingsDialog(
             settings = settings,
             homeFolder = homeFolder,
@@ -102,8 +93,8 @@ internal fun AppContent(
             onTurnReviewShownChange = creatorSettings::setTurnReviewShown,
             onSceneGridSizeChange = creatorSettings::setSceneGridSize,
             onSnappingToGridChange = creatorSettings::setSnappingToGrid,
-            onDismiss = { isShowingSettings = false },
-            initialPage = settingsPage,
+            onDismiss = settingsOpening::close,
+            initialPage = settingsOpening.page,
             aiPages = aiSettingsPages(mcp = mcp, aiClients = aiClients, assistant = assistant),
         )
     }
@@ -120,7 +111,7 @@ internal fun AppContent(
             CompositionLocalProvider(
                 LocalAiActivitySettings provides aiActivitySettings,
                 LocalSceneGrid provides SceneGrid(settings.sceneGridSize.toFloat(), settings.isSnappingToGrid),
-                LocalOpenCreatorSettings provides openSettings,
+                LocalOpenCreatorSettings provides settingsOpening,
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize().fadeInOnChange(screen.transitionKey(isQuitting)),
@@ -142,10 +133,7 @@ internal fun AppContent(
                             aiClients = aiClients,
                             assistant = assistant,
                             panelLayout = panelLayout,
-                            onOpenSettings = {
-                                settingsPage = null
-                                isShowingSettings = true
-                            },
+                            onOpenSettings = settingsOpening::open,
                         )
                     }
                 }

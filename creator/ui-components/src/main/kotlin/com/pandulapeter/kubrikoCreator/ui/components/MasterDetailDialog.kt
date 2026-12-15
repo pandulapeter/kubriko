@@ -76,6 +76,7 @@ public fun MasterDetailDialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
 ) {
+    JoinOpenDialogs()
     var selectedKey by rememberSaveable { mutableStateOf(initialPageKey ?: pages.firstOrNull()?.key) }
     val selected = pages.firstOrNull { it.key == selectedKey } ?: pages.firstOrNull()
     Surface(

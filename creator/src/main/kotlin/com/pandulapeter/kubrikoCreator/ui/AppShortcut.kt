@@ -1,0 +1,32 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubrikoCreator.ui
+
+import androidx.compose.ui.input.key.Key
+
+/**
+ * A key pressed with the system's shortcut key ([isPrimaryModifier]), and with Shift when [isShift].
+ *
+ * @param keyName How the key is written, which is the same on every system.
+ */
+internal class AppShortcut(
+    val key: Key,
+    val keyName: String,
+    val isShift: Boolean = false,
+) {
+    /**
+     * This shortcut as the system writes its own: `⇧⌘R` on macOS, and `Ctrl+Shift+R` elsewhere.
+     */
+    fun label(isMacOs: Boolean = isRunningOnMacOs) = if (isMacOs) {
+        (if (isShift) "⇧⌘" else "⌘") + keyName
+    } else {
+        (if (isShift) "Ctrl+Shift+" else "Ctrl+") + keyName
+    }
+}

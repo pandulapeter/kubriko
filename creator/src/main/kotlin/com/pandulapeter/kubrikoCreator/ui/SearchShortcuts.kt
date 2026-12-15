@@ -10,11 +10,8 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -23,33 +20,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 
 /**
- * The ways of finding something in the workspace that a shortcut opens.
- */
-internal enum class SearchShortcut {
-    /** Cmd/Ctrl+F: the sidebar's filter field. */
-    FILTER_SIDEBAR,
-
-    /** Cmd/Ctrl+P, or Shift twice ([DoubleShift]): quick open. */
-    QUICK_OPEN,
-
-    /** Cmd/Ctrl+Shift+F: the Search panel's field. */
-    FIND_IN_PROJECT,
-}
-
-/**
- * The search [key] with Cmd/Ctrl ([isShortcutPressed]), Shift, and Alt asks for, if any: none with Alt, which the
- * system's own shortcuts use.
- */
-internal fun searchShortcutOf(key: Key, isShortcutPressed: Boolean, isShiftPressed: Boolean, isAltPressed: Boolean) = when {
-    !isShortcutPressed || isAltPressed -> null
-    key == Key.F && !isShiftPressed -> SearchShortcut.FILTER_SIDEBAR
-    key == Key.P && !isShiftPressed -> SearchShortcut.QUICK_OPEN
-    key == Key.F && isShiftPressed -> SearchShortcut.FIND_IN_PROJECT
-    else -> null
-}
-
-/**
- * Opens what the search shortcuts ask for in [uiState] ([openSearch]), seeing every key before the focused element does
+ * Opens what the search shortcuts the menu bar never takes ask for in [uiState] ([openSearch]), seeing every key before the focused element does
  * and every press of a pointer inside, which breaks a double Shift.
  */
 internal fun Modifier.searchShortcuts(uiState: WorkspaceUiState): Modifier = onPreviewKeyEvent { event -> event.openSearch(uiState) }
@@ -75,10 +46,9 @@ internal fun KeyEvent.openSearch(uiState: WorkspaceUiState): Boolean {
         uiState.showQuickOpen()
         return false
     }
-    return when (if (isDown) searchShortcutOf(key, isShortcutPressed = isPrimaryModifierPressed, isShiftPressed = isShiftPressed, isAltPressed = isAltPressed) else null) {
-        SearchShortcut.FILTER_SIDEBAR -> true.also { uiState.sidebarFilter.focus.request() }
-        SearchShortcut.QUICK_OPEN -> true.also { uiState.showQuickOpen() }
-        SearchShortcut.FIND_IN_PROJECT -> true.also { uiState.findInProject() }
-        null -> false
+    return when (if (isDown) toAppAction() else null) {
+        AppAction.FILTER_SIDEBAR -> true.also { uiState.sidebarFilter.focus.request() }
+        AppAction.FIND_IN_PROJECT -> true.also { uiState.findInProject() }
+        else -> false
     }
 }

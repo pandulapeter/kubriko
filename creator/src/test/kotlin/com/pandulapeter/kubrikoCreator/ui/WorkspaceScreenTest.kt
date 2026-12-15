@@ -17,7 +17,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -203,7 +202,7 @@ class WorkspaceScreenTest {
         awaitText(notice, substring = true)
         onNodeWithText("Locate…").assertExists()
         saveSnapshot("workspace-folder-gone")
-        onAllNodesWithText("Close project").onLast().performClick()
+        onNodeWithText("Close project").performClick()
         runOnIdle { assertEquals(1, closings) }
         runOnIdle { onRootPresence(true) }
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(notice, substring = true).fetchSemanticsNodes().isEmpty() }

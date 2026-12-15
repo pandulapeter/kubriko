@@ -22,6 +22,19 @@ internal fun handleSystemQuit(quit: () -> Unit) {
     if (!desktop.isSupported(Desktop.Action.APP_QUIT_HANDLER)) return
     desktop.setQuitHandler { _, response ->
         response.cancelQuit()
-        if (EventQueue.isDispatchThread()) quit() else EventQueue.invokeLater(quit)
+        onEventThread(quit)
     }
 }
+
+/**
+ * Hands the Settings entry of the system's own app menu (macOS) to [openSettings] on the UI thread. Does nothing where the
+ * system has no such entry.
+ */
+internal fun handleSystemSettings(openSettings: () -> Unit) {
+    if (!Desktop.isDesktopSupported()) return
+    val desktop = Desktop.getDesktop()
+    if (!desktop.isSupported(Desktop.Action.APP_PREFERENCES)) return
+    desktop.setPreferencesHandler { onEventThread(openSettings) }
+}
+
+private fun onEventThread(action: () -> Unit) = if (EventQueue.isDispatchThread()) action() else EventQueue.invokeLater(action)

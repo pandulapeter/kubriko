@@ -177,7 +177,6 @@ private fun WorkspaceContent(
                 isAiConnected = mcpState is McpServerState.Running,
                 assistantAttention = assistantAttention,
                 onOpenSettings = onOpenSettings,
-                onCloseProject = onCloseProject,
             )
             HorizontalDivider()
             WorkspaceNoticesOf(controller, uiState, aiSteps, projectUpgrade, onOpenProject, onCloseProject)
@@ -266,32 +265,36 @@ private fun WorkspaceToolbarOf(
     isAiConnected: Boolean,
     assistantAttention: AssistantAttention,
     onOpenSettings: () -> Unit,
-    onCloseProject: () -> Unit,
-) = WorkspaceToolbar(
-    sessionState = sessionState,
-    isBuilding = controller.runningBuilds.collectAsState().value > 0,
-    history = controller.commands.history,
-    onUndo = { uiState.spriteEditor.step(isUndo = true, controller.commands) },
-    onRedo = { uiState.spriteEditor.step(isUndo = false, controller.commands) },
-    editorHistory = uiState.spriteEditor,
-    gitState = controller.git.state,
-    isAiConnected = isAiConnected,
-    assistantAttention = assistantAttention,
-    openPanel = uiState.openPanel,
-    onPanelToggled = { panel -> if (uiState.togglePanel(panel)) controller.git.refresh() },
-    playTargets = controller.playTargets.targets.collectAsState().value,
-    onPlayTargetsOpened = controller.playTargets::startRefresh,
-    onPlayTargetChosen = controller.playTargets::choose,
-    gameModules = controller.gameModule.modules.collectAsState().value,
-    onGameModuleChosen = controller.gameModule::choose,
-    onPlay = controller::play,
-    onStop = controller::stopSession,
-    onOpenProjectSettings = { uiState.showProjectSettings() },
-    onOpenTargets = { uiState.showProjectSettings(ProjectSettingsPage.TARGETS) },
-    onSetUpMoreDevices = { kind -> uiState.setUpMoreDevices(kind, controller::openAndroidEmulatorGuide) },
-    onOpenSettings = onOpenSettings,
-    onCloseProject = onCloseProject,
-)
+) {
+    val isBuilding = controller.runningBuilds.collectAsState().value > 0
+    val onHistoryStep = { isUndo: Boolean -> uiState.spriteEditor.step(isUndo, controller.commands) }
+    val onPanelToggled = { panel: SidePanel -> if (uiState.togglePanel(panel)) controller.git.refresh() }
+    RegisterWorkspaceActions(uiState, sessionState, isBuilding, controller.commands.history, onHistoryStep, onPanelToggled, onPlay = controller::play, onStop = controller::stopSession)
+    WorkspaceToolbar(
+        sessionState = sessionState,
+        isBuilding = isBuilding,
+        history = controller.commands.history,
+        onUndo = { onHistoryStep(true) },
+        onRedo = { onHistoryStep(false) },
+        editorHistory = uiState.spriteEditor,
+        gitState = controller.git.state,
+        isAiConnected = isAiConnected,
+        assistantAttention = assistantAttention,
+        openPanel = uiState.openPanel,
+        onPanelToggled = onPanelToggled,
+        playTargets = controller.playTargets.targets.collectAsState().value,
+        onPlayTargetsOpened = controller.playTargets::startRefresh,
+        onPlayTargetChosen = controller.playTargets::choose,
+        gameModules = controller.gameModule.modules.collectAsState().value,
+        onGameModuleChosen = controller.gameModule::choose,
+        onPlay = controller::play,
+        onStop = controller::stopSession,
+        onOpenProjectSettings = { uiState.showProjectSettings() },
+        onOpenTargets = { uiState.showProjectSettings(ProjectSettingsPage.TARGETS) },
+        onSetUpMoreDevices = { kind -> uiState.setUpMoreDevices(kind, controller::openAndroidEmulatorGuide) },
+        onOpenSettings = onOpenSettings,
+    )
+}
 
 /**
  * Hands the bars under the toolbar what they show and do from [controller].

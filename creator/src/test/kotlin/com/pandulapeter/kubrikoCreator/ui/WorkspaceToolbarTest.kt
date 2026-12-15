@@ -10,10 +10,12 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -26,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
@@ -49,11 +52,11 @@ class WorkspaceToolbarTest {
     fun theButtonsAtTheEndStayInPlaceWhileTheGameRuns() = uiTest(width = 1200, height = 80) {
         var sessionState by mutableStateOf<SessionState>(SessionState.Idle)
         showing { Toolbar(sessionState) }
-        val idle = onNodeWithContentDescription("Close project").fetchSemanticsNode().boundsInRoot
+        val idle = onNodeWithContentDescription("Settings").fetchSemanticsNode().boundsInRoot
         sessionState = SessionState.Running(SessionMode.PLAY)
         waitForIdle()
         saveSnapshot("workspace-toolbar-playing")
-        assertEquals(idle, onNodeWithContentDescription("Close project").fetchSemanticsNode().boundsInRoot)
+        assertEquals(idle, onNodeWithContentDescription("Settings").fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
@@ -127,8 +130,8 @@ class WorkspaceToolbarTest {
     fun aLongBranchNameIsCutShortRatherThanPushingTheButtonsOut() = uiTest(width = 900, height = 80) {
         val branch = "feature/" + "a-very-long-branch-name-".repeat(8)
         showing { Toolbar(SessionState.Idle, gitState = GitState.Ready(branch = branch, changes = emptyList(), history = emptyList())) }
-        val close = onNodeWithContentDescription("Close project").fetchSemanticsNode().boundsInRoot
-        assertTrue(close.width > 20f && close.right <= onRoot().fetchSemanticsNode().boundsInRoot.right, "Close project stays whole, in the window: $close")
+        val settings = onNodeWithContentDescription("Settings").fetchSemanticsNode().boundsInRoot
+        assertTrue(settings.width > 20f && settings.right <= onRoot().fetchSemanticsNode().boundsInRoot.right, "The gear stays whole, in the window: $settings")
         assertTrue(onNodeWithText(branch).fetchSemanticsNode().boundsInRoot.height < 30f, "The branch stays on one line")
         saveSnapshot("workspace-toolbar-long-branch")
     }
@@ -154,6 +157,28 @@ class WorkspaceToolbarTest {
         saveSnapshot("workspace-toolbar-ai-working")
         val faded = aiIconInk()
         assertTrue(faded < start * 0.8f, "The icon faded from $start to $faded.")
+    }
+
+    @Test
+    fun playsTooltipNamesItsShortcut() = uiTest(width = 1200, height = 120) {
+        showing { Toolbar(SessionState.Idle) }
+        mainClock.autoAdvance = false
+        onNode(hasText("Play") and hasClickAction()).performMouseInput { moveTo(center) }
+        mainClock.advanceTimeBy(1_000)
+        saveSnapshot("workspace-toolbar-play-tooltip")
+        onNodeWithText(if (shortcutKey == Key.MetaLeft) "⌘R" else "Ctrl+R").assertExists()
+    }
+
+    @Test
+    fun closingTheProjectIsInTheMenuAloneWhichTheToolbarHoldsWithoutASystemMenuBar() = uiTest(width = 1200, height = 80) {
+        var hasSystemMenuBar by mutableStateOf(true)
+        showing { CompositionLocalProvider(LocalAppActions provides AppActions(hasSystemMenuBar = hasSystemMenuBar)) { Toolbar(SessionState.Idle) } }
+        onNodeWithContentDescription("Close project").assertDoesNotExist()
+        onNodeWithContentDescription("Menu").assertDoesNotExist()
+        hasSystemMenuBar = false
+        waitForIdle()
+        onNodeWithContentDescription("Menu").assertIsDisplayed()
+        saveSnapshot("workspace-toolbar-menu-button")
     }
 
     /**
@@ -206,6 +231,5 @@ class WorkspaceToolbarTest {
         onOpenTargets = {},
         onSetUpMoreDevices = {},
         onOpenSettings = {},
-        onCloseProject = {},
     )
 }

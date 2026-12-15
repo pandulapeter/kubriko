@@ -9,14 +9,15 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.git
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.git.ChangeEntry
+import com.pandulapeter.kubrikoCreator.ui.components.CreatorDialog
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_cancel
 import kubriko.creator.generated.resources.action_discard
@@ -32,9 +33,10 @@ internal fun DiscardConfirmation(
     entry: ChangeEntry,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-) = AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text(stringResource(Res.string.git_discard_title, entry.title)) },
+) = CreatorDialog(
+    title = stringResource(Res.string.git_discard_title, entry.title),
+    maxWidth = 480.dp,
+    onDismiss = onDismiss,
     text = { Text(stringResource(Res.string.git_discard_message)) },
     confirmButton = {
         Button(

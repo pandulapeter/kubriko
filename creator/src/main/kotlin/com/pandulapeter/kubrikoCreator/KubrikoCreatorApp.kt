@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -24,12 +25,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.LocalWindowExceptionHandlerFactory
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.pandulapeter.kubrikoCreator.ui.AppAction
+import com.pandulapeter.kubrikoCreator.ui.AppActions
 import com.pandulapeter.kubrikoCreator.ui.AppContent
 import com.pandulapeter.kubrikoCreator.ui.AssistantBusyDialog
+import com.pandulapeter.kubrikoCreator.ui.LocalAppActions
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
+import com.pandulapeter.kubrikoCreator.ui.components.LocalOpenDialogs
+import com.pandulapeter.kubrikoCreator.ui.pickFolder
+import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsOpening
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorTheme
 import com.pandulapeter.kubrikoCreator.ui.theme.ProvideInterfaceScale
 import com.pandulapeter.kubrikoCreator.ui.windowTitle
+import com.pandulapeter.kubrikoCreator.window.CreatorMenuBar
 import com.pandulapeter.kubrikoCreator.window.CreatorWindowExceptionHandler
 import com.pandulapeter.kubrikoCreator.window.ExtendedTitleBar
 import com.pandulapeter.kubrikoCreator.window.ProvideTrackpadPinches
@@ -37,10 +45,13 @@ import com.pandulapeter.kubrikoCreator.window.TitleBarAppearance
 import com.pandulapeter.kubrikoCreator.window.TitleBarInsets
 import com.pandulapeter.kubrikoCreator.window.extendContentIntoTitleBar
 import com.pandulapeter.kubrikoCreator.window.handleSystemQuit
+import com.pandulapeter.kubrikoCreator.window.handleSystemSettings
 import com.pandulapeter.kubrikoCreator.window.rememberIsFullscreen
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.choose_project_folder
 import kubriko.creator.generated.resources.ic_icon
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import java.awt.Dimension
 import java.io.File
 
@@ -51,6 +62,8 @@ import java.io.File
 fun main(args: Array<String>) {
     // A Gradle or IDE run has no app bundle, so macOS would show the Java launcher's name in the menu bar.
     System.setProperty("apple.awt.application.name", "Kubriko Creator")
+    // Read once as AWT starts: the menus belong to the system's menu bar, not inside the window under its title bar.
+    System.setProperty("apple.laf.useScreenMenuBar", "true")
     val graph = AppGraph.create()
     val leavingGuard = LeavingGuard(isAssistantWorking = { graph.assistant.isWorking.value }, stopAssistant = graph.assistant::stopAll)
     application {
@@ -77,12 +90,29 @@ fun main(args: Array<String>) {
         }
         val isQuitting by quit.isQuitting.collectAsState()
         val isAskingAboutTheAssistant by leavingGuard.isAsking.collectAsState()
+        val settingsOpening = remember { CreatorSettingsOpening() }
+        val actions = remember { AppActions().also { actions -> handleSystemSettings { actions[AppAction.SETTINGS]?.invoke() } } }
+        val onNewProject = { leavingGuard.leave(controller.screen.value.projectGuard()) { controller.showNewProject() } }
+        val onOpenProject = { file: File -> leavingGuard.leave(controller.screen.value.projectGuard()) { controller.openProject(file) } }
+        val onCloseProject = { leavingGuard.leave(controller.screen.value.projectGuard()) { controller.closeProject() } }
+        val pickerTitle = stringResource(Res.string.choose_project_folder)
+        val ofWindow = windowActions(
+            screen = screen,
+            isQuitting = isQuitting,
+            onNewProject = onNewProject,
+            onPickProject = { pickFolder(pickerTitle)?.let(onOpenProject) },
+            onCloseProject = onCloseProject,
+            onOpenSettings = settingsOpening::open,
+        )
+        SideEffect { actions.ofWindow = ofWindow }
         var recoveries by remember { mutableIntStateOf(0) }
         val exceptionHandler = remember {
             CreatorWindowExceptionHandler(
                 report = controller::reportUnexpectedProblem,
                 onRecover = {
                     (controller.screen.value as? AppScreen.Workspace)?.uiState?.closeDialogs()
+                    settingsOpening.close()
+                    actions.reset()
                     recoveries++
                 },
             )
@@ -93,11 +123,13 @@ fun main(args: Array<String>) {
                 icon = painterResource(Res.drawable.ic_icon),
                 state = windowState,
                 onCloseRequest = quit::request,
+                onPreviewKeyEvent = actions::onKey,
                 init = { window ->
                     titleBar = window.extendContentIntoTitleBar()
                     window.minimumSize = Dimension(960, 600)
                 },
             ) {
+                CreatorMenuBar(actions = actions, isAiEnabled = settings.isAiEnabled)
                 TitleBarInsets(
                     titleBar = titleBar,
                     isFullscreen = rememberIsFullscreen(window = window, windowState = windowState),
@@ -106,23 +138,28 @@ fun main(args: Array<String>) {
                         ProvideInterfaceScale(settings.interfaceScale) {
                             CreatorTheme(settings.theme) {
                                 titleBar?.let { TitleBarAppearance(window = window, titleBar = it) }
-                                CompositionLocalProvider(LocalIsAiEnabled provides settings.isAiEnabled) {
+                                CompositionLocalProvider(
+                                    LocalIsAiEnabled provides settings.isAiEnabled,
+                                    LocalAppActions provides actions,
+                                    LocalOpenDialogs provides actions.openDialogs,
+                                ) {
                                     ProvideTrackpadPinches(window.rootPane) {
                                         AppContent(
                                             screen = screen,
                                             isQuitting = isQuitting,
                                             recentProjects = recentProjects,
                                             defaultParentDirectory = defaultParentDirectory,
-                                            onNewProject = { leavingGuard.leave(screen.projectGuard()) { controller.showNewProject() } },
+                                            onNewProject = onNewProject,
                                             onForgetRecentProject = controller::forgetRecentProject,
                                             onCreateProject = controller::createProject,
                                             onCancelCreatingProject = controller::cancelCreatingProject,
-                                            onOpenProject = { file -> leavingGuard.leave(screen.projectGuard()) { controller.openProject(file) } },
-                                            onCloseProject = { leavingGuard.leave(screen.projectGuard()) { controller.closeProject() } },
+                                            onOpenProject = onOpenProject,
+                                            onCloseProject = onCloseProject,
                                             mcp = graph.mcp,
                                             aiClients = graph.aiClients,
                                             assistant = graph.assistant,
                                             creatorSettings = graph.creatorSettings,
+                                            settingsOpening = settingsOpening,
                                             homeFolder = homeFolder,
                                         )
                                         if (isAskingAboutTheAssistant && !isQuitting) {

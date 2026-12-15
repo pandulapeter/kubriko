@@ -57,6 +57,12 @@ Use these rather than your own:
 - Every way of leaving a project (closing it, opening or starting another, quitting) goes through `LeavingGuard`, which
   asks about a running assistant turn before the sprite editor's unsaved changes, since that dialog's Discard drops the
   draft at once while keeping the assistant working loses nothing; the turns are stopped only once both let the user go.
+- What the app does from its menus and shortcuts is an `AppAction`, the one table of shortcuts, which the key handlers,
+  the menus, and the tooltips read; `AppActions` holds what each does now, and nothing for one that can't be done, so a
+  menu entry and its key are never out of step with the toolbar. They do nothing past an open dialog, which the system's
+  menu bar doesn't know about.
+- The menus are in the system's menu bar on macOS and under the toolbar's ⋮ elsewhere, since a Swing menu bar would sit
+  inside the window, and the title bar's strip takes no clicks (and doesn't exist on Linux).
 - While the app quits, the window shows only `QuittingScreen`, which takes no input: closing the project puts the
   welcome screen behind it, where a click could otherwise open another project halfway through.
 - Quitting (`AppGraph.shutdown`) closes the AI server, the agent, and the open project side by side off the UI thread,

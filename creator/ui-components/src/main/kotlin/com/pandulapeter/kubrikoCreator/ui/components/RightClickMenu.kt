@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -148,7 +149,8 @@ private fun MenuEntry(
         .fillMaxWidth()
         .background(if (isExpanded) MenuStyle.highlight else Color.Transparent)
         .heightIn(min = MENU_ENTRY_HEIGHT)
-        .clickable(onClick = onClick)
+        .clickable(enabled = action.isEnabled, onClick = onClick)
+        .alpha(if (action.isEnabled) 1f else 0.38f)
         .padding(horizontal = 12.dp, vertical = 6.dp),
     horizontalArrangement = Arrangement.spacedBy(10.dp),
     verticalAlignment = Alignment.CenterVertically,
@@ -169,8 +171,9 @@ private fun MenuEntry(
         }
     }
     Column(
-        // An entry with a submenu puts its arrow at the menu's edge, where a submenu opens.
-        modifier = Modifier.weight(1f, fill = action.children.isNotEmpty()),
+        // An entry with a submenu puts its arrow at the menu's edge, where a submenu opens, and one with a shortcut the
+        // shortcut, so they line up.
+        modifier = Modifier.weight(1f, fill = action.children.isNotEmpty() || action.shortcut != null),
         verticalArrangement = Arrangement.spacedBy(1.dp),
     ) {
         Text(
@@ -187,6 +190,15 @@ private fun MenuEntry(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+    action.shortcut?.let { shortcut ->
+        Text(
+            modifier = Modifier.padding(start = 12.dp),
+            text = shortcut,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
     }
     if (action.isCurrent) {
         Icon(modifier = Modifier.size(14.dp), painter = painterResource(Res.drawable.ic_check), contentDescription = null, tint = color)

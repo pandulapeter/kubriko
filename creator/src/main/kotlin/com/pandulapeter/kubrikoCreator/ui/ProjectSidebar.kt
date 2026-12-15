@@ -46,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
+import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
 import com.pandulapeter.kubrikoCreator.workspace.SidebarFolderExpansion
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
@@ -344,7 +345,13 @@ private fun SidebarFilterField(
             focus.consume()
         }
     }
-    SidebarFilterField(query, onQueryChange, modifier.focusRequester(focusRequester))
+    WithTooltip(
+        modifier = modifier,
+        label = stringResource(Res.string.sidebar_filter),
+        shortcut = AppAction.FILTER_SIDEBAR.shortcut?.label(),
+    ) {
+        SidebarFilterField(query, onQueryChange, Modifier.fillMaxWidth().focusRequester(focusRequester))
+    }
 }
 
 @Composable

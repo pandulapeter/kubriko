@@ -30,7 +30,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.test.withKeysDown
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.test.Test
@@ -43,22 +46,9 @@ import kotlin.test.assertTrue
 class SearchShortcutsTest {
 
     @Test
-    fun cmdOrCtrlFFocusesTheSidebarsFilter() = assertEquals(
-        SearchShortcut.FILTER_SIDEBAR,
-        searchShortcutOf(Key.F, isShortcutPressed = true, isShiftPressed = false, isAltPressed = false),
-    )
-
-    @Test
-    fun cmdOrCtrlPOpensQuickOpen() = assertEquals(
-        SearchShortcut.QUICK_OPEN,
-        searchShortcutOf(Key.P, isShortcutPressed = true, isShiftPressed = false, isAltPressed = false),
-    )
-
-    @Test
-    fun cmdOrCtrlShiftFOpensTheSearchPanelOnItsFieldLeavingTheUsagesItShowed() {
-        assertEquals(SearchShortcut.FIND_IN_PROJECT, searchShortcutOf(Key.F, isShortcutPressed = true, isShiftPressed = true, isAltPressed = false))
+    fun findInProjectOpensTheSearchPanelOnItsFieldLeavingTheUsagesItShowed() {
         val uiState = WorkspaceUiState()
-        uiState.findUsages(com.pandulapeter.kubrikoCreator.context.RelationSubject.Type("Ball"))
+        uiState.findUsages(RelationSubject.Type("Ball"))
         uiState.findInProject()
         assertEquals(SidePanel.SEARCH, uiState.openPanel)
         assertEquals(null, uiState.usagesSubject)
@@ -66,10 +56,20 @@ class SearchShortcutsTest {
     }
 
     @Test
-    fun aKeyWithoutCmdOrCtrlOrWithAltIsNoShortcut() {
-        assertNull(searchShortcutOf(Key.F, isShortcutPressed = false, isShiftPressed = false, isAltPressed = false))
-        assertNull(searchShortcutOf(Key.F, isShortcutPressed = true, isShiftPressed = false, isAltPressed = true))
-        assertNull(searchShortcutOf(Key.Z, isShortcutPressed = true, isShiftPressed = false, isAltPressed = false))
+    fun theFilterAndFindInProjectReachTheWorkspaceFromAFocusedElement() = uiTest(width = 200, height = 200) {
+        val uiState = WorkspaceUiState()
+        showing {
+            val focusRequester = remember { FocusRequester() }
+            LaunchedEffect(Unit) { focusRequester.requestFocus() }
+            Box(Modifier.fillMaxSize().searchShortcuts(uiState)) {
+                Box(Modifier.size(50.dp).focusRequester(focusRequester).focusable().testTag("focused"))
+            }
+        }
+        onNodeWithTag("focused").performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.F) } }
+        assertTrue(uiState.sidebarFilter.focus.isPending)
+        assertNull(uiState.openPanel)
+        onNodeWithTag("focused").performKeyInput { withKeysDown(listOf(shortcutKey, Key.ShiftLeft)) { pressKey(Key.F) } }
+        assertEquals(SidePanel.SEARCH, uiState.openPanel)
     }
 
     @Test

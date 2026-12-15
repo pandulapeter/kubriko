@@ -22,6 +22,9 @@ their own.
 - The workspace keeps the focus when nothing in it is focused, so Cmd/Ctrl+Z always reaches the undo history.
 - The workspace's shortcuts read `isPrimaryModifierPressed` (Cmd on macOS, Ctrl elsewhere), never either key, since
   the other one belongs to the system or the text field.
+- A shortcut runs by one path: the system's menu bar takes those marked `AppAction.isMenuAccelerator` (the window's key
+  handler elsewhere), and the rest stay with the workspace. A key a text field needs (undo, redo, find) must never be an
+  accelerator, which the field would lose.
 - The search shortcuts are read before the focused element sees the key (`onPreviewKeyEvent`), so a text field never
   swallows them.
 - Quick open offers what a page can mention, plus every type's Properties, and opens what Creator has no editor for in

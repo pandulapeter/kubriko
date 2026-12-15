@@ -32,13 +32,16 @@ public fun CreatorDialog(
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
     text: @Composable () -> Unit,
-): Unit = AlertDialog(
-    modifier = Modifier.widthIn(max = maxWidth).padding(24.dp).dialogEntrance(),
-    properties = DialogProperties(usePlatformDefaultWidth = false),
-    onDismissRequest = onDismiss,
-    shape = MaterialTheme.shapes.extraLarge,
-    title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-    text = text,
-    confirmButton = confirmButton,
-    dismissButton = dismissButton,
-)
+) {
+    JoinOpenDialogs()
+    AlertDialog(
+        modifier = Modifier.widthIn(max = maxWidth).padding(24.dp).dialogEntrance(),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
+        text = text,
+        confirmButton = confirmButton,
+        dismissButton = dismissButton,
+    )
+}

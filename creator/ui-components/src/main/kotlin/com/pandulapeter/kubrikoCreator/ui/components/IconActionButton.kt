@@ -24,7 +24,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A compact icon-only button, named by a tooltip and for screen readers by the same [label]. [isSmall] makes it fit
+ * A compact icon-only button, named by a tooltip (with the [shortcut] doing the same, if any) and for screen readers by
+ * the same [label]. [isSmall] makes it fit
  * inside a one-line field, and [isFocusable] false keeps the focus where it is when it is clicked, as for a field's own
  * button.
  */
@@ -38,6 +39,7 @@ public fun IconActionButton(
     isSmall: Boolean = false,
     isFocusable: Boolean = true,
     tint: Color = LocalContentColor.current,
+    shortcut: String? = null,
 ): Unit = IconActionButton(
     icon = icon,
     label = stringResource(label),
@@ -47,6 +49,7 @@ public fun IconActionButton(
     isSmall = isSmall,
     isFocusable = isFocusable,
     tint = tint,
+    shortcut = shortcut,
 )
 
 /**
@@ -62,9 +65,11 @@ public fun IconActionButton(
     isSmall: Boolean = false,
     isFocusable: Boolean = true,
     tint: Color = LocalContentColor.current,
+    shortcut: String? = null,
 ): Unit = WithTooltip(
     label = label,
     modifier = modifier,
+    shortcut = shortcut,
 ) {
     IconButton(
         modifier = Modifier

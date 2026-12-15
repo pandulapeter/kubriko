@@ -43,12 +43,14 @@ import kubriko.creator.generated.resources.ic_ai
 import kubriko.creator.generated.resources.ic_manager_type
 import kubriko.creator.generated.resources.ic_play
 import kubriko.creator.generated.resources.ic_scene
+import kubriko.creator.generated.resources.ic_search
 import kubriko.creator.generated.resources.workspace_hint_assistant
 import kubriko.creator.generated.resources.workspace_hint_cast
 import kubriko.creator.generated.resources.workspace_hint_cast_title
 import kubriko.creator.generated.resources.workspace_hint_crew
 import kubriko.creator.generated.resources.workspace_hint_crew_title
 import kubriko.creator.generated.resources.workspace_hint_play
+import kubriko.creator.generated.resources.workspace_hint_quick_open
 import kubriko.creator.generated.resources.workspace_hint_scenes
 import kubriko.creator.generated.resources.workspace_hint_scenes_title
 import kubriko.creator.generated.resources.workspace_hint_subtitle
@@ -60,7 +62,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * What the center shows while nothing is open: the film the project is, told as its cast, its crew, and its scenes, each
- * in the color it has in the sidebar, then how to play it and, while AI features are on, where the assistant is.
+ * in the color it has in the sidebar, then how to play it and to open anything by its name, and, while AI features are on, where the assistant is.
  */
 @Composable
 internal fun WorkspaceHint(
@@ -90,13 +92,18 @@ internal fun WorkspaceHint(
             modifier = Modifier.padding(top = 12.dp),
             icon = Res.drawable.ic_play,
             tint = Accent.ACTION.color,
-            text = Res.string.workspace_hint_play,
+            text = stringResource(Res.string.workspace_hint_play),
+        )
+        HintLine(
+            icon = Res.drawable.ic_search,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = stringResource(Res.string.workspace_hint_quick_open, AppAction.QUICK_OPEN.shortcut?.label().orEmpty()),
         )
         if (LocalIsAiEnabled.current) {
             HintLine(
                 icon = Res.drawable.ic_ai,
                 tint = MaterialTheme.colorScheme.primary,
-                text = Res.string.workspace_hint_assistant,
+                text = stringResource(Res.string.workspace_hint_assistant),
             )
         }
     }
@@ -199,7 +206,7 @@ private val STACKED_WIDTH = 480.dp
 private fun HintLine(
     icon: DrawableResource,
     tint: Color,
-    text: StringResource,
+    text: String,
     modifier: Modifier = Modifier,
 ) = Row(
     modifier = modifier,
@@ -213,7 +220,7 @@ private fun HintLine(
         tint = tint,
     )
     Text(
-        text = stringResource(text),
+        text = text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

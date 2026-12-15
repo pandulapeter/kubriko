@@ -66,7 +66,6 @@ import com.pandulapeter.kubrikoCreator.workspace.GameModules
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import kotlinx.coroutines.flow.StateFlow
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_close_project
 import kubriko.creator.generated.resources.action_open_creator_settings
 import kubriko.creator.generated.resources.action_open_project_settings
 import kubriko.creator.generated.resources.action_open_settings
@@ -83,7 +82,6 @@ import kubriko.creator.generated.resources.assistant_attention_needs_answer
 import kubriko.creator.generated.resources.assistant_attention_working
 import kubriko.creator.generated.resources.ic_ai
 import kubriko.creator.generated.resources.ic_branch
-import kubriko.creator.generated.resources.ic_close
 import kubriko.creator.generated.resources.ic_play
 import kubriko.creator.generated.resources.ic_redo
 import kubriko.creator.generated.resources.ic_search
@@ -126,21 +124,26 @@ internal fun WorkspaceToolbar(
     onOpenTargets: () -> Unit,
     onSetUpMoreDevices: (PlayTarget.Kind) -> Unit,
     onOpenSettings: () -> Unit,
-    onCloseProject: () -> Unit,
 ) = Row(
     modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
+    if (!LocalAppActions.current.hasSystemMenuBar) AppMenuButton()
     if (sessionState == SessionState.Idle) {
-        Button(
-            modifier = ToolbarButtonModifier,
-            contentPadding = ToolbarButtonPadding,
-            colors = playColors(),
-            enabled = !isBuilding,
-            onClick = onPlay,
+        WithTooltip(
+            label = stringResource(Res.string.action_play),
+            shortcut = AppAction.PLAY.shortcut?.label(),
         ) {
-            ButtonContent(Res.drawable.ic_play, Res.string.action_play, isBusy = isBuilding)
+            Button(
+                modifier = ToolbarButtonModifier,
+                contentPadding = ToolbarButtonPadding,
+                colors = playColors(),
+                enabled = !isBuilding,
+                onClick = onPlay,
+            ) {
+                ButtonContent(Res.drawable.ic_play, Res.string.action_play, isBusy = isBuilding)
+            }
         }
         if (gameModules?.isChoosable == true) {
             GameModuleMenu(
@@ -156,16 +159,21 @@ internal fun WorkspaceToolbar(
             onSetUpMore = onSetUpMoreDevices,
         )
     } else {
-        FilledTonalButton(
-            modifier = ToolbarButtonModifier,
-            contentPadding = ToolbarButtonPadding,
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-            ),
-            onClick = onStop,
+        WithTooltip(
+            label = stringResource(Res.string.action_stop),
+            shortcut = AppAction.STOP.shortcut?.label(),
         ) {
-            ButtonContent(Res.drawable.ic_stop, Res.string.action_stop)
+            FilledTonalButton(
+                modifier = ToolbarButtonModifier,
+                contentPadding = ToolbarButtonPadding,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                ),
+                onClick = onStop,
+            ) {
+                ButtonContent(Res.drawable.ic_stop, Res.string.action_stop)
+            }
         }
     }
     SessionStatus(sessionState)
@@ -192,11 +200,6 @@ internal fun WorkspaceToolbar(
         optionText = { stringResource(it.first) },
         optionIcon = { null },
         onSelected = { it.second() },
-    )
-    IconActionButton(
-        icon = Res.drawable.ic_close,
-        label = Res.string.action_close_project,
-        onClick = onCloseProject,
     )
 }
 
@@ -247,12 +250,14 @@ private fun HistoryButtons(
         label = history.nextUndoCommandName?.takeUnless { canUndoInEditor }?.let { stringResource(Res.string.action_undo_named, commandTitleText(it)) } ?: stringResource(Res.string.action_undo),
         onClick = onUndo,
         isEnabled = canUndoInEditor || history.nextUndoCommandName != null,
+        shortcut = AppAction.UNDO.shortcut?.label(),
     )
     IconActionButton(
         icon = Res.drawable.ic_redo,
         label = history.nextRedoCommandName?.takeUnless { canRedoInEditor }?.let { stringResource(Res.string.action_redo_named, commandTitleText(it)) } ?: stringResource(Res.string.action_redo),
         onClick = onRedo,
         isEnabled = canRedoInEditor || history.nextRedoCommandName != null,
+        shortcut = AppAction.REDO.shortcut?.label(),
     )
 }
 

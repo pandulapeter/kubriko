@@ -19,6 +19,6 @@ internal fun interface OpenCreatorSettings {
 }
 
 /**
- * How the window opens Creator settings, provided once by the app's content.
+ * How the window opens Creator settings, provided once by the app's content (the window's [CreatorSettingsOpening]).
  */
 internal val LocalOpenCreatorSettings = staticCompositionLocalOf { OpenCreatorSettings {} }

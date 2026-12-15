@@ -15,11 +15,9 @@ They run after the fix batches, which touch the same files (fix-5's S1 quit hand
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
-`ui/Console.kt`). S12 comes last, after S9 (both add to what
-`KubrikoCreatorApp.kt` gives the window).
-S18, S21, and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group); S21's
-second half belongs to S9. S28 follows, moved here from fix-7; it stands alone, and so do W19 and W20. S29, the last,
-goes after S9.
+`ui/Console.kt`). S12 comes last.
+S18, S21, and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group). S28
+follows, moved here from fix-7; it stands alone, and so do W19, W20, and S29.
 
 ## W6: Release the Scene editor's classes once no view uses them, not after a fixed five seconds
 
@@ -124,77 +122,6 @@ screen.
   `aSavedWindowOnAScreenThatIsGoneFallsBackToTheDefault`, `aSavedWindowLargerThanItsScreenIsShrunk`, and (with the
   saving rule as a pure `savedWindowOf(previous, placement, position, size)`) `maximizingKeepsTheFloatingBounds` and
   `fullScreenSavesNothing`.
-
-## S9: Give Creator a menu bar, shortcuts for Play and Stop, and shortcuts shown in tooltips
-
-**Kind:** UX  ·  **Severity:** medium
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/KubrikoCreatorApp.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/window/CreatorMenuBar.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AppShortcuts.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceScreen.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceToolbar.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceHint.kt`,
-`ui-components/src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/components/WithTooltip.kt`,
-`ui-components/src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/components/IconActionButton.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/CLAUDE.md`, both modules' `strings.xml`,
-tests: `src/test/.../ui/AppShortcutsTest.kt` (new), `src/test/.../ui/WorkspaceToolbarTest.kt`,
-`src/test/.../ui/SearchShortcutsTest.kt`
-
-**Challenged:** amended — the toolbar's Play, Stop, and panel toggles are text `Button`s with no tooltip, so they get a
-`WithTooltip` rather than a parameter; the menu bar sits in the window's scope, outside the workspace's `uiState` and
-`AppContent`'s settings state, so both are hoisted to it; one press runs an action once (a menu accelerator and the
-key handler never both handle it), and the menu binds no accelerator a focused text field needs (undo, redo, find),
-which would take them from every field on macOS and break T23; there is no about text, so `setAboutHandler` is left out.
-**Waits for:** fix-5's S8 (`isPrimaryModifier`: Meta on macOS, Ctrl elsewhere) and S1 (`Desktop` handlers). Both landed:
-`ui/PrimaryModifier.kt` (`isPrimaryModifier`, `KeyEvent.isPrimaryModifierPressed`) and `window/SystemQuit.kt`
-(`handleSystemQuit`, beside which the preferences handler goes).
-
-### Problem
-Creator has no menu bar (no `MenuBar` anywhere), no Settings entry in the macOS app menu (no
-`Desktop.setPreferencesHandler`), and only the undo and search shortcuts (`HistoryShortcuts.kt`,
-`SearchShortcuts.kt`). Play, Stop, Close project, and Settings take the mouse, and nothing on screen names any
-shortcut, so quick open (Cmd/Ctrl+P or Shift twice) is found only by accident.
-
-### Fix
-1. `AppShortcuts`: one table of `AppShortcut(key, isShift, action)` read through `isPrimaryModifier` and handled
-   by one `onPreviewKeyEvent` on the workspace (beside `searchShortcuts`): Play (primary+R), Stop (primary+Shift+R),
-   Settings (primary+comma), Close project (primary+W), and the existing undo, redo, filter, quick open, and find. Its `label(shortcut)` gives "⌘R" on macOS
-   and "Ctrl+R" elsewhere. Play and Stop run only when their buttons are enabled (`SessionState.Idle` and not
-   building, and a running session). Settings works on every screen, so its key is handled in `AppContent`, not only
-   on the workspace.
-2. `WithTooltip` and `IconActionButton` take an optional `shortcut: String?` shown after the label in a quieter
-   color. The toolbar's Play and Stop (text `Button`s with no tooltip now) are wrapped in a `WithTooltip` naming their
-   shortcut; the panel toggles have no shortcut in the table and stay as they are; the sidebar's filter passes its
-   own. The workspace hint mentions quick open with its shortcut (fix-6's S22 and fix-7's S28 reword that hint too:
-   build on what they left).
-3. **Hoisting:** the menu bar is composed in the window's `FrameWindowScope` (`KubrikoCreatorApp.kt`), above
-   `AppContent` and the workspace. `AppContent`'s `openSettings` moves up to the window (passed down, replacing
-   `isShowingSettings`' local `remember`), and the workspace registers its actions (play, stop, undo, redo, quick open,
-   find, the panels) in a small app-level `AppActions` holder through a `DisposableEffect` in `AppShortcuts.kt`,
-   cleared when the workspace leaves; menu items whose action is missing are disabled. `ui/WorkspaceScreen.kt` is at
-   its 500-line limit: it gains one call, everything else lives in `AppShortcuts.kt`.
-4. **macOS:** `CreatorMenuBar` (`FrameWindowScope.MenuBar` from `androidx.compose.ui.window`, available on
-   `SwingWindow`'s scope) with File (New project, Open…, Close project), Edit (Undo, Redo), View (Quick open, Find in
-   project, the panels), and Run (Play, Stop); `System.setProperty("apple.laf.useScreenMenuBar", "true")` in `main`
-   before AWT starts (before `AppGraph.create()`), so the bar is the system's and leaves the extended title bar alone.
-   Each action is handled by one path only: items that take no key from a text field (Play, Stop, Close project,
-   Settings, quick open) carry the table's `shortcut` as their accelerator, and `AppShortcuts`' key handler skips them
-   while the system menu bar is in use; Undo, Redo, filter, and Find in project get no accelerator (a menu accelerator
-   is handled outside Compose's focus chain, by the screen menu bar's key equivalent or Swing's window-wide binding,
-   so it can take Cmd+Z from a focused text field or run beside it, undoing T23's rule) and show their keys in the item's text instead, their keys staying with `HistoryShortcuts` and
-   `SearchShortcuts`. `Desktop.getDesktop().setPreferencesHandler` opens Settings; the About entry stays the system's
-   (Creator has no about text).
-5. **Windows and Linux:** an in-window `JMenuBar` would sit under the extended title bar, so the same entries go into
-   a ⋮ menu button at the title bar's start (`MenuIconButton`), with the shortcuts shown beside each entry; there the
-   key handler runs every shortcut.
-6. **Close project:** the commit that gives the menus their Close project entry also removes the toolbar's X (S21's
-   second half, whose `WorkspaceToolbarTest` changes come with it).
-
-### Tests
-- `AppShortcutsTest`: every action has one shortcut, none collides with another or with the search and history ones,
-  and labels read "⌘R" / "Ctrl+R"; with the system menu bar in use the key handler leaves the accelerated actions
-  alone and still handles undo; Play does nothing while building.
-- `WorkspaceToolbarTest.playsTooltipNamesItsShortcut` (snapshot of the tooltip).
 
 ## S10: Say what creating a project is doing, and for how long, instead of a bare spinner
 
@@ -649,7 +576,7 @@ second adds them).
   otherwise; a module that isn't creating shows neither row; the group stays closed across a filter cleared, as the
   others do.
 
-## S21: Tell the assistant's setup from the app's settings, and take Close project out of the toolbar
+## S21: Tell the assistant's setup from the app's settings
 
 **Kind:** UX  ·  **Severity:** low
 **Challenged:** amended — `WorkspaceScreenTest` waits for the AI panel by the title the chip replaces, so it waits for
@@ -676,8 +603,6 @@ tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`, `src/test/.../ui/AiPan
 
    Which agent and model answer is only in that gear's tooltip, though it is what a user most wants to know before
    asking.
-2. The toolbar ends in an X (`IconActionButton(icon = Res.drawable.ic_close, label = Res.string.action_close_project,
-   …)`), in the window's corner, where it reads as closing a panel or the window; one click on it leaves the project.
 
 ### What was learned
 - The setup stays a `Popover` (`ui/assistant/CLAUDE.md`: it grows to its widest row); only its button is in question.
@@ -685,25 +610,17 @@ tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`, `src/test/.../ui/AiPan
   the buttons sit in the panel's header "rather than beside the conversation's title, which needs the room".
 - The header's title, "Assistant" beside the AI icon, repeats what the panel's toggle already says, and is the only
   part of the header with room to give.
-- S9 already gives Close project a home on every system (File → Close project on macOS, the title bar's menu button on
-  Windows and Linux) and a shortcut, and the folder-gone notice (`ProjectFolderGoneNotice`) offers it where a project's folder is gone.
-  `WorkspaceToolbarTest.theButtonsAtTheEndStayInPlaceWhileTheGameRuns` measures the X, and has to measure the gear
-  once the X is gone.
 
 ### Fix
 1. **The two gears:** a chip in place of the AI panel's title: the header reads `[✦ Claude Agent · Opus ▾]  [+] [⋮]`:
    the agent's name and the current choices (the `summary` the tooltip has now) as a `MenuButtonFace`-like chip that
    opens the same `Popover`, cut short with an ellipsis and never wrapping, in place of the "Assistant" title and the
    gear. The own tool's header keeps its title (the Game map leaves the AI panel with S22).
-2. **Close project:** the commit that gives S9's menus their Close project entry removes the toolbar's X, so it never
-   has two homes or none; this half lands with S9, and until then the X stays.
 
 ### Tests
 - `AiPanelPartsTest`: the header names the agent and its choices, opens the setup on a click, and cuts a long model name
   short at a panel's narrowest width (snapshot); with AI features off nothing of it shows (`AiFeaturesOffTest` already
   renders the toolbar; add the header).
-- `WorkspaceToolbarTest`: no "Close project" in the toolbar, and the buttons at its end stay in place while the game
-  runs (measured on the gear).
 - `WorkspaceScreenTest` waits for the panel by the chip's content description instead of the title "Assistant", and
   `AiPanelPartsTest` no longer expects that title.
 
@@ -739,7 +656,7 @@ texts, and cost (the map no longer stays beside the editor it leads to) are name
   stays in the ⋮ menu as the way back to it; nothing is owed there.
 - What the user is writing to the assistant is kept per conversation in `WorkspaceUiState.assistantDrafts`
   (`cf427dfed`), so a starter that fills the composer writes there.
-- The workspace's empty hint now says where the assistant is (fix-6); S9 rewords that hint again.
+- The workspace's empty hint now says where the assistant is and how quick open is reached.
 
 ### Fix
 S22 lands right after S18, whose Game group it adds its row to.
@@ -951,12 +868,10 @@ shows its exception.
 **Challenged:** amended — the JDK hands a second request the response it already holds, so a second one is ignored
 rather than cancelling the first; a quit that has to ask is cancelled at once, so `leaving` keeps its one callback and
 no dialog can leave an answer held; the process ends through `performQuit()`, which is `System.exit(0)`.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/window/SystemQuit.kt`,
+**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/window/SystemAppMenu.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/AppQuit.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/KubrikoCreatorApp.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/CLAUDE.md`, tests: `src/test/kotlin/com/pandulapeter/kubrikoCreator/AppQuitTest.kt`
-
-**Waits for:** S9 (both change what `KubrikoCreatorApp.kt` wires up).
 
 ### Problem
 The macOS quit handler refuses every quit the system asks for, and then quits by itself:
@@ -964,7 +879,7 @@ The macOS quit handler refuses every quit the system asks for, and then quits by
 ```kotlin
 desktop.setQuitHandler { _, response ->
     response.cancelQuit()
-    if (EventQueue.isDispatchThread()) quit() else EventQueue.invokeLater(quit)
+    onEventThread(quit)
 }
 ```
 

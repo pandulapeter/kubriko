@@ -62,6 +62,7 @@ class WorkspaceHintTest {
         isAiEnabled = false
         waitForIdle()
         onNodeWithText("assistant", substring = true).assertDoesNotExist()
+        onNodeWithText("by pressing Shift twice", substring = true).assertIsDisplayed()
         onNodeWithText("Press Play whenever you want to see your game in action.").assertIsDisplayed()
     }
 }

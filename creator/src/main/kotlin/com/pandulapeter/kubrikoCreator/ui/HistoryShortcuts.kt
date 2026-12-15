@@ -31,13 +31,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 internal fun KeyEvent.toHistoryStep() = if (type == KeyEventType.KeyDown) historyStep(key, isShortcutPressed = isPrimaryModifierPressed, isShiftPressed = isShiftPressed) else null
 
 /**
- * Ctrl+Z (Cmd+Z on macOS) undoes; with Shift, or Ctrl+Y, it redoes.
+ * [AppAction.UNDO]'s shortcut undoes, and [AppAction.REDO]'s redoes, as Cmd/Ctrl+Y does too, the habit from Windows.
  */
-internal fun historyStep(key: Key, isShortcutPressed: Boolean, isShiftPressed: Boolean) = when {
-    !isShortcutPressed -> null
-    key == Key.Z -> !isShiftPressed
-    key == Key.Y && !isShiftPressed -> false
-    else -> null
+internal fun historyStep(key: Key, isShortcutPressed: Boolean, isShiftPressed: Boolean) = when (appActionOf(key, isShortcutPressed, isShiftPressed, isAltPressed = false)) {
+    AppAction.UNDO -> true
+    AppAction.REDO -> false
+    else -> if (key == Key.Y && isShortcutPressed && !isShiftPressed) false else null
 }
 
 /**

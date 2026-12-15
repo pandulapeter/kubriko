@@ -79,7 +79,6 @@ class AiFeaturesOffTest {
             onOpenTargets = {},
             onSetUpMoreDevices = {},
             onOpenSettings = {},
-            onCloseProject = {},
         )
         AiActivityBar(
             steps = listOf(AiStep(id = 0, toolName = "edit_block", target = null, isRunning = true, clientName = "Claude Code")),
@@ -115,6 +114,11 @@ class AiFeaturesOffTest {
         assertEquals(emptyList(), aiTexts)
         onNodeWithText("Settings").assertExists()
         saveSnapshot("ai-off-workspace")
+    }
+
+    @Test
+    fun theMenusHaveNoAiPanelWithAiFeaturesOff() = listOf(true, false).forEach { hasSystemMenuBar ->
+        assertTrue(appMenus(isAiEnabled = false, hasSystemMenuBar = hasSystemMenuBar).none { AppAction.TOGGLE_AI in it.actions })
     }
 
     @Test
