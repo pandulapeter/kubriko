@@ -13,16 +13,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.custom_events
+import kubriko.creator.generated.resources.game_map_title
 import kubriko.creator.generated.resources.project_custom_blocks
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A row of the sidebar that is there whatever an opted-in project holds, opening what more than one type shares.
+ * A row of the sidebar that is there whatever the project holds, opening what is about more than one type.
  *
  * @param isOfGame Whether it is in the Game group, being about the whole game, rather than under the types it is for.
  */
 internal enum class SidebarFixedRow(val title: StringResource, val isOfGame: Boolean) {
+
+    /**
+     * The Game map, the only row a project that isn't opted in has too.
+     */
+    GAME_MAP(Res.string.game_map_title, isOfGame = true),
 
     /**
      * The project's own custom Blocks, edited as one type's Events are: under the Actor types, the only ones that call

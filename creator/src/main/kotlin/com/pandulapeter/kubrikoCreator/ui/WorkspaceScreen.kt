@@ -57,6 +57,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelWidthState
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelWidth
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
+import com.pandulapeter.kubrikoCreator.ui.gameMap.GameMapCenter
 import com.pandulapeter.kubrikoCreator.ui.git.RefreshingGitOnWindowFocus
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
@@ -419,7 +420,6 @@ private fun WorkspaceAiSidePanelOf(
     aiClients = aiClients,
     assistant = assistant,
     acceptsImages = assistant.acceptsImages,
-    gameMap = controller.gameMap.gameMap,
     console = controller.console,
     aiSteps = aiSteps,
     openSceneName = openSceneName,
@@ -430,6 +430,7 @@ private fun WorkspaceAiSidePanelOf(
     onPageSelected = controller.selection::openPage,
     onDocumentSelected = controller.selection::openDocument,
     onCustomEventSelected = controller.selection::openCustomEvents,
+    onGameMapSelected = controller.selection::openGameMap,
     captureScreen = controller::captureGameScreen,
     width = width,
     screenplayOffer = controller.screenplayOffer,
@@ -487,4 +488,5 @@ private fun WorkspaceCenterOf(
     gameResources = remember(resources) { GameResources.of(controller.commands.context) },
     revealed = controller.selection.revealed.collectAsState().value,
     onUserInput = uiState.userActivity::onInput,
+    gameMap = { GameMapCenter(controller.gameMap.gameMap, controller.selection, onGameSettingsSelected = { uiState.showProjectSettings(ProjectSettingsPage.GAME) }, modifier = it) },
 )

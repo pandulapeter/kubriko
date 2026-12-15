@@ -16,7 +16,6 @@ W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
 `ui/Console.kt`).
-S22 comes last, moved here from fix-6.
 W19 and W20 stand alone.
 
 ## W6: Release the Scene editor's classes once no view uses them, not after a fixed five seconds
@@ -367,63 +366,6 @@ Chosen: 1. The second design stays written down as the one not taken.
   `aViewThatDoesntLinkWithNewerLibrariesNamesThem`, and `anEntryPointThatDoesntLinkNamesTheNewerLibraries`; a snapshot
   of the inspector's hint.
 - Design 2: `SharedLibrariesTest.aNewerMinorOfCoroutinesOrSerializationIsRefused`, a newer patch of them only warns.
-
-## S22: Make the Game map easy to find, and give an empty conversation prompts to start from
-
-**Kind:** UX  ·  **Severity:** low
-**Challenged:** amended — each finding already shows where its subject is edited, with AI features off too, so only
-the one list of them and the digest are out of reach; the map's place is a new center view, whose files, reworded
-texts, and cost (the map no longer stays beside the editor it leads to) are named.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AiPanelHeader.kt` (`MoreAiOptions`),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/AssistantPanel.kt` (`Hint`, 440 lines),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/StarterPrompts.kt` (new),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceUiState.kt` (`assistantDrafts`),
-`src/main/composeResources/values/strings.xml`, tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`,
-`src/test/.../ui/AiPanelPartsTest.kt`, `src/test/.../ui/AiFeaturesOffTest.kt`, and for the map in the center
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/WorkspaceSelection.kt` and `SelectionController.kt`,
-`ui/WorkspaceCenter.kt`, `ui/WorkspaceScreen.kt`, `ui/AiPanel.kt`, `ui/WorkspaceAiSidePanel.kt`,
-`ui/gameMap/GameMapPanel.kt`, `ui/gameMap/CLAUDE.md`, `ui/ProjectSidebar.kt`, `ui/SidebarState.kt`, and
-`src/test/.../ui/ProjectSidebarTest.kt`
-
-### Problem
-1. The Game map (the game's digest and its health findings) opens only from the AI panel's ⋮ menu (`MoreAiOptions`),
-   under the title "What the AI knows about your game", so the one list of every finding and the game's digest are
-   two clicks into a panel a user may never open, and out of reach with AI features off (each finding still shows
-   where its subject is edited, `HealthHintsList`).
-2. A conversation with nothing in it shows the agent's name and one sentence (`Hint(stringResource(Res.string.assistant_empty))`):
-   "Ask for a change to your game, like a new character, a rule, or a Scene, or ask how something in it works." Nothing
-   can be clicked, so a first-time user has to invent a first prompt.
-
-### What was learned
-- The finding's "Write the screenplay only in the overflow" doesn't hold: a game with no screenplay is offered it once
-  by `ScreenplayOfferCard` at the top of the AI panel, and `ScreenplayReminder` offers it above the commit form. It
-  stays in the ⋮ menu as the way back to it; nothing is owed there.
-- What the user is writing to the assistant is kept per conversation in `WorkspaceUiState.assistantDrafts`
-  (`cf427dfed`), so a starter that fills the composer writes there.
-- The workspace's empty hint now says where the assistant is and how quick open is reached.
-
-### Fix
-The map's row joins Custom Events in the sidebar's Game group (`SidebarFixedRow`, `gameSection`).
-
-1. **The Game map, a row in the sidebar's Game group:** the map opens in the center, where its lists have room, titled
-   "Game map", and stays with AI features off, since the digest and the findings are the workspace's (`GameMapState`);
-   the AI panel's menu entry then leads to the same place. It needs a `WorkspaceSelection.GameMap` (and
-   `SelectionController` opening it), the map drawn by `ui/WorkspaceCenter.kt` from a flow `ui/WorkspaceScreen.kt`
-   (491 lines, so the wiring is one argument) hands on in place of the AI panel's, `AiPanelView.GAME_MAP` and its
-   header branch removed, a layout of `GameMapPanel` for the center's width, and its texts reworded for a user without
-   AI (`game_map_title` is "What the AI knows about your game", and `game_map_hint` and `game_map_description` speak
-   of conversations). The map no longer stays beside the editor it leads to, so every click on a type or Scene leaves
-   it, and the way back is its sidebar row.
-2. **The first prompts, examples that fill the composer:** under the hint, three or four quiet rows
-   (`StarterPrompts`), such as "Add a player that moves with the arrow keys", "Explain how this game works", and "What
-   should I do next?"; a click writes the text into the conversation's draft and focuses the composer, so the user
-   reads, changes, and sends it. Nothing is sent by a click.
-
-### Tests
-- `AssistantPanelTest`: an empty conversation lists the starters; a click puts the text into that conversation's draft
-  and sends nothing; a conversation with a message shows none; the starters join `AiFeaturesOffTest`.
-- `ProjectSidebarTest`: the Game group's Game map row opens the map in the center, with AI features off too; and
-  `AiPanelPartsTest`: the AI panel's menu entry opens the same center view.
 
 ## W19: Read what a game played through the Gradle session task prints in the encoding it prints in
 

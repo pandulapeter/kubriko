@@ -16,15 +16,20 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -35,13 +40,14 @@ import com.pandulapeter.kubrikoCreator.context.ProjectDigest
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
-import com.pandulapeter.kubrikoCreator.ui.components.fullBleed
+import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.block_property_of_manager
 import kubriko.creator.generated.resources.custom_block_of_type
 import kubriko.creator.generated.resources.game_map_actor_types
 import kubriko.creator.generated.resources.game_map_empty
 import kubriko.creator.generated.resources.game_map_hint
+import kubriko.creator.generated.resources.game_map_hint_ai
 import kubriko.creator.generated.resources.game_map_inherits_from
 import kubriko.creator.generated.resources.game_map_manager_types
 import kubriko.creator.generated.resources.game_map_no_description
@@ -49,8 +55,10 @@ import kubriko.creator.generated.resources.game_map_page_title
 import kubriko.creator.generated.resources.game_map_pages
 import kubriko.creator.generated.resources.game_map_places
 import kubriko.creator.generated.resources.game_map_scenes
+import kubriko.creator.generated.resources.game_map_title
 import kubriko.creator.generated.resources.ic_actor_type
 import kubriko.creator.generated.resources.ic_manager_type
+import kubriko.creator.generated.resources.ic_map
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.state_of_type
@@ -60,8 +68,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The map of the game: the same digest that opens every conversation of the assistant, shown to the user, with each
- * type and Scene opening on a click.
+ * The map of the game: the digest every conversation with the assistant starts from too, shown to the user, with each type
+ * and Scene opening on a click, in as many columns as there is room for.
  *
  * @param digest The digest of the open project, or null while it is worked out.
  * @param findings What about the game is worth a look, shown first.
@@ -71,7 +79,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param onCustomEventSelected Opens a custom Event.
  */
 @Composable
-internal fun GameMapPanel(
+internal fun GameMapView(
     digest: ProjectDigest?,
     onTypeSelected: (String) -> Unit,
     onSceneSelected: (String) -> Unit,
@@ -81,29 +89,31 @@ internal fun GameMapPanel(
     onPageSelected: (String) -> Unit = {},
     onGameSettingsSelected: () -> Unit = {},
     onCustomEventSelected: (String) -> Unit = {},
-) = Column(
-    modifier = modifier,
 ) {
     val references = remember(digest) { digest?.let(::referencesByOwner).orEmpty() }
-    LazyColumn(
-        contentPadding = PaddingValues(horizontal = GAME_MAP_GUTTER, vertical = 12.dp),
+    LazyVerticalGrid(
+        modifier = modifier,
+        columns = GridCells.Adaptive(minSize = COLUMN_WIDTH),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        item {
+        fullWidthItem(key = "title") { Title() }
+        fullWidthItem(key = "hint") {
             Text(
-                modifier = Modifier.padding(bottom = 6.dp),
-                text = stringResource(Res.string.game_map_hint),
+                modifier = Modifier.padding(horizontal = ROW_PADDING).padding(bottom = 6.dp).wrapContentWidth(Alignment.Start).widthIn(max = HINT_WIDTH),
+                text = listOfNotNull(stringResource(Res.string.game_map_hint), if (LocalIsAiEnabled.current) stringResource(Res.string.game_map_hint_ai) else null).joinToString(" "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (digest == null) return@LazyColumn
+        if (digest == null) return@LazyVerticalGrid
         healthSection(findings, onTypeSelected, onSceneSelected, onPageSelected, onGameSettingsSelected, onCustomEventSelected)
         if (pages.isEmpty() && digest.actorTypes.isEmpty() && digest.managerTypes.isEmpty() && digest.scenes.isEmpty()) {
-            item { Text(stringResource(Res.string.game_map_empty), style = MaterialTheme.typography.bodySmall) }
+            fullWidthItem(key = "empty") { Text(modifier = Modifier.padding(horizontal = ROW_PADDING), text = stringResource(Res.string.game_map_empty), style = MaterialTheme.typography.bodySmall) }
         }
         if (pages.isNotEmpty()) {
-            item(key = "pages") { SectionTitle(Res.string.game_map_pages) }
+            fullWidthItem(key = "pages") { SectionTitle(Res.string.game_map_pages) }
             items(pages, key = { "page:${it.name}" }) { page ->
                 MapEntry(
                     icon = Res.drawable.ic_page,
@@ -118,7 +128,7 @@ internal fun GameMapPanel(
         typeSection(Res.string.game_map_actor_types, Res.drawable.ic_actor_type, Accent.CAST, digest.actorTypes, references, onTypeSelected)
         typeSection(Res.string.game_map_manager_types, Res.drawable.ic_manager_type, Accent.CREW, digest.managerTypes, references, onTypeSelected)
         if (digest.scenes.isNotEmpty()) {
-            item(key = "scenes") { SectionTitle(Res.string.game_map_scenes) }
+            fullWidthItem(key = "scenes") { SectionTitle(Res.string.game_map_scenes) }
             items(digest.scenes, key = { "scene:${it.name}" }) { scene ->
                 MapEntry(
                     icon = Res.drawable.ic_scene,
@@ -135,7 +145,7 @@ internal fun GameMapPanel(
     }
 }
 
-private fun LazyListScope.typeSection(
+private fun LazyGridScope.typeSection(
     title: StringResource,
     icon: DrawableResource,
     accent: Accent,
@@ -144,7 +154,7 @@ private fun LazyListScope.typeSection(
     onTypeSelected: (String) -> Unit,
 ) {
     if (types.isEmpty()) return
-    item(key = title.key) { SectionTitle(title) }
+    fullWidthItem(key = title.key) { SectionTitle(title) }
     items(types, key = { "type:${it.name}" }) { type ->
         MapEntry(
             icon = icon,
@@ -158,11 +168,39 @@ private fun LazyListScope.typeSection(
     }
 }
 
+/**
+ * A row of the map across all of its columns, [key] telling it from the others.
+ */
+internal fun LazyGridScope.fullWidthItem(key: String, content: @Composable () -> Unit) = item(
+    key = key,
+    span = { GridItemSpan(maxLineSpan) },
+) { content() }
+
 @Composable
-private fun SectionTitle(
+private fun Title() = Row(
+    modifier = Modifier.padding(horizontal = ROW_PADDING).padding(bottom = 4.dp),
+    horizontalArrangement = Arrangement.spacedBy(8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    AccentIcon(
+        icon = Res.drawable.ic_map,
+        accent = Accent.EVENT,
+        size = 24.dp,
+    )
+    Text(
+        text = stringResource(Res.string.game_map_title),
+        style = MaterialTheme.typography.titleMedium,
+    )
+}
+
+/**
+ * The title of a section of the map.
+ */
+@Composable
+internal fun SectionTitle(
     title: StringResource,
 ) = Text(
-    modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+    modifier = Modifier.padding(horizontal = ROW_PADDING).padding(top = 10.dp, bottom = 2.dp),
     text = stringResource(title),
     style = MaterialTheme.typography.titleSmall,
 )
@@ -207,17 +245,21 @@ private fun MapEntry(
 }
 
 /**
- * How far the map's content is kept from the panel's edges, which its clickable rows reach past.
+ * A clickable row of the map, as wide as its column.
  */
-internal val GAME_MAP_GUTTER = 12.dp
+@Composable
+internal fun Modifier.gameMapRow(onClick: () -> Unit): Modifier = fillMaxWidth()
+    .clip(MaterialTheme.shapes.small)
+    .clickable(onClick = onClick)
+    .padding(horizontal = ROW_PADDING, vertical = 6.dp)
+
+private val ROW_PADDING = 8.dp
 
 /**
- * A clickable row of the map, its background and press feedback reaching both edges of the panel.
+ * How narrow a column of the map gets before there is one fewer.
  */
-internal fun Modifier.gameMapRow(onClick: () -> Unit): Modifier = fullBleed(GAME_MAP_GUTTER)
-    .fillMaxWidth()
-    .clickable(onClick = onClick)
-    .padding(horizontal = GAME_MAP_GUTTER, vertical = 6.dp)
+private val COLUMN_WIDTH = 280.dp
+private val HINT_WIDTH = 640.dp
 
 @Composable
 private fun subjectText(subject: RelationSubject) = when (subject) {

@@ -127,6 +127,11 @@ public class SelectionController internal constructor(
     public fun openSprite(path: String): Unit = openText(WorkspaceSelection.Sprite(path))
 
     /**
+     * Shows the Game map, closing the Scene and deselecting the type.
+     */
+    public fun openGameMap(): Unit = openText(WorkspaceSelection.GameMap)
+
+    /**
      * Shows the project's custom Events, closing the Scene and deselecting the type, and the custom Event [name] among
      * them, if given.
      */

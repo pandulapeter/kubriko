@@ -470,6 +470,7 @@ class ProjectSidebarTest {
         }
         listOf("Sprites", "Sounds", "Music", "Kotlin files").forEach { onNodeWithText(it).assertExists() }
         onNodeWithText("Sprites").performClick()
+        onNodeWithText("Game").performClick()
         onAllNodesWithContentDescription("Hide").assertCountEquals(0)
         saveSnapshot("sidebar-empty-groups")
     }
@@ -495,7 +496,7 @@ class ProjectSidebarTest {
     }
 
     @Test
-    fun theGameGroupOpensTheCustomEventsAndShowsWhenTheyAreOpen() = uiTest(width = 300, height = 600) {
+    fun theGameGroupOpensTheGameMapAndTheCustomEventsAndShowsWhichIsOpen() = uiTest(width = 300, height = 600) {
         val opened = mutableListOf<SidebarFixedRow>()
         var selection by mutableStateOf<WorkspaceSelection>(WorkspaceSelection.None)
         showing {
@@ -513,11 +514,16 @@ class ProjectSidebarTest {
         assertTrue(topOf("Custom Events") < topOf("Actor types"))
         assertTrue(topOf("Actor types") < topOf("Shared custom Blocks"))
         onNodeWithText("Custom Events").assertIsNotSelected().performClick()
+        onNodeWithText("Game map").assertIsNotSelected().performClick()
         onNodeWithText("Shared custom Blocks").performClick()
-        assertEquals(listOf(SidebarFixedRow.CUSTOM_EVENTS, SidebarFixedRow.SHARED_CUSTOM_BLOCKS), opened)
+        assertEquals(listOf(SidebarFixedRow.CUSTOM_EVENTS, SidebarFixedRow.GAME_MAP, SidebarFixedRow.SHARED_CUSTOM_BLOCKS), opened)
         selection = WorkspaceSelection.CustomEvents
         onNodeWithText("Custom Events").assertIsSelected()
+        onNodeWithText("Game map").assertIsNotSelected()
         saveSnapshot("sidebar-custom-events-selected")
+        selection = WorkspaceSelection.GameMap
+        onNodeWithText("Game map").assertIsSelected()
+        onNodeWithText("Custom Events").assertIsNotSelected()
     }
 
     @Test
@@ -538,7 +544,7 @@ class ProjectSidebarTest {
         onNodeWithText("Custom Events").assertDoesNotExist()
         filter.query = "custom ev"
         listOf("Game", "Custom Events").forEach { onNodeWithText(it).assertExists() }
-        listOf("Actor types", "Shared custom Blocks", "Ball", "Nothing matches.").forEach { onNodeWithText(it).assertDoesNotExist() }
+        listOf("Game map", "Actor types", "Shared custom Blocks", "Ball", "Nothing matches.").forEach { onNodeWithText(it).assertDoesNotExist() }
         filter.query = "shared"
         listOf("Actor types", "Shared custom Blocks").forEach { onNodeWithText(it).assertExists() }
         listOf("Game", "Custom Events", "Ball", "Nothing matches.").forEach { onNodeWithText(it).assertDoesNotExist() }

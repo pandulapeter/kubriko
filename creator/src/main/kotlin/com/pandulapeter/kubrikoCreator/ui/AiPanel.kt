@@ -25,9 +25,6 @@ import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantPanelModel
 import com.pandulapeter.kubrikoCreator.ai.assistant.AttentionChip
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.UserQuestions
-import com.pandulapeter.kubrikoCreator.context.HealthFinding
-import com.pandulapeter.kubrikoCreator.context.PageSummary
-import com.pandulapeter.kubrikoCreator.context.ProjectDigest
 import com.pandulapeter.kubrikoCreator.mcp.McpController
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiClientsController
 import com.pandulapeter.kubrikoCreator.mcp.clients.AiConfigFileClient
@@ -39,16 +36,14 @@ import com.pandulapeter.kubrikoCreator.ui.assistant.ConversationSearchState
 import com.pandulapeter.kubrikoCreator.ui.assistant.QuestionCards
 import com.pandulapeter.kubrikoCreator.ui.assistant.ScreenplayOfferCard
 import com.pandulapeter.kubrikoCreator.ui.assistant.rememberAssistantForms
-import com.pandulapeter.kubrikoCreator.ui.gameMap.GameMapPanel
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiConnectionPanel
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 
 /**
  * Everything about working with AI in one panel, since the two ways of doing it solve the same problem: the in-app
- * assistant, or an AI tool of the user's own connected over MCP. What the AI is told about the game sits behind a button.
+ * assistant, or an AI tool of the user's own connected over MCP.
  *
- * @param digest What the AI is told about the game, read only while that view is shown.
- * @param findings What about the game is worth a look, shown with it.
+ * @param onGameMapSelected Opens the Game map, which every conversation starts from, in the center.
  * @param attention What the user is looking at, which the assistant offers with the next message.
  * @param captureScreenshot Takes the picture an [AttentionChip.Screenshot] sends.
  */
@@ -61,17 +56,10 @@ internal fun AiPanel(
     aiClients: AiClientsController,
     aiSteps: List<AiStep>,
     onShowStep: (AiStep) -> Unit,
-    digest: ProjectDigest?,
-    findings: List<HealthFinding>,
-    pages: List<PageSummary>,
-    onTypeSelected: (String) -> Unit,
-    onSceneSelected: (String) -> Unit,
-    onPageSelected: (String) -> Unit,
+    onGameMapSelected: () -> Unit,
     attention: List<AttentionChip>,
     captureScreenshot: suspend (AttentionChip.Screenshot) -> ByteArray?,
     modifier: Modifier = Modifier,
-    onGameSettingsSelected: () -> Unit = {},
-    onCustomEventSelected: (String) -> Unit = {},
     isScreenplayOffered: Boolean = false,
     onScreenplayOfferAnswered: () -> Unit = {},
     questions: List<UserQuestions.Question> = emptyList(),
@@ -85,12 +73,12 @@ internal fun AiPanel(
     AiPanelHeader(
         view = view,
         onViewSelected = onViewSelected,
+        onGameMapSelected = onGameMapSelected,
         assistantActions = { AssistantHeaderActions(model = assistant, forms = assistantForms) },
     )
     HorizontalDivider()
     ScreenplayOfferCard(isShown = isScreenplayOffered && view == AiPanelView.ASSISTANT, onAnswered = onScreenplayOfferAnswered)
     QuestionCards(questions = remember(questions) { questions.filter { it.origin == null } }, onAnswer = onAnswer)
-    val shownMap = rememberLast((digest to findings).takeIf { view == AiPanelView.GAME_MAP })
     AnimatedContent(
         modifier = Modifier.fillMaxWidth().weight(1f),
         targetState = view,
@@ -106,14 +94,6 @@ internal fun AiPanel(
             aiClients = aiClients,
             aiSteps = aiSteps,
             onShowStep = onShowStep,
-            digest = shownMap?.first,
-            findings = shownMap?.second.orEmpty(),
-            pages = pages,
-            onTypeSelected = onTypeSelected,
-            onSceneSelected = onSceneSelected,
-            onPageSelected = onPageSelected,
-            onGameSettingsSelected = onGameSettingsSelected,
-            onCustomEventSelected = onCustomEventSelected,
             attention = attention,
             captureScreenshot = captureScreenshot,
             questions = questions,
@@ -133,14 +113,6 @@ private fun AiPanelContent(
     aiClients: AiClientsController,
     aiSteps: List<AiStep>,
     onShowStep: (AiStep) -> Unit,
-    digest: ProjectDigest?,
-    findings: List<HealthFinding>,
-    pages: List<PageSummary>,
-    onTypeSelected: (String) -> Unit,
-    onSceneSelected: (String) -> Unit,
-    onPageSelected: (String) -> Unit,
-    onGameSettingsSelected: () -> Unit,
-    onCustomEventSelected: (String) -> Unit,
     attention: List<AttentionChip>,
     captureScreenshot: suspend (AttentionChip.Screenshot) -> ByteArray?,
     questions: List<UserQuestions.Question>,
@@ -175,17 +147,6 @@ private fun AiPanelContent(
             onDisconnect = aiClients::disconnect,
             onConnectConfigFile = aiClients::connectConfigFile,
             onDisconnectConfigFile = aiClients::disconnectConfigFile,
-        )
-        AiPanelView.GAME_MAP -> GameMapPanel(
-            modifier = content,
-            digest = digest,
-            findings = findings,
-            pages = pages,
-            onTypeSelected = onTypeSelected,
-            onSceneSelected = onSceneSelected,
-            onPageSelected = onPageSelected,
-            onGameSettingsSelected = onGameSettingsSelected,
-            onCustomEventSelected = onCustomEventSelected,
         )
     }
 }

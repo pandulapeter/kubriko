@@ -30,7 +30,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
 /**
- * What the AI panel's Game map shows.
+ * What the Game map shows.
  */
 public data class GameMap(
     public val digest: ProjectDigest,

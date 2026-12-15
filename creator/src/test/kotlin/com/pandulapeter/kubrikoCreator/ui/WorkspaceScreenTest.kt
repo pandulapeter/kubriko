@@ -21,10 +21,12 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -203,6 +205,29 @@ class WorkspaceScreenTest {
         runOnIdle { isAiEnabled = false }
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Assistant setup").fetchSemanticsNodes().isEmpty() }
         onNodeWithContentDescription("More AI options").assertDoesNotExist()
+    }
+
+    @Test
+    fun theGameMapOpensInTheCenterFromTheSidebarWithAiFeaturesOffTooAndLeadsToWhatItLists() = showingTheBall(1600, 1000, isAiPanelOpen = false) {
+        runOnIdle { isAiEnabled = false }
+        onNodeWithText("Game map").assertIsNotSelected().performClick()
+        awaitText("The whole game at a glance", substring = true)
+        awaitText("what the player moves along the bottom")
+        onNodeWithText("When added to the Scene").assertDoesNotExist()
+        onNode(hasText("Game map") and isSelected()).assertExists()
+        saveSnapshot("workspace-game-map")
+        onNodeWithText("the ball the player keeps in play with the paddle").performClick()
+        awaitText("When added to the Scene")
+        onNodeWithText("The whole game at a glance", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun theAiPanelsMenuOpensTheGameMapInTheCenterAndKeepsTheConversation() = showingTheBall(1600, 1000) {
+        onNodeWithContentDescription("More AI options").performClick()
+        onNodeWithText("What every conversation starts from, opened in the center").performClick()
+        awaitText("The whole game at a glance", substring = true)
+        onNode(hasText("Game map") and isSelected()).assertExists()
+        onNodeWithContentDescription("Assistant setup").assertExists()
     }
 
     @Test

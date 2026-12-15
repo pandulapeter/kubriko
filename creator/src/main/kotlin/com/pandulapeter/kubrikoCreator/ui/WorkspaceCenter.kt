@@ -63,7 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The middle of the workspace: the Scene shown, the editor of the selected type, the page editor showing a page or a
- * document (or why it can't), or the hint when nothing is selected.
+ * document (or why it can't), the sprite editor, the custom Events, the Game map, or the hint when nothing is selected.
  *
  * @param modifier Applied to whichever of them is shown, which the workspace's row places.
  * @param typeEditorIdentity What tells the type shown apart from the one before it, whose editor starts over: a renamed
@@ -85,6 +85,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param gameResources The sprites and fonts of the game's own module, which its types can use.
  * @param sprites What the sprite editor needs of the workspace.
  * @param vocabulary What every type's Blocks can use besides the types.
+ * @param gameMap The Game map, composed, and so worked out, only while it is selected.
  */
 @Composable
 internal fun WorkspaceCenter(
@@ -120,6 +121,7 @@ internal fun WorkspaceCenter(
     sprites: SpriteEditing = SpriteEditing(),
     revealed: Reveal? = null,
     onUserInput: () -> Unit = {},
+    gameMap: @Composable (Modifier) -> Unit = {},
 ) {
     val contentModifier = modifier.reportingUserInput(onUserInput).fadeInOnChange(shownContentKey(selection, typeEditorIdentity, sceneEditing))
     val newestReveal = remember { NewestHighlight() }.revealIfNewer(revealed, shownAiStep?.flashKey)
@@ -197,6 +199,8 @@ internal fun WorkspaceCenter(
         )
     } else if (selection is WorkspaceSelection.Sprite && sceneEditing == SceneEditingState.Closed) {
         SpriteContent(contentModifier, selection.path, resources, sprites)
+    } else if (selection == WorkspaceSelection.GameMap && sceneEditing == SceneEditingState.Closed) {
+        gameMap(contentModifier)
     } else if (selection == WorkspaceSelection.None) {
         WorkspaceHint(
             modifier = contentModifier,

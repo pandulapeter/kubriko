@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.agentclientprotocol.model.PlanEntry
@@ -290,6 +293,7 @@ private fun ChatContent(
     val waitingQuestions = remember(transcriptQuestions, toolCalls, isBusy) { transcriptQuestions.waitingQuestions(toolCalls, isBusy) }
     val waitingQuestion = waitingQuestions.lastOrNull()
     val answering = rememberCoroutineScope()
+    val composerFocus = remember { FocusRequester() }
     Box(
         modifier = Modifier.weight(1f).fillMaxWidth(),
     ) {
@@ -314,7 +318,7 @@ private fun ChatContent(
                 jumpTo = jumpTo?.takeIf { state == ChatState.Ready },
                 onJumped = onJumped,
             )
-            state is ChatState.Ready -> Hint(stringResource(Res.string.assistant_empty))
+            state is ChatState.Ready -> Hint(draft, composerFocus)
             state is ChatState.Starting || download != null -> AssistantStarting(download)
         }
         ChatFailure(
@@ -345,16 +349,7 @@ private fun ChatContent(
         usage = transcript.usage,
         isBilledToApiKey = isBilledToApiKey,
     )
-    NewConversationOffer(
-        isShown = isNewConversationOffered(chat.isEmpty.collectAsState().value, isBusy, isWaitingForAnswer = waitingQuestion != null),
-        onStartNew = {
-            if (onStartNew() && waitingQuestions.isNotEmpty()) {
-                chat.stop()
-                // An agent that doesn't cancel its call on stopping would otherwise keep its question waiting for good.
-                waitingQuestions.forEach { onAnswer(it.id, UserQuestions.LEFT_UNANSWERED) }
-            }
-        },
-    )
+    LeavingConversation(chat, isBusy, waitingQuestions, onAnswer, onStartNew)
     HorizontalDivider()
     AssistantComposer(
         commands = chat.availableCommands.collectAsState().value,
@@ -362,6 +357,7 @@ private fun ChatContent(
         isBusy = isBusy,
         isAnswering = waitingQuestion != null,
         state = draft,
+        focus = composerFocus,
         onSend = { text ->
             // The transcript lags behind the questions, so only one still asked takes the answer.
             val question = waitingQuestion?.takeIf { waiting -> questions.any { it.id == waiting.id } }
@@ -379,6 +375,27 @@ private fun ChatContent(
 }
 
 /**
+ * Offers a new conversation in place of [chat], leaving the [waitingQuestions] of its turn unanswered.
+ */
+@Composable
+private fun LeavingConversation(
+    chat: AssistantChat,
+    isBusy: Boolean,
+    waitingQuestions: List<UserQuestions.Question>,
+    onAnswer: (id: Long, answer: String) -> Unit,
+    onStartNew: () -> Boolean,
+) = NewConversationOffer(
+    isShown = isNewConversationOffered(chat.isEmpty.collectAsState().value, isBusy, isWaitingForAnswer = waitingQuestions.isNotEmpty()),
+    onStartNew = {
+        if (onStartNew() && waitingQuestions.isNotEmpty()) {
+            chat.stop()
+            // An agent that doesn't cancel its call on stopping would otherwise keep its question waiting for good.
+            waitingQuestions.forEach { onAnswer(it.id, UserQuestions.LEFT_UNANSWERED) }
+        }
+    },
+)
+
+/**
  * The conversation's plan, if the agent laid one out, with what [approval] offers.
  */
 @Composable
@@ -391,11 +408,15 @@ private fun ChatPlan(
     PlanChecklist(entries = plan, smallerModel = approval.smallerModel, onApprove = approval.onApprove)
 }
 
+/**
+ * What a conversation with nothing in it says: who answers, what to ask for, and [StarterPrompts] for its [draft].
+ */
 @Composable
 private fun Hint(
-    text: String,
+    draft: TextFieldState,
+    composerFocus: FocusRequester,
 ) = Column(
-    modifier = Modifier.padding(16.dp),
+    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     Text(
@@ -403,9 +424,10 @@ private fun Hint(
         style = MaterialTheme.typography.titleSmall,
     )
     Text(
-        text = text,
+        text = stringResource(Res.string.assistant_empty),
         style = MaterialTheme.typography.bodyMedium,
     )
+    StarterPrompts(draft = draft, onWritten = composerFocus::requestFocus)
     Text(
         text = if (LocalAgent.current.isTested) stringResource(Res.string.assistant_note) else stringResource(Res.string.assistant_note_untested, LocalAgent.current.name),
         style = MaterialTheme.typography.bodySmall,

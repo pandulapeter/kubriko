@@ -10,11 +10,9 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 /**
- * What the AI panel shows: the in-app assistant, connecting an AI tool of the user's own, or what the AI is told about
- * the game.
+ * What the AI panel shows: the in-app assistant, or connecting an AI tool of the user's own.
  */
 internal enum class AiPanelView {
     ASSISTANT,
     OWN_TOOL,
-    GAME_MAP,
 }

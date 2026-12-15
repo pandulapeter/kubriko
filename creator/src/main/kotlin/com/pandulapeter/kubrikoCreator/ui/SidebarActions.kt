@@ -99,6 +99,7 @@ internal fun rememberFolderTreeActions(
         onSelectionCleared = selection::clear,
         onFixedRowSelected = { row ->
             when (row) {
+                SidebarFixedRow.GAME_MAP -> selection.openGameMap()
                 SidebarFixedRow.SHARED_CUSTOM_BLOCKS -> selection.selectType(ProjectCustomBlocks.TYPE_NAME)
                 SidebarFixedRow.CUSTOM_EVENTS -> selection.openCustomEvents()
             }

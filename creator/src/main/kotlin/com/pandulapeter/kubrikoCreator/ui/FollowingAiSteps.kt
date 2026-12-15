@@ -67,6 +67,6 @@ internal fun SelectionController.follow(step: AiStep) {
         is WorkspaceSelection.Document -> openDocument(target.path)
         is WorkspaceSelection.Sprite -> openSprite(target.path)
         WorkspaceSelection.CustomEvents -> openCustomEvents((step.target as? CommandTarget.CustomEvent)?.name)
-        WorkspaceSelection.None, null -> Unit
+        WorkspaceSelection.GameMap, WorkspaceSelection.None, null -> Unit
     }
 }

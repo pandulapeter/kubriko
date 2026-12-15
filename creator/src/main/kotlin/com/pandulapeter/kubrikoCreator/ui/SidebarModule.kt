@@ -29,7 +29,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
  *   of several modules, Kotlin files only in a module that has some).
  * @param creatingGroups The groups new items and folders can be made in here: those whose files Kubriko Creator puts in
  *   this module. In another module's, what exists can be opened, renamed, and deleted, but nothing is added.
- * @param fixedRows The rows it has whatever the project holds: only in the module holding the game of an opted-in project.
+ * @param fixedRows The rows it has whatever the project holds: only in the module holding the game ([sidebarModules]).
  * @param kotlinRootPackage The package every one of its Kotlin files is in ([rootPackageOf]).
  * @param documents The paths of the project's documents in its folder and not in a band of their own, listed after its
  *   groups, each plain folder of them a folder row.

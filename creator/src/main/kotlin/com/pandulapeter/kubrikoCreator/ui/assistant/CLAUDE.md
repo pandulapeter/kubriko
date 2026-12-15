@@ -23,6 +23,8 @@ The assistant's panel. It reads an `AssistantPanelModel`, never the controller.
   shouldn't hold the user in a conversation they are done with; the system prompt tells the agent to stop once a request
   is done rather than offer more. While the agent waits, the composer answers its newest question (`waitingQuestions`),
   and every other card keeps a field of its own, so there is always one field to type each answer in.
+- **The first prompts** (`StarterPrompts`) only fill the composer, so nothing is sent by a click, and leave once the draft
+  holds the user's own words, which a click would replace.
 - The panel lists open and saved conversations together, the one talked in last first (`AssistantChat.lastMessageAt`).
 - A streamed message reaches the panel many times a second, so nothing there is derived from the whole transcript per
   chunk: the list's keys and what tool calls place (steps, questions) hand back their previous result while it holds

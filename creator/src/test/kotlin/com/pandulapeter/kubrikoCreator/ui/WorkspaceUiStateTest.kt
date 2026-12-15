@@ -20,7 +20,6 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.AddDocumentToScreenpl
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
-import kubriko.creator.generated.resources.Res
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -68,7 +67,7 @@ class WorkspaceUiStateTest {
     @Test
     fun showingTheAssistantOpensTheAiPanelOnItsOwnView() {
         uiState.togglePanel(SidePanel.VERSION_CONTROL)
-        uiState.selectAiPanelView(AiPanelView.GAME_MAP)
+        uiState.selectAiPanelView(AiPanelView.OWN_TOOL)
         uiState.showAssistant()
         assertEquals(SidePanel.AI, uiState.openPanel)
         assertEquals(AiPanelView.ASSISTANT, uiState.aiPanelView)
@@ -147,8 +146,8 @@ class WorkspaceUiStateTest {
     @Test
     fun theAiPanelOpensOnTheAssistant() {
         assertEquals(AiPanelView.ASSISTANT, uiState.aiPanelView)
-        uiState.selectAiPanelView(AiPanelView.GAME_MAP)
-        assertEquals(AiPanelView.GAME_MAP, uiState.aiPanelView)
+        uiState.selectAiPanelView(AiPanelView.OWN_TOOL)
+        assertEquals(AiPanelView.OWN_TOOL, uiState.aiPanelView)
     }
 
     @Test

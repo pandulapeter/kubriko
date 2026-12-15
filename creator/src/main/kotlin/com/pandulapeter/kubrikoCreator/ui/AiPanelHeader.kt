@@ -58,13 +58,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The AI panel's header. The Assistant is the panel's own view, so its header holds its [assistantActions] in place of a
- * title, the first of them taking the free width and naming who answers, and keeps the map and the way to use one's own AI
- * tool instead in its menu; those two views lead back to it.
+ * title, the first of them taking the free width and naming who answers, and keeps the way to use one's own AI tool
+ * instead, which leads back to it, and to the Game map in the center, in its menu.
  */
 @Composable
 internal fun AiPanelHeader(
     view: AiPanelView,
     onViewSelected: (AiPanelView) -> Unit,
+    onGameMapSelected: () -> Unit,
     assistantActions: @Composable RowScope.() -> Unit = {},
 ) = AnimatedContent(
     modifier = Modifier.fillMaxWidth(),
@@ -83,7 +84,7 @@ internal fun AiPanelHeader(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 assistantActions()
-                MoreAiOptions(onViewSelected)
+                MoreAiOptions(onViewSelected, onGameMapSelected)
             }
         } else {
             IconActionButton(
@@ -91,7 +92,7 @@ internal fun AiPanelHeader(
                 label = Res.string.action_back_to_assistant,
                 onClick = { onViewSelected(AiPanelView.ASSISTANT) },
             )
-            HeaderTitle(stringResource(if (shownView == AiPanelView.GAME_MAP) Res.string.game_map_title else Res.string.ai_panel_own_tool))
+            HeaderTitle(stringResource(Res.string.ai_panel_own_tool))
         }
     }
 }
@@ -110,6 +111,7 @@ private fun RowScope.HeaderTitle(
 @Composable
 private fun MoreAiOptions(
     onViewSelected: (AiPanelView) -> Unit,
+    onGameMapSelected: () -> Unit,
 ) {
     val menu = rememberRightClickMenuState()
     RowActionsButton(
@@ -122,7 +124,7 @@ private fun MoreAiOptions(
                 label = stringResource(Res.string.game_map_title),
                 description = stringResource(Res.string.game_map_description),
                 icon = Res.drawable.ic_map,
-                onClick = { onViewSelected(AiPanelView.GAME_MAP) },
+                onClick = onGameMapSelected,
             ),
             ContextAction(
                 label = stringResource(Res.string.action_use_own_ai_tool),

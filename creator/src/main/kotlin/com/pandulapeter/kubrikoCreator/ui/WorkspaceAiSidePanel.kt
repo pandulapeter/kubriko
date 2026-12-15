@@ -32,17 +32,14 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidthState
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
-import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
-import com.pandulapeter.kubrikoCreator.workspace.GameMap
 import com.pandulapeter.kubrikoCreator.workspace.ScreenplayOffer
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * The workspace's AI panel, after the splitter that resizes it, with the Game map computed only while it is shown.
+ * The workspace's AI panel, after the splitter that resizes it.
  *
  * @param acceptsImages Whether the assistant's agent takes images, so the game screen can be offered.
- * @param gameMap The Game map, collected only while that view is shown.
  * @param console The workspace's console, which the assistant offers problems from.
  * @param openSceneName The Scene shown in the center, if any.
  * @param selectedBlockType The type shown in the center, if any.
@@ -55,7 +52,6 @@ internal fun WorkspaceAiSidePanel(
     aiClients: AiClientsController,
     assistant: AssistantPanelModel,
     acceptsImages: StateFlow<Boolean>,
-    gameMap: StateFlow<GameMap?>,
     console: StateFlow<ConsoleLines>,
     aiSteps: List<AiStep>,
     openSceneName: String?,
@@ -66,6 +62,7 @@ internal fun WorkspaceAiSidePanel(
     onPageSelected: (String) -> Unit,
     onDocumentSelected: (String) -> Unit,
     onCustomEventSelected: (String) -> Unit,
+    onGameMapSelected: () -> Unit,
     captureScreen: suspend () -> ByteArray?,
     width: PanelWidthState,
     screenplayOffer: ScreenplayOffer? = null,
@@ -73,7 +70,6 @@ internal fun WorkspaceAiSidePanel(
     row: PanelRow,
 ) {
     PanelSplitter(width, row)
-    val shownGameMap = if (uiState.aiPanelView == AiPanelView.GAME_MAP) gameMap.collectAsState().value else null
     val consoleEntries = console.collectAsState()
     val isAcceptingImages = acceptsImages.collectAsState()
     val editorAttention = uiState.editorAttention
@@ -118,14 +114,7 @@ internal fun WorkspaceAiSidePanel(
                 else -> Unit
             }
         },
-        digest = shownGameMap?.digest,
-        findings = shownGameMap?.findings.orEmpty(),
-        pages = shownGameMap?.pages.orEmpty(),
-        onTypeSelected = onTypeSelected,
-        onSceneSelected = onSceneSelected,
-        onPageSelected = onPageSelected,
-        onGameSettingsSelected = { uiState.showProjectSettings(ProjectSettingsPage.GAME) },
-        onCustomEventSelected = onCustomEventSelected,
+        onGameMapSelected = onGameMapSelected,
         attention = attention,
         captureScreenshot = captureScreenshot,
         isScreenplayOffered = screenplayOffer?.isShown?.collectAsState()?.value == true,

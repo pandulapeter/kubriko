@@ -28,7 +28,8 @@ import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
  * Scene folders [folderGroups] holds to that module, since they are those of its Scenes folder, as are the audio folders
  * [layout] knows, which are those of its `files` folders, and the [virtualFolders]. The screenplay's pages,
  * which are the whole project's, go to the module holding the game, in a project that isn't opted in only once it has some,
- * and what the whole game shares ([SidebarFixedRow]) to the same one, in an opted-in project. New Scenes are made only
+ * and what the whole game shares ([SidebarFixedRow]) to the same one, in an
+ * opted-in project. The Game map is in every project, in the first module listed when the game's has nothing to show. New Scenes are made only
  * there, and only when it is the game's: Kubriko Creator's code loads them from it, or it uses Kubriko. In a project
  * that isn't opted in, the place the templates keep Scenes in may be a module nothing loads them from. A module that uses
  * Kubriko lists every group of what a game is made of, empty ones too, so it shows where things go; any other lists only
@@ -90,7 +91,7 @@ internal fun sidebarModules(
                     else -> isSceneHome
                 }
             },
-            fixedRows = if (path == home && FolderGroup.ACTOR_TYPES in groups) SidebarFixedRow.entries.toSet() else emptySet(),
+            fixedRows = if (path == home && FolderGroup.ACTOR_TYPES in groups) SidebarFixedRow.entries.toSet() - SidebarFixedRow.GAME_MAP else emptySet(),
         )
     }
     val shown = HashSet<String>()
@@ -99,7 +100,10 @@ internal fun sidebarModules(
             generateSequence(module.path) { parents[it] }.forEach(shown::add)
         }
     }
-    val listed = built.filter { it.path in shown }.ifEmpty { built.take(1) }
+    val listed = built.filter { it.path in shown }.ifEmpty { built.take(1) }.let { listed ->
+        val mapHome = listed.firstOrNull { it.path == home } ?: listed.first()
+        listed.map { if (it === mapHome) it.copy(fixedRows = it.fixedRows + SidebarFixedRow.GAME_MAP) else it }
+    }
     return listed.singleOrNull()?.let { only -> listOf(only.copy(resourceGroups = (shownResourceGroups(only.resources) + only.resourceGroups).distinct().sortedBy { it.ordinal })) } ?: listed
 }
 

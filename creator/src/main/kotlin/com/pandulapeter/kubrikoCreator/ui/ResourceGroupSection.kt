@@ -9,31 +9,19 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
-import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
-import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
-import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
-import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
-import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
-import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
-import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_font
 import kubriko.creator.generated.resources.action_add_music
 import kubriko.creator.generated.resources.action_add_sound
 import kubriko.creator.generated.resources.action_add_sprite
-import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_new_folder
 import kubriko.creator.generated.resources.action_paste
 import kubriko.creator.generated.resources.ic_add

@@ -1506,7 +1506,7 @@
     <string name="health_reference_missing">%1$s: names %2$s, which no longer exists.</string>
     <string name="health_kotlin_block_return">%1$s: return in this Kotlin Block now ends only its Event, not the rest of the frame.</string>
     <string name="health_kotlin_block_removed_local">%1$s: this Kotlin Block uses %2$s, which its Event no longer has. Read it from body or kubriko instead.</string>
-    <string name="game_map_title">What the AI knows about your game</string>
+    <string name="game_map_title">Game map</string>
     <string name="action_toggle_ai">AI</string>
     <string name="action_toggle_search">Search</string>
     <string name="action_search_conversations">Search conversations</string>
@@ -1520,13 +1520,14 @@
     <string name="conversation_search_from">%1$s · %2$s</string>
     <string name="conversation_search_other_agent">%1$s · %2$s · held by another agent</string>
     <string name="conversation_kept_notice">Another agent holds this conversation, so it is shown here as Kubriko Creator kept it. Choose that agent to continue it.</string>
-    <string name="game_map_description">The summary every conversation starts with</string>
+    <string name="game_map_description">What every conversation starts from, opened in the center</string>
     <string name="ai_panel_own_tool">Your own AI tool</string>
     <string name="action_ai_panel_more">More AI options</string>
     <string name="action_use_own_ai_tool">Use your own AI tool instead</string>
     <string name="action_use_own_ai_tool_description">Claude Code, Codex, Cursor, or another app, through MCP</string>
     <string name="action_back_to_assistant">Back to the Assistant</string>
-    <string name="game_map_hint">What Kubriko Creator tells the AI about the game when a conversation starts, worked out from the types and Scenes. Describe each one, so that both of you know what it is for.</string>
+    <string name="game_map_hint">The whole game at a glance: what it is made of, how the parts use each other, and what is worth a look. Describe each one, so that it is clear what it is for.</string>
+    <string name="game_map_hint_ai">Every conversation with the AI starts from it too.</string>
     <string name="game_map_no_description">No description yet</string>
     <string name="action_write_description_with_ai">Write with AI</string>
     <string name="assistant_prompt_describe_actor_type">Write the description of the Actor type %1$s from what it does, or improve the one it has. Change nothing else.</string>
@@ -1636,6 +1637,10 @@
     <string name="assistant_custom_agent_hint">Command</string>
     <string name="assistant_configuration_menu">%1$s configuration</string>
     <string name="assistant_empty">Ask for a change to your game, like a new character, a rule, or a Scene, or ask how something in it works.</string>
+    <string name="assistant_starter_player">Add a player that moves with the arrow keys</string>
+    <string name="assistant_starter_score">Count a score, and show it on the screen</string>
+    <string name="assistant_starter_explain">Explain how this game works</string>
+    <string name="assistant_starter_next">What should I do next?</string>
     <string name="assistant_note">Claude Agent runs Claude Code, signed in as you are. Its changes go through the editor, so they show up as they happen and can be undone like your own.</string>
     <string name="assistant_note_untested">%1$s works through the editor, so its changes show up as they happen and can be undone like your own. It wasn't tried with Kubriko Creator yet, so some things may not work. It works in its read-only mode where it has one, and asks you before editing files or running commands itself, which Undo can't revert.</string>
     <string name="assistant_starting">Starting %1$s…</string>

@@ -10,4 +10,4 @@
 # ui/mcp
 
 Connecting an outside AI client, inside the one AI panel, since nobody uses it and the assistant at once. The assistant
-is the panel's own view, which it always opens on; this and the Game map are in its menu, both leading back to it.
+is the panel's own view, which it always opens on; this is in its menu and leads back to it.

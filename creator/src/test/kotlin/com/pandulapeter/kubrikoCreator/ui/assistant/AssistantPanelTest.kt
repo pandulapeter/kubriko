@@ -20,8 +20,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -30,6 +32,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import com.agentclientprotocol.model.SessionConfigId
 import com.agentclientprotocol.model.SessionConfigOption
@@ -134,6 +137,31 @@ class AssistantPanelTest {
     private fun ComposeUiTest.openSetup() = onNodeWithContentDescription("Assistant setup", substring = true).performClick()
 
     @Test
+    fun anEmptyConversationOffersPromptsThatFillTheComposerWithoutSending() = uiTest(width = 360, height = 640) {
+        val chat = readyChat()
+        val other = readyChat()
+        val model = FakeAssistantPanelModel().apply { currentChat.value = chat }
+        val drafts = AssistantDrafts()
+        showing { AssistantPanel(model = model, aiSteps = emptyList(), onShowStep = {}, drafts = drafts) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Explain how this game works")).fetchSemanticsNodes().isNotEmpty() }
+        saveSnapshot("assistant-panel-starters")
+        onNodeWithText("Explain how this game works").performClick()
+        assertEquals("Explain how this game works", drafts.of(chat).text.toString())
+        assertEquals("", drafts.of(other).text.toString())
+        onNode(hasSetTextAction() and isFocused()).assertExists()
+        assertEquals(emptyList(), chat.transcript.value.items)
+        onNodeWithText("What should I do next?").performClick()
+        onNode(hasSetTextAction() and isFocused()).assertTextEquals("What should I do next?").performTextInput(" Keep it small.")
+        assertEquals("What should I do next? Keep it small.", drafts.of(chat).text.toString())
+        onNodeWithText("Explain how this game works").assertDoesNotExist()
+        onNode(hasSetTextAction()).performTextReplacement("")
+        onNodeWithText("Explain how this game works").assertExists()
+        runBlocking { withContext(mainThread) { chat.send("Make the Ball faster") } }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("Make the Ball faster")).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Explain how this game works").assertDoesNotExist()
+    }
+
+    @Test
     fun searchingTheConversationsKeepsWhatIsTypedInTheComposer() = uiTest {
         val model = FakeAssistantPanelModel().apply { currentChat.value = readyChat() }
         showing { AssistantPanelWithActions(model) }
@@ -210,7 +238,7 @@ class AssistantPanelTest {
         val model = FakeAssistantPanelModel(agent = AgentChoice.Registry(RegistryAgent("long", name, "1.0.0", RegistryAgent.claude.distribution)))
         showing {
             val forms = rememberAssistantForms()
-            AiPanelHeader(view = AiPanelView.ASSISTANT, onViewSelected = {}, assistantActions = { AssistantHeaderActions(model = model, forms = forms) })
+            AiPanelHeader(view = AiPanelView.ASSISTANT, onViewSelected = {}, onGameMapSelected = {}, assistantActions = { AssistantHeaderActions(model = model, forms = forms) })
         }
         saveSnapshot("ai-panel-header-long-name-$width")
         val more = onNodeWithContentDescription("More AI options").fetchSemanticsNode().boundsInRoot

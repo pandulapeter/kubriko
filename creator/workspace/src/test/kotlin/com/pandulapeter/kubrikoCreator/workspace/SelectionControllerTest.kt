@@ -127,6 +127,23 @@ class SelectionControllerTest {
     }
 
     @Test
+    fun theGameMapOpensInPlaceOfTheTypeUntilAnythingElseIsShown() = runTest {
+        val controller = createController()
+        val selection = controller.selection
+        selection.selectType("Player")
+        selection.openGameMap()
+        assertEquals(WorkspaceSelection.GameMap, selection.current.value)
+        assertNull(controller.blockTypes!!.selectedName.value)
+        assertTrue(selection.openScene("level"))
+        assertEquals(WorkspaceSelection.Scene("level"), selection.current.value)
+        selection.openGameMap()
+        assertEquals(SceneEditingState.Closed, controller.sceneEditing.state.value)
+        assertEquals(WorkspaceSelection.GameMap, selection.current.value)
+        selection.selectType("Player")
+        assertEquals(WorkspaceSelection.BlockType("Player"), selection.current.value)
+    }
+
+    @Test
     fun openingASceneDeselectsTheType() = runTest {
         val controller = createController()
         controller.selection.selectType("Player")

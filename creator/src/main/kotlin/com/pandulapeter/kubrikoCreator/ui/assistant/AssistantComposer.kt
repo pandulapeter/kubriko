@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -55,6 +57,7 @@ import org.jetbrains.compose.resources.stringResource
  *   (slash commands aren't offered meanwhile, since one would only be sent as the answer).
  * @param onSend Sends the text, returning whether it was taken; the field keeps text that wasn't.
  * @param state What is being written, which whoever outlasts the composer keeps.
+ * @param focus Puts the focus in the field.
  */
 @Composable
 internal fun AssistantComposer(
@@ -66,6 +69,7 @@ internal fun AssistantComposer(
     modifier: Modifier = Modifier,
     isAnswering: Boolean = false,
     state: TextFieldState = remember { TextFieldState() },
+    focus: FocusRequester = remember { FocusRequester() },
 ) = Column(
     modifier = modifier,
 ) {
@@ -92,6 +96,7 @@ internal fun AssistantComposer(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(max = 160.dp)
+                .focusRequester(focus)
                 .onPreviewKeyEvent { event ->
                     when {
                         event.type != KeyEventType.KeyDown -> false

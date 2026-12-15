@@ -56,7 +56,7 @@ class ScreenplayOfferCardTest {
         val prompts = mutableListOf<String>()
         showing {
             CompositionLocalProvider(LocalDescriptionWriter provides DescriptionWriter(isBusy = false) { prompts += it }) {
-                AiPanelHeader(view = AiPanelView.ASSISTANT, onViewSelected = {})
+                AiPanelHeader(view = AiPanelView.ASSISTANT, onViewSelected = {}, onGameMapSelected = {})
             }
         }
         onNodeWithContentDescription("More AI options").performClick()
@@ -69,7 +69,7 @@ class ScreenplayOfferCardTest {
         val prompts = mutableListOf<String>()
         showing {
             CompositionLocalProvider(LocalWritersRoom provides { prompts += it }) {
-                AiPanelHeader(view = AiPanelView.ASSISTANT, onViewSelected = {})
+                AiPanelHeader(view = AiPanelView.ASSISTANT, onViewSelected = {}, onGameMapSelected = {})
             }
         }
         onNodeWithContentDescription("More AI options").performClick()

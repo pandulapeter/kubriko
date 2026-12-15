@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -35,8 +36,10 @@ import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.assistant.RunApprovalCard
 import com.pandulapeter.kubrikoCreator.ui.assistant.ScreenplayOfferCard
+import com.pandulapeter.kubrikoCreator.ui.assistant.StarterPrompts
 import com.pandulapeter.kubrikoCreator.ui.components.DescriptionPreview
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
+import com.pandulapeter.kubrikoCreator.ui.gameMap.GameMapView
 import com.pandulapeter.kubrikoCreator.ui.git.ScreenplayReminder
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiActivityBar
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneOutdatedNote
@@ -86,6 +89,8 @@ class AiFeaturesOffTest {
             onFollowingChange = {},
             onClick = {},
         )
+        GameMapView(modifier = Modifier.height(80.dp), digest = null, onTypeSelected = {}, onSceneSelected = {})
+        StarterPrompts(draft = TextFieldState(), onWritten = {})
         CompositionLocalProvider(LocalDescriptionWriter provides DescriptionWriter(isBusy = false) {}) {
             DescriptionPreview(name = "Ball", description = null, maximumLength = 200, onDescriptionChange = {}, action = { WriteDescriptionButton(prompt = "") })
         }
@@ -113,6 +118,8 @@ class AiFeaturesOffTest {
         val aiTexts = shownTexts().filter { AI_WORDS.containsMatchIn(it) }
         assertEquals(emptyList(), aiTexts)
         onNodeWithText("Settings").assertExists()
+        onNodeWithText("The whole game at a glance", substring = true).assertExists()
+        onNodeWithText("What should I do next?").assertDoesNotExist()
         saveSnapshot("ai-off-workspace")
     }
 
@@ -126,6 +133,7 @@ class AiFeaturesOffTest {
         showing { WorkspaceParts() }
         assertTrue(shownTexts().any { AI_WORDS.containsMatchIn(it) })
         onNodeWithText("AI").assertExists()
+        onNodeWithText("What should I do next?").assertExists()
     }
 
     @Test
