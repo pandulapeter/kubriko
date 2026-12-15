@@ -20,5 +20,8 @@ sit below the commands.
   `Box` with it), since a popup counts as one more child of the row it is in and would move its neighbours.
 - Every dialog is a `CreatorDialog` or a `MasterDetailDialog`, which count themselves in `LocalOpenDialogs`: the menu bar and
   the window's shortcuts are reached past a dialog, and stay off only while they know of it.
+- What a text field reports counts as typed (`TypedEdits`) only while its `onValueChange` runs, which is how an edit typed into
+  a value merges with the one before it while each choice is a step to undo: hand the change on at once, never from an
+  effect or a coroutine, or every letter becomes a step.
 - A panel's background reaches its divider: a `PanelSplitter` is a one-pixel line with its grip laid over both
   neighbours.

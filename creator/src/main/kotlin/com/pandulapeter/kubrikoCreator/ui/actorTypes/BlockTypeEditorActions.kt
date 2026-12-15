@@ -83,6 +83,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
+import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
 
 /**
  * The commands the type editor of the type [shownDefinition] returns dispatches through [onCommand], one function per
@@ -148,7 +149,7 @@ internal class BlockTypeEditorActions(
 
     fun addText() = dispatch(Invocation(AddText, AddText.Input(name, ScreenTextDefinition.defaultFor(definition.properties))))
 
-    fun editText(index: Int, text: ScreenTextDefinition) = dispatch(Invocation(EditText, EditText.Input(name, index, text)))
+    fun editText(index: Int, text: ScreenTextDefinition) = dispatch(Invocation(EditText, EditText.Input(name, index, text, isTyped = TypedEdits.isTyping)))
 
     fun removeText(index: Int) = dispatch(Invocation(RemoveText, RemoveText.Input(name, index)))
 
@@ -297,7 +298,7 @@ internal class BlockTypeEditorActions(
         dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, gap ?: target.blocks.size, targetEventIndex)), onSuccess)
     }
 
-    fun editBlock(eventIndex: Int, blockIndex: Int, block: BlockDefinition) = dispatch(Invocation(EditBlock, EditBlock.Input(name, eventIndex, blockIndex, block)))
+    fun editBlock(eventIndex: Int, blockIndex: Int, block: BlockDefinition) = dispatch(Invocation(EditBlock, EditBlock.Input(name, eventIndex, blockIndex, block, isTyped = TypedEdits.isTyping)))
 
     fun removeBlock(eventIndex: Int, blockIndex: Int) = dispatch(Invocation(RemoveBlock, RemoveBlock.Input(name, eventIndex, blockIndex)))
 }

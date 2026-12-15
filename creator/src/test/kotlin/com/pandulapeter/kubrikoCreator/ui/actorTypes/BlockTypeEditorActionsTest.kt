@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
@@ -40,10 +41,12 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.EditText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -132,6 +135,36 @@ class BlockTypeEditorActionsTest {
                 Invocation(AddBlock, AddBlock.Input("Ball", 0, BlockKind.STOP.createDefault())),
                 Invocation(AddBlock, AddBlock.Input("Ball", 0, BlockKind.STOP.createDefault(), index = 3)),
                 Invocation(MoveBlock, MoveBlock.Input("Ball", 0, 2, 0)),
+            ),
+            dispatched,
+        )
+    }
+
+    @Test
+    fun aChoiceIsDispatchedAsNotTyped() {
+        actionsOf(ball).editBlock(0, 1, BlockDefinition.StartTimer("blink"))
+        actionsOf(ManagerTypeDefinition("Hud")).editText(0, ScreenTextDefinition("Score", isBold = true))
+
+        assertEquals<List<Invocation<*>>>(
+            listOf(
+                Invocation(EditBlock, EditBlock.Input("Ball", 0, 1, BlockDefinition.StartTimer("blink"), isTyped = false)),
+                Invocation(EditText, EditText.Input("Hud", 0, ScreenTextDefinition("Score", isBold = true), isTyped = false)),
+            ),
+            dispatched,
+        )
+    }
+
+    @Test
+    fun anEditInsideTypingIsDispatchedAsTyped() {
+        TypedEdits.typing {
+            actionsOf(ball).editBlock(0, 1, BlockDefinition.Log("a"))
+            actionsOf(ManagerTypeDefinition("Hud")).editText(0, ScreenTextDefinition("S"))
+        }
+
+        assertEquals<List<Invocation<*>>>(
+            listOf(
+                Invocation(EditBlock, EditBlock.Input("Ball", 0, 1, BlockDefinition.Log("a"), isTyped = true)),
+                Invocation(EditText, EditText.Input("Hud", 0, ScreenTextDefinition("S"), isTyped = true)),
             ),
             dispatched,
         )

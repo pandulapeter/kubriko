@@ -12,12 +12,21 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -71,5 +80,35 @@ class TimerChoiceTest {
         onNodeWithText("That word means something in Kotlin", substring = true).assertExists()
         saveSnapshot("timer-name-keyword")
         assertEquals(emptyList(), selected)
+    }
+
+    @Test
+    fun eachTimerPickedIsAStepToUndoWhileWhatIsTypedIsOne() = uiTest(width = 1200, height = 700) {
+        fun startTimer(timer: String, seconds: Float = 1f) = BlockDefinition.StartTimer(timer, NumberValue.Fixed(seconds))
+        val edited = EditedType(
+            ActorTypeDefinition("Ball", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(startTimer("blink"), BlockDefinition.StopTimer("jump"), BlockDefinition.StopTimer("spawn"))))),
+        )
+        fun block() = edited.current.events.single().blocks.first()
+        fun pick(from: String, to: String) {
+            onAllNodesWithText(from).onFirst().performClick()
+            onAllNodesWithText(to).onLast().performClick()
+            waitForIdle()
+        }
+        showing { edited.Editor() }
+        pick(from = "blink", to = "jump")
+        pick(from = "jump", to = "spawn")
+        assertEquals(startTimer("spawn"), block())
+        edited.commands.undo()
+        waitForIdle()
+        assertEquals(startTimer("jump"), block())
+
+        onNode(hasSetTextAction() and hasText("1")).performTextInput("2")
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("12")).performTextInput("3")
+        waitForIdle()
+        assertEquals(startTimer("jump", seconds = 123f), block())
+        edited.commands.undo()
+        waitForIdle()
+        assertEquals(startTimer("jump"), block())
     }
 }

@@ -51,7 +51,7 @@ public object EditBlock : WriteCommand<EditBlock.Input> {
 
     /**
      * @param isTyped Whether the change is typed, which merges with what was typed into the same fields of the Block before
-     *   it, unlike a choice, each of which is a step.
+     *   it, unlike a choice, each of which is a step; the type editor says which, and the AI's edits count as typed.
      */
     @Serializable
     public data class Input(

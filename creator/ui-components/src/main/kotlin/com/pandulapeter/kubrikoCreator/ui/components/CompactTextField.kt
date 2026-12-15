@@ -74,7 +74,7 @@ public fun CompactTextField(
     textWidth: Dp? = null,
     textStyle: TextStyle = MaterialTheme.typography.bodyMedium,
 ): Unit = CompactTextField(
-    state = rememberSyncedTextFieldState(value, onValueChange),
+    state = rememberSyncedTextFieldState(value) { text -> TypedEdits.typing { onValueChange(text) } },
     modifier = modifier,
     label = label,
     placeholder = placeholder,

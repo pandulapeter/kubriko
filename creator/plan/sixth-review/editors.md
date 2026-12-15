@@ -13,70 +13,8 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 `creator/src/main/kotlin/com/pandulapeter/kubrikoCreator/`; other modules are named by their folder under `creator/`
 (`ui-components/…`, `commands/…`, `core/…`). Tests of the app are under `creator/src/test/kotlin/…/kubrikoCreator/`.
 
-Order of work where plans touch the same code: T5 before T23 and E20 (both reuse its marker); E5 before E4 (both change
+Order of work where plans touch the same code: E5 before E4 (both change
 `SceneEditorPane.kt`); T17 before E9 (E9's row menu offers T17's rename). The rest are independent.
-
-## T5: Make a value picked from a choice its own undo step, merging only what is typed
-
-**Kind:** bug  ·  **Severity:** medium
-**Challenged:** amended — the public inline `typing` needs a `@PublishedApi` counter under the explicit API mode
-(or no `inline`); the flag's synchronous reach is stated as a rule. The rest holds: `rememberSyncedTextFieldState`
-calls `onValueChange` synchronously from its collector, and `BufferedTextField` and `NumberField` pass it on
-synchronously.
-**Files:** `ui-components/src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/components/CompactTextField.kt`, a new
-`ui-components/…/ui/components/TypedEdits.kt`, `ui/actorTypes/BlockTypeEditorActions.kt`,
-`commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/actorTypes/EditBlock.kt` (KDoc),
-`commands/…/commands/managerTypes/EditText.kt` (KDoc), `ui-components/…/ui/components/CLAUDE.md`,
-`ui/actorTypes/CLAUDE.md`, tests below
-
-### Problem
-`fdad7cb53` gave `EditBlock.Input` and `EditText.Input` an `isTyped` flag (`@Transient val isTyped: Boolean = true`),
-and merges consecutive edits of one Block only while the same fields change:
-
-```kotlin
-// commands/…/actorTypes/EditBlock.kt
-override fun mergeKey(input: Input): Any? = if (input.isTyped) Triple(input.actorType, input.eventIndex, input.blockIndex) else null
-```
-
-But nothing passes `false`: `BlockTypeEditorActions.editBlock` and `editText` build every input with the default
-(`dispatch(Invocation(EditBlock, EditBlock.Input(name, eventIndex, blockIndex, block)))`). So two choices in a row in
-the same field (an Actor type picked twice, a timer, a key, a switch flipped twice) are one undo step, and Undo takes
-back both. Threading `isTyped` through every callback would touch about 300 `onBlockChange`/`onValueChange` lambdas in
-50 files of `ui/actorTypes`, and shared fields such as `NumberValueField` mix typing and picking in one callback.
-
-### Fix
-Mark typing where it happens, once. Every typed edit in the type editor reaches the model through Creator's
-`CompactTextField(value, onValueChange, …)` (which `BufferedTextField` and `NumberField` wrap): its
-`rememberSyncedTextFieldState(value, onValueChange)` (Kubriko's `tools/ui-components`, published, not changed) calls
-`onValueChange` synchronously on the main thread from its `snapshotFlow` collector.
-
-1. Add `public object TypedEdits` in `ui-components` with `public val isTyping: Boolean` and
-   `public inline fun <T> typing(block: () -> T): T`, a depth counter raised and lowered in `try`/`finally`, so a
-   throwing callback or a nested field never leaves it set. A public inline function can't touch a private counter, so
-   the counter is `@PublishedApi internal var depth` (or `typing` is not inline: the callback is one call per
-   keystroke, so nothing is lost). Main thread only (say so in its KDoc). It is read synchronously: the flag holds
-   only while `onValueChange` runs, so it reaches `editBlock` because the chain to it (`BufferedTextField`,
-   `NumberField`, the type editor's callbacks, `BlockTypeEditorActions`) builds the `Input` before returning; a field
-   that deferred its dispatch (a `LaunchedEffect`, a debounce) would read `false`, so keep it that way and say so in
-   the KDoc.
-2. In the value-taking `CompactTextField`, pass `rememberSyncedTextFieldState(value) { TypedEdits.typing { onValueChange(it) } }`
-   (keep the latest `onValueChange` through the state's own `rememberUpdatedState`; no new remember needed).
-3. `BlockTypeEditorActions.editBlock` and `editText` pass `isTyped = TypedEdits.isTyping`. A choice (a menu, a switch,
-   a `SearchableChoiceButton` pick, Enter in its filter field, which picks in a key handler rather than in
-   `onValueChange`) then dispatches with `false` and is a step of its own.
-4. Leave the commands' default `true`: the AI's `edit_block` calls keep merging within a turn as now (a turn is undone
-   whole anyway). Update the two KDocs to say the editor passes whether a field is being typed into.
-
-No caller changes; `NumberValueField`'s mix sorts itself out, since only its text field goes through `CompactTextField`.
-
-### Tests
-- `ui-components`: `TypedEditsTest`: `isTypingOnlyInsideTyping`, `isTypingIsClearedWhenTheBlockThrows`,
-  `nestedTypingStaysTypingUntilTheOuterEnds`.
-- `ui/actorTypes/BlockTypeEditorActionsTest`: `aChoiceIsDispatchedAsNotTyped` and `anEditInsideTypingIsDispatchedAsTyped`
-  (capture the dispatched `EditBlock.Input`).
-- One offscreen UI test in `TimerChoiceTest` (or `ActorTypeValueFieldTest`) against a real `CommandExecutor`: pick two
-  values in a row, Undo once, and the first pick is still there; type two characters into a number field, Undo once,
-  and both are gone.
 
 ## T23: Send Cmd/Ctrl+Z in a focused value field to the project's undo
 
@@ -448,7 +386,7 @@ Giving ten Actors the same size, color, or Property value means selecting them o
    `SetActorValues.mergeKey` lists them for one Actor; `apply` returns `mergePart` as `SetActorValues` does
    (`mergePartOf(properties, the first Actor's previous state, ActorTypeFamily.propertiesOf(its type))`: every Actor
    gets the same change, so the first one's changed parts stand for all), since the history merges only entries whose
-   `mergePart` is equal. The inspector passes `isTyped = TypedEdits.isTyping` (T5). Update the commands `CLAUDE.md` and `ui/scenes/CLAUDE.md` ("never
+   `mergePart` is equal. The inspector passes `isTyped = TypedEdits.isTyping`. Update the commands `CLAUDE.md` and `ui/scenes/CLAUDE.md` ("never
    merges" becomes "never merges unless typed into the inspector").
 4. Setting X or Y lines the Actors up on it, as every editor's shared fields do; say so in the field's tooltip
    (`scene_inspector_shared_position_hint`).

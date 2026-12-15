@@ -68,7 +68,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-12. **Editing values and Blocks:** T5, T23, T6, T7.
+12. **Editing values and Blocks:** T23, T6, T7.
 13. **Renaming:** T13, T17, E9.
 14. **The sidebar:** S17, S18, S22.
 15. **The Scene editor:** E5, E4, E6, E20.
@@ -106,3 +106,7 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   `ParticleEmitter.Mode.Continuous(() -> Float)` boxes a `Float` a call: both are public API, so removing either is
   the user's decision (a primitive-returning `fun interface` beside the lambda, as the root `CLAUDE.md` asks of new
   providers).
+- Commands beside `EditBlock` and `EditText` still merge two choices in a row in one field into one undo step, since only
+  those two ask `TypedEdits.isTyping`: `EditProperty` (a switch's initial value), `SetLocalValue`, `EditParameter`,
+  `SetAppearance` (the shape, the sprite), `SetSceneValues`, and perhaps `SetProjectSettings` and the custom Events'
+  details (`SetActorValues` is E20's). Give each the same `isTyped`, by what is found to merge.
