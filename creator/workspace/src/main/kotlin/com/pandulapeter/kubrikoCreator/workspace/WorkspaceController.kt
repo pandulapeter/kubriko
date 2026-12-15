@@ -135,6 +135,16 @@ public class WorkspaceController(
      * Kubriko Creator.
      */
     public val projectUpgrade: StateFlow<TemplateUpgrade> = _projectUpgrade.asStateFlow()
+    private val upgradeRefresh = ConflatedRefresh(scope) {
+        _projectUpgrade.value = withContext(ioDispatcher) {
+            if (format.isReadOnly) {
+                TemplateUpgrade.UpToDate
+            } else {
+                upgrader.recordVersionIfUpToDate()
+                upgrader.check()
+            }
+        }
+    }
 
     /**
      * The project's Scene files, by name.
@@ -395,16 +405,7 @@ public class WorkspaceController(
      */
     internal fun refreshProjectUpgrade() {
         playTargets.startRefresh()
-        scope.launch {
-            _projectUpgrade.value = withContext(ioDispatcher) {
-                if (format.isReadOnly) {
-                    TemplateUpgrade.UpToDate
-                } else {
-                    upgrader.recordVersionIfUpToDate()
-                    upgrader.check()
-                }
-            }
-        }
+        upgradeRefresh.request()
     }
 
     /**
