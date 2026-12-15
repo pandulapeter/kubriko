@@ -15,16 +15,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
@@ -61,6 +65,34 @@ class BlockTypeHeaderTest {
         onNode(hasSetTextAction() and isFocused()).performTextInput("Enemy2")
         onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
         assertEquals("Enemy2", selected, "a child shown by name is found too")
+    }
+
+    @Test
+    fun theTypeIsRenamedByAClickOnItsName() = uiTest(width = 900, height = 120) {
+        var definition by mutableStateOf(ActorTypeDefinition(name = "Enemy"))
+        showing {
+            BlockTypeHeader(
+                definition = definition,
+                inheritance = Inheritance(),
+                flashKey = null,
+                onRename = { name -> if (name == "Vampire") Rejection(NameProblem.TYPE_TAKEN) else null.also { definition = definition.copy(name = name) } },
+                onParentChange = {},
+                onOnlyParentChange = {},
+                onTypeSelected = {},
+                onConvertToCode = {},
+                onDelete = {},
+            )
+        }
+        saveSnapshot("type-header")
+        onNodeWithText("Enemy").performClick()
+        onNode(hasSetTextAction()).performTextReplacement("Vampire")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+        saveSnapshot("type-header-renaming-refused")
+        onNode(hasSetTextAction() and hasText("Vampire")).performTextReplacement("Bat")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        onNode(hasSetTextAction()).assertDoesNotExist()
+        onNodeWithText("Bat").assertExists()
     }
 
     @Test

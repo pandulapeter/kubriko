@@ -12,16 +12,26 @@ package com.pandulapeter.kubrikoCreator.ui.customEvents
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class CustomEventDetailsTest {
@@ -37,7 +47,6 @@ class CustomEventDetailsTest {
         showing {
             CustomEventDetails(
                 customEvent = shown,
-                otherNames = emptyList(),
                 use = CustomEventUse(emptyList(), emptyList()),
                 onCommand = { _, _ -> },
                 onCommandIfValid = { null },
@@ -49,5 +58,34 @@ class CustomEventDetailsTest {
         shown = playerDied.copy(parameters = listOf(PropertyDefinition.Number("score")))
         waitForIdle()
         onNode(score).assertIsFocused()
+    }
+
+    @Test
+    fun itIsRenamedByAClickOnItsNameAndARefusedNameSaysWhy() = uiTest(width = 520, height = 500) {
+        var shown by mutableStateOf(playerDied)
+        val renamed = mutableListOf<String>()
+        showing {
+            CustomEventDetails(
+                customEvent = shown,
+                use = CustomEventUse(emptyList(), emptyList()),
+                onCommand = { _, _ -> },
+                onCommandIfValid = { invocation ->
+                    val newName = (invocation.input as RenameCustomEvent.Input).newName
+                    if (newName == "Ball") Rejection(NameProblem.CUSTOM_EVENT_TAKEN) else null.also { shown = shown.copy(name = newName) }
+                },
+                onRenamed = { renamed += it },
+            )
+        }
+        onNodeWithText("PlayerDied").performClick()
+        onNode(hasSetTextAction() and hasText("PlayerDied")).performTextReplacement("Ball")
+        onNode(hasSetTextAction() and hasText("Ball")).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        saveSnapshot("custom-event-renaming-refused")
+        assertEquals(emptyList(), renamed)
+        onNode(hasSetTextAction() and hasText("Ball")).performTextReplacement("PlayerLost")
+        onNode(hasSetTextAction() and hasText("PlayerLost")).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        onNodeWithText("PlayerLost").assertIsFocused()
+        assertEquals(listOf("PlayerLost"), renamed)
     }
 }

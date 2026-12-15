@@ -43,6 +43,8 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.renameAction
+import com.pandulapeter.kubrikoCreator.ui.renamedByShortcut
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
@@ -56,6 +58,7 @@ import kubriko.creator.generated.resources.action_move_up
 import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.action_rename_carried
 import kubriko.creator.generated.resources.carried_actor_name_placeholder
+import kubriko.creator.generated.resources.command_rename_state
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
 import kubriko.creator.generated.resources.ic_edit
@@ -189,7 +192,7 @@ private fun StateRow(
     onFindUsages: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var isRenaming by remember(state) { mutableStateOf(false) }
+    val renaming = rememberRenamableNameState(state)
     var isRenamingCarried by remember(state) { mutableStateOf(false) }
     val carried = carrying.carried
     if (isRenamingCarried && carried != null) {
@@ -205,19 +208,6 @@ private fun StateRow(
         )
         return
     }
-    if (isRenaming) {
-        NewNameField(
-            placeholder = Res.string.state_name_placeholder,
-            initialName = state,
-            indent = 0.dp,
-            confirmLabel = Res.string.action_rename,
-            onCancel = { isRenaming = false },
-            onCreate = { name ->
-                (if (name == state) null else StateNaming.validate(name, takenNames)).also { if (it == null) { isRenaming = false; if (name != state) onRenamed(name) } }?.toFieldError()
-            },
-        )
-        return
-    }
     val hover = rememberHoverRevealState()
     val menu = rememberRightClickMenuState()
     val renameCarried = carried?.let { ContextAction(stringResource(Res.string.action_rename_carried), Res.drawable.ic_edit, onClick = { isRenamingCarried = true }) }
@@ -225,7 +215,7 @@ private fun StateRow(
         listOfNotNull(renameCarried)
     } else {
         listOfNotNull(
-            ContextAction(stringResource(Res.string.action_rename), Res.drawable.ic_edit, onClick = { isRenaming = true }),
+            renameAction { renaming.isRenaming = true },
             renameCarried,
             ContextAction(stringResource(Res.string.action_move_up), Res.drawable.ic_move_up, onClick = { onMoved(-1) }).takeIf { canMoveUp },
             ContextAction(stringResource(Res.string.action_move_down), Res.drawable.ic_move_down, onClick = { onMoved(1) }).takeIf { canMoveDown },
@@ -234,18 +224,31 @@ private fun StateRow(
         )
     }
     Row(
-        modifier = modifier.fillMaxWidth().heightIn(min = 32.dp).hoverReveal(hover).rightClickMenu(menu),
+        modifier = modifier.fillMaxWidth().heightIn(min = 32.dp).hoverReveal(hover).rightClickMenu(menu).renamedByShortcut(actions),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = if (isInherited) stringResource(Res.string.state_inherited, state) else state,
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (isInherited) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (isInherited) {
+            Text(
+                modifier = Modifier.weight(1f).padding(horizontal = RENAMABLE_NAME_PADDING),
+                text = stringResource(Res.string.state_inherited, state),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            RenamableName(
+                modifier = Modifier.weight(1f),
+                name = state,
+                placeholder = Res.string.state_name_placeholder,
+                renameLabel = Res.string.command_rename_state,
+                onRename = { name -> StateNaming.validate(name, takenNames).also { if (it == null) onRenamed(name) }?.toFieldError() },
+                state = renaming,
+            )
+        }
+        // The field takes the whole row, which is too narrow to share.
+        if (renaming.isRenaming) return@Row
         if (carrying.canCarry || carried != null) {
             CarriedActorChoice(carried = carried, actorTypeNames = carrying.actorTypeNames) { actorType ->
                 if (actorType.isEmpty()) carrying.onChanged(null, carried?.name.orEmpty()) else carrying.onChanged(actorType, carriedNameFor(actorType, carried))

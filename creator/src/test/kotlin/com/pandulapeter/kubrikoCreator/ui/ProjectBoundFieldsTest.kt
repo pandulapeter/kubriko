@@ -21,6 +21,8 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -102,6 +104,23 @@ class ProjectBoundFieldsTest {
         undoIn("abc")
         field("200").assertExists()
         assertEquals(listOf(velocity(200f, 3007f)), blocks)
+    }
+
+    @Test
+    fun undoWhileTheTypeIsRenamedIsTheNamesOwnAndTheProjectsOnceTheNameHasTheFocusBack() = inAWorkspace {
+        typeInto("300", "7")
+        onNodeWithText("Ball").performClick()
+        field("Ball").performTextReplacement("Puck")
+        waitForIdle()
+        undoIn("Puck")
+        field("Ball").assertIsFocused()
+        assertEquals(listOf(velocity(200f, 3007f)), blocks)
+        field("Ball").performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        onNodeWithText("Ball").assertIsFocused()
+        onNodeWithText("Ball").performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.Z) } }
+        waitForIdle()
+        assertEquals(listOf(velocity(200f, 300f)), blocks)
     }
 
     @Test

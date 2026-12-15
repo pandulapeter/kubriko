@@ -15,15 +15,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
@@ -68,6 +73,39 @@ class StatesUiTest {
         onNodeWithText("This Actor type's family already has a state with that name", substring = true).assertExists()
         saveSnapshot("states-section-name-taken")
         assertEquals(emptyList(), added)
+    }
+
+    @Test
+    fun aStateIsRenamedInItsRowByAClickOnItOrFromItsMenu() = uiTest(width = 360, height = 260) {
+        var states by mutableStateOf(listOf("idle", "fleeing"))
+        showing {
+            StatesSection(
+                own = states,
+                inherited = emptyList(),
+                familyStates = states,
+                onAdded = {},
+                onRenamed = { oldName, newName -> states = states.map { if (it == oldName) newName else it } },
+                onMoved = { _, _ -> },
+                onDeleted = {},
+                onFindUsages = {},
+            )
+        }
+        onNodeWithText("fleeing").performClick()
+        onNode(hasSetTextAction()).performTextReplacement("idle")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+        onNodeWithText("This Actor type's family already has a state with that name", substring = true).assertExists()
+        saveSnapshot("states-section-renaming")
+        onNode(hasSetTextAction()).performTextReplacement("running")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        onNodeWithText("running").assertIsFocused()
+        onNodeWithText("idle").performMouseInput { rightClick() }
+        waitForIdle()
+        onNodeWithText("Rename").performClick()
+        onNode(hasSetTextAction() and hasText("idle")).performTextReplacement("resting")
+        onNode(hasSetTextAction()).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf("resting", "running"), states)
     }
 
     @Test

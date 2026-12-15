@@ -14,12 +14,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorValue
@@ -46,6 +52,7 @@ import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
@@ -65,6 +72,17 @@ class CustomBlockEditingTest {
     private val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "reset")))
     private val enemy = ActorTypeDefinition("Enemy", properties = listOf(PropertyDefinition.Number("health")), events = listOf(explode))
     private val scope = BlockScope.of(enemy, listOf(enemy, game))
+
+    @Test
+    fun aCustomBlockIsRenamedByAClickOnItsName() = uiTest(width = 640, height = 420) {
+        val commands = mutableListOf<Invocation<*>>()
+        showing { CustomBlockSection(explode, scope, BlockTypeEditorActions({ enemy }, { _, _ -> }, { invocation -> null.also { commands += invocation } })) }
+        onNodeWithText("explode").performClick()
+        saveSnapshot("custom-block-renaming")
+        onNode(hasSetTextAction() and hasText("explode")).performTextReplacement("burst")
+        onNode(hasSetTextAction() and hasText("burst")).performKeyInput { pressKey(Key.Enter) }
+        assertEquals(listOf<Any?>(RenameCustomBlock.Input("Enemy", "explode", "burst")), commands.map { it.input })
+    }
 
     @Test
     fun aFunctionsOwnDefaultIsUsedUntilTheCallGivesAValue() = uiTest(width = 640) {
@@ -214,7 +232,6 @@ class CustomBlockEditingTest {
         showing {
             CustomBlockSection(
                 event = explode,
-                otherNames = emptyList(),
                 scope = scope,
                 actions = BlockTypeEditorActions(enemy, onCommand = { _, _ -> }, onCommandIfValid = { null }),
             )
@@ -232,7 +249,6 @@ class CustomBlockEditingTest {
         showing {
             CustomBlockSection(
                 event = explode.copy(parameters = emptyList()),
-                otherNames = emptyList(),
                 scope = scope,
                 actions = BlockTypeEditorActions(enemy, onCommand = { _, _ -> }, onCommandIfValid = { null }),
             )
@@ -316,7 +332,6 @@ class CustomBlockEditingTest {
         showing {
             CustomBlockSection(
                 event = explode.copy(sentence = "Blow up with {strength}", category = "Combat"),
-                otherNames = emptyList(),
                 scope = scope,
                 actions = BlockTypeEditorActions(enemy, onCommand = { _, _ -> }, onCommandIfValid = { null }),
             )
@@ -343,7 +358,7 @@ class CustomBlockEditingTest {
                     onBlockChange = {},
                     onRemove = {},
                 )
-                CustomBlockSection(half, emptyList(), resultScope, BlockTypeEditorActions(withResult, onCommand = { _, _ -> }, onCommandIfValid = { null }))
+                CustomBlockSection(half, resultScope, BlockTypeEditorActions(withResult, onCommand = { _, _ -> }, onCommandIfValid = { null }))
             }
         }
         assertEquals(2, onAllNodesWithText("half").fetchSemanticsNodes().size, "The call names it, and so does its section.")

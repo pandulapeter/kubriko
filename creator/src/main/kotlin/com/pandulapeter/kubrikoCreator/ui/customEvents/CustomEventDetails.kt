@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventNaming
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
@@ -42,9 +41,9 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
-import com.pandulapeter.kubrikoCreator.ui.actorTypes.CommittedNameField
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ListItemKeys
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.NamedValueRow
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.RenamableName
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.icon
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.title
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
@@ -56,10 +55,11 @@ import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_parameter
 import kubriko.creator.generated.resources.action_delete_custom_event
+import kubriko.creator.generated.resources.command_rename_custom_event
 import kubriko.creator.generated.resources.custom_block_parameters
 import kubriko.creator.generated.resources.custom_event_description
 import kubriko.creator.generated.resources.custom_event_has_sender
-import kubriko.creator.generated.resources.custom_event_name
+import kubriko.creator.generated.resources.custom_event_name_placeholder
 import kubriko.creator.generated.resources.custom_event_parameters_none
 import kubriko.creator.generated.resources.custom_event_received_by
 import kubriko.creator.generated.resources.custom_event_received_by_none
@@ -71,16 +71,14 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What [customEvent] is: its name (renamed with every Send and receiver once it is typed), what it means, whether it tells
+ * What [customEvent] is: its name (renamed in place, with every Send and receiver), what it means, whether it tells
  * who sent it, its parameters, each with the value a Send that gives it nothing gives it, and who sends and receives it.
  *
- * @param otherNames The names it can't take: every type's and every other custom Event's.
  * @param onRenamed Told its new name once a rename is applied, so it stays the one shown.
  */
 @Composable
 internal fun CustomEventDetails(
     customEvent: CustomEventDefinition,
-    otherNames: List<String>,
     use: CustomEventUse,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     onCommandIfValid: (Invocation<*>) -> Rejection?,
@@ -91,17 +89,15 @@ internal fun CustomEventDetails(
     verticalArrangement = Arrangement.spacedBy(8.dp),
 ) {
     val name = customEvent.name
-    var renameRejection by remember(name) { mutableStateOf<Rejection?>(null) }
     var senderRejection by remember(name) { mutableStateOf<Rejection?>(null) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        CommittedNameField(
+        RenamableName(
             modifier = Modifier.weight(1f),
             name = name,
-            label = Res.string.custom_event_name,
-            isValid = { CustomEventNaming.validate(it, otherNames) == null },
-            onRename = { newName -> onCommandIfValid(Invocation(RenameCustomEvent, RenameCustomEvent.Input(name, newName))).also { if (it == null) onRenamed(newName) } },
-            rejection = renameRejection,
-            onRejectionChange = { renameRejection = it },
+            placeholder = Res.string.custom_event_name_placeholder,
+            renameLabel = Res.string.command_rename_custom_event,
+            onRename = { newName -> onCommandIfValid(Invocation(RenameCustomEvent, RenameCustomEvent.Input(name, newName))).also { if (it == null) onRenamed(newName) }?.toFieldError() },
+            style = MaterialTheme.typography.titleLarge,
         )
         IconActionButton(
             icon = Res.drawable.ic_delete,
@@ -109,7 +105,6 @@ internal fun CustomEventDetails(
             onClick = { onCommand(Invocation(DeleteCustomEvent, DeleteCustomEvent.Input(name))) {} },
         )
     }
-    renameRejection?.let { FieldErrorText(it.toFieldError()) }
     HealthHintsList(HealthFindingPlace.CustomEvent(name))
     BufferedTextField(
         modifier = Modifier.fillMaxWidth(),

@@ -34,10 +34,8 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_delete_folder
 import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_new_folder
-import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.ic_create_new_folder
 import kubriko.creator.generated.resources.ic_delete
-import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_folder_open
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -45,9 +43,10 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A folder of the sidebar, opened and closed by a click, drawn with [icon]. Its [actions], if any, are offered by its ⋮
- * (shown while it is pointed at) and its right-click menu, and its [subfolderActions], if it holds folders, by the
- * buttons laid over the end of its name while it is pointed at. While [isTopLevel] (a folder of documents beside the
- * groups), it is laid out as a group header is: lined up with them, its chevron at the end.
+ * (shown while it is pointed at) and its right-click menu, its Rename by [RENAME_SHORTCUT] too, and its
+ * [subfolderActions], if it holds folders, by the buttons laid over the end of its name while it is pointed at. While
+ * [isTopLevel] (a folder of documents beside the groups), it is laid out as a group header is: lined up with them, its
+ * chevron at the end.
  */
 @Composable
 internal fun SidebarFolderRow(
@@ -67,6 +66,7 @@ internal fun SidebarFolderRow(
         modifier = modifier
             .fillMaxWidth()
             .height(32.dp)
+            .renamedByShortcut(actions)
             .clickable(onClick = onToggle)
             .hoverReveal(hover)
             .rightClickMenu(menu)
@@ -129,7 +129,7 @@ internal fun folderActions(
     onDelete: () -> Unit,
 ) = listOf(
     ContextAction(stringResource(Res.string.action_new_folder), Res.drawable.ic_create_new_folder, onClick = onNewFolder),
-    ContextAction(stringResource(Res.string.action_rename), Res.drawable.ic_edit, onClick = onRename),
+    renameAction(onRename),
     ContextAction(stringResource(Res.string.action_delete_folder), Res.drawable.ic_delete, isDestructive = true, onClick = onDelete),
 )
 

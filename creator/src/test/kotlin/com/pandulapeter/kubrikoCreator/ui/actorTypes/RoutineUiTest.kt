@@ -88,7 +88,7 @@ class RoutineUiTest {
         onNodeWithText("Choose a routine").performClick()
         onNodeWithText("nap").performClick()
         assertEquals(listOf<BlockDefinition>(RoutineBlock.StopRoutine("nap")), changed)
-        onAllNodesWithText("patrol", useUnmergedTree = true)[0].performClick()
+        onAllNodesWithText("patrol")[0].performClick()
         onNode(hasSetTextAction() and hasText("patrol")).performTextReplacement("wander")
         onNodeWithContentDescription("Rename").performClick()
         assertEquals(listOf("wander"), renamed)

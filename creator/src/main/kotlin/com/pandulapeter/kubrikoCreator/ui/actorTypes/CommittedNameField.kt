@@ -27,9 +27,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Keeps whatever is being typed, and renames what is called [name] once its name is done: on Enter, when the field loses
  * the focus, or when it leaves the screen. A rename rewrites what refers to it (every Scene holding a type's Actors, for a
- * Property, or every call, for a custom Block), so it never happens per keystroke, and each name typed renames it once,
- * though leaving the screen also loses the focus. A rename refused on Enter is handed to [onRejectionChange] to show;
- * Escape, or leaving the field with a name [isValid] refuses, brings its name back.
+ * Property, or every call, for a custom Block's parameter), so it never happens per keystroke, and each name typed renames
+ * it once, though leaving the screen also loses the focus. A rename refused on Enter is handed to [onRejectionChange] to
+ * show; Escape, or leaving the field with a name [isValid] refuses, brings its name back.
  */
 @Composable
 internal fun CommittedNameField(

@@ -39,11 +39,9 @@ import kubriko.creator.generated.resources.action_new_manager_type
 import kubriko.creator.generated.resources.action_new_page
 import kubriko.creator.generated.resources.action_new_scene
 import kubriko.creator.generated.resources.action_new_shared_custom_block
-import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.custom_events
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
-import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_font
 import kubriko.creator.generated.resources.ic_music
 import kubriko.creator.generated.resources.ic_page
@@ -285,7 +283,7 @@ private fun FolderTreeItem(
         hints = LocalHealthHints.current.ofRow(group, row.name),
         actions = listOf(
             ContextAction(stringResource(Res.string.action_find_usages), Res.drawable.ic_search) { actions.onFindUsages(group, row.name) },
-            ContextAction(stringResource(Res.string.action_rename), Res.drawable.ic_edit) { onNamingChange(SidebarNaming.RenamedItem(group, row.name)) },
+            renameAction { onNamingChange(SidebarNaming.RenamedItem(group, row.name)) },
             ContextAction(stringResource(group.deleteItemLabel), Res.drawable.ic_delete, isDestructive = true) { actions.onDeleteItem(group, row.name) },
         ),
     )

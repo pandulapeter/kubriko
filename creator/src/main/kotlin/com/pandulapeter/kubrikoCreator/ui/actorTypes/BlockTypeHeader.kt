@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,15 +17,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,9 +34,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
-import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
-import com.pandulapeter.kubrikoCreator.ui.components.NewNameField
 import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
@@ -51,7 +45,6 @@ import kubriko.creator.generated.resources.action_convert_to_code
 import kubriko.creator.generated.resources.action_delete_actor_type
 import kubriko.creator.generated.resources.action_delete_manager_type
 import kubriko.creator.generated.resources.action_more_options
-import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.action_rename_actor_type
 import kubriko.creator.generated.resources.action_rename_manager_type
 import kubriko.creator.generated.resources.actor_type_children
@@ -59,7 +52,6 @@ import kubriko.creator.generated.resources.actor_type_children_more
 import kubriko.creator.generated.resources.actor_type_only_parent
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_delete
-import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.new_actor_type_hint
 import kubriko.creator.generated.resources.new_manager_type_hint
 import org.jetbrains.compose.resources.stringResource
@@ -91,36 +83,18 @@ internal fun BlockTypeHeader(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    var isRenaming by remember(definition.name) { mutableStateOf(false) }
     AccentIcon(
         icon = definition.kind.icon,
         accent = definition.kind.accent,
         size = 32.dp,
     )
-    if (isRenaming) {
-        Box(
-            modifier = Modifier.width(320.dp).padding(top = 4.dp),
-        ) {
-            NewNameField(
-                placeholder = if (definition is ManagerTypeDefinition) Res.string.new_manager_type_hint else Res.string.new_actor_type_hint,
-                initialName = definition.name,
-                indent = 0.dp,
-                confirmLabel = Res.string.action_rename,
-                onCreate = { name -> if (name == definition.name) null.also { isRenaming = false } else onRename(name).also { if (it == null) isRenaming = false }?.toFieldError() },
-                onCancel = { isRenaming = false },
-            )
-        }
-    } else {
-        Text(
-            text = definition.name,
-            style = MaterialTheme.typography.titleLarge,
-        )
-        IconActionButton(
-            icon = Res.drawable.ic_edit,
-            label = if (definition is ManagerTypeDefinition) Res.string.action_rename_manager_type else Res.string.action_rename_actor_type,
-            onClick = { isRenaming = true },
-        )
-    }
+    RenamableName(
+        name = definition.name,
+        placeholder = if (definition is ManagerTypeDefinition) Res.string.new_manager_type_hint else Res.string.new_actor_type_hint,
+        renameLabel = if (definition is ManagerTypeDefinition) Res.string.action_rename_manager_type else Res.string.action_rename_actor_type,
+        onRename = { onRename(it)?.toFieldError() },
+        style = MaterialTheme.typography.titleLarge,
+    )
     if (definition is ActorTypeDefinition || definition.parent != null || inheritance.parentChoices.isNotEmpty()) {
         HeaderDivider()
         ParentChoice(

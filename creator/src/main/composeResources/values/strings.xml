@@ -1939,7 +1939,7 @@
     <string name="custom_block_own_default">%1$s: its own default</string>
     <string name="custom_block_of_manager">(of %1$s)</string>
     <string name="block_palette_custom_blocks_none">No custom Blocks yet. Add one from the Events list's +, as A custom Block, and it shows here to be called from any Event.</string>
-    <string name="custom_block_name">Name</string>
+    <string name="custom_block_name_placeholder">Custom Block name, like takeDamage</string>
     <string name="custom_block_description">What it does</string>
     <string name="local_values">Local values</string>
     <string name="local_values_hint">Numbers, texts, and toggles only this Event uses, starting over each time it runs.</string>
@@ -2082,7 +2082,7 @@
     <string name="custom_events_none">No custom Events yet. A custom Event is a message of the game's own, like Hit or LevelUp: one type sends it, and every type receiving it reacts.</string>
     <string name="action_new_custom_event">New custom Event</string>
     <string name="action_delete_custom_event">Delete custom Event</string>
-    <string name="custom_event_name">Name</string>
+    <string name="custom_event_name_placeholder">Custom Event name, like PlayerDied</string>
     <string name="custom_event_description">What it means</string>
     <string name="custom_event_has_sender">Tells who sent it (the receivers reach the sender as the other Actor)</string>
     <string name="custom_event_parameters_none">No parameters. Each one is a value a Send gives it, which the receivers read like a Property.</string>

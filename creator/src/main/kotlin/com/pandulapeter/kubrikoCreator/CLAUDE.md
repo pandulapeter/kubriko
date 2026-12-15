@@ -41,6 +41,10 @@ Use these rather than your own:
   as a list of pages beside the chosen one rather than one long scroll.
 - A row shows its main action; the rest (remove, or a ⋮ `RowActionsButton` opening the same `RightClickMenu` as a
   right-click) fade in while it is pointed at or focused, never only in the right-click menu.
+- A name that titles something (a type, a state, a routine, a custom Block, a custom Event) is renamed one way: by a click
+  on it or F2, in place (`RenamableName`), its row's menu, if it has one, opening the same field. A name that is one field of
+  a form beside a value (a Property, a parameter) is a `CommittedNameField`, and a sidebar item, which a click opens, is
+  renamed from its menu or by F2. A menu's Rename is a `renameAction`, whose shortcut the row's `renamedByShortcut` takes.
 - Settings that rarely change stay behind a button rather than on screen.
 - A clickable row's background and press feedback span its whole panel (`fullBleed` on a padded page); only what is
   drawn as a card (a Block, a chip) keeps its own shape.

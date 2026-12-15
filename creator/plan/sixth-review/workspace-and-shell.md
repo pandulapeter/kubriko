@@ -312,7 +312,7 @@ W7 changes the same file's temporary folder; build on it.
 **Kind:** UX  ·  **Severity:** low
 **Challenged:** amended — `SidebarRows` holds each tree's rows apart, and the module bands, group headers, and Kotlin
 rows are emitted by `ProjectSidebar`'s list itself, so there is no flat list to walk; the order is gathered where the
-`LazyColumn`'s items are emitted. F2 is shared with T17 (`editors.md`).
+`LazyColumn`'s items are emitted. F2 is there already (`Modifier.renamedByShortcut`, for a row holding the Compose focus).
 **Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProjectSidebar.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarItem.kt`,
 `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarRows.kt`,
@@ -335,8 +335,10 @@ open or close a folder, or open an item.
 2. The sidebar keeps a `focusedKey` in its state; the `LazyColumn` gets `focusable()` with an `onKeyEvent` that moves it,
    scrolls it into view (`LazyListReveal`'s helper), and draws the focused row with the hover background plus a 1 dp
    outline. Enter opens the item (the row's `onClick`), Shift+F10 and the context-menu key open its right-click menu,
-   F2 starts renaming where the row offers it (T17 adds F2 to the sidebar too: whichever lands second reuses the
-   first's handling). Down in the filter field moves focus to the first row.
+   F2 starts renaming where the row offers it: `SidebarItem` and `SidebarFolderRow` already run their menu's
+   `renameAction` through `Modifier.renamedByShortcut(actions)` (`ui/RenameShortcut.kt`) while they hold the focus, so the
+   walk runs the focused row's the same way, for a row a click does nothing on (a sound) too. After a rename, or Escape in
+   its field, the focus now goes to the workspace: give it back to the sidebar, on the renamed row. Down in the filter field moves focus to the first row.
 
 ### Tests
 - `SidebarKeyboardTest`: every key on a small outline, at the top and bottom edges.

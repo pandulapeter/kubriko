@@ -29,7 +29,6 @@ import kubriko.creator.generated.resources.action_new_document
 import kubriko.creator.generated.resources.action_rename
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
-import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_file
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.new_document_hint
@@ -226,7 +225,7 @@ private fun DocumentItem(
             },
             actions = listOf(
                 newDocumentAction { onNamingChange(SidebarNaming.NewDocument(module.path, module.documentFolderOf(path))) },
-                ContextAction(stringResource(Res.string.action_rename), Res.drawable.ic_edit) { onNamingChange(SidebarNaming.RenamedDocument(path)) },
+                renameAction { onNamingChange(SidebarNaming.RenamedDocument(path)) },
                 ContextAction(stringResource(Res.string.action_add_to_screenplay), Res.drawable.ic_page) { actions.onAddToScreenplay(path) },
                 ContextAction(stringResource(Res.string.action_delete_document), Res.drawable.ic_delete, isDestructive = true) { actions.onDelete(path) },
             ),

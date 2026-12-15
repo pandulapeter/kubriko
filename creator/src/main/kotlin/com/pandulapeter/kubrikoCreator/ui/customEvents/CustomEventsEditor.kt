@@ -87,7 +87,6 @@ internal fun CustomEventsEditor(
         CustomEventDetails(
             modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
             customEvent = shown,
-            otherNames = types.map { it.name } + customEvents.map { it.name }.filter { it != shown.name },
             use = remember(shown, types) { useOf(shown, types) },
             onCommand = onCommand,
             onCommandIfValid = onCommandIfValid,

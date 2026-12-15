@@ -15,8 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -186,7 +189,7 @@ class WorkspaceScreenTest {
         onNodeWithText("End of If").assertDoesNotExist()
         onNodeWithText("Every frame").performClick()
         awaitText("End of If")
-        onNodeWithContentDescription("Rename Actor type").performClick()
+        onNode(hasText("Ball") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)).performClick()
         waitForIdle()
         onNode(hasSetTextAction() and hasText("Ball")).performTextReplacement("Puck")
         onNode(hasSetTextAction() and hasText("Puck")).performKeyInput { pressKey(Key.Enter) }

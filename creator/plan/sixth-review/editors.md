@@ -13,8 +13,8 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 `creator/src/main/kotlin/com/pandulapeter/kubrikoCreator/`; other modules are named by their folder under `creator/`
 (`ui-components/…`, `commands/…`, `core/…`). Tests of the app are under `creator/src/test/kotlin/…/kubrikoCreator/`.
 
-Order of work where plans touch the same code: E5 before E4 (both change `SceneEditorPane.kt`); T17 before
-E9 (E9's row menu offers T17's rename). The rest are independent.
+Order of work where plans touch the same code: E5 before E4 (both change `SceneEditorPane.kt`). The rest are
+independent.
 
 ## E4: Give the Scene canvas and its Actor list right-click menus and multi-selection by click
 
@@ -288,56 +288,13 @@ public fun colors(): List<Int> = pixels.filter { it ushr 24 != 0 }.groupingBy { 
 - `core`: `PixelImageTest.colorsAreOrderedByUseThenByColor` still passes (add it if missing) and
   `colorsLeaveOutSeeThroughOnes`.
 
-## T17: Rename things one way everywhere
-
-**Kind:** UX  ·  **Severity:** low
-**Files:** a new `ui/actorTypes/RenamableName.kt`, `ui/actorTypes/RoutineName.kt`, `ui/actorTypes/BlockTypeHeader.kt`,
-`ui/actorTypes/StatesSection.kt`, `ui/actorTypes/CustomBlockSection.kt`, `ui/customEvents/CustomEventDetails.kt`,
-`ui/actorTypes/TimerChoice.kt`, `ui/CLAUDE.md`, `kubrikoCreator/CLAUDE.md` (Look and feel), tests below
-
-**Challenged:** amended — the renaming state is remembered by the name, as `BlockTypeHeader`'s `isRenaming` is now and
-T13 relies on (a finished rename closes the field even though T13 keeps the editor); the sidebar's F2 is shared with
-S17 (`workspace-and-shell.md`).
-
-Every name that titles something is renamed one way: a click on the name, or F2 with it focused.
-
-### Problem
-`bf54ca68b` made a routine rename by a click on its name. Every other thing still renames its own way:
-
-- the type header: a separate pencil button beside the title (`BlockTypeHeader`, `IconActionButton(icon = Res.drawable.ic_edit, …)`);
-- a state: only Rename in its row's menu (`StatesSection`, `ContextAction(stringResource(Res.string.action_rename), …)`);
-- a timer: Rename among the choices of its menu (`TimerChoice`);
-- a custom Block and a custom Event: an always-editable `CommittedNameField` at the top of their details;
-- sidebar items: Rename in the row's menu, typed in place.
-
-### Fix
-1. `RenamableName` (from `RoutineName`'s two halves): the name as text with the pencil faded in on hover or focus
-   (`hoverReveal`), clickable, focusable, F2 starting it too; renaming shows `NewNameField` in place
-   (`confirmLabel = Res.string.action_rename`, Escape cancels), validated by a `(String) -> FieldError?` the caller
-   gives. Its `isRenaming` state can be raised from outside (`RenamableNameState`, remembered by the name it renames,
-   so a rename that lands closes the field: T13 keeps the type editor's state across a rename and relies on the
-   header's `remember(definition.name)` for that), so a row menu's Rename opens the same field.
-2. Use it for the type header (drop the pencil button), state rows (keep Rename in the menu, now opening the same
-   field), routines (`RoutineName` becomes a thin caller), and the custom Block's and custom Event's titles in place of
-   their `CommittedNameField`. A timer stays renamed from its choice's menu, since its name is a value picked in a
-   Block, not a title; it already uses `NewNameField`.
-3. Names that are fields of a form beside a value (Properties, parameters, local values, rule groups, a custom Block's
-   category) keep `CommittedNameField`, as an inspector's fields do. The sidebar keeps Rename in its menu and gains F2,
-   since a click there opens the item (S17's keyboard walk adds F2 too: whichever lands second reuses the first's).
-4. Write the rule into `kubrikoCreator/CLAUDE.md` → Look and feel, and the sidebar's F2 into `ui/CLAUDE.md`.
-
-### Tests
-`RenamableNameTest` (offscreen): click starts renaming, Escape restores the name, Enter with a refused name shows the
-error and stays, F2 starts renaming. Update `RoutineUiTest`, `StatesUiTest`, `BlockTypeHeaderTest`, and the custom
-Event and custom Block tests that typed into the always-visible field.
-
 ## E21: Keep the sprite editor on its sprite when the sprite is renamed, and close it when the sprite is gone
 
 **Kind:** bug  ·  **Severity:** medium
 **Challenged:** amended — a draft of a sprite that is gone goes with it and the console says so (`SaveSprite` refuses
 a sprite that doesn't exist); the follower remembers the files' paths while the scan lists them, and follows before
 the scan knows the new name, so the "can't be read" notice never shows for a rename; the editor's identity is
-`SpriteEditorState`'s own, so nothing waits for T13.
+`SpriteEditorState`'s own.
 **Files:** `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/resources/RenameResource.kt`,
 `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/screenplay/MovedFiles.kt` (its KDoc names pages and documents),
 `workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/SelectionController.kt`, `ui/WorkspaceCenter.kt`,
@@ -405,4 +362,3 @@ Several designs are reasonable; this is the one that reuses what pages have:
   turns into the `DeleteConfirmation` listing every usage, from the custom Events editor too.
 - E5's long name and outdated note: cut short with an ellipsis by `735d5a1fb`.
 - E6's zoom around the pointer and its readout: done by `58a108809`.
-- T17's routine: renamed by a click since `bf54ca68b`.

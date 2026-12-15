@@ -51,7 +51,7 @@ import org.jetbrains.compose.resources.painterResource
  * document beside the groups rather than in one), lined up with the group headers. The icon, and the row while it is
  * selected, take the [accent] of what the row is, and its name highlights what the sidebar's filter matches in it
  * ([LocalSidebarFilter]). Its [actions] are offered by a ⋮ button that shows while it is
- * pointed at, and by its right-click menu.
+ * pointed at, and by its right-click menu, its Rename by [RENAME_SHORTCUT] too.
  */
 @Composable
 internal fun SidebarItem(
@@ -76,6 +76,7 @@ internal fun SidebarItem(
             .height(32.dp)
             .then(if (isSelected) Modifier.background(accent?.container ?: MaterialTheme.colorScheme.secondaryContainer) else Modifier)
             .flashBackground(flashKey)
+            .renamedByShortcut(actions)
             .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
             .rightClickMenu(menu)
             .hoverReveal(hover)
