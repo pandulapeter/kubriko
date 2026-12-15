@@ -69,7 +69,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-16. **The sprite editor:** E12, E21.
+16. **The sprite editor:** E21.
 17. **The Scene editor's classes:** W6, W8, W20, W10.
 18. **The console:** S24, S11, W19.
 19. **Templates, upgrades, and Gradle:** I1, W9, S10, I21.

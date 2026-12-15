@@ -274,7 +274,7 @@ private fun SpriteSidePanel(frames: SpriteFrames, frameIndex: Int, state: Sprite
         modifier = Modifier.weight(1f).fillMaxWidth(),
         state = state,
         palette = palette,
-        frameColors = remember(frames.frames.getOrNull(frameIndex)) { frames.frames.getOrNull(frameIndex)?.colors()?.take(MAXIMUM_FRAME_COLORS).orEmpty() },
+        frameColors = rememberFrameColors(frames.frames[frameIndex]),
         onPaletteChange = onPaletteChange,
     )
 }
@@ -329,4 +329,3 @@ private fun UnreadableNotice(path: String) = Text(
 )
 
 private val COLORS_WIDTH = 200.dp
-private const val MAXIMUM_FRAME_COLORS = 48

@@ -13,56 +13,6 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 `creator/src/main/kotlin/com/pandulapeter/kubrikoCreator/`; other modules are named by their folder under `creator/`
 (`ui-components/…`, `commands/…`, `core/…`). Tests of the app are under `creator/src/test/kotlin/…/kubrikoCreator/`.
 
-The plans are independent.
-
-## E12: Keep the sprite editor fast on large images
-
-**Kind:** performance  ·  **Severity:** low
-**Challenged:** sound
-**Files:** `ui/sprites/SpriteStrokes.kt`, `ui/sprites/SpriteCanvas.kt`, `ui/sprites/SpriteImages.kt`,
-`ui/sprites/SpriteEditor.kt`, `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/sprites/pixels/PixelImage.kt`,
-tests below
-
-### Problem
-While a line, rectangle, or ellipse is dragged, every pointer move rebuilds a whole-image overlay and converts it:
-
-```kotlin
-// ui/sprites/SpriteCanvas.kt
-val overlay = remember(frame.width, frame.height, state.strokeShape) { overlayOf(frame.width, frame.height, state.strokeShape)?.toImageBitmap() }
-// ui/sprites/SpriteStrokes.kt
-val overlay = IntArray(width * height)
-…
-return PixelImage(width, height, overlay)   // the constructor copies the array again
-```
-
-`toImageBitmap` then copies the pixels once more (`toIntArray()`) and fills a byte array, so a 2048 × 2048 sprite
-allocates about 64 MB per mouse move for a small rectangle. After each stroke, the editor counts the frame's colors in
-composition on the main thread, boxing every pixel:
-
-```kotlin
-// ui/sprites/SpriteEditor.kt
-frameColors = remember(frames.frames.getOrNull(frameIndex)) { frames.frames.getOrNull(frameIndex)?.colors()?.take(MAXIMUM_FRAME_COLORS).orEmpty() },
-// core/…/PixelImage.kt
-public fun colors(): List<Int> = pixels.filter { it ushr 24 != 0 }.groupingBy { it }.eachCount().entries…
-```
-
-### Fix
-1. `overlayOf` returns the overlay of the shape's bounding box only (`SpriteOverlay(left, top, bitmap)` or null),
-   writing the BGRA bytes straight from the pixel list into a box-sized `ByteArray` and installing them as
-   `toImageBitmap` does (share that step as `imageBitmapOf(width, height, bytes)` in `SpriteImages.kt`), with no
-   `PixelImage` in between. `SpriteCanvas` draws it at `geometry.positionOf(left, top)` sized by the box times the zoom.
-2. `PixelImage.colors()` counts without boxing: copy the opaque pixels into an `IntArray`, sort it, count runs, and
-   sort only the distinct colors by count (then by color, as now). Same result order, which `PixelImageTest` pins.
-3. `SpriteEditor` reads the frame's colors through `produceState(emptyList(), frame) { value = withContext(Dispatchers.Default) { … } }`,
-   so a large frame never stalls a stroke's frame; the palette shows the last colors meanwhile.
-4. Leave pencil trails (`drawTrail`, already proportional to the stroke) and the shapes' pixel lists
-   (`PixelShapes`, proportional to the shape) as they are.
-
-### Tests
-- `SpriteStrokesTest` (new): `theOverlayCoversOnlyTheShapesBounds` (offset and size) and an erased pixel's color.
-- `core`: `PixelImageTest.colorsAreOrderedByUseThenByColor` still passes (add it if missing) and
-  `colorsLeaveOutSeeThroughOnes`.
-
 ## E21: Keep the sprite editor on its sprite when the sprite is renamed, and close it when the sprite is gone
 
 **Kind:** bug  ·  **Severity:** medium

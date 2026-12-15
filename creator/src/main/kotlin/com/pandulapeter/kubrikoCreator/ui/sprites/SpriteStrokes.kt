@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.sprites
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
@@ -83,16 +84,29 @@ internal data class FloatingPixels(
 }
 
 /**
- * What is drawn but not read back yet ([pixels]) as one image of a frame's size, to lay over it in one go: see-through
- * pixels (what the eraser takes) as the checkerboard's light gray, so they show as erased. Null for none.
+ * What is drawn but not read back yet, as one image to lay over the frame in one go: [bitmap], its top left at pixel
+ * [left], [top].
  */
-internal fun overlayOf(width: Int, height: Int, pixels: List<Pixel>): PixelImage? {
+internal class SpriteOverlay(
+    val left: Int,
+    val top: Int,
+    val bitmap: ImageBitmap,
+)
+
+/**
+ * The overlay showing [pixels], only as large as they reach, so a small shape on a large image costs little as it is
+ * dragged: see-through pixels (what the eraser takes) as the checkerboard's light gray, so they show as erased. Null for
+ * none.
+ */
+internal fun overlayOf(pixels: List<Pixel>): SpriteOverlay? {
     if (pixels.isEmpty()) return null
-    val overlay = IntArray(width * height)
-    pixels.forEach { pixel ->
-        if (pixel.x in 0 until width && pixel.y in 0 until height) overlay[pixel.y * width + pixel.x] = if (pixel.color == PixelImage.TRANSPARENT) ERASED else pixel.color
-    }
-    return PixelImage(width, height, overlay)
+    val left = pixels.minOf { it.x }
+    val top = pixels.minOf { it.y }
+    val width = pixels.maxOf { it.x } - left + 1
+    val height = pixels.maxOf { it.y } - top + 1
+    val bytes = ByteArray(width * height * BYTES_PER_PIXEL)
+    pixels.forEach { bytes.setPixel((it.y - top) * width + it.x - left, if (it.color == PixelImage.TRANSPARENT) ERASED else it.color) }
+    return SpriteOverlay(left, top, imageBitmapOf(width, height, bytes))
 }
 
 private const val ERASED = 0xFFCCCCCC.toInt()

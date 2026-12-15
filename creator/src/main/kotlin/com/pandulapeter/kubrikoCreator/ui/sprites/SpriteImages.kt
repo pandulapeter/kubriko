@@ -31,13 +31,28 @@ import java.util.IdentityHashMap
  */
 internal fun PixelImage.toImageBitmap(): ImageBitmap {
     val pixels = toIntArray()
-    val bytes = ByteArray(pixels.size * 4)
-    pixels.forEachIndexed { index, argb ->
-        bytes[index * 4] = (argb and 0xFF).toByte()
-        bytes[index * 4 + 1] = (argb ushr 8 and 0xFF).toByte()
-        bytes[index * 4 + 2] = (argb ushr 16 and 0xFF).toByte()
-        bytes[index * 4 + 3] = (argb ushr 24 and 0xFF).toByte()
-    }
+    val bytes = ByteArray(pixels.size * BYTES_PER_PIXEL)
+    pixels.forEachIndexed(bytes::setPixel)
+    return imageBitmapOf(width, height, bytes)
+}
+
+internal const val BYTES_PER_PIXEL = 4
+
+/**
+ * Sets pixel [index] of these bytes of an image ([imageBitmapOf]) to [argb], `0xAARRGGBB`.
+ */
+internal fun ByteArray.setPixel(index: Int, argb: Int) {
+    val start = index * BYTES_PER_PIXEL
+    this[start] = (argb and 0xFF).toByte()
+    this[start + 1] = (argb ushr 8 and 0xFF).toByte()
+    this[start + 2] = (argb ushr 16 and 0xFF).toByte()
+    this[start + 3] = (argb ushr 24 and 0xFF).toByte()
+}
+
+/**
+ * The image of [width] by [height] pixels that [bytes] hold ([setPixel]), row by row from the top left, not premultiplied.
+ */
+internal fun imageBitmapOf(width: Int, height: Int, bytes: ByteArray): ImageBitmap {
     val bitmap = Bitmap()
     bitmap.allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL))
     bitmap.installPixels(bytes)
@@ -89,6 +104,17 @@ internal fun rememberFrameBitmaps(frames: List<PixelImage>): List<ImageBitmap> {
     val cache = remember { FrameCache(PixelImage::toImageBitmap) }
     return remember(frames) { cache.of(frames) }
 }
+
+/**
+ * The [MAXIMUM_FRAME_COLORS] colors [frame] uses most, counted off the main thread, since a large one takes longer than a
+ * stroke may: the last ones stay until they are.
+ */
+@Composable
+internal fun rememberFrameColors(frame: PixelImage): List<Int> = produceState(emptyList(), frame) {
+    value = withContext(Dispatchers.Default) { frame.colors().take(MAXIMUM_FRAME_COLORS) }
+}.value
+
+private const val MAXIMUM_FRAME_COLORS = 48
 
 /**
  * Converts frames with [convert], reusing what it converted for the frames of the last call that are still there (the

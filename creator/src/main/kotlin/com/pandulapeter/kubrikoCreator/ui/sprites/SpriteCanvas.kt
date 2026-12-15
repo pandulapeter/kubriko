@@ -66,7 +66,7 @@ internal fun SpriteCanvas(
 ) {
     val bitmap = remember(frame) { frame.toImageBitmap() }
     val onionSkinBitmap = remember(onionSkin) { onionSkin?.toImageBitmap() }
-    val overlay = remember(frame.width, frame.height, state.strokeShape) { overlayOf(frame.width, frame.height, state.strokeShape)?.toImageBitmap() }
+    val overlay = remember(state.strokeShape) { overlayOf(state.strokeShape) }
     val floatingImage = state.floating?.image
     val floatingBitmap = remember(floatingImage) { floatingImage?.toImageBitmap() }
     val currentFrame by rememberUpdatedState(frame)
@@ -140,10 +140,11 @@ internal fun SpriteCanvas(
             clipRect(imageBounds.left, imageBounds.top, imageBounds.right, imageBounds.bottom) {
                 drawTrail(geometry, state.strokeTrail, state.zoom)
                 overlay?.let {
+                    val position = geometry.positionOf(it.left, it.top)
                     drawImage(
-                        image = it,
-                        dstOffset = IntOffset(geometry.topLeft.x.toInt(), geometry.topLeft.y.toInt()),
-                        dstSize = IntSize(geometry.imageSize.width.toInt(), geometry.imageSize.height.toInt()),
+                        image = it.bitmap,
+                        dstOffset = IntOffset(position.x.toInt(), position.y.toInt()),
+                        dstSize = IntSize(it.bitmap.width * state.zoom, it.bitmap.height * state.zoom),
                         filterQuality = FilterQuality.None,
                     )
                 }

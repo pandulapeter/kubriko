@@ -157,14 +157,6 @@ class SpriteEditorStateTest {
     }
 
     @Test
-    fun whatIsDrawnButNotReadBackIsOneOverlayWithErasedPixelsShownAsSuch() {
-        val overlay = overlayOf(2, 1, listOf(Pixel(0, 0, blue), Pixel(1, 0, PixelImage.TRANSPARENT)))!!
-        assertEquals(blue, overlay[0, 0])
-        assertEquals(0xFFCCCCCC.toInt(), overlay[1, 0])
-        assertNull(overlayOf(2, 1, emptyList()))
-    }
-
-    @Test
     fun anImageIsDecodedAgainOnlyOnceItsFileChanged() {
         val file = java.io.File(com.pandulapeter.kubrikoCreator.testing.testDirectory(), "ship.png").apply { writeBytes(frame.toPng()) }
         val reader = SpriteImageReader()

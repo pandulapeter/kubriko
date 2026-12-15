@@ -33,8 +33,17 @@ class PixelImageTest {
     }
 
     @Test
-    fun theColorsUsedAreTheMostUsedFirstWithoutSeeThroughOnes() {
-        assertEquals(listOf(colorOf('b'), colorOf('a')), image("ab.", "bb.").colors())
+    fun colorsAreOrderedByUseThenByColor() {
+        assertEquals(listOf(colorOf('b'), colorOf('a')), image("ab", "bb").colors())
+        assertEquals(listOf(colorOf('d'), colorOf('a'), colorOf('c'), colorOf('b')), image("cdad", "acbd").colors())
+        assertEquals(listOf(0x80FF0000.toInt(), 0x10FF0000), PixelImage(2, 1, intArrayOf(0x10FF0000, 0x80FF0000.toInt())).colors())
+    }
+
+    @Test
+    fun colorsLeaveOutSeeThroughOnes() {
+        assertEquals(listOf(colorOf('a')), image("..a", "...").colors())
+        assertEquals(emptyList(), image("..", "..").colors())
+        assertEquals(emptyList(), PixelImage(1, 1, intArrayOf(0x00FF0000)).colors(), "a see-through pixel has no color, whatever it holds")
     }
 
     @Test

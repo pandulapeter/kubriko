@@ -12,10 +12,14 @@ package com.pandulapeter.kubrikoCreator.ui.sprites
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -78,6 +82,28 @@ class SpriteEditorUiTest {
     }
 
     @Test
+    fun aShapeBeingDraggedShowsWhereItWillBeDrawn() = uiTest {
+        val drawn = mutableListOf<List<Pixel>>()
+        val state = SpriteEditorState().apply {
+            tool = SpriteTool.RECTANGLE
+            isShapeFilled = true
+            primaryColor = blue
+        }
+        showing { SpriteCanvas(frame = PixelImage(4, 4), state = state, onDraw = { drawn += it }, modifier = Modifier.fillMaxSize()) }
+        onRoot().performMouseInput {
+            moveTo(center + Offset(4f, -4f))
+            press()
+            moveTo(center + Offset(12f, 4f))
+        }
+        val shown = onRoot().captureToImage().toPixelMap()
+        fun colorAt(x: Int, y: Int) = shown[shown.width / 2 + (x - 2) * 8 + 4, shown.height / 2 + (y - 2) * 8 + 4]
+        for (y in 0..3) for (x in 0..3) assertEquals(x in 2..3 && y in 1..2, colorAt(x, y) == Color.Blue, "pixel $x, $y")
+        assertEquals(emptyList(), drawn, "nothing is drawn before the button is let go")
+        onRoot().performMouseInput { release() }
+        assertEquals(4, drawn.single().size)
+    }
+
+    @Test
     fun theEditorShowsTheSpritesFrameAndChangesItThroughCommands() = uiTest(width = 900, height = 560) {
         val file = File(testDirectory(), "hero.png").apply {
             writeBytes(PixelImage(8, 4).with((0 until 4).map { Pixel(it, it, red) } + (4 until 8).map { Pixel(it, 0, blue) }).toPng())
@@ -101,9 +127,12 @@ class SpriteEditorUiTest {
         waitUntil(timeoutMillis = 5_000) { state.draft != null }
         onNodeWithText("Filled").assertExists()
         onNodeWithText("Rectangle (R)").assertExists()
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("#FF0000").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithContentDescription("#0000FF").assertDoesNotExist()
         saveSnapshot("sprite-editor")
         onNodeWithText("2").performClick()
         assertEquals(1, state.frameIndex)
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("#0000FF").fetchSemanticsNodes().isNotEmpty() }
         onNodeWithText("Onion skin").performClick()
         assertTrue(state.isOnionSkinOn)
         onNodeWithText("1 frame each way").assertExists()

@@ -79,11 +79,25 @@ public class PixelImage(
     public fun toIntArray(): IntArray = pixels.copyOf()
 
     /**
-     * The colors this image uses, see-through ones left out, the most used first.
+     * The colors this image uses, see-through ones left out, the most used first. The pixels are counted unboxed, since a
+     * large image has millions of them.
      */
-    public fun colors(): List<Int> = pixels.filter { it ushr 24 != 0 }.groupingBy { it }.eachCount().entries
-        .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
-        .map { it.key }
+    public fun colors(): List<Int> {
+        val opaque = IntArray(pixels.count { it ushr 24 != 0 })
+        var size = 0
+        for (pixel in pixels) if (pixel ushr 24 != 0) opaque[size++] = pixel
+        opaque.sort()
+        val uses = ArrayList<ColorUse>()
+        var start = 0
+        while (start < size) {
+            var end = start + 1
+            while (end < size && opaque[end] == opaque[start]) end++
+            uses += ColorUse(opaque[start], count = end - start)
+            start = end
+        }
+        uses.sortWith(compareByDescending(ColorUse::count).thenBy(ColorUse::color))
+        return uses.map { it.color }
+    }
 
     /**
      * This image as a PNG.
@@ -99,6 +113,11 @@ public class PixelImage(
     override fun hashCode(): Int = 31 * (31 * width + height) + pixels.contentHashCode()
 
     override fun toString(): String = "PixelImage($width by $height)"
+
+    private class ColorUse(
+        val color: Int,
+        val count: Int,
+    )
 
     public companion object {
         public const val TRANSPARENT: Int = 0
