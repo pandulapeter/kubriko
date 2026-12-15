@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui.settings
 
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
@@ -71,6 +72,7 @@ class CreatorSettingsDialogTest {
     @Test
     fun aControlTooWideForItsLabelsLineGoesUnderIt() = uiTest(width = 560, height = 600) {
         showSettings()
+        onNodeWithText("Interface size", useUnmergedTree = true).assertIsDisplayed()
         assertEquals(boundsOf("Theme").height, boundsOf("Interface size").height)
         assertTrue(boundsOf("88%").top >= boundsOf("Interface size").bottom)
         saveSnapshot("creator-settings-narrow")
