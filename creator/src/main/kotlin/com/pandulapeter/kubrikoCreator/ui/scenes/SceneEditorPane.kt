@@ -9,19 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.scenes
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -29,9 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
@@ -50,10 +43,7 @@ import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
 import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.WriteDescriptionButton
-import com.pandulapeter.kubrikoCreator.ui.components.Accent
-import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
 import com.pandulapeter.kubrikoCreator.ui.components.DescriptionPreview
-import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
@@ -66,35 +56,14 @@ import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.MentionedInRow
 import kotlinx.coroutines.flow.Flow
 import kubriko.creator.generated.resources.Res
-import kubriko.creator.generated.resources.action_close_scene
-import kubriko.creator.generated.resources.action_delete_scene
-import kubriko.creator.generated.resources.action_hide_scene_actors
-import kubriko.creator.generated.resources.action_play_from_scene
-import kubriko.creator.generated.resources.action_reload_scene
-import kubriko.creator.generated.resources.action_show_scene_actors
-import kubriko.creator.generated.resources.action_snap_to_grid
-import kubriko.creator.generated.resources.action_stop_snapping_to_grid
-import kubriko.creator.generated.resources.action_zoom_in
-import kubriko.creator.generated.resources.action_zoom_out
-import kubriko.creator.generated.resources.action_zoom_to_fit
 import kubriko.creator.generated.resources.assistant_prompt_describe_scene
-import kubriko.creator.generated.resources.ic_actor_type
-import kubriko.creator.generated.resources.ic_close
-import kubriko.creator.generated.resources.ic_delete
-import kubriko.creator.generated.resources.ic_fit_screen
-import kubriko.creator.generated.resources.ic_grid
-import kubriko.creator.generated.resources.ic_play
-import kubriko.creator.generated.resources.ic_refresh
-import kubriko.creator.generated.resources.ic_scene
-import kubriko.creator.generated.resources.ic_zoom_in
-import kubriko.creator.generated.resources.ic_zoom_out
 import kubriko.creator.generated.resources.scene_preparing
-import kubriko.creator.generated.resources.scene_updating
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A Scene, edited inside Kubriko Creator's window: a header naming it, with the camera's zoom, saying when its classes
- * are being built again after a change or couldn't be, offering to play the game from it, to reload it, to delete it, and to close it, above the Scene itself and the inspector of what is selected in it.
+ * A Scene, edited inside Kubriko Creator's window: a header naming it, with what can be done with it, saying when its
+ * classes are being built again after a change or couldn't be ([SceneHeader]), above the Scene itself and the inspector
+ * of what is selected in it.
  * Every change is a command.
  *
  * @param actorTypes The project's block-built Actor types.
@@ -151,8 +120,7 @@ internal fun SceneEditorPane(
         isOutdated = state.isOutdated,
         isWaitingForApproval = state.isWaitingForApproval,
         isUpdating = state.isUpdating,
-        onZoomIn = { view.viewportManager.multiplyScaleFactor(ZOOM_STEP) },
-        onZoomOut = { view.viewportManager.multiplyScaleFactor(1f / ZOOM_STEP) },
+        onZoom = view.viewportManager::multiplyScaleFactor,
         onZoomToFit = view::zoomToFit,
         isActorListShown = isActorListShown,
         onActorListToggled = { isActorListShown = !isActorListShown },
@@ -163,6 +131,7 @@ internal fun SceneEditorPane(
         },
         onPlay = onPlay,
         onReload = onReload,
+        onOpenSettings = { isSettingsShown = true },
         onDelete = { onCommand(Invocation(DeleteScene, DeleteScene.Input(state.sceneName))) },
         onClose = onClose,
     )
@@ -303,107 +272,6 @@ private fun SceneSettingsDialogOf(
         onDismiss = onDismiss,
     )
 }
-
-@Composable
-private fun SceneHeader(
-    sceneName: String,
-    isOutdated: Boolean,
-    isWaitingForApproval: Boolean,
-    isUpdating: Boolean,
-    onZoomIn: () -> Unit,
-    onZoomOut: () -> Unit,
-    onZoomToFit: () -> Unit,
-    isActorListShown: Boolean,
-    onActorListToggled: () -> Unit,
-    isSnapping: Boolean,
-    onSnappingToggled: () -> Unit,
-    sceneTools: @Composable () -> Unit,
-    onPlay: () -> Unit,
-    onReload: () -> Unit,
-    onDelete: () -> Unit,
-    onClose: () -> Unit,
-) = Row(
-    modifier = Modifier.fillMaxWidth().height(40.dp).padding(start = 12.dp, end = 4.dp),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    AccentIcon(
-        icon = Res.drawable.ic_scene,
-        accent = Accent.SCENE,
-    )
-    SceneStatus(
-        modifier = Modifier.weight(1f),
-        sceneName = sceneName,
-        isOutdated = isOutdated,
-        isWaitingForApproval = isWaitingForApproval,
-        isUpdating = isUpdating,
-        onReload = onReload,
-    )
-    IconActionButton(
-        icon = Res.drawable.ic_actor_type,
-        label = if (isActorListShown) Res.string.action_hide_scene_actors else Res.string.action_show_scene_actors,
-        onClick = onActorListToggled,
-        tint = if (isActorListShown) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-    )
-    sceneTools()
-    IconActionButton(
-        icon = Res.drawable.ic_grid,
-        label = if (isSnapping) Res.string.action_stop_snapping_to_grid else Res.string.action_snap_to_grid,
-        onClick = onSnappingToggled,
-        tint = if (isSnapping) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-    )
-    IconActionButton(icon = Res.drawable.ic_play, label = Res.string.action_play_from_scene, onClick = onPlay)
-    IconActionButton(icon = Res.drawable.ic_zoom_out, label = Res.string.action_zoom_out, onClick = onZoomOut)
-    IconActionButton(icon = Res.drawable.ic_zoom_in, label = Res.string.action_zoom_in, onClick = onZoomIn)
-    IconActionButton(icon = Res.drawable.ic_fit_screen, label = Res.string.action_zoom_to_fit, onClick = onZoomToFit)
-    IconActionButton(icon = Res.drawable.ic_refresh, label = Res.string.action_reload_scene, onClick = onReload)
-    IconActionButton(icon = Res.drawable.ic_delete, label = Res.string.action_delete_scene, onClick = onDelete)
-    IconActionButton(icon = Res.drawable.ic_close, label = Res.string.action_close_scene, onClick = onClose)
-}
-
-/**
- * The Scene's name, and whether it shows older classes or is being updated, each cut short with an ellipsis rather than
- * pushing the header's buttons away.
- */
-@Composable
-private fun SceneStatus(
-    sceneName: String,
-    isOutdated: Boolean,
-    isWaitingForApproval: Boolean,
-    isUpdating: Boolean,
-    onReload: () -> Unit,
-    modifier: Modifier = Modifier,
-) = Row(
-    modifier = modifier,
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Text(
-        modifier = Modifier.weight(1f, fill = false),
-        text = sceneName,
-        style = MaterialTheme.typography.titleSmall,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-    if (isOutdated) {
-        SceneOutdatedNote(
-            modifier = Modifier.weight(1f, fill = false).padding(start = 8.dp),
-            isWaitingForApproval = isWaitingForApproval,
-            onReload = onReload,
-        )
-    }
-    if (isUpdating) {
-        Text(
-            modifier = Modifier.padding(start = 8.dp),
-            text = stringResource(Res.string.scene_updating),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-    }
-}
-
-private const val ZOOM_STEP = 1.25f
 
 /**
  * What the Scene is for, the pages mentioning it, and what about it is worth a look, under its header.

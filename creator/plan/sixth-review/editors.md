@@ -13,8 +13,7 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 `creator/src/main/kotlin/com/pandulapeter/kubrikoCreator/`; other modules are named by their folder under `creator/`
 (`ui-components/…`, `commands/…`, `core/…`). Tests of the app are under `creator/src/test/kotlin/…/kubrikoCreator/`.
 
-Order of work where plans touch the same code: E5 before E4 (both change `SceneEditorPane.kt`). The rest are
-independent.
+The plans are independent.
 
 ## E4: Give the Scene canvas and its Actor list right-click menus and multi-selection by click
 
@@ -77,46 +76,6 @@ Ctrl/Cmd- or Shift-click, though the canvas selects several with Ctrl/Cmd and Sh
   an offscreen right-click on a row showing Duplicate and Remove.
 - `SceneEditorActionsTest`: placing from the menu lands on the snapped point.
 - Snapshot of the canvas menu (`ui-components/CLAUDE.md` snapshots).
-
-## E5: Group the Scene header's buttons and move Reload, Scene settings, and Delete into a More options menu
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** sound
-**Files:** `ui/scenes/SceneEditorPane.kt`, a new `ui/scenes/SceneHeader.kt`, `creator/src/main/composeResources/values/strings.xml`,
-`ui/scenes/SceneEditorPaneTest.kt` (test), snapshots
-
-### Problem
-`735d5a1fb` already cuts a long Scene name and the outdated note short. What is left is the row of eleven ungrouped
-icon buttons, with Delete beside Close and Reload twice while the Scene is outdated (the note's text button and the
-icon):
-
-```kotlin
-// ui/scenes/SceneEditorPane.kt, SceneHeader
-IconActionButton(icon = Res.drawable.ic_play, label = Res.string.action_play_from_scene, onClick = onPlay)
-IconActionButton(icon = Res.drawable.ic_zoom_out, …)
-IconActionButton(icon = Res.drawable.ic_zoom_in, …)
-IconActionButton(icon = Res.drawable.ic_fit_screen, …)
-IconActionButton(icon = Res.drawable.ic_refresh, label = Res.string.action_reload_scene, onClick = onReload)
-IconActionButton(icon = Res.drawable.ic_delete, label = Res.string.action_delete_scene, onClick = onDelete)
-IconActionButton(icon = Res.drawable.ic_close, label = Res.string.action_close_scene, onClick = onClose)
-```
-
-The Scene settings are reachable only from the inspector with nothing selected and from the Actor list.
-
-### Fix
-1. Move `SceneHeader` and `SceneStatus` into `SceneHeader.kt` (one Composable per file; `SceneEditorPane.kt` is at 440
-   of its 500 lines).
-2. Groups, separated by a short `VerticalDivider` (as `BlockTypeHeader`'s `HeaderDivider`; make that one shared in
-   `ui-components` rather than copying it): the Actors (list toggle, Add Actor, layers), editing (snap to grid), the
-   view (zoom out, zoom in, fit), then Play, then a `RowActionsButton` (label `action_more_options`) with Reload,
-   Scene settings, and Delete Scene (separated, destructive), then Close at the end.
-3. The header's Reload icon goes; the outdated note's text button stays, so Reload shows once in the bar, and always in
-   the menu. `SceneEditorPane` passes `onOpenSettings = { isSettingsShown = true }` to the header.
-4. Strings: reuse `action_reload_scene`, `scene_settings_title`, `action_delete_scene`, `action_more_options`.
-
-### Tests
-`SceneEditorPaneTest`: Delete Scene and Scene settings are in More options and dispatch / open as before; the header
-has one Reload while outdated. Update the header snapshot.
 
 ## E6: Zoom the Scene canvas with a trackpad pinch
 

@@ -24,8 +24,10 @@ import androidx.compose.ui.test.MouseInjectionScope
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -50,6 +52,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.SceneMarkerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActors
@@ -301,7 +304,7 @@ class SceneEditorPaneTest {
 
     @Test
     fun aLongSceneNameAndTheOutdatedNoteAreCutShortBeforeTheHeadersButtons() = uiTest(width = 700, height = 400) {
-        showPane(MutableSharedFlow(), sceneName = { "the_very_long_name_of_a_level_somewhere_deep_in_the_castle" }, isOutdated = true)
+        showPane(MutableSharedFlow(), sceneName = { "the_very_long_name_of_a_level_somewhere_deep_in_the_castle" }, isOutdated = { true })
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(CLOSE)).fetchSemanticsNodes().isNotEmpty() }
         saveSnapshot("scene-editor-header-cut-short")
         val close = onNodeWithContentDescription(CLOSE).fetchSemanticsNode().boundsInRoot
@@ -310,10 +313,42 @@ class SceneEditorPaneTest {
 
     @Test
     fun aSceneWaitingForTheUserToAllowChangedCodeSaysTheAssistantChangedItAndOffersReload() = uiTest(width = 900, height = 400) {
-        showPane(MutableSharedFlow(), isOutdated = true, isWaitingForApproval = true)
+        showPane(MutableSharedFlow(), isOutdated = { true }, isWaitingForApproval = true)
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(CLOSE)).fetchSemanticsNodes().isNotEmpty() }
         saveSnapshot("scene-editor-header-waiting")
         onAllNodes(hasText("The assistant changed the project's code", substring = true)).fetchSemanticsNodes().isNotEmpty().let(::assertTrue)
+    }
+
+    @Test
+    fun sceneSettingsAndDeletingTheSceneAreInTheHeadersMoreOptions() = uiTest(width = 900, height = 600) {
+        val commands = mutableListOf<Invocation<*>>()
+        showPane(MutableSharedFlow(), onCommand = { commands += it })
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(MORE_OPTIONS)).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithContentDescription("Delete Scene").assertDoesNotExist()
+        onNodeWithContentDescription(MORE_OPTIONS).performClick()
+        saveSnapshot("scene-editor-more-options")
+        onNodeWithText("Delete Scene").performClick()
+        assertEquals(listOf<Invocation<*>>(Invocation(DeleteScene, DeleteScene.Input("level"))), commands)
+        onNodeWithContentDescription(MORE_OPTIONS).performClick()
+        onNode(hasText("Scene settings") and hasAnyAncestor(isPopup())).performClick()
+        waitForIdle()
+        onNodeWithText("Bounds").assertExists()
+    }
+
+    @Test
+    fun anOutdatedScenesHeaderOffersReloadOnceAndItsMenuAlways() = uiTest(width = 900, height = 600) {
+        var reloads = 0
+        var isOutdated by mutableStateOf(true)
+        showPane(MutableSharedFlow(), isOutdated = { isOutdated }, onReload = { reloads++ })
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(MORE_OPTIONS)).fetchSemanticsNodes().isNotEmpty() }
+        onAllNodes(hasText("Reload") or hasContentDescription("Reload")).assertCountEquals(1)
+        onNodeWithText("Reload").performClick()
+        isOutdated = false
+        waitForIdle()
+        onAllNodes(hasText("Reload") or hasContentDescription("Reload")).assertCountEquals(0)
+        onNodeWithContentDescription(MORE_OPTIONS).performClick()
+        onNodeWithText("Reload").performClick()
+        assertEquals(2, reloads)
     }
 
     private fun MouseInjectionScope.dragBy(start: Offset, by: Offset) {
@@ -473,11 +508,12 @@ class SceneEditorPaneTest {
         actorTypes: List<ActorTypeDefinition> = emptyList(),
         grid: SceneGrid = SceneGrid(size = 16f, isSnappingByDefault = false),
         sceneName: () -> String = { "level" },
-        isOutdated: Boolean = false,
+        isOutdated: () -> Boolean = { false },
         isWaitingForApproval: Boolean = false,
+        onReload: () -> Unit = {},
     ) = showing {
         CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid) {
-            ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName(), isOutdated, isWaitingForApproval)
+            ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName(), isOutdated(), isWaitingForApproval, onReload)
         }
     }
 
@@ -494,6 +530,7 @@ class SceneEditorPaneTest {
         sceneName: String,
         isOutdated: Boolean,
         isWaitingForApproval: Boolean,
+        onReload: () -> Unit,
     ) {
         SceneEditorPane(
             state = SceneEditingState.Open(
@@ -514,7 +551,7 @@ class SceneEditorPaneTest {
             description = null,
             broughtBack = broughtBack,
             onPlay = {},
-            onReload = {},
+            onReload = onReload,
             onClose = {},
             onViewFailed = { _, _ -> },
             highlight = highlight,
@@ -559,6 +596,7 @@ class SceneEditorPaneTest {
         const val BALL_Y = 335
         const val INSPECTOR_HINT = "Drag an Actor type from the sidebar into the Scene to place it there, and click an Actor to change it. Drag it to move it, its handles to resize or rotate it (Shift keeps its proportions or turns in steps), or press Delete to remove it. Shift-click or drag with Shift to select several, move them with the arrow keys, and duplicate them with Ctrl or Cmd + D."
         const val REMOVE = "Remove from the Scene"
+        const val MORE_OPTIONS = "More options"
         const val CLOSE = "Close the Scene"
     }
 }
