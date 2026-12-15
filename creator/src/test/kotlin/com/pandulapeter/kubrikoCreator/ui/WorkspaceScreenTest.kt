@@ -9,14 +9,20 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
@@ -41,6 +47,7 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
 import kotlinx.coroutines.CoroutineScope
@@ -77,6 +84,7 @@ class WorkspaceScreenTest {
      */
     private var onRootPresence: (Boolean) -> Unit = {}
     private var closings = 0
+    private var isAiEnabled by mutableStateOf(true)
     private val repository = FakeBlockTypeRepository(BreakoutFixture.types)
 
     private fun showingTheBall(width: Int, height: Int, isAiPanelOpen: Boolean = true, block: ComposeUiTest.() -> Unit) = uiTest(width, height) {
@@ -116,6 +124,7 @@ class WorkspaceScreenTest {
         )
         try {
             showing {
+                CompositionLocalProvider(LocalIsAiEnabled provides isAiEnabled) {
                 WorkspaceScreen(
                     controller = controller,
                     uiState = remember(controller) { WorkspaceUiState() },
@@ -127,13 +136,14 @@ class WorkspaceScreenTest {
                     onCloseProject = { closings++ },
                     onOpenSettings = {},
                 )
+                }
             }
             awaitText("Ball")
             onNodeWithText("Ball").performClick()
             awaitText("When added to the Scene")
             if (isAiPanelOpen) {
                 onNodeWithText("AI").performClick()
-                awaitText("Assistant")
+                awaitSetupChip()
             }
             block()
         } finally {
@@ -143,6 +153,9 @@ class WorkspaceScreenTest {
             scope.cancel()
         }
     }
+
+    private fun ComposeUiTest.awaitSetupChip() =
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Assistant setup").fetchSemanticsNodes().isNotEmpty() }
 
     private fun ComposeUiTest.awaitText(text: String, substring: Boolean = false) =
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
@@ -155,6 +168,13 @@ class WorkspaceScreenTest {
         onNode(tab("Details")).assertDoesNotExist()
         onNodeWithText("Your own AI tool").assertDoesNotExist()
         saveSnapshot("workspace-wide")
+    }
+
+    @Test
+    fun turningAiFeaturesOffTakesTheOpenPanelWithItsHeaderAway() = showingTheBall(1600, 1000) {
+        runOnIdle { isAiEnabled = false }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Assistant setup").fetchSemanticsNodes().isEmpty() }
+        onNodeWithContentDescription("More AI options").assertDoesNotExist()
     }
 
     @Test

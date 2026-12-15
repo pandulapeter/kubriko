@@ -10,9 +10,11 @@
 package com.pandulapeter.kubrikoCreator.ui.assistant
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -25,32 +27,36 @@ import com.agentclientprotocol.annotations.UnstableApi
 import com.agentclientprotocol.model.SessionConfigOptionValue
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantPanelModel
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
+import com.pandulapeter.kubrikoCreator.ui.components.MenuButtonFace
 import com.pandulapeter.kubrikoCreator.ui.components.Popover
+import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.components.rememberMenuAnchor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_assistant_setup
+import kubriko.creator.generated.resources.action_assistant_setup_named
 import kubriko.creator.generated.resources.action_new_conversation
 import kubriko.creator.generated.resources.assistant_setup_agent
 import kubriko.creator.generated.resources.ic_add
-import kubriko.creator.generated.resources.ic_settings
+import kubriko.creator.generated.resources.ic_ai
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The assistant's buttons in the AI panel's header: one opening its setup (which agent it runs, as whom, and with what
- * options, which rarely change, so they stay out of sight and are named in the button's tooltip; a choice that goes on in
- * the panel, such as signing in, closes it), and one starting a conversation, unless the one shown has nothing in it yet.
- * They sit there rather than beside the conversation's title, which needs the room.
+ * The assistant's part of the AI panel's header: the chip naming who answers (its agent and the options chosen), which
+ * takes the header's free width and opens the assistant's setup (which agent it runs, as whom, and with what options; a
+ * choice that goes on in the panel, such as signing in, closes it), and a button starting a conversation, unless the one
+ * shown has nothing in it yet. They sit there rather than beside the conversation's title, which needs the room.
  */
 @Composable
-internal fun AssistantHeaderActions(
+internal fun RowScope.AssistantHeaderActions(
     model: AssistantPanelModel,
     forms: AssistantForms,
 ) {
     val agent = model.agent.collectAsState().value
     CompositionLocalProvider(LocalAgent provides agent) {
         val configOptions = model.currentChat.collectAsState().value?.configOptions?.collectAsState()?.value.orEmpty()
-        SetupButton(
+        SetupChip(
+            modifier = Modifier.weight(1f),
             summary = (listOf(agent.name) + currentChoices(configOptions)).joinToString(SUMMARY_SEPARATOR),
         ) { close ->
             AssistantSetup(model = model, forms = forms, close = close)
@@ -65,18 +71,24 @@ internal fun AssistantHeaderActions(
 }
 
 @Composable
-private fun SetupButton(
+private fun SetupChip(
     summary: String,
+    modifier: Modifier,
     setup: @Composable ColumnScope.(close: () -> Unit) -> Unit,
-) {
+) = Box(modifier) {
     val menu = rememberRightClickMenuState()
     val anchor = rememberMenuAnchor(menu)
-    IconActionButton(
+    WithTooltip(
         modifier = anchor.modifier,
-        icon = Res.drawable.ic_settings,
-        label = stringResource(Res.string.action_assistant_setup, summary),
-        onClick = anchor::open,
-    )
+        label = stringResource(Res.string.action_assistant_setup_named, summary),
+    ) {
+        MenuButtonFace(
+            label = summary,
+            icon = Res.drawable.ic_ai,
+            iconDescription = stringResource(Res.string.action_assistant_setup),
+            onClick = anchor::open,
+        )
+    }
     Popover(
         state = menu,
         // As wide as its widest row, so that a long account or model name shows in full; in a window too narrow for it, the rows wrap.

@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,7 +43,6 @@ import kubriko.creator.generated.resources.action_use_own_ai_tool
 import kubriko.creator.generated.resources.action_use_own_ai_tool_description
 import kubriko.creator.generated.resources.action_write_screenplay
 import kubriko.creator.generated.resources.action_write_screenplay_description
-import kubriko.creator.generated.resources.ai_panel_assistant
 import kubriko.creator.generated.resources.ai_panel_own_tool
 import kubriko.creator.generated.resources.assistant_prompt_continue_writers_room
 import kubriko.creator.generated.resources.assistant_prompt_plan_feature
@@ -57,18 +54,18 @@ import kubriko.creator.generated.resources.ic_arrow_back
 import kubriko.creator.generated.resources.ic_map
 import kubriko.creator.generated.resources.ic_open_in_new
 import kubriko.creator.generated.resources.ic_page
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The AI panel's header. The Assistant is the panel's own view, so its header names it, holds its [assistantActions], and
- * keeps the map and the way to use one's own AI tool instead in its menu; those two views lead back to it.
+ * The AI panel's header. The Assistant is the panel's own view, so its header holds its [assistantActions] in place of a
+ * title, the first of them taking the free width and naming who answers, and keeps the map and the way to use one's own AI
+ * tool instead in its menu; those two views lead back to it.
  */
 @Composable
 internal fun AiPanelHeader(
     view: AiPanelView,
     onViewSelected: (AiPanelView) -> Unit,
-    assistantActions: @Composable () -> Unit = {},
+    assistantActions: @Composable RowScope.() -> Unit = {},
 ) = AnimatedContent(
     modifier = Modifier.fillMaxWidth(),
     targetState = view,
@@ -76,12 +73,18 @@ internal fun AiPanelHeader(
 ) { shownView ->
     val isAssistant = shownView == AiPanelView.ASSISTANT
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = if (isAssistant) 12.dp else 4.dp, end = 4.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(start = if (isAssistant) 8.dp else 4.dp, end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (isAssistant) {
-            AssistantHeader(onViewSelected, assistantActions)
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                assistantActions()
+                MoreAiOptions(onViewSelected)
+            }
         } else {
             IconActionButton(
                 icon = Res.drawable.ic_arrow_back,
@@ -90,24 +93,6 @@ internal fun AiPanelHeader(
             )
             HeaderTitle(stringResource(if (shownView == AiPanelView.GAME_MAP) Res.string.game_map_title else Res.string.ai_panel_own_tool))
         }
-    }
-}
-
-@Composable
-private fun RowScope.AssistantHeader(
-    onViewSelected: (AiPanelView) -> Unit,
-    actions: @Composable () -> Unit,
-) {
-    Icon(
-        modifier = Modifier.size(16.dp),
-        painter = painterResource(Res.drawable.ic_ai),
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    HeaderTitle(stringResource(Res.string.ai_panel_assistant))
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        actions()
-        MoreAiOptions(onViewSelected)
     }
 }
 

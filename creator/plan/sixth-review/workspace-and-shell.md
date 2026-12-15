@@ -16,7 +16,7 @@ W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
 `ui/Console.kt`). S12 comes last.
-S18, S21, and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group). S28
+S18 and S22 follow it, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group). S28
 follows, moved here from fix-7; it stands alone, and so do W19, W20, and S29.
 
 ## W6: Release the Scene editor's classes once no view uses them, not after a fixed five seconds
@@ -575,54 +575,6 @@ second adds them).
   it is selected while the center shows the custom Events; the filter finds it by its title and hides its group
   otherwise; a module that isn't creating shows neither row; the group stays closed across a filter cleared, as the
   others do.
-
-## S21: Tell the assistant's setup from the app's settings
-
-**Kind:** UX  ·  **Severity:** low
-**Challenged:** amended — `WorkspaceScreenTest` waits for the AI panel by the title the chip replaces, so it waits for
-the chip instead.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/AssistantHeaderActions.kt` (`SetupButton`),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/AiPanelHeader.kt` (`AssistantHeader`),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/WorkspaceToolbar.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/assistant/CLAUDE.md`, `src/main/composeResources/values/strings.xml`,
-tests: `src/test/.../ui/assistant/AssistantPanelTest.kt`, `src/test/.../ui/AiPanelPartsTest.kt`,
-`src/test/.../ui/WorkspaceToolbarTest.kt`
-
-### Problem
-1. With the AI panel open, the window shows two gears a few buttons apart: the toolbar's (`MenuIconButton` with
-   `ic_settings`: Project settings and Kubriko Creator settings) and the AI panel header's (`SetupButton`):
-
-   ```kotlin
-   IconActionButton(
-       modifier = anchor.modifier,
-       icon = Res.drawable.ic_settings,
-       label = stringResource(Res.string.action_assistant_setup, summary),
-       onClick = anchor::open,
-   )
-   ```
-
-   Which agent and model answer is only in that gear's tooltip, though it is what a user most wants to know before
-   asking.
-
-### What was learned
-- The setup stays a `Popover` (`ui/assistant/CLAUDE.md`: it grows to its widest row); only its button is in question.
-  Its KDoc says the choices "rarely change, so they stay out of sight and are named in the button's tooltip", and that
-  the buttons sit in the panel's header "rather than beside the conversation's title, which needs the room".
-- The header's title, "Assistant" beside the AI icon, repeats what the panel's toggle already says, and is the only
-  part of the header with room to give.
-
-### Fix
-1. **The two gears:** a chip in place of the AI panel's title: the header reads `[✦ Claude Agent · Opus ▾]  [+] [⋮]`:
-   the agent's name and the current choices (the `summary` the tooltip has now) as a `MenuButtonFace`-like chip that
-   opens the same `Popover`, cut short with an ellipsis and never wrapping, in place of the "Assistant" title and the
-   gear. The own tool's header keeps its title (the Game map leaves the AI panel with S22).
-
-### Tests
-- `AiPanelPartsTest`: the header names the agent and its choices, opens the setup on a click, and cuts a long model name
-  short at a panel's narrowest width (snapshot); with AI features off nothing of it shows (`AiFeaturesOffTest` already
-  renders the toolbar; add the header).
-- `WorkspaceScreenTest` waits for the panel by the chip's content description instead of the title "Assistant", and
-  `AiPanelPartsTest` no longer expects that title.
 
 ## S22: Make the Game map easy to find, and give an empty conversation prompts to start from
 

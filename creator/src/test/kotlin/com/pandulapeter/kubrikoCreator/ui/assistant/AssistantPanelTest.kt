@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -51,6 +52,8 @@ import com.pandulapeter.kubrikoCreator.testing.PANEL_WIDTH
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.AiPanelHeader
+import com.pandulapeter.kubrikoCreator.ui.AiPanelView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -181,6 +184,39 @@ class AssistantPanelTest {
         onNodeWithText(accountLabel).performClick()
         saveSnapshot("assistant-panel-untested")
         onNodeWithText(useApiKey).assertDoesNotExist()
+    }
+
+    @Test
+    fun theChipNamesTheAgentAndItsModelAndOpensTheSetup() = uiTest {
+        val model = FakeAssistantPanelModel().apply { currentChat.value = readyChat() }
+        showing { AssistantPanelWithActions(model) }
+        onNodeWithText("Claude Agent · Sonnet", substring = true).assertExists()
+        onNodeWithText("Model").assertDoesNotExist()
+        onNodeWithText("Claude Agent · Sonnet", substring = true).performClick()
+        onNodeWithText("Model").assertExists()
+    }
+
+    @Test
+    fun aLongNameIsCutShortInANarrowPanelRatherThanPushingTheButtonsOut() = showingALongAgentName(width = 240)
+
+    /**
+     * 160dp, at the app's interface scale of 0.85.
+     */
+    @Test
+    fun theNarrowestPanelKeepsTheChipBesideTheButtonsToo() = showingALongAgentName(width = 136)
+
+    private fun showingALongAgentName(width: Int) = uiTest(width = width) {
+        val name = "An agent with a very long name of its own that no panel has room for"
+        val model = FakeAssistantPanelModel(agent = AgentChoice.Registry(RegistryAgent("long", name, "1.0.0", RegistryAgent.claude.distribution)))
+        showing {
+            val forms = rememberAssistantForms()
+            AiPanelHeader(view = AiPanelView.ASSISTANT, onViewSelected = {}, assistantActions = { AssistantHeaderActions(model = model, forms = forms) })
+        }
+        saveSnapshot("ai-panel-header-long-name-$width")
+        val more = onNodeWithContentDescription("More AI options").fetchSemanticsNode().boundsInRoot
+        val chip = onNodeWithText(name).fetchSemanticsNode().boundsInRoot
+        assertTrue(more.width > 20f && more.right <= onRoot().fetchSemanticsNode().boundsInRoot.right, "The menu stays whole, in the panel: $more")
+        assertTrue(chip.height < 40f, "The name stays on one line: $chip")
     }
 
     @Test

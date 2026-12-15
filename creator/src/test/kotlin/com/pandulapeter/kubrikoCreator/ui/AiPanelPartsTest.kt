@@ -28,7 +28,10 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantHeaderActions
 import com.pandulapeter.kubrikoCreator.ui.assistant.AssistantTranscriptList
+import com.pandulapeter.kubrikoCreator.ui.assistant.FakeAssistantPanelModel
+import com.pandulapeter.kubrikoCreator.ui.assistant.rememberAssistantForms
 import com.pandulapeter.kubrikoCreator.ui.gameMap.GameMapPanel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,10 +43,17 @@ import kotlin.test.assertEquals
 class AiPanelPartsTest {
 
     @Test
-    fun theHeaderNamesTheAssistantAndKeepsTheUsersOwnToolAndTheMapInItsMenu() = uiTest {
+    fun theHeaderNamesWhoAnswersAndKeepsTheUsersOwnToolAndTheMapInItsMenu() = uiTest {
         val selected = mutableListOf<AiPanelView>()
-        showing { AiPanelHeader(view = AiPanelView.ASSISTANT, onViewSelected = { selected += it }) }
-        onNodeWithText("Assistant").assertExists()
+        showing {
+            val forms = rememberAssistantForms()
+            AiPanelHeader(
+                view = AiPanelView.ASSISTANT,
+                onViewSelected = { selected += it },
+                assistantActions = { AssistantHeaderActions(model = FakeAssistantPanelModel(), forms = forms) },
+            )
+        }
+        onNodeWithText("Claude Agent").assertExists()
         onNodeWithText("Your own AI tool").assertDoesNotExist()
         saveSnapshot("ai-panel-header")
         onNodeWithText("What the AI knows about your game").assertDoesNotExist()

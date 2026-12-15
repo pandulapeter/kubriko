@@ -11,8 +11,10 @@
 
 The assistant's panel. It reads an `AssistantPanelModel`, never the controller.
 
-- The agent, account, configuration, and options are in the header's setup `Popover`, which grows to its widest row and
-  wraps a label it still can't fit, since an account's email or a model's name is never cut off.
+- The agent, account, configuration, and options are in the setup `Popover` of the header's chip. The chip
+  names the agent and the choices, so the user knows who answers before asking, cut short with the rest in its tooltip;
+  the popover grows to its widest row and wraps a label it still can't fit, since an account's email or a model's name is
+  never cut off there.
 - A question shows as a card under the call that asked it in its conversation (`questionsOf`; an outside client's at the
   top of the AI panel).
 - **Leaving a conversation:** once it holds something and its agent isn't working, the panel offers a new one above the

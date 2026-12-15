@@ -26,12 +26,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.Res
 import com.pandulapeter.kubrikoCreator.uiComponents.generated.resources.ic_chevron
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /**
  * The outlined button of a menu, showing the chosen option with a chevron, filled on a [Popover] so that it doesn't
  * melt into the popover's surface.
  *
+ * @param icon What is drawn before [label], named by [iconDescription] for screen readers, if [label] doesn't say what the
+ *   button is for.
  * @param isWrapping Whether [label] wraps onto further lines when it doesn't fit, rather than being cut off.
  * @param isMissing Whether the chosen option no longer exists, which shows the button in the error color.
  */
@@ -41,6 +44,8 @@ public fun MenuButtonFace(
     onClick: () -> Unit,
     isWrapping: Boolean = false,
     isMissing: Boolean = false,
+    icon: DrawableResource? = null,
+    iconDescription: String? = null,
 ): Unit = OutlinedButton(
     modifier = Modifier.heightIn(min = 32.dp),
     contentPadding = PaddingValues(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
@@ -51,6 +56,13 @@ public fun MenuButtonFace(
     border = if (isMissing) BorderStroke(1.dp, MaterialTheme.colorScheme.error) else ButtonDefaults.outlinedButtonBorder(),
     onClick = onClick,
 ) {
+    if (icon != null) {
+        Icon(
+            modifier = Modifier.padding(end = 6.dp).size(16.dp),
+            painter = painterResource(icon),
+            contentDescription = iconDescription,
+        )
+    }
     Text(
         modifier = Modifier.weight(1f, fill = false),
         text = label,
