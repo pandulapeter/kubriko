@@ -106,6 +106,7 @@ internal fun WorkspaceScreen(
         LocalWritersRoom provides rememberWritersRoom(uiState::showAssistant, assistant::startWritersRoom),
         LocalPageReviews provides rememberPageReviews(assistant.chats, controller.commands.turns),
         LocalRunApprovals provides controller.commands.runApprovals,
+        LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, controller.commands),
         LocalUsageFinder provides uiState::findUsages,
         *kotlinLocals(controller.resources.collectAsState().value, controller.blockTypes, controller.project.rootDirectory, controller::reportUnexpectedProblem),
     ) {
@@ -168,7 +169,7 @@ private fun WorkspaceContent(
                 .onSizeChanged { columnHeight = with(density) { it.height.toDp() } }
                 .historyShortcutTarget()
                 .searchShortcuts(uiState)
-                .onKeyEvent { event -> event.toHistoryStep()?.let { isUndo -> uiState.spriteEditor.step(isUndo, controller.commands) } != null },
+                .onKeyEvent(LocalHistoryKeys.current),
         ) {
             WorkspaceToolbarOf(
                 controller = controller,

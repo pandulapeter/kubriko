@@ -19,7 +19,12 @@ their own.
   commit message, the text for the assistant, one per conversation) and what it had open (the assistant's forms and
   its search of the conversations) is kept in `WorkspaceUiState` too, never in a `remember` of the panel. The
   sidebar's filter and whether the console is open are kept there for the window built again.
-- The workspace keeps the focus when nothing in it is focused, so Cmd/Ctrl+Z always reaches the undo history.
+- The workspace takes the focus back when nothing in it is focused, also when what was focused goes, so Cmd/Ctrl+Z always
+  reaches the undo history.
+- An editor whose value fields report every edit as a command is shown in `ProjectBoundFields`: Cmd/Ctrl+Z in such a field
+  steps the project's history instead of the field's own text, which would be one more command. A field with text of its
+  own (a search, a name before it is committed) keeps its own undo, as does every field in a dialog, past which the
+  history must not be stepped.
 - The workspace's shortcuts read `isPrimaryModifierPressed` (Cmd on macOS, Ctrl elsewhere), never either key, since
   the other one belongs to the system or the text field.
 - A shortcut runs by one path: the system's menu bar takes those marked `AppAction.isMenuAccelerator` (the window's key

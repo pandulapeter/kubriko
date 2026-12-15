@@ -105,7 +105,7 @@ public fun ColorField(
         )
     }
     CompactTextField(
-        modifier = Modifier.onFocusChanged { isFocused = it.isFocused },
+        modifier = Modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentColors),
         value = text,
         onValueChange = { newText ->
             text = newText

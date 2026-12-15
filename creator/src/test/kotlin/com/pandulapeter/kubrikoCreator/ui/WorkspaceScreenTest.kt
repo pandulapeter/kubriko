@@ -14,8 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -25,9 +28,16 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.test.withKeyDown
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.ai.assistant.AcpAgent
 import com.pandulapeter.kubrikoCreator.ai.assistant.Assistant
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantController
@@ -252,5 +262,37 @@ class WorkspaceScreenTest {
             onNodeWithText("Not now").performClick()
             waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(notice, substring = true).fetchSemanticsNodes().isEmpty() }
         }
+    }
+
+    private fun velocityOfTheBall(): Pair<Float, Float> {
+        val ball = repository.stored.getValue("Ball") as ActorTypeDefinition
+        val velocity = ball.events.first().blocks.single() as BlockDefinition.SetVelocity
+        return (velocity.x as NumberValue.Fixed).value to (velocity.y as NumberValue.Fixed).value
+    }
+
+    @Test
+    fun undoInAValueFieldStepsTheProjectWhileAFilterKeepsItsOwn() = showingTheBall(1600, 1000, isAiPanelOpen = false) {
+        fun field(text: String) = onNode(hasSetTextAction() and hasText(text))
+        fun undoIn(text: String) {
+            field(text).performKeyInput { withKeyDown(shortcutKey) { pressKey(Key.Z) } }
+            waitForIdle()
+        }
+        field("200").performTextInput("5")
+        waitUntil(timeoutMillis = 5_000) { velocityOfTheBall() == 2005f to -300f }
+        field("-300").performTextInput("7")
+        waitUntil(timeoutMillis = 5_000) { velocityOfTheBall() == 2005f to -3007f }
+
+        field("Filter types, Scenes, and files").performTextInput("Brick")
+        waitForIdle()
+        undoIn("Brick")
+        onNode(hasSetTextAction() and hasText("Brick")).assertDoesNotExist()
+        assertEquals(2005f to -3007f, velocityOfTheBall())
+
+        field("-3007").requestFocus()
+        undoIn("-3007")
+        waitUntil(timeoutMillis = 5_000) { velocityOfTheBall() == 2005f to -300f }
+        field("-300").assertExists()
+        field("2005").assertExists()
+        onNode(hasContentDescription("Redo", substring = true)).assertIsEnabled()
     }
 }

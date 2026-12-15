@@ -148,7 +148,7 @@ internal fun WorkspaceCenter(
     }
     // The selection follows the Scene state a dispatch later, so the type editor waits for the Scene to close too.
     if (sceneEditing == SceneEditingState.Closed && selection == WorkspaceSelection.CustomEvents) {
-        CustomEventsEditor(vocabulary.customEvents, blockTypes, onCommand, onCommandIfValid, contentModifier, revealed)
+        ProjectBoundFields { CustomEventsEditor(vocabulary.customEvents, blockTypes, onCommand, onCommandIfValid, contentModifier, revealed) }
     } else if (sceneEditing == SceneEditingState.Closed && selectedBlockType != null) {
         TypeEditorOf(
             modifier = contentModifier,
@@ -264,25 +264,27 @@ private fun SceneContent(
     // Kept here rather than in the Scene's pane, so that a Scene opened again goes on with its flash instead of starting it anew.
     val flashStartedAt = remember(shownAiStep?.flashKey, revealed) { System.currentTimeMillis() }
     when (sceneEditing) {
-        is SceneEditingState.Open -> SceneEditorPane(
-            modifier = modifier,
-            state = sceneEditing,
-            onCommand = { onCommand(it) {} },
-            actorTypeDragState = actorTypeDragState,
-            panelLayout = panelLayout,
-            actorTypes = actorTypes,
-            managerTypes = managerTypes,
-            audioFiles = audioFiles,
-            description = sceneDescriptions[sceneEditing.sceneName],
-            broughtBack = broughtBack,
-            onPlay = { onPlayScene(sceneEditing.sceneName) },
-            onReload = onReloadScene,
-            onClose = onCloseScene,
-            onViewFailed = { exception, isShowingOlderClasses -> onSceneViewFailed(sceneEditing.revision, exception, isShowingOlderClasses) },
-            pictureHost = editorAttention,
-            highlight = revealed?.highlightInScene(sceneEditing.sceneName, flashStartedAt)
-                ?: shownAiStep?.let { it.step.highlightInScene(sceneEditing.sceneName, it.flashKey, flashStartedAt) },
-        )
+        is SceneEditingState.Open -> ProjectBoundFields {
+            SceneEditorPane(
+                modifier = modifier,
+                state = sceneEditing,
+                onCommand = { onCommand(it) {} },
+                actorTypeDragState = actorTypeDragState,
+                panelLayout = panelLayout,
+                actorTypes = actorTypes,
+                managerTypes = managerTypes,
+                audioFiles = audioFiles,
+                description = sceneDescriptions[sceneEditing.sceneName],
+                broughtBack = broughtBack,
+                onPlay = { onPlayScene(sceneEditing.sceneName) },
+                onReload = onReloadScene,
+                onClose = onCloseScene,
+                onViewFailed = { exception, isShowingOlderClasses -> onSceneViewFailed(sceneEditing.revision, exception, isShowingOlderClasses) },
+                pictureHost = editorAttention,
+                highlight = revealed?.highlightInScene(sceneEditing.sceneName, flashStartedAt)
+                    ?: shownAiStep?.let { it.step.highlightInScene(sceneEditing.sceneName, it.flashKey, flashStartedAt) },
+            )
+        }
         is SceneEditingState.Unsupported -> CenterNotice(
             modifier = modifier,
             title = sceneEditing.scene.name,
@@ -334,22 +336,24 @@ private fun TypeEditorOf(
     val kotlinParent = remember(definition, blockTypes, vocabulary.kotlinParents) {
         KotlinParent.of(definition, ActorTypeFamily(blockTypes.filterIsInstance<ActorTypeDefinition>()), vocabulary.kotlinParents)
     }
-    BlockTypeEditor(
-        modifier = modifier,
-        definition = definition,
-        scope = context.scope,
-        sprites = sprites,
-        fonts = fonts,
-        inheritance = context.inheritance.withKotlinParents(vocabulary.kotlinParents.filter { it.kind == definition.kind }, kotlinParent),
-        ownCategories = context.ownCategories,
-        isChangedByHand = isChangedByHand,
-        onCommand = onCommand,
-        currentDefinition = { currentBlockType(definition.name) },
-        onCommandIfValid = onCommandIfValid,
-        onTypeSelected = onTypeSelected,
-        highlight = highlight,
-        onEventShown = { index, type -> editorAttention?.showEvent(definition, index, type) },
-    )
+    ProjectBoundFields {
+        BlockTypeEditor(
+            modifier = modifier,
+            definition = definition,
+            scope = context.scope,
+            sprites = sprites,
+            fonts = fonts,
+            inheritance = context.inheritance.withKotlinParents(vocabulary.kotlinParents.filter { it.kind == definition.kind }, kotlinParent),
+            ownCategories = context.ownCategories,
+            isChangedByHand = isChangedByHand,
+            onCommand = onCommand,
+            currentDefinition = { currentBlockType(definition.name) },
+            onCommandIfValid = onCommandIfValid,
+            onTypeSelected = onTypeSelected,
+            highlight = highlight,
+            onEventShown = { index, type -> editorAttention?.showEvent(definition, index, type) },
+        )
+    }
 }
 
 /**

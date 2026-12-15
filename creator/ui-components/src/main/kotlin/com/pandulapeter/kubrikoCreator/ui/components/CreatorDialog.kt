@@ -15,6 +15,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -40,7 +41,7 @@ public fun CreatorDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        text = text,
+        text = { CompositionLocalProvider(LocalProjectBoundKeys provides null, content = text) },
         confirmButton = confirmButton,
         dismissButton = dismissButton,
     )

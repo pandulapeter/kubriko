@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -107,7 +108,9 @@ public fun MasterDetailDialog(
                         (fadeIn(CreatorMotion.medium()) + slideInVertically(CreatorMotion.medium()) { it / 40 }) togetherWith fadeOut(CreatorMotion.short())
                     },
                 ) { key ->
-                    pages.firstOrNull { it.key == key }?.let { PageContent(it) }
+                    pages.firstOrNull { it.key == key }?.let { page ->
+                        CompositionLocalProvider(LocalProjectBoundKeys provides null) { PageContent(page) }
+                    }
                 }
                 HorizontalDivider()
                 Box(
