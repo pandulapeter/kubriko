@@ -14,6 +14,8 @@ The one way Creator adds, changes, renames, and deletes sprites, fonts, sounds, 
 - Each is named by its path from `composeResources`, and a command acts on every source set's copy in the game's own
   module (the one new Scenes go to; another module's are another `Res`), found on disk, since the last scan may be a
   second old. A name any image of `drawable` already makes into an accessor is refused.
+- A rename is recorded in `MovedFiles` as soon as the files moved, before anything tells that they did, or what shows
+  one would take it for deleted.
 - Undo steps check only the structure (`validateRestoring`) for the same reason, and each raises
   `CommandContext.filesRevision`, which the watcher never reports, so the tree is scanned again.
 - A sprite's pixels change only through `editSpriteImage`, on its frames (`SpriteFrames`), and its undo writes the image

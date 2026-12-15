@@ -170,6 +170,32 @@ class ResourceCommandsTest {
     }
 
     @Test
+    fun aRenamedSpriteIsRecordedAsMovedInEverySourceSet() = runTest {
+        val context = context(sprites = listOf("drawable/ball.png"))
+        context.file("src/wasmJsMain/composeResources/drawable/ball.png").apply { parentFile.mkdirs() }.writeBytes(png)
+        assertNull(RenameResource.apply(context, RenameResource.Input("drawable/ball.png", "drawable/orb.png")).failure)
+        assertEquals("$resources/drawable/orb.png", context.movedFiles.whereIs("$resources/drawable/ball.png"))
+        assertEquals("src/wasmJsMain/composeResources/drawable/orb.png", context.movedFiles.whereIs("src/wasmJsMain/composeResources/drawable/ball.png"))
+    }
+
+    @Test
+    fun undoingARenameRecordsTheMoveBack() = runTest {
+        val context = context(sprites = listOf("drawable/ball.png"))
+        val renamed = RenameResource.apply(context, RenameResource.Input("drawable/ball.png", "drawable/orb.png"))
+        assertNull(renamed.inverse!!.copy(isRestoring = true).apply(context).failure)
+        assertEquals("$resources/drawable/ball.png", context.movedFiles.whereIs("$resources/drawable/orb.png"))
+        assertNull(context.movedFiles.whereIs("$resources/drawable/ball.png"))
+    }
+
+    @Test
+    fun aSpriteAddedWhereOneWasRenamedFromIsNotTheRenamedOne() = runTest {
+        val context = context(sprites = listOf("drawable/ball.png"))
+        RenameResource.apply(context, RenameResource.Input("drawable/ball.png", "drawable/orb.png"))
+        assertNull(AddResource.apply(context, AddResource.Input(sourceFile("b.png", png).path, "drawable/ball.png")).failure)
+        assertNull(context.movedFiles.whereIs("$resources/drawable/ball.png"))
+    }
+
+    @Test
     fun renamingKeepsWhatTheFileIs() = runTest {
         val context = context(sprites = listOf("drawable/ball.png", "drawable/bat.png"), sounds = listOf("files/sounds/hit.wav"))
         fun rejection(path: String, newPath: String) = Invocation(RenameResource, RenameResource.Input(path, newPath)).validate(context)

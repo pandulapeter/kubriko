@@ -10,8 +10,8 @@
 package com.pandulapeter.kubrikoCreator.screenplay
 
 /**
- * Where Kubriko Creator moved its pages and documents to, by their paths from the project's root, so that what shows one
- * follows it rather than closing. Only the latest moves are kept.
+ * Where Kubriko Creator moved the project's pages, documents, sprites, fonts, sounds, and music to, by their paths from the
+ * project's root, so that what shows one follows it rather than closing. Only the latest moves are kept.
  */
 public class MovedFiles {
     private val destinations = LinkedHashMap<String, String>()
@@ -26,6 +26,11 @@ public class MovedFiles {
         destinations[from] = to
         while (destinations.size > MAXIMUM_SIZE) destinations.remove(destinations.keys.first())
     }
+
+    /**
+     * Records that a file was written at [path], so what moved away from there before no longer applies.
+     */
+    public fun forget(path: String): Unit = synchronized(destinations) { destinations.remove(path) }
 
     /**
      * Where the file that was at [path] went, following one move after another, or null if it wasn't moved.

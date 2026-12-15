@@ -49,6 +49,7 @@ import com.pandulapeter.kubrikoCreator.ui.screenplay.markdownTitleOf
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberReviewOf
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditing
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditor
+import com.pandulapeter.kubrikoCreator.ui.sprites.rememberIdentityOf
 import com.pandulapeter.kubrikoCreator.workspace.Reveal
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import kotlinx.coroutines.flow.Flow
@@ -123,7 +124,8 @@ internal fun WorkspaceCenter(
     onUserInput: () -> Unit = {},
     gameMap: @Composable (Modifier) -> Unit = {},
 ) {
-    val contentModifier = modifier.reportingUserInput(onUserInput).fadeInOnChange(shownContentKey(selection, typeEditorIdentity, sceneEditing))
+    val spriteIdentity = (selection as? WorkspaceSelection.Sprite)?.let { sprites.state.rememberIdentityOf(it.path) }
+    val contentModifier = modifier.reportingUserInput(onUserInput).fadeInOnChange(shownContentKey(selection, typeEditorIdentity, sceneEditing, spriteIdentity))
     val newestReveal = remember { NewestHighlight() }.revealIfNewer(revealed, shownAiStep?.flashKey)
     val markdownTitle = markdownTitleOf(selection)
     val actorTypes = remember(blockTypes, vocabulary.kotlinParents) { KotlinParent.withSpritesDrawn(blockTypes.filterIsInstance<ActorTypeDefinition>(), vocabulary.kotlinParents) }
@@ -198,7 +200,7 @@ internal fun WorkspaceCenter(
             onClose = onCloseScene,
         )
     } else if (selection is WorkspaceSelection.Sprite && sceneEditing == SceneEditingState.Closed) {
-        SpriteContent(contentModifier, selection.path, resources, sprites)
+        SpriteContent(contentModifier, selection.path, spriteIdentity, resources, sprites)
     } else if (selection == WorkspaceSelection.GameMap && sceneEditing == SceneEditingState.Closed) {
         gameMap(contentModifier)
     } else if (selection == WorkspaceSelection.None) {
@@ -209,19 +211,21 @@ internal fun WorkspaceCenter(
 }
 
 /**
- * The sprite at [path] among the project's [resources] in the sprite editor, which starts over for another one.
+ * The sprite at [path] in the sprite editor, which starts over for one of another [identity], and reads it again whenever
+ * the project's [resources] were scanned.
  */
 @Composable
 private fun SpriteContent(
     modifier: Modifier,
     path: String,
+    identity: Any?,
     resources: Map<ResourceGroup, List<ProjectResource>>,
     sprites: SpriteEditing,
-) = key(path) {
+) = key(identity) {
     SpriteEditor(
         modifier = modifier,
         path = path,
-        file = remember(resources, path) { SpriteFiles.of(resources).files[path] },
+        file = sprites.openFile,
         sheet = sprites.sheets.sheetOfSprite(path),
         revision = sprites.imagesRevision to resources,
         state = sprites.state,
@@ -391,12 +395,17 @@ private fun TypeEditorOf(
 
 /**
  * What the center shows, as far as a change of it should fade the new content in: a Scene by its name whatever its state
- * (so its preview fades in after its progress), a type by its [typeIdentity], so that a rename fades nothing, or the hint.
+ * (so its preview fades in after its progress), a type by its [typeIdentity] and a sprite by its [spriteIdentity], so that a
+ * rename fades nothing, or the hint.
  */
-internal fun shownContentKey(selection: WorkspaceSelection, typeIdentity: Int, sceneEditing: SceneEditingState): Any = when (sceneEditing) {
+internal fun shownContentKey(selection: WorkspaceSelection, typeIdentity: Int, sceneEditing: SceneEditingState, spriteIdentity: Any? = null): Any = when (sceneEditing) {
     is SceneEditingState.Open -> sceneEditing.sceneName
     is SceneEditingState.Unsupported -> sceneEditing.scene.name
     is SceneEditingState.Failed -> sceneEditing.scene.name
     is SceneEditingState.Preparing -> sceneEditing.scene.name
-    SceneEditingState.Closed -> if (selection is WorkspaceSelection.BlockType) typeIdentity else selection
+    SceneEditingState.Closed -> when (selection) {
+        is WorkspaceSelection.BlockType -> typeIdentity
+        is WorkspaceSelection.Sprite -> spriteIdentity ?: selection
+        else -> selection
+    }
 }

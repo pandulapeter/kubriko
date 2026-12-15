@@ -484,7 +484,7 @@ private fun WorkspaceCenterOf(
     markdownLinks = rememberPageLinks(controller.commands.context, controller.selection, selection, markdown?.text, blockTypes, resources),
     markdownIdentity = rememberMarkdownIdentity(selection, controller.commands.context.movedFiles),
     onAddPageImage = rememberPageImageAdder(selection) { controller.commands.dispatch(it) },
-    sprites = rememberSpriteEditing(controller.commands, controller.selection, uiState.spriteEditor),
+    sprites = rememberSpriteEditing(controller.commands, controller.selection, uiState.spriteEditor, selection, resources),
     gameResources = remember(resources) { GameResources.of(controller.commands.context) },
     revealed = controller.selection.revealed.collectAsState().value,
     onUserInput = uiState.userActivity::onInput,

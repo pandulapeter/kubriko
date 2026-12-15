@@ -24,8 +24,8 @@ module otherwise.
 1. **The fixes and the regression read** are done: every simple finding was fixed, dropped, or moved to a plan, and what
    two reads of `d987efa4c..HEAD` found was fixed or planned the same way.
 2. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
-   under its header): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
-   `generated-code-and-store.md` here, each opening with the order its plans go in. Batches 1 to 15 of Execution are carried out; the
+   under its header): `workspace-and-shell.md`, `assistant-and-commands.md`, and `generated-code-and-store.md` here, each
+   opening with the order its plans go in. Batches 1 to 16 of Execution are carried out; the
    rest go on in the order listed, as the user asked on 2026-12-15, asking the user whether to continue about every half
    hour. A batch goes to one fresh agent on Opus, whose whole brief is
    `BATCH-BRIEF.md` here plus the batch's line and what the batches before it changed under its plans (the last
@@ -69,7 +69,6 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-16. **The sprite editor:** E21.
 17. **The Scene editor's classes:** W6, W8, W20, W10.
 18. **The console:** S24, S11, W19.
 19. **Templates, upgrades, and Gradle:** I1, W9, S10, I21.
@@ -110,3 +109,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
 - The custom Events editor (`useOf`) looks for senders among the types only, so an Event that only one of the project's
   shared custom Blocks sends, or only Kotlin (`send<Name>`, `queue<Name>`), reads "Nothing sends it yet", and the health
   check counts Kotlin but may miss a shared custom Block the same way (`CustomEventChecks`): count both.
+- A page or document created where another one was moved away from (`hero` moved to `cast/hero`, then a new `hero`), and
+  deleted while it is open, shows the one moved instead of closing, since its writes never take the old move back, as a
+  sprite's do (`MovedFiles.forget` in `ReplaceFiles`): forget it in `ScreenplayStore`'s and `DocumentStore`'s writes too.

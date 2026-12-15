@@ -34,6 +34,13 @@ class ShownSelectionTest {
     }
 
     @Test
+    fun aRenamedSpriteFadesNothingInAndAnotherOneDoes() {
+        val ball = shownContentKey(WorkspaceSelection.Sprite("drawable/ball.png"), 0, SceneEditingState.Closed, spriteIdentity = "first")
+        assertEquals(ball, shownContentKey(WorkspaceSelection.Sprite("drawable/orb.png"), 0, SceneEditingState.Closed, spriteIdentity = "first"))
+        assertNotEquals(ball, shownContentKey(WorkspaceSelection.Sprite("drawable/wall.png"), 0, SceneEditingState.Closed, spriteIdentity = "second"))
+    }
+
+    @Test
     fun aRenamedTypeFadesNothingInAndAnotherOneDoes() {
         val ball = shownContentKey(WorkspaceSelection.BlockType("Ball"), 1, SceneEditingState.Closed)
         assertEquals(ball, shownContentKey(WorkspaceSelection.BlockType("Puck"), 1, SceneEditingState.Closed))

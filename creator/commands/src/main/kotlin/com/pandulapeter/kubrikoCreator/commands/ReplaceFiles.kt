@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.writeBytesAtomically
 import com.pandulapeter.kubrikoCreator.project.FontFolderStore
@@ -76,6 +77,7 @@ internal object ReplaceFiles : WriteCommand<ReplaceFiles.Input> {
             if (!file.delete() && file.exists()) throw IOException("${file.path} couldn't be deleted.")
         } else {
             file.writeBytesAtomically(bytes)
+            movedFiles.forget(projectPathOf(file))
         }
         scenes.ownWrites.record(file)
         onFilesChanged()

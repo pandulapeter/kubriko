@@ -9,10 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.Role
@@ -47,33 +45,15 @@ import androidx.compose.ui.test.withKeyDown
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
-import com.pandulapeter.kubrikoCreator.ai.assistant.AcpAgent
 import com.pandulapeter.kubrikoCreator.ai.assistant.Assistant
-import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantController
-import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantSettingsStore
-import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantStorage
-import com.pandulapeter.kubrikoCreator.ai.assistant.FakeAgentLauncher
-import com.pandulapeter.kubrikoCreator.ai.assistant.SecretStore
 import com.pandulapeter.kubrikoCreator.context.BreakoutFixture
-import com.pandulapeter.kubrikoCreator.mcp.McpController
-import com.pandulapeter.kubrikoCreator.mcp.McpSettingsStore
-import com.pandulapeter.kubrikoCreator.mcp.McpToolServer
-import com.pandulapeter.kubrikoCreator.mcp.clients.AiClientsController
-import com.pandulapeter.kubrikoCreator.mcp.clients.ProcessRunner
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
-import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
-import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
-import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -83,20 +63,6 @@ import kotlin.test.assertEquals
  */
 @OptIn(ExperimentalTestApi::class)
 class WorkspaceScreenTest {
-
-    private object NoProcesses : ProcessRunner {
-        override fun exists(command: String) = false
-        override fun locate(command: String): String? = null
-        override fun run(command: String, arguments: List<String>) = ProcessRunner.Result(127, "")
-        override fun aliases() = emptyMap<String, String>()
-    }
-
-    private object NoSecrets : SecretStore {
-        override val isAvailable = false
-        override fun read(name: String): String? = null
-        override fun write(name: String, value: String) = false
-        override fun delete(name: String) = Unit
-    }
 
     /**
      * Tells the workspace shown whether its folder is there, as its watcher would.
@@ -108,55 +74,24 @@ class WorkspaceScreenTest {
 
     private fun showingTheBall(width: Int, height: Int, isAiPanelOpen: Boolean = true, block: ComposeUiTest.() -> Unit) = uiTest(width, height) {
         val directory = testDirectory()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-        val controller = workspaceController(
-            project = CreatorProject(rootDirectory = directory, name = "Breakout"),
-            parentScope = scope,
-            ioDispatcher = Dispatchers.IO,
-            blockTypeRepository = repository,
-            openGitRepository = { null },
-            startWatching = { _, presence ->
-                onRootPresence = presence
-                AutoCloseable {}
-            },
-        )
-        val mcp = McpController(
-            server = McpToolServer(executor = { null }, callDispatcher = Dispatchers.Default, version = "1.0.0"),
-            store = McpSettingsStore(File(directory, "mcp.json")),
-            scope = scope,
-            ioDispatcher = Dispatchers.IO,
-        )
-        val assistant = AssistantController(
-            scope = scope,
-            runner = NoProcesses,
-            storage = AssistantStorage(settings = AssistantSettingsStore(File(directory, "assistant.json")), secrets = NoSecrets),
-            signInLauncher = FakeAgentLauncher(),
-            ioDispatcher = Dispatchers.IO,
-            createAssistant = { command, _, profile ->
-                Assistant(
-                    agent = AcpAgent(command, FakeAgentLauncher(), AcpAgent.clientInfo("1.0.0"), scope, Dispatchers.IO),
-                    toolServer = McpToolServer(executor = { null }, callDispatcher = Dispatchers.Default, version = "1.0.0"),
+        showingWorkspace(
+            directory = directory,
+            isAiEnabled = { isAiEnabled },
+            createController = { scope ->
+                workspaceController(
+                    project = CreatorProject(rootDirectory = directory, name = "Breakout"),
+                    parentScope = scope,
                     ioDispatcher = Dispatchers.IO,
-                    profile = profile,
+                    blockTypeRepository = repository,
+                    openGitRepository = { null },
+                    startWatching = { _, presence ->
+                        onRootPresence = presence
+                        AutoCloseable {}
+                    },
                 )
             },
-        )
-        try {
-            showing {
-                CompositionLocalProvider(LocalIsAiEnabled provides isAiEnabled) {
-                WorkspaceScreen(
-                    controller = controller,
-                    uiState = remember(controller) { WorkspaceUiState() },
-                    mcp = mcp,
-                    aiClients = AiClientsController(mcp = mcp, runner = NoProcesses, scope = scope, ioDispatcher = Dispatchers.IO),
-                    assistant = assistant,
-                    panelLayout = PanelLayout(emptyMap(), { _, _ -> }, {}),
-                    onOpenProject = {},
-                    onCloseProject = { closings++ },
-                    onOpenSettings = {},
-                )
-                }
-            }
+            onCloseProject = { closings++ },
+        ) {
             awaitText("Ball")
             onNodeWithText("Ball").performClick()
             awaitText("When added to the Scene")
@@ -165,19 +100,11 @@ class WorkspaceScreenTest {
                 awaitSetupChip()
             }
             block()
-        } finally {
-            assistant.close()
-            mcp.close()
-            controller.close()
-            scope.cancel()
         }
     }
 
     private fun ComposeUiTest.awaitSetupChip() =
         waitUntil(timeoutMillis = 5_000) { onAllNodesWithContentDescription("Assistant setup").fetchSemanticsNodes().isNotEmpty() }
-
-    private fun ComposeUiTest.awaitText(text: String, substring: Boolean = false) =
-        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty() }
 
     private fun tab(title: String) = hasText(title) and isSelectable()
 

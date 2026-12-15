@@ -128,11 +128,19 @@ internal class SpriteEditorState : EditorHistory {
         private set
 
     /**
+     * Tells the sprite shown apart from the one before it, but not from itself once its file was moved ([followSprite]),
+     * so that what shows it keeps what it holds across the move.
+     */
+    var identity: Any = Any()
+        private set
+
+    /**
      * Starts over for the sprite at [path] unless it is already shown: its first frame, in the middle, nothing selected.
      */
     fun showSprite(path: String) {
         if (path == shownSprite) return
         shownSprite = path
+        identity = Any()
         isFitPending = true
         frameIndex = 0
         pan = Offset.Zero
@@ -141,6 +149,13 @@ internal class SpriteEditorState : EditorHistory {
         floating = null
         draft = null
         outsideChange = null
+    }
+
+    /**
+     * Keeps everything for the sprite at [path], if it is shown, now that its file is at [newPath].
+     */
+    fun followSprite(path: String, newPath: String) {
+        if (path == shownSprite) shownSprite = newPath
     }
 
     /**

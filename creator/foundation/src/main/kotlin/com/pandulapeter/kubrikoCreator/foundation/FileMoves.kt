@@ -15,6 +15,12 @@ import java.nio.file.Files
 import java.util.UUID
 
 /**
+ * Whether this file is there under exactly its name: macOS and Windows also find a file by its name in another case, such
+ * as the one it had before only the case of it changed. Blocks.
+ */
+public fun File.isFileNamedExactly(): Boolean = isFile && parentFile?.list()?.contains(name) != false
+
+/**
  * Moves this file to [target], creating the folders [target] needs, and never over another file. A move that changes
  * only the case of the name (onto the same file, where names ignore case) goes through a temporary name, since macOS
  * keeps the old name when a file is renamed straight to it.

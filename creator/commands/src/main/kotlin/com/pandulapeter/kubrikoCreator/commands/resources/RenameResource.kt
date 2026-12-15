@@ -82,7 +82,8 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
 
     /**
      * Moves [files] (each at [path] from its `composeResources` folder) to [newPath], moving back those moved already
-     * when one can't be.
+     * when one can't be, and records the moves ([CommandContext.movedFiles]) at once, so a file shown is never taken for
+     * deleted.
      *
      * @return How the files moved, by their paths from the project's root, or null if one couldn't be moved.
      */
@@ -98,7 +99,7 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
             scenes.ownWrites.record(target)
             moved += file to target
         }
-        return moved.map { (from, to) -> PathMove(projectPathOf(from), projectPathOf(to)) }
+        return moved.map { (from, to) -> PathMove(projectPathOf(from), projectPathOf(to)) }.onEach { movedFiles.record(it.from, it.to) }
     }
 
     /**

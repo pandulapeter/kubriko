@@ -22,7 +22,8 @@ user's.
   still be deleted, and every deleted document comes back with the bytes it had.
 - Links are relative Markdown links to the thing's own file (`PageLinks`), so they work on GitHub and in IntelliJ too;
   `Mention` tells what they name from the path alone, so a mention of something deleted still says what it was.
-- Creator's own moves are recorded (`MovedFiles`), so the open page follows them, keeping what is being typed.
+- Creator's own moves are recorded (`MovedFiles`), sprites' and the other resources' too, so the open page or sprite
+  follows them, keeping what is being typed or drawn.
 - A page's shape (a `# Title`, a one-sentence summary as its first paragraph, headed sections, and an optional `##
   Planned` list at the end, read by `PageText`) is checked by the health checks, never forced on the user. With AI
   features off, pages, mentions, and their checks all stay, being the editor's.

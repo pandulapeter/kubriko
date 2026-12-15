@@ -24,3 +24,8 @@ would be written over.
   unchanged draft, and is offered beside a changed one rather than dropping either. Its `SpriteEditorState` lives as
   long as the workspace, so the colors, the tool, and what was copied go from one sprite to the next, while the view and
   the selection start over.
+- The editor follows its sprite (`rememberOpenSpriteFile`): renamed in Creator, it stays open with its view and its
+  changes, under an identity of its own rather than its path; gone from the disk and the scan, it closes without
+  asking, since its changes could be saved nowhere, and the console says they were dropped. A file that isn't there
+  leaves the frames read before shown until then, so a rename never flashes a notice, and a project whose whole folder
+  is gone keeps its draft.

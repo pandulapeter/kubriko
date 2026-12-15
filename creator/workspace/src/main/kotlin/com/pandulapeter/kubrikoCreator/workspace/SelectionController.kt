@@ -127,6 +127,24 @@ public class SelectionController internal constructor(
     public fun openSprite(path: String): Unit = openText(WorkspaceSelection.Sprite(path))
 
     /**
+     * Shows the sprite at [newPath] in place of the one at [path], where its file was moved, if that is shown, without
+     * asking the [leaveGuard]: it is the same sprite, whose changes stay.
+     */
+    public fun followSprite(path: String, newPath: String) {
+        if (openText.value == WorkspaceSelection.Sprite(path)) openText.value = WorkspaceSelection.Sprite(newPath)
+    }
+
+    /**
+     * Shows nothing in place of the sprite at [path], if that is shown, without asking the [leaveGuard], which is let go
+     * of: the sprite is gone, so there is nothing its changes could be saved to.
+     */
+    public fun closeGoneSprite(path: String) {
+        if (openText.value != WorkspaceSelection.Sprite(path)) return
+        leaveGuard = null
+        openText.value = null
+    }
+
+    /**
      * Shows the Game map, closing the Scene and deselecting the type.
      */
     public fun openGameMap(): Unit = openText(WorkspaceSelection.GameMap)

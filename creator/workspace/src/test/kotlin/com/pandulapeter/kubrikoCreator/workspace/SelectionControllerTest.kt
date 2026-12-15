@@ -275,4 +275,43 @@ class SelectionControllerTest {
         controller.selection.clear()
         assertEquals(WorkspaceSelection.None, controller.selection.current.value)
     }
+
+    @Test
+    fun followingASpriteKeepsItShownWithoutAsking() = runTest {
+        val selection = createController().selection
+        selection.openSprite("drawable/hero.png")
+        var questions = 0
+        selection.leaveGuard = { questions++ }
+        selection.followSprite("drawable/hero.png", "drawable/knight.png")
+        assertEquals(WorkspaceSelection.Sprite("drawable/knight.png"), selection.current.value)
+        assertEquals(0, questions)
+        assertTrue(selection.isLeaveGuarded, "its changes still ask when it is left")
+    }
+
+    @Test
+    fun followingOrClosingASpriteThatIsNotShownChangesNothing() = runTest {
+        val selection = createController().selection
+        selection.openSprite("drawable/hero.png")
+        selection.leaveGuard = {}
+        selection.followSprite("drawable/ship.png", "drawable/boat.png")
+        selection.closeGoneSprite("drawable/ship.png")
+        assertEquals(WorkspaceSelection.Sprite("drawable/hero.png"), selection.current.value)
+        assertTrue(selection.isLeaveGuarded)
+        selection.leaveGuard = null
+        selection.selectType("Player")
+        selection.followSprite("drawable/hero.png", "drawable/knight.png")
+        assertEquals(WorkspaceSelection.BlockType("Player"), selection.current.value)
+    }
+
+    @Test
+    fun aGoneSpriteIsClosedWithoutAsking() = runTest {
+        val selection = createController().selection
+        selection.openSprite("drawable/hero.png")
+        var questions = 0
+        selection.leaveGuard = { questions++ }
+        selection.closeGoneSprite("drawable/hero.png")
+        assertEquals(WorkspaceSelection.None, selection.current.value)
+        assertEquals(0, questions)
+        assertFalse(selection.isLeaveGuarded)
+    }
 }

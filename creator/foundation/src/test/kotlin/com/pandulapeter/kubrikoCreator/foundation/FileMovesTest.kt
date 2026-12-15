@@ -40,6 +40,16 @@ class FileMovesTest {
     }
 
     @Test
+    fun aFileIsFoundOnlyUnderItsExactName() {
+        File(root, "Guide.md").writeText("Guide")
+        File(root, "folder").mkdirs()
+        assertTrue(File(root, "Guide.md").isFileNamedExactly())
+        assertFalse(File(root, "guide.md").isFileNamedExactly())
+        assertFalse(File(root, "missing.md").isFileNamedExactly())
+        assertFalse(File(root, "folder").isFileNamedExactly())
+    }
+
+    @Test
     fun aMoveOntoItselfChangesNothing() {
         File(root, "guide.md").writeText("Guide")
         assertTrue(File(root, "guide.md").moveWithoutReplacing(File(root, "guide.md")))

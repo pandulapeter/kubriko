@@ -29,6 +29,14 @@ class MovedFilesTest {
     }
 
     @Test
+    fun `a file written where one was moved from isn't the one that was moved`() {
+        val moved = MovedFiles()
+        moved.record("a.md", "b.md")
+        moved.forget("a.md")
+        assertNull(moved.whereIs("a.md"))
+    }
+
+    @Test
     fun `only the latest moves are kept`() {
         val moved = MovedFiles()
         repeat(300) { moved.record("$it.md", "${it + 1000}.md") }

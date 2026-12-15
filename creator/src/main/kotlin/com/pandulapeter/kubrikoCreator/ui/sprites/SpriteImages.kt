@@ -14,6 +14,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
+import com.pandulapeter.kubrikoCreator.foundation.isFileNamedExactly
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.sprites.pixels.SpriteFrames
@@ -63,15 +64,20 @@ internal fun imageBitmapOf(width: Int, height: Int, bytes: ByteArray): ImageBitm
 /**
  * The frames of the sprite in [file], cut as [sheet] says, read off the main thread whenever [revision] changes (an edit
  * written, or the files scanned again after a change outside), and decoded again only when the file's bytes changed,
- * since one write raises both; the frames read before stay shown meanwhile. Its caller shows one sprite (keyed by
+ * since one write raises both; the frames read before stay shown meanwhile, and while the file isn't there under its
+ * name, until whoever follows it ([rememberOpenSpriteFile]) says where it went. Its caller shows one sprite (keyed by
  * it), so frames never outlive theirs.
  */
 @Composable
 internal fun rememberSpriteFrames(file: File?, sheet: SpriteSheet?, revision: Any?): SpriteFramesRead {
     val reader = remember { SpriteImageReader() }
     return produceState<SpriteFramesRead>(SpriteFramesRead.Reading, file, sheet, revision) {
-        val image = file?.let { withContext(Dispatchers.IO) { reader.read(it) } }
-        value = image?.let { SpriteFramesRead.Read(SpriteFrames.of(it, sheet?.takeIf { sheet -> sheet.problemWithImage(it.width, it.height) == null })) } ?: SpriteFramesRead.Unreadable
+        val (image, isThere) = withContext(Dispatchers.IO) { file?.let(reader::read) to (file?.isFileNamedExactly() == true) }
+        value = when {
+            !isThere -> value as? SpriteFramesRead.Read ?: SpriteFramesRead.Unreadable
+            image == null -> SpriteFramesRead.Unreadable
+            else -> SpriteFramesRead.Read(SpriteFrames.of(image, sheet?.takeIf { it.problemWithImage(image.width, image.height) == null }))
+        }
     }.value
 }
 
