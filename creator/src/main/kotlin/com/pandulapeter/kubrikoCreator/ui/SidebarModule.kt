@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
  *   of several modules, Kotlin files only in a module that has some).
  * @param creatingGroups The groups new items and folders can be made in here: those whose files Kubriko Creator puts in
  *   this module. In another module's, what exists can be opened, renamed, and deleted, but nothing is added.
+ * @param fixedRows The rows it has whatever the project holds: only in the module holding the game of an opted-in project.
  * @param kotlinRootPackage The package every one of its Kotlin files is in ([rootPackageOf]).
  * @param documents The paths of the project's documents in its folder and not in a band of their own, listed after its
  *   groups, each plain folder of them a folder row.
@@ -45,16 +46,25 @@ internal data class SidebarModule(
     val creatingGroups: Set<FolderGroup>,
     val kotlinRootPackage: String = rootPackageOf(resources[ResourceGroup.KOTLIN].orEmpty()),
     val documents: List<String> = emptyList(),
+    val fixedRows: Set<SidebarFixedRow> = emptySet(),
 ) {
     /**
-     * This module narrowed to what matches [query] ([matchesSidebarFilter]), or null when nothing in it does.
+     * The rows of its Game group, which it shows only with some.
      */
-    fun filtered(query: String): SidebarModule? {
-        val shownGroups = folderGroups.mapValues { (_, state) -> state.filtered(query) }.filterValues { it.items.isNotEmpty() }
+    val gameRows: List<SidebarFixedRow> get() = SidebarFixedRow.entries.filter { it.isOfGame && it in fixedRows }
+
+    /**
+     * This module narrowed to what matches [query] ([matchesSidebarFilter]), and of its [fixedRows] to the
+     * [matchingFixedRows], or null when nothing in it does.
+     */
+    fun filtered(query: String, matchingFixedRows: Set<SidebarFixedRow> = emptySet()): SidebarModule? {
+        val shownFixedRows = fixedRows intersect matchingFixedRows
+        val shownGroups = folderGroups.mapValues { (_, state) -> state.filtered(query) }
+            .filter { (group, state) -> state.items.isNotEmpty() || (group == FolderGroup.ACTOR_TYPES && SidebarFixedRow.SHARED_CUSTOM_BLOCKS in shownFixedRows) }
         val shownResources = resources.mapValues { (_, groupResources) -> groupResources.filter { matchesSidebarFilter(it.name, query) } }.filterValues { it.isNotEmpty() }
         val shownResourceGroups = resourceGroups.filter { it in shownResources }
         val shownDocuments = documents.filter { matchesSidebarFilter(it.substringAfterLast('/'), query) }
-        return if (shownGroups.isEmpty() && shownResourceGroups.isEmpty() && shownDocuments.isEmpty()) {
+        return if (shownFixedRows.isEmpty() && shownGroups.isEmpty() && shownResourceGroups.isEmpty() && shownDocuments.isEmpty()) {
             null
         } else {
             copy(
@@ -63,6 +73,7 @@ internal data class SidebarModule(
                 resourceTrees = resourceTrees.mapValues { (_, state) -> state.filtered(query, FolderPaths::nameOf) },
                 resourceGroups = shownResourceGroups,
                 documents = shownDocuments,
+                fixedRows = shownFixedRows,
             )
         }
     }
@@ -87,6 +98,7 @@ internal data class SidebarModule(
      */
     fun outlineNodes(isGrouped: Boolean): List<SidebarOutline.Node> = buildList {
         val moduleKey = if (isGrouped) SidebarKeys.module(path).also { add(SidebarOutline.Node(it, parent = parent?.let(SidebarKeys::module), isFolder = false, isExpandedByDefault = holdsGame)) } else null
+        if (gameRows.isNotEmpty()) add(SidebarOutline.Node(SidebarKeys.game(path), moduleKey, isFolder = false))
         folderGroups.forEach { (group, state) ->
             val groupKey = SidebarKeys.folderGroup(path, group)
             add(SidebarOutline.Node(groupKey, moduleKey, isFolder = false, isCollapsible = false))

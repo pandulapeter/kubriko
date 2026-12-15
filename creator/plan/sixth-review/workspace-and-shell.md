@@ -16,7 +16,7 @@ W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
 `ui/Console.kt`).
-S18 and S22 come last, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group).
+S22 comes last, moved here from fix-6.
 W19 and W20 stand alone.
 
 ## W6: Release the Scene editor's classes once no view uses them, not after a fixed five seconds
@@ -368,62 +368,6 @@ Chosen: 1. The second design stays written down as the one not taken.
   of the inspector's hint.
 - Design 2: `SharedLibrariesTest.aNewerMinorOfCoroutinesOrSerializationIsRefused`, a newer patch of them only warns.
 
-## S18: Give what the whole game shares a place of its own in the sidebar
-
-**Kind:** UX  ·  **Severity:** low
-**Challenged:** amended — the Game group is worth its header only with S22's Game map row in it, so the two plans
-go together; it sits where the Screenplay group does, keeps its open state by a key of its own, and joins the row
-order the arrow keys follow (`SidebarListScope`).
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/FolderTreeSection.kt` (`projectWideItems`),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/ProjectSidebar.kt` (`moduleSections`),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarState.kt` (`isCustomEventsSelected`),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarKeys.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/SidebarOutline.kt` and `SidebarRows.kt` (where the group's state
-and rows are kept),
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/CLAUDE.md` (The sidebar), `src/main/composeResources/values/strings.xml`,
-tests: `src/test/.../ui/ProjectSidebarTest.kt`
-
-### Problem
-"Shared custom Blocks" and "Custom Events" are two fixed rows at the top of the Actor types group
-(`folderTreeSection`):
-
-```kotlin
-if (group == FolderGroup.ACTOR_TYPES && isCreating) projectWideItems(groupKey, group, indent, state, actions)
-```
-
-Custom Events are sent and received by Manager types as well, so someone working on a Manager type has to look for them
-under Actor types, and both rows scroll away with a long list of Actor types collapsed or filtered.
-
-### What was learned
-- The two rows are not alike. The shared custom Blocks are called by Actor types only (`BlockScope.of` adds
-  `ProjectCustomBlocks.signaturesCalledBy` only when `definition is ActorTypeDefinition`, and their editor says "Every
-  Actor type can call these as its own"), so their place under Actor types is accurate. Only Custom Events belong to
-  every type.
-- The finding's rename to "Custom Blocks" doesn't hold as written: that is the palette category of a type's own custom
-  Blocks (`block_category_custom`), and "Shared" is the word that tells the project's from a type's. Outside the Actor
-  types group the shorter name would also suggest that Manager types can call them.
-- A project of one module has no band at all (`ui/CLAUDE.md` → The sidebar: "Modules show their groups under a band
-  each (none in a project of one)"), and the group headers are all `FolderGroup`s with folders and a New entry, so
-  there is no existing "whole game" place to move a row into: it has to be made.
-- Whether the center shows the custom Events is kept in the Actor types group's `FolderTreeGroupState`
-  (`isCustomEventsSelected`), which moves with the row.
-
-### Fix
-A Game group: a first group in the module holding the game, with a header like the others' but no folders and no New
-entry, holding fixed rows: Custom Events, and the Game map, which S22 adds. Shared custom Blocks stay under Actor
-types, the only types that call them, under their name. The rows keep their keys' form (`SidebarKeys`), are matched by
-the filter by their titles as now, and the group is left out while the filter matches none of its rows. The group goes
-where the Screenplay group goes: in the module holding the game only. With Custom Events alone it is a header over one
-row, so S18 lands first and S22 right after it, in the same batch, adding the Game map row. The header's open state
-gets a key of its own in `SidebarKeys`, and the header and its rows are listed through `SidebarListScope`, so the arrow
-keys reach them.
-
-### Tests
-- `ProjectSidebarTest`: Custom Events shows once, outside the Actor types group, in the module holding the game only;
-  it is selected while the center shows the custom Events; the filter finds it by its title and hides its group
-  otherwise; a module that isn't creating shows neither row; the group stays closed across a filter cleared, as the
-  others do.
-
 ## S22: Make the Game map easy to find, and give an empty conversation prompts to start from
 
 **Kind:** UX  ·  **Severity:** low
@@ -459,7 +403,7 @@ texts, and cost (the map no longer stays beside the editor it leads to) are name
 - The workspace's empty hint now says where the assistant is and how quick open is reached.
 
 ### Fix
-S22 lands right after S18, whose Game group it adds its row to.
+The map's row joins Custom Events in the sidebar's Game group (`SidebarFixedRow`, `gameSection`).
 
 1. **The Game map, a row in the sidebar's Game group:** the map opens in the center, where its lists have room, titled
    "Game map", and stays with AI features off, since the digest and the findings are the workspace's (`GameMapState`);

@@ -81,11 +81,13 @@ internal fun SidebarListScope.resourceGroupSection(
     val folderGroup = group.folderGroup?.takeIf { resourceTree != null }
     val isEmpty = groupResources.isEmpty() && resourceTree?.hasShownFolders != true
     row(key = groupKey, parent = bandKey, treeKey = groupKey.takeUnless { isEmpty }) {
-        ResourceGroupHeader(
+        SidebarClosableHeader(
             modifier = sidebarItemMotion().then(
                 if (kind != null && folderGroup != null) Modifier.folderDropTarget(dragState, SidebarDragState.FolderKey(folderGroup, resourceTree?.root.orEmpty(), module.path)) else Modifier,
             ),
-            group = group,
+            icon = group.icon,
+            title = stringResource(group.title),
+            accent = Accent.CODE,
             indent = module.depth,
             isExpanded = isExpanded,
             isEmpty = isEmpty,
@@ -123,59 +125,6 @@ internal fun SidebarListScope.resourceGroupSection(
             tree = tree,
         )
         else -> Unit
-    }
-}
-
-/**
- * The header of a group of files, opened and closed by a click, with [subfolderActions] before its chevron while it
- * holds folders, and its content [indent] levels in, as the module it belongs to is. While it [isEmpty], it is faded and
- * opens nothing.
- */
-@Composable
-private fun ResourceGroupHeader(
-    group: ResourceGroup,
-    indent: Int,
-    isExpanded: Boolean,
-    isEmpty: Boolean,
-    onToggle: () -> Unit,
-    subfolderActions: SubfolderActions?,
-    actions: List<ContextAction>,
-    modifier: Modifier = Modifier,
-) {
-    val hover = rememberHoverRevealState()
-    val menu = rememberRightClickMenuState()
-    val isPointedAt = hover.isActive || isAtSidebarKeys()
-    PanelHeader(
-        modifier = modifier
-            .then(if (isEmpty) Modifier.alpha(EMPTY_GROUP_ALPHA) else Modifier)
-            .sidebarRow(onClick = onToggle.takeUnless { isEmpty }, actions = actions, menu = menu)
-            .hoverReveal(hover)
-            .then(if (actions.isEmpty()) Modifier else Modifier.rightClickMenu(menu))
-            .padding(start = SIDEBAR_INDENT * indent),
-        icon = group.icon,
-        title = stringResource(group.title),
-        accent = Accent.CODE,
-    ) {
-        if (subfolderActions != null) {
-            ExpandCollapseButtons(
-                isShown = isPointedAt,
-                actions = subfolderActions,
-            )
-        }
-        if (!isEmpty) {
-            SidebarChevron(
-                modifier = Modifier.padding(end = if (actions.isEmpty()) 8.dp else 0.dp).size(16.dp),
-                isExpanded = isExpanded,
-            )
-        }
-        if (actions.isNotEmpty()) {
-            RowActionsButton(
-                modifier = Modifier.sidebarRowButton().revealedWhen(isPointedAt || menu.isOpen),
-                menu = menu,
-                actions = actions,
-                label = Res.string.action_more_options,
-            )
-        }
     }
 }
 

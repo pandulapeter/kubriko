@@ -19,6 +19,11 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 internal object SidebarKeys {
     fun module(module: String) = "module:$module"
 
+    /**
+     * The Game group of the [module] holding the game.
+     */
+    fun game(module: String) = "$module|game"
+
     fun folderGroup(module: String, group: FolderGroup) = "$module|folders:${group.name}"
 
     fun resourceGroup(module: String, group: ResourceGroup) = "$module|files:${group.name}"

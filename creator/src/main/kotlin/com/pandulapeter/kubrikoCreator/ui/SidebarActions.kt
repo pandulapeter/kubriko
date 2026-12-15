@@ -97,7 +97,12 @@ internal fun rememberFolderTreeActions(
             }
         },
         onSelectionCleared = selection::clear,
-        onCustomEventsSelected = { selection.openCustomEvents() },
+        onFixedRowSelected = { row ->
+            when (row) {
+                SidebarFixedRow.SHARED_CUSTOM_BLOCKS -> selection.selectType(ProjectCustomBlocks.TYPE_NAME)
+                SidebarFixedRow.CUSTOM_EVENTS -> selection.openCustomEvents()
+            }
+        },
         onNewSharedCustomBlock = {
             commands.dispatch(Invocation(AddEvent, AddEvent.Input(ProjectCustomBlocks.TYPE_NAME, EventType.CUSTOM_BLOCK))) { selection.selectType(ProjectCustomBlocks.TYPE_NAME) }
         },

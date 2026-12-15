@@ -44,7 +44,6 @@ import kubriko.creator.generated.resources.ic_music
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_search
-import kubriko.creator.generated.resources.ic_send
 import kubriko.creator.generated.resources.ic_sound
 import kubriko.creator.generated.resources.ic_sprite
 import kubriko.creator.generated.resources.new_actor_type_hint
@@ -69,14 +68,12 @@ import org.jetbrains.compose.resources.stringResource
  * @param selectedName The item shown in the center, if it is one of these.
  * @param root The folder holding everything shown, which isn't shown itself ([trimmedTo]): `sounds` while every sound
  *   is in it, so the Sounds group doesn't open on a folder of that name; empty for none.
- * @param isCustomEventsSelected Whether the center shows the project's custom Events, whose row the Actor types group has.
  */
 internal data class FolderTreeGroupState(
     val items: List<Pair<String, String>>,
     val folders: Set<String>,
     val selectedName: String? = null,
     val root: String = "",
-    val isCustomEventsSelected: Boolean = false,
 )
 
 /**
@@ -93,7 +90,7 @@ internal class FolderTreeActions(
     val onDeleteItem: (FolderGroup, name: String) -> Unit,
     val onFindUsages: (FolderGroup, name: String) -> Unit = { _, _ -> },
     val onNewSharedCustomBlock: () -> Unit = {},
-    val onCustomEventsSelected: () -> Unit = {},
+    val onFixedRowSelected: (SidebarFixedRow) -> Unit = {},
 )
 
 /**
@@ -128,7 +125,6 @@ internal sealed interface SidebarNaming {
  * is creating in ([SidebarModule.creatingGroups]) are items and folders added, and their folders renamed and deleted.
  *
  * @param bandKey The key of the row of [module]'s band, or null in a project of one module.
- * @param fixedRows The rows of what the whole project shares that are shown.
  * @param tree Which folders are open, by their [SidebarKeys].
  * @param naming What is being named in the sidebar.
  * @param rows The rows of every group ([SidebarRows]), worked out outside the list's builder.
@@ -138,7 +134,6 @@ internal fun SidebarListScope.folderTreeSection(
     module: SidebarModule,
     group: FolderGroup,
     bandKey: String?,
-    fixedRows: Set<SidebarFixedRow>,
     actions: FolderTreeActions,
     dragState: SidebarDragState,
     tree: SidebarTree,
@@ -165,7 +160,9 @@ internal fun SidebarListScope.folderTreeSection(
             subfolderActions = tree.subfolderActions(groupKey),
         )
     }
-    if (group == FolderGroup.ACTOR_TYPES && isCreating) projectWideItems(groupKey, headerKey, group, indent, state, fixedRows, actions)
+    if (group == FolderGroup.ACTOR_TYPES && SidebarFixedRow.SHARED_CUSTOM_BLOCKS in module.fixedRows) {
+        sharedCustomBlocksRow(groupKey, headerKey, indent, isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME, actions)
+    }
     if (isCreating && naming.current == SidebarNaming.NewItem(group)) {
         passedOver(key = newItemKey(groupKey)) {
             SidebarNameField(
@@ -353,43 +350,23 @@ internal val FolderGroup.newItemHint
     }
 
 /**
- * The rows of what the whole project shares, under the Actor types: its own custom Blocks, which every Actor type calls,
- * and its custom Events, which every type sends and receives.
+ * The row of the project's own custom Blocks, under the Actor types, which call them.
  */
-private fun SidebarListScope.projectWideItems(
+private fun SidebarListScope.sharedCustomBlocksRow(
     groupKey: String,
     headerKey: String,
-    group: FolderGroup,
     indent: Int,
-    state: FolderTreeGroupState,
-    fixedRows: Set<SidebarFixedRow>,
+    isSelected: Boolean,
     actions: FolderTreeActions,
-) {
-    if (SidebarFixedRow.SHARED_CUSTOM_BLOCKS in fixedRows) {
-        row(key = "$groupKey-project-blocks", parent = headerKey) {
-            SidebarItem(
-                modifier = sidebarItemMotion(),
-                icon = CustomBlockIcon.BLOCK.drawable,
-                text = stringResource(SidebarFixedRow.SHARED_CUSTOM_BLOCKS.title),
-                onClick = { actions.onSelected(group, ProjectCustomBlocks.TYPE_NAME) },
-                isSelected = state.selectedName == ProjectCustomBlocks.TYPE_NAME,
-                depth = indent,
-                accent = Accent.EVENT,
-                actions = listOf(ContextAction(stringResource(Res.string.action_new_shared_custom_block), Res.drawable.ic_add, onClick = actions.onNewSharedCustomBlock)),
-            )
-        }
-    }
-    if (SidebarFixedRow.CUSTOM_EVENTS in fixedRows) {
-        row(key = "$groupKey-custom-events", parent = headerKey) {
-            SidebarItem(
-                modifier = sidebarItemMotion(),
-                icon = Res.drawable.ic_send,
-                text = stringResource(SidebarFixedRow.CUSTOM_EVENTS.title),
-                onClick = actions.onCustomEventsSelected,
-                isSelected = state.isCustomEventsSelected,
-                depth = indent,
-                accent = Accent.EVENT,
-            )
-        }
-    }
+) = row(key = "$groupKey-project-blocks", parent = headerKey) {
+    SidebarItem(
+        modifier = sidebarItemMotion(),
+        icon = CustomBlockIcon.BLOCK.drawable,
+        text = stringResource(SidebarFixedRow.SHARED_CUSTOM_BLOCKS.title),
+        onClick = { actions.onFixedRowSelected(SidebarFixedRow.SHARED_CUSTOM_BLOCKS) },
+        isSelected = isSelected,
+        depth = indent,
+        accent = Accent.EVENT,
+        actions = listOf(ContextAction(stringResource(Res.string.action_new_shared_custom_block), Res.drawable.ic_add, onClick = actions.onNewSharedCustomBlock)),
+    )
 }

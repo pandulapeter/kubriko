@@ -2079,6 +2079,7 @@
     <string name="command_remove_custom_event_parameter">Remove custom Event parameter</string>
     <string name="command_delete_custom_event">Delete custom Event</string>
     <string name="custom_events">Custom Events</string>
+    <string name="sidebar_game">Game</string>
     <string name="custom_events_none">No custom Events yet. A custom Event is a message of the game's own, like Hit or LevelUp: one type sends it, and every type receiving it reacts.</string>
     <string name="action_new_custom_event">New custom Event</string>
     <string name="action_delete_custom_event">Delete custom Event</string>

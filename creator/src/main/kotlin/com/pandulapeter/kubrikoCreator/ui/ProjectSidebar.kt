@@ -65,7 +65,7 @@ import kubriko.creator.generated.resources.sidebar_filter
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The project's contents: its Actor types, Manager types, and Scenes as trees of folders, then its other files grouped
+ * The project's contents: what belongs to the whole game ([gameSection]), its Actor types, Manager types, and Scenes as trees of folders, then its other files grouped
  * by what they are, and its documents by the folders they are in, below a field that narrows them all to those whose names match what is typed ([matchesSidebarFilter],
  * highlighted in them), opening the folders that hold them (Cmd/Ctrl+F focuses it, and Escape clears it). In a project of several Gradle modules, each module's are under a band of its own,
  * nested as the modules are ([sidebarModules]). Clicking a type edits it, and clicking a Scene opens it; clicking the selected one again, or empty
@@ -81,7 +81,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param documentActions What the documents listed in each band do ([documentRows]); a band offers New document too.
  * @param resourceActions What the sprites, sounds, and music do ([resourceGroupSection]); files of theirs dropped onto
  *   the sidebar are added.
- * @param selection What the center shows: a document or a sprite lights up its row.
+ * @param selection What the center shows: a document, a sprite, or what the Game group opens lights up its row.
  * @param virtualFolders The sprites' and fonts' folders, which are Kubriko Creator's own.
  * @param folderExpansion Where what is open is kept for the next session, if anywhere, and what it follows.
  * @param filter What the filter field holds and the request for it to take the focus (Cmd/Ctrl+F), which its caller
@@ -117,9 +117,9 @@ internal fun ProjectSidebar(
     val structure = remember(modules) { modules.map { it.withoutSelection() } }
     val outline = remember(structure) { SidebarOutline(structure.flatMap { it.outlineNodes(isGrouped) }) }
     val expansion = rememberSidebarExpansion(folderExpansion, outline) { group -> modules.map { SidebarKeys.treeOf(it.path, group) } }
-    val shownModules = remember(query, modules) { if (isFiltering) filteredModules(modules, query) else modules }
+    val matchingFixedRows = rememberMatchingFixedRows(query)
+    val shownModules = remember(query, modules, matchingFixedRows) { if (isFiltering) filteredModules(modules, query, matchingFixedRows) else modules }
     val tree = remember(outline, expansion, isFiltering) { SidebarTree(outline, expansion, isFiltering) }
-    val fixedRows = rememberMatchingFixedRows(query)
     val listState = rememberLazyListState()
     val walk = rememberSidebarWalk(listState)
     val naming = walk.naming
@@ -173,7 +173,7 @@ internal fun ProjectSidebar(
                         if (bandKey != null) moduleHeaderRow(module, tree, dragState, naming)
                         if (bandKey == null || tree.isExpanded(bandKey)) {
                             openModules += module.path
-                            moduleSections(module, bandKey, fixedRows, folderActions, resourceActions, dragState, tree, naming, rows, flash)
+                            moduleSections(module, bandKey, selection, folderActions, resourceActions, dragState, tree, naming, rows, flash)
                             documentRows(
                                 module = module,
                                 bandKey = bandKey,
@@ -236,12 +236,12 @@ private fun SidebarListScope.noneFoundRow() = passedOver(key = "filter-none") {
 }
 
 /**
- * The groups of one [module]: those with folders, then its other files ([documentRows] follow them).
+ * The groups of one [module]: the Game group, those with folders, then its other files ([documentRows] follow them).
  */
 private fun SidebarListScope.moduleSections(
     module: SidebarModule,
     bandKey: String?,
-    fixedRows: Set<SidebarFixedRow>,
+    selection: WorkspaceSelection,
     folderActions: FolderTreeActions,
     resourceActions: ResourceActions,
     dragState: SidebarDragState,
@@ -250,12 +250,12 @@ private fun SidebarListScope.moduleSections(
     rows: SidebarRows,
     flash: () -> SidebarFlash,
 ) {
+    gameSection(module, bandKey, tree, selection, onSelected = folderActions.onFixedRowSelected)
     FolderGroup.entries.forEach { group ->
         folderTreeSection(
             module = module,
             group = group,
             bandKey = bandKey,
-            fixedRows = fixedRows,
             actions = folderActions,
             dragState = dragState,
             tree = tree,

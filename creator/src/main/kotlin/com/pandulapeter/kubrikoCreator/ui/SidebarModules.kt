@@ -27,7 +27,8 @@ import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
  * every module that has a file of their name (one not scanned yet to [layout]'s Scene module, where it was made), and the
  * Scene folders [folderGroups] holds to that module, since they are those of its Scenes folder, as are the audio folders
  * [layout] knows, which are those of its `files` folders, and the [virtualFolders]. The screenplay's pages,
- * which are the whole project's, go to the module holding the game, in a project that isn't opted in only once it has some. New Scenes are made only
+ * which are the whole project's, go to the module holding the game, in a project that isn't opted in only once it has some,
+ * and what the whole game shares ([SidebarFixedRow]) to the same one, in an opted-in project. New Scenes are made only
  * there, and only when it is the game's: Kubriko Creator's code loads them from it, or it uses Kubriko. In a project
  * that isn't opted in, the place the templates keep Scenes in may be a module nothing loads them from. A module that uses
  * Kubriko lists every group of what a game is made of, empty ones too, so it shows where things go; any other lists only
@@ -89,6 +90,7 @@ internal fun sidebarModules(
                     else -> isSceneHome
                 }
             },
+            fixedRows = if (path == home && FolderGroup.ACTOR_TYPES in groups) SidebarFixedRow.entries.toSet() else emptySet(),
         )
     }
     val shown = HashSet<String>()
@@ -102,15 +104,15 @@ internal fun sidebarModules(
 }
 
 /**
- * [modules] narrowed to what matches [query] ([SidebarModule.filtered]), with the modules holding one that does kept
+ * [modules] narrowed to what matches [query], and to the [matchingFixedRows] ([SidebarModule.filtered]), with the modules holding one that does kept
  * too, empty, so it is shown where it is.
  */
-internal fun filteredModules(modules: List<SidebarModule>, query: String): List<SidebarModule> {
-    val filtered = modules.associate { it.path to it.filtered(query) }
+internal fun filteredModules(modules: List<SidebarModule>, query: String, matchingFixedRows: Set<SidebarFixedRow> = emptySet()): List<SidebarModule> {
+    val filtered = modules.associate { it.path to it.filtered(query, matchingFixedRows) }
     val parents = modules.associate { it.path to it.parent }
     val kept = filtered.filterValues { it != null }.keys.flatMapTo(HashSet()) { path -> generateSequence(path) { parents[it] } }
     return modules.filter { it.path in kept }.map { module ->
-        filtered[module.path] ?: module.copy(folderGroups = emptyMap(), resources = emptyMap(), resourceGroups = emptyList(), documents = emptyList())
+        filtered[module.path] ?: module.copy(folderGroups = emptyMap(), resources = emptyMap(), resourceGroups = emptyList(), documents = emptyList(), fixedRows = emptySet())
     }
 }
 

@@ -18,19 +18,22 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * A row of the sidebar that is there whatever the project holds, opening what the whole project shares.
+ * A row of the sidebar that is there whatever an opted-in project holds, opening what more than one type shares.
+ *
+ * @param isOfGame Whether it is in the Game group, being about the whole game, rather than under the types it is for.
  */
-internal enum class SidebarFixedRow(val title: StringResource) {
+internal enum class SidebarFixedRow(val title: StringResource, val isOfGame: Boolean) {
 
     /**
-     * The project's own custom Blocks, which every Actor type calls, edited as one type's Events are.
+     * The project's own custom Blocks, edited as one type's Events are: under the Actor types, the only ones that call
+     * them.
      */
-    SHARED_CUSTOM_BLOCKS(Res.string.project_custom_blocks),
+    SHARED_CUSTOM_BLOCKS(Res.string.project_custom_blocks, isOfGame = false),
 
     /**
      * The project's custom Events, which every type sends and receives, edited in an editor of their own.
      */
-    CUSTOM_EVENTS(Res.string.custom_events),
+    CUSTOM_EVENTS(Res.string.custom_events, isOfGame = true),
 }
 
 /**

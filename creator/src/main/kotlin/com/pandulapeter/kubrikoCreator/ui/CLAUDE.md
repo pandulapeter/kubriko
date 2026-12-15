@@ -45,6 +45,9 @@ their own.
   name. So every row is listed through `SidebarListScope`, which gathers the order the arrows follow, does what keys ask of
   it through `sidebarRow` (never its own `clickable`), and gives its buttons `sidebarRowButton`. A naming ends through
   `SidebarNamingState.finish`, which gives the focus back to the row of what was named.
+- What belongs to the whole game rather than to one kind of type is a `SidebarFixedRow` of the Game group (`gameSection`),
+  first in the module holding the game. The shared custom Blocks stay under Actor types, the only ones that call them. The
+  filter finds both by their titles, and keeps their group for them.
 - Headers have no + of their own: the one + is the New menu beside the filter, offering every kind the project can make
   (a document always, so a project without bands or documents can still start one). It opens the band the new thing goes
   in and scrolls its name field into view (`revealItem`, since a lazy list knows only what it laid out).

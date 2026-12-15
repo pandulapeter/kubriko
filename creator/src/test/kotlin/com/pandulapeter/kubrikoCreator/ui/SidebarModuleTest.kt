@@ -88,6 +88,19 @@ class SidebarModuleTest {
     }
 
     @Test
+    fun whatIsAlwaysThereIsInTheGamesModuleOfAnOptedInProjectOnlyAndKeepsItsGroupWhenTheFilterFindsIt() {
+        val everyRow = SidebarFixedRow.entries.toSet()
+        assertEquals(listOf(everyRow, emptySet(), emptySet()), modules.map { it.fixedRows })
+        val notOptedIn = sidebarModules(resources, folderGroups.filterKeys { it.kind == null }, ProjectLayout(sceneModule = "game"))
+        assertEquals(emptyList(), notOptedIn.flatMap { it.fixedRows })
+        val sharedBlocks = setOf(SidebarFixedRow.SHARED_CUSTOM_BLOCKS)
+        val filtered = filteredModules(modules, "zzz", sharedBlocks).single()
+        assertEquals(sharedBlocks, filtered.fixedRows)
+        assertEquals(setOf(FolderGroup.ACTOR_TYPES), filtered.folderGroups.keys)
+        assertEquals(emptySet(), filteredModules(modules, "zzz", setOf(SidebarFixedRow.CUSTOM_EVENTS)).single().folderGroups.keys)
+    }
+
+    @Test
     fun aSceneNameTwoModulesHaveIsShownInBoth() {
         val sameName = resources + (ResourceGroup.SCENES to resources.getValue(ResourceGroup.SCENES) + resource(ResourceGroup.SCENES, "tools/src/commonMain/composeResources/files/scenes/levels/1-1.json", "tools"))
         val tools = sidebarModules(sameName, folderGroups, ProjectLayout(typeModule = "game", sceneModule = "game")).last()

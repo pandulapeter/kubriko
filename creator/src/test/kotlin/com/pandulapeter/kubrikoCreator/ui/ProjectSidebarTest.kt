@@ -16,9 +16,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -43,6 +47,7 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
+import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -490,26 +495,61 @@ class ProjectSidebarTest {
     }
 
     @Test
-    fun theCustomEventsRowOpensThemAndShowsWhenTheyAreOpen() = uiTest(width = 300, height = 600) {
-        var opened = 0
-        var isSelected by mutableStateOf(false)
+    fun theGameGroupOpensTheCustomEventsAndShowsWhenTheyAreOpen() = uiTest(width = 300, height = 600) {
+        val opened = mutableListOf<SidebarFixedRow>()
+        var selection by mutableStateOf<WorkspaceSelection>(WorkspaceSelection.None)
         showing {
             ProjectSidebar(
                 modifier = Modifier.fillMaxSize(),
                 resources = resources,
-                folderGroups = folderGroups.mapValues { (group, state) -> if (group == FolderGroup.ACTOR_TYPES) state.copy(isCustomEventsSelected = isSelected) else state },
-                folderActions = folderActions.copyWith(onCustomEventsSelected = { opened++ }),
+                folderGroups = folderGroups,
+                folderActions = folderActions.copyWith(onFixedRowSelected = { opened += it }),
                 documentActions = noDocumentActions,
                 dragState = SidebarDragState(),
+                selection = selection,
             )
         }
-        onNodeWithText("Custom Events").performClick()
-        assertEquals(1, opened)
-        isSelected = true
+        assertTrue(topOf("Game") < topOf("Custom Events"))
+        assertTrue(topOf("Custom Events") < topOf("Actor types"))
+        assertTrue(topOf("Actor types") < topOf("Shared custom Blocks"))
+        onNodeWithText("Custom Events").assertIsNotSelected().performClick()
+        onNodeWithText("Shared custom Blocks").performClick()
+        assertEquals(listOf(SidebarFixedRow.CUSTOM_EVENTS, SidebarFixedRow.SHARED_CUSTOM_BLOCKS), opened)
+        selection = WorkspaceSelection.CustomEvents
+        onNodeWithText("Custom Events").assertIsSelected()
         saveSnapshot("sidebar-custom-events-selected")
     }
 
-    private fun FolderTreeActions.copyWith(onNew: () -> Unit = {}, onCustomEventsSelected: () -> Unit = {}) = FolderTreeActions(
+    @Test
+    fun theFilterFindsWhatIsAlwaysThereByItsTitleAndAClosedGameGroupStaysClosedOnceItIsCleared() = uiTest(width = 300, height = 600) {
+        val filter = SidebarFilterState()
+        showing {
+            ProjectSidebar(
+                modifier = Modifier.fillMaxSize(),
+                resources = resources,
+                folderGroups = folderGroups,
+                folderActions = folderActions,
+                documentActions = noDocumentActions,
+                dragState = SidebarDragState(),
+                filter = filter,
+            )
+        }
+        onNodeWithText("Game").performClick()
+        onNodeWithText("Custom Events").assertDoesNotExist()
+        filter.query = "custom ev"
+        listOf("Game", "Custom Events").forEach { onNodeWithText(it).assertExists() }
+        listOf("Actor types", "Shared custom Blocks", "Ball", "Nothing matches.").forEach { onNodeWithText(it).assertDoesNotExist() }
+        filter.query = "shared"
+        listOf("Actor types", "Shared custom Blocks").forEach { onNodeWithText(it).assertExists() }
+        listOf("Game", "Custom Events", "Ball", "Nothing matches.").forEach { onNodeWithText(it).assertDoesNotExist() }
+        filter.query = ""
+        onNodeWithText("Game").assertExists()
+        onNodeWithText("Custom Events").assertDoesNotExist()
+    }
+
+    private fun ComposeUiTest.topOf(text: String) = onNodeWithText(text).getBoundsInRoot().top
+
+    private fun FolderTreeActions.copyWith(onNew: () -> Unit = {}, onFixedRowSelected: (SidebarFixedRow) -> Unit = {}) = FolderTreeActions(
         onSelected = onSelected,
         onSelectionCleared = onSelectionCleared,
         onCreateItem = onCreateItem,
@@ -519,6 +559,6 @@ class ProjectSidebarTest {
         onRenameItem = onRenameItem,
         onDeleteItem = onDeleteItem,
         onNewSharedCustomBlock = onNew,
-        onCustomEventsSelected = onCustomEventsSelected,
+        onFixedRowSelected = onFixedRowSelected,
     )
 }
