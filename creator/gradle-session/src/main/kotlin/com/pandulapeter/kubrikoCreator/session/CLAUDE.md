@@ -23,6 +23,8 @@ Starts the game and talks to it, through the init script that adds Creator's tas
   copy whose game still runs: a killed Creator's shutdown hook never runs, so its game plays on, and its copy names the
   game's process (`ProcessFolders.keepWhileRunning`). A build
   without `launch.` lines falls back to the session task.
+- The game prints in UTF-8, which Creator reads, whatever the system's encoding and the `run` task's arguments are
+  (`GameLaunch.command`).
 - A reload applies only code: a changed superclass, interface, instance field, or a class with static state restarts the
   game from the same Scene (`ClassShape`). A game waits for the one before it to end, since Hot Reload's pid file is
   shared.

@@ -51,7 +51,11 @@ public data class GameLaunch(
 
         private const val LAUNCHER_CLASS = "com.pandulapeter.kubriko.creatorSession.CreatorSessionLauncherKt"
         const val PREFIX = "launch."
-        private val OUTPUT_ENCODING_ARGUMENTS = listOf("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
+
+        /**
+         * What sets the encoding the game prints in. A Java older than 19 reads only the names starting with `sun.`.
+         */
+        private val OUTPUT_ENCODING_ARGUMENTS = listOf("stdout.encoding", "stderr.encoding", "sun.stdout.encoding", "sun.stderr.encoding").map { "-D$it=UTF-8" }
 
         /**
          * The launch described by the `launch.` [lines] of a classpath file, or null if they don't describe one (a module
