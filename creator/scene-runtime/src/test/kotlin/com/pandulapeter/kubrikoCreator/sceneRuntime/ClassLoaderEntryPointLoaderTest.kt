@@ -147,6 +147,25 @@ class ClassLoaderEntryPointLoaderTest {
     }
 
     @Test
+    fun aClassRebuiltBetweenTwoLoadsIsLoadedAsItIsNow() {
+        val name = SnapshotProbe::class.java.name
+        val path = name.replace('.', '/') + ".class"
+        val classFile = File(root, "game/build/classes/$path").apply { parentFile.mkdirs(); writeText("not a class yet") }
+        val classes = listOf(File(root, "game/build/classes"))
+        val copies = File(root, "copies").apply { mkdirs() }
+        val loader = ClassLoaderEntryPointLoader(root)
+        loader.classLoaderOf(classes, copies, parent = ClassLoader.getPlatformClassLoader()).use { classLoader ->
+            assertFailsWith<ClassFormatError> { classLoader.loadClass(name) }
+        }
+        classFile.writeBytes(checkNotNull(SnapshotProbe::class.java.classLoader.getResourceAsStream(path)).use { it.readBytes() })
+        repeat(2) {
+            loader.classLoaderOf(classes, copies, parent = ClassLoader.getPlatformClassLoader()).use { classLoader ->
+                assertEquals(classLoader, classLoader.loadClass(name).classLoader)
+            }
+        }
+    }
+
+    @Test
     fun aClassLoadedAgainIsTheSameClassAndItsBytesAreDropped() {
         val name = SnapshotProbe::class.java.name
         val bytes = checkNotNull(SnapshotProbe::class.java.classLoader.getResourceAsStream(name.replace('.', '/') + ".class")).use { it.readBytes() }

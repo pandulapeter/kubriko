@@ -27,7 +27,8 @@ import java.util.ServiceLoader
  * next build can replace them while these classes are still in use (Windows can't overwrite a jar that is open, and a
  * class loaded later from a rebuilt folder wouldn't match the ones loaded before; [ProjectClassLoader]). The copies are
  * deleted when the classes are closed, and those a Kubriko Creator that quit, crashed, or was killed before that left
- * behind by the next load ([ProcessFolders]).
+ * behind by the next load ([ProcessFolders]). The class files are kept for the next load, which reads only those that changed
+ * ([ClassFileCache]), so a loader lasts as long as its project is open.
  *
  * @param copiesDirectory Where each load keeps its copies, in a folder of its own.
  */
@@ -36,6 +37,7 @@ public class ClassLoaderEntryPointLoader(
     private val parent: ClassLoader = ClassLoaderEntryPointLoader::class.java.classLoader,
     private val copiesDirectory: File = File(System.getProperty("java.io.tmpdir"), "kubriko-creator-classes"),
 ) : EntryPointLoader {
+    private val classFileCache = ClassFileCache()
 
     override fun load(classpath: ProjectClasspath): LoadedEntryPoint {
         val copies = try {
@@ -92,14 +94,10 @@ public class ClassLoaderEntryPointLoader(
             urls = files.map { file ->
                 if (isProjectOutput(file, root) && file.isFile) file.copyTo(File(copies, "${copies.list().orEmpty().size}-${file.name}")) else file
             }.map { it.toURI().toURL() }.toTypedArray(),
-            classFiles = HashMap<String, ByteArray>().apply { files.filter { isProjectOutput(it, root) && it.isDirectory }.reversed().forEach { putAll(classFilesOf(it)) } },
+            classFiles = classFileCache.classFilesOf(files.filter { isProjectOutput(it, root) && it.isDirectory }),
             parent = parent,
         )
     }
-
-    private fun classFilesOf(folder: File) = folder.walkTopDown()
-        .filter { it.isFile && it.extension == "class" }
-        .associate { it.relativeTo(folder).invariantSeparatorsPath.removeSuffix(".class").replace('/', '.') to it.readBytes() }
 
     /**
      * Whether [file] is a jar or a folder under the project's [canonicalRoot], and so may be replaced by the next build.

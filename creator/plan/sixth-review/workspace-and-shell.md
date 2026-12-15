@@ -200,48 +200,6 @@ the function shrinks to two lines.
 - `ConflatedRefreshTest`: `requestsDuringARunRunOnceMoreAfterIt`, `runsNeverOverlap`, `aFailingRunDoesNotEndTheLoop`.
 - `WorkspaceControllerTest.twoFormatChangesInARowEndWithTheLatestStatus`.
 
-## W8: Reuse the class files a reload of the Scene editor's classes finds unchanged
-
-**Kind:** performance  ·  **Severity:** low
-**Challenged:** amended — the cache keeps every class file's bytes for the workspace's life, where a loader now lets
-each go once its class is defined, so the memory cost is stated and bounded to the latest reload's files; array
-identity isn't observable from a test (`ProjectClassLoader.classFiles` is private), so the test uses a read seam.
-**Files:** `scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/ClassLoaderEntryPointLoader.kt`,
-`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/ClassFileCache.kt` (new),
-`scene-runtime/src/main/kotlin/com/pandulapeter/kubrikoCreator/sceneRuntime/CLAUDE.md`,
-tests: `scene-runtime/src/test/.../ClassLoaderEntryPointLoaderTest.kt`
-
-### Problem
-Every reload (every type or source change while a Scene is open) reads every class file of every project output
-folder into memory before loading (`ClassLoaderEntryPointLoader.classLoaderOf`):
-
-```kotlin
-private fun classFilesOf(folder: File) = folder.walkTopDown()
-    .filter { it.isFile && it.extension == "class" }
-    .associate { ... to it.readBytes() }
-```
-
-and copies every project jar. Incremental compilation rewrites only the classes that changed, so for a project with
-thousands of classes (Tesselar) nearly all of that I/O repeats what the last reload read.
-
-### Fix
-`ClassFileCache` (owned by the loader instance, one per workspace): path → `(length, lastModified, bytes)`.
-`classFilesOf` reuses the cached `ByteArray` when length and modification time match and reads otherwise, dropping
-entries for files that are gone. The arrays are never written to (`ProjectClassLoader` only removes map entries), so
-sharing them between loaders is safe; synchronize the cache, since loads run on the I/O dispatcher. Each walk
-replaces the cache's contents with exactly the files it found, so it never holds more than one reload's class files;
-that is the price (the size of the project's class output, held while the workspace is open, where today each loader
-drops a class's bytes once it defines it), and the reason the cache belongs to the loader instance and goes with the
-workspace. A rewrite within the file system's timestamp resolution that keeps the length would be missed: APFS,
-NTFS, and ext4 keep sub-millisecond times and two builds never finish that close, so it is accepted (say so in a
-KDoc line). Jars stay copied: the copy is what lets Windows replace them, and a project's own jars are few. fix-3's
-W7 changes the same file's temporary folder; build on it.
-
-### Tests
-- `ClassFileCacheTest` (through an injected `read: (File) -> ByteArray` it counts):
-  `anUnchangedClassFileIsNotReadAgain`, `aChangedClassFileIsRead`, and `aDeletedClassFileIsDropped`; and the existing
-  `ClassLoaderEntryPointLoaderTest` still loads a class rebuilt between two loads with its new bytes.
-
 ## W10: Say which newer library it is when a project's classes don't link against Creator's
 
 **Kind:** improvement  ·  **Severity:** low

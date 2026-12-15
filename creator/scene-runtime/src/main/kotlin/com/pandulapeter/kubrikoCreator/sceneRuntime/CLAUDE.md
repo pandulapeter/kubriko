@@ -17,7 +17,8 @@ window of its own and not `tools/scene-editor`.
   newer shared library loads with a console warning): the project's classes load into a class loader whose parent is
   Creator's (Kubriko, Compose, and Kotlin shared, so every published Kubriko module a project could use is on Creator's
   classpath through `scene-runtime/build.gradle.kts`; the project's jars are copied and the class files of its folders
-  read before anything loads, so a rebuild can replace them while they are in use), and `SceneView` creates the Actors
+  read before anything loads, so a rebuild can replace them while they are in use; a reload reads only the class files
+  that changed, `ClassFileCache`), and `SceneView` creates the Actors
   in a Kubriko instance that never runs. Another version gets a notice instead (`SceneEditingState.Unsupported`), and a
   failed build or entry point a notice with Try again (`SceneEditingState.Failed`); both are tried again by themselves
   when the project changes.
