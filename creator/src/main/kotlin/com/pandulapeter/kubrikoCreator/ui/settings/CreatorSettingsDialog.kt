@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.ui.LocalFileChoosing
 import com.pandulapeter.kubrikoCreator.ui.components.DialogPage
 import com.pandulapeter.kubrikoCreator.ui.components.MasterDetailDialog
+import com.pandulapeter.kubrikoCreator.ui.theme.DEFAULT_INTERFACE_SCALE
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_browse
@@ -283,4 +284,8 @@ private val ThemeChoice.label
         ThemeChoice.DARK -> Res.string.settings_theme_dark
     }
 
-internal fun interfaceScaleLabel(scale: Float) = "${(scale * 100).roundToInt()}%"
+/**
+ * Names [scale] as a share of Creator's own size rather than of Material's, whose phone sizes would make the default read
+ * as shrunk.
+ */
+private fun interfaceScaleLabel(scale: Float) = "${(scale / DEFAULT_INTERFACE_SCALE * 100).roundToInt()}%"

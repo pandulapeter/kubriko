@@ -148,7 +148,7 @@ class AiFeaturesOffTest {
             )
         }
         onNodeWithText("Dark").performClick()
-        onNodeWithText("100%").performClick()
+        onNodeWithText("118%").performClick()
         saveSnapshot("creator-settings")
         onNodeWithText("Editor").performClick()
         onNodeWithText(File("/Users/me").path).assertExists()

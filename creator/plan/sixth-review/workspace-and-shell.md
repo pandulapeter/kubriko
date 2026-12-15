@@ -16,8 +16,8 @@ W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
 The plans are ordered by severity, data loss first, with these dependencies: S11 after S24 (both change
 `ui/Console.kt`).
-S18 and S22 come last, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group). S28
-follows, moved here from fix-7; it stands alone, and so do W19 and W20.
+S18 and S22 come last, moved here from fix-6 (S18 before S22, which adds its row to S18's Game group).
+W19 and W20 stand alone.
 
 ## W6: Release the Scene editor's classes once no view uses them, not after a fixed five seconds
 
@@ -515,51 +515,6 @@ S22 lands right after S18, whose Game group it adds its row to.
   and sends nothing; a conversation with a message shows none; the starters join `AiFeaturesOffTest`.
 - `ProjectSidebarTest`: the Game group's Game map row opens the map in the center, with AI features off too; and
   `AiPanelPartsTest`: the AI panel's menu entry opens the same center view.
-
-## S28: Name the interface sizes so the default doesn't read as shrunk, on one line
-
-**Kind:** UX  ·  **Severity:** cosmetic
-**Challenged:** amended — a `FlowRow` can't place the control (the label's column is weighted and holds the
-description), so `SettingsRow` measures it in a `Layout` of its own; `AiFeaturesOffTest` clicks "100%" for the scale
-1.0, which the new names rename.
-**Files:** `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/settings/CreatorSettingsDialog.kt` (`AppearancePage`,
-`SegmentedChoice`, `interfaceScaleLabel`), `src/main/kotlin/com/pandulapeter/kubrikoCreator/ui/settings/SettingsRow.kt`,
-`src/main/kotlin/com/pandulapeter/kubrikoCreator/settings/CreatorSettings.kt` (`interfaceScales`),
-`src/main/composeResources/values/strings.xml`, tests: `src/test/.../ui/settings/CreatorSettingsDialogTest.kt` (new)
-
-### Problem
-On Creator settings' Appearance page (`build/ui-snapshots/creator-settings.png`):
-
-1. The label "Interface size" wraps onto two lines, as no other row's does: `SettingsRow` gives the label what the
-   control leaves, and the five segments (75%, 85%, 100%, 115%, 130%) take most of the page's width.
-2. The size Creator starts at is labelled "85%" (`DEFAULT_INTERFACE_SCALE`, a share of Material's own sizes), so a new
-   user reads the app as shrunk and "100%" as the real size, which is a phone's.
-
-### What was learned
-- The scales are saved as they are (`"interfaceScale": 0.85` in `settings.json`) and a saved one is snapped to the
-  closest step (`CreatorSettingsStore.closestInterfaceScale`), so other steps keep every saved choice close by; only
-  the labels are free.
-- `SettingsRow` is shared by every settings page, and its label column holds the long descriptions too, which have to
-  wrap, so the label can't simply be kept from wrapping there.
-- `SegmentedChoice`'s segments share the width of the widest one, so longer names widen all five.
-
-### Fix
-1. **The names, percentages of Creator's own size:** `interfaceScaleLabel` divides by `DEFAULT_INTERFACE_SCALE`, so
-   the steps read 88%, 100%, 118%, 135%, 153%, and the default is 100%. Nothing saved changes. The numbers aren't
-   round; rounding them to 90, 100, 120, 135, 155 would name sizes Creator doesn't draw.
-2. **The line:** the segments stay as wide as now, so the label needs the room: the Appearance page's two rows put a
-   wide control under its label rather than beside it once both don't fit on a line (a small `Layout` in `SettingsRow`
-   that measures the control first and puts it under the label when what it leaves is narrower than the label's own
-   one-line width, the description not counted, so the other pages' rows, whose controls are narrow, stay as they are;
-   a `FlowRow` can't do it, since the weighted label column never asks for more than its longest word, and unweighted
-   every described row's control would drop below), rather than shortening the label to something that no longer says
-   what is sized.
-
-### Tests
-- `CreatorSettingsDialogTest`: the default size's segment reads "100%" and is the selected one; the label "Interface
-  size" is on one line (its height equals Theme's) at the dialog's smallest width; picking a size still sends its
-  saved scale. The snapshot `creator-settings` (`AiFeaturesOffTest`) is looked at.
-- `AiFeaturesOffTest` clicks the segment of scale 1.0 by its new label, "118%", and still expects `1f`.
 
 ## W19: Read what a game played through the Gradle session task prints in the encoding it prints in
 
