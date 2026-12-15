@@ -22,6 +22,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.unit.dp
@@ -125,6 +126,39 @@ class SceneCanvasGesturesTest {
         assertEquals(emptyList(), menus)
     }
 
+    @Test
+    fun aPinchZoomsAroundThePointer() = uiTest(width = 400, height = 300) {
+        showCanvasWithABallInItsMiddle()
+        val pointer = Offset(320f, 60f)
+        onNodeWithTag(CANVAS).performMouseInput { moveTo(pointer) }
+        waitForIdle()
+        val before = view.toScene(pointer)
+        gestures.onPinch(0.5)
+        val after = view.toScene(pointer)
+        assertEquals(1.5f, view.viewportManager.rawScaleFactor.value.horizontal, 0.001f)
+        assertEquals(before.x.raw, after.x.raw, 0.01f)
+        assertEquals(before.y.raw, after.y.raw, 0.01f)
+    }
+
+    @Test
+    fun aPinchWhileThePointerIsElsewhereChangesNothing() = uiTest(width = 500, height = 300) {
+        showCanvasWithABallInItsMiddle()
+        gestures.onPinch(0.5)
+        onRoot().performMouseInput {
+            moveTo(Offset(320f, 60f))
+            moveTo(Offset(460f, 60f))
+        }
+        waitForIdle()
+        gestures.onPinch(0.5)
+        assertEquals(1f, view.viewportManager.rawScaleFactor.value.horizontal)
+        onRoot().performMouseInput { moveTo(Offset(320f, 60f)) }
+        waitForIdle()
+        gestures.onPinch(0.5)
+        assertEquals(1.5f, view.viewportManager.rawScaleFactor.value.horizontal, 0.001f)
+    }
+
+    private lateinit var gestures: SceneCanvasGestures
+
     /**
      * A canvas of 400 by 300 pixels with a Ball in its middle; what it reports for right-clicks.
      */
@@ -133,7 +167,7 @@ class SceneCanvasGesturesTest {
         view.viewportManager.setHeadlessSize(Size(400f, 300f))
         runBlocking { view.load(listOf(SceneActorEntry("Ball", SceneDocument.blockBuiltState(0f, 0f, 60f, 60f), "ball")), mapOf("Ball" to ActorTypeLook(ActorShape.RECTANGLE, color = 0xFF3366CC, width = 60f, height = 60f))) }
         val focusRequester = FocusRequester()
-        val gestures = SceneCanvasGestures(view, focusRequester) { callbacks(onMove = {}, onContextMenu = { position, actorId -> menus += position to actorId }) }
+        gestures = SceneCanvasGestures(view, focusRequester) { callbacks(onMove = {}, onContextMenu = { position, actorId -> menus += position to actorId }) }
         showing { Box(Modifier.size(400.dp, 300.dp).testTag(CANVAS).focusRequester(focusRequester).focusable().then(gestures.modifier)) }
         return menus
     }

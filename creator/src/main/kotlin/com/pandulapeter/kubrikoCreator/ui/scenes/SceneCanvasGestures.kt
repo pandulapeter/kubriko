@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
@@ -74,7 +75,19 @@ internal class SceneCanvasGestures(
     var marquee by mutableStateOf<Rect?>(null)
         private set
 
+    /**
+     * Where the pointer is over the canvas, in pixels, while it is.
+     */
+    private var pointerPosition: Offset? = null
+
     val modifier: Modifier = Modifier.pointerInput(view) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                pointerPosition = if (event.type == PointerEventType.Exit) null else event.changes.first().position
+            }
+        }
+    }.pointerInput(view) {
         awaitEachGesture {
             val press = awaitPointerEvent(PointerEventPass.Initial)
             val down = press.changes.firstOrNull { it.pressed && !it.previousPressed } ?: return@awaitEachGesture
@@ -286,6 +299,13 @@ internal class SceneCanvasGestures(
             change.consume()
         }
         return isDragging
+    }
+
+    /**
+     * Zooms around the pointer, while it is over the canvas, by how much a trackpad's pinch magnifies.
+     */
+    fun onPinch(magnification: Double) {
+        pointerPosition?.let { zoomAt(it, 1f + magnification.toFloat()) }
     }
 
     /**

@@ -71,6 +71,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.FLASH_MAXIMUM_ALPHA
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.isPrimaryModifierPressed
+import com.pandulapeter.kubrikoCreator.window.LocalTrackpadPinches
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.scene_zoom
 import org.jetbrains.compose.resources.stringResource
@@ -80,7 +81,7 @@ import kotlin.math.roundToInt
  * The Scene as the game draws it, with the selected Actors outlined along their boxes. The pointer selects, moves
  * ([onMove] when it is let go, so only Actors whose positions the Scene file saves, [canDragActor]), resizes, and
  * rotates them ([onTransform]), as [SceneCanvasGestures] says, scrolling moves the camera, and with Ctrl or Cmd,
- * zooms around the pointer, the zoom shown in a corner. While [isSnapping], the [grid] is drawn, and moving, resizing, placing, and the arrow keys' steps snap to it.
+ * zooms around the pointer, as does pinching a trackpad ([LocalTrackpadPinches]), the zoom shown in a corner. While [isSnapping], the [grid] is drawn, and moving, resizing, placing, and the arrow keys' steps snap to it.
  * The keys remove, duplicate ([onDuplicate]), select, and move the selected Actors ([SceneKeyAction]), and an Actor type
  * dragged in from the sidebar is placed where it is dropped ([onPlace], in scene units), if it can be ([canPlace]).
  *
@@ -156,6 +157,8 @@ internal fun SceneCanvas(
     DisposableEffect(gestures) {
         onDispose { gestures.commitNudge() }
     }
+    val pinches = LocalTrackpadPinches.current
+    LaunchedEffect(pinches, gestures) { pinches.collect(gestures::onPinch) }
     LaunchedEffect(gestures) {
         view.loadRevision.collect { gestures.onLoaded() }
     }

@@ -15,33 +15,6 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 
 The plans are independent.
 
-## E6: Zoom the Scene canvas with a trackpad pinch
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** sound
-**Files:** `ui/scenes/SceneCanvas.kt`, `ui/scenes/SceneCanvasGestures.kt`, `window/TrackpadPinches.kt` (KDoc), tests below
-
-### Problem
-`58a108809` anchored the wheel zoom at the pointer and added the zoom readout. Pinching a trackpad still does nothing on
-the Scene canvas on macOS: only the sprite canvas collects `LocalTrackpadPinches`
-(`ui/sprites/SpriteCanvas.kt`: `LaunchedEffect(pinches, zoom) { pinches.collect(zoom::onPinch) }`). On Windows a pinch
-arrives as Ctrl+scroll, which already zooms.
-
-### Fix
-1. `SceneCanvasGestures` keeps the pointer's last position over the canvas (`var pointerPosition: Offset?`, set from
-   `PointerEventType.Move`/`Enter`, null on `Exit`) and gets `fun onPinch(magnification: Double)`, which, while the
-   pointer is over the canvas, calls `zoomAt(pointerPosition, 1f + magnification.toFloat())`, the scale clamped by
-   `ViewportManager.multiplyScaleFactor` as the wheel's is. The Scene zooms continuously, so no step accumulation as in
-   `SpriteZoomGestures`.
-2. `SceneCanvas` adds the two `onPointerEvent`s and `LaunchedEffect(pinches, gestures) { pinches.collect(gestures::onPinch) }`
-   with `val pinches = LocalTrackpadPinches.current`. The flow is collected on the main thread, as the canvas's other
-   input.
-3. `LocalTrackpadPinches`'s KDoc names both canvases.
-
-### Tests
-`SceneCanvasGesturesTest`: `aPinchZoomsAroundThePointer` (the Scene point under the pointer stays put) and
-`aPinchWhileThePointerIsElsewhereChangesNothing`.
-
 ## E20: Show and change the values the selected Actors share
 
 **Kind:** UX  ·  **Severity:** medium

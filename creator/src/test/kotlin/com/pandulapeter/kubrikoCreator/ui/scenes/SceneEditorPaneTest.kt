@@ -80,6 +80,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.healthHintsOf
 import com.pandulapeter.kubrikoCreator.ui.otherModifierKey
 import com.pandulapeter.kubrikoCreator.ui.shortcutKey
+import com.pandulapeter.kubrikoCreator.window.LocalTrackpadPinches
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -393,6 +394,17 @@ class SceneEditorPaneTest {
         assertEquals(Triple("Wall", -144f, 96f), Triple(placed.actorType, placed.x, placed.y))
     }
 
+    @Test
+    fun pinchingATrackpadOverTheSceneZoomsIt() = uiTest(width = 900, height = 600) {
+        val pinches = MutableSharedFlow<Double>(extraBufferCapacity = 4)
+        showPane(MutableSharedFlow(), actors = { listOf(bigBall) }, previews = mapOf("Ball" to blue), pinches = pinches)
+        waitUntil(timeoutMillis = 5_000) { ballColor() == Color(blue.color) }
+        onRoot().performMouseInput { moveTo(Offset(BALL_X.toFloat(), BALL_Y.toFloat())) }
+        waitForIdle()
+        pinches.tryEmit(0.5)
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("150%")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
     private fun MouseInjectionScope.dragBy(start: Offset, by: Offset) {
         moveTo(start)
         press()
@@ -553,8 +565,9 @@ class SceneEditorPaneTest {
         isOutdated: () -> Boolean = { false },
         isWaitingForApproval: Boolean = false,
         onReload: () -> Unit = {},
+        pinches: MutableSharedFlow<Double> = MutableSharedFlow(),
     ) = showing {
-        CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid) {
+        CompositionLocalProvider(LocalHealthHints provides hints, LocalSceneGrid provides grid, LocalTrackpadPinches provides pinches) {
             ShownPane(broughtBack, entryPoint, actors, onCommand, previews, highlight(), managerTypes, actorTypes, sceneName(), isOutdated(), isWaitingForApproval, onReload)
         }
     }

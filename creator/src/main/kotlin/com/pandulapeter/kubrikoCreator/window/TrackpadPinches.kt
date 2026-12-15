@@ -21,7 +21,7 @@ import javax.swing.JComponent
 
 /**
  * The trackpad's pinches over the window, each as how much it magnifies (above 0 to zoom in, below 0 to zoom out), for
- * what zooms (the sprite editor's canvas). Compose for Desktop doesn't report pinches itself; on macOS they come from
+ * what zooms (the Scene's and the sprite editor's canvases). Compose for Desktop doesn't report pinches itself; on macOS they come from
  * `com.apple.eawt.event` ([ProvideTrackpadPinches]), and elsewhere there are none.
  */
 internal val LocalTrackpadPinches = staticCompositionLocalOf<SharedFlow<Double>> { MutableSharedFlow() }
