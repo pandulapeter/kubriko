@@ -405,6 +405,20 @@ class SceneViewTest {
     }
 
     @Test
+    fun anActorWhoseClassDoesntLinkIsToldFromOneThatThrew() = runTest {
+        onBoxCreated = { throw NoSuchMethodError("launch") }
+        view.load(listOf(box("unlinked", 0f, 0f)))
+        onBoxCreated = { error("Broken.") }
+        view.load(listOf(box("unlinked", 0f, 0f), box("threw", 100f, 0f), SceneActorEntry("Gone", "{}", "gone")))
+        assertEquals(setOf("unlinked", "threw", "gone"), view.uncreatedIds)
+        assertEquals(setOf("unlinked"), view.unlinkedIds, "what an earlier load found is kept for an Actor that didn't change")
+        onBoxCreated = {}
+        view.load(listOf(box("unlinked", 0f, 0f, layer = 1), box("threw", 100f, 0f)))
+        assertEquals(setOf("threw"), view.uncreatedIds)
+        assertEquals(emptySet(), view.unlinkedIds)
+    }
+
+    @Test
     fun actorsThatCouldntBeCreatedAreFoundByTheirIds() {
         val entries = listOf(SceneActorEntry("Ball", "{}", "a"), SceneActorEntry("Gone", "{}", "b"), SceneActorEntry("Ball", "{}", "c"))
         assertEquals(setOf("b"), uncreatedIdsOf(entries, listOf("actor", null, "actor")))

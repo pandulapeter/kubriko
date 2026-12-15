@@ -257,6 +257,7 @@ private fun SceneEditorBody(
                 actorTypes = actorTypes,
                 managerTypes = managerTypes,
                 audioFiles = audioFiles,
+                newerLibraries = state.newerLibraries,
                 onOpenSceneSettings = onOpenSceneSettings,
                 onCommand = onCommand,
                 onRemove = actions::remove,

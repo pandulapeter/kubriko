@@ -66,6 +66,8 @@ public sealed interface SceneEditingState {
      *   are built and loaded, which Reload does.
      * @param previews The looks of the block-built Actor types that changed since the classes were built (or are new),
      *   whose Actors the editor draws from them until newer classes are swapped in.
+     * @param newerLibraries The libraries the classes were compiled against newer than Creator's, for the user: what a
+     *   class that doesn't link may be missing.
      * @param problem Why the Scene file can't be read, which no command can change until it is fixed by hand.
      */
     public data class Open(
@@ -78,6 +80,7 @@ public sealed interface SceneEditingState {
         val isUpdating: Boolean = false,
         val isWaitingForApproval: Boolean = false,
         val previews: Map<String, ActorTypeLook> = emptyMap(),
+        val newerLibraries: List<String> = emptyList(),
         val problem: SceneFileProblem? = null,
     ) : SceneEditingState {
         /**

@@ -14,11 +14,14 @@ import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 internal sealed interface LoadResult {
     /**
      * @param classes The project's classes [entryPoint] is one of, held for whoever asked for the result.
+     * @param newerLibraries The libraries the project's classes were compiled against newer than Creator's, for the user
+     *   ([SharedLibraries.NewerLibrary.description]).
      * @param looks The looks of the Actor types when the build started, which the classes draw.
      */
     data class Loaded(
         val entryPoint: CreatorEntryPoint,
         val classes: SceneClasses,
+        val newerLibraries: List<String>,
         val looks: Map<String, ActorTypeLook>,
     ) : LoadResult
 

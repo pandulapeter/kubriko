@@ -14,7 +14,8 @@ window of its own and not `tools/scene-editor`.
 
 - It works only when the project's Kubriko version equals Creator's and its Compose and Kotlin are no newer major or
   minor version (`SharedLibraries`, which gates the `androidx.compose` modules holding Compose's runtime too; another
-  newer shared library loads with a console warning): the project's classes load into a class loader whose parent is
+  newer shared library loads with a console warning, and is named as what may be missing once a class doesn't link,
+  `isLinkFailure`): the project's classes load into a class loader whose parent is
   Creator's (Kubriko, Compose, and Kotlin shared, so every published Kubriko module a project could use is on Creator's
   classpath through `scene-runtime/build.gradle.kts`; the project's jars are copied and the class files of its folders
   read before anything loads, so a rebuild can replace them while they are in use; a reload reads only the class files

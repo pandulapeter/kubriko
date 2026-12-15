@@ -14,7 +14,9 @@ import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.error_entry_point_missing
 import kubriko.creator.generated.resources.error_entry_point_multiple
 import kubriko.creator.generated.resources.error_entry_point_not_loaded
+import kubriko.creator.generated.resources.error_entry_point_not_loaded_newer_library
 import kubriko.creator.generated.resources.error_scene_view_failed
+import kubriko.creator.generated.resources.error_scene_view_failed_newer_library
 import kubriko.creator.generated.resources.scene_build_failed
 import kubriko.creator.generated.resources.scene_classpath_invalid
 import kubriko.creator.generated.resources.scene_classpath_missing
@@ -31,7 +33,9 @@ internal fun SceneProblem.toResource(): StringResource = when (this) {
     SceneProblem.ENTRY_POINT_MISSING -> Res.string.error_entry_point_missing
     SceneProblem.ENTRY_POINT_MULTIPLE -> Res.string.error_entry_point_multiple
     SceneProblem.ENTRY_POINT_NOT_LOADED -> Res.string.error_entry_point_not_loaded
+    SceneProblem.ENTRY_POINT_NOT_LOADED_NEWER_LIBRARY -> Res.string.error_entry_point_not_loaded_newer_library
     SceneProblem.VIEW_FAILED -> Res.string.error_scene_view_failed
+    SceneProblem.VIEW_FAILED_NEWER_LIBRARY -> Res.string.error_scene_view_failed_newer_library
     SceneProblem.BUILD_FAILED -> Res.string.scene_build_failed
     SceneProblem.CLASSPATH_MISSING -> Res.string.scene_classpath_missing
     SceneProblem.CLASSPATH_INVALID -> Res.string.scene_classpath_invalid

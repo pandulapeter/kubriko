@@ -26,7 +26,12 @@ internal object SharedLibraries {
     /**
      * A library both sides have, at a newer version in the project.
      */
-    data class NewerLibrary(val module: String, val projectVersion: String, val creatorVersion: String)
+    data class NewerLibrary(val module: String, val projectVersion: String, val creatorVersion: String) {
+        /**
+         * How the texts for the user name it.
+         */
+        val description get() = "$module $projectVersion (Creator: $creatorVersion)"
+    }
 
     sealed interface Verdict {
         data object Compatible : Verdict

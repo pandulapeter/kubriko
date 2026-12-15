@@ -33,6 +33,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assume.assumeFalse
 import java.io.File
+import java.util.ServiceConfigurationError
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -335,19 +336,69 @@ class SceneEditingControllerTest {
 
     @Test
     fun newerOtherLibrariesAreReportedOnceAndTheSceneOpens() = runTest {
-        projectLibraries = "\nlibrary.org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm=1.12.0"
-        val controller = createController(creatorLibraries = mapOf("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm" to "1.11.0"))
+        projectLibraries = NEWER_COROUTINES
+        val controller = createController(creatorLibraries = CREATOR_COROUTINES)
         controller.open(scene)
         assertIs<SceneEditingState.Open>(controller.state.value)
         val warning = ConsoleEntry.Status(
             SceneStatus.NEWER_LIBRARIES,
-            arguments = listOf("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm 1.12.0 (Creator: 1.11.0)"),
+            arguments = listOf(NEWER_COROUTINES_DESCRIPTION),
         )
         assertEquals(1, reports.count { it == warning })
         controller.markOutdated()
         assertEquals(2, loadedClasspaths.size)
         assertIs<SceneEditingState.Open>(controller.state.value)
         assertEquals(1, reports.count { it == warning }, "a rebuild doesn't repeat the warning")
+    }
+
+    @Test
+    fun theOpenSceneKnowsTheNewerLibraries() = runTest {
+        val controller = createController(creatorLibraries = CREATOR_COROUTINES)
+        controller.open(scene)
+        assertEquals(emptyList(), assertIs<SceneEditingState.Open>(controller.state.value).newerLibraries)
+        projectLibraries = NEWER_COROUTINES
+        controller.markOutdated()
+        assertEquals(listOf(NEWER_COROUTINES_DESCRIPTION), assertIs<SceneEditingState.Open>(controller.state.value).newerLibraries)
+        controller.open(otherScene)
+        assertEquals(listOf(NEWER_COROUTINES_DESCRIPTION), assertIs<SceneEditingState.Open>(controller.state.value).newerLibraries)
+    }
+
+    @Test
+    fun aViewThatDoesntLinkWithNewerLibrariesNamesThem() = runTest {
+        projectLibraries = NEWER_COROUTINES
+        val controller = createController(creatorLibraries = CREATOR_COROUTINES)
+        controller.open(scene)
+        val open = assertIs<SceneEditingState.Open>(controller.state.value)
+        reports.clear()
+        controller.onViewFailed(open.revision, NoSuchMethodError("launch"), isShowingOlderClasses = true)
+        val arguments = listOf("java.lang.NoSuchMethodError: launch", NEWER_COROUTINES_DESCRIPTION)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(SceneProblem.VIEW_FAILED_NEWER_LIBRARY, isError = true, arguments = arguments)), reports)
+        assertEquals(open.copy(isOutdated = true), controller.state.value)
+        controller.onViewFailed(open.revision, NoSuchMethodError("launch"), isShowingOlderClasses = false)
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.VIEW_FAILED_NEWER_LIBRARY, arguments), controller.state.value)
+    }
+
+    @Test
+    fun aViewThatThrowsWithNewerLibrariesDoesntBlameThem() = runTest {
+        projectLibraries = NEWER_COROUTINES
+        val controller = createController(creatorLibraries = CREATOR_COROUTINES)
+        controller.open(scene)
+        controller.onViewFailed(assertIs<SceneEditingState.Open>(controller.state.value).revision, IllegalStateException("Broken."), isShowingOlderClasses = false)
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.VIEW_FAILED, listOf("java.lang.IllegalStateException: Broken.")), controller.state.value)
+    }
+
+    @Test
+    fun anEntryPointThatDoesntLinkNamesTheNewerLibraries() = runTest {
+        loader = EntryPointLoader { throw EntryPointLoadingException(SceneProblem.ENTRY_POINT_NOT_LOADED, ServiceConfigurationError("It couldn't be created.", NoSuchMethodError("launch"))) }
+        val controller = createController(creatorLibraries = CREATOR_COROUTINES)
+        controller.open(scene)
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.ENTRY_POINT_NOT_LOADED, listOf("java.lang.NoSuchMethodError: launch")), controller.state.value)
+        projectLibraries = NEWER_COROUTINES
+        reports.clear()
+        controller.reload()
+        val arguments = listOf("java.lang.NoSuchMethodError: launch", NEWER_COROUTINES_DESCRIPTION)
+        assertEquals(SceneEditingState.Failed(scene, SceneProblem.ENTRY_POINT_NOT_LOADED_NEWER_LIBRARY, arguments), controller.state.value)
+        assertContains(reports, ConsoleEntry.Status(SceneProblem.ENTRY_POINT_NOT_LOADED_NEWER_LIBRARY, isError = true, arguments = arguments))
     }
 
     @Test
@@ -1040,5 +1091,11 @@ class SceneEditingControllerTest {
         advanceTimeBy(6_000)
         runCurrent()
         assertEquals(1, closedCount, "the classes shown before the build are released")
+    }
+
+    private companion object {
+        val CREATOR_COROUTINES = mapOf("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm" to "1.11.0")
+        const val NEWER_COROUTINES = "\nlibrary.org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm=1.12.0"
+        const val NEWER_COROUTINES_DESCRIPTION = "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm 1.12.0 (Creator: 1.11.0)"
     }
 }

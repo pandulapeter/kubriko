@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.ServiceConfigurationError
 
 /**
  * Builds a project for the Scene editor and loads its classes next to Creator's, for [SceneEditingController], which
@@ -40,7 +41,7 @@ internal class SceneClassesLoader(
      * same one, and a cancelled load may still be reading it when the next build is asked for.
      */
     private val classpathFileLock = Mutex()
-    private var lastReportedNewer: List<SharedLibraries.NewerLibrary> = emptyList()
+    private var lastReportedNewer: List<String> = emptyList()
 
     /**
      * Builds the project and loads its classes, or says why it couldn't.
@@ -89,13 +90,14 @@ internal class SceneClassesLoader(
                 verdict.library.let { listOf(it.module, it.projectVersion, it.creatorVersion) },
             )
             else -> {
-                reportNewer(verdict)
-                loadEntryPoint(classpath, looks)
+                val newerLibraries = (verdict as? SharedLibraries.Verdict.Newer)?.libraries.orEmpty().map { it.description }
+                reportNewer(newerLibraries)
+                loadEntryPoint(classpath, looks, newerLibraries)
             }
         }
     }
 
-    private suspend fun loadEntryPoint(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>) = try {
+    private suspend fun loadEntryPoint(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>, newerLibraries: List<String>) = try {
         val loaded = createDisposingIfCancelled(
             ioDispatcher,
             create = { runtime.entryPointLoader.load(classpath).also(actorTypes::update) },
@@ -108,24 +110,34 @@ internal class SceneClassesLoader(
             actorTypes.release(loaded)
             loaded.close()
         }
-        LoadResult.Loaded(loaded.entryPoint, sceneClasses, looks)
+        LoadResult.Loaded(loaded.entryPoint, sceneClasses, newerLibraries, looks)
     } catch (exception: EntryPointLoadingException) {
         if (exception.cause != null) classes.requestCleanBuild()
-        report(ConsoleEntry.Status(exception.reason, isError = true))
-        LoadResult.Failed(exception.reason)
+        val (problem, arguments) = problemOf(exception, newerLibraries)
+        report(ConsoleEntry.Status(problem, isError = true, arguments = arguments))
+        LoadResult.Failed(problem, arguments)
+    }
+
+    /**
+     * What [exception] is told as, with what threw it and, if a class didn't link, the [newerLibraries] it may be missing.
+     */
+    private fun problemOf(exception: EntryPointLoadingException, newerLibraries: List<String>): Pair<SceneProblem, List<String>> {
+        // A ServiceConfigurationError says only that the entry point couldn't be created, and its cause why.
+        val cause = exception.cause?.let { if (it is ServiceConfigurationError) it.cause ?: it else it } ?: return exception.reason to emptyList()
+        return if (newerLibraries.isNotEmpty() && cause.isLinkFailure()) {
+            SceneProblem.ENTRY_POINT_NOT_LOADED_NEWER_LIBRARY to listOf(cause.toString(), newerLibraries.joinToString())
+        } else {
+            exception.reason to listOf(cause.toString())
+        }
     }
 
     /**
      * Says which shared libraries are newer in the project, once for each set of them, as every change builds again.
      */
-    private fun reportNewer(verdict: SharedLibraries.Verdict) {
-        val newer = (verdict as? SharedLibraries.Verdict.Newer)?.libraries.orEmpty()
-        if (newer == lastReportedNewer) return
-        lastReportedNewer = newer
-        if (newer.isNotEmpty()) {
-            val list = newer.joinToString(", ") { "${it.module} ${it.projectVersion} (Creator: ${it.creatorVersion})" }
-            report(ConsoleEntry.Status(SceneStatus.NEWER_LIBRARIES, arguments = listOf(list)))
-        }
+    private fun reportNewer(newerLibraries: List<String>) {
+        if (newerLibraries == lastReportedNewer) return
+        lastReportedNewer = newerLibraries
+        if (newerLibraries.isNotEmpty()) report(ConsoleEntry.Status(SceneStatus.NEWER_LIBRARIES, arguments = listOf(newerLibraries.joinToString())))
     }
 
     /**

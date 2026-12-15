@@ -133,6 +133,7 @@ public class SceneEditingController(
                         scene = openingScene ?: scene,
                         entryPoint = show(result),
                         classes = result.classes,
+                        newerLibraries = result.newerLibraries,
                         actors = read.actors,
                         revision = ++revision,
                         previews = currentPreviews(),
@@ -236,6 +237,7 @@ public class SceneEditingController(
                     _state.value = open.copy(
                         entryPoint = show(result),
                         classes = result.classes,
+                        newerLibraries = result.newerLibraries,
                         revision = ++revision,
                         previews = currentPreviews(),
                         isOutdated = false,
@@ -251,14 +253,17 @@ public class SceneEditingController(
 
     /**
      * Notes that the project's code threw while the view of [revision]'s classes was being created: the Scene can't be
-     * shown with them, or, while a view of older classes [isShowingOlderClasses], stays on those as outdated.
+     * shown with them, or, while a view of older classes [isShowingOlderClasses], stays on those as outdated. The newer
+     * libraries a class that doesn't link may be missing are named with it.
      */
     public fun onViewFailed(revision: Int, exception: Throwable, isShowingOlderClasses: Boolean) {
         val open = _state.value as? SceneEditingState.Open ?: return
         if (open.revision != revision) return
-        val problem = exception.toString()
-        report(ConsoleEntry.Status(SceneProblem.VIEW_FAILED, isError = true, arguments = listOf(problem)))
-        _state.value = if (isShowingOlderClasses) open.copy(isOutdated = true) else SceneEditingState.Failed(open.scene, SceneProblem.VIEW_FAILED, listOf(problem))
+        val isLibraryMissing = open.newerLibraries.isNotEmpty() && exception.isLinkFailure()
+        val problem = if (isLibraryMissing) SceneProblem.VIEW_FAILED_NEWER_LIBRARY else SceneProblem.VIEW_FAILED
+        val arguments = listOfNotNull(exception.toString(), open.newerLibraries.joinToString().takeIf { isLibraryMissing })
+        report(ConsoleEntry.Status(problem, isError = true, arguments = arguments))
+        _state.value = if (isShowingOlderClasses) open.copy(isOutdated = true) else SceneEditingState.Failed(open.scene, problem, arguments)
     }
 
     private fun currentPreviews() = ActorTypeLook.previewsOf(sources.actorTypeLooks(), shownLooks)

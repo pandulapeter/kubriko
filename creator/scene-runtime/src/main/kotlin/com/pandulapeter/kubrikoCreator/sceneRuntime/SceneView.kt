@@ -122,8 +122,14 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
      * The IDs of the Actors that couldn't be created from their states (of a type whose class is gone, for example),
      * which are neither drawn nor selectable on the canvas.
      */
-    public var uncreatedIds: Set<String> = emptySet()
-        private set
+    public val uncreatedIds: Set<String> get() = creation.uncreatedIds
+
+    /**
+     * Those of [uncreatedIds] whose classes didn't link against what they run next to, rather than being gone or throwing:
+     * compiled against a newer library than Creator's ([SceneEditingState.Open.newerLibraries]), or from older sources
+     * than the classes they use.
+     */
+    public val unlinkedIds: Set<String> get() = creation.unlinkedIds
 
     /**
      * The looks of the Actor types whose Actors are drawn by Creator ([PreviewActor]) until their classes are compiled.
@@ -172,6 +178,7 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
      * editor doesn't make for its own sake.
      */
     public suspend fun load(next: List<SceneActorEntry>, previews: Map<String, ActorTypeLook>? = null): Unit = loading.withLock {
+        creation.startLoad()
         val nextPreviews = previews ?: this.previews
         val spriteStamps = spriteStampsOf(nextPreviews)
         val patch = ScenePatch.between(entries, next, drawnRanks) { entry ->
@@ -180,7 +187,7 @@ public class SceneView(entryPoint: CreatorEntryPoint) {
         }
         apply(patch, next, nextPreviews, spriteStamps)
         indicesById = entries.withIndex().associate { (index, entry) -> entry.id to index }
-        uncreatedIds = uncreatedIdsOf(entries, actors)
+        creation.finishLoad(entries, actors)
         markerIndices = entries.indices.filter { entries[it].typeId == SceneMarkerCode.NAME }.toIntArray()
         layerIndices = actors.mapNotNull { actor -> actor?.takeUnless(::isSceneValues) as? LayerAware }.map { it.layerIndex }.distinct().sortedWith(nullsFirst(naturalOrder()))
         _loadRevision.update { it + 1 }

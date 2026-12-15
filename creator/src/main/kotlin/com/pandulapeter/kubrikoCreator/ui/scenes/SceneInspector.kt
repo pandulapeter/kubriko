@@ -57,6 +57,7 @@ import kubriko.creator.generated.resources.ic_manager_type
 import kubriko.creator.generated.resources.ic_move_down
 import kubriko.creator.generated.resources.ic_move_up
 import kubriko.creator.generated.resources.scene_actor_not_created_hint
+import kubriko.creator.generated.resources.scene_actor_not_linked_hint
 import kubriko.creator.generated.resources.scene_actors_selected
 import kubriko.creator.generated.resources.scene_inspector_hint
 import kubriko.creator.generated.resources.scene_settings_title
@@ -72,6 +73,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param managerTypes The project's block-built Manager types, those with Properties of which the Scene can give values
  *   to (an entry of one without, left after its Properties were removed, can still be removed).
  * @param audioFiles The project's sound and music files, which sound and music Properties can name.
+ * @param newerLibraries The project's libraries newer than Creator's, named when the selected Actor's class doesn't link.
  */
 @Composable
 internal fun SceneInspector(
@@ -81,6 +83,7 @@ internal fun SceneInspector(
     actorTypes: List<ActorTypeDefinition>,
     managerTypes: List<ManagerTypeDefinition>,
     audioFiles: AudioFiles?,
+    newerLibraries: List<String>,
     onOpenSceneSettings: () -> Unit,
     onCommand: (Invocation<*>) -> Unit,
     onRemove: (List<String>) -> Unit,
@@ -163,7 +166,11 @@ internal fun SceneInspector(
             } else {
                 Text(
                     modifier = Modifier.padding(12.dp),
-                    text = stringResource(Res.string.scene_actor_not_created_hint),
+                    text = if (newerLibraries.isNotEmpty() && selectedId in view.unlinkedIds) {
+                        stringResource(Res.string.scene_actor_not_linked_hint, newerLibraries.joinToString())
+                    } else {
+                        stringResource(Res.string.scene_actor_not_created_hint)
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )

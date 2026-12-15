@@ -25,16 +25,15 @@ module otherwise.
    two reads of `d987efa4c..HEAD` found was fixed or planned the same way.
 2. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
    under its header): `workspace-and-shell.md`, `assistant-and-commands.md`, and `generated-code-and-store.md` here, each
-   opening with the order its plans go in. Batches 1 to 16 of Execution are carried out; the
+   opening with the order its plans go in. Batches 1 to 17 of Execution are carried out; the
    rest go on in the order listed, as the user asked on 2026-12-15, asking the user whether to continue about every half
    hour. A batch goes to one fresh agent on Opus, whose whole brief is
    `BATCH-BRIEF.md` here plus the batch's line and what the batches before it changed under its plans (the last
    reports said: `ui/WorkspaceScreen.kt` 492 lines, `ui/WorkspaceToolbar.kt` 490,
    `WorkspaceController.kt` 499, `AssistantChat.kt` 496, `BlockTypesController.kt` 487, `CommandExecutor.kt` 469,
-   `SceneView.kt` 493, `SceneEditingController.kt` 490); one building agent at a time, by the rules below.
+   `SceneView.kt` 459, `SceneEditingController.kt` 425); one building agent at a time, by the rules below.
    Several files the plans add to are at or near the 500-line limit
-   (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`, `BlockTypesController.kt`, `CommandExecutor.kt`, and the Scene
-   runtime's `SceneView.kt`); the plans say where the new code goes.
+   (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`, `BlockTypesController.kt`, and `CommandExecutor.kt`); the plans say where the new code goes.
 3. **After the last batch:** one agent verifies the bullets under "Seen while carrying out the plans", as a fix agent
    does; one read-only agent reads `git diff 056d40aec..HEAD -- creator engine plugins tools` for a change that breaks a
    caller, a documented usage, or another change, and what it finds is fixed; then this folder is deleted, and the
@@ -69,7 +68,6 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-17. **The Scene editor's classes:** W10.
 18. **The console:** S24, S11, W19.
 19. **Templates, upgrades, and Gradle:** I1, W9, S10, I21.
 20. **The agent:** A5, A7, A10, A11.

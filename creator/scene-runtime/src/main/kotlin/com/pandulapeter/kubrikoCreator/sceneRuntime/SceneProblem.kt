@@ -17,8 +17,10 @@ import com.pandulapeter.kubrikoCreator.foundation.DomainText
 public enum class SceneProblem(override val english: String) : DomainText {
     ENTRY_POINT_MISSING("The project has no CreatorEntryPoint, so its Scenes can't be edited."),
     ENTRY_POINT_MULTIPLE("The project registers more than one CreatorEntryPoint."),
-    ENTRY_POINT_NOT_LOADED("The project's CreatorEntryPoint couldn't be loaded."),
+    ENTRY_POINT_NOT_LOADED("The project's CreatorEntryPoint couldn't be loaded: %1\$s"),
+    ENTRY_POINT_NOT_LOADED_NEWER_LIBRARY("The project's CreatorEntryPoint couldn't be loaded: %1\$s. It may use something from these libraries that Kubriko Creator's own older versions don't have: %2\$s. Or its classes may be out of date, which reloading the Scene fixes."),
     VIEW_FAILED("The project's code failed while the Scene was being shown: %1\$s"),
+    VIEW_FAILED_NEWER_LIBRARY("The project's code failed while the Scene was being shown: %1\$s. It may use something from these libraries that Kubriko Creator's own older versions don't have: %2\$s. Or its classes may be out of date, which reloading the Scene fixes."),
     BUILD_FAILED("The project didn't build, so this Scene can't be shown. The console says what went wrong."),
     CLASSPATH_MISSING("The project built, but the build didn't say which classes it built: %1\$s is missing, so this Scene can't be shown. Try again builds it once more."),
     CLASSPATH_INVALID("The project built, but %1\$s doesn't list the classes it built, so this Scene can't be shown. Try again builds it once more."),

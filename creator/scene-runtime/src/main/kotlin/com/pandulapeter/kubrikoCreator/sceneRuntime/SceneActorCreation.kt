@@ -16,7 +16,6 @@ import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.serialization.SerializationManager
 import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
-import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import org.jetbrains.skia.Image
 import java.io.File
 
@@ -31,17 +30,51 @@ internal class SceneActorCreation(private val serializationManager: Serializatio
     private val previewSprites = HashMap<File, PreviewSprite>()
 
     /**
+     * The entries the load under way tried to create an Actor for, and whether its class didn't link.
+     */
+    private val attempts = HashMap<String, Boolean>()
+
+    /**
+     * The IDs of the entries shown last whose Actors couldn't be created.
+     */
+    var uncreatedIds: Set<String> = emptySet()
+        private set
+
+    /**
+     * Those of [uncreatedIds] whose classes didn't link ([isLinkFailure]), rather than being gone or throwing.
+     */
+    var unlinkedIds: Set<String> = emptySet()
+        private set
+
+    /**
+     * Forgets what a load before this one tried to create, which may have been cancelled without showing it.
+     */
+    fun startLoad() = attempts.clear()
+
+    /**
+     * Notes that [entries] are shown with [actors] at the same indices, null for those that couldn't be created, now or by
+     * an earlier load.
+     */
+    fun finishLoad(entries: List<SceneActorEntry>, actors: List<Editable<*>?>) {
+        uncreatedIds = uncreatedIdsOf(entries, actors)
+        unlinkedIds = uncreatedIds.filterTo(HashSet()) { id -> attempts[id] ?: (id in unlinkedIds) }
+    }
+
+    /**
      * The Actor of [entry], drawn from its type's look if it is among [previews], or null if it can't be created.
      */
-    fun create(entry: SceneActorEntry, previews: Map<String, ActorTypeLook>, spriteStamps: Map<File, FileStamp>): Editable<*>? = previews[entry.typeId]?.let { look ->
-        PreviewActor(entry.state, look, look.spriteFile?.let { file -> previewSpriteOf(file, spriteStamps[file]) })
-    } ?: try {
-        serializationManager.deserializeActors(SceneDocument.format(listOf(entry))).firstOrNull()
-    } catch (_: Exception) {
-        null
-    } catch (_: LinkageError) {
-        // Classes compiled from older sources than the ones they use; Reload compiles them all again.
-        null
+    fun create(entry: SceneActorEntry, previews: Map<String, ActorTypeLook>, spriteStamps: Map<File, FileStamp>): Editable<*>? {
+        attempts[entry.id] = false
+        previews[entry.typeId]?.let { look ->
+            return PreviewActor(entry.state, look, look.spriteFile?.let { file -> previewSpriteOf(file, spriteStamps[file]) })
+        }
+        return try {
+            // What SerializationManager.deserializeActors does for each Actor, which keeps what went wrong to itself.
+            serializationManager.getMetadata(entry.typeId)?.deserializeState(entry.state)?.restore()
+        } catch (throwable: Throwable) {
+            attempts[entry.id] = throwable.isLinkFailure()
+            null
+        }
     }
 
     private fun previewSpriteOf(file: File, stamp: FileStamp?) = synchronized(previewSprites) {
