@@ -117,7 +117,15 @@ public object BlockCodeGenerator {
                 BlockNesting.Role.STRAY -> BlockCode(listOf(if (blocks[index] == BlockDefinition.Else) "// Else only works once, after an if Block." else "// End only works after a Block that starts a section.")).indented(depth)
                 BlockNesting.Role.PLAIN, BlockNesting.Role.OPENS -> rules[index]?.let { position ->
                     (blocks[index] as BlockDefinition.SwitchState).let { switch ->
-                        RuleCode.ruleOf(StateCode.switchOf(switch, scopes[index], byRule = true), position, switch.state, RuleCode.minimumTimeLinesOf(switch, scopes[index], position), keepStates, numbering.isGrouped)
+                        RuleCode.ruleOf(
+                            switch = StateCode.switchOf(switch, scopes[index], byRule = true),
+                            position = position,
+                            state = switch.state,
+                            minimumTimeLines = RuleCode.minimumTimeLinesOf(switch, scopes[index], position),
+                            keepStates = keepStates,
+                            isCarrying = switch.state in scopes[index].carriedActors,
+                            isGrouped = numbering.isGrouped,
+                        )
                     }.indented(depth)
                 } ?: positions.parentRules[index]?.let { position ->
                     BlockCode(RuleGroupCode.parentRulesLinesOf(checkNotNull(scope.parentEventCall), position)).indented(depth)

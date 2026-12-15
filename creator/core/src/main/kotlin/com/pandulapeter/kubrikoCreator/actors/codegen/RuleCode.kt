@@ -183,12 +183,20 @@ internal object RuleCode {
 
     /**
      * The rule at [position], switching to [state] through [switch], followed by [minimumTimeLines]: it switches unless the
-     * state the Actor is in is held at or above it, or, among rules that [keepStates], kept there by a rule at or above it,
-     * hands a held [state] back to the rules without switching, so it keeps the Actor it carries, and ends the Events either
+     * state the Actor is in is held at or above it, or, among rules that [keepStates], kept there by a rule at or above it
+     * (by one above it where [state] [isCarrying], since the minimum time keeps the state and not the Actor it carries), hands a held [state] back to the rules without switching, so it keeps the Actor it carries, and ends the Events either
      * way, telling the groups of rules after it that it decided where it [isGrouped].
      */
-    fun ruleOf(switch: BlockCode, position: String, state: String, minimumTimeLines: List<String>, keepStates: Boolean, isGrouped: Boolean): BlockCode = switch.copy(
-        lines = listOf(if (keepStates) "if ($position < $HELD_FIELD && $position < $KEPT_FIELD) {" else "if ($position < $HELD_FIELD) {") +
+    fun ruleOf(
+        switch: BlockCode,
+        position: String,
+        state: String,
+        minimumTimeLines: List<String>,
+        keepStates: Boolean,
+        isCarrying: Boolean,
+        isGrouped: Boolean,
+    ): BlockCode = switch.copy(
+        lines = listOf(if (keepStates) "if ($position < $HELD_FIELD && $position ${if (isCarrying) "<=" else "<"} $KEPT_FIELD) {" else "if ($position < $HELD_FIELD) {") +
             (switch.lines + minimumTimeLines).map { "$INDENT$it" } +
             listOf(
                 "} else if (${StateNaming.CURRENT_STATE_FIELD} == ${StateNaming.constantOf(state)}) {",

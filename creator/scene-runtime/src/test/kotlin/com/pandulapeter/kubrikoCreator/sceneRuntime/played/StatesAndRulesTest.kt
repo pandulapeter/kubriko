@@ -526,6 +526,28 @@ class StatesAndRulesTest {
     }
 
     @Test
+    fun aCarryingStatesOwnRuleReplacesWhatItCarriesWithinTheMinimumTimeWithoutExtendingIt() = playableGameTest {
+        val stalker = place(Stalker.metadata)
+        val first = place(Prey.metadata, x = 300f)
+        val second = place(Prey.metadata, x = -500f)
+        stalker.appetite = 1f
+        advanceFrames(10)
+        assertEquals(10f, first.scares)
+        second.body.position = SceneOffset((-100f).sceneUnit, 0f.sceneUnit)
+        advanceFrames()
+        assertEquals(10f, first.scares)
+        assertEquals(1f, second.scares, "The one its rule names now, from that frame on.")
+        assertEquals(0.16f, stalker.seconds, TOLERANCE, "Without starting the state again.")
+        stalker.appetite = 0f
+        advanceFrames(FRAMES_WITHIN_MINIMUM - 10)
+        assertEquals(Stalker.STATE_STALKING, stalker.currentState, "After 496 ms of the 500.")
+        assertEquals(22f, second.scares)
+        advanceFrames()
+        assertEquals(Stalker.STATE_WAITING, stalker.currentState, "The time ends when it would have.")
+        assertNoFrameAllocates()
+    }
+
+    @Test
     fun aStateWhoseActorWasRemovedCarriesTheNextOneItsRuleHandsIt() = playableGameTest {
         val chaser = place(Chaser.metadata)
         val near = place(Prey.metadata, x = 20_000f)

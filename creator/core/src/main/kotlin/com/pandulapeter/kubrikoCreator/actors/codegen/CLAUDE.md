@@ -74,7 +74,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   (`_isDecided`), so a Kotlin Block's `return` there ends only its group. A switch records how far up they hold (`_heldAt`, from a `when` per final class), so deciding
   allocates nothing; a rule's own (`byRule`) clears it before the state's Events run, so a switch in those holds.
 - A rule's minimum time starts only when its switch entered the state (`_hasEnteredState`, never the time passed, which a
-  frame may not advance), so a rule keeping the Actor where it is never extends it; any state change ends it, and while it runs only the rules above it may switch (`_keptAt`).
+  frame may not advance), so a rule keeping the Actor where it is never extends it; any state change ends it, and while it
+  runs only the rules above it may switch (`_keptAt`). It keeps the state, never what it carries: a carrying state's own
+  rule, reached again, replaces the Actor as it would without a minimum time.
 - **A routine** is a step counter (`RoutineCode`): only the sections holding a Block that takes time become steps, the
   rest is generated as an Event's. It runs after the every-frame Events, so a state switched to there starts its routine
   on that frame, and one switched to inside a routine on the next. Every jump checks the run (`_routineRun`), so the
