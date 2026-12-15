@@ -105,7 +105,7 @@ internal fun BlockTypeEditor(
     val propertyItemKeys = remember(name) { ListItemKeys<PropertyDefinition>() }
     val propertyKeys = remember(propertyItemKeys, definition.properties) { propertyItemKeys.update(definition.properties) }
     val blockDrop = rememberBlockEventDrop(name, definition, scope, eventIndex, eventKeys, actions)
-    val paletteTabChoice = remember { PaletteTabChoice() }
+    val paletteState = remember { PaletteState() }
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
     val isProject = name == ProjectCustomBlocks.TYPE_NAME
     val eventListLabels = if (isProject) EventListLabels.SHARED_CUSTOM_BLOCKS else EventListLabels.TYPE
@@ -184,7 +184,7 @@ internal fun BlockTypeEditor(
                     )
                 },
                 palette = { columnModifier ->
-                    EditorPalette(columnModifier, eventIndex, event, scope, blockDrop.dragState, paletteTabChoice, actions) { addedBlock = it }
+                    EditorPalette(columnModifier, eventIndex, event, scope, blockDrop.dragState, paletteState, actions) { addedBlock = it }
                 },
             )
         }
@@ -204,7 +204,7 @@ private fun EditorPalette(
     event: EventDefinition?,
     scope: BlockScope,
     dragState: BlockDragState,
-    tabChoice: PaletteTabChoice,
+    state: PaletteState,
     actions: BlockTypeEditorActions,
     onBlockAdded: (AddedBlock) -> Unit,
 ) = BlockPalette(
@@ -221,7 +221,7 @@ private fun EditorPalette(
             onBlockAdded(AddedBlock(gap ?: event.blocks.size))
         }
     },
-    tabChoice = tabChoice,
+    state = state,
     takesTimers = scope.typeName != ProjectCustomBlocks.TYPE_NAME,
     hasOther = remember(scope, event) { event != null && scope.forEvent(event).indexWithOther(event.blocks) != null },
     canWait = remember(scope, event) { event != null && scope.forEvent(event).waitProblem == null },

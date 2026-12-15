@@ -19,11 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.context.SearchHit
@@ -31,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.ui.FocusRequest
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
+import com.pandulapeter.kubrikoCreator.ui.components.clearedByEscape
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.ic_search
 import kubriko.creator.generated.resources.search_field
@@ -98,9 +94,7 @@ private fun SearchField(
             .fillMaxWidth()
             .padding(8.dp)
             .focusRequester(focusRequester)
-            .onPreviewKeyEvent { event ->
-                (event.type == KeyEventType.KeyDown && event.key == Key.Escape && query.isNotEmpty()).also { if (it) onQueryChange("") }
-            },
+            .clearedByEscape(query) { onQueryChange("") },
         value = query,
         onValueChange = onQueryChange,
         placeholder = stringResource(Res.string.search_field),

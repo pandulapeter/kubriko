@@ -14,9 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * The [PaletteTab] last chosen in the Block palette, by its key, held above the palette so that a palette that leaves the
- * composition for a while (a folded tab beside the Events) still shows it when it comes back.
+ * What the Block palette shows, held above it so that a palette that leaves the composition for a while (a folded tab
+ * beside the Events) still shows it when it comes back: the [PaletteTab] last chosen, by its key, and, while [query] holds
+ * text, the Blocks of every tab matching that instead.
  */
-internal class PaletteTabChoice {
+internal class PaletteState {
+    var query by mutableStateOf("")
     var requested by mutableStateOf(PaletteTab.BuiltIn(BlockCategory.MOVEMENT).key)
 }

@@ -22,6 +22,9 @@ The editor of Actor types and Manager types.
   it would end or split a section it doesn't belong to.
 - It folds its details, and then its palette, into tabs beside the Events (`BlockTypeEditorColumns`) before the Blocks
   lose their room, and Block parameters wrap.
+- The palette shows one category at a time, so its search looks in all of them at once, each Block named by its category
+  (`blocksOfEveryTab`); what it searches for is kept with the chosen tab in `PaletteState`, above the folding. Its tabs
+  stay icons, since the palette is never wide enough for their names.
 - The editor's scope holds no custom Block calls, which would go stale with the Blocks; only commands validate them.
 - A kind of value that is fixed or a Property's is edited through `FixedOrPropertyField`.
 - The Rules section offers only the places `RuleList.moved` accepts (`RuleDrops`), and its Move up and down go to the

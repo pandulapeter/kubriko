@@ -13,8 +13,8 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 `creator/src/main/kotlin/com/pandulapeter/kubrikoCreator/`; other modules are named by their folder under `creator/`
 (`ui-components/…`, `commands/…`, `core/…`). Tests of the app are under `creator/src/test/kotlin/…/kubrikoCreator/`.
 
-Order of work where plans touch the same code: E5 before E4 (both change
-`SceneEditorPane.kt`); T17 before E9 (E9's row menu offers T17's rename). The rest are independent.
+Order of work where plans touch the same code: E5 before E4 (both change `SceneEditorPane.kt`); T17 before
+E9 (E9's row menu offers T17's rename). The rest are independent.
 
 ## T13: Keep the type editor's state when the shown type is renamed
 
@@ -41,7 +41,7 @@ val propertyItemKeys = remember(name) { ListItemKeys<PropertyDefinition>() }
 
 Renaming the shown type (its header, the sidebar, undo, or the AI) makes `BlockTypesController.rename` move the
 selection to the new name (`if (_selectedName.value == oldName) _selectedName.value = newName`), and the whole editor
-starts over: the shown Event goes back to the first, the palette's tab (`PaletteTabChoice`), scroll positions, and
+starts over: the shown Event goes back to the first, the palette's tab and search (`PaletteState`), scroll positions, and
 fields being typed into are lost. (`key(selection.path)` around the sprite editor doesn't have this problem: a sprite's
 selection doesn't follow a rename at all; see the report.)
 
@@ -131,46 +131,6 @@ Ctrl/Cmd- or Shift-click, though the canvas selects several with Ctrl/Cmd and Sh
   an offscreen right-click on a row showing Duplicate and Remove.
 - `SceneEditorActionsTest`: placing from the menu lands on the snapped point.
 - Snapshot of the canvas menu (`ui-components/CLAUDE.md` snapshots).
-
-## T7: Let the Block palette be searched across every category
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** amended — eleven or more labelled tabs don't fit in two rows at 280 dp, so the switch to labels is
-worked out from the tab count; `paletteEntriesOf` gives `BlockDefinition`s, whose titles are string resources
-resolved in composition before ranking, since `matchingOptions` takes a plain `titleOf`.
-**Files:** `ui/actorTypes/BlockPalette.kt`, `ui/actorTypes/PaletteTab.kt`, `ui/actorTypes/PaletteTabChoice.kt`,
-`creator/src/main/composeResources/values/strings.xml`, `ui/actorTypes/CLAUDE.md`, tests below
-
-### Problem
-The palette shows one category at a time behind up to eleven icon-only tabs (plus one per custom Block category), with
-no search: finding "Play a sound" means guessing its icon.
-
-```kotlin
-// ui/actorTypes/BlockPalette.kt, CategoryTabs
-IconActionButton(modifier = …, icon = tab.icon, label = tab.title(), onClick = { onSelected(tab) }, tint = …)
-```
-
-### Fix
-1. A `CompactTextField` filter (`isClearable = true`, placeholder `block_palette_search`, Escape clears as in
-   `SceneActorList`) above the tabs. Its text lives in `PaletteTabChoice` (`var query`), so it survives the folded
-   palette's tab switches as the chosen category does (`354957e70`).
-2. While it holds text, the tabs and the category title are replaced by the matches from every tab of
-   `PaletteTab.availableIn(…)`: `paletteEntriesOf` per tab (`BlockDefinition`s), `distinct()` (a custom Block call
-   appears in its own category and in Custom Blocks), each entry's title resolved as `PaletteEntry` shows it
-   (`stringResource(BlockKind.of(block).title)`, or `readingOf(callable).text` for a call) into a map in composition
-   first, since `stringResource` can't be called from `titleOf`, then ranked by `matchingOptions(query, entries, titleOf)` from
-   `ui-components` (`ChoiceMatching.kt`), each row with its category's accent and a small category label. Nothing
-   matching shows `block_palette_search_none`. Click and drag work as for any entry.
-3. Wide palettes show the tab names: wrap `CategoryTabs` in `BoxWithConstraints` and, when the width holds every tab
-   as icon and label in two rows of a `FlowRow` (the tab count, own categories included, halved and rounded up, times
-   a labelled tab's width of about 100 dp: some 600 dp for the built-in eleven), draw them so; narrower stays
-   icon-only with the tooltip. No vertical list, which would push the Blocks down.
-4. Strings: `block_palette_search`, `block_palette_search_none`. Add the rule to `ui/actorTypes/CLAUDE.md`.
-
-### Tests
-`BlockPaletteSearchTest` (offscreen): typing "sound" lists the sound Blocks from their category while another is
-chosen; a project custom Block is found by its name once; clearing brings back the chosen tab. A pure test of the
-ranking helper if one is extracted.
 
 ## E5: Group the Scene header's buttons and move Reload, Scene settings, and Delete into a More options menu
 

@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,10 +62,12 @@ import kubriko.creator.generated.resources.block_palette
 import kubriko.creator.generated.resources.block_palette_custom_blocks_none
 import kubriko.creator.generated.resources.block_palette_drag_hint
 import kubriko.creator.generated.resources.block_palette_hint
+import kubriko.creator.generated.resources.block_palette_search_none
 import kubriko.creator.generated.resources.ic_block
 import kubriko.creator.generated.resources.ic_open_in_new
 import kubriko.creator.generated.resources.ic_search
 import kubriko.creator.generated.resources.kotlin_word_actions
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -73,7 +77,8 @@ import org.jetbrains.compose.resources.stringResource
  * [customBlocks] is offered as a call in its category, and in the Custom Blocks one, which lists them all. The timer
  * Blocks are offered only where Blocks [takesTimers], which the project's own custom Blocks don't, and
  * the Blocks about the other Actor only if a place in the Event [hasOther], and those that take time only where something
- * [canWait] for them. The tab shown is the one last chosen in [tabChoice].
+ * [canWait] for them. A tab shows one category at a time, the one last chosen in [state], and the search finds Blocks in all
+ * of them.
  */
 @Composable
 internal fun BlockPalette(
@@ -87,7 +92,7 @@ internal fun BlockPalette(
     takesTimers: Boolean = true,
     hasOther: Boolean = false,
     canWait: Boolean = true,
-    tabChoice: PaletteTabChoice = remember { PaletteTabChoice() },
+    state: PaletteState = remember { PaletteState() },
 ) = Column(
     modifier = modifier,
 ) {
@@ -105,38 +110,40 @@ internal fun BlockPalette(
         return@Column
     }
     val tabs = remember(eventType, typeKind, customBlocks, takesTimers, hasOther) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers, hasOther) }
-    val tab = tabs.firstOrNull { it.key == tabChoice.requested } ?: tabs.first()
-    CategoryTabs(
-        tabs = tabs,
-        selected = tab,
-        onSelected = { tabChoice.requested = it.key },
-    )
-    Text(
-        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 2.dp),
-        text = tab.title(),
-        style = MaterialTheme.typography.labelLarge,
-        color = tab.accent.color,
-    )
-    val entries = remember(tab, eventType, result, typeKind, customBlocks, hasOther, canWait) { paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther, canWait) }
-    if (entries.isEmpty()) {
-        Text(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            text = stringResource(Res.string.block_palette_custom_blocks_none),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val entriesOf = { tab: PaletteTab -> paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther, canWait) }
+    PaletteSearchField(state.query, onQueryChange = { state.query = it })
+    if (state.query.isBlank()) {
+        val tab = tabs.firstOrNull { it.key == state.requested } ?: tabs.first()
+        CategoryTabs(
+            tabs = tabs,
+            selected = tab,
+            onSelected = { state.requested = it.key },
         )
-    }
-    LazyColumn(
-        modifier = Modifier.weight(1f, fill = false),
-    ) {
-        items(entries) { block ->
-            PaletteEntry(
-                block = block,
-                customBlocks = customBlocks,
-                dragState = dragState,
-                onClick = { if (!dragState.isClickAfterDrag) onBlockSelected(block) },
-            )
-        }
+        Text(
+            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 2.dp),
+            text = tab.title(),
+            style = MaterialTheme.typography.labelLarge,
+            color = tab.accent.color,
+        )
+        PaletteEntries(
+            blocks = remember(tab, eventType, result, typeKind, customBlocks, hasOther, canWait) { entriesOf(tab).map { PaletteBlock(it, tab) } },
+            shownKey = tab,
+            isCategoryShown = false,
+            noneText = Res.string.block_palette_custom_blocks_none,
+            customBlocks = customBlocks,
+            dragState = dragState,
+            onBlockSelected = onBlockSelected,
+        )
+    } else {
+        PaletteEntries(
+            blocks = matchingBlocks(state.query, remember(tabs, eventType, result, typeKind, customBlocks, hasOther, canWait) { blocksOfEveryTab(tabs, entriesOf) }, customBlocks),
+            shownKey = state.query,
+            isCategoryShown = true,
+            noneText = Res.string.block_palette_search_none,
+            customBlocks = customBlocks,
+            dragState = dragState,
+            onBlockSelected = onBlockSelected,
+        )
     }
     Text(
         modifier = Modifier.padding(12.dp),
@@ -144,6 +151,43 @@ internal fun BlockPalette(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/**
+ * The [blocks] under each other, each named by its category when [isCategoryShown], or [noneText] without any; another
+ * [shownKey] starts again from the first.
+ */
+@Composable
+private fun ColumnScope.PaletteEntries(
+    blocks: List<PaletteBlock>,
+    shownKey: Any,
+    isCategoryShown: Boolean,
+    noneText: StringResource,
+    customBlocks: List<CallableCustomBlock>,
+    dragState: BlockDragState,
+    onBlockSelected: (BlockDefinition) -> Unit,
+) = key(shownKey) {
+    if (blocks.isEmpty()) {
+        Text(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            text = stringResource(noneText),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    LazyColumn(
+        modifier = Modifier.weight(1f, fill = false),
+    ) {
+        items(blocks) { (block, tab) ->
+            PaletteEntry(
+                block = block,
+                category = if (isCategoryShown) tab.title() else null,
+                customBlocks = customBlocks,
+                dragState = dragState,
+                onClick = { if (!dragState.isClickAfterDrag) onBlockSelected(block) },
+            )
+        }
+    }
 }
 
 @Composable
@@ -190,11 +234,13 @@ private fun PaletteTab.title() = when (this) {
 
 /**
  * A Block of the palette, a chip in its category's color like the card it becomes: a click adds it at the end of the
- * selected Event, a drag puts it where it is dropped. A call shows the custom Block it calls, as it reads.
+ * selected Event, a drag puts it where it is dropped. A call shows the custom Block it calls, as it reads; one found by a
+ * search says which [category] it is in.
  */
 @Composable
 private fun PaletteEntry(
     block: BlockDefinition,
+    category: String?,
     customBlocks: List<CallableCustomBlock>,
     dragState: BlockDragState,
     onClick: () -> Unit,
@@ -225,14 +271,32 @@ private fun PaletteEntry(
             contentDescription = null,
             tint = blockAccent(block, customBlocks).color,
         )
-        Text(
+        Column(
             modifier = Modifier.weight(1f),
-            text = callable?.let { readingOf(it) } ?: AnnotatedString(stringResource(BlockKind.of(block).title)),
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        ) {
+            Text(
+                text = paletteTitleOf(block, customBlocks),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (category != null) {
+                Text(
+                    text = category,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (actions.isNotEmpty()) RowActionsButton(menu, actions, Res.string.kotlin_word_actions, Modifier.revealedWhen(hover.isActive))
     }
 }
+
+/**
+ * What [block] is called in the palette: its kind, or for a call, the custom Block it calls as it reads.
+ */
+@Composable
+internal fun paletteTitleOf(block: BlockDefinition, customBlocks: List<CallableCustomBlock>): AnnotatedString =
+    (block as? BlockDefinition.CallBlock)?.let { call -> customBlocks.firstOrNull { it.isCalledBy(call) } }?.let { readingOf(it) }
+        ?: AnnotatedString(stringResource(BlockKind.of(block).title))
 
 /**
  * What a hand-written function offers besides being called.

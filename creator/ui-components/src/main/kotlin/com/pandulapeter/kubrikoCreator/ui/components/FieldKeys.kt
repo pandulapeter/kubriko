@@ -28,3 +28,10 @@ public fun Modifier.confirmingOnEnter(onConfirm: () -> Unit, onCancel: () -> Uni
         else -> false
     }
 }
+
+/**
+ * Escape in a search field holding a [query] clears it ([onClear]) rather than go on to what the field is in.
+ */
+public fun Modifier.clearedByEscape(query: String, onClear: () -> Unit): Modifier = onPreviewKeyEvent { event ->
+    (event.type == KeyEventType.KeyDown && event.key == Key.Escape && query.isNotEmpty()).also { isCleared -> if (isCleared) onClear() }
+}

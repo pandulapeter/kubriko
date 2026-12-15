@@ -34,11 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
@@ -47,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.ui.components.CompactTextField
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
+import com.pandulapeter.kubrikoCreator.ui.components.clearedByEscape
 import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
 import com.pandulapeter.kubrikoCreator.workspace.SidebarFolderExpansion
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceSelection
@@ -360,15 +356,7 @@ private fun SidebarFilterField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier,
 ) = CompactTextField(
-    modifier = modifier
-        .onPreviewKeyEvent { event ->
-            if (event.type == KeyEventType.KeyDown && event.key == Key.Escape && query.isNotEmpty()) {
-                onQueryChange("")
-                true
-            } else {
-                false
-            }
-        },
+    modifier = modifier.clearedByEscape(query) { onQueryChange("") },
     value = query,
     onValueChange = onQueryChange,
     placeholder = stringResource(Res.string.sidebar_filter),
