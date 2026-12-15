@@ -20,7 +20,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,8 +37,8 @@ import java.io.File
  *   ([SceneRuntimeSetup]).
  * @param classes How the project's classes are built for the editor ([SceneClassesBuild]).
  * @param sources What the open Scene is made of, read from the project as it is now ([SceneSources]).
- * @param releaseScope Where released classes are closed, a few seconds later: one that outlives [scope], which closing the
- *   workspace cancels first, so that they are closed even then.
+ * @param releaseScope Where classes nobody holds any more are closed ([SceneClasses]): one that outlives [scope], which
+ *   closing the workspace cancels first, so that they are closed even then.
  * @param mayLoadChangedCode Whether classes built from the sources as they are now may be loaded, which runs them: not
  *   while code an agent changed waits for the user to allow running it. Until it may, the open Scene keeps its classes
  *   as outdated and waiting, and one opened without any waits for [loadApprovedChanges]. The classes [prepare] loads as
@@ -71,14 +70,16 @@ public class SceneEditingController(
 
     /**
      * The project's classes for its current sources, being built and loaded or loaded already, kept for every Scene
-     * opened until something changes ([markOutdated]).
+     * opened until something changes ([markOutdated]). It holds the classes it loaded ([SceneClasses]) until it is
+     * released ([releaseLoading]).
      */
     private var loading: Deferred<LoadResult>? = null
 
     /**
-     * The classes the open Scene is drawn with, which are kept until it shows others, even once [loading] has newer ones.
+     * The classes the open Scene is drawn with, held until it shows others, even once [loading] has newer ones. A view of
+     * them holds them for itself, for as long as it is on screen.
      */
-    private var shown: Deferred<LoadResult>? = null
+    private var shown: SceneClasses? = null
 
     /**
      * The looks of the Actor types that the classes of [shown] were built from.
@@ -133,7 +134,8 @@ public class SceneEditingController(
                     val isWaiting = isLoadingOutdated && !mayLoad()
                     SceneEditingState.Open(
                         scene = openingScene ?: scene,
-                        entryPoint = show(loading, result),
+                        entryPoint = show(result),
+                        classes = result.classes,
                         actors = read.actors,
                         revision = ++revision,
                         previews = currentPreviews(),
@@ -170,10 +172,10 @@ public class SceneEditingController(
     }
 
     /**
-     * Starts building and loading the classes of the current sources, releasing the ones loaded before unless they are shown.
+     * Starts building and loading the classes of the current sources, releasing the ones loaded before.
      */
     private fun startLoading() = scope.async { buildAndLoad() }.also {
-        loading?.takeIf { previous -> previous !== shown }?.let(::release)
+        releaseLoading()
         loading = it
         isLoadingOutdated = false
         isNextLoadApproved = false
@@ -206,13 +208,14 @@ public class SceneEditingController(
     }
 
     /**
-     * Notes that the open Scene is drawn with [loaded], the result of [deferred], releasing the classes it showed before.
+     * Notes that the open Scene is drawn with [loaded], the result of [loading], releasing the classes it showed before.
      */
-    private fun show(deferred: Deferred<LoadResult>, loaded: LoadResult.Loaded): SpriteLoadingEntryPoint {
-        shown?.takeIf { it !== deferred && it !== loading }?.let(::release)
-        shown = deferred
+    private fun show(loaded: LoadResult.Loaded): SpriteLoadingEntryPoint {
+        loaded.classes.retain()
+        shown?.release()
+        shown = loaded.classes
         shownLooks = loaded.looks
-        return SpriteLoadingEntryPoint(loaded.loaded.entryPoint, ProjectSpriteLoader(sources.spriteFiles()))
+        return SpriteLoadingEntryPoint(loaded.entryPoint, ProjectSpriteLoader(sources.spriteFiles()))
     }
 
     /**
@@ -234,7 +237,8 @@ public class SceneEditingController(
                 val open = _state.value as? SceneEditingState.Open ?: break
                 if (result is LoadResult.Loaded) {
                     _state.value = open.copy(
-                        entryPoint = show(deferred, result),
+                        entryPoint = show(result),
+                        classes = result.classes,
                         revision = ++revision,
                         previews = currentPreviews(),
                         isOutdated = false,
@@ -311,7 +315,11 @@ public class SceneEditingController(
                 loaded.close()
             },
         )
-        LoadResult.Loaded(loaded, looks)
+        val sceneClasses = SceneClasses(releaseScope, ioDispatcher) {
+            actorTypes.release(loaded)
+            loaded.close()
+        }
+        LoadResult.Loaded(loaded.entryPoint, sceneClasses, looks)
     } catch (exception: EntryPointLoadingException) {
         if (exception.cause != null) classes.requestCleanBuild()
         report(ConsoleEntry.Status(exception.reason, isError = true))
@@ -444,7 +452,7 @@ public class SceneEditingController(
         job = null
         updateJob?.cancel()
         updateJob = null
-        shown?.takeIf { it !== loading }?.let(::release)
+        shown?.release()
         shown = null
         _state.value = SceneEditingState.Closed
     }
@@ -454,22 +462,23 @@ public class SceneEditingController(
      */
     public fun dispose() {
         close()
-        loading?.let(::release)
-        loading = null
+        releaseLoading()
     }
 
-    private fun release(released: Deferred<LoadResult>) {
+    /**
+     * Cancels [loading] if it isn't done, and gives back its hold on the classes it loaded.
+     */
+    private fun releaseLoading() {
+        val released = loading ?: return
+        loading = null
         released.cancel()
         releaseScope.launch {
-            val loaded = try {
-                released.await() as? LoadResult.Loaded
+            val result = try {
+                released.await()
             } catch (_: CancellationException) {
-                null
-            } ?: return@launch
-            // The editor leaves composition on the next frame, and may still load classes while it is torn down.
-            delay(RELEASE_DELAY_IN_MILLISECONDS)
-            actorTypes.release(loaded.loaded)
-            loaded.loaded.close()
+                return@launch
+            }
+            if (result is LoadResult.Loaded) result.classes.release()
         }
     }
 
@@ -482,9 +491,5 @@ public class SceneEditingController(
         null
     } finally {
         file.delete()
-    }
-
-    private companion object {
-        const val RELEASE_DELAY_IN_MILLISECONDS = 5_000L
     }
 }

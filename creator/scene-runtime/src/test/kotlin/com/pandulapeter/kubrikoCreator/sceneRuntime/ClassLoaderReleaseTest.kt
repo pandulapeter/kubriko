@@ -11,7 +11,12 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime
 import com.pandulapeter.kubrikoCreator.sceneRuntime.leakProbe.LeakProbeEntryPoint
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.lang.ref.WeakReference
 import kotlin.io.path.createTempDirectory
@@ -23,6 +28,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ClassLoaderReleaseTest {
     private val root = createTempDirectory().toFile()
 
@@ -50,17 +56,38 @@ class ClassLoaderReleaseTest {
         }
     }
 
+    /**
+     * Holds the classes as the controller and the view of a Scene do, each letting go when it is done with them.
+     */
     private fun loadShowAndRelease(): WeakReference<ClassLoader> {
-        val loaded = loadProbe()
+        lateinit var reference: WeakReference<ClassLoader>
+        runTest {
+            val loaded = loadProbe()
+            reference = WeakReference(loaded.entryPoint.javaClass.classLoader)
+            var isClosed = false
+            val classes = SceneClasses(backgroundScope, UnconfinedTestDispatcher(testScheduler)) {
+                loaded.close()
+                isClosed = true
+            }
+            showAndRelease(loaded, classes)
+            classes.release()
+            advanceTimeBy(6_000)
+            runCurrent()
+            assertTrue(isClosed)
+        }
+        return reference
+    }
+
+    private fun showAndRelease(loaded: LoadedEntryPoint, classes: SceneClasses) {
+        assertTrue(classes.retain())
         val view = SceneView(loaded.entryPoint)
         try {
             runBlocking { view.load(listOf(SceneActorEntry(LeakProbeEntryPoint.TYPE_ID, "10.0,20.0", "a"))) }
             assertNotNull(view.actorOf("a"), "a project Actor is in the Scene")
         } finally {
             view.dispose()
-            loaded.close()
+            classes.release()
         }
-        return WeakReference(loaded.entryPoint.javaClass.classLoader)
     }
 
     private fun loadProbe(): LoadedEntryPoint {

@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneClasses
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.sceneRuntime.createDisposingIfCancelled
@@ -33,7 +34,8 @@ import kotlinx.coroutines.sync.withLock
  *
  * When the Scene gets other classes ([SceneEditingState.Open.revision]), the view of the new ones creates its Actors
  * while the old one is still shown, and takes over its camera once it is ready, so that swapping classes looks like
- * nothing more than the Actors changing. Each view is disposed once it is gone.
+ * nothing more than the Actors changing. Each view is disposed once it is gone, and holds its classes until then
+ * ([SceneEditingState.Open.classes]), as an older one stays on screen when the newer one can't be created.
  *
  * Call it before the Composables that draw the view, so that their viewport is torn down before the instance it draws.
  */
@@ -42,37 +44,63 @@ internal fun rememberSceneView(
     state: SceneEditingState.Open,
     onFailed: (exception: Throwable, isShowingOlderClasses: Boolean) -> Unit,
 ): SceneView? {
-    var shown by remember(state.scene.file) { mutableStateOf<SceneView?>(null) }
+    val slot = remember(state.scene.file) { mutableStateOf<HeldSceneView?>(null) }
+    var shown by slot
     val currentOnFailed by rememberUpdatedState(onFailed)
     val preparing = remember { Mutex() }
     LaunchedEffect(state.scene.file, state.revision) {
         // An effect cancelled by a newer revision still disposes its view, which the newer one waits for.
         preparing.withLock {
+            // Classes already released aren't the Scene's any more, and the state with the newer ones is on its way.
+            if (!state.classes.retain()) return@LaunchedEffect
             val next = try {
                 createDisposingIfCancelled(Dispatchers.Default, create = { SceneView(state.entryPoint) }, dispose = SceneView::dispose)
             } catch (throwable: Throwable) {
+                state.classes.release()
                 currentOnFailed.reportUnlessFatal(throwable, isShowingOlderClasses = shown != null)
                 return@LaunchedEffect
             }
             try {
                 shown?.let { previous ->
                     next.load(state.actors, state.previews)
-                    next.camera = previous.camera
+                    next.camera = previous.view.camera
                 }
             } catch (throwable: Throwable) {
                 // Never shown, so no viewport ticks it on the main thread, which the shown one is disposed on.
                 disposeLeftOver(throwable, Dispatchers.Default, listOf(next), SceneView::dispose)
+                state.classes.release()
                 currentOnFailed.reportUnlessFatal(throwable, isShowingOlderClasses = true)
                 return@LaunchedEffect
             }
-            shown = next
+            shown = HeldSceneView(next, state.classes)
         }
     }
-    val view = shown
-    DisposableEffect(view) {
-        onDispose { view?.dispose() }
+    DisposableEffect(slot) {
+        // A view created just as this leaves composition was never composed, so the effect below doesn't know it.
+        onDispose { slot.value?.dispose() }
     }
-    return view
+    val held = shown
+    DisposableEffect(held) {
+        onDispose { held?.dispose() }
+    }
+    return held?.view
+}
+
+/**
+ * A [view] and the classes it was created from, which it holds until it is disposed, on the main thread.
+ */
+private class HeldSceneView(val view: SceneView, private val classes: SceneClasses) {
+    private var isDisposed = false
+
+    fun dispose() {
+        if (isDisposed) return
+        isDisposed = true
+        try {
+            view.dispose()
+        } finally {
+            classes.release()
+        }
+    }
 }
 
 /**

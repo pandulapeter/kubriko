@@ -9,12 +9,16 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime
 
+import com.pandulapeter.kubriko.creator.CreatorEntryPoint
+
 internal sealed interface LoadResult {
     /**
+     * @param classes The project's classes [entryPoint] is one of, held for whoever asked for the result.
      * @param looks The looks of the Actor types when the build started, which the classes draw.
      */
     data class Loaded(
-        val loaded: LoadedEntryPoint,
+        val entryPoint: CreatorEntryPoint,
+        val classes: SceneClasses,
         val looks: Map<String, ActorTypeLook>,
     ) : LoadResult
 

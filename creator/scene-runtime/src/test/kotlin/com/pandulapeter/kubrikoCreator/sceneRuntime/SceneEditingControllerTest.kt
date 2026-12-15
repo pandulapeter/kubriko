@@ -38,6 +38,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -852,6 +853,68 @@ class SceneEditingControllerTest {
         advanceTimeBy(6_000)
         runCurrent()
         assertEquals(1, closedCount)
+    }
+
+    @Test
+    fun classesAViewStillHoldsAreNotClosed() = runTest {
+        val controller = createController()
+        controller.open(scene)
+        val older = assertIs<SceneEditingState.Open>(controller.state.value).classes
+        assertTrue(older.retain())
+        controller.markOutdated()
+        assertNotSame(older, assertIs<SceneEditingState.Open>(controller.state.value).classes)
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(0, closedCount, "a view of the older classes is still shown")
+        older.release()
+        advanceTimeBy(6_000)
+        runCurrent()
+        assertEquals(1, closedCount)
+    }
+
+    @Test
+    fun classesAreClosedWhenTheLastHolderReleases() = runTest {
+        val controller = createController()
+        controller.open(scene)
+        val classes = assertIs<SceneEditingState.Open>(controller.state.value).classes
+        assertTrue(classes.retain())
+        controller.dispose()
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(0, closedCount)
+        classes.release()
+        advanceTimeBy(4_000)
+        runCurrent()
+        assertEquals(0, closedCount, "the project's code may still run for a moment")
+        assertFalse(classes.retain(), "they are about to be closed")
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(1, closedCount)
+    }
+
+    @Test
+    fun classesShownAndLoadingAreClosedOnce() = runTest {
+        val closed = mutableListOf<Int>()
+        var loadCount = 0
+        loader = EntryPointLoader {
+            val load = ++loadCount
+            LoadedEntryPoint(entryPoint = entryPoint, close = { closed += load })
+        }
+        val controller = createController()
+        controller.open(scene)
+        val gate = CompletableDeferred<Unit>().also { buildGate = it }
+        controller.markOutdated()
+        advanceTimeBy(6_000)
+        runCurrent()
+        assertEquals(emptyList(), closed, "the first classes are shown while the second ones are built")
+        gate.complete(Unit)
+        advanceTimeBy(6_000)
+        runCurrent()
+        assertEquals(listOf(1), closed)
+        controller.dispose()
+        advanceTimeBy(6_000)
+        runCurrent()
+        assertEquals(listOf(1, 2), closed)
     }
 
     @Test

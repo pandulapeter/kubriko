@@ -55,6 +55,8 @@ public sealed interface SceneEditingState {
     ) : SceneEditingState
 
     /**
+     * @param classes The project's classes that [entryPoint] is one of, which what creates anything from it retains for as
+     *   long as it uses that ([SceneClasses.retain]).
      * @param actors The Scene's Actors, read again whenever a command changes the Scene.
      * @param revision Changes every time the Scene gets other classes, opened again or swapped to newer ones, so that
      *   the editor creates its Actors again.
@@ -69,6 +71,7 @@ public sealed interface SceneEditingState {
     public data class Open(
         val scene: ProjectResource,
         val entryPoint: CreatorEntryPoint,
+        val classes: SceneClasses,
         val actors: List<SceneActorEntry>,
         val revision: Int,
         val isOutdated: Boolean = false,

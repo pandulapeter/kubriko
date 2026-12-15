@@ -42,15 +42,17 @@ public class LoadedActorTypes : HandWrittenActorTypes {
      * Reads the types of [loaded], which are used from now on.
      */
     internal fun update(loaded: LoadedEntryPoint) {
-        current = runProjectCode {
+        val next = runProjectCode {
             val serializationManager = loaded.entryPoint.createSerializationManager()
             Current(loaded, serializationManager, handWrittenTypeIdsOf(serializationManager))
         }
+        synchronized(this) { current = next }
     }
 
     /**
      * Stops using [loaded], which is about to be closed, if it is the one used.
      */
+    @Synchronized
     internal fun release(loaded: LoadedEntryPoint) {
         if (current?.loaded === loaded) current = null
     }

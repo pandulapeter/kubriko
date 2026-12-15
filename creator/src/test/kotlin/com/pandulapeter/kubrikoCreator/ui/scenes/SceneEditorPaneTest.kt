@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -611,6 +612,7 @@ class SceneEditorPaneTest {
             state = SceneEditingState.Open(
                 scene = ProjectResource(ResourceGroup.SCENES, File("/game/src/commonMain/composeResources/files/scenes/$sceneName.json"), "src/commonMain/composeResources/files/scenes/$sceneName.json"),
                 entryPoint = entryPoint,
+                classes = remember { testSceneClasses() },
                 actors = actors(),
                 revision = 1,
                 previews = previews,

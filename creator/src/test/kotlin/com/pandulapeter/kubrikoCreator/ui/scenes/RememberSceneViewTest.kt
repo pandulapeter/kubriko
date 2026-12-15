@@ -9,6 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.scenes
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 import com.pandulapeter.kubriko.manager.Manager
@@ -17,12 +20,18 @@ import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.serialization.SerializationManager
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
+import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneClasses
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneEditingState
+import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class RememberSceneViewTest {
@@ -30,12 +39,7 @@ class RememberSceneViewTest {
     @Test
     fun whatTheProjectsManagersThrowIsReportedRatherThanCrashingTheWindow() = uiTest {
         val failures = mutableListOf<Pair<Throwable, Boolean>>()
-        val state = SceneEditingState.Open(
-            scene = ProjectResource(ResourceGroup.SCENES, File("main.json"), "main.json"),
-            entryPoint = ThrowingEntryPoint,
-            actors = emptyList(),
-            revision = 1,
-        )
+        val state = openState(ThrowingEntryPoint)
         showing {
             rememberSceneView(state) { exception, isShowingOlderClasses -> failures += exception to isShowingOlderClasses }
         }
@@ -46,17 +50,91 @@ class RememberSceneViewTest {
     @Test
     fun anErrorWhileCreatingTheViewIsReportedToo() = uiTest {
         val failures = mutableListOf<Pair<Throwable, Boolean>>()
-        val state = SceneEditingState.Open(
-            scene = ProjectResource(ResourceGroup.SCENES, File("main.json"), "main.json"),
-            entryPoint = ErrorEntryPoint,
-            actors = emptyList(),
-            revision = 1,
-        )
+        val state = openState(ErrorEntryPoint)
         showing {
             rememberSceneView(state) { exception, isShowingOlderClasses -> failures += exception to isShowingOlderClasses }
         }
         waitUntil(timeoutMillis = 5_000) { failures.isNotEmpty() }
         assertEquals(listOf<Pair<String?, Boolean>>(PROBLEM to false), failures.map { (exception, isShowing) -> exception.message to isShowing })
+    }
+
+    @Test
+    fun aViewKeptBecauseTheNewerOneFailedKeepsItsClassesUntilItIsGone() = uiTest {
+        val older = openState(PlainEntryPoint)
+        val newer = openState(ThrowingEntryPoint, revision = 2)
+        val failures = mutableListOf<Boolean>()
+        var state by mutableStateOf(older)
+        var isShown by mutableStateOf(true)
+        var view: SceneView? = null
+        showing {
+            view = if (isShown) rememberSceneView(state) { _, isShowingOlderClasses -> failures += isShowingOlderClasses } else null
+        }
+        waitUntil(timeoutMillis = 5_000) { view != null }
+        val olderView = view
+        state = newer
+        // As the controller does once it shows the newer classes, which the older view doesn't follow.
+        older.classes.release()
+        waitUntil(timeoutMillis = 5_000) { failures.isNotEmpty() }
+        waitForIdle()
+        assertEquals(listOf(true), failures)
+        assertSame(olderView, view)
+        assertTrue(older.classes.isHeld(), "the older view is still on screen")
+        newer.classes.release()
+        assertFalse(newer.classes.isHeld(), "the view that failed doesn't hold its classes")
+        isShown = false
+        waitForIdle()
+        assertFalse(older.classes.isHeld(), "the older view is gone")
+    }
+
+    @Test
+    fun aViewReplacedByOneOfNewerClassesLetsItsOwnGo() = uiTest {
+        val older = openState(PlainEntryPoint)
+        val newer = openState(PlainEntryPoint, revision = 2)
+        var state by mutableStateOf(older)
+        var view: SceneView? = null
+        showing {
+            view = rememberSceneView(state) { exception, _ -> throw exception }
+        }
+        waitUntil(timeoutMillis = 5_000) { view != null }
+        val olderView = view
+        state = newer
+        older.classes.release()
+        waitUntil(timeoutMillis = 5_000) { view !== olderView }
+        waitForIdle()
+        assertFalse(older.classes.isHeld())
+        newer.classes.release()
+        assertTrue(newer.classes.isHeld(), "the newer view is on screen")
+    }
+
+    @Test
+    fun noViewIsCreatedFromClassesAlreadyReleased() = uiTest {
+        val state = openState(ThrowingEntryPoint)
+        state.classes.release()
+        val failures = mutableListOf<Throwable>()
+        var view: SceneView? = null
+        showing {
+            view = rememberSceneView(state) { exception, _ -> failures += exception }
+        }
+        waitForIdle()
+        assertNull(view)
+        assertEquals(emptyList(), failures)
+    }
+
+    private fun openState(entryPoint: CreatorEntryPoint, revision: Int = 1) = SceneEditingState.Open(
+        scene = ProjectResource(ResourceGroup.SCENES, File("main.json"), "main.json"),
+        entryPoint = entryPoint,
+        classes = testSceneClasses(),
+        actors = emptyList(),
+        revision = revision,
+    )
+
+    /**
+     * Whether anything still holds these classes.
+     */
+    private fun SceneClasses.isHeld() = retain().also { isHeld -> if (isHeld) release() }
+
+    private object PlainEntryPoint : CreatorEntryPoint {
+        override fun createSerializationManager(): SerializationManager<EditableMetadata<*>, Editable<*>> = EditableMetadata.newSerializationManagerInstance()
     }
 
     private object ErrorEntryPoint : CreatorEntryPoint {

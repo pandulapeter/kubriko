@@ -23,8 +23,9 @@ window of its own and not `tools/scene-editor`.
   when the project changes.
 - Creating a `SceneView` runs the project's code, so it happens off the main thread, and what that code throws (a
   `NoClassDefFoundError` too) fails the Scene, or leaves the older classes shown as outdated. A load cancelled midway
-  closes what it loaded; released classes are closed a few seconds later on `releaseScope`, which outlives the
-  workspace.
+  closes what it loaded. Loaded classes are counted (`SceneClasses`): the controller holds them for what it loaded and for
+  what it shows, and each view for itself, as an older view can stay on screen for good. They are closed a few seconds
+  after the last of them let go, on `releaseScope`, which outlives the workspace.
 - Compose resources are read through Creator's class loader, which can't see the project's, so `SpriteLoadingEntryPoint`
   swaps in a `SpriteManager` whose `ProjectSpriteLoader` reads sprites from disk, matching resources by ID
   (`drawable:<accessor>`, which is what Compose resources are equal by).
