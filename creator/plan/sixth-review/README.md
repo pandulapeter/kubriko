@@ -26,8 +26,8 @@ module otherwise.
 2. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
    under its header): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
    `generated-code-and-store.md` here, each opening with the order its plans go in. Batches 1 to 9 of Execution are carried out; the
-   rest were stopped by the user on 2026-12-10 for their cost, and go on only when the user says so, with the batch
-   the user names or the next one listed. A batch goes to one fresh agent on Opus, whose whole brief is
+   rest go on in the order listed, as the user asked on 2026-12-15, asking the user whether to continue about every half
+   hour. A batch goes to one fresh agent on Opus, whose whole brief is
    `BATCH-BRIEF.md` here plus the batch's line and what the batches before it changed under its plans (the last
    reports said: `ui/WorkspaceScreen.kt` 479 lines, `AssistantChat.kt` 496, `BlockTypesController.kt` 477,
    `CommandExecutor.kt` about 470, `SceneView.kt` 493); one building agent at a time, by the rules below.
