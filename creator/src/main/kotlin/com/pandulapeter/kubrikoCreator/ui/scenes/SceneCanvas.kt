@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -50,6 +51,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -64,7 +66,10 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
+import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.FLASH_MAXIMUM_ALPHA
+import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.isPrimaryModifierPressed
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.scene_zoom
@@ -83,6 +88,7 @@ import kotlin.math.roundToInt
  * @param previews The looks of the Actor types whose Actors [view] draws itself until they are compiled.
  * @param isSceneReadable Whether the Scene file can be changed at all, which one that can't be read can't.
  * @param pictureHost Offered a picture of the Scene as drawn, without the selection's outline, while the canvas shows it.
+ * @param menuActions What a right-click offers for the Actors or the empty space it was made on.
  * @param flash Actors to light up, each drawn over in the flash's color as it fades.
  */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -103,6 +109,7 @@ internal fun SceneCanvas(
     onPlace: (actorTypeName: String, x: Float, y: Float) -> Unit,
     grid: SceneGrid,
     isSnapping: Boolean,
+    menuActions: @Composable (SceneMenuTarget) -> List<ContextAction>,
     modifier: Modifier = Modifier,
     pictureHost: ScenePictureHost? = null,
     flash: SceneFlash? = null,
@@ -121,6 +128,9 @@ internal fun SceneCanvas(
     val currentOnRemove by rememberUpdatedState(onRemove)
     val currentOnDuplicate by rememberUpdatedState(onDuplicate)
     val step by rememberUpdatedState(if (isSnapping) grid.size else 1f)
+    val menu = rememberRightClickMenuState()
+    var menuTarget by remember(view) { mutableStateOf<SceneMenuTarget?>(null) }
+    val coordinates = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val handleMetrics = rememberHandleMetrics()
     val emptySceneBrush = rememberEmptySceneBrush()
     val callbacks by rememberUpdatedState(
@@ -134,6 +144,12 @@ internal fun SceneCanvas(
             onMove = onMove,
             onTransform = onTransform,
             onDragged = { dragRevision++ },
+            onContextMenu = { position, actorId ->
+                val actorIds = menuTargetOf(selectedIds, actorId)
+                if (actorIds != selectedIds && actorIds.isNotEmpty()) onSelectionChange(actorIds)
+                menuTarget = SceneMenuTarget(actorIds, view.toScene(position).let { Offset(it.x.raw, it.y.raw) })
+                coordinates[0]?.let { menu.openAt(it, position) }
+            },
         ),
     )
     val gestures = remember(view) { SceneCanvasGestures(view, focusRequester) { callbacks } }
@@ -146,8 +162,9 @@ internal fun SceneCanvas(
     Box(
         modifier = modifier
             .background(emptySceneBrush)
-            .onGloballyPositioned { coordinates ->
-                val bounds = coordinates.boundsInRoot()
+            .onGloballyPositioned {
+                coordinates[0] = it
+                val bounds = it.boundsInRoot()
                 dragState.sceneTarget = SidebarDragState.SceneTarget(bounds, canDrop = { currentCanPlace(it) }) { actorTypeName, at ->
                     val position = placementSnap(gestures.toScene(at - bounds.topLeft))
                     currentOnPlace(actorTypeName, position.x, position.y)
@@ -186,6 +203,7 @@ internal fun SceneCanvas(
     ) {
         SceneViewport(view.kubriko, pictureHost, background = emptySceneBrush)
         SceneOverlay(gestures = gestures, view = view, selectedIds = selectedIds, flash = flash, dragRevision = dragRevision, handleMetrics = handleMetrics, grid = grid.takeIf { isSnapping })
+        menuTarget?.let { RightClickMenu(menu, menuActions(it)) }
         SceneZoomReadout(view = view, modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp))
     }
 }

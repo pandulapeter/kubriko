@@ -9,6 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.scenes
 
+import androidx.compose.ui.geometry.Offset
+import com.pandulapeter.kubriko.creator.CreatorEntryPoint
+import com.pandulapeter.kubriko.sceneEditor.Editable
+import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
+import com.pandulapeter.kubriko.serialization.SerializationManager
+import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
+import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlin.test.Test
@@ -19,6 +27,34 @@ class SceneEditorActionsTest {
     private val ball = SceneActorEntry("Ball", SceneDocument.blockBuiltState(1f, 2f, 3f, 4f), "ball")
     private val handWritten = SceneActorEntry("Spawner", """{"speed":2.0}""", "spawner")
     private val wall = SceneActorEntry("Wall", SceneDocument.blockBuiltState(10f, 20f, 3f, 4f), "wall")
+
+    @Test
+    fun placingWhereTheMenuWasOpenedLandsOnTheGridOrOnATenthWithoutOne() {
+        val commands = mutableListOf<Invocation<*>>()
+        val view = SceneView(
+            object : CreatorEntryPoint {
+                override fun createSerializationManager(): SerializationManager<EditableMetadata<*>, Editable<*>> = EditableMetadata.newSerializationManagerInstance()
+            },
+        )
+        try {
+            val selection = SceneSelection()
+            val actions = SceneEditorActions("level", view, selection) { commands += it }
+            actions.placeAt("Ball", Offset(37.26f, -5.04f), SceneGrid(16f, isSnappingByDefault = true))
+            actions.placeAt("Ball", Offset(37.26f, -5.04f), grid = null)
+            val placed = commands.map { it.input as PlaceActor.Input }
+            assertEquals(listOf(32f to 0f, 37.3f to -5f), placed.map { it.x + 0f to it.y + 0f })
+            assertEquals(placed.last().actorId, selection.selectedId)
+        } finally {
+            view.dispose()
+        }
+    }
+
+    @Test
+    fun theMenuIsForTheSelectionTheActorIsInOrForItAlone() {
+        assertEquals(listOf("a", "b"), menuTargetOf(listOf("a", "b"), "b"))
+        assertEquals(listOf("c"), menuTargetOf(listOf("a", "b"), "c"))
+        assertEquals(emptyList(), menuTargetOf(listOf("a", "b"), actorId = null))
+    }
 
     @Test
     fun copiesGoToTheEndInTheScenesOrderMovedWhenTheySaveAPosition() {

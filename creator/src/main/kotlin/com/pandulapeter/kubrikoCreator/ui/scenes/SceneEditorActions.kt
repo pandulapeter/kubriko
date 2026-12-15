@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
+import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActors
@@ -54,13 +55,35 @@ internal class SceneEditorActions(
     }
 
     /**
-     * Places an Actor of [actorTypeName] where the camera looks, on the nearest crossing of [grid] if there is one.
+     * Places an Actor of [actorTypeName] where the camera looks, as [placeAt] does.
      */
-    fun placeInView(actorTypeName: String, grid: SceneGrid?) {
-        val camera = view.viewportManager.cameraPosition.value.let { Offset(it.x.raw, it.y.raw) }
-        val position = grid?.snap(camera) ?: camera
+    fun placeInView(actorTypeName: String, grid: SceneGrid?) = placeAt(actorTypeName, view.viewportManager.cameraPosition.value.let { Offset(it.x.raw, it.y.raw) }, grid)
+
+    /**
+     * Places an Actor of [actorTypeName] at [point], in scene units: on the nearest crossing of [grid] if there is one,
+     * and otherwise on a tenth of a scene unit.
+     */
+    fun placeAt(actorTypeName: String, point: Offset, grid: SceneGrid?) {
+        val position = grid?.snap(point) ?: Offset(roundedToTenth(point.x), roundedToTenth(point.y))
         place(actorTypeName, position.x, position.y)
     }
+
+    /**
+     * Puts the Actor [actorId] first in the Scene, behind the others of its drawing order.
+     */
+    fun sendToBack(actorId: String) = onCommand(Invocation(MoveActorOrder, MoveActorOrder.Input(sceneName, actorId, 0)))
+
+    /**
+     * Puts the Actor [actorId] last in the Scene, in front of the others of its drawing order.
+     */
+    fun bringToFront(actorId: String) = onCommand(Invocation(MoveActorOrder, MoveActorOrder.Input(sceneName, actorId, view.entries.lastIndex)))
+
+    fun selectAll() = selection.select(view.drawnActorIds())
+
+    /**
+     * Selects every Actor of the type [typeId] that can be picked on the canvas.
+     */
+    fun selectEveryOf(typeId: String) = selection.select(view.drawnActorIds().filter { view.entryOf(it)?.typeId == typeId })
 
     fun remove(actorId: String) = remove(listOf(actorId))
 

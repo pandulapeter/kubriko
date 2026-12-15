@@ -26,6 +26,7 @@ import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import com.pandulapeter.kubriko.actor.body.BoxBody
@@ -44,7 +45,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
  * scene unit otherwise); with Shift, a click adds the Actor under it to the selection or takes it out, and a drag,
  * wherever it starts, selects those its box touches too ([marquee]), so a big Actor underneath never gets in its way;
  * and dragging elsewhere (or with another button, or on an Actor that can't be moved) moves the camera, while a click on
- * empty space selects nothing. What changes the Scene is reported only when the pointer is let go.
+ * empty space selects nothing, and a right-click asks for the menu. What changes the Scene is reported only when the pointer is let go.
  */
 internal class SceneCanvasGestures(
     private val view: SceneView,
@@ -64,6 +65,7 @@ internal class SceneCanvasGestures(
         val onMove: (List<ActorMove>) -> Unit,
         val onTransform: (actorId: String, handle: FrameHandle, after: ActorFrame) -> Unit,
         val onDragged: () -> Unit,
+        val onContextMenu: (position: Offset, actorId: String?) -> Unit,
     )
 
     /**
@@ -80,17 +82,20 @@ internal class SceneCanvasGestures(
             focusRequester.requestFocus()
             val current = callbacks()
             val isPrimary = press.buttons.isPrimaryPressed
+            val isSecondary = press.buttons.isSecondaryPressed
             val handle = if (isPrimary) transformableHandleAt(current, down.position) else null
             when {
                 handle != null -> transform(current, current.selectedIds.single(), handle, down)
                 isPrimary -> pick(current, press.keyboardModifiers, down)
-                else -> pan(down)
+                else -> if (!pan(down) && isSecondary) current.onContextMenu(down.position, actorIdAt(down.position))
             }
         }
     }
 
+    private fun actorIdAt(position: Offset) = view.actorIdAt(position)?.takeUnless(view::isBackground)
+
     private suspend fun AwaitPointerEventScope.pick(current: Callbacks, modifiers: PointerKeyboardModifiers, down: PointerInputChange) {
-        val pickedId = view.actorIdAt(down.position)?.takeUnless(view::isBackground)
+        val pickedId = actorIdAt(down.position)
         when {
             modifiers.isShiftPressed -> selectWithin(current, down, pickedId)
             pickedId == null -> if (!pan(down)) current.onSelectionChange(emptyList())

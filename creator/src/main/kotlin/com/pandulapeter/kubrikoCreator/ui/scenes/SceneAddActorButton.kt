@@ -33,11 +33,17 @@ internal fun SceneAddActorButton(
 ) = SearchableChoiceButton(
     label = stringResource(Res.string.action_add_actor_to_scene),
     options = actorTypeNames,
-    optionText = { if (it == SceneMarkerCode.NAME) stringResource(Res.string.scene_add_marker) else it },
+    optionText = { placeableTypeText(it) },
     onSelected = onPlace,
     hint = if (actorTypeNames.none { it != SceneMarkerCode.NAME }) stringResource(Res.string.scene_add_actor_none) else null,
     face = { onClick -> IconActionButton(icon = Res.drawable.ic_add_actor, label = Res.string.action_add_actor_to_scene, onClick = onClick) },
 )
+
+/**
+ * What a choice of what to place calls [typeId], one of [placeableActorTypesOf].
+ */
+@Composable
+internal fun placeableTypeText(typeId: String): String = if (typeId == SceneMarkerCode.NAME) stringResource(Res.string.scene_add_marker) else typeId
 
 /**
  * The Actor types an Actor can be placed of: [blockBuiltActorTypes] that aren't only parents, then those written by

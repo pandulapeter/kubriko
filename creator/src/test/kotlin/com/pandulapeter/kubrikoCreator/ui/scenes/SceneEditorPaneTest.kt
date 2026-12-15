@@ -35,6 +35,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.withKeyDown
 import com.pandulapeter.kubriko.actor.body.PointBody
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
@@ -54,6 +55,8 @@ import com.pandulapeter.kubrikoCreator.commands.ActorsBroughtBack
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
+import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActorOrder
+import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActor
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActors
 import com.pandulapeter.kubrikoCreator.commands.scenes.RestoreActors
@@ -349,6 +352,45 @@ class SceneEditorPaneTest {
         onNodeWithContentDescription(MORE_OPTIONS).performClick()
         onNodeWithText("Reload").performClick()
         assertEquals(2, reloads)
+    }
+
+    @Test
+    fun aRightClickOnAnActorSelectsItAndOffersWhatCanBeDoneWithIt() = uiTest(width = 900, height = 600) {
+        val commands = mutableListOf<Invocation<*>>()
+        val wall = ball.copy(id = "wall", state = SceneDocument.blockBuiltState(200f, 0f, 60f, 60f))
+        showPane(MutableSharedFlow(), actors = { listOf(bigBall, wall) }, previews = mapOf("Ball" to blue), onCommand = { commands += it })
+        waitUntil(timeoutMillis = 5_000) { ballColor() == Color(blue.color) }
+        onRoot().performMouseInput { rightClick(Offset(BALL_X.toFloat(), BALL_Y.toFloat())) }
+        waitForIdle()
+        onNodeWithContentDescription(REMOVE).assertExists()
+        saveSnapshot("scene-editor-actor-menu")
+        onNodeWithText("Add last, in front of", substring = true).performClick()
+        assertEquals(listOf<Invocation<*>>(Invocation(MoveActorOrder, MoveActorOrder.Input("level", "ball", 1))), commands)
+        onRoot().performMouseInput { rightClick(Offset(BALL_X.toFloat(), BALL_Y.toFloat())) }
+        waitForIdle()
+        onNodeWithText("Select every Ball").performClick()
+        waitForIdle()
+        onNodeWithText("2 Actors").assertExists()
+        commands.clear()
+        onRoot().performMouseInput { rightClick(Offset(BALL_X + 200f, BALL_Y.toFloat())) }
+        waitForIdle()
+        onNodeWithText("Remove them from the Scene").performClick()
+        assertEquals(listOf<Invocation<*>>(Invocation(RemoveActors, RemoveActors.Input("level", listOf("ball", "wall")))), commands)
+    }
+
+    @Test
+    fun aRightClickOnEmptySpaceOffersToPlaceAnActorThere() = uiTest(width = 900, height = 600) {
+        val commands = mutableListOf<Invocation<*>>()
+        showPane(MutableSharedFlow(), actors = { listOf(bigBall) }, previews = mapOf("Ball" to blue), onCommand = { commands += it }, actorTypes = listOf(ActorTypeDefinition("Ball"), ActorTypeDefinition("Wall")), grid = SceneGrid(16f, isSnappingByDefault = true))
+        waitUntil(timeoutMillis = 5_000) { ballColor(offset = 5) == Color(blue.color) }
+        onRoot().performMouseInput { rightClick(Offset(BALL_X - 150f, BALL_Y + 100f)) }
+        waitForIdle()
+        onNodeWithText("Add an Actor here").performClick()
+        waitForIdle()
+        saveSnapshot("scene-editor-space-menu")
+        onNodeWithText("Wall").performClick()
+        val placed = commands.single().input as PlaceActor.Input
+        assertEquals(Triple("Wall", -144f, 96f), Triple(placed.actorType, placed.x, placed.y))
     }
 
     private fun MouseInjectionScope.dragBy(start: Offset, by: Offset) {

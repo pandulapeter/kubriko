@@ -15,68 +15,6 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 
 The plans are independent.
 
-## E4: Give the Scene canvas and its Actor list right-click menus and multi-selection by click
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** sound
-**Files:** `ui/scenes/SceneCanvasGestures.kt`, `ui/scenes/SceneCanvas.kt`, a new `ui/scenes/SceneActorActions.kt`,
-`ui/scenes/SceneActorList.kt`, `ui/scenes/SceneEditorPane.kt`, `ui/scenes/SceneEditorActions.kt`,
-`ui-components/…/ui/components/RightClickMenuState.kt`, `creator/src/main/composeResources/values/strings.xml`,
-`ui/scenes/CLAUDE.md`, tests below
-
-### Problem
-Nothing in the Scene editor has a right-click menu, against the app's rule (`kubrikoCreator/CLAUDE.md` → Look and
-feel). On the canvas every press that isn't the primary button pans:
-
-```kotlin
-// ui/scenes/SceneCanvasGestures.kt
-when {
-    handle != null -> transform(current, current.selectedIds.single(), handle, down)
-    isPrimary -> pick(current, press.keyboardModifiers, down)
-    else -> pan(down)
-}
-```
-
-The Actor list's rows (`SceneActorRow`) are a plain `clickable` that replaces the selection, with no ⋮, no menu, and no
-Ctrl/Cmd- or Shift-click, though the canvas selects several with Ctrl/Cmd and Shift.
-
-### Fix
-1. **Right-click on the canvas:** in `SceneCanvasGestures.modifier`, a press of the secondary button pans as now, and if
-   `pan(down)` returns false (no drag), it reports `Callbacks.onContextMenu(position, actorId)` with
-   `view.actorIdAt(position)?.takeUnless(view::isBackground)` among the pickable. The canvas then selects that Actor if
-   it isn't selected yet (as a file manager does) and opens the menu where it was clicked. The tertiary button keeps
-   panning only.
-2. **Opening at a point:** add `RightClickMenuState.openAt(coordinates: LayoutCoordinates, position: Offset)` to
-   `ui-components` (sets `positionInWindow = coordinates.localToWindow(position)` when attached), since the gestures
-   consume the press and `Modifier.rightClickMenu` never sees it. The canvas keeps its `LayoutCoordinates` from the
-   `onGloballyPositioned` it already has.
-3. **One list of actions** in `SceneActorActions.kt`: a `@Composable fun sceneActorActions(…): List<ContextAction>` for
-   a selection: Duplicate and Remove (the existing `SceneEditorActions.duplicate`/`remove`, one step for several),
-   Bring to front and Send to back for one Actor (`MoveActorOrder`, as `SceneInspector` does), Center the camera on it
-   (`view.centerOn`), and Select every Actor of its type (`view.drawnActorIds()` filtered by `view.entryOf(id)?.typeId`).
-   For empty space: Add an Actor here (children: the placeable types of `placeableActorTypesOf`, placing through
-   `SceneEditorActions.place` at the clicked point, snapped through `grid.snap` while snapping is on), Select all,
-   Zoom to fit, and Scene settings. Locked or hidden layers' Actors are never offered, since `actorIdAt` skips them.
-   Commands go through `SceneEditorActions`, so each is one undo step and the selection follows as documented.
-4. **The Actor list:** each `SceneActorRow` gets `hoverReveal`, `rightClickMenu`, and a `RowActionsButton`
-   (label `action_more_options`) with the same `sceneActorActions` for that row (selecting it first if needed). Its
-   click reads the modifiers (`Modifier.onPointerEvent(PointerEventType.Press)` for `keyboardModifiers`, beside the
-   `clickable`): plain replaces the selection (and centers, as now), Ctrl/Cmd toggles the row, Shift selects the range
-   of shown rows from the last selected one. Put the rule in a pure `listSelectionOf(selected, shownIds, clickedId,
-   kind)`; `SceneActorList` takes `onSelectionChange: (List<String>) -> Unit` instead of `onSelect`, and
-   `SceneActorListPanel` keeps opening the Scene settings for the settings row.
-5. Strings: `action_add_actor_here`, `action_center_on_actor`, `action_select_actors_of_type` ("Select every %1$s"),
-   `action_select_all_actors`; reuse `action_duplicate_actor(s)`, `action_remove_actor(s)`,
-   `action_bring_actor_to_front`, `action_send_actor_to_back`, `action_zoom_to_fit`, `scene_settings_title`.
-6. Update `ui/scenes/CLAUDE.md` ("any other press pans" becomes: a right-click that doesn't drag opens the menu).
-
-### Tests
-- `SceneCanvasGesturesTest`: `aSecondaryClickReportsTheMenuWithTheActorUnderIt`, `aSecondaryDragPansWithoutAMenu`.
-- `SceneActorListTest`: `listSelectionOf` cases (plain, toggle, range in shown order, range with a filter applied), and
-  an offscreen right-click on a row showing Duplicate and Remove.
-- `SceneEditorActionsTest`: placing from the menu lands on the snapped point.
-- Snapshot of the canvas menu (`ui-components/CLAUDE.md` snapshots).
-
 ## E6: Zoom the Scene canvas with a trackpad pinch
 
 **Kind:** UX  ·  **Severity:** medium

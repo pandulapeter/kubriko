@@ -14,7 +14,8 @@ The Scene editor's panel, canvas, and inspector. Every edit is a command.
 - A Scene file that can't be read opens with `InvalidSceneNotice`, since no command can change it; Actors that couldn't
   be created are marked, and can still be removed.
 - Dragging moves an Actor live and dispatches `move_actor` when let go, only for an Actor whose state saves a position
-  (`canDragActor`); any other press pans. Such an Actor with a box has handles (`ActorFrame`, in Kubriko's own
+  (`canDragActor`); any other press pans, and a right-click that doesn't drag opens the menu of the Actor under it, or of
+  the Scene. Such an Actor with a box has handles (`ActorFrame`, in Kubriko's own
   transform), resizing it with the opposite edge staying and its pivot kept in proportion, as `set_actor_values` keeps a
   saved one, or rotating it around its pivot, as one `set_actors_values` when let go, which never merges, so each drag
   is an undo step of its own. Moving, resizing, placing, and nudging snap to a grid (`SceneGrid`) whose size and default
@@ -28,6 +29,9 @@ The Scene editor's panel, canvas, and inspector. Every edit is a command.
   Actors can be selected; a change to them all (a drag, a nudge, a duplicate, a removal) is one command, a batch one for
   more than one, so it is one undo step. Duplicates are `restore_actors` with the copied states, which carry
   hand-written types' values too.
+- The canvas and the Actor list offer the same menu (`sceneActorActions`), for the whole selection when it is opened on a
+  selected Actor and otherwise for that one, which it selects. Only Actors are selected together in the list: the Scene
+  settings open, and what the Scene gives a Manager type is selected alone.
 - Hiding and locking layers (`SceneLayerFilter`) is the editor's own state, never the Scene's. Hidden or locked layers'
   Actors are left out of picking, box selection, and selecting all, and out of the selection when the filter changes.
 - An Actor of a type written by hand shows the values its state keeps besides its body as fields of their kinds

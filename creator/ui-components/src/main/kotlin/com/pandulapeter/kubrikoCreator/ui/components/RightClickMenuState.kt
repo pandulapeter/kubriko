@@ -24,7 +24,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 
 /**
- * Where in the window a [RightClickMenu] was opened (by a right-click, or by a button through [openBelow]), or null while
+ * Where in the window a [RightClickMenu] was opened (by a right-click, through [openAt], or by a button through [openBelow]), or null while
  * it is closed.
  */
 @Stable
@@ -48,6 +48,14 @@ public class RightClickMenuState {
      */
     public fun openBelow(coordinates: LayoutCoordinates) {
         if (coordinates.isAttached) positionInWindow = coordinates.localToWindow(Offset(0f, coordinates.size.height.toFloat()))
+    }
+
+    /**
+     * Opens the menu at [position] within the element [coordinates] belongs to, for one whose own gestures take the
+     * right-click that [rightClickMenu] would otherwise see.
+     */
+    public fun openAt(coordinates: LayoutCoordinates, position: Offset) {
+        if (coordinates.isAttached) positionInWindow = coordinates.localToWindow(position)
     }
 
     /**

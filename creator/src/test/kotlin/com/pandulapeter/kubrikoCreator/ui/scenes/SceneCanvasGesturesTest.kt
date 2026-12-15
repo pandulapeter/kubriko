@@ -9,9 +9,22 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.scenes
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
+import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
@@ -21,11 +34,14 @@ import com.pandulapeter.kubrikoCreator.sceneRuntime.ActorTypeLook
 import com.pandulapeter.kubrikoCreator.sceneRuntime.SceneView
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.testing.showing
+import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
+@OptIn(ExperimentalTestApi::class)
 class SceneCanvasGesturesTest {
     private val view = SceneView(
         object : CreatorEntryPoint {
@@ -81,7 +97,48 @@ class SceneCanvasGesturesTest {
         assertEquals(before.y.raw, after.y.raw, 0.01f)
     }
 
-    private fun callbacks(onMove: (List<ActorMove>) -> Unit, isSnapping: Boolean = false) = SceneCanvasGestures.Callbacks(
+    @Test
+    fun aSecondaryClickReportsTheMenuWithTheActorUnderIt() = uiTest(width = 400, height = 300) {
+        val menus = showCanvasWithABallInItsMiddle()
+        onNodeWithTag(CANVAS).performMouseInput { rightClick(Offset(205f, 155f)) }
+        onNodeWithTag(CANVAS).performMouseInput { rightClick(Offset(40f, 50f)) }
+        onNodeWithTag(CANVAS).performMouseInput {
+            moveTo(Offset(40f, 50f))
+            press(MouseButton.Tertiary)
+            release(MouseButton.Tertiary)
+        }
+        waitForIdle()
+        assertEquals(listOf(Offset(205f, 155f) to "ball", Offset(40f, 50f) to null), menus)
+    }
+
+    @Test
+    fun aSecondaryDragPansWithoutAMenu() = uiTest(width = 400, height = 300) {
+        val menus = showCanvasWithABallInItsMiddle()
+        onNodeWithTag(CANVAS).performMouseInput {
+            moveTo(Offset(205f, 155f))
+            press(MouseButton.Secondary)
+            repeat(10) { moveBy(Offset(-6f, 0f)) }
+            release(MouseButton.Secondary)
+        }
+        waitForIdle()
+        assertEquals(60f, view.viewportManager.cameraPosition.value.x.raw, 0.01f)
+        assertEquals(emptyList(), menus)
+    }
+
+    /**
+     * A canvas of 400 by 300 pixels with a Ball in its middle; what it reports for right-clicks.
+     */
+    private fun ComposeUiTest.showCanvasWithABallInItsMiddle(): List<Pair<Offset, String?>> {
+        val menus = mutableListOf<Pair<Offset, String?>>()
+        view.viewportManager.setHeadlessSize(Size(400f, 300f))
+        runBlocking { view.load(listOf(SceneActorEntry("Ball", SceneDocument.blockBuiltState(0f, 0f, 60f, 60f), "ball")), mapOf("Ball" to ActorTypeLook(ActorShape.RECTANGLE, color = 0xFF3366CC, width = 60f, height = 60f))) }
+        val focusRequester = FocusRequester()
+        val gestures = SceneCanvasGestures(view, focusRequester) { callbacks(onMove = {}, onContextMenu = { position, actorId -> menus += position to actorId }) }
+        showing { Box(Modifier.size(400.dp, 300.dp).testTag(CANVAS).focusRequester(focusRequester).focusable().then(gestures.modifier)) }
+        return menus
+    }
+
+    private fun callbacks(onMove: (List<ActorMove>) -> Unit, isSnapping: Boolean = false, onContextMenu: (Offset, String?) -> Unit = { _, _ -> }) = SceneCanvasGestures.Callbacks(
         selectedIds = listOf("ball"),
         canDrag = { true },
         handleMetrics = HandleMetrics(size = 8f, reach = 8f, rotateDistance = 24f, strokeWidth = 1f),
@@ -91,5 +148,10 @@ class SceneCanvasGesturesTest {
         onMove = onMove,
         onTransform = { _, _, _ -> },
         onDragged = {},
+        onContextMenu = onContextMenu,
     )
+
+    private companion object {
+        const val CANVAS = "canvas"
+    }
 }

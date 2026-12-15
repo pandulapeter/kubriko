@@ -43,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
 import com.pandulapeter.kubrikoCreator.ui.SidebarDragState
 import com.pandulapeter.kubrikoCreator.ui.WriteDescriptionButton
+import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.DescriptionPreview
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
@@ -115,6 +116,7 @@ internal fun SceneEditorPane(
     val loadRevision by view.loadRevision.collectAsState()
     val selectedIds = remember(selection.selectedIds, loadRevision) { selection.selectedIds.filter { view.entryOf(it) != null } }
     val actions = remember(state.sceneName, view, selection, onCommand) { SceneEditorActions(state.sceneName, view, selection, onCommand) }
+    val placeableTypes = remember(view, actorTypes, managerTypeNames) { placeableActorTypesOf(view.handWrittenTypeIds, actorTypes, managerTypeNames, view.hasMarkers) }
     SceneHeader(
         sceneName = state.scene.name,
         isOutdated = state.isOutdated,
@@ -127,7 +129,7 @@ internal fun SceneEditorPane(
         isSnapping = isSnapping,
         onSnappingToggled = { isSnapping = !isSnapping },
         sceneTools = {
-            SceneToolsOf(view, actorTypes, managerTypeNames, layerFilter, onLayerFilterChange = { layerFilter = it }) { actions.placeInView(it, grid.takeIf { isSnapping }) }
+            SceneToolsOf(view, placeableTypes, layerFilter, onLayerFilterChange = { layerFilter = it }) { actions.placeInView(it, grid.takeIf { isSnapping }) }
         },
         onPlay = onPlay,
         onReload = onReload,
@@ -141,6 +143,56 @@ internal fun SceneEditorPane(
         SceneSettingsDialogOf(view = view, sceneName = state.sceneName, music = audioFiles?.music, onCommand = onCommand, onDismiss = { isSettingsShown = false })
     }
     state.problem?.let { problem -> InvalidSceneNotice(problem = problem, onOpenFile = { openInSystemEditor(state.scene.file) }) }
+    SceneEditorBody(
+        state = state,
+        view = view,
+        selection = selection,
+        selectedIds = selectedIds,
+        actions = actions,
+        actorTypes = actorTypes,
+        managerTypes = managerTypes,
+        managerTypeNames = managerTypeNames,
+        placeableTypes = placeableTypes,
+        audioFiles = audioFiles,
+        isActorListShown = isActorListShown,
+        isSnapping = isSnapping,
+        panelLayout = panelLayout,
+        actorTypeDragState = actorTypeDragState,
+        pictureHost = pictureHost,
+        flash = flash,
+        onOpenSceneSettings = { isSettingsShown = true },
+        onCommand = onCommand,
+    )
+}
+
+/**
+ * The Scene between the list of its Actors (while [isActorListShown]) and the inspector of the Actors [selectedIds].
+ *
+ * @param placeableTypes The types an Actor can be placed of.
+ */
+@Composable
+private fun SceneEditorBody(
+    state: SceneEditingState.Open,
+    view: SceneView,
+    selection: SceneSelection,
+    selectedIds: List<String>,
+    actions: SceneEditorActions,
+    actorTypes: List<ActorTypeDefinition>,
+    managerTypes: List<ManagerTypeDefinition>,
+    managerTypeNames: Set<String>,
+    placeableTypes: List<String>,
+    audioFiles: AudioFiles?,
+    isActorListShown: Boolean,
+    isSnapping: Boolean,
+    panelLayout: PanelLayout,
+    actorTypeDragState: SidebarDragState,
+    pictureHost: ScenePictureHost?,
+    flash: SceneFlash?,
+    onOpenSceneSettings: () -> Unit,
+    onCommand: (Invocation<*>) -> Unit,
+) {
+    val grid = LocalSceneGrid.current
+    val actorActions: @Composable (List<String>) -> List<ContextAction> = { actorIds -> sceneActorActions(actorIds, view, actions, managerTypeNames, duplicateOffset = grid.size) }
     val actorListWidth = rememberPanelWidth(Panel.SCENE_ACTORS, panelLayout)
     val inspectorWidth = rememberPanelWidth(Panel.SCENE_INSPECTOR, panelLayout)
     BoxWithConstraints(
@@ -155,9 +207,11 @@ internal fun SceneEditorPane(
                     modifier = Modifier.sidePanel(actorListWidth.widthIn(row)),
                     view = view,
                     selection = selection,
+                    selectedIds = selectedIds,
                     flash = flash,
                     managerTypeNames = managerTypeNames,
-                    onOpenSceneSettings = { isSettingsShown = true },
+                    onOpenSceneSettings = onOpenSceneSettings,
+                    rowActions = actorActions,
                 )
                 PanelSplitter(actorListWidth, row)
             }
@@ -176,6 +230,19 @@ internal fun SceneEditorPane(
                 dragState = actorTypeDragState,
                 grid = grid,
                 isSnapping = isSnapping,
+                menuActions = { target ->
+                    if (target.actorIds.isNotEmpty()) {
+                        actorActions(target.actorIds)
+                    } else {
+                        sceneSpaceActions(
+                            placeableTypes = placeableTypes,
+                            onPlace = { actions.placeAt(it, target.point, grid.takeIf { isSnapping }) },
+                            onSelectAll = actions::selectAll,
+                            onZoomToFit = view::zoomToFit,
+                            onOpenSceneSettings = onOpenSceneSettings,
+                        )
+                    }
+                },
                 pictureHost = pictureHost,
                 flash = flash,
                 canPlace = { name -> actorTypes.none { it.name == name && it.isOnlyParent } },
@@ -190,7 +257,7 @@ internal fun SceneEditorPane(
                 actorTypes = actorTypes,
                 managerTypes = managerTypes,
                 audioFiles = audioFiles,
-                onOpenSceneSettings = { isSettingsShown = true },
+                onOpenSceneSettings = onOpenSceneSettings,
                 onCommand = onCommand,
                 onRemove = actions::remove,
                 onDuplicate = { actorIds -> actions.duplicate(actorIds, offset = grid.size) },
@@ -207,9 +274,11 @@ internal fun SceneEditorPane(
 private fun SceneActorListPanel(
     view: SceneView,
     selection: SceneSelection,
+    selectedIds: List<String>,
     flash: SceneFlash?,
     managerTypeNames: Set<String>,
     onOpenSceneSettings: () -> Unit,
+    rowActions: @Composable (actorIds: List<String>) -> List<ContextAction>,
     modifier: Modifier = Modifier,
 ) {
     view.loadRevision.collectAsState().value
@@ -217,7 +286,7 @@ private fun SceneActorListPanel(
         modifier = modifier,
         entries = view.entries,
         uncreatedIds = view.uncreatedIds,
-        selectedIds = selection.selectedIds,
+        selectedIds = selectedIds,
         flash = flash,
         managerTypeNames = managerTypeNames,
         onSelect = { actorId ->
@@ -230,6 +299,8 @@ private fun SceneActorListPanel(
                 }
             }
         },
+        onSelectionChange = selection::select,
+        rowActions = rowActions,
     )
 }
 
@@ -240,15 +311,13 @@ private fun SceneActorListPanel(
 @Composable
 private fun SceneToolsOf(
     view: SceneView,
-    actorTypes: List<ActorTypeDefinition>,
-    managerTypeNames: Set<String>,
+    placeableTypes: List<String>,
     layerFilter: SceneLayerFilter,
     onLayerFilterChange: (SceneLayerFilter) -> Unit,
     onPlace: (actorTypeName: String) -> Unit,
 ) {
     view.loadRevision.collectAsState().value
-    val placeable = remember(view, actorTypes, managerTypeNames) { placeableActorTypesOf(view.handWrittenTypeIds, actorTypes, managerTypeNames, view.hasMarkers) }
-    SceneAddActorButton(placeable, onPlace)
+    SceneAddActorButton(placeableTypes, onPlace)
     if (view.layerIndices.isNotEmpty()) SceneLayersButton(view.layerIndices, layerFilter, onLayerFilterChange)
 }
 
