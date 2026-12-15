@@ -21,9 +21,13 @@ import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.ProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.ScreenRegion
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.session.GameLaunch
+import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
+import com.pandulapeter.kubrikoCreator.session.GameProcess
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import com.pandulapeter.kubrikoCreator.testing.FakeProjectBuild
 import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -48,7 +52,7 @@ class WorkspaceRunnerTest {
     private val classpathFile = File("/settings/session/build-classpath.txt")
 
     /**
-     * Runs the tasks the runner and its sessions ask for, which last until each is finished or cancelled.
+     * Runs the tasks the runner asks for, which last until each is finished or cancelled.
      */
     private val build = FakeProjectBuild()
     private val tasks = mutableListOf<Pair<String, Map<String, String>>>()
@@ -58,14 +62,21 @@ class WorkspaceRunnerTest {
     }
     private lateinit var sessions: SessionController
 
+    /**
+     * How the game played ends, if it does by itself.
+     */
+    private val gameExit = CompletableDeferred<GameProcess.Exit>()
+
     private fun TestScope.createRunner(): WorkspaceRunner {
         sessions = SessionController(
             channel = channel,
-            runTask = runTask,
             console = console,
             scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+            runGame = { _, _ -> gameExit.await() },
         )
-        return WorkspaceRunner(sessions = sessions, runTask = runTask, console = console, classpathFile = classpathFile)
+        val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
+        val startSession = { firstScene: String?, _: PlayTarget -> sessions.play(firstScene) { GameLaunchPreparation.Ready(launch) } }
+        return WorkspaceRunner(sessions = sessions, startSession = startSession, runTask = runTask, console = console, classpathFile = classpathFile)
     }
 
     private fun hello(protocolVersion: Int = SessionProtocol.VERSION) = channel.receive(SessionMessage.Hello(protocolVersion = protocolVersion, mode = SessionMode.PLAY))
@@ -127,7 +138,7 @@ class WorkspaceRunnerTest {
         val runner = createRunner()
         val result = async { runner.play(durationInMilliseconds = 2_000) }
         runCurrent()
-        build.currentRun.finish(isSuccessful = false)
+        gameExit.complete(GameProcess.Exit(1, emptyList()))
         assertFalse(result.await().isSuccessful)
     }
 

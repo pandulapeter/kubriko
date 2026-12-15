@@ -24,7 +24,7 @@ is Creator's, in the UI and in what the AI reads (tool names, results, the syste
 files, folders, Gradle tasks, and the library keep the usual test names, since that is what IntelliJ and Gradle show.
 
 What exists to build on: `ProjectModules` and `DesktopModules` (the project's modules, from the files and from Gradle's `GradleProject`
-model), `ProjectTree.walk`, the build lock and arguments every build shares (`classpathBuildLock`, `SessionInitScript.gradleArguments`),
+model), `ProjectTree.walk`, the build lock and arguments every build shares (`buildLock`, `SessionInitScript.gradleArguments`),
 `KotlinIdentifiers` for renames, the health checks, `WriteDescriptionButton`'s way of sending a prompt to the shown conversation,
 Keep and Undo for a turn's changes (`TurnChangesCard`), the AI activity settings (`LocalAiActivitySettings`), and, in the library,
 `TickSource.manual()` and what `:tools:test-fixtures` already does for this repository's own tests (a manual-tick instance,
@@ -70,7 +70,7 @@ yet, and come later (below).
 - **Gradle's own test launcher** (the Tooling API's `TestLauncher`), not a task run with its output parsed: one test, a class, a file,
   a module, or everything, with per-test events (started, passed, failed, skipped), durations, what each test printed, and failures
   with their expected and actual values (`TestAssertionFailure`) and stack traces. It runs in `:creator:gradle-session` with every
-  other build's arguments and holds `classpathBuildLock`, so it never overlaps the Scene editor's builds or a play session's; the pending
+  other build's arguments and holds `buildLock`, so it never overlaps the Scene editor's builds or a play session's; the pending
   writes land first, as before a build.
 - **One run at a time:** asking for another while one runs queues a single run of both sets after it, rather than cancelling the first,
   as the Scene editor's builds do. Stop cancels through the launcher's token and returns once Gradle has stopped. Tests that never end

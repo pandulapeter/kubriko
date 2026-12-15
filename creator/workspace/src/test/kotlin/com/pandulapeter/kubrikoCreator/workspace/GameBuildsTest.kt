@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.JavaArgumentFile
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
@@ -53,7 +54,7 @@ class GameBuildsTest {
             tasks += taskName to properties
             classpath?.also { content -> properties["kubrikoCreatorClasspathFile"]?.let { File(it).writeText(content) } } != null
         }
-        sessions = SessionController(channel, runTask, console, scope, runGame = { _, _ -> awaitCancellation() })
+        sessions = SessionController(channel, console, scope, runGame = { _, _ -> awaitCancellation() })
         return GameBuilds(
             rootDirectory = rootDirectory,
             sessions = sessions,
@@ -78,9 +79,10 @@ class GameBuildsTest {
     }
 
     @Test
-    fun aClasspathFileWithoutALaunchMeansUnavailable() = runTest {
+    fun aBuildThatDoesntSayHowToStartTheGameFailsAndSaysSo() = runTest {
         classpath = "kubrikoVersion=1.0.0\n${File(rootDirectory, "build/classes").path}\n"
-        assertEquals(GameLaunchPreparation.Unavailable, createGameBuilds().prepareLaunch())
+        assertEquals(GameLaunchPreparation.Failed, createGameBuilds().prepareLaunch())
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(WorkspaceStatus.GAME_WITHOUT_MAIN_CLASS, isError = true)), console.lines.value.entries)
     }
 
     @Test
@@ -115,7 +117,7 @@ class GameBuildsTest {
     fun aChangeWhileTheGamePlaysBuildsIntoAClasspathFileTheSceneEditorDoesntDelete() = runTest {
         classpath = hotReloadClasspathOf(File(rootDirectory, "build/classes").apply { mkdirs() })
         val gameBuilds = createGameBuilds()
-        sessions.play(prepareLaunch = gameBuilds::prepareLaunch)
+        sessions.play(firstScene = null, prepareLaunch = gameBuilds::prepareLaunch)
         channel.receive(SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY))
         tasks.clear()
         gameBuilds.onCodeChanged()

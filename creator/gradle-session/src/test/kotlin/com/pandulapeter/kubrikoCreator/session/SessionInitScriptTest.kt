@@ -9,7 +9,6 @@
  */
 package com.pandulapeter.kubrikoCreator.session
 
-import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
 import com.pandulapeter.kubrikoCreator.foundation.settingsDirectory
 import com.pandulapeter.kubrikoCreator.gradle.CompilationMode
 import java.io.File
@@ -23,19 +22,8 @@ class SessionInitScriptTest {
     private val script = SessionInitScript.file.readText()
 
     @Test
-    fun theScriptRegistersTheTaskKubrikoCreatorRuns() {
-        assertTrue("register<JavaExec>(\"${SessionInitScript.SESSION_TASK_NAME}\")" in script)
-    }
-
-    @Test
     fun theScriptRegistersTheClasspathTaskKubrikoCreatorRuns() {
         assertTrue("register(\"${SessionInitScript.CLASSPATH_TASK_NAME}\")" in script)
-    }
-
-    @Test
-    fun theScriptStartsTheSessionLauncherThatShipsWithCreatorSession() {
-        val launcherClassName = Regex("mainClass.set\\(\"([^\"]+)\"\\)").find(script)!!.groupValues[1]
-        Class.forName(launcherClassName).getMethod("main", Array<String>::class.java)
     }
 
     @Test
@@ -94,11 +82,6 @@ class SessionInitScriptTest {
         assertEquals(directory, SessionInitScript.file.parentFile)
         assertEquals(directory, SessionInitScript.classpathFileOf(File("/projects/game")).parentFile)
         assertEquals(directory, SessionInitScript.playDirectoryOf(File("/projects/game")).parentFile)
-    }
-
-    @Test
-    fun theScriptPassesThePortInThePropertyTheSessionReads() {
-        assertTrue("systemProperty(\"${SessionProtocol.PORT_PROPERTY}\"" in script)
     }
 
     @Test

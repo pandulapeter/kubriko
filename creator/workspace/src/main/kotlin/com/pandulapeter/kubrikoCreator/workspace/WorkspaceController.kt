@@ -186,7 +186,6 @@ public class WorkspaceController(
     )
     private val sessions = SessionController(
         channel = processes.sessionChannel,
-        runTask = tasks::run,
         console = consoleLog,
         scope = scope,
         runGame = processes.runGame,

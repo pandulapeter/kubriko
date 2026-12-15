@@ -18,9 +18,8 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.GameProcess
-import com.pandulapeter.kubrikoCreator.session.SessionInitScript
-import com.pandulapeter.kubrikoCreator.testing.FakeProjectBuild
 import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,24 +44,35 @@ class SessionControllerTest {
     private val channel = FakeSessionChannel()
     private val console = ConsoleLog()
 
+    private val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
+    private val games = mutableListOf<Game>()
+
     /**
-     * Runs the tasks the controller asks for, which last until each is finished or cancelled.
+     * A game the controller plays, which lasts until it ends with [exit] or is cancelled.
      */
-    private val build = FakeProjectBuild()
-    private val tasks = mutableListOf<Pair<String, Map<String, String>>>()
+    private class Game(val launch: GameLaunch, val properties: Map<String, String>) {
+        val exit = CompletableDeferred<GameProcess.Exit>()
+        var isCancelled = false
+    }
 
     private fun TestScope.createController(
-        runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = { _, _ -> GameProcess.Exit(0, emptyList()) },
+        runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = { launch, properties ->
+            val game = Game(launch, properties).also { games += it }
+            try {
+                game.exit.await()
+            } catch (exception: CancellationException) {
+                game.isCancelled = true
+                throw exception
+            }
+        },
     ) = SessionController(
         channel = channel,
-        runTask = { taskName, properties ->
-            tasks += taskName to properties
-            build.run(taskName, emptyList()) {}
-        },
         console = console,
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
         runGame = runGame,
     )
+
+    private fun SessionController.play(firstScene: String? = null) = play(firstScene) { GameLaunchPreparation.Ready(launch) }
 
     private val statuses get() = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>().map { it.text }
 
@@ -90,7 +100,7 @@ class SessionControllerTest {
         val controller = createController()
         controller.play()
         hello(protocolVersion = 0)
-        assertTrue(build.currentRun.isCancelled)
+        assertTrue(games.last().isCancelled)
         assertEquals(SessionState.Idle, controller.state.value)
         assertContains(console.lines.value.entries, ConsoleEntry.Status(WorkspaceStatus.UNSUPPORTED_PROTOCOL, isError = true))
     }
@@ -136,7 +146,7 @@ class SessionControllerTest {
     fun aSessionThatExitsOnItsOwnEndsQuietly() = runTest {
         val controller = createController()
         controller.play()
-        build.currentRun.finish(isSuccessful = true)
+        games.last().exit.complete(GameProcess.Exit(0, emptyList()))
         assertEquals(listOf(WorkspaceStatus.SESSION_ENDED), statuses)
         assertEquals(SessionState.Idle, controller.state.value)
     }
@@ -146,7 +156,7 @@ class SessionControllerTest {
         val controller = createController()
         controller.play()
         controller.stop()
-        assertTrue(build.currentRun.isCancelled)
+        assertTrue(games.last().isCancelled)
         assertEquals(WorkspaceStatus.SESSION_STOPPED, statuses.last())
         assertEquals(SessionState.Idle, controller.state.value)
     }
@@ -175,11 +185,11 @@ class SessionControllerTest {
                     withContext(NonCancellable) { isGone.await() }
                 }
             }
-            GameLaunchPreparation.Unavailable
+            GameLaunchPreparation.Ready(launch)
         }
         val controller = createController()
-        controller.play(prepareLaunch = prepareLaunch)
-        controller.play(prepareLaunch = prepareLaunch)
+        controller.play(firstScene = null, prepareLaunch = prepareLaunch)
+        controller.play(firstScene = null, prepareLaunch = prepareLaunch)
         hello()
         assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
         assertFalse(WorkspaceStatus.SESSION_STARTED in statuses)
@@ -210,9 +220,9 @@ class SessionControllerTest {
         val controller = createController()
         controller.play()
         controller.play()
-        assertEquals(2, build.runs.size)
-        assertTrue(build.runs[0].isCancelled, "the first session")
-        assertFalse(build.currentRun.isCancelled)
+        assertEquals(2, games.size)
+        assertTrue(games[0].isCancelled, "the first session")
+        assertFalse(games.last().isCancelled)
         assertEquals(SessionState.Starting(SessionMode.PLAY), controller.state.value)
     }
 
@@ -221,8 +231,8 @@ class SessionControllerTest {
         val controller = createController()
         controller.play(firstScene = "levels/1-1")
         controller.restart()
-        val properties = mapOf("kubrikoCreatorPort" to "4242", "kubrikoCreatorMode" to "play", "kubrikoCreatorScene" to "levels/1-1")
-        assertEquals(List(2) { SessionInitScript.SESSION_TASK_NAME to properties }, tasks)
+        val properties = mapOf("kubriko.creator.port" to "4242", "kubriko.creator.logging" to "true", "kubriko.creator.scene" to "levels/1-1")
+        assertEquals(List(2) { launch to properties }, games.map { it.launch to it.properties })
     }
 
     @Test
@@ -230,6 +240,7 @@ class SessionControllerTest {
         var preparationCount = 0
         val controller = createController()
         controller.play(
+            firstScene = null,
             prepareLaunch = {
                 preparationCount++
                 if (preparationCount == 1) awaitCancellation()
@@ -238,7 +249,7 @@ class SessionControllerTest {
         )
         controller.restart()
         assertEquals(2, preparationCount)
-        assertEquals(emptyList(), tasks)
+        assertEquals(emptyList(), games)
     }
 
     @Test
@@ -247,19 +258,18 @@ class SessionControllerTest {
         controller.play()
         controller.stop()
         controller.restart()
-        assertEquals(1, tasks.size)
+        assertEquals(1, games.size)
         controller.play()
-        build.currentRun.result.complete(true)
+        games.last().exit.complete(GameProcess.Exit(0, emptyList()))
         controller.restart()
-        assertEquals(2, tasks.size)
+        assertEquals(2, games.size)
         assertEquals(SessionState.Idle, controller.state.value)
     }
 
     @Test
     fun aGameThatThrowsIOExceptionSaysItDidntStart() = runTest {
-        val launch = GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes")))
         val controller = createController(runGame = { _, _ -> throw IOException("x") })
-        controller.play(prepareLaunch = { GameLaunchPreparation.Ready(launch) })
+        controller.play()
         assertEquals(ConsoleEntry.Status(WorkspaceStatus.GAME_NOT_STARTED, isError = true, arguments = listOf("x")), console.lines.value.entries.last())
         assertEquals(SessionState.Idle, controller.state.value)
     }
@@ -311,7 +321,7 @@ class SessionControllerTest {
         val controller = createController()
         controller.play()
         controller.close()
-        assertTrue(build.currentRun.isCancelled)
+        assertTrue(games.last().isCancelled)
         assertTrue(channel.isClosed)
         assertEquals(SessionState.Idle, controller.state.value)
     }
@@ -328,7 +338,7 @@ class SessionControllerTest {
         checkNotNull(onUp).invoke()
         assertEquals(SessionState.Running(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
         controller.restart()
-        assertTrue(tasks.isEmpty())
+        assertTrue(games.isEmpty())
         controller.stop()
         assertEquals(SessionState.Idle, controller.state.value)
         assertEquals(listOf(WorkspaceStatus.SESSION_STARTED, WorkspaceStatus.SESSION_STOPPED), statuses)
@@ -367,10 +377,10 @@ class SessionControllerTest {
         val controller = createController()
         controller.play()
         hello()
-        val starts = tasks.size
+        val starts = games.size
         controller.playElsewhere(PlayTarget.WEB) { awaitCancellation() }
         controller.restart()
-        assertEquals(starts, tasks.size)
+        assertEquals(starts, games.size)
         assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB), controller.state.value)
     }
 }

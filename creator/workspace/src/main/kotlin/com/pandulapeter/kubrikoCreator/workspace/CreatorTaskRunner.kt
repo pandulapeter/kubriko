@@ -43,15 +43,14 @@ internal class CreatorTaskRunner(
     private val currentTimeMillis: () -> Long,
 ) {
     /**
-     * Keeps builds of the classpath from overlapping each other or the start of a session, since a build that starts
-     * while another one runs needs a Gradle daemon of its own.
+     * Keeps builds from overlapping each other, since one that starts while another runs needs a Gradle daemon of its own.
      */
-    private val classpathBuildLock = Mutex()
+    private val buildLock = Mutex()
     private val _runningBuilds = MutableStateFlow(0)
 
     /**
      * How many builds the console reports are running or waiting for another, so the user can tell the game is being
-     * built: neither the silent warm-up nor a play session's build, which lasts as long as the game does, counts.
+     * built: the silent warm-up doesn't count.
      */
     val runningBuilds: StateFlow<Int> = _runningBuilds.asStateFlow()
 
@@ -63,14 +62,13 @@ internal class CreatorTaskRunner(
      */
     suspend fun run(taskName: String, properties: Map<String, String>): Boolean = runBuild(
         properties = properties,
-        isSession = taskName == SessionInitScript.SESSION_TASK_NAME,
         reportsTime = taskName == SessionInitScript.CLASSPATH_TASK_NAME,
     ) { modulePath -> taskPathOf(modulePath, taskName) }
 
     /**
      * Runs the task at [taskPath] (in any of the project's modules), as [run] does.
      */
-    suspend fun runAt(taskPath: String): Boolean = runBuild(properties = emptyMap(), isSession = false, reportsTime = false) { taskPath }
+    suspend fun runAt(taskPath: String): Boolean = runBuild(properties = emptyMap(), reportsTime = false) { taskPath }
 
     /**
      * Runs a build Kubriko Creator doesn't run through Gradle itself (Xcode's, whose build phase runs Gradle), as [run]
@@ -78,7 +76,7 @@ internal class CreatorTaskRunner(
      */
     suspend fun <T> runOutside(build: suspend () -> T): T = counted {
         startBuild()
-        classpathBuildLock.withLock { build() }
+        buildLock.withLock { build() }
     }
 
     private suspend fun <T> counted(block: suspend () -> T): T {
@@ -102,10 +100,10 @@ internal class CreatorTaskRunner(
         }
     }
 
-    private suspend fun runBuild(properties: Map<String, String>, isSession: Boolean, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean =
-        if (isSession) buildWith(properties, isSession = true, reportsTime, taskPathIn) else counted { buildWith(properties, isSession = false, reportsTime, taskPathIn) }
+    private suspend fun runBuild(properties: Map<String, String>, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean =
+        counted { buildWith(properties, reportsTime, taskPathIn) }
 
-    private suspend fun buildWith(properties: Map<String, String>, isSession: Boolean, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean {
+    private suspend fun buildWith(properties: Map<String, String>, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean {
         startBuild()
         val modulePath = try {
             gameModule.await()
@@ -137,13 +135,7 @@ internal class CreatorTaskRunner(
                 },
             )
         }
-        val isSuccessful = if (!isSession) {
-            classpathBuildLock.withLock { runBuild() }
-        } else {
-            // A session's build lasts as long as the game runs, so it only waits for the classpath build before it.
-            classpathBuildLock.withLock {}
-            runBuild()
-        }
+        val isSuccessful = buildLock.withLock { runBuild() }
         if (!isSuccessful) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_FAILED, isError = true))
             if (!hasReportedProblems.get()) outputTail.toList().forEach { console.append(ConsoleEntry.BuildOutput(it)) }
@@ -167,7 +159,7 @@ internal class CreatorTaskRunner(
         } catch (_: Exception) {
             return
         }
-        classpathBuildLock.withLock {
+        buildLock.withLock {
             build.run(
                 taskPath = taskPathOf(modulePath, SessionInitScript.WARM_UP_TASK_NAME),
                 arguments = SessionInitScript.gradleArguments(mapOf("kubrikoCreatorMode" to "warmUp"), incrementalCompilation.incrementalMode()),

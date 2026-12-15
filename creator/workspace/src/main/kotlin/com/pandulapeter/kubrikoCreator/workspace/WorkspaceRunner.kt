@@ -33,7 +33,7 @@ import java.util.Base64
  */
 internal class WorkspaceRunner(
     private val sessions: SessionController,
-    private val startSession: (firstScene: String?, target: PlayTarget) -> Unit = { firstScene, _ -> sessions.play(firstScene) },
+    private val startSession: (firstScene: String?, target: PlayTarget) -> Unit,
     private val playTargets: suspend () -> PlayTargets = { PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP) },
     private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
     private val console: ConsoleLog,

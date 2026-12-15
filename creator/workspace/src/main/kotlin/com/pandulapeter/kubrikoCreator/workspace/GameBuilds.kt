@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.project.ProjectOutput
 import com.pandulapeter.kubrikoCreator.session.ClassShape
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
@@ -31,7 +32,7 @@ internal class GameBuilds(
     private val rootDirectory: File,
     sessions: SessionController,
     private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
-    console: ConsoleLog,
+    private val console: ConsoleLog,
     scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
     currentTimeMillis: () -> Long,
@@ -63,8 +64,12 @@ internal class GameBuilds(
             }
             launch to if (launch?.reloadTaskName == null) emptyMap() else ClassShape.read(classpath.ownClassFolders())
         }
-        reloader.onGameStarting(launch?.reloadTaskName, shapes)
-        return launch?.let(GameLaunchPreparation::Ready) ?: GameLaunchPreparation.Unavailable
+        if (launch == null) {
+            console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_WITHOUT_MAIN_CLASS, isError = true))
+            return GameLaunchPreparation.Failed
+        }
+        reloader.onGameStarting(launch.reloadTaskName, shapes)
+        return GameLaunchPreparation.Ready(launch)
     }
 
     /**

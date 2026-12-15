@@ -39,9 +39,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
 - **Opening never waits for Gradle.** The workspace builds the classpath and loads the project's classes right away,
   then compiles one generated file (`CreatorTaskRunner.warmUpCompiler`), since Kotlin's compile daemon starts only when
   something needs compiling. The warm-up is silent and never a failed build.
-- **One build at a time:** builds of the classpath never overlap, and a play session waits for the running one
-  (`classpathBuildLock`), since a second would need a daemon of its own; a cancelled build returns only once Gradle
-  stopped it.
+- **One build at a time:** builds never overlap, a play session's among them (`CreatorTaskRunner.buildLock`), since a
+  second would need a daemon of its own; a cancelled build returns only once Gradle stopped it.
 - **The game's module** (`GameModuleChoice`) is the desktop module every build, play session, and Scene class comes
   from. A changed build file asks Gradle for the modules again before the next build rather than at once, since that
   configures the whole build.
@@ -61,7 +60,7 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   process prints and its errors (`logcat --pid`), never the rest of the device's log. A change while it plays reaches it
   the next time it is played.
 - **iOS simulators** are listed only once the iOS target is on and the Mac has Xcode. Xcode's build waits for the writes
-  and holds the classpath build lock (`CreatorTaskRunner.runOutside`), since its build phase runs Gradle on the same
+  and holds the build lock (`CreatorTaskRunner.runOutside`), since its build phase runs Gradle on the same
   project. The Simulator app shows the game, or DeviceHub, which takes its place in Xcode 27.
 - The switches are launch arguments, which `NSUserDefaults` reads as property lists, so a Scene's name is quoted.
   `simctl launch --console-pty` runs inside `script`, since `simctl` itself holds back what it prints into a pipe, and

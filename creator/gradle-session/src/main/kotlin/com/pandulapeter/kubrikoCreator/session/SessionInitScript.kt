@@ -24,11 +24,6 @@ import java.security.MessageDigest
 public object SessionInitScript {
 
     /**
-     * The script's task that runs the project's desktop module with `tool-creator-session` at the project's Kubriko version.
-     */
-    public const val SESSION_TASK_NAME: String = "kubrikoCreatorSession"
-
-    /**
      * The script's task that writes the project's classpath ([ProjectClasspath]).
      */
     public const val CLASSPATH_TASK_NAME: String = "kubrikoCreatorClasspath"

@@ -8,15 +8,14 @@
  * https://mozilla.org/MPL/2.0/.
  */
 // Kubriko Creator passes this script to the project's build, without touching the project's files. It adds two tasks to every Compose
-// desktop application module: kubrikoCreatorSession runs the module's own classpath plus tool-creator-session at the module's Kubriko
-// version, and kubrikoCreatorClasspath compiles the module and writes its Kubriko version and runtime classpath (with the module's
-// own output folders in place of its jar) to a file, for Kubriko Creator to load the project's classes itself, followed by what it
-// takes to launch the game from them as kubrikoCreatorSession does (the "launch." lines), for Kubriko Creator to play the game
-// without Gradle, and the versions its runtime classpath resolved (the "library." lines), for Kubriko Creator to check against its
-// own; with kubrikoCreatorHotReload, also how Compose Hot Reload would run it ("launch.hot" lines), so that changes reach the
-// running game through its reload task. kubrikoCreatorWarmUp compiles one generated file next to the module's code, so that Kotlin's
-// compile daemon is running and warm before the first change, even when the classpath build at opening found everything up to date.
-// Nothing here keeps the configuration cache from being used.
+// desktop application module: kubrikoCreatorClasspath compiles the module and writes its Kubriko version and runtime classpath (with the
+// module's own output folders in place of its jar) to a file, for Kubriko Creator to load the project's classes itself, followed by what
+// it takes to launch the game from them with tool-creator-session at the module's Kubriko version (the "launch." lines), for Kubriko
+// Creator to play the game without Gradle, and the versions its runtime classpath resolved (the "library." lines), for Kubriko Creator to
+// check against its own; with kubrikoCreatorHotReload, also how Compose Hot Reload would run it ("launch.hot" lines), so that changes
+// reach the running game through its reload task. kubrikoCreatorWarmUp compiles one generated file next to the module's code, so that
+// Kotlin's compile daemon is running and warm before the first change, even when the classpath build at opening found everything up to
+// date. Nothing here keeps the configuration cache from being used.
 if (gradle.startParameter.projectProperties["kubrikoCreatorMode"] != null) {
     gradle.allprojects {
         pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
@@ -33,9 +32,7 @@ gradle.projectsEvaluated {
     val properties = gradle.startParameter.projectProperties
     // Included builds (such as build-logic) run this script too, without Kubriko Creator's properties.
     if (properties["kubrikoCreatorMode"] == null) return@projectsEvaluated
-    val port = properties["kubrikoCreatorPort"]
     val classpathFile = properties["kubrikoCreatorClasspathFile"]
-    val firstScene = properties["kubrikoCreatorScene"]
     allprojects {
         val run = tasks.findByName("run") as? JavaExec ?: return@allprojects
         val runtime = listOf("runtimeClasspath", "desktopRuntimeClasspath", "jvmRuntimeClasspath")
@@ -98,7 +95,7 @@ gradle.projectsEvaluated {
                 })
                 val file = File(classpathFile ?: throw GradleException("kubrikoCreatorClasspath needs kubrikoCreatorClasspathFile."))
                 // The session's classpath is resolved on its own (its libraries may raise versions), so the game runs with the module's own
-                // files and that, as kubrikoCreatorSession runs it.
+                // files and that.
                 val launch = if (java.get().isEmpty() || mainClass.get().isEmpty()) {
                     emptyList()
                 } else {
@@ -131,18 +128,6 @@ gradle.projectsEvaluated {
         tasks.register("kubrikoCreatorWarmUp") {
             group = "kubriko creator"
             if (warmUpCompile != null) dependsOn(warmUpCompile)
-        }
-        tasks.register<JavaExec>("kubrikoCreatorSession") {
-            group = "kubriko creator"
-            classpath = files(run.classpath.minus(runtime), session)
-            mainClass.set("com.pandulapeter.kubriko.creatorSession.CreatorSessionLauncherKt")
-            javaLauncher.set(run.javaLauncher)
-            jvmArgs(run.jvmArgs ?: emptyList<String>())
-            workingDir = run.workingDir
-            if (port != null) systemProperty("kubriko.creator.port", port)
-            if (firstScene != null) systemProperty("kubriko.creator.scene", firstScene)
-            systemProperty("kubriko.creator.logging", "true")
-            args("play", run.mainClass.get())
         }
     }
 }

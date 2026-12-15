@@ -75,6 +75,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -92,6 +93,7 @@ class WorkspaceControllerTest {
         file = File(rootDirectory, "src/commonMain/composeResources/files/scenes/level.json"),
         relativePath = "src/commonMain/composeResources/files/scenes/level.json",
     )
+    private val playClasspathFile = SessionInitScript.playClasspathFileOf(rootDirectory)
     private val build = FakeProjectBuild()
     private val channel = FakeSessionChannel()
 
@@ -133,12 +135,17 @@ class WorkspaceControllerTest {
     }
 
     /**
-     * Plays the game through the init script's session task: the classpath build before it says nothing about how to
-     * launch the game.
+     * Plays the game once its build, which ends at once, said how to start it.
      */
-    private fun WorkspaceController.playThroughGradle() {
+    private fun WorkspaceController.playBuilt() {
         play()
+        playClasspathFile.writeText("kubrikoVersion=1.0.0\nlaunch.java=/java\nlaunch.mainClass=M\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
         build.currentRun.finish(isSuccessful = true)
+    }
+
+    @AfterTest
+    fun deletePlayClasspathFile() {
+        playClasspathFile.delete()
     }
 
     private val WorkspaceController.statuses get() = console.value.entries.filterIsInstance<ConsoleEntry.Status>().map { it.text }
@@ -236,17 +243,26 @@ class WorkspaceControllerTest {
     }
 
     @Test
-    fun playRunsTheSessionTaskOfTheRootModuleInPlayMode() = runTest {
-        val controller = createController()
-        controller.playThroughGradle()
-        assertEquals(":${SessionInitScript.SESSION_TASK_NAME}", build.currentRun.taskPath)
+    fun playBuildsTheRootModuleAndStartsTheGameAsTheBuildSays() = runTest {
+        val games = mutableListOf<Pair<GameLaunch, Map<String, String>>>()
+        val controller = createController(
+            runGame = { launch, properties ->
+                games += launch to properties
+                awaitCancellation()
+            },
+        )
+        controller.playBuilt()
+        assertEquals(":${SessionInitScript.CLASSPATH_TASK_NAME}", build.runs.single().taskPath)
         val arguments = build.currentRun.arguments
         assertEquals(SessionInitScript.file.absolutePath, arguments[arguments.indexOf("--init-script") + 1])
         assertTrue(File(arguments[arguments.indexOf("--init-script") + 1]).isFile)
-        assertContains(arguments, "-PkubrikoCreatorPort=${channel.port}")
-        assertContains(arguments, "-PkubrikoCreatorMode=play")
+        assertContains(arguments, "-PkubrikoCreatorMode=classpath")
+        assertEquals(
+            listOf(GameLaunch(File("/java"), "M", File("/game"), emptyList(), listOf(File("/game/classes"))) to mapOf("kubriko.creator.port" to "${channel.port}", "kubriko.creator.logging" to "true")),
+            games,
+        )
         assertEquals(SessionState.Starting(SessionMode.PLAY), controller.sessionState.value)
-        assertEquals(listOf(WorkspaceStatus.BUILDING, WorkspaceStatus.BUILT, WorkspaceStatus.BUILDING), controller.statuses)
+        assertEquals(listOf(WorkspaceStatus.BUILDING, WorkspaceStatus.BUILT), controller.statuses)
     }
 
     @Test
@@ -284,8 +300,9 @@ class WorkspaceControllerTest {
         controller.onProjectChanged(setOf(ProjectChange.MODULES))
         assertEquals(1, lookups, "the modules are asked for again only once a build needs them")
         build.currentRun.finish(isSuccessful = true)
+        controller.play()
         assertEquals(2, lookups)
-        assertEquals(":editor:model:${SessionInitScript.SESSION_TASK_NAME}", build.currentRun.taskPath)
+        assertEquals(listOf(":editor:model:${SessionInitScript.CLASSPATH_TASK_NAME}", ":editor:model:${SessionInitScript.CLASSPATH_TASK_NAME}"), build.runs.map { it.taskPath })
     }
 
     @Test
@@ -323,8 +340,6 @@ class WorkspaceControllerTest {
         build.currentRun.finish(isSuccessful = true)
         assertEquals(listOf(":${SessionInitScript.CLASSPATH_TASK_NAME}", ":${SessionInitScript.CLASSPATH_TASK_NAME}"), build.runs.map { it.taskPath })
         assertContains(build.currentRun.arguments, "-PkubrikoCreatorClasspathFile=${SessionInitScript.playClasspathFileOf(rootDirectory).absolutePath}")
-        build.currentRun.finish(isSuccessful = true)
-        assertEquals(":${SessionInitScript.SESSION_TASK_NAME}", build.currentRun.taskPath)
     }
 
     @Test
@@ -446,7 +461,6 @@ class WorkspaceControllerTest {
 
     @Test
     fun aGameTheBuildSaysHowToLaunchIsPlayedWithoutGradleFromTheChosenScene() = runTest {
-        val playClasspathFile = SessionInitScript.playClasspathFileOf(rootDirectory)
         try {
             val launches = mutableListOf<Pair<GameLaunch, Map<String, String>>>()
             val exit = CompletableDeferred<GameProcess.Exit>()
@@ -469,7 +483,6 @@ class WorkspaceControllerTest {
 
     @Test
     fun closingWaitsUntilTheGameHasStopped() = runTest {
-        val playClasspathFile = SessionInitScript.playClasspathFileOf(rootDirectory)
         try {
             val stopped = CompletableDeferred<Unit>()
             val controller = createController(
@@ -497,7 +510,6 @@ class WorkspaceControllerTest {
 
     @Test
     fun closingGivesUpOnAGameThatDoesNotStopAndStillWaitsForTheWrites() = runTest {
-        val playClasspathFile = SessionInitScript.playClasspathFileOf(rootDirectory)
         try {
             val repository = FakeBlockTypeRepository()
             val released = CompletableDeferred<Unit>()
@@ -530,7 +542,6 @@ class WorkspaceControllerTest {
 
     @Test
     fun aGameThatCantBeStartedSaysWhyInTheConsole() = runTest {
-        val playClasspathFile = SessionInitScript.playClasspathFileOf(rootDirectory)
         try {
             val controller = createController(runGame = { _, _ -> throw IOException("Cannot run program \"/java\"") })
             controller.play()
@@ -545,7 +556,6 @@ class WorkspaceControllerTest {
 
     @Test
     fun stoppingAGamePlayedWithoutGradleStopsItsProcess() = runTest {
-        val playClasspathFile = SessionInitScript.playClasspathFileOf(rootDirectory)
         try {
             var isStopped = false
             val controller = createController(
@@ -652,10 +662,20 @@ class WorkspaceControllerTest {
 
     @Test
     fun closingStopsTheSessionAndReleasesTheBuildAndTheChannel() = runTest {
-        val controller = createController()
-        controller.playThroughGradle()
+        var isStopped = false
+        val controller = createController(
+            runGame = { _, _ ->
+                try {
+                    awaitCancellation()
+                } finally {
+                    isStopped = true
+                }
+            },
+        )
+        controller.playBuilt()
+        assertFalse(isStopped)
         controller.close()
-        assertTrue(build.currentRun.isCancelled)
+        assertTrue(isStopped)
         assertTrue(build.isClosed)
         assertTrue(channel.isClosed)
     }

@@ -158,17 +158,7 @@ class CreatorTaskRunnerTest {
     }
 
     @Test
-    fun aSessionWaitsForTheClasspathBuildBeforeIt() = runTest {
-        val runner = createRunner()
-        start(runner)
-        start(runner, SessionInitScript.SESSION_TASK_NAME)
-        assertEquals(1, build.runs.size, "the session's build waits for the classpath build")
-        build.currentRun.finish(isSuccessful = true)
-        assertEquals(listOf(":${SessionInitScript.CLASSPATH_TASK_NAME}", ":${SessionInitScript.SESSION_TASK_NAME}"), build.runs.map { it.taskPath })
-    }
-
-    @Test
-    fun theBuildsTheConsoleReportsAreCountedWhileTheyRunOrWaitButNotASessionsOrTheWarmUp() = runTest {
+    fun theBuildsTheConsoleReportsAreCountedWhileTheyRunOrWaitButNotTheWarmUp() = runTest {
         val runner = createRunner()
         start(runner)
         start(runner)
@@ -177,9 +167,6 @@ class CreatorTaskRunnerTest {
         assertEquals(1, runner.runningBuilds.value)
         build.currentRun.finish(isSuccessful = false)
         assertEquals(0, runner.runningBuilds.value, "a failed build stops counting too")
-        start(runner, SessionInitScript.SESSION_TASK_NAME)
-        assertEquals(0, runner.runningBuilds.value, "a session's build lasts as long as the game")
-        build.currentRun.finish(isSuccessful = true)
         backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.warmUpCompiler() }
         assertEquals(0, runner.runningBuilds.value, "the warm-up is silent")
     }
@@ -290,9 +277,9 @@ class CreatorTaskRunnerTest {
     }
 
     @Test
-    fun theSessionTaskOfANestedModuleIsAddressedByItsPath() = runTest {
-        start(createRunner(findDesktopModulePath = { ":app:desktop" }), SessionInitScript.SESSION_TASK_NAME)
-        assertEquals(":app:desktop:${SessionInitScript.SESSION_TASK_NAME}", build.currentRun.taskPath)
+    fun theTaskOfANestedModuleIsAddressedByItsPath() = runTest {
+        start(createRunner(findDesktopModulePath = { ":app:desktop" }))
+        assertEquals(":app:desktop:${SessionInitScript.CLASSPATH_TASK_NAME}", build.currentRun.taskPath)
     }
 
     @Test

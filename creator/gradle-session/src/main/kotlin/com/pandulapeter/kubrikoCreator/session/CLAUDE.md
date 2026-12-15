@@ -22,7 +22,7 @@ Starts the game and talks to it, through the init script that adds Creator's tas
   a crashed Creator left are deleted by the next game of the project and by the next Creator as it starts, except a
   copy whose game still runs: a killed Creator's shutdown hook never runs, so its game plays on, and its copy names the
   game's process (`ProcessFolders.keepWhileRunning`). A build
-  without `launch.` lines falls back to the session task.
+  without `launch.` lines (its `run` task has no main class) fails to play: no Gradle task could run such a game either.
 - The game prints in UTF-8, which Creator reads, whatever the system's encoding and the `run` task's arguments are
   (`GameLaunch.command`).
 - A reload applies only code: a changed superclass, interface, instance field, or a class with static state restarts the

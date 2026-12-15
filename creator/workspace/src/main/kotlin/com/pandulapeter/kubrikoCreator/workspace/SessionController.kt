@@ -20,7 +20,6 @@ import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.GameProcess
 import com.pandulapeter.kubrikoCreator.session.SessionChannel
-import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -35,15 +34,13 @@ import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * The session process that plays the game: starting and stopping it, and what it reports. The game is started without
- * Gradle when the build says how (the preparation [play] is given, then [runGame]), and through the init script's session
- * task otherwise.
+ * The session process that plays the game: starting and stopping it, and what it reports. The build says how to start the
+ * game (the preparation [play] is given), and [runGame] starts it, without Gradle.
  *
  * @param runGame Plays the game with the given system properties until it ends, and stops it when cancelled.
  */
 internal class SessionController(
     private val channel: SessionChannel,
-    private val runTask: suspend (taskName: String, properties: Map<String, String>) -> Boolean,
     private val console: ConsoleLog,
     private val scope: CoroutineScope,
     private val runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = { _, _ -> GameProcess.Exit(0, emptyList()) },
@@ -63,7 +60,7 @@ internal class SessionController(
      */
     @Volatile
     private var sessionTarget = PlayTarget.DESKTOP
-    private var lastPrepareLaunch: suspend () -> GameLaunchPreparation = { GameLaunchPreparation.Unavailable }
+    private var lastPrepareLaunch: (suspend () -> GameLaunchPreparation)? = null
 
     /**
      * Whether the session that runs waits for its game to say it is up: a game being replaced may still say so as it
@@ -84,12 +81,9 @@ internal class SessionController(
      *
      * @param firstScene The Scene the game starts with instead of its first one, which only projects on template version 7
      *   or later honor.
-     * @param prepareLaunch Builds the project for the session, saying how to start the game without Gradle if it can.
+     * @param prepareLaunch Builds the project for the session, saying how to start the game.
      */
-    fun play(
-        firstScene: String? = null,
-        prepareLaunch: suspend () -> GameLaunchPreparation = { GameLaunchPreparation.Unavailable },
-    ) {
+    fun play(firstScene: String?, prepareLaunch: suspend () -> GameLaunchPreparation) {
         lastFirstScene = firstScene
         lastPrepareLaunch = prepareLaunch
         launchSession(PlayTarget.DESKTOP) {
@@ -98,11 +92,6 @@ internal class SessionController(
             _state.value = SessionState.Starting(SessionMode.PLAY)
             when (val preparation = prepareLaunch()) {
                 is GameLaunchPreparation.Ready -> runGame(preparation.launch, systemPropertiesOf(firstScene)).also(::reportFailure).isSuccessful
-                GameLaunchPreparation.Unavailable -> runTask(
-                    SessionInitScript.SESSION_TASK_NAME,
-                    mapOf("kubrikoCreatorPort" to channel.port.toString(), "kubrikoCreatorMode" to "play") +
-                        firstScene?.let { mapOf("kubrikoCreatorScene" to it) }.orEmpty(),
-                )
                 GameLaunchPreparation.Failed -> false
             }
         }
@@ -148,7 +137,8 @@ internal class SessionController(
      * runs: a game stopped since the restart was asked for stays stopped.
      */
     fun restart() {
-        if (job?.isActive == true && sessionTarget == PlayTarget.DESKTOP) play(lastFirstScene, lastPrepareLaunch)
+        val prepareLaunch = lastPrepareLaunch ?: return
+        if (job?.isActive == true && sessionTarget == PlayTarget.DESKTOP) play(lastFirstScene, prepareLaunch)
     }
 
     private fun systemPropertiesOf(firstScene: String?) = mapOf(

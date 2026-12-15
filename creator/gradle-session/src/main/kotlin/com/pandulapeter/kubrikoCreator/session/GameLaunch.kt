@@ -12,8 +12,8 @@ package com.pandulapeter.kubrikoCreator.session
 import java.io.File
 
 /**
- * How the init script's `kubrikoCreatorSession` task would start a play session, as its classpath task writes it (the
- * `launch.` lines of the classpath file): Kubriko Creator starts the game the same way itself, without Gradle.
+ * How Kubriko Creator starts a play session, without Gradle, as the init script's classpath task writes it (the `launch.`
+ * lines of the classpath file).
  *
  * @param java The Java executable of the desktop module's `run` task.
  * @param jvmArguments The `run` task's JVM arguments.
@@ -59,7 +59,7 @@ public data class GameLaunch(
 
         /**
          * The launch described by the `launch.` [lines] of a classpath file, or null if they don't describe one (a module
-         * whose `run` task has no Java executable or main class).
+         * whose `run` task has no main class or Java executable).
          */
         fun parse(lines: List<String>): GameLaunch? {
             fun values(key: String) = lines.filter { it.startsWith("$PREFIX$key=") }.map { it.substringAfter('=') }

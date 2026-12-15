@@ -14,7 +14,7 @@ Plans for the complex findings of the sixth review (`README.md` → Order, step 
 They run after the fix batches, which touch the same files (fix-5's S1 quit handler and S8 shortcut helper, fix-3's
 W4, and fix-5's S5 quitting screen above all); each plan says what it waits for.
 
-The plans are ordered by severity, data loss first. W19 stands alone.
+The plans are ordered by severity, data loss first.
 
 ## S10: Say what creating a project is doing, and for how long, instead of a bare spinner
 
@@ -113,66 +113,3 @@ the function shrinks to two lines.
 ### Tests
 - `ConflatedRefreshTest`: `requestsDuringARunRunOnceMoreAfterIt`, `runsNeverOverlap`, `aFailingRunDoesNotEndTheLoop`.
 - `WorkspaceControllerTest.twoFormatChangesInARowEndWithTheLatestStatus`.
-
-## W19: Read what a game played through the Gradle session task prints in the encoding it prints in
-
-**Kind:** bug  ·  **Severity:** low
-**Challenged:** amended — the first step says what reaches the fallback and what deleting it takes with it
-(`SessionController.play`'s default and the tests that play through it); whether a game JVM older than Java 19 reads
-the properties is checked first, for `GameLaunch.command` too.
-**Files:** `gradle-session/src/main/resources/kubriko-creator-session.init.gradle.kts`,
-`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/GameLaunch.kt`,
-`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/GameLaunchPreparation.kt`,
-`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/SessionInitScript.kt`,
-`gradle-session/src/main/kotlin/com/pandulapeter/kubrikoCreator/session/CLAUDE.md`,
-`workspace/src/main/kotlin/com/pandulapeter/kubrikoCreator/workspace/SessionController.kt`, `GameBuilds.kt`,
-`CreatorTaskRunner.kt`, and `WorkspaceRunner.kt`, `workspace/src/test/.../workspace/SessionControllerTest.kt`, tests below
-
-### Problem
-A game Creator starts itself prints in UTF-8, since `GameLaunch.command` adds `-Dstdout.encoding=UTF-8` and
-`-Dstderr.encoding=UTF-8` after the `run` task's own arguments and `GameProcess` reads its output as UTF-8
-(`GameProcessTest.theGamePrintsInTheEncodingItsOutputIsReadIn`). The fallback doesn't: when the classpath file has no
-`launch.` lines (`GameBuilds` answers `GameLaunchPreparation.Unavailable`), `SessionController.play` runs the init
-script's `kubrikoCreatorSession` task, a `JavaExec` that gets only the `run` task's arguments:
-
-```kotlin
-tasks.register<JavaExec>("kubrikoCreatorSession") {
-    …
-    jvmArgs(run.jvmArgs ?: emptyList<String>())
-```
-
-There the game's output takes three steps to the console: the game prints bytes in its own `stdout.encoding` (the
-system's encoding when its output is no terminal, so a Windows code page), the Gradle daemon turns them into text
-with its own default charset, and the Tooling API hands that text to Creator's `LineOutputStream`, which reads UTF-8.
-Where the first two differ (Windows, with the daemon on UTF-8), every accented letter a game prints or logs to
-standard output is garbled in the console. The session's own messages are not affected: they go through the socket,
-UTF-8 on both ends.
-
-Not verified: that the daemon decodes a `JavaExec`'s output with `Charset.defaultCharset()` (read from Gradle's
-`LineBufferingOutputStream`, from memory), and when a real project reaches the fallback at all (its `run` task needs
-a main class for the session task itself to work, and then the classpath task writes the `launch.` lines).
-
-### Fix
-1. The fallback runs when the classpath file has no `launch.` lines, which the classpath task leaves out only when
-   `run` has no Java launcher or no main class (`launch = if (java.get().isEmpty() || mainClass.get().isEmpty())`).
-   Without a main class the session task fails too (`args("play", run.mainClass.get())`), so only a `run` task without
-   a launcher reaches a fallback that could work; confirm with the template projects' Gradle that
-   `JavaExec.javaLauncher` always has a value there. If so, delete the fallback rather than fix it:
-   `GameLaunchPreparation.Unavailable`, the `kubrikoCreatorSession` task, `SessionInitScript.SESSION_TASK_NAME`,
-   `CreatorTaskRunner`'s `isSession`, and the default `prepareLaunch = { Unavailable }` of `SessionController.play`
-   (`WorkspaceRunner`'s default `startSession` and `SessionControllerTest`'s `play(` calls go through it, so they get
-   a fake launch). A classpath file without `launch.` lines is reported as the failure it then is.
-2. Otherwise make the game print in what the daemon reads: in the task,
-   `systemProperty("stdout.encoding", java.nio.charset.Charset.defaultCharset().name())` and the same for
-   `stderr.encoding`, evaluated in the daemon, after the `run` task's arguments so they win. UTF-8 fixed there would be
-   wrong for a daemon that isn't on UTF-8.
-3. Either way, check whether a game JVM older than Java 19 reads `stdout.encoding` and `stderr.encoding` at all (a
-   game on a Java 17 toolchain printing an accented line through `GameProcess`). If it doesn't, the older
-   `sun.stdout.encoding` and `sun.stderr.encoding` go beside them, in `GameLaunch.command` too.
-4. `GameLaunch.command`'s KDoc and the package's `CLAUDE.md` say which path prints in what.
-
-### Tests
-- `SessionInitScriptTest`: the session task sets both properties (the script's text, as its other tests read it), or
-  the task is gone.
-- `ProjectTemplateIntegrationTest` (opt-in): a game played through the session task with the daemon started on
-  `-Dfile.encoding=ISO-8859-1` logs an accented line that arrives whole.

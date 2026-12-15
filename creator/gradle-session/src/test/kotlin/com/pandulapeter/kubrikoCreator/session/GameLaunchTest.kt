@@ -48,6 +48,12 @@ class GameLaunchTest {
     }
 
     @Test
+    fun theLauncherTheCommandStartsShipsWithCreatorSession() {
+        val command = GameLaunch(File("/java"), "game.MainKt", File("/game"), emptyList(), emptyList()).command(File("/classpath.args"), emptyMap())
+        Class.forName(command[command.indexOf("play") - 1]).getMethod("main", Array<String>::class.java)
+    }
+
+    @Test
     fun theClasspathGoesThroughAnArgumentFileTheJavaLauncherReadsBack() {
         val classpath = listOf(File("C:\\Users\\Jane Doe\\game\\classes"), File("/b/it's \"quoted\".jar"))
         assertEquals(

@@ -15,17 +15,12 @@ package com.pandulapeter.kubrikoCreator.session
 public sealed interface GameLaunchPreparation {
 
     /**
-     * Built, and the game can be started without Gradle.
+     * Built, and the game can be started.
      */
     public data class Ready(public val launch: GameLaunch) : GameLaunchPreparation
 
     /**
-     * Built, but the build didn't say how to start the game, so Gradle starts it.
-     */
-    public data object Unavailable : GameLaunchPreparation
-
-    /**
-     * The build failed, which it reported.
+     * The build failed, or didn't say how to start the game, which was reported.
      */
     public data object Failed : GameLaunchPreparation
 }
