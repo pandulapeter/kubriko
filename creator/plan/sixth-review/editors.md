@@ -16,60 +16,6 @@ Plans for the editors' findings, verified against `main` after `6cf9e992e`. Path
 Order of work where plans touch the same code: E5 before E4 (both change `SceneEditorPane.kt`); T17 before
 E9 (E9's row menu offers T17's rename). The rest are independent.
 
-## T13: Keep the type editor's state when the shown type is renamed
-
-**Kind:** bug  ·  **Severity:** low
-**Challenged:** amended — the identity is raised only when another type is selected (re-selecting the shown type to
-reveal a place in it would otherwise start the editor over, which the name key never did), and the narrow layout's tab
-(`BlockTypeEditorBody`, also `remember(typeName)`) follows the identity too.
-**Files:** `core/src/main/kotlin/com/pandulapeter/kubrikoCreator/actors/store/BlockTypesController.kt`,
-`ui/WorkspaceScreen.kt`, `ui/WorkspaceCenter.kt`, `ui/actorTypes/BlockTypeEditor.kt`, `ui/actorTypes/BlockTypeEditorBody.kt`,
-`ui/actorTypes/BlockTypeHeader.kt`,
-tests below
-
-### Problem
-The type editor is keyed by the type's name, and its state by the name again:
-
-```kotlin
-// ui/WorkspaceCenter.kt, TypeEditorOf
-) = key(definition.name) {
-// ui/actorTypes/BlockTypeEditor.kt
-val eventSelection = remember(name) { EventSelectionState() }
-var addedBlock by remember(name) { mutableStateOf<AddedBlock?>(null) }
-val propertyItemKeys = remember(name) { ListItemKeys<PropertyDefinition>() }
-```
-
-Renaming the shown type (its header, the sidebar, undo, or the AI) makes `BlockTypesController.rename` move the
-selection to the new name (`if (_selectedName.value == oldName) _selectedName.value = newName`), and the whole editor
-starts over: the shown Event goes back to the first, the palette's tab and search (`PaletteState`), scroll positions, and
-fields being typed into are lost. (`key(selection.path)` around the sprite editor doesn't have this problem: a sprite's
-selection doesn't follow a rename at all; see the report.)
-
-### Fix
-1. In `BlockTypesController`, add `public val selectionIdentity: StateFlow<Int>`, raised by `select(name)` only when
-   `name` differs from the type selected now, and left alone by `rename`, `delete`, and `reload`. `SelectionController.selectType`
-   calls `select` again for the type already shown whenever it reveals a place in it (Find usages, following the AI,
-   quick open, a sidebar click on the shown type), and today's `key(definition.name)` keeps the editor then; raising on
-   every call would start the editor over on each of those. Main thread, as the controller is.
-2. `WorkspaceScreen` collects it and passes it to `WorkspaceCenter` (new parameter `typeEditorIdentity: Int`), which
-   keys `TypeEditorOf` by `(definition.kind, typeEditorIdentity)` instead of the name. Selecting another type still
-   raises the identity, so it still starts over.
-3. `BlockTypeEditor` gets `identity: Any = definition.name` (the tests keep the default) and uses it instead of `name`
-   for `eventSelection`, `addedBlock`, `propertyItemKeys`, and `rememberBlockEventDrop`, and passes it on to
-   `BlockTypeEditorBody`'s `TabbedColumn`, whose chosen tab (Events, Properties, …, in the narrow layout) is
-   `remember(typeName)` and would otherwise still go back to Events on a rename. `BlockTypeHeader`'s
-   `isRenaming` keeps `remember(definition.name)`, so a finished rename closes the field.
-
-Check the other `remember(name)` uses (`CustomBlockReading`, `CustomBlockSection`, `CommittedNameField`): they are
-keyed by a custom Block's or a field's own name and should reset on that rename, so leave them.
-
-### Tests
-- `core`: `BlockTypesControllerTest.renamingTheSelectedTypeKeepsTheSelectionIdentity`,
-  `selectingAnotherTypeRaisesTheSelectionIdentity`, and `selectingTheShownTypeAgainKeepsTheSelectionIdentity`.
-- `BlockTypeEditorBody`'s narrow layout: a chosen tab survives the rename (with the fixed `identity`).
-- `ui/actorTypes/BlockTypeEditorEventSelectionTest.renamingTheTypeKeepsTheShownEvent`: compose `BlockTypeEditor` with
-  a fixed `identity`, select the second Event, swap in the renamed definition, and the second Event is still shown.
-
 ## E4: Give the Scene canvas and its Actor list right-click menus and multi-selection by click
 
 **Kind:** UX  ·  **Severity:** medium

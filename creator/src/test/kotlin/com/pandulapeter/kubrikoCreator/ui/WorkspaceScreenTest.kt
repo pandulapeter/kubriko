@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.rightClick
@@ -178,6 +179,20 @@ class WorkspaceScreenTest {
         onNode(tab("Details")).assertDoesNotExist()
         onNodeWithText("Your own AI tool").assertDoesNotExist()
         saveSnapshot("workspace-wide")
+    }
+
+    @Test
+    fun renamingTheShownTypeKeepsTheEventShown() = showingTheBall(1600, 1000, isAiPanelOpen = false) {
+        onNodeWithText("End of If").assertDoesNotExist()
+        onNodeWithText("Every frame").performClick()
+        awaitText("End of If")
+        onNodeWithContentDescription("Rename Actor type").performClick()
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("Ball")).performTextReplacement("Puck")
+        onNode(hasSetTextAction() and hasText("Puck")).performKeyInput { pressKey(Key.Enter) }
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Ball").fetchSemanticsNodes().isEmpty() }
+        waitForIdle()
+        onNodeWithText("End of If").assertExists()
     }
 
     @Test

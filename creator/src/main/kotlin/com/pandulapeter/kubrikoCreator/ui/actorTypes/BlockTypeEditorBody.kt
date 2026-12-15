@@ -52,13 +52,13 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The type editor's columns as [columns] arranges them: side by side when there is room, otherwise with the [details]
  * (and then the [palette]) as tabs beside the [events], so the selected Event's [blocks] always keep theirs. The tab
- * shown is kept per type ([typeName]), and the Events' tab reads [eventsTitle], as their list does. The project's own
+ * shown is kept per type ([identity]), and the Events' tab reads [eventsTitle], as their list does. The project's own
  * custom Blocks have no [details] (null).
  */
 @Composable
 internal fun BlockTypeEditorBody(
     columns: BlockTypeEditorColumns,
-    typeName: String,
+    identity: Any,
     eventsTitle: StringResource,
     details: (@Composable (Modifier) -> Unit)?,
     events: @Composable (Modifier) -> Unit,
@@ -77,7 +77,7 @@ internal fun BlockTypeEditorBody(
     } else {
         TabbedColumn(
             modifier = Modifier.width(columns.events).fillMaxHeight(),
-            typeName = typeName,
+            identity = identity,
             eventsTitle = eventsTitle,
             tabs = EditorTab.entries.filter { tab -> (tab != EditorTab.PALETTE || columns.folded != Folded.DETAILS) && (tab != EditorTab.DETAILS || details != null) },
         ) { tab, tabModifier ->
@@ -104,7 +104,7 @@ private enum class EditorTab(val title: StringResource?) {
 
 @Composable
 private fun TabbedColumn(
-    typeName: String,
+    identity: Any,
     eventsTitle: StringResource,
     tabs: List<EditorTab>,
     modifier: Modifier = Modifier,
@@ -112,7 +112,7 @@ private fun TabbedColumn(
 ) = Column(
     modifier = modifier,
 ) {
-    var selected by remember(typeName) { mutableStateOf(EditorTab.EVENTS) }
+    var selected by remember(identity) { mutableStateOf(EditorTab.EVENTS) }
     val shown = selected.takeIf { it in tabs } ?: EditorTab.EVENTS
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),

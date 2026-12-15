@@ -140,7 +140,7 @@ private fun WorkspaceContent(
     val resources by controller.resources.collectAsState()
     val sessionState by controller.sessionState.collectAsState()
     val blockTypes = controller.blockTypes?.types?.collectAsState()?.value.orEmpty()
-    val selection by controller.selection.current.collectAsState()
+    val selection = shownSelectionOf(controller.selection, controller.blockTypes)
     val selectedBlockTypeName = (selection as? WorkspaceSelection.BlockType)?.name
     val selectedBlockType = selectedBlockTypeName?.let { name -> blockTypes.firstOrNull { it.name == name } ?: controller.blockTypes?.get(name) }
     val sceneEditing by controller.sceneEditing.state.collectAsState()
@@ -457,6 +457,7 @@ private fun WorkspaceCenterOf(
 ) = WorkspaceCenter(
     modifier = modifier,
     selection = selection,
+    typeEditorIdentity = controller.blockTypes?.selectionIdentity?.collectAsState()?.value ?: 0,
     sceneEditing = sceneEditing,
     blockTypes = blockTypes,
     vocabulary = vocabularyOf(controller.blockTypes),

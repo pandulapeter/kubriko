@@ -62,6 +62,8 @@ import org.jetbrains.compose.resources.stringResource
  * the texts and Kotlin UI it shows) and Properties, the column of its Events, the Blocks of the selected Event in the order they run,
  * and the palette of Blocks to add.
  *
+ * @param identity What tells the type apart from another one shown in its place, whose editor starts over; a renamed type
+ *   keeps its own, and with it the Event shown and what else was open.
  * @param scope What its Blocks can refer to.
  * @param sprites The images an Actor type can be drawn as.
  * @param fonts The font files a Manager type's texts can be drawn in, by their paths from `composeResources`.
@@ -86,25 +88,26 @@ internal fun BlockTypeEditor(
     onCommandIfValid: (Invocation<*>) -> Rejection?,
     onTypeSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
+    identity: Any = definition.name,
     highlight: ActorTypeHighlight? = null,
     onEventShown: (index: Int?, type: EventType?) -> Unit = { _, _ -> },
 ) = Box(
     modifier = modifier,
 ) {
     val name = definition.name
-    val eventSelection = remember(name) { EventSelectionState() }
+    val eventSelection = remember(identity) { EventSelectionState() }
     val eventKeys = remember(eventSelection, definition.events) { eventSelection.keysOf(definition.events) }
     val eventIndex = eventSelection.shownIndex(eventKeys, highlight)
     val event = eventIndex?.let { definition.events[it] }
     val currentOnEventShown by rememberUpdatedState(onEventShown)
-    LaunchedEffect(eventIndex, event?.type) { currentOnEventShown(eventIndex, event?.type) }
+    LaunchedEffect(name, eventIndex, event?.type) { currentOnEventShown(eventIndex, event?.type) }
     DisposableEffect(Unit) { onDispose { currentOnEventShown(null, null) } }
     val actions = rememberBlockTypeEditorActions(definition, onCommand, onCommandIfValid)
     val selectAddedEvent: () -> Unit = { currentDefinition()?.let { eventSelection.selectAdded(it.events) } }
-    var addedBlock by remember(name) { mutableStateOf<AddedBlock?>(null) }
-    val propertyItemKeys = remember(name) { ListItemKeys<PropertyDefinition>() }
+    var addedBlock by remember(identity) { mutableStateOf<AddedBlock?>(null) }
+    val propertyItemKeys = remember(identity) { ListItemKeys<PropertyDefinition>() }
     val propertyKeys = remember(propertyItemKeys, definition.properties) { propertyItemKeys.update(definition.properties) }
-    val blockDrop = rememberBlockEventDrop(name, definition, scope, eventIndex, eventKeys, actions)
+    val blockDrop = rememberBlockEventDrop(identity, definition, scope, eventIndex, eventKeys, actions)
     val paletteState = remember { PaletteState() }
     // The project's own custom Blocks are no type: no name, appearance, or Properties, and only custom Blocks as Events.
     val isProject = name == ProjectCustomBlocks.TYPE_NAME
@@ -130,7 +133,7 @@ internal fun BlockTypeEditor(
             BlockTypeEditorBody(
                 modifier = Modifier.fillMaxSize(),
                 columns = columns,
-                typeName = name,
+                identity = identity,
                 eventsTitle = eventListLabels.title,
                 details = if (isProject) null else { columnModifier -> DetailsColumn(columnModifier, definition, scope, sprites, fonts, propertyKeys, inheritance, actions, highlight, ShownEvent(eventIndex) { eventSelection.select(eventKeys[it]) }) },
                 events = { columnModifier ->
@@ -141,7 +144,7 @@ internal fun BlockTypeEditor(
                         scope = scope,
                         keys = eventKeys,
                         isRecentlyAdded = eventSelection::isRecentlyAdded,
-                        listIdentity = name,
+                        listIdentity = identity,
                         inheritedEvents = inheritance.events,
                         onOverride = { event -> actions.overrideEvent(event, selectAddedEvent) },
                         blockDrop = blockDrop,
@@ -174,7 +177,7 @@ internal fun BlockTypeEditor(
                         onBlockDuplicated = { blockIndex -> eventIndex?.let { actions.duplicateBlock(it, blockIndex) } },
                         onBlockRemoved = { blockIndex -> eventIndex?.let { actions.removeBlock(it, blockIndex) } },
                         highlight = highlight?.takeIf { it.eventIndex == eventIndex },
-                        listIdentity = name to eventIndex?.let(eventKeys::get),
+                        listIdentity = identity to eventIndex?.let(eventKeys::get),
                         addedBlock = addedBlock,
                         eventSection = { shown ->
                             if (shown.type.isCustomBlock) CustomBlockSection(shown, definition.customBlocks.mapNotNull { other -> other.name }.filter { other -> other != shown.name }, scope, actions, ownCategories)
@@ -228,13 +231,13 @@ private fun EditorPalette(
 )
 
 /**
- * The Blocks dragged in the type [name]'s editor, which outlive the definitions they are composed with, so they drop into
+ * The Blocks dragged in the editor of the type of [identity], which outlive the definitions they are composed with, so they drop into
  * the latest [eventIndex] (or the Event of [eventKeys] they are let go over) of the latest [definition] through the latest
  * [actions].
  */
 @Composable
 private fun rememberBlockEventDrop(
-    name: String,
+    identity: Any,
     definition: BlockTypeDefinition,
     scope: BlockScope,
     eventIndex: Int?,
@@ -246,7 +249,7 @@ private fun rememberBlockEventDrop(
     val currentEventIndex by rememberUpdatedState(eventIndex)
     val currentEventKeys by rememberUpdatedState(eventKeys)
     val currentActions by rememberUpdatedState(actions)
-    return remember(name) {
+    return remember(identity) {
         BlockEventDrop(
             scope = { currentScope },
             events = { currentDefinition.events },

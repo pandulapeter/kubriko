@@ -52,6 +52,7 @@ class WorkspaceCenterTest {
                 WorkspaceCenter(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                     selection = selection,
+                    typeEditorIdentity = 0,
                     sceneEditing = sceneEditing,
                     blockTypes = emptyList(),
                     resources = emptyMap(),

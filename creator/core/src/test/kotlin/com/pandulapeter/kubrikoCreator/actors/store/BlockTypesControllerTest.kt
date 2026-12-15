@@ -353,6 +353,38 @@ class BlockTypesControllerTest {
     }
 
     @Test
+    fun renamingTheSelectedTypeKeepsTheSelectionIdentity() = runTest {
+        val controller = createController(FakeBlockTypeRepository(listOf(ball, wall)))
+        controller.select("Ball")
+        val identity = controller.selectionIdentity.value
+        controller.rename("Ball", "Puck")
+        controller.select("Puck")
+        assertEquals(identity, controller.selectionIdentity.value)
+    }
+
+    @Test
+    fun selectingAnotherTypeRaisesTheSelectionIdentity() = runTest {
+        val controller = createController(FakeBlockTypeRepository(listOf(ball, wall)))
+        controller.select("Ball")
+        val identity = controller.selectionIdentity.value
+        controller.select("Wall")
+        assertEquals(identity + 1, controller.selectionIdentity.value)
+        controller.select(null)
+        assertEquals(identity + 1, controller.selectionIdentity.value)
+        controller.select("Wall")
+        assertEquals(identity + 2, controller.selectionIdentity.value)
+    }
+
+    @Test
+    fun selectingTheShownTypeAgainKeepsTheSelectionIdentity() = runTest {
+        val controller = createController(FakeBlockTypeRepository(listOf(ball, wall)))
+        controller.select("Ball")
+        val identity = controller.selectionIdentity.value
+        controller.select("Ball")
+        assertEquals(identity, controller.selectionIdentity.value)
+    }
+
+    @Test
     fun updatesShowImmediatelyAndAreWrittenInTheBackground() = runTest {
         val repository = FakeBlockTypeRepository(listOf(ball))
         val controller = createController(repository, ioDispatcher = StandardTestDispatcher(testScheduler))

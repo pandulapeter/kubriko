@@ -85,6 +85,13 @@ public class BlockTypesController(
     override val kotlinParents: StateFlow<List<KotlinParent>> = definitions.kotlinParents
     private val _selectedName = MutableStateFlow<String?>(null)
     public val selectedName: StateFlow<String?> = _selectedName.asStateFlow()
+    private val _selectionIdentity = MutableStateFlow(0)
+
+    /**
+     * What tells the type selected apart from the one before it, whatever it is called: raised when another one is
+     * selected, and the same while the selected one is renamed.
+     */
+    public val selectionIdentity: StateFlow<Int> = _selectionIdentity.asStateFlow()
     private val findings = RegenerationFindings(listener)
     override val changedByHand: StateFlow<Set<String>> = findings.changedByHand
     override val supportFilesChangedByHand: StateFlow<Set<String>> = findings.supportFilesChangedByHand
@@ -226,6 +233,7 @@ public class BlockTypesController(
      * Selects the type [name], or none; the workspace selects through its `SelectionController`, which closes the Scene shown.
      */
     public fun select(name: String?) {
+        if (name != null && name != _selectedName.value) _selectionIdentity.value++
         _selectedName.value = name
     }
 

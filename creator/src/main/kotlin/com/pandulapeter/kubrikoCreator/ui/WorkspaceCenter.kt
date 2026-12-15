@@ -66,6 +66,8 @@ import org.jetbrains.compose.resources.stringResource
  * document (or why it can't), or the hint when nothing is selected.
  *
  * @param modifier Applied to whichever of them is shown, which the workspace's row places.
+ * @param typeEditorIdentity What tells the type shown apart from the one before it, whose editor starts over: a renamed
+ *   type keeps it.
  * @param changedByHand The names of the types whose generated code was changed by hand.
  * @param shownAiStep The AI's step the type editor lights up, if any.
  * @param revealed The place the user went to, which lights up in the type or Scene shown instead of the AI's step while
@@ -88,6 +90,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun WorkspaceCenter(
     modifier: Modifier,
     selection: WorkspaceSelection,
+    typeEditorIdentity: Int,
     sceneEditing: SceneEditingState,
     blockTypes: List<BlockTypeDefinition>,
     resources: Map<ResourceGroup, List<ProjectResource>>,
@@ -118,7 +121,7 @@ internal fun WorkspaceCenter(
     revealed: Reveal? = null,
     onUserInput: () -> Unit = {},
 ) {
-    val contentModifier = modifier.reportingUserInput(onUserInput).fadeInOnChange(shownContentKey(selection, sceneEditing))
+    val contentModifier = modifier.reportingUserInput(onUserInput).fadeInOnChange(shownContentKey(selection, typeEditorIdentity, sceneEditing))
     val newestReveal = remember { NewestHighlight() }.revealIfNewer(revealed, shownAiStep?.flashKey)
     val markdownTitle = markdownTitleOf(selection)
     val actorTypes = remember(blockTypes, vocabulary.kotlinParents) { KotlinParent.withSpritesDrawn(blockTypes.filterIsInstance<ActorTypeDefinition>(), vocabulary.kotlinParents) }
@@ -152,6 +155,7 @@ internal fun WorkspaceCenter(
     } else if (sceneEditing == SceneEditingState.Closed && selectedBlockType != null) {
         TypeEditorOf(
             modifier = contentModifier,
+            identity = typeEditorIdentity,
             definition = selectedBlockType,
             blockTypes = blockTypes,
             vocabulary = vocabulary,
@@ -309,11 +313,13 @@ private fun SceneContent(
 }
 
 /**
- * The type editor of [definition], with what it reads worked out once per change of the project ([TypeEditorContextCache]).
+ * The type editor of [definition], kept while its [identity] is the same, with what it reads worked out once per change of
+ * the project ([TypeEditorContextCache]).
  */
 @Composable
 private fun TypeEditorOf(
     modifier: Modifier,
+    identity: Int,
     definition: BlockTypeDefinition,
     blockTypes: List<BlockTypeDefinition>,
     vocabulary: ProjectVocabulary,
@@ -328,7 +334,7 @@ private fun TypeEditorOf(
     onTypeSelected: (String) -> Unit,
     highlight: ActorTypeHighlight?,
     editorAttention: EditorAttention?,
-) = key(definition.name) {
+) = key(definition.kind, identity) {
     val typeEditorContexts = remember { TypeEditorContextCache() }
     val context = remember(definition, blockTypes, vocabulary, sceneNames, audioFiles) {
         typeEditorContexts.contextOf(definition, blockTypes, sceneNames, audioFiles, vocabulary.projectBlocks, vocabulary.customEvents, vocabulary.words)
@@ -340,6 +346,7 @@ private fun TypeEditorOf(
         BlockTypeEditor(
             modifier = modifier,
             definition = definition,
+            identity = identity,
             scope = context.scope,
             sprites = sprites,
             fonts = fonts,
@@ -358,12 +365,12 @@ private fun TypeEditorOf(
 
 /**
  * What the center shows, as far as a change of it should fade the new content in: a Scene by its name whatever its state
- * (so its preview fades in after its progress), a type by its name, or the hint.
+ * (so its preview fades in after its progress), a type by its [typeIdentity], so that a rename fades nothing, or the hint.
  */
-internal fun shownContentKey(selection: WorkspaceSelection, sceneEditing: SceneEditingState): Any = when (sceneEditing) {
+internal fun shownContentKey(selection: WorkspaceSelection, typeIdentity: Int, sceneEditing: SceneEditingState): Any = when (sceneEditing) {
     is SceneEditingState.Open -> sceneEditing.sceneName
     is SceneEditingState.Unsupported -> sceneEditing.scene.name
     is SceneEditingState.Failed -> sceneEditing.scene.name
     is SceneEditingState.Preparing -> sceneEditing.scene.name
-    SceneEditingState.Closed -> selection
+    SceneEditingState.Closed -> if (selection is WorkspaceSelection.BlockType) typeIdentity else selection
 }

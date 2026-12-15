@@ -11,6 +11,10 @@
 
 The editor of Actor types and Manager types.
 
+- The editor's state is remembered by the selection's identity (`BlockTypesController.selectionIdentity`), never by the
+  type's name, so renaming the type shown keeps the Event, the tabs, and the scrolling; what belongs to the name itself
+  (a rename being typed) is remembered by the name. What the workspace shows reads that name through `shownSelectionOf`,
+  since the selection follows a rename a dispatch later.
 - The type editor's selected Event is its `ListItemKeys` key, not its index (`EventSelectionState`), so it stays on the
   same Event through undo, redo, and the AI's Event changes; an added Event is selected only once its add succeeded,
   found by its key in the type as it is at that moment (an add may wait behind an AI tool call that changes the Events).

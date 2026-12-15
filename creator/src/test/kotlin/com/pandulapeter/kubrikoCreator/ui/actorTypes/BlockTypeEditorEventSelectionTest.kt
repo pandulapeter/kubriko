@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 @OptIn(ExperimentalTestApi::class)
 class BlockTypeEditorEventSelectionTest {
@@ -38,7 +39,13 @@ class BlockTypeEditorEventSelectionTest {
     private val keyPressed = EventDefinition(EventType.KEY_PRESSED, KeyChoice.A, blocks = listOf(BlockDefinition.Log("key-blocks")))
     private var definition by mutableStateOf(ActorTypeDefinition(name = "Ball", events = listOf(added, update)))
 
-    private fun showingEditor(onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit, checks: ComposeUiTest.() -> Unit) = uiTest(width = 1200, height = 700) {
+    private fun showingEditor(
+        onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit = { _, _ -> },
+        identity: Any? = null,
+        onEventShown: (index: Int?, type: EventType?) -> Unit = { _, _ -> },
+        width: Int = 1200,
+        checks: ComposeUiTest.() -> Unit,
+    ) = uiTest(width = width, height = 700) {
         showing {
             BlockTypeEditor(
                 definition = definition,
@@ -50,6 +57,8 @@ class BlockTypeEditorEventSelectionTest {
                 currentDefinition = { definition },
                 onCommandIfValid = { null },
                 onTypeSelected = {},
+                identity = identity ?: definition.name,
+                onEventShown = onEventShown,
             )
         }
         checks()
@@ -75,6 +84,37 @@ class BlockTypeEditorEventSelectionTest {
         waitForIdle()
         onNodeWithText("update-blocks").assertExists()
         saveSnapshot("event-selection-after-insert")
+    }
+
+    @Test
+    fun renamingTheTypeKeepsTheShownEvent() {
+        val shown = mutableListOf<Pair<String, Int?>>()
+        showingEditor(identity = 1, onEventShown = { index, _ -> shown += definition.name to index }) {
+            selectEveryFrame()
+            definition = definition.copy(name = "Puck")
+            waitForIdle()
+            onNodeWithText("Puck").assertExists()
+            onNodeWithText("update-blocks").assertExists()
+            assertEquals("Puck" to 1, shown.last(), "what is shown is told under the new name")
+        }
+    }
+
+    @Test
+    fun anotherTypeShownInItsPlaceStartsOver() = showingEditor {
+        selectEveryFrame()
+        definition = definition.copy(name = "Puck")
+        waitForIdle()
+        onNodeWithText("added-blocks").assertExists()
+    }
+
+    @Test
+    fun renamingTheTypeKeepsTheTabShownInTheNarrowLayout() = showingEditor(identity = 1, width = 620) {
+        onNodeWithText("Details").performClick()
+        waitForIdle()
+        onNodeWithText("Appearance").assertExists()
+        definition = definition.copy(name = "Puck")
+        waitForIdle()
+        onNodeWithText("Appearance").assertExists()
     }
 
     @Test
