@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.LEFT_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassImports.IS_IN_SCENE_EDITOR_LOCAL
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorCountCode.appendStart
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
@@ -34,11 +35,11 @@ internal class ActorLifecycleEmitter(
     private val interactorGuard: String?,
 ) {
     fun StringBuilder.appendOnAdded(name: String) {
-        if (!features.overridesOnAdded) return
         imports += "com.pandulapeter.kubriko.Kubriko"
         if (features.lookups.any { !it.endsWith(": ${ActorListsCode.NAME}") }) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
         appendLine()
         appendLine("    override fun onAdded(kubriko: Kubriko) {")
+        appendLine("        $LEFT_FIELD = false")
         features.lookups.map { it.split(": ") }.forEach { (field, manager) ->
             appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = ${if (manager == ActorListsCode.NAME) ActorListsCode.lookup("kubriko") else "kubriko.get()"}")
         }
@@ -80,15 +81,15 @@ internal class ActorLifecycleEmitter(
     }
 
     /**
-     * Stops counting the Actor ([ActorCountCode]) and the camera following it ([CameraCode]), and tells the Managers whose
+     * Notes that the Actor left, stops counting it ([ActorCountCode]) and the camera following it ([CameraCode]), and tells the Managers whose
      * actorRemoved Events are about these Actors that one was removed, however it was, unless it left with its Scene,
      * which [ScenesCodeGenerator.SCENE_CHANGES_FIELD] tells.
      */
     fun StringBuilder.appendOnRemoved(name: String) {
         val watches = features.watches.filterNot { it.isAdded }
-        if (watches.isEmpty() && features.countedTypes.isEmpty() && !features.usesCamera && features.kotlinEvents.isEmpty() && features.interactor == null) return
         appendLine()
         appendLine("    override fun onRemoved() {")
+        appendLine("        $LEFT_FIELD = true")
         if (features.kotlinEvents.isNotEmpty()) appendLine("        ${KotlinEventCode.IN_GAME_FIELD} = false")
         appendCall(features.kotlinParent, "onRemoved")
         if (features.countedTypes.isNotEmpty()) appendLine("        ${ActorCountCode.STOP_CALL}")

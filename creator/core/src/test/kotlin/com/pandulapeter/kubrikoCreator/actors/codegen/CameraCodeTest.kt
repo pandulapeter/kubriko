@@ -34,7 +34,7 @@ class CameraCodeTest {
         assertContains(hero, "    @kotlin.concurrent.Volatile\n    final override var sceneChangesWhenAdded = 0\n        private set\n")
         assertContains(hero, "        sceneChangesWhenAdded = generatedScenes.sceneStarted\n")
         assertContains(hero, "generatedScenes.followWithCamera(this)\n")
-        assertContains(hero, "    override fun onRemoved() {\n        sceneChangesWhenAdded = GeneratedScenes.NOT_IN_SCENE\n        generatedScenes.unfollowWithCamera(this)\n    }\n")
+        assertContains(hero, "    override fun onRemoved() {\n        _hasLeft = true\n        sceneChangesWhenAdded = GeneratedScenes.NOT_IN_SCENE\n        generatedScenes.unfollowWithCamera(this)\n    }\n")
         assertContains(scenes, "        if (isInSceneEditor || cameraTarget === actor) return\n        withCameraLock {\n            if (!isOfSceneShown(actor)) return@withCameraLock\n            cameraTarget = actor\n")
         assertContains(scenes, "caller == null || caller.sceneChangesWhenAdded == sceneChanges\n")
     }

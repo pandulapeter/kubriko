@@ -40,20 +40,33 @@ internal object ActorClassCode {
     const val MOVEMENT_LINE = "        body.position += velocity * (deltaTimeInMilliseconds.coerceAtMost($MAXIMUM_MOVEMENT_DELTA_IN_MILLISECONDS) / 1000f)"
 
     /**
+     * Whether Kubriko removed the Actor. A field of its own rather than [REMOVED_FIELD] set in `onRemoved`, which would run
+     * the removed Event for a Scene change too, and couldn't be told from a Block's if Kotlin adds the Actor again.
+     */
+    const val LEFT_FIELD = "_hasLeft"
+
+    /**
      * Skips the rest of a function for an Actor that a Block removed, since removing only happens after the frame.
      */
     const val REMOVED_GUARD = "        if ($REMOVED_FIELD) return"
 
     /**
-     * Whether the Actor was removed by a Block, set right away, while removing happens after the frame: until then it
-     * neither updates nor collides, so it can't be hit, or score, twice.
+     * Whether the Actor was removed: by a Block, set right away, while removing happens after the frame, so until then it
+     * neither updates nor collides, and can't be hit, or score, twice, or in any other way, once it left ([LEFT_FIELD]).
      */
     fun StringBuilder.appendRemovedField() {
         appendLine()
         appendLine("    /**")
-        appendLine("     * Set by the Blocks that remove this Actor, which Kubriko does after the frame: until then, it is skipped.")
+        appendLine("     * Whether the Actor left the game, however it was removed, and wasn't added again.")
+        appendLine("     */")
+        appendLine("    private var $LEFT_FIELD = false")
+        appendLine()
+        appendLine("    /**")
+        appendLine("     * Set by the Blocks that remove this Actor, which Kubriko does after the frame: until then, it is skipped. Also")
+        appendLine("     * true once it left the game in any other way.")
         appendLine("     */")
         appendLine("    var $REMOVED_FIELD = false")
+        appendLine("        get() = field || $LEFT_FIELD")
     }
 
     fun StringBuilder.appendVelocityField(modifiers: String) {

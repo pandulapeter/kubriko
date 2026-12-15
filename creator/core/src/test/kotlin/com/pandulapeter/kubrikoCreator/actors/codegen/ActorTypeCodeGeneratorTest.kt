@@ -168,10 +168,12 @@ class ActorTypeCodeGeneratorTest {
     }
 
     @Test
-    fun anAddedToSceneEventWithoutBlocksOrManagerLookupsNeitherOverridesOnAddedNorImportsKubriko() {
+    fun anActorIsRemovedOnceItLeftTheGameInAnyWayUntilItIsAddedAgain() {
         val code = generate(EventDefinition(EventType.ADDED_TO_SCENE))
-        assertFalse("override fun onAdded(" in code, code)
-        assertFalse("import com.pandulapeter.kubriko.Kubriko\n" in code, code)
+        assertContains(code, "    private var _hasLeft = false\n")
+        assertContains(code, "    var isRemoved = false\n        get() = field || _hasLeft\n")
+        assertContains(code, "    override fun onAdded(kubriko: Kubriko) {\n        _hasLeft = false\n    }\n")
+        assertContains(code, "    override fun onRemoved() {\n        _hasLeft = true\n    }\n")
     }
 
     @Test
@@ -909,7 +911,6 @@ class ActorTypeCodeGeneratorTest {
         val still = generate(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Log("Hi"))))
         listOf("Dynamic", "velocity", "override fun update(", "ActorManager", "ViewportManager", "SceneOffset").forEach { assertFalse(it in still, it) }
         assertContains(still, "    override fun onAdded(kubriko: Kubriko) {\n")
-        assertFalse("onAdded" in generate())
         listOf(
             EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Log("Hi"))),
             EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.Log("Edge"))),

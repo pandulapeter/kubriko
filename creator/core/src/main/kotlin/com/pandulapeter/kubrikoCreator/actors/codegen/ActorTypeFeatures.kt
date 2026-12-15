@@ -283,13 +283,6 @@ internal class ActorTypeFeatures(
     val lookupImports = lookupNeeds.mapNotNull(::importOf) + listOfNotNull("com.pandulapeter.kubriko.sprites.SpriteManager".takeIf { hasSprite })
 
     /**
-     * Whether the Actors override onAdded, to look the Managers up, to keep where they started, to tell them they were added, or to run their
-     * added-to-the-Scene Events and start their first state.
-     */
-    val overridesOnAdded = lookups.isNotEmpty() || keepsStart || watches.any { it.isAdded } || countedTypes.isNotEmpty() ||
-        (addedEvents + stateEvents.filter { it.type == EventType.STATE_STARTED }).any { isFamily || it.blocks.isNotEmpty() }
-
-    /**
      * Whether the code of [event] is generated: Events with what doesn't exist (a key, the other Actor type, a Timer
      * name, or a state) are left out, so that the generated code always compiles.
      */

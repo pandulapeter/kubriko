@@ -93,7 +93,7 @@ class ActorCountCodeTest {
     @Test
     fun anActorCountsItselfOnceAddedUntilABlockOrKubrikoRemovesIt() {
         val code = actor(brick)
-        assertContains(code, "    var isRemoved = false\n        set(value) {\n            field = value\n            if (value) stopCounting()\n        }\n")
+        assertContains(code, "    var isRemoved = false\n        get() = field || _hasLeft\n        set(value) {\n            field = value\n            if (value) stopCounting()\n        }\n")
         assertContains(code, "    private val actorCountGuard = GeneratedScenes.ActorCountGuard()\n")
         assertContains(
             code,
@@ -102,7 +102,7 @@ class ActorCountCodeTest {
                 "            generatedScenes.changeActorCount(GeneratedScenes.ACTORS_BRICK, 1)\n" +
                 "        }\n",
         )
-        assertContains(code, "    override fun onRemoved() {\n        stopCounting()\n    }\n")
+        assertContains(code, "    override fun onRemoved() {\n        _hasLeft = true\n        stopCounting()\n    }\n")
         assertContains(
             code,
             "    private fun stopCounting() {\n" +
@@ -124,7 +124,7 @@ class ActorCountCodeTest {
     fun anUncountedTypeHasNoneOfIt() {
         val code = ActorTypeCodeGenerator.generateActorType(ActorTypeDefinition(name = "Ball"), "com.example.game", knownActorTypeNames = listOf("Ball", "Brick"), managerTypes = listOf(game))
         assertFalse("actorCountGuard" in code)
-        assertFalse("onRemoved" in code)
-        assertContains(code, "    var isRemoved = false\n\n")
+        assertFalse("stopCounting" in code)
+        assertContains(code, "    var isRemoved = false\n        get() = field || _hasLeft\n\n")
     }
 }

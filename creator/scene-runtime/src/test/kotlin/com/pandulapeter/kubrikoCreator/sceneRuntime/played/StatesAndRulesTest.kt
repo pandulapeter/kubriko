@@ -548,6 +548,24 @@ class StatesAndRulesTest {
     }
 
     @Test
+    fun aStateEndsOnceTheActorItCarriesIsRemovedByKotlin() = playableGameTest {
+        val chaser = place(Chaser.metadata)
+        val prey = place(Prey.metadata, x = 20_000f)
+        chaser.appetite = 1f
+        advanceFrames(3)
+        assertEquals(ChaserBase.STATE_CHASING, chaser.currentState)
+        remove(prey)
+        advanceFrames(2)
+        assertTrue(prey.isRemoved)
+        assertEquals(ChaserBase.STATE_WAITING, chaser.currentState)
+        assertEquals(1f, chaser.chasesEnded)
+        add(prey)
+        advanceFrames(2)
+        assertEquals(ChaserBase.STATE_CHASING, chaser.currentState, "Added again, it is in the game as before.")
+        assertNoFrameAllocates()
+    }
+
+    @Test
     fun aStateWhoseActorWasRemovedCarriesTheNextOneItsRuleHandsIt() = playableGameTest {
         val chaser = place(Chaser.metadata)
         val near = place(Prey.metadata, x = 20_000f)

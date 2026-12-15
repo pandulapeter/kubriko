@@ -112,7 +112,7 @@ class KeyAndRemovedEventsCodeTest {
     @Test
     fun theRemovedEventRunsOnceWhenABlockFirstMarksTheActorRemoved() {
         val code = actor(EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = log))
-        assertContains(code, "    var isRemoved = false\n        set(value) {\n            val wasRemoved = field\n            field = value\n            if (value && !wasRemoved) onRemovedFromScene()\n        }\n")
+        assertContains(code, "    var isRemoved = false\n        get() = field || _hasLeft\n        set(value) {\n            val wasRemoved = field\n            field = value\n            if (value && !wasRemoved) onRemovedFromScene()\n        }\n")
         assertFalse("set(value)" in actor(EventDefinition(EventType.REMOVED_FROM_SCENE)))
     }
 
