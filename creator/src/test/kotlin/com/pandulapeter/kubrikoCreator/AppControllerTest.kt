@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.template.TemplateProblem
 import com.pandulapeter.kubrikoCreator.testing.FakeProjectBuild
 import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
 import com.pandulapeter.kubrikoCreator.workspace.CLOSE_GAME_TIMEOUT_IN_MILLISECONDS
+import com.pandulapeter.kubrikoCreator.workspace.WorkspaceController
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceOpener
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
@@ -122,7 +123,11 @@ class AppControllerTest {
 
     private fun AppController.openAndPlay() {
         openProject(playingDirectory)
-        assertIs<AppScreen.Workspace>(screen.value).controller.play()
+        play(assertIs<AppScreen.Workspace>(screen.value).controller)
+    }
+
+    private fun play(workspace: WorkspaceController) {
+        workspace.play()
         playClasspathFile.writeText("kubrikoVersion=1.0.0\nlaunch.java=/java\nlaunch.mainClass=M\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
         builds.last().currentRun.finish(isSuccessful = true)
     }
@@ -279,6 +284,30 @@ class AppControllerTest {
         opened.complete(Unit)
         assertEquals(AppScreen.Welcome(), controller.screen.value)
         assertTrue(builds.isEmpty())
+    }
+
+    @Test
+    fun closingAProjectJustAsItOpenedWaitsForItsWorkspaceToClose() = runTest {
+        lateinit var opened: WorkspaceController
+        val controller = createController(ioDispatcher = StandardTestDispatcher(testScheduler)) { _, scope ->
+            workspace(scope, playingDirectory) { _, _ ->
+                try {
+                    awaitCancellation()
+                } finally {
+                    withContext(NonCancellable) { gameStopped.await() }
+                }
+            }.also { opened = it }
+        }
+        controller.openProject(playingDirectory)
+        play(opened)
+        assertEquals(AppScreen.Opening(playingDirectory), controller.screen.value)
+        val closing = assertNotNull(controller.closeProject())
+        runCurrent()
+        assertFalse(closing.isCompleted)
+        gameStopped.complete(Unit)
+        runCurrent()
+        assertTrue(closing.isCompleted)
+        assertTrue(builds.single().isClosed)
     }
 
     @Test

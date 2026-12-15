@@ -194,7 +194,8 @@ internal class AppController(
                 try {
                     _recentProjects.value = withContext(ioDispatcher) { recentProjectsStore.add(directory, workspace.project.name) }
                 } catch (exception: CancellationException) {
-                    workspace.close()
+                    // Whoever waits for this opening to end, such as the next one, needs the project's lock free.
+                    withContext(NonCancellable) { workspace.close().join() }
                     throw exception
                 }
                 AppScreen.Workspace(workspace, writersRoomPitch?.let(::WritersRoomRequest))
