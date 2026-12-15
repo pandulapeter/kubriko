@@ -70,8 +70,9 @@ public fun NumberField(
             if (parseNumber(text) != value) text = formatNumber(value)
         }
     }
+    val isError = acceptedNumber(text, isValid) == null
     CompactTextField(
-        modifier = modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentValues),
+        modifier = modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentValues, holdsDraft = isError),
         value = text,
         onValueChange = { newText ->
             text = newText
@@ -81,7 +82,7 @@ public fun NumberField(
             }
         },
         label = label,
-        isError = acceptedNumber(text, isValid) == null,
+        isError = isError,
         textWidth = textWidth,
     )
 }

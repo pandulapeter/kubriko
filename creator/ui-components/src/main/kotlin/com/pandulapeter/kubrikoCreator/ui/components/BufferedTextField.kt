@@ -49,7 +49,7 @@ public fun BufferedTextField(
         }
     }
     CompactTextField(
-        modifier = modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentValues),
+        modifier = modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentValues, holdsDraft = isError),
         value = text,
         onValueChange = { newText ->
             text = newText

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.test.withKeysDown
@@ -91,6 +92,16 @@ class ProjectBoundFieldsTest {
         waitForIdle()
         assertEquals(listOf(velocity(2005f, 300f)), blocks)
         field("2005").assertExists()
+    }
+
+    @Test
+    fun undoTakesBackTextThatIsNoNumberBeforeAnyStep() = inAWorkspace {
+        typeInto("300", "7")
+        field("200").performTextReplacement("abc")
+        waitForIdle()
+        undoIn("abc")
+        field("200").assertExists()
+        assertEquals(listOf(velocity(200f, 3007f)), blocks)
     }
 
     @Test

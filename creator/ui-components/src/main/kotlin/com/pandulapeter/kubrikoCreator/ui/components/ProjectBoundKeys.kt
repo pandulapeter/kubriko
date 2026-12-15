@@ -28,10 +28,12 @@ public val LocalProjectBoundKeys: ProvidableCompositionLocal<((KeyEvent) -> Bool
 
 /**
  * Hands the keys pressed in this field to [LocalProjectBoundKeys] first, forgetting the [sentValues] once one is taken:
- * the value it brings back may equal one sent before, and is no late echo of it.
+ * the value it brings back may equal one sent before, and is no late echo of it. While the field [holdsDraft], text it
+ * couldn't report (no number, or one it doesn't take), the keys are the field's own, since no step of the project's would
+ * take that text back.
  */
 @Composable
-internal fun Modifier.projectBoundKeys(sentValues: SentValues<*>): Modifier {
+internal fun Modifier.projectBoundKeys(sentValues: SentValues<*>, holdsDraft: Boolean): Modifier {
     val onKey = LocalProjectBoundKeys.current ?: return this
-    return onPreviewKeyEvent { event -> onKey(event).also { isTaken -> if (isTaken) sentValues.clear() } }
+    return onPreviewKeyEvent { event -> (!holdsDraft && onKey(event)).also { isTaken -> if (isTaken) sentValues.clear() } }
 }

@@ -104,8 +104,9 @@ public fun ColorField(
             onDismiss = { isPickerOpen = false },
         )
     }
+    val isError = parse(text) == null
     CompactTextField(
-        modifier = Modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentColors),
+        modifier = Modifier.onFocusChanged { isFocused = it.isFocused }.projectBoundKeys(sentColors, holdsDraft = isError),
         value = text,
         onValueChange = { newText ->
             text = newText
@@ -115,7 +116,7 @@ public fun ColorField(
             }
         },
         label = label ?: stringResource(Res.string.actor_type_color),
-        isError = parse(text) == null,
+        isError = isError,
         textWidth = COLOR_CODE_WIDTH,
     )
 }
