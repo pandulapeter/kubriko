@@ -28,7 +28,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 import java.io.File
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -231,6 +233,18 @@ class CreatorTaskRunnerTest {
             ),
             console.lines.value.entries.filterIsInstance<ConsoleEntry.Problem>(),
         )
+    }
+
+    @Test
+    fun aProblemOfAProjectOpenedThroughALinkIsRelativeToTheProjectToo() = runTest {
+        val directory = testDirectory().canonicalFile
+        val project = File(directory, "game").apply { mkdirs() }
+        val link = File(directory, "link")
+        assumeTrue(runCatching { Files.createSymbolicLink(link.toPath(), project.toPath()) }.isSuccess)
+        start(createRunner(rootDirectory = link))
+        build.currentRun.onEvent(GradleBuildEvent.Problem("Through the link", File(link, "src/Ball.kt"), line = null, column = null))
+        build.currentRun.onEvent(GradleBuildEvent.Problem("The file itself", File(project, "src/Ball.kt"), line = null, column = null))
+        assertEquals(listOf("src/Ball.kt", "src/Ball.kt"), console.lines.value.entries.filterIsInstance<ConsoleEntry.Problem>().map { it.path })
     }
 
     @Test

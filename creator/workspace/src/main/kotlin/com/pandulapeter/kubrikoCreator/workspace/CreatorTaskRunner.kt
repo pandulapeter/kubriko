@@ -171,7 +171,11 @@ internal class CreatorTaskRunner(
     private fun taskPathOf(modulePath: String, taskName: String) = if (modulePath == ":") ":$taskName" else "$modulePath:$taskName"
 
     private fun GradleBuildEvent.Problem.toConsoleEntry(): ConsoleEntry.Problem {
-        val path = file?.let { if (it.startsWith(rootDirectory)) it.relativeTo(rootDirectory) else it }?.invariantSeparatorsPath
+        val path = file?.let { file ->
+            // Gradle may name the files of a project opened through a link by their real path.
+            val root = listOf(rootDirectory, rootDirectory.canonicalFile).firstOrNull(file::startsWith)
+            if (root == null) file else file.relativeTo(root)
+        }?.invariantSeparatorsPath
         return ConsoleEntry.Problem(
             message = message,
             location = path?.let { listOfNotNull(it, line, column).joinToString(":") },
