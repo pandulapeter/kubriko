@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,8 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
@@ -46,6 +50,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
 import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.keepInView
 import com.pandulapeter.kubrikoCreator.ui.renameAction
 import com.pandulapeter.kubrikoCreator.ui.renamedByShortcut
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
@@ -66,7 +71,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The [customEvents] by name, the [selected] one lit up. A click on one shows it, and its menu (a right-click or its ⋮)
- * renames it in its row, finds its usages, and deletes it.
+ * renames it in its row, finds its usages, and deletes it. Once renamed, or left as it was with Escape, the row has the
+ * focus again.
  *
  * @param onRename Renames one to a name other than its own, or returns why the name can't be used.
  */
@@ -81,6 +87,13 @@ internal fun CustomEventList(
     modifier: Modifier = Modifier,
 ) = Column(modifier = modifier) {
     var renamed by remember { mutableStateOf<String?>(null) }
+    var focusReturningTo by remember { mutableStateOf<String?>(null) }
+    val rowFocus = remember { FocusRequester() }
+    val listState = rememberLazyListState()
+    val finishRenaming = { name: String ->
+        renamed = null
+        focusReturningTo = name
+    }
     PanelHeader(
         icon = Res.drawable.ic_send,
         title = stringResource(Res.string.custom_events),
@@ -96,7 +109,17 @@ internal fun CustomEventList(
         )
     }
     LaunchedEffect(customEvents) { if (customEvents.none { it.name == renamed }) renamed = null }
-    LazyColumn {
+    LaunchedEffect(customEvents, focusReturningTo) {
+        val index = customEvents.indexOfFirst { it.name == focusReturningTo }
+        if (index >= 0) {
+            // The list lays the row out, under its new name, only in the frame after the rename.
+            withFrameNanos { }
+            listState.keepInView(index)
+            rowFocus.requestFocus()
+            focusReturningTo = null
+        }
+    }
+    LazyColumn(state = listState) {
         items(customEvents, key = { it.name }) { customEvent ->
             val name = customEvent.name
             Box(
@@ -112,8 +135,8 @@ internal fun CustomEventList(
                         initialName = name,
                         indent = 6.dp,
                         confirmLabel = Res.string.action_rename,
-                        onCreate = { newName -> (if (newName == name) null else onRename(name, newName)).also { if (it == null) renamed = null } },
-                        onCancel = { renamed = null },
+                        onCreate = { newName -> (if (newName == name) null else onRename(name, newName)).also { if (it == null) finishRenaming(newName) } },
+                        onCancel = { finishRenaming(name) },
                     )
                 } else {
                     CustomEventRow(
@@ -122,6 +145,7 @@ internal fun CustomEventList(
                         onClick = { onSelected(name) },
                         onRename = { renamed = name },
                         onDelete = { onDelete(name) },
+                        modifier = if (name == focusReturningTo) Modifier.focusRequester(rowFocus) else Modifier,
                     )
                 }
             }
@@ -136,6 +160,7 @@ private fun CustomEventRow(
     onClick: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val menu = rememberRightClickMenuState()
     val hover = rememberHoverRevealState()
@@ -145,7 +170,7 @@ private fun CustomEventRow(
         ContextAction(stringResource(Res.string.action_delete_custom_event), Res.drawable.ic_delete, isDestructive = true, onClick = onDelete),
     )
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 36.dp)
             .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)

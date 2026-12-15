@@ -18,6 +18,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -75,7 +76,7 @@ class CustomEventsEditorTest {
                     onCommand = { invocation, _ -> commands += invocation },
                     onCommandIfValid = { invocation ->
                         commands += invocation
-                        (invocation.input as? RenameCustomEvent.Input)?.let { rename -> customEvents = customEvents.map { if (it.name == rename.oldName) it.copy(name = rename.newName) else it } }
+                        (invocation.input as? RenameCustomEvent.Input)?.let { rename -> customEvents = customEvents.map { if (it.name == rename.oldName) it.copy(name = rename.newName) else it }.sortedBy { it.name } }
                         null
                     },
                     panelLayout = PanelLayout(widths, onSizeChange = { panel, width -> widths = widths + (panel.id to width.value) }, onSizeReset = { widths = widths - it.id }),
@@ -154,6 +155,21 @@ class CustomEventsEditorTest {
         waitForIdle()
         onNode(hasSetTextAction() and hasText("LevelUp")).assertDoesNotExist()
         assertEquals(emptyList(), commands)
+        onNodeWithText("LevelUp").assertIsFocused()
+    }
+
+    @Test
+    fun aRenamedRowHasTheFocusAgainEvenWhereItIsListedOutOfView() {
+        customEvents = listOf(hit, levelUp) + (10..60).map { CustomEventDefinition("Other$it") }
+        showingEditor {
+            onNodeWithText("LevelUp").requestFocus()
+            onNodeWithText("LevelUp").performKeyInput { pressKey(Key.F2) }
+            waitForIdle()
+            onNode(hasSetTextAction() and hasText("LevelUp")).performTextReplacement("Zap")
+            onNode(hasSetTextAction() and hasText("Zap")).performKeyInput { pressKey(Key.Enter) }
+            waitForIdle()
+            onNodeWithText("Zap").assertIsFocused()
+        }
     }
 
     @Test
