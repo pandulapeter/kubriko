@@ -103,10 +103,10 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   `ParticleEmitter.Mode.Continuous(() -> Float)` boxes a `Float` a call: both are public API, so removing either is
   the user's decision (a primitive-returning `fun interface` beside the lambda, as the root `CLAUDE.md` asks of new
   providers).
-- Commands beside `EditBlock` and `EditText` still merge two choices in a row in one field into one undo step, since only
-  those two and `SetActorValues` (with `SetActorsValues`) ask `TypedEdits.isTyping`: `EditProperty` (a switch's initial value), `SetLocalValue`, `EditParameter`,
-  `SetAppearance` (the shape, the sprite), `SetSceneValues`, and perhaps `SetProjectSettings` and the custom Events'
-  details. Give each the same `isTyped`, by what is found to merge.
+- Commands beside `EditBlock`, `EditText`, `SetActorValues`, and `SetActorsValues` still merge two choices in a row in one
+  field into one undo step, since only those ask `TypedEdits.isTyping`: `EditProperty` (a switch's initial value),
+  `SetLocalValue`, `EditParameter`, `SetAppearance` (the shape, the sprite), `SetSceneValues`, and perhaps
+  `SetProjectSettings` and the custom Events' details. Give each the same `isTyped`, by what is found to merge.
 - The custom Events editor (`useOf`) looks for senders among the types only, so an Event that only one of the project's
   shared custom Blocks sends, or only Kotlin (`send<Name>`, `queue<Name>`), reads "Nothing sends it yet", and the health
   check counts Kotlin but may miss a shared custom Block the same way (`CustomEventChecks`): count both.
