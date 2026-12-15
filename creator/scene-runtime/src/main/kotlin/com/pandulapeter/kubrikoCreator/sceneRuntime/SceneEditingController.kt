@@ -12,8 +12,6 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.LatestRequests
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
-import com.pandulapeter.kubrikoCreator.session.ProjectClasspath
-import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +24,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Opens Scenes in Kubriko Creator's own window: compiles the project, loads its classes next to Creator's, and hands
@@ -45,7 +42,7 @@ import java.io.File
  *   the project opens aren't asked about.
  */
 public class SceneEditingController(
-    private val runtime: SceneRuntimeSetup,
+    runtime: SceneRuntimeSetup,
     private val classes: SceneClassesBuild,
     private val sources: SceneSources,
     private val scope: CoroutineScope,
@@ -65,6 +62,7 @@ public class SceneEditingController(
      * The Actor types of the classes loaded last, which placing an Actor of a hand-written type reads.
      */
     public val actorTypes: LoadedActorTypes = LoadedActorTypes()
+    private val loader = SceneClassesLoader(runtime, classes, sources, actorTypes, releaseScope, ioDispatcher, report)
     private var job: Job? = null
     private var updateJob: Job? = null
 
@@ -98,7 +96,6 @@ public class SceneEditingController(
      * Whether the Scene being opened changed since it was read, which is while the project builds.
      */
     private var isOpeningReadStale = false
-    private var lastReportedNewer: List<SharedLibraries.NewerLibrary> = emptyList()
 
     /**
      * Builds and loads the project's classes in the background, so that the first Scene opened doesn't wait for a build,
@@ -174,7 +171,7 @@ public class SceneEditingController(
     /**
      * Starts building and loading the classes of the current sources, releasing the ones loaded before.
      */
-    private fun startLoading() = scope.async { buildAndLoad() }.also {
+    private fun startLoading() = scope.async { loader.buildAndLoad() }.also {
         releaseLoading()
         loading = it
         isLoadingOutdated = false
@@ -276,67 +273,6 @@ public class SceneEditingController(
      */
     private fun forget(failed: Deferred<LoadResult>) {
         if (loading === failed) loading = null
-    }
-
-    /**
-     * Builds the project and loads its classes, or says why it couldn't.
-     */
-    private suspend fun buildAndLoad(): LoadResult {
-        classes.awaitWrites()
-        val looks = sources.actorTypeLooks()
-        val isBuilt = classes.runTask(
-            SessionInitScript.CLASSPATH_TASK_NAME,
-            mapOf("kubrikoCreatorMode" to "classpath", "kubrikoCreatorClasspathFile" to classes.classpathFile.absolutePath),
-        )
-        val classpath = if (isBuilt) withContext(ioDispatcher) { readClasspath(classes.classpathFile) } else null
-        return when {
-            !isBuilt -> LoadResult.Failed(SceneProblem.BUILD_FAILED)
-            classpath == null -> LoadResult.Failed(SceneProblem.CLASSPATH_NOT_READ).also { report(ConsoleEntry.Status(SceneProblem.CLASSPATH_NOT_READ, isError = true)) }
-            classpath.kubrikoVersion != runtime.creatorKubrikoVersion -> LoadResult.Unsupported(SceneProblem.UNSUPPORTED, listOf(runtime.creatorKubrikoVersion, classpath.kubrikoVersion))
-            else -> when (val verdict = SharedLibraries.check(classpath.libraries, runtime.creatorLibraries)) {
-                is SharedLibraries.Verdict.Refused -> LoadResult.Unsupported(
-                    SceneProblem.UNSUPPORTED_LIBRARY,
-                    verdict.library.let { listOf(it.module, it.projectVersion, it.creatorVersion) },
-                )
-                else -> {
-                    reportNewer(verdict)
-                    load(classpath, looks)
-                }
-            }
-        }
-    }
-
-    private suspend fun load(classpath: ProjectClasspath, looks: Map<String, ActorTypeLook>) = try {
-        val loaded = createDisposingIfCancelled(
-            ioDispatcher,
-            create = { runtime.entryPointLoader.load(classpath).also(actorTypes::update) },
-            dispose = { loaded ->
-                actorTypes.release(loaded)
-                loaded.close()
-            },
-        )
-        val sceneClasses = SceneClasses(releaseScope, ioDispatcher) {
-            actorTypes.release(loaded)
-            loaded.close()
-        }
-        LoadResult.Loaded(loaded.entryPoint, sceneClasses, looks)
-    } catch (exception: EntryPointLoadingException) {
-        if (exception.cause != null) classes.requestCleanBuild()
-        report(ConsoleEntry.Status(exception.reason, isError = true))
-        LoadResult.Failed(exception.reason)
-    }
-
-    /**
-     * Says which shared libraries are newer in the project, once for each set of them, as every change builds again.
-     */
-    private fun reportNewer(verdict: SharedLibraries.Verdict) {
-        val newer = (verdict as? SharedLibraries.Verdict.Newer)?.libraries.orEmpty()
-        if (newer == lastReportedNewer) return
-        lastReportedNewer = newer
-        if (newer.isNotEmpty()) {
-            val list = newer.joinToString(", ") { "${it.module} ${it.projectVersion} (Creator: ${it.creatorVersion})" }
-            report(ConsoleEntry.Status(SceneStatus.NEWER_LIBRARIES, arguments = listOf(list)))
-        }
     }
 
     /**
@@ -480,16 +416,5 @@ public class SceneEditingController(
             }
             if (result is LoadResult.Loaded) result.classes.release()
         }
-    }
-
-    /**
-     * The classpath the build wrote into [file], or null if it can't be read or isn't one.
-     */
-    private fun readClasspath(file: File) = try {
-        ProjectClasspath.parse(file.readText())
-    } catch (_: Exception) {
-        null
-    } finally {
-        file.delete()
     }
 }
