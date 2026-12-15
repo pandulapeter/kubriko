@@ -7,13 +7,24 @@
 // https://mozilla.org/MPL/2.0/.
 
 // Google's mirror of Maven Central in its place, for the builds gradlew_retrying.sh runs again: Central may go on
-// refusing a runner's address for longer than any wait between the attempts.
-settingsEvaluated { settings ->
+// refusing a runner's address for longer than any wait between the attempts. The Gradle Plugin Portal redirects to
+// Central for what it doesn't host itself, such as Kotlin's plugins, so plugins are looked for in the mirror first.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+beforeSettings { settings ->
     [settings.pluginManagement.repositories, settings.dependencyResolutionManagement.repositories].each { repositories ->
         repositories.withType(MavenArtifactRepository).configureEach { repository ->
             if (repository.url.host == 'repo.maven.apache.org') {
-                repository.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+                repository.url = uri(mirror)
             }
         }
+    }
+    settings.pluginManagement.repositories.maven { url = uri(mirror) }
+}
+
+settingsEvaluated { settings ->
+    // A build that names no plugin repositories uses the portal, unless one was added, as the mirror was.
+    if (settings.pluginManagement.repositories.size() == 1) {
+        settings.pluginManagement.repositories.gradlePluginPortal()
     }
 }
