@@ -16,10 +16,12 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## The sixth review's plans
 
-Batches 1 to 9 of `sixth-review/README.md` → Execution are carried out (each plan committed, tested, and deleted from
+Batches 1 to 10 of `sixth-review/README.md` → Execution are carried out (each plan committed, tested, and deleted from
 its file). The user stopped the rest on 2026-12-10 for their cost, and on 2026-12-15 asked to go on with them, in that
 list's order: after about half an hour of work, at a natural stop, commit everything, update this file, and ask whether
 to continue before starting anything else. `README.md` → Order there says how a batch goes.
+Next is batch 11 (S29, S12, S7, and S28): S29 and S12 both add to `main` in `KubrikoCreatorApp.kt`, about 116 lines of its
+120, so code moves out of it first.
 
 ## Status
 
