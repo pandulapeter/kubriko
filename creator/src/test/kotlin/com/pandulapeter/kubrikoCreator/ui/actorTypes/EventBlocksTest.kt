@@ -48,6 +48,8 @@ class EventBlocksTest {
                 onCustomEventChange = {},
                 dragState = BlockDragState(onDrop = { _, _ -> }),
                 onBlockChange = { _, _ -> },
+                onBlockMoved = { _, _ -> },
+                onBlockDuplicated = {},
                 onBlockRemoved = {},
                 listIdentity = shown.second,
             )

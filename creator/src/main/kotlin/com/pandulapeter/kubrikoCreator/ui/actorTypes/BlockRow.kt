@@ -53,7 +53,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
-import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
+import com.pandulapeter.kubrikoCreator.ui.components.RowActionsButton
 import com.pandulapeter.kubrikoCreator.ui.components.accentEdge
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
@@ -64,6 +64,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.rightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_drag_block
+import kubriko.creator.generated.resources.action_more_options
 import kubriko.creator.generated.resources.action_remove
 import kubriko.creator.generated.resources.block_else_stray
 import kubriko.creator.generated.resources.block_end_of
@@ -88,6 +89,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * One Block of an Event: its icon and name with the buttons that rearrange it, and its parameters under them.
  *
+ * @param actions What its menu offers ([blockRowActions]).
  * @param endedSection The kind of the Block whose section this one ends, if it is an end Block, which names it.
  */
 @Composable
@@ -100,6 +102,7 @@ internal fun BlockRow(
     onBlockChange: (BlockDefinition) -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    actions: List<ContextAction> = emptyList(),
     flashKey: Any? = null,
     endedSection: BlockKind? = null,
 ) {
@@ -144,15 +147,20 @@ internal fun BlockRow(
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (block is ActingBlock) ActedOnChoice(block, scope, onBlockChange)
-            Box {
-                IconActionButton(
-                    modifier = Modifier.revealedWhen(hover.isActive),
-                    icon = Res.drawable.ic_close,
-                    label = Res.string.action_remove,
-                    onClick = onRemove,
+            if (actions.isNotEmpty()) {
+                RowActionsButton(
+                    modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                    menu = menu,
+                    actions = actions,
+                    label = Res.string.action_more_options,
                 )
-                RightClickMenu(menu, listOf(ContextAction(stringResource(Res.string.action_remove), Res.drawable.ic_close, isDestructive = true, onClick = onRemove)))
             }
+            IconActionButton(
+                modifier = Modifier.revealedWhen(hover.isActive || menu.isOpen),
+                icon = Res.drawable.ic_close,
+                label = Res.string.action_remove,
+                onClick = onRemove,
+            )
         }
         if (kind.hasInlineParameters) {
             Box(

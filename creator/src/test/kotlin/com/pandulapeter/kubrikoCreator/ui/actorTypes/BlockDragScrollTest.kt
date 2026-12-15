@@ -55,6 +55,8 @@ class BlockDragScrollTest {
                 onCustomEventChange = {},
                 dragState = remember { BlockDragState(onDrop = { _, gap -> gaps += gap }) },
                 onBlockChange = { _, _ -> },
+                onBlockMoved = { _, _ -> },
+                onBlockDuplicated = {},
                 onBlockRemoved = {},
             )
         }

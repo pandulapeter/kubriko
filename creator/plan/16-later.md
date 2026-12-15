@@ -27,6 +27,9 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
 - **Map Properties:** values kept by name (how many of each item), as list Properties keep them by position, once a game asks for
   one; none of the reference projects keeps an inventory. Keys are text and values one Property kind, kept as parallel arrays so
   nothing is boxed per frame.
+- **Copying Blocks between Events and types:** the menu of a Block duplicates it, or its section, where it is; pasting it
+  elsewhere needs a clipboard format, and a choice of what a Property, a Timer, or a State the other type doesn't have
+  becomes there. Decide both with the page of sentences pasted as text (`02-gameplay-in-words.md`), which may cover it.
 - **Screenshot rehearsals:** a Scene drawn offscreen and compared with an image kept in the project, once the game test kit can
   draw; decide first whether they can be made stable across the three desktop systems.
 - **"Don't ask again"** on confirmations, listed in Creator settings so they can be turned back on, once a confirmation is asked often

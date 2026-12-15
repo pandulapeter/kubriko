@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomBlockIcon
@@ -296,6 +297,18 @@ internal class BlockTypeEditorActions(
     fun moveBlockToEvent(eventIndex: Int, index: Int, targetEventIndex: Int, gap: Int? = null, onSuccess: () -> Unit = {}) {
         val target = definition.events.getOrNull(targetEventIndex) ?: return
         dispatch(Invocation(MoveBlock, MoveBlock.Input(name, eventIndex, index, gap ?: target.blocks.size, targetEventIndex)), onSuccess)
+    }
+
+    /**
+     * Adds a copy of the Block at [blockIndex] after it, or, of one that opens a section, of the whole section after its
+     * end, as one step. A section without an end Block is ended first, or its copy would run inside it.
+     */
+    fun duplicateBlock(eventIndex: Int, blockIndex: Int) {
+        val blocks = definition.events.getOrNull(eventIndex)?.blocks?.takeIf { blockIndex in it.indices } ?: return
+        val copied = BlockNesting.movingBetweenEvents(blocks, blockIndex) ?: return
+        val copy = blocks.slice(copied.indexes)
+        val ends = if (copied.isUnendedSection) List(BlockNesting.of(copy).second) { BlockDefinition.End } else emptyList()
+        dispatch(Invocation(ReplaceBlocks, ReplaceBlocks.Input(name, eventIndex, copied.indexes.last + 1, blocks = ends + copy)))
     }
 
     fun editBlock(eventIndex: Int, blockIndex: Int, block: BlockDefinition) = dispatch(Invocation(EditBlock, EditBlock.Input(name, eventIndex, blockIndex, block, isTyped = TypedEdits.isTyping)))

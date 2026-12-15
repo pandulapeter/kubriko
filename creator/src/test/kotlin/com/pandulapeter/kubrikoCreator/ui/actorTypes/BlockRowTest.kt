@@ -20,10 +20,15 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
@@ -31,6 +36,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.CameraBlock
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -153,6 +160,46 @@ class BlockRowTest {
         onNodeWithText("Choose a sound").performClick()
         onNodeWithText("sounds/hit.wav").assertExists()
         onNodeWithText(SOUNDS_NONE_YET).assertDoesNotExist()
+    }
+
+    @Test
+    fun aRowsMenuMovesDuplicatesAndRemovesItsBlock() = uiTest(width = 1200, height = 700) {
+        val edited = EditedType(ActorTypeDefinition("Ball", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.If(), BlockDefinition.Stop(), BlockDefinition.End)))))
+        fun blocks() = edited.current.events.single().blocks
+        fun openMenu(row: Int) {
+            onAllNodesWithContentDescription("Drag to move")[row].performMouseInput { rightClick() }
+            waitForIdle()
+        }
+        fun choose(entry: String) {
+            onNodeWithText(entry).performClick()
+            waitForIdle()
+        }
+        showing { edited.Editor() }
+
+        openMenu(0)
+        onNodeWithText("Move up").assertIsNotEnabled()
+        onNodeWithText("Move down").assertIsEnabled()
+        saveSnapshot("block-row-menu")
+        choose("Duplicate")
+        val section = listOf(BlockDefinition.If(), BlockDefinition.Stop(), BlockDefinition.End)
+        assertEquals(section + section, blocks())
+        assertEquals(1, edited.undoableSteps)
+        edited.commands.undo()
+        waitForIdle()
+
+        openMenu(2)
+        onNodeWithText("Duplicate").assertDoesNotExist()
+        onNodeWithText("Move down").assertIsNotEnabled()
+        choose("Move up")
+        assertEquals(listOf(BlockDefinition.If(), BlockDefinition.End, BlockDefinition.Stop()), blocks())
+
+        openMenu(0)
+        choose("Move down")
+        assertEquals(listOf(BlockDefinition.End, BlockDefinition.If(), BlockDefinition.Stop()), blocks())
+
+        openMenu(2)
+        choose("Remove")
+        assertEquals(listOf(BlockDefinition.End, BlockDefinition.If()), blocks())
     }
 
     private fun ComposeUiTest.showAudioBlock(block: BlockDefinition, audioFiles: AudioFiles?) = showing {

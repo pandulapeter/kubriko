@@ -132,46 +132,6 @@ Ctrl/Cmd- or Shift-click, though the canvas selects several with Ctrl/Cmd and Sh
 - `SceneEditorActionsTest`: placing from the menu lands on the snapped point.
 - Snapshot of the canvas menu (`ui-components/CLAUDE.md` snapshots).
 
-## T6: Offer moving a Block up or down and duplicating it from its row's menu
-
-**Kind:** UX  ·  **Severity:** medium
-**Challenged:** sound
-**Files:** `ui/actorTypes/BlockRow.kt`, `ui/actorTypes/EventBlocks.kt`, `ui/actorTypes/BlockTypeEditorActions.kt`,
-`ui/actorTypes/BlockTypeEditor.kt` (wiring), `creator/src/main/composeResources/values/strings.xml`, tests below
-
-### Problem
-A Block row's menu has only Remove, and the row has no ⋮:
-
-```kotlin
-// ui/actorTypes/BlockRow.kt
-RightClickMenu(menu, listOf(ContextAction(stringResource(Res.string.action_remove), Res.drawable.ic_close, isDestructive = true, onClick = onRemove)))
-```
-
-Reordering is drag only, which is hard in long Events and impossible from the keyboard, and there is no way to copy a
-Block with its parameters.
-
-### Fix
-1. `BlockRow` takes `actions: List<ContextAction>` built by `BlockList` and shows them both in its `RightClickMenu` and
-   in a `RowActionsButton` (`revealedWhen(hover.isActive || menu.isOpen)`) beside the remove button, which stays.
-2. Entries: Move up and Move down (`MoveBlock.Input(name, eventIndex, index, index ∓ 1)`, the same single-Block move a
-   drag makes, so an If moved up takes the Block above into its section exactly as dragging it would; disabled at the
-   ends), Duplicate, and Remove (separated, destructive).
-3. Duplicate in `BlockTypeEditorActions.duplicateBlock(eventIndex, blockIndex)`: for a Block that opens a section
-   (`BlockNesting.Role.OPENS`), copy `BlockNesting.sectionOf(blocks, index)` (opener to its End, or to the Event's end
-   when unended); otherwise the Block alone; insert the copy right after the copied range with
-   `ReplaceBlocks.Input(name, eventIndex, index = last + 1, count = 0, blocks = copy)`, one undo step, validated as any
-   other insert. Not offered for an Else or End (roles `ELSE`, `CLOSES`, `STRAY`), whose copy would only be stray.
-   The copy flashes as a new row through `ListItemKeys.isRecentlyAdded`, which `BlockList` already does.
-4. Copy and paste between Events and types stay out of this plan (they need a clipboard format); note them in
-   `creator/plan/16-later.md` only if no item there covers them.
-5. Strings: `action_duplicate_block` ("Duplicate"); reuse `action_move_up`, `action_move_down`, `action_remove`,
-   `action_more_options`.
-
-### Tests
-- `BlockTypeEditorActionsTest`: `duplicatingAnIfCopiesItsWholeSection`, `duplicatingAPlainBlockInsertsItAfterIt`,
-  `movingUpDispatchesASingleBlockMove`.
-- `BlockRowTest`: the menu offers Move up disabled on the first row, and no Duplicate on an End Block.
-
 ## T7: Let the Block palette be searched across every category
 
 **Kind:** UX  ·  **Severity:** medium

@@ -170,6 +170,8 @@ internal fun BlockTypeEditor(
                         onCustomEventChange = { customEvent -> eventIndex?.let { actions.setEventCustomEvent(it, customEvent) } },
                         onBlockChange = { blockIndex, block -> eventIndex?.let { actions.editBlock(it, blockIndex, block) } },
                         dragState = blockDrop.dragState,
+                        onBlockMoved = { blockIndex, gap -> eventIndex?.let { actions.moveBlock(it, blockIndex, gap) } },
+                        onBlockDuplicated = { blockIndex -> eventIndex?.let { actions.duplicateBlock(it, blockIndex) } },
                         onBlockRemoved = { blockIndex -> eventIndex?.let { actions.removeBlock(it, blockIndex) } },
                         highlight = highlight?.takeIf { it.eventIndex == eventIndex },
                         listIdentity = name to eventIndex?.let(eventKeys::get),
