@@ -14,12 +14,15 @@ The rules are in `../CLAUDE.md` and each package's own, what is planned in the o
 `git log`. A session that stopped before an item's review (`README.md`) says so under Next, so the next session starts
 with it; a finished item leaves here only what the next session has to do because of it.
 
-## The sixth review's plans
+## The sixth review's plans come first
 
-Batches 1 to 10 of `sixth-review/README.md` → Execution are carried out (each plan committed, tested, and deleted from
-its file). The user stopped the rest on 2026-12-10 for their cost, and on 2026-12-15 asked to go on with them, in that
-list's order: after about half an hour of work, at a natural stop, commit everything, update this file, and ask whether
-to continue before starting anything else. `README.md` → Order there says how a batch goes.
+Decided by the user on 2026-12-15: every batch of `sixth-review/README.md` → Execution is finished before any new feature
+or anything under Next is started. **When the user asks to continue from this file, carry out the next batch listed
+there**, without asking which part they want, until none is left, then that `README.md` → Order's step 3 (the wrap-up).
+Batches 1 to 10 are carried out (each plan committed, tested, and deleted from its file); `README.md` → Order says how a
+batch goes. After about half an hour of work, at a natural stop, commit everything, update this file, and ask whether to
+continue with the next batch.
+
 Next is batch 11 (S29, S12, S7, and S28): S29 and S12 both add to `main` in `KubrikoCreatorApp.kt`, about 116 lines of its
 120, so code moves out of it first.
 
@@ -40,7 +43,7 @@ Next is batch 11 (S29, S12, S7, and S28): S29 and S12 both add to `main` in `Kub
 
 ## Next
 
-After the review's plans, and only once the user says so:
+Only once the sixth review's batches and its wrap-up are done (above):
 
 `01-proof-and-foundations.md`, from its start, in its Order. It was put first because the features of
 `02-gameplay-in-words.md` (states, rules, routines, watching, sensing, the moving Blocks, places, Markers, and
