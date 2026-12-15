@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,24 +28,15 @@ import com.pandulapeter.kubrikoCreator.ui.AppAction
 import com.pandulapeter.kubrikoCreator.ui.AppActions
 import com.pandulapeter.kubrikoCreator.ui.AppContent
 import com.pandulapeter.kubrikoCreator.ui.AssistantBusyDialog
-import com.pandulapeter.kubrikoCreator.ui.LocalAppActions
-import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
-import com.pandulapeter.kubrikoCreator.ui.components.LocalOpenDialogs
 import com.pandulapeter.kubrikoCreator.ui.pickFolder
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsOpening
-import com.pandulapeter.kubrikoCreator.ui.theme.CreatorTheme
-import com.pandulapeter.kubrikoCreator.ui.theme.ProvideInterfaceScale
 import com.pandulapeter.kubrikoCreator.ui.windowTitle
-import com.pandulapeter.kubrikoCreator.window.CreatorMenuBar
+import com.pandulapeter.kubrikoCreator.window.CreatorWindowContent
 import com.pandulapeter.kubrikoCreator.window.CreatorWindowExceptionHandler
 import com.pandulapeter.kubrikoCreator.window.ExtendedTitleBar
-import com.pandulapeter.kubrikoCreator.window.ProvideTrackpadPinches
-import com.pandulapeter.kubrikoCreator.window.TitleBarAppearance
-import com.pandulapeter.kubrikoCreator.window.TitleBarInsets
 import com.pandulapeter.kubrikoCreator.window.extendContentIntoTitleBar
 import com.pandulapeter.kubrikoCreator.window.handleSystemQuit
 import com.pandulapeter.kubrikoCreator.window.handleSystemSettings
-import com.pandulapeter.kubrikoCreator.window.rememberIsFullscreen
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.choose_project_folder
 import kubriko.creator.generated.resources.ic_icon
@@ -129,46 +119,33 @@ fun main(args: Array<String>) {
                     window.minimumSize = Dimension(960, 600)
                 },
             ) {
-                CreatorMenuBar(actions = actions, isAiEnabled = settings.isAiEnabled)
-                TitleBarInsets(
+                CreatorWindowContent(
+                    actions = actions,
+                    settings = settings,
                     titleBar = titleBar,
-                    isFullscreen = rememberIsFullscreen(window = window, windowState = windowState),
+                    windowState = windowState,
+                    recoveries = recoveries,
                 ) {
-                    key(recoveries) {
-                        ProvideInterfaceScale(settings.interfaceScale) {
-                            CreatorTheme(settings.theme) {
-                                titleBar?.let { TitleBarAppearance(window = window, titleBar = it) }
-                                CompositionLocalProvider(
-                                    LocalIsAiEnabled provides settings.isAiEnabled,
-                                    LocalAppActions provides actions,
-                                    LocalOpenDialogs provides actions.openDialogs,
-                                ) {
-                                    ProvideTrackpadPinches(window.rootPane) {
-                                        AppContent(
-                                            screen = screen,
-                                            isQuitting = isQuitting,
-                                            recentProjects = recentProjects,
-                                            defaultParentDirectory = defaultParentDirectory,
-                                            onNewProject = onNewProject,
-                                            onForgetRecentProject = controller::forgetRecentProject,
-                                            onCreateProject = controller::createProject,
-                                            onCancelCreatingProject = controller::cancelCreatingProject,
-                                            onOpenProject = onOpenProject,
-                                            onCloseProject = onCloseProject,
-                                            mcp = graph.mcp,
-                                            aiClients = graph.aiClients,
-                                            assistant = graph.assistant,
-                                            creatorSettings = graph.creatorSettings,
-                                            settingsOpening = settingsOpening,
-                                            homeFolder = homeFolder,
-                                        )
-                                        if (isAskingAboutTheAssistant && !isQuitting) {
-                                            AssistantBusyDialog(onStopAndLeave = leavingGuard::confirm, onKeepWorking = leavingGuard::dismiss)
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    AppContent(
+                        screen = screen,
+                        isQuitting = isQuitting,
+                        recentProjects = recentProjects,
+                        defaultParentDirectory = defaultParentDirectory,
+                        onNewProject = onNewProject,
+                        onForgetRecentProject = controller::forgetRecentProject,
+                        onCreateProject = controller::createProject,
+                        onCancelCreatingProject = controller::cancelCreatingProject,
+                        onOpenProject = onOpenProject,
+                        onCloseProject = onCloseProject,
+                        mcp = graph.mcp,
+                        aiClients = graph.aiClients,
+                        assistant = graph.assistant,
+                        creatorSettings = graph.creatorSettings,
+                        settingsOpening = settingsOpening,
+                        homeFolder = homeFolder,
+                    )
+                    if (isAskingAboutTheAssistant && !isQuitting) {
+                        AssistantBusyDialog(onStopAndLeave = leavingGuard::confirm, onKeepWorking = leavingGuard::dismiss)
                     }
                 }
             }
