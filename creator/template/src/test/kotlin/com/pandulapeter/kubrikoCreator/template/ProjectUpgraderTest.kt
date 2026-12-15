@@ -14,12 +14,14 @@ package com.pandulapeter.kubrikoCreator.template
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.testing.testConfiguration
+import org.junit.Assume.assumeFalse
 import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
@@ -65,6 +67,15 @@ class ProjectUpgraderTest {
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 2 }""")
     }
 
+    /**
+     * Applies what a check finds, as a user confirming it at once does, and returns what is left to do after it.
+     */
+    private fun upgraded(): TemplateUpgrade {
+        val upgrader = ProjectUpgrader(directory)
+        assertTrue(upgrader.apply(assertIs<TemplateUpgrade.Needed>(upgrader.check())))
+        return upgrader.check()
+    }
+
     @Test
     fun aNewProjectIsUpToDate() {
         assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).check())
@@ -87,7 +98,7 @@ class ProjectUpgraderTest {
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 8 }""")
         val upgrade = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
         assertEquals(listOf(MAIN_PATH, "build.gradle.kts", "src/wasmJsMain/resources/index.html", "gradle.properties"), upgrade.changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newBuild, build.readText())
         assertEquals(newProperties, properties.readText())
         assertEquals(newPage, page.readText())
@@ -108,7 +119,7 @@ class ProjectUpgraderTest {
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 9 }""")
         val upgrade = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
         assertEquals(listOf("$PACKAGE_PATH/Game.kt", "build.gradle.kts", "gradle.properties"), upgrade.changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newBuild, build.readText())
         assertEquals(newProperties.replace("game.firstScene=main", "game.firstScene=levels/1-1"), properties.readText())
         assertEquals(newGame, gameFile.readText())
@@ -133,7 +144,7 @@ class ProjectUpgraderTest {
         mainFile.writeText(newMain.replace("GameInfo.NAME", "name"))
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 8 }""")
         assertEquals(listOf("gradle.properties"), assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check()).changes.map { it.path })
-        ProjectUpgrader(directory).apply()
+        upgraded()
         assertContains(properties.readText(), "game.name=my-game\n")
     }
 
@@ -150,7 +161,7 @@ class ProjectUpgraderTest {
         assertEquals(listOf("$PACKAGE_PATH/Game.kt", "$PACKAGE_PATH/GameEntryPoint.kt", MAIN_PATH, "$PACKAGE_PATH/SceneLoader.kt"), upgrade.changes.map { it.path })
         assertNull(upgrade.changes.last().after)
         assertEquals(emptyList(), upgrade.byHand)
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newGame, File(packageDirectory, "Game.kt").readText())
         assertEquals(newEntryPoint, File(packageDirectory, "GameEntryPoint.kt").readText())
         assertEquals(newMain, mainFile.readText())
@@ -165,7 +176,7 @@ class ProjectUpgraderTest {
         makeItOld()
         val files = listOf(File(packageDirectory, "Game.kt"), File(packageDirectory, "GameEntryPoint.kt"), mainFile, sceneLoaderFile)
         files.forEach { it.writeText(it.readText().replace("\n", "\r\n")) }
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newGame.replace("\n", "\r\n"), File(packageDirectory, "Game.kt").readText())
         assertEquals(newEntryPoint.replace("\n", "\r\n"), File(packageDirectory, "GameEntryPoint.kt").readText())
         assertEquals(newMain.replace("\n", "\r\n"), mainFile.readText())
@@ -177,7 +188,7 @@ class ProjectUpgraderTest {
         makeItVersion2()
         val upgrade = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
         assertEquals(listOf("$PACKAGE_PATH/Game.kt", MAIN_PATH, "$PACKAGE_PATH/SceneLoader.kt"), upgrade.changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newGame, File(packageDirectory, "Game.kt").readText())
         assertFalse(sceneLoaderFile.exists())
         assertContains(settingsFile.readText(), "\"templateVersion\": ${ProjectUpgrader.CURRENT_VERSION}")
@@ -193,7 +204,7 @@ class ProjectUpgraderTest {
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 3 }""")
         val upgrade = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
         assertEquals(listOf("$PACKAGE_PATH/Game.kt", MAIN_PATH), upgrade.changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newGame, File(packageDirectory, "Game.kt").readText())
         assertContains(settingsFile.readText(), "\"templateVersion\": ${ProjectUpgrader.CURRENT_VERSION}")
     }
@@ -203,7 +214,7 @@ class ProjectUpgraderTest {
         mainFile.writeText(OLD_MAIN)
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 4 }""")
         assertEquals(listOf(MAIN_PATH), assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check()).changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newMain, mainFile.readText())
         assertContains(newMain, "KubrikoWiring.isLoggingEnabled = System.getProperty(\"kubriko.creator.logging\").toBoolean()")
     }
@@ -213,7 +224,7 @@ class ProjectUpgraderTest {
         mainFile.writeText(newMain.lines().filterNot { "firstSceneOverride" in it }.joinToString("\n"))
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 6 }""")
         assertEquals(listOf(MAIN_PATH), assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check()).changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newMain, mainFile.readText())
         assertContains(newMain, "    KubrikoWiring.firstSceneOverride = System.getProperty(\"kubriko.creator.scene\")\n")
     }
@@ -227,7 +238,7 @@ class ProjectUpgraderTest {
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 10 }""")
         val upgrade = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
         assertEquals(listOf("src/wasmJsMain/kotlin/com/example/mygame/Main.kt"), upgrade.changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newWebMain.replace("\n", "\r\n"), webMain.readText())
     }
 
@@ -239,7 +250,7 @@ class ProjectUpgraderTest {
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 11 }""")
         val upgrade = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
         assertEquals(listOf("src/wasmJsMain/kotlin/com/example/mygame/Main.kt"), upgrade.changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newWebMain.replace("\n", "\r\n"), webMain.readText())
     }
 
@@ -251,7 +262,7 @@ class ProjectUpgraderTest {
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 12 }""")
         val upgrade = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
         assertEquals(listOf("src/wasmJsMain/kotlin/com/example/mygame/Main.kt"), upgrade.changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newWebMain, webMain.readText())
     }
 
@@ -263,7 +274,7 @@ class ProjectUpgraderTest {
         buildFile.writeText(newBuildFile.replace(InstallerNameUpgrade.SAFE_NAME_LINE, "    packageName = gameName.get()").replace("\n", "\r\n"))
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 14 }""")
         assertEquals(listOf("build.gradle.kts"), assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check()).changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(newBuildFile.replace("\n", "\r\n"), buildFile.readText())
     }
 
@@ -285,7 +296,7 @@ class ProjectUpgraderTest {
         properties.writeText(newProperties.replace("org.gradle.configuration-cache=true\n", "").replace("org.gradle.caching=true\n", "org.gradle.caching = false\n"))
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 5 }""")
         assertEquals(listOf("gradle.properties"), assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check()).changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertEquals(
             newProperties.replace("org.gradle.caching=true", "org.gradle.caching = false").replace("org.gradle.configuration-cache=true\n", "") + "org.gradle.configuration-cache=true\n",
             properties.readText(),
@@ -320,14 +331,14 @@ class ProjectUpgraderTest {
         makeItVersion2()
         sceneLoaderFile.writeText(oldSceneLoader + "\n// Mine.\n")
         assertEquals(listOf("$PACKAGE_PATH/Game.kt", MAIN_PATH), assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check()).changes.map { it.path })
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
         assertContains(sceneLoaderFile.readText(), "// Mine.")
     }
 
     @Test
     fun filesThatChangedTooMuchAreLeftToTheUser() {
         makeItOld(game = OLD_GAME.replace("$SCENE_LOADER_LINE\n", ""))
-        val upgrade = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).apply())
+        val upgrade = assertIs<TemplateUpgrade.Needed>(upgraded())
         assertEquals(listOf("$PACKAGE_PATH/Game.kt"), upgrade.byHand)
         assertEquals(emptyList(), upgrade.changes, "SceneLoader.kt stays while Game.kt may still use it")
         assertEquals(newEntryPoint, File(packageDirectory, "GameEntryPoint.kt").readText())
@@ -344,6 +355,49 @@ class ProjectUpgraderTest {
             assertNull(ProjectUpgrader.withScenesLoadedByWiring("fun x() = Kubriko.newInstance(\n$sceneLoader\n)", "import c"), sceneLoader)
         }
     }
+
+    @Test
+    fun aFileChangedAfterTheCheckLeavesEveryFileAsItWas() {
+        makeItOld()
+        val shown = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
+        mainFile.appendText("\n// Mine.\n")
+        val textsBefore = textsOf(shown)
+        assertFalse(ProjectUpgrader(directory).apply(shown))
+        assertEquals(textsBefore, textsOf(shown))
+        assertFalse("templateVersion" in settingsFile.readText())
+    }
+
+    @Test
+    fun aFailingWritePutsBackTheFilesWrittenBeforeIt() {
+        makeItOld()
+        File(directory, "gradle.properties").writeText("")
+        val shown = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
+        val textsBefore = textsOf(shown)
+        val locked = mainFile.parentFile
+        assertFalse(shown.changes.first().path == MAIN_PATH, "another file is written before the one that can't be")
+        locked.setWritable(false)
+        try {
+            assumeFalse("the folder still takes new files", runCatching { File(locked, "probe").createNewFile() }.getOrDefault(false))
+            assertEquals(MAIN_PATH, assertFailsWith<FileChangeException> { ProjectUpgrader(directory).apply(shown) }.path)
+        } finally {
+            locked.setWritable(true)
+        }
+        assertEquals(textsBefore, textsOf(shown))
+        assertFalse("templateVersion" in settingsFile.readText())
+    }
+
+    @Test
+    fun aMissingGradlePropertiesIsCreated() {
+        val properties = File(directory, "gradle.properties")
+        properties.delete()
+        settingsFile.writeText("""{ "packageName": "com.example.mygame", "sourceDirectory": "src/commonMain/kotlin", "templateVersion": 5 }""")
+        val change = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check()).changes.single { it.path == "gradle.properties" }
+        assertTrue(change.isNew)
+        assertEquals(TemplateUpgrade.UpToDate, upgraded())
+        assertContains(properties.readText(), "org.gradle.caching=true\n")
+    }
+
+    private fun textsOf(upgrade: TemplateUpgrade.Needed) = upgrade.changes.associate { change -> change.path to File(directory, change.path).takeIf { it.isFile }?.readText() }
 
     @Test
     fun filesUpgradedByHandCountAsDone() {

@@ -15,14 +15,15 @@ import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 
 /**
  * Makes this change to [file], whose content is [raw] (empty if it doesn't exist), keeping its line breaks.
  */
 @EditorMutation
-internal fun ProposedFileChange.writeTo(file: File, raw: String) {
+private fun ProposedFileChange.writeTo(file: File, raw: String) {
     when (after) {
-        null -> file.delete()
+        null -> Files.deleteIfExists(file.toPath())
         else -> {
             file.parentFile?.mkdirs()
             file.writeTextAtomically(after.withLineBreaksOf(raw))
@@ -32,9 +33,10 @@ internal fun ProposedFileChange.writeTo(file: File, raw: String) {
 
 /**
  * Makes every one of [changes] in [rootDirectory] if each file is still as the change found it, and none of them otherwise;
- * a write that fails puts back the files written before it, and throws.
+ * a write that fails puts back the files written before it.
  *
  * @return Whether they were made.
+ * @throws FileChangeException If a file couldn't be changed.
  */
 @EditorMutation
 internal fun applyAll(rootDirectory: File, changes: List<ProposedFileChange>): Boolean {
@@ -46,15 +48,13 @@ internal fun applyAll(rootDirectory: File, changes: List<ProposedFileChange>): B
             else -> file.readText().takeIf { it.withUnixLineBreaks() == change.before } ?: return false
         }
     }
-    val written = ArrayList<Int>()
-    try {
-        changes.forEachIndexed { index, change ->
+    changes.forEachIndexed { index, change ->
+        try {
             change.writeTo(File(rootDirectory, change.path), raws[index])
-            written += index
+        } catch (exception: IOException) {
+            (0 until index).forEach { written -> runCatching { restore(File(rootDirectory, changes[written].path), changes[written], raws[written]) } }
+            throw FileChangeException(change.path, exception)
         }
-    } catch (exception: IOException) {
-        written.forEach { index -> runCatching { restore(File(rootDirectory, changes[index].path), changes[index], raws[index]) } }
-        throw exception
     }
     return true
 }

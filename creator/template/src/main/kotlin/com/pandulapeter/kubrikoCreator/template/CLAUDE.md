@@ -13,8 +13,8 @@ New projects, template upgrades, and the game's targets.
 
 - **Template upgrades** (`template/ProjectUpgrader`): template files belong to the user, so an upgrade is shown as a
   diff, offers to commit first, and applies only to a file that still looks like the template's; others are listed with
-  what to add by hand, and a file that already has the change counts as done. A change's `after` is null for a file it
-  deletes. A new template version is a `TemplateStep` per file it changes, added to `TemplateSteps.FILES`; the version
+  what to add by hand, and a file that already has the change counts as done. It applies exactly the diff that was shown,
+  all files or none. A change's `after` is null for a file it deletes. A new template version is a `TemplateStep` per file it changes, added to `TemplateSteps.FILES`; the version
   number follows from them.
 - Template version 5's `KubrikoWiring.isLoggingEnabled` is set by a property only the play session sets, so Log Blocks
   cost nothing in a released game.

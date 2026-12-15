@@ -20,10 +20,12 @@ import com.pandulapeter.kubrikoCreator.template.ProposedFileChange
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeFalse
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -80,11 +82,43 @@ class ProjectUpgradeCommandsTest {
     }
 
     @Test
-    fun applyingChecksAgainWhenTheLastCheckIsStale() = runTest {
+    fun anUpgradeWhoseFilesChangedSinceItWasShownIsRefusedAndCheckedAgain() = runTest {
         val stale = TemplateUpgrade.Needed(changes = listOf(ProposedFileChange("Game.kt", before = "", after = "")), byHand = emptyList())
-        val context = commandContext(rootDirectory = root, projectUpgrade = { stale })
+        var checkCount = 0
+        val context = commandContext(rootDirectory = root, onProjectUpgraded = { checkCount++ }, projectUpgrade = { stale })
         assertNull(Invocation(UpgradeProject, NoInput).validate(context))
-        assertEquals(Applied.failed(CommandProblem.UPGRADE_NOT_NEEDED), Invocation(UpgradeProject, NoInput).apply(context))
+        assertEquals(Applied.failed(CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN), Invocation(UpgradeProject, NoInput).apply(context))
         assertEquals(emptyList(), root.listFiles().orEmpty().toList())
+        assertEquals(1, checkCount)
+    }
+
+    @Test
+    fun theUpgradeShownIsTheOneApplied() = runTest {
+        oldProject()
+        val shown = ProjectUpgrader(root).check()
+        val context = commandContext(rootDirectory = root, projectUpgrade = { shown })
+        val changedGame = game.readText().replace("main.json", "level-1.json")
+        game.writeText(changedGame)
+        val entryPointBefore = entryPoint.readText()
+        assertEquals(Applied.failed(CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN), Invocation(UpgradeProject, NoInput).apply(context))
+        assertEquals(changedGame, game.readText())
+        assertEquals(entryPointBefore, entryPoint.readText())
+    }
+
+    @Test
+    fun aFileThatCantBeWrittenIsNamedAndNothingIsUpgraded() = runTest {
+        oldProject()
+        val context = commandContext(rootDirectory = root, projectUpgrade = { ProjectUpgrader(root).check() })
+        val gameBefore = game.readText()
+        game.parentFile.setWritable(false)
+        try {
+            assumeFalse("the folder still takes new files", runCatching { File(game.parentFile, "probe").createNewFile() }.getOrDefault(false))
+            val failure = assertNotNull(Invocation(UpgradeProject, NoInput).apply(context).failure)
+            assertEquals(CommandProblem.UPGRADE_NOT_WRITTEN, failure.reason)
+            assertEquals("src/commonMain/kotlin/com/example/game/Game.kt", failure.arguments.first())
+        } finally {
+            game.parentFile.setWritable(true)
+        }
+        assertEquals(gameBefore, game.readText())
     }
 }

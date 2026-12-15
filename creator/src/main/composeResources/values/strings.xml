@@ -988,6 +988,8 @@
     <string name="error_placement_event_actor_removed_in_actor_type">Only a Manager type can have a When an Actor is removed Event, since Manager types outlive every Scene. Put it in a Manager type.</string>
     <string name="error_placement_condition_not_allowed">Only an Actor type has a velocity, so only its If Blocks can check it.</string>
     <string name="error_command_upgrade_not_needed">The project's template files are up to date.</string>
+    <string name="error_command_upgrade_changed_since_shown">The template files changed since the upgrade was shown: review it again.</string>
+    <string name="error_command_upgrade_not_written">Kubriko Creator couldn't change %1$s, so the template files weren't upgraded: %2$s</string>
     <string name="error_command_upgrade_by_hand">These files were changed too much for Kubriko Creator to upgrade them: %1$s.</string>
     <string name="error_command_text_missing">%1$s has no text %2$s. Its texts are numbered 0 to %3$s.</string>
     <string name="error_command_text_missing_none">%1$s has no texts yet, so none at index %2$s.</string>

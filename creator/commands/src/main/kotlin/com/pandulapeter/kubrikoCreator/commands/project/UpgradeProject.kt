@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.template.FileChangeException
 import com.pandulapeter.kubrikoCreator.template.ProjectUpgrader
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import kotlinx.coroutines.withContext
@@ -36,17 +37,22 @@ public object UpgradeProject : WriteCommand<NoInput> {
 
     override fun validate(context: CommandContext, input: NoInput): Rejection? = rejectionOf(context.buildFiles.current())
 
+    /**
+     * Makes the upgrade the last check found, which is the one the user was shown, rather than one checked again here.
+     */
     override suspend fun apply(context: CommandContext, input: NoInput): Applied {
-        val rejection = withContext(context.ioDispatcher) {
-            val upgrader = ProjectUpgrader(context.project.rootDirectory)
-            rejectionOf(upgrader.check()) ?: run {
-                upgrader.apply()
-                null
+        val upgrade = context.buildFiles.current()
+        rejectionOf(upgrade)?.let { return Applied.failed(it) }
+        val failure = withContext(context.ioDispatcher) {
+            try {
+                val isMade = ProjectUpgrader(context.project.rootDirectory).apply(upgrade as TemplateUpgrade.Needed)
+                if (isMade) null else Rejection(CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN)
+            } catch (exception: FileChangeException) {
+                Rejection(CommandProblem.UPGRADE_NOT_WRITTEN, exception.path, exception.reason)
             }
         }
-        if (rejection != null) return Applied.failed(rejection)
         context.buildFiles.onUpgraded()
-        return Applied(inverse = null, isRewritingFiles = true)
+        return if (failure == null) Applied(inverse = null, isRewritingFiles = true) else Applied.failed(failure)
     }
 
     private fun rejectionOf(upgrade: TemplateUpgrade) = when (upgrade) {

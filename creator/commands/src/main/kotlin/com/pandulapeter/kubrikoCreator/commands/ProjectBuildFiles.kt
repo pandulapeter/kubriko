@@ -25,8 +25,8 @@ public interface ProjectBuildFiles {
     public fun current(): TemplateUpgrade
 
     /**
-     * Tells the rest of the editor that the project's template files were brought up to date, or that its build files
-     * changed otherwise (a target was turned on or off).
+     * Has the rest of the editor check the project's template files again, after an upgrade that was made or found them
+     * changed, or after its build files changed otherwise (a target was turned on or off).
      */
     public fun onUpgraded()
 

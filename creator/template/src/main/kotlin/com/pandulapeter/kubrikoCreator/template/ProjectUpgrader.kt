@@ -24,6 +24,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.io.IOException
 
 /**
  * Brings the template files of an opted-in project (which belong to the user after creation) up to what this version of
@@ -52,7 +53,8 @@ public class ProjectUpgrader(
         val doneOrProposedPaths = HashSet<String>()
         TemplateSteps.FILES.forEach { file ->
             val path = file.path(context)
-            val text = context.read(path) ?: when (file.whenMissing) {
+            val existing = context.read(path)
+            val text = existing ?: when (file.whenMissing) {
                 UpgradedFile.WhenMissing.BY_HAND -> {
                     byHand += path
                     return@forEach
@@ -76,7 +78,7 @@ public class ProjectUpgrader(
                 !isChanged -> doneOrProposedPaths += path
                 upgraded == null -> byHand += path
                 else -> {
-                    changes += ProposedFileChange(path, text, upgraded)
+                    changes += ProposedFileChange(path, text, upgraded, isNew = existing == null)
                     doneOrProposedPaths += path
                 }
             }
@@ -85,22 +87,21 @@ public class ProjectUpgrader(
     }
 
     /**
-     * Makes every change [check] proposes, if the files haven't changed since, and records the new template version once
-     * nothing is left to do by hand.
+     * Makes exactly the changes of [confirmed], which an earlier [check] returned and the user saw, if every file is still
+     * as they found it, and none of them otherwise; records the new template version once nothing is left to do by hand.
      *
-     * @return What is still left to do.
+     * @return Whether they were made.
+     * @throws FileChangeException If a file couldn't be changed, with the ones changed before it put back.
      */
     @EditorMutation
-    public fun apply(): TemplateUpgrade {
-        val upgrade = check()
-        if (upgrade is TemplateUpgrade.Needed) {
-            upgrade.changes.forEach { change ->
-                val file = File(rootDirectory, change.path)
-                val raw = if (file.isFile) file.readText() else ""
-                if (raw.withUnixLineBreaks() == change.before) change.writeTo(file, raw)
-            }
+    public fun apply(confirmed: TemplateUpgrade.Needed): Boolean {
+        if (!applyAll(rootDirectory, confirmed.changes)) return false
+        try {
+            recordVersionIfUpToDate()
+        } catch (_: IOException) {
+            // The upgrade itself is made, and the next check records the version.
         }
-        return check().also { if (it == TemplateUpgrade.UpToDate) recordVersion() }
+        return true
     }
 
     /**

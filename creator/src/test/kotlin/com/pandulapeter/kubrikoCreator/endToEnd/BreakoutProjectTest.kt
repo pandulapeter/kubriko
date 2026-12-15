@@ -71,7 +71,8 @@ class BreakoutProjectTest {
     fun everyTemplateUpgradeAppliesToItInOneGo() {
         val upgrade = assertIs<TemplateUpgrade.Needed>(ProjectUpgrader(directory).check())
         assertEquals(emptyList(), upgrade.byHand)
-        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).apply())
+        assertTrue(ProjectUpgrader(directory).apply(upgrade))
+        assertEquals(TemplateUpgrade.UpToDate, ProjectUpgrader(directory).check())
         assertContains(File(directory, ".kubriko/project.json").readText(), "\"templateVersion\": ${ProjectUpgrader.CURRENT_VERSION}")
         val properties = File(directory, "gradle.properties").readText()
         listOf("game.name=Breakout", "game.firstScene=main", "game.frameRate=60").forEach { assertContains(properties, it) }

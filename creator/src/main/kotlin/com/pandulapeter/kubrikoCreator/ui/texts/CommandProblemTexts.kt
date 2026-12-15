@@ -186,7 +186,9 @@ import kubriko.creator.generated.resources.error_command_text_condition_not_allo
 import kubriko.creator.generated.resources.error_command_text_size_invalid
 import kubriko.creator.generated.resources.error_command_timer_taken
 import kubriko.creator.generated.resources.error_command_upgrade_by_hand
+import kubriko.creator.generated.resources.error_command_upgrade_changed_since_shown
 import kubriko.creator.generated.resources.error_command_upgrade_not_needed
+import kubriko.creator.generated.resources.error_command_upgrade_not_written
 import kubriko.creator.generated.resources.error_command_volume_out_of_range
 import kubriko.creator.generated.resources.error_command_zoom_out_of_range
 import kubriko.creator.generated.resources.error_file_not_put_in_folder
@@ -329,8 +331,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.RULE_ALREADY_THERE -> Res.string.error_command_rule_already_there
     CommandProblem.RULE_OTHER_GROUP -> Res.string.error_command_rule_other_group
     CommandProblem.RULE_SECTION_UNENDED_NOT_LAST -> Res.string.error_command_rule_section_unended_not_last
-    CommandProblem.UPGRADE_BY_HAND -> Res.string.error_command_upgrade_by_hand
-    CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed
+    CommandProblem.UPGRADE_BY_HAND, CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN, CommandProblem.UPGRADE_NOT_NEEDED, CommandProblem.UPGRADE_NOT_WRITTEN -> upgradeResource()
     CommandProblem.INTERNAL -> Res.string.error_mcp_internal
 }
 
@@ -407,6 +408,17 @@ private fun CommandProblem.gameResource(): StringResource = when (this) {
     CommandProblem.GAME_NOT_RUNNING -> Res.string.error_game_not_running
     CommandProblem.GAME_UNSUPPORTED -> Res.string.error_game_unsupported
     else -> error("$this isn't about the game tools.")
+}
+
+/**
+ * Why the project's template files weren't upgraded, which [toResource] hands here.
+ */
+private fun CommandProblem.upgradeResource(): StringResource = when (this) {
+    CommandProblem.UPGRADE_BY_HAND -> Res.string.error_command_upgrade_by_hand
+    CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN -> Res.string.error_command_upgrade_changed_since_shown
+    CommandProblem.UPGRADE_NOT_NEEDED -> Res.string.error_command_upgrade_not_needed
+    CommandProblem.UPGRADE_NOT_WRITTEN -> Res.string.error_command_upgrade_not_written
+    else -> error("$this isn't about the template upgrade.")
 }
 
 /**
