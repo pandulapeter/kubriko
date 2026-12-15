@@ -22,7 +22,9 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
@@ -35,6 +37,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
@@ -219,6 +222,19 @@ class WorkspaceScreenTest {
         onNodeWithText("the ball the player keeps in play with the paddle").performClick()
         awaitText("When added to the Scene")
         onNodeWithText("The whole game at a glance", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun comingBackToTheGameMapFindsItScrolledWhereItWasLeft() = showingTheBall(1000, 300, isAiPanelOpen = false) {
+        onNodeWithText("Game map").performClick()
+        awaitText("Worth a look")
+        onNode(hasScrollToNodeAction() and hasAnyDescendant(hasText("Worth a look"))).performScrollToIndex(11)
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Worth a look").fetchSemanticsNodes().isEmpty() }
+        onNodeWithText("Custom Events").performClick()
+        waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("what the player moves along the bottom").fetchSemanticsNodes().isEmpty() }
+        onNodeWithText("Game map").performClick()
+        awaitText("what the player moves along the bottom")
+        onNodeWithText("Worth a look").assertDoesNotExist()
     }
 
     @Test

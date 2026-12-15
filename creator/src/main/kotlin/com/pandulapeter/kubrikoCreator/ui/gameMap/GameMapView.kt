@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,6 +79,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param onPageSelected Opens a page.
  * @param onGameSettingsSelected Opens the game's settings, which name the Scene it starts with.
  * @param onCustomEventSelected Opens a custom Event.
+ * @param scroll Where it is scrolled to.
  */
 @Composable
 internal fun GameMapView(
@@ -89,10 +92,12 @@ internal fun GameMapView(
     onPageSelected: (String) -> Unit = {},
     onGameSettingsSelected: () -> Unit = {},
     onCustomEventSelected: (String) -> Unit = {},
+    scroll: LazyGridState = rememberLazyGridState(),
 ) {
     val references = remember(digest) { digest?.let(::referencesByOwner).orEmpty() }
     LazyVerticalGrid(
         modifier = modifier,
+        state = scroll,
         columns = GridCells.Adaptive(minSize = COLUMN_WIDTH),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

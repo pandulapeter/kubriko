@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.gameMap
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
@@ -20,18 +21,21 @@ import kotlinx.coroutines.flow.StateFlow
  * The Game map as the workspace's center shows it, opening what is clicked in its own place through [selection].
  *
  * @param gameMap The map, which is worked out only while it is collected, so only while this is shown.
+ * @param scroll Where it is scrolled to, kept by whoever outlasts it.
  * @param onGameSettingsSelected Opens the game's settings, which name the Scene it starts with.
  */
 @Composable
 internal fun GameMapCenter(
     gameMap: StateFlow<GameMap?>,
     selection: SelectionController,
+    scroll: LazyGridState,
     onGameSettingsSelected: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val map = gameMap.collectAsState().value
     GameMapView(
         modifier = modifier,
+        scroll = scroll,
         digest = map?.digest,
         findings = map?.findings.orEmpty(),
         pages = map?.pages.orEmpty(),

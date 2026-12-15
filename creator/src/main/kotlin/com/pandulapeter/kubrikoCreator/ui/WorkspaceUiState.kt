@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -128,6 +129,11 @@ internal class WorkspaceUiState(
      * The sidebar's filter, which a window built again keeps.
      */
     val sidebarFilter = SidebarFilterState()
+
+    /**
+     * Where the Game map is scrolled to, which coming back from what it led to keeps.
+     */
+    val gameMapScroll = LazyGridState()
 
     /**
      * Tells Shift pressed twice, which opens quick open.
