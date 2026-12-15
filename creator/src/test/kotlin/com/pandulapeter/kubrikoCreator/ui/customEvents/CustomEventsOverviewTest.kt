@@ -43,7 +43,7 @@ class CustomEventsOverviewTest {
             ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit"))),
             ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("Hit"))))),
         )
-        assertEquals(CustomEventUse(senders = listOf("Game"), receivers = listOf("Enemy")), useOf(CustomEventDefinition("Hit"), types))
+        assertEquals(CustomEventUse(senders = listOf(types[1]), receivers = listOf(types[0])), useOf(CustomEventDefinition("Hit"), types))
     }
 
     @Test

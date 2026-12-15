@@ -25,12 +25,12 @@ module otherwise.
    two reads of `d987efa4c..HEAD` found was fixed or planned the same way.
 2. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
    under its header): `workspace-and-shell.md`, `editors.md`, `assistant-and-commands.md`, and
-   `generated-code-and-store.md` here, each opening with the order its plans go in. Batches 1 to 12 of Execution are carried out; the
+   `generated-code-and-store.md` here, each opening with the order its plans go in. Batches 1 to 13 of Execution are carried out; the
    rest go on in the order listed, as the user asked on 2026-12-15, asking the user whether to continue about every half
    hour. A batch goes to one fresh agent on Opus, whose whole brief is
    `BATCH-BRIEF.md` here plus the batch's line and what the batches before it changed under its plans (the last
-   reports said: `ui/WorkspaceScreen.kt` 489 lines, `ui/WorkspaceToolbar.kt` 490,
-   `WorkspaceController.kt` 499, `AssistantChat.kt` 496, `BlockTypesController.kt` 479, `CommandExecutor.kt` 469,
+   reports said: `ui/WorkspaceScreen.kt` 490 lines, `ui/WorkspaceToolbar.kt` 490,
+   `WorkspaceController.kt` 499, `AssistantChat.kt` 496, `BlockTypesController.kt` 487, `CommandExecutor.kt` 469,
    `SceneView.kt` 493, `SceneEditingController.kt` 490); one building agent at a time, by the rules below.
    Several files the plans add to are at or near the 500-line limit
    (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`, `BlockTypesController.kt`, `CommandExecutor.kt`, and the Scene
@@ -69,7 +69,6 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-13. **Renaming:** E9.
 14. **The sidebar:** S17, S18, S22.
 15. **The Scene editor:** E5, E4, E6, E20.
 16. **The sprite editor:** E12, E21.
@@ -110,3 +109,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   those two ask `TypedEdits.isTyping`: `EditProperty` (a switch's initial value), `SetLocalValue`, `EditParameter`,
   `SetAppearance` (the shape, the sprite), `SetSceneValues`, and perhaps `SetProjectSettings` and the custom Events'
   details (`SetActorValues` is E20's). Give each the same `isTyped`, by what is found to merge.
+- The custom Events editor (`useOf`) looks for senders among the types only, so an Event that only one of the project's
+  shared custom Blocks sends, or only Kotlin (`send<Name>`, `queue<Name>`), reads "Nothing sends it yet", and the health
+  check counts Kotlin but may miss a shared custom Block the same way (`CustomEventChecks`): count both.

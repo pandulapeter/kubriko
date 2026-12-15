@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.ui.customEvents
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
@@ -37,16 +39,17 @@ import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParam
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.EditCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RemoveCustomEventParameter
-import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
 import com.pandulapeter.kubrikoCreator.ui.HealthHintsList
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ListItemKeys
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.NamedValueRow
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.RenamableName
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.TypeLink
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.icon
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.title
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
+import com.pandulapeter.kubrikoCreator.ui.components.FieldError
 import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
@@ -74,7 +77,8 @@ import org.jetbrains.compose.resources.stringResource
  * What [customEvent] is: its name (renamed in place, with every Send and receiver), what it means, whether it tells
  * who sent it, its parameters, each with the value a Send that gives it nothing gives it, and who sends and receives it.
  *
- * @param onRenamed Told its new name once a rename is applied, so it stays the one shown.
+ * @param onRename Renames it, or returns why the name can't be used.
+ * @param onTypeSelected Opens the editor of a type that sends or receives it.
  */
 @Composable
 internal fun CustomEventDetails(
@@ -82,7 +86,8 @@ internal fun CustomEventDetails(
     use: CustomEventUse,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     onCommandIfValid: (Invocation<*>) -> Rejection?,
-    onRenamed: (String) -> Unit,
+    onRename: (String) -> FieldError?,
+    onTypeSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(
     modifier = modifier.padding(16.dp),
@@ -96,7 +101,7 @@ internal fun CustomEventDetails(
             name = name,
             placeholder = Res.string.custom_event_name_placeholder,
             renameLabel = Res.string.command_rename_custom_event,
-            onRename = { newName -> onCommandIfValid(Invocation(RenameCustomEvent, RenameCustomEvent.Input(name, newName))).also { if (it == null) onRenamed(newName) }?.toFieldError() },
+            onRename = onRename,
             style = MaterialTheme.typography.titleLarge,
         )
         IconActionButton(
@@ -120,8 +125,8 @@ internal fun CustomEventDetails(
     )
     senderRejection?.let { FieldErrorText(it.toFieldError()) }
     Parameters(customEvent, onCommand, onCommandIfValid)
-    UseLine(Res.string.custom_event_sent_by, Res.string.custom_event_sent_by_none, use.senders)
-    UseLine(Res.string.custom_event_received_by, Res.string.custom_event_received_by_none, use.receivers)
+    TypesUsingIt(Res.string.custom_event_sent_by, Res.string.custom_event_sent_by_none, use.senders, onTypeSelected)
+    TypesUsingIt(Res.string.custom_event_received_by, Res.string.custom_event_received_by_none, use.receivers, onTypeSelected)
 }
 
 @Composable
@@ -167,13 +172,23 @@ private fun Parameters(
     }
 }
 
+/**
+ * The [types] that send or receive the custom Event, each opened by a click, after [label], or [none] when there are none.
+ */
 @Composable
-private fun UseLine(
+private fun TypesUsingIt(
     label: StringResource,
     none: StringResource,
-    names: List<String>,
-) = Text(
-    text = if (names.isEmpty()) stringResource(none) else stringResource(label, names.joinToString(", ")),
-    style = MaterialTheme.typography.bodySmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)
+    types: List<BlockTypeDefinition>,
+    onTypeSelected: (String) -> Unit,
+) = FlowRow(
+    itemVerticalAlignment = Alignment.CenterVertically,
+) {
+    Text(
+        modifier = Modifier.padding(end = 2.dp),
+        text = stringResource(if (types.isEmpty()) none else label),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    types.forEach { type -> TypeLink(name = type.name, kind = type.kind, onClick = { onTypeSelected(type.name) }) }
+}

@@ -10,3 +10,6 @@
 # ui/customEvents
 
 The project's custom Events, shown in the center as a selection of their own (`WorkspaceSelection.CustomEvents`).
+
+- The one shown is the one chosen or else the first by name, so a rename of either the one shown or another pins it
+  (`selected`): a new name sorting first must not change what the details show.

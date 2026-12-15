@@ -32,6 +32,7 @@ public object PanelWidths {
         SEARCH(320.dp, "search", PanelSide.END),
         SCENE_ACTORS(220.dp, "sceneActors", PanelSide.START),
         SCENE_INSPECTOR(260.dp, "sceneInspector", PanelSide.END),
+        CUSTOM_EVENTS(220.dp, "customEvents", PanelSide.START),
         CONSOLE(200.dp, "console", PanelSide.BOTTOM),
     }
 }

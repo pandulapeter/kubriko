@@ -18,16 +18,16 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEvents
  * receiving it, by name.
  */
 internal data class CustomEventUse(
-    val senders: List<String>,
-    val receivers: List<String>,
+    val senders: List<BlockTypeDefinition>,
+    val receivers: List<BlockTypeDefinition>,
 )
 
 /**
  * Who sends and who receives [customEvent] among [types].
  */
 internal fun useOf(customEvent: CustomEventDefinition, types: List<BlockTypeDefinition>) = CustomEventUse(
-    senders = CustomEvents.sendersOf(customEvent.name, types).map { it.name },
-    receivers = CustomEvents.receiversOf(customEvent.name, types).map { it.name },
+    senders = CustomEvents.sendersOf(customEvent.name, types),
+    receivers = CustomEvents.receiversOf(customEvent.name, types),
 )
 
 /**

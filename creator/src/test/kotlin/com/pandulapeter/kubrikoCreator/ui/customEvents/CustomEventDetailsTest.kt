@@ -25,11 +25,10 @@ import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
-import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -50,7 +49,8 @@ class CustomEventDetailsTest {
                 use = CustomEventUse(emptyList(), emptyList()),
                 onCommand = { _, _ -> },
                 onCommandIfValid = { null },
-                onRenamed = {},
+                onRename = { null },
+                onTypeSelected = {},
             )
         }
         val score = hasSetTextAction() and hasText("score")
@@ -69,11 +69,17 @@ class CustomEventDetailsTest {
                 customEvent = shown,
                 use = CustomEventUse(emptyList(), emptyList()),
                 onCommand = { _, _ -> },
-                onCommandIfValid = { invocation ->
-                    val newName = (invocation.input as RenameCustomEvent.Input).newName
-                    if (newName == "Ball") Rejection(NameProblem.CUSTOM_EVENT_TAKEN) else null.also { shown = shown.copy(name = newName) }
+                onCommandIfValid = { null },
+                onRename = { newName ->
+                    if (newName == "Ball") {
+                        NameProblem.CUSTOM_EVENT_TAKEN.toFieldError()
+                    } else {
+                        renamed += newName
+                        shown = shown.copy(name = newName)
+                        null
+                    }
                 },
-                onRenamed = { renamed += it },
+                onTypeSelected = {},
             )
         }
         onNodeWithText("PlayerDied").performClick()

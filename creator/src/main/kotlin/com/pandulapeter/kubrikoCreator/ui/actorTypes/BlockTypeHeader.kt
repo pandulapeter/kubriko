@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,9 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.Rejection
-import com.pandulapeter.kubrikoCreator.ui.components.Accent
 import com.pandulapeter.kubrikoCreator.ui.components.AccentIcon
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
@@ -157,16 +155,7 @@ private fun ChildTypes(
         style = MaterialTheme.typography.labelMedium,
     )
     children.take(MAXIMUM_SHOWN_CHILDREN).forEach { child ->
-        TextButton(
-            modifier = Modifier.heightIn(max = 32.dp),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-            onClick = { onTypeSelected(child) },
-        ) {
-            Text(
-                text = child,
-                color = Accent.CAST.color,
-            )
-        }
+        TypeLink(name = child, kind = BlockTypeKind.ACTOR, onClick = { onTypeSelected(child) })
     }
     val rest = children.drop(MAXIMUM_SHOWN_CHILDREN)
     if (rest.isNotEmpty()) {

@@ -200,46 +200,6 @@ Giving ten Actors the same size, color, or Property value means selecting them o
   `typedChangesOfAnotherFieldDoNot`, `typedChangesOfAnotherItemOfAListPropertyDoNot`, and `untypedChangesNeverMerge`.
 - `ActorInspectorTest` (offscreen): two Actors of different widths show Mixed; typing a width changes both in one step.
 
-## E9: Make the custom Events editor resizable, with row menus and links to who sends and receives each
-
-**Kind:** UX  ·  **Severity:** low
-**Challenged:** sound
-**Files:** `ui/customEvents/CustomEventsEditor.kt`, `ui/customEvents/CustomEventDetails.kt`, `ui/WorkspaceCenter.kt`,
-`ui-components/…/ui/components/PanelWidths.kt`, `creator/src/main/composeResources/values/strings.xml`,
-`ui/customEvents/CLAUDE.md`, tests below
-
-### Problem
-The list has a fixed width and plain rows, and who sends and receives an Event is a line of text:
-
-```kotlin
-// ui/customEvents/CustomEventsEditor.kt
-CustomEventList(modifier = Modifier.width(220.dp).fillMaxHeight(), …)
-// rows: Column(Modifier.fillMaxWidth().background(…).clickable { onSelected(customEvent.name) }…)
-// ui/customEvents/CustomEventDetails.kt
-UseLine(Res.string.custom_event_sent_by, Res.string.custom_event_sent_by_none, use.senders)  // names joined with ", "
-```
-
-Long names are cut, rows offer nothing on right-click and pop in without motion, and going from an Event to a type
-that sends it means finding the type in the sidebar.
-
-### Fix
-1. Add `PanelWidths.Panel.CUSTOM_EVENTS(220.dp, "customEvents", PanelSide.START)`; `CustomEventsEditor` takes
-   `panelLayout: PanelLayout` (from `WorkspaceCenter`, which has it) and lays out with `BoxWithConstraints`,
-   `PanelRow(maxWidth, panelsInRow = 1)`, `rememberPanelWidth`, `Modifier.sidePanel(width.widthIn(row))`, and
-   `PanelSplitter`, as `SceneEditorPane` does for its Actor list.
-2. Rows get `Modifier.animateItem()`, `hoverReveal`, `rightClickMenu`, and a `RowActionsButton` with Rename (T17's
-   in-place rename, if it landed; otherwise left out), Find usages (`LocalUsageFinder` with
-   `RelationSubject.CustomEvent(name)`), and Delete (`DeleteCustomEvent`, which `WorkspaceUiState.dispatch` already
-   turns into the confirmation listing every usage). The description line gets `overflow = TextOverflow.Ellipsis`.
-3. Senders and receivers become link-styled chips (the `ChildTypes` links of `BlockTypeHeader` are the model), each
-   calling a new `onTypeSelected: (String) -> Unit` that `WorkspaceCenter` passes from its own `onTypeSelected`.
-4. Strings: `action_find_usages`, `action_delete_custom_event`, `action_more_options` exist; nothing new unless the
-   chips need a tooltip (`action_open_type`, "Open %1$s").
-
-### Tests
-`CustomEventsEditorTest` (offscreen): the list's width follows the splitter and is kept in `PanelLayout`; clicking a
-sender chip calls `onTypeSelected` with its name; the row menu's Delete dispatches `DeleteCustomEvent`.
-
 ## E12: Keep the sprite editor fast on large images
 
 **Kind:** performance  ·  **Severity:** low
@@ -307,11 +267,11 @@ or document follows its file (`rememberOpenMarkdownText` asks `MovedFiles.whereI
 a sprite has no such follower:
 
 ```kotlin
-// ui/WorkspaceCenter.kt
-key(selection.path) {
+// ui/WorkspaceCenter.kt, SpriteContent (path is selection.path)
+) = key(path) {
     SpriteEditor(
-        path = selection.path,
-        file = remember(resources, selection.path) { SpriteFiles.of(resources).files[selection.path] },
+        path = path,
+        file = remember(resources, path) { SpriteFiles.of(resources).files[path] },
 ```
 
 So renaming the open sprite (the sidebar's Rename, `RenameResource` from the AI, or undoing either) leaves the editor
@@ -358,7 +318,5 @@ Several designs are reasonable; this is the one that reuses what pages have:
 
 ## Dropped after verification
 
-- E9's "delete doesn't say usage": `DeleteCustomEvent` is a `DeletingCommand`, which `WorkspaceUiState.dispatch`
-  turns into the `DeleteConfirmation` listing every usage, from the custom Events editor too.
 - E5's long name and outdated note: cut short with an ellipsis by `735d5a1fb`.
 - E6's zoom around the pointer and its readout: done by `58a108809`.

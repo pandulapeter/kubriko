@@ -151,7 +151,18 @@ internal fun WorkspaceCenter(
     }
     // The selection follows the Scene state a dispatch later, so the type editor waits for the Scene to close too.
     if (sceneEditing == SceneEditingState.Closed && selection == WorkspaceSelection.CustomEvents) {
-        ProjectBoundFields { CustomEventsEditor(vocabulary.customEvents, blockTypes, onCommand, onCommandIfValid, contentModifier, revealed) }
+        ProjectBoundFields {
+            CustomEventsEditor(
+                modifier = contentModifier,
+                customEvents = vocabulary.customEvents,
+                types = blockTypes,
+                onCommand = onCommand,
+                onCommandIfValid = onCommandIfValid,
+                panelLayout = panelLayout,
+                onTypeSelected = onTypeSelected,
+                revealed = revealed,
+            )
+        }
     } else if (sceneEditing == SceneEditingState.Closed && selectedBlockType != null) {
         TypeEditorOf(
             modifier = contentModifier,
@@ -185,22 +196,33 @@ internal fun WorkspaceCenter(
             onClose = onCloseScene,
         )
     } else if (selection is WorkspaceSelection.Sprite && sceneEditing == SceneEditingState.Closed) {
-        key(selection.path) {
-            SpriteEditor(
-                modifier = contentModifier,
-                path = selection.path,
-                file = remember(resources, selection.path) { SpriteFiles.of(resources).files[selection.path] },
-                sheet = sprites.sheets.sheetOfSprite(selection.path),
-                revision = sprites.imagesRevision to resources,
-                state = sprites.state,
-                editing = sprites,
-            )
-        }
+        SpriteContent(contentModifier, selection.path, resources, sprites)
     } else if (selection == WorkspaceSelection.None) {
         WorkspaceHint(
             modifier = contentModifier,
         )
     }
+}
+
+/**
+ * The sprite at [path] among the project's [resources] in the sprite editor, which starts over for another one.
+ */
+@Composable
+private fun SpriteContent(
+    modifier: Modifier,
+    path: String,
+    resources: Map<ResourceGroup, List<ProjectResource>>,
+    sprites: SpriteEditing,
+) = key(path) {
+    SpriteEditor(
+        modifier = modifier,
+        path = path,
+        file = remember(resources, path) { SpriteFiles.of(resources).files[path] },
+        sheet = sprites.sheets.sheetOfSprite(path),
+        revision = sprites.imagesRevision to resources,
+        state = sprites.state,
+        editing = sprites,
+    )
 }
 
 /**

@@ -9,12 +9,29 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.customEvents
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
@@ -25,11 +42,16 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
+import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
+import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class CustomEventsEditorTest {
@@ -38,20 +60,45 @@ class CustomEventsEditorTest {
     private val enemy = ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
     private val player = ActorTypeDefinition("Player", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.EVERYONE)))))
 
-    @Test
-    fun itListsTheCustomEventsAndShowsTheFirstWithWhoSendsAndReceivesIt() = uiTest(width = 1000, height = 600) {
-        val commands = mutableListOf<Invocation<*>>()
+    private var customEvents by mutableStateOf(listOf(levelUp, hit))
+    private var widths by mutableStateOf(emptyMap<String, Float>())
+    private val commands = mutableListOf<Invocation<*>>()
+    private val opened = mutableListOf<String>()
+    private val usagesAskedFor = mutableListOf<RelationSubject>()
+
+    private fun showingEditor(checks: ComposeUiTest.() -> Unit) = uiTest(width = 1000, height = 600) {
         showing {
-            CustomEventsEditor(
-                customEvents = listOf(levelUp, hit),
-                types = listOf(enemy, player),
-                onCommand = { invocation, _ -> commands += invocation },
-                onCommandIfValid = { commands += it; null },
-            )
+            CompositionLocalProvider(LocalUsageFinder provides { usagesAskedFor += it }) {
+                CustomEventsEditor(
+                    customEvents = customEvents,
+                    types = listOf(enemy, player),
+                    onCommand = { invocation, _ -> commands += invocation },
+                    onCommandIfValid = { invocation ->
+                        commands += invocation
+                        (invocation.input as? RenameCustomEvent.Input)?.let { rename -> customEvents = customEvents.map { if (it.name == rename.oldName) it.copy(name = rename.newName) else it } }
+                        null
+                    },
+                    panelLayout = PanelLayout(widths, onSizeChange = { panel, width -> widths = widths + (panel.id to width.value) }, onSizeReset = { widths = widths - it.id }),
+                    onTypeSelected = { opened += it },
+                )
+            }
         }
+        waitForIdle()
+        checks()
+    }
+
+    private fun ComposeUiTest.chooseFromTheMenuOf(customEvent: String, action: String) {
+        onAllNodesWithText(customEvent).onFirst().performMouseInput { rightClick() }
+        waitForIdle()
+        onNodeWithText(action).performClick()
+        waitForIdle()
+    }
+
+    @Test
+    fun itListsTheCustomEventsAndShowsTheFirstWithWhoSendsAndReceivesIt() = showingEditor {
         onAllNodesWithText("Something hit it.").assertCountEquals(2)
-        onNodeWithText("Sent by Player").assertExists()
-        onNodeWithText("Received by Enemy").assertExists()
+        onNodeWithText("Sent by").assertExists()
+        onNodeWithText("Received by").assertExists()
         saveSnapshot("custom-events-editor")
         onNodeWithText("LevelUp").performClick()
         waitForIdle()
@@ -63,8 +110,83 @@ class CustomEventsEditorTest {
     }
 
     @Test
-    fun withNoneItSaysWhatOneIs() = uiTest(width = 800, height = 400) {
-        showing { CustomEventsEditor(customEvents = emptyList(), types = emptyList(), onCommand = { _, _ -> }, onCommandIfValid = { null }) }
-        onNodeWithText("No custom Events yet", substring = true).assertExists()
+    fun aTypeThatSendsOrReceivesItIsOpenedFromItsName() = showingEditor {
+        onNodeWithText("Player").performClick()
+        onNodeWithText("Enemy").performClick()
+        assertEquals(listOf("Player", "Enemy"), opened)
+    }
+
+    @Test
+    fun theMenuOfARowFindsTheUsagesOfItsCustomEventAndDeletesIt() = showingEditor {
+        onNodeWithText("LevelUp").performMouseInput { rightClick() }
+        waitForIdle()
+        saveSnapshot("custom-events-row-menu")
+        onNodeWithText("Find usages").performClick()
+        waitForIdle()
+        chooseFromTheMenuOf("LevelUp", "Delete custom Event")
+        assertEquals(listOf<RelationSubject>(RelationSubject.CustomEvent("LevelUp")), usagesAskedFor)
+        assertEquals(listOf<Any?>(DeleteCustomEvent.Input("LevelUp")), commands.map { it.input })
+    }
+
+    @Test
+    fun renamingARowKeepsTheCustomEventShownWhereverTheNewNameIsListed() = showingEditor {
+        chooseFromTheMenuOf("LevelUp", "Rename")
+        saveSnapshot("custom-events-row-renaming")
+        onNode(hasSetTextAction() and hasText("LevelUp")).performTextReplacement("Cheer")
+        onNode(hasSetTextAction() and hasText("Cheer")).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        assertEquals(listOf<Any?>(RenameCustomEvent.Input("LevelUp", "Cheer")), commands.map { it.input })
+        onNodeWithText("Cheer").assertExists()
+        onAllNodesWithText("Hit").assertCountEquals(2)
+        chooseFromTheMenuOf("Hit", "Rename")
+        onNode(hasSetTextAction() and hasText("Hit")).performTextReplacement("Struck")
+        onNode(hasSetTextAction() and hasText("Struck")).performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        onAllNodesWithText("Struck").assertCountEquals(2)
+    }
+
+    @Test
+    fun f2RenamesTheFocusedRowAndEscapeKeepsItsName() = showingEditor {
+        onNodeWithText("LevelUp").requestFocus()
+        onNodeWithText("LevelUp").performKeyInput { pressKey(Key.F2) }
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("LevelUp")).performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("LevelUp")).assertDoesNotExist()
+        assertEquals(emptyList(), commands)
+    }
+
+    @Test
+    fun aCustomEventGoneWhileItIsRenamedComesBackAsARow() = showingEditor {
+        chooseFromTheMenuOf("LevelUp", "Rename")
+        customEvents = listOf(hit)
+        waitForIdle()
+        customEvents = listOf(hit, levelUp)
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("LevelUp")).assertDoesNotExist()
+        onNodeWithText("LevelUp").assertExists()
+    }
+
+    @Test
+    fun theListIsResizedByItsSplitterAndItsWidthIsKept() = showingEditor {
+        val grip = onNodeWithContentDescription("Drag to resize", substring = true)
+        fun left() = grip.fetchSemanticsNode().positionInRoot.x
+        val before = left()
+        grip.performTouchInput {
+            down(center)
+            moveBy(Offset(60f, 0f))
+            moveBy(Offset(60f, 0f))
+            up()
+        }
+        waitForIdle()
+        assertEquals(setOf("customEvents"), widths.keys)
+        assertTrue(left() > before + 60f, "the splitter moves with the list's edge")
+        saveSnapshot("custom-events-resized")
+    }
+
+    @Test
+    fun withNoneItSaysWhatOneIs() {
+        customEvents = emptyList()
+        showingEditor { onNodeWithText("No custom Events yet", substring = true).assertExists() }
     }
 }

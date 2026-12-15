@@ -2086,9 +2086,9 @@
     <string name="custom_event_description">What it means</string>
     <string name="custom_event_has_sender">Tells who sent it (the receivers reach the sender as the other Actor)</string>
     <string name="custom_event_parameters_none">No parameters. Each one is a value a Send gives it, which the receivers read like a Property.</string>
-    <string name="custom_event_sent_by">Sent by %1$s</string>
+    <string name="custom_event_sent_by">Sent by</string>
     <string name="custom_event_sent_by_none">Nothing sends it yet.</string>
-    <string name="custom_event_received_by">Received by %1$s</string>
+    <string name="custom_event_received_by">Received by</string>
     <string name="custom_event_received_by_none">Nothing receives it yet.</string>
     <string name="event_custom_event_named">When it receives %1$s</string>
     <string name="command_set_event_custom_event">Change received custom Event</string>
