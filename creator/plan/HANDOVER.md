@@ -19,11 +19,11 @@ with it; a finished item leaves here only what the next session has to do becaus
 Decided by the user on 2026-12-15: every batch of `sixth-review/README.md` → Execution is finished before any new feature
 or anything under Next is started. **When the user asks to continue from this file, carry out the next batch listed
 there**, without asking which part they want, until none is left, then that `README.md` → Order's step 3 (the wrap-up).
-Batches 1 to 19 are carried out (each plan committed, tested, and deleted from its file); `README.md` → Order says how a
+Batches 1 to 20 are carried out (each plan committed, tested, and deleted from its file); `README.md` → Order says how a
 batch goes. After about half an hour of work, at a natural stop, commit everything, update this file, and ask whether to
 continue with the next batch.
 
-Next is batch 20 (the agent: A5, A7, A10, and A11).
+Next is batch 21 (conversations and streaming: A15 and A16), the last one, then the wrap-up.
 
 ## Status
 
