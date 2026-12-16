@@ -60,10 +60,12 @@ public data class AssistantTranscript(
         is SessionUpdate.UserMessageChunk -> update.content.text()?.let { text ->
             copy(items = items.appending(text, { (it as? TranscriptItem.UserMessage)?.text }, TranscriptItem::UserMessage), isPlanNew = false)
         } ?: this
-        is SessionUpdate.ToolCall -> withToolCall(TranscriptItem.ToolCall(update.toolCallId, update.title, update.kind, update.status))
+        is SessionUpdate.ToolCall -> withToolCall(indexOfToolCall(update.toolCallId), TranscriptItem.ToolCall(update.toolCallId, update.title, update.kind, update.status))
         is SessionUpdate.ToolCallUpdate -> {
-            val previous = toolCall(update.toolCallId)
+            val index = indexOfToolCall(update.toolCallId)
+            val previous = items.getOrNull(index) as? TranscriptItem.ToolCall
             withToolCall(
+                index,
                 TranscriptItem.ToolCall(
                     id = update.toolCallId,
                     title = update.title ?: previous?.title.orEmpty(),
@@ -121,14 +123,17 @@ public data class AssistantTranscript(
      */
     public val needsSignIn: Boolean get() = (items.lastOrNull() as? TranscriptItem.Failure)?.reason == FailureReason.AUTH_REQUIRED
 
-    private fun toolCall(id: ToolCallId) = items.firstOrNull { it is TranscriptItem.ToolCall && it.id == id } as? TranscriptItem.ToolCall
+    private fun indexOfToolCall(id: ToolCallId) = items.indexOfLast { it is TranscriptItem.ToolCall && it.id == id }
 
-    private fun withToolCall(toolCall: TranscriptItem.ToolCall): AssistantTranscript {
-        val previous = toolCall(toolCall.id)
+    /**
+     * Shows [toolCall] in place of what was known of it at [index] ([indexOfToolCall]), or as a new item if there is none.
+     */
+    private fun withToolCall(index: Int, toolCall: TranscriptItem.ToolCall): AssistantTranscript {
+        val previous = items.getOrNull(index) as? TranscriptItem.ToolCall
         // A call known to change something before the plan was laid out, which only reports its progress now, doesn't start the plan.
         val startsPlan = toolCall.changesProject && previous?.changesProject != true
         return copy(
-            items = if (previous == null) items + toolCall else items.map { if (it === previous) toolCall else it },
+            items = if (previous == null) items + toolCall else items.replacing(index, toolCall),
             isPlanNew = isPlanNew && !startsPlan,
         )
     }
@@ -144,8 +149,13 @@ private fun List<TranscriptItem>.appending(
     create: (String) -> TranscriptItem,
 ): List<TranscriptItem> {
     val previous = lastOrNull()?.let(textOf) ?: return this + create(text)
-    return dropLast(1) + create(previous + text)
+    return replacing(lastIndex, create(previous + text))
 }
+
+/**
+ * A copy of these items with [item] at [index], made in one pass, since every chunk an agent streams needs one.
+ */
+private fun List<TranscriptItem>.replacing(index: Int, item: TranscriptItem): List<TranscriptItem> = ArrayList(this).also { it[index] = item }
 
 private fun ContentBlock.text() = (this as? ContentBlock.Text)?.text
 
