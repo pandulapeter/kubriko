@@ -26,6 +26,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
@@ -337,6 +338,19 @@ class AcpAgentTest {
         assertIs<AgentClosedException>(starting.await().exceptionOrNull())
         assertTrue(launcher.channels.single().isStopped)
         assertEquals(AgentState.Stopped, agent.state.value)
+    }
+
+    @Test
+    fun cancellingAStartWhileTheProcessLaunchesStopsIt() = blockingTest(timeout = TIMEOUT, context = EmptyCoroutineContext) {
+        val launcher = launcher()
+        lateinit var starting: Job
+        val cancellingLauncher = object : AgentLauncher {
+            override fun launch(command: AgentCommand) = launcher.launch(command).also { starting.cancel() }
+        }
+        val agent = AcpAgent(AgentCommand("fake-agent"), cancellingLauncher, AcpAgent.clientInfo("1.2.3"), scope, io).also { agents += it }
+        starting = launch(start = CoroutineStart.LAZY) { agent.start() }
+        starting.join()
+        assertTrue(launcher.channels.single().isStopped)
     }
 
     @Test

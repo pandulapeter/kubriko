@@ -273,21 +273,22 @@ public class AcpAgent(
         _state.value = AgentState.Starting
         _errorOutput.value = emptyList()
         errorLog?.started(command)
-        val channel = try {
-            withContext(ioDispatcher) { launcher.launch(command) }
-        } catch (exception: IOException) {
-            if (isClosed) throw closedWhileStarting()
-            _state.value = AgentState.Failed(null, emptyList())
-            throw AgentStartException(null, emptyList(), exception)
-        }
-        // Stored before checking, as the connection is, for a close() running meanwhile.
-        starting = channel
         try {
+            // Stored as soon as it runs, before checking, as the connection is, for a close() running meanwhile.
+            val channel = withContext(ioDispatcher) { launcher.launch(command).also { starting = it } }
             if (isClosed) {
                 withContext(ioDispatcher + NonCancellable) { channel.stop() }
                 throw closedWhileStarting()
             }
             return initialize(channel)
+        } catch (exception: IOException) {
+            if (isClosed) throw closedWhileStarting()
+            _state.value = AgentState.Failed(null, emptyList())
+            throw AgentStartException(null, emptyList(), exception)
+        } catch (exception: CancellationException) {
+            // A caller cancelled during the launch never gets the process it started.
+            starting?.let { withContext(ioDispatcher + NonCancellable) { it.stop() } }
+            throw exception
         } finally {
             starting = null
         }
