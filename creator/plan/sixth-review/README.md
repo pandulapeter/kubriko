@@ -58,9 +58,18 @@ module otherwise.
 
 Verified and fixed, planned, or dropped by one agent after the last batch, as a fix agent does.
 
-- Creator's own writes that `OwnWrites` doesn't record (build files synced by `KubrikoBuildFiles.sync`,
-  `gradle.properties` written by `SetProjectSettings`, `ConvertToCode`'s serialization file) count as the agent's, for a
-  turn's Undo and for the run gate, which then asks more than it needs to: record them as Creator's or the user's.
+- Creator's own writes that `OwnWrites` doesn't record count as the agent's, for a turn's Undo and for the run gate, which
+  then asks more than it needs to (verified by reading): the build files `KubrikoBuildFiles.sync` changes after
+  `BlockTypeBatchWriter.write`, `gradle.properties` and the application ID `SetProjectSettings` writes, `ConvertToCode`'s
+  serialization file, and what `SetTarget` and `UpgradeProject` change. Recording them as they are isn't enough, so this
+  is bigger than local: the watcher must still report these files, and a recorded stamp hides them from it; and they are
+  edited in place, so an agent's own edit of the same file would pass the gate as the user's, and Undo would leave it.
+  The same gap is open today for a definition an agent edited and the user then changed through Creator: its last writer
+  is the user, so the gate doesn't ask about the agent's part (read in the code, not reproduced by a test yet).
+  Recommended: `OwnWrites` keeps the content hash before and after each such edit, apart from the stamps. The gate trusts
+  a file only when that chain starts at the baseline's hash, has no gap, ends at the file as it is now, and holds no
+  agent's write; Undo treats the synced build files as it treats generated code, unless the user wrote in the chain.
+  `commands/CLAUDE.md` says the synced build files aren't recorded, which changes with it.
 - M10's last step still waits for a measurement: `CreatorBenchmarkTest` gained the step "Regenerate the code alone after
   a Block is added to an Actor type", which is opt-in and was never run. Run it under the benchmark's switch (not on the
   user's Mac while it is busy); only if walking the sources each batch shows there, the file watcher tells the store
@@ -71,3 +80,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
 - A sprite just made in the sidebar (`CreateSprite`, `ImportSpriteFrames`) is opened before its file is written and
   scanned, so the sprite editor says for a moment that it can't be read: show the progress while the sprite was never
   found yet and its command still runs.
+- `EveryBlockTypes` doesn't reach every part of `ProjectShape`: emptying `countedTypes`, `timedFamilies`, `actedOn`, or
+  `pluginManagers` leaves `GeneratedTypeCodeTest` green (only emptying `watches` fails it), so a type whose cached code
+  should change with one of those would go unnoticed: add types to the fixture that make each of them matter.
