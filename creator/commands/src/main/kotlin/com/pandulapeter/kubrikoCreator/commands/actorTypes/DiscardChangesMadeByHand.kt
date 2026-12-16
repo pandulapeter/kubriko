@@ -29,7 +29,7 @@ public object DiscardChangesMadeByHand : WriteCommand<DiscardChangesMadeByHand.I
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateType(input.actorType)
-        ?: if (input.actorType !in context.requireBlockTypes.changedByHand.value) Rejection(CommandProblem.NOT_CHANGED_BY_HAND, input.actorType) else null
+        ?: if (input.actorType !in context.requireBlockTypes.changedByHand.value) Rejection(CommandProblem.NOT_CHANGED_BY_HAND, input.actorType) else context.validateGeneratesCode()
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         context.requireBlockTypes.discardChangesMadeByHand(input.actorType)

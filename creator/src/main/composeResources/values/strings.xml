@@ -1076,6 +1076,7 @@
     <string name="error_placement_block_animation_in_manager_type">A Manager type isn't in a Scene and has no sprite, so it can't have the Set the frame or Set the animation Blocks. They belong in an Actor type drawn as a sprite cut into frames.</string>
     <string name="error_placement_block_run_parent_event_in_manager_type">Only Actor types inherit Events, so a Manager type can't have a Run the parent's Event Block.</string>
     <string name="error_command_not_changed_by_hand">The generated code of %1$s wasn't changed by hand.</string>
+    <string name="error_command_generated_code_paused">No code is generated while %1$s can't be read, so nothing was discarded. Fix it and try again.</string>
     <string name="error_command_not_a_generated_file">%1$s isn't one of the files Kubriko Creator generates for every project.</string>
     <string name="error_command_convert_manager_type">Only an Actor type can be converted to code, and %1$s is a Manager type.</string>
     <string name="error_command_convert_kotlin_body">%1$s has custom Blocks written in Kotlin, which its class would move away from: write them in Blocks again first.</string>

@@ -66,8 +66,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   benchmark's switch (not on the user's Mac while it is busy); only if walking the sources each batch shows there, the
   file watcher tells the store whether a source file changed instead. `GeneratedTypeCodeTest`'s whole-project
   comparison takes about 29 seconds in every `:creator:allTests`: see whether it can check the same with less.
-- Discarding a generated support file's changes while a definition file is unreadable or the project is read-only is
-  dropped without a word, as a type's is: say why nothing happened.
 - `AssistantController.isWorking` lags one main-thread dispatch behind a chat's `isBusy` (`stateIn`), so a turn
   starting in that instant lets the user leave without `AssistantBusyDialog` (`stopAll` still stops it).
 - Commands beside `EditBlock`, `EditText`, `SetActorValues`, and `SetActorsValues` still merge two choices in a row in one

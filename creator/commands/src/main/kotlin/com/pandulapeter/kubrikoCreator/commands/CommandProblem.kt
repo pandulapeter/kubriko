@@ -48,6 +48,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     DESCRIPTION_INVALID("A description is one line of at most %1\$s characters."),
     FAILED("The change couldn't be finished: %1\$s"),
     GENERATED_CODE_NOT_WRITTEN("Kubriko Creator couldn't write the generated code yet (%1\$s), so version control was left alone. It keeps trying; try again once the console says it could."),
+    GENERATED_CODE_PAUSED("No code is generated while %1\$s can't be read, so nothing was discarded. Fix it and try again."),
     INPUT_INVALID("The input isn't valid: %1\$s"),
     NO_ACTOR_TYPES("This project doesn't use block-built Actor types."),
     NO_REPOSITORY("The project isn't under version control yet."),

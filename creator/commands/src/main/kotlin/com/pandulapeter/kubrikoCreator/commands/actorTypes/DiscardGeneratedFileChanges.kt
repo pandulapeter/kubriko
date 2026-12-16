@@ -37,7 +37,7 @@ public object DiscardGeneratedFileChanges : WriteCommand<DiscardGeneratedFileCha
         context.blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
         input.file !in GeneratedNames.ALL -> Rejection(CommandProblem.NOT_A_GENERATED_FILE, input.file)
         input.file !in context.requireBlockTypes.supportFilesChangedByHand.value -> Rejection(CommandProblem.NOT_CHANGED_BY_HAND, input.file)
-        else -> null
+        else -> context.validateGeneratesCode()
     }
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
