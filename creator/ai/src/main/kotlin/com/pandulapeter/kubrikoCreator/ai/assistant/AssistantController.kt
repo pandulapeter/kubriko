@@ -104,6 +104,12 @@ public class AssistantController(
      */
     public val isWorking: StateFlow<Boolean> = combine(isAiEnabled, chats.flatMapLatest(::isAnyBusy)) { isOn, isBusy -> isOn && isBusy }
         .stateIn(scope, SharingStarted.Eagerly, false)
+
+    /**
+     * [isWorking] at this moment: the flow hears of a turn only once the main thread is free again, so what decides
+     * whether the app may close, and with it the turn, asks this instead.
+     */
+    public val isWorkingNow: Boolean get() = isAiEnabled.value && chats.value.any { it.isBusy.value }
     private val commands = AgentCommands(runner, sources.installer, home, ioDispatcher, sources.node)
     private val signIns: AssistantSignIn = AssistantSignIn(
         scope = scope,

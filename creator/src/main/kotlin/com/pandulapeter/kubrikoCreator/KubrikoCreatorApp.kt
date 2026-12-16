@@ -57,7 +57,7 @@ fun main(args: Array<String>) {
     // Read once as AWT starts: the menus belong to the system's menu bar, not inside the window under its title bar.
     System.setProperty("apple.laf.useScreenMenuBar", "true")
     val graph = AppGraph.create()
-    val leavingGuard = LeavingGuard(isAssistantWorking = { graph.assistant.isWorking.value }, stopAssistant = graph.assistant::stopAll)
+    val leavingGuard = LeavingGuard(isAssistantWorking = { graph.assistant.isWorkingNow }, stopAssistant = graph.assistant::stopAll)
     application {
         val controller = graph.controller
         val settings by graph.creatorSettings.settings.collectAsState()

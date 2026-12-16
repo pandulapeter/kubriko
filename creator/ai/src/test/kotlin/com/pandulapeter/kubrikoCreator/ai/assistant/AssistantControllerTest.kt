@@ -303,6 +303,19 @@ class AssistantControllerTest {
     }
 
     @Test
+    fun aTurnThatJustStartedIsKnownAtOnce() = blockingTest {
+        val controller = controller()
+        val chat = controller.startChat()
+        chat.state.first { it == ChatState.Ready }
+        assertFalse(controller.isWorkingNow)
+        val isWorkingAtOnce = onMain {
+            chat.send("wait")
+            controller.isWorkingNow
+        }
+        assertTrue(isWorkingAtOnce)
+    }
+
+    @Test
     fun stopAllEndsTheTurnOfEveryBusyChat() = blockingTest {
         val controller = controller()
         val first = controller.startChat()

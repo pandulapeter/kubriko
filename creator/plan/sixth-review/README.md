@@ -65,8 +65,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   a Block is added to an Actor type", which is opt-in and was never run. Run it under the benchmark's switch (not on the
   user's Mac while it is busy); only if walking the sources each batch shows there, the file watcher tells the store
   whether a source file changed instead.
-- `AssistantController.isWorking` lags one main-thread dispatch behind a chat's `isBusy` (`stateIn`), so a turn
-  starting in that instant lets the user leave without `AssistantBusyDialog` (`stopAll` still stops it).
 - Commands beside `EditBlock`, `EditText`, `SetActorValues`, and `SetActorsValues` still merge two choices in a row in one
   field into one undo step, since only those ask `TypedEdits.isTyping`: `EditProperty` (a switch's initial value),
   `SetLocalValue`, `EditParameter`, `SetAppearance` (the shape, the sprite), `SetSceneValues`, and perhaps
