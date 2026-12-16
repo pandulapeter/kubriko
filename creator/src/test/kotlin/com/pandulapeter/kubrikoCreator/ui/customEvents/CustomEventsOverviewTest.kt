@@ -47,6 +47,14 @@ class CustomEventsOverviewTest {
     }
 
     @Test
+    fun aTypeWhoseKotlinSendsItIsASender() {
+        val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("scenes.sendHit()")))))
+        val menu = ManagerTypeDefinition("Menu", kotlinUi = "Button(onClick = { scenes.queueHit() }) {}")
+        val other = ManagerTypeDefinition("Other", kotlinUi = "Text(\"sendHit\")")
+        assertEquals(listOf(game, menu), useOf(CustomEventDefinition("Hit"), listOf(game, menu, other)).senders)
+    }
+
+    @Test
     fun receivingACustomEventIsOneEntryPerCustomEventOrOneToChooseLater() {
         val types = listOf(EventType.EVERY_FRAME, EventType.CUSTOM_EVENT)
         assertEquals(

@@ -34,7 +34,6 @@ class CustomEventChecksTest {
 
     @Test
     fun itFindsWhatNothingReceivesWhatNothingSendsAndALoop() {
-        val kotlin = types.flatMap { type -> type.events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.Kotlin>().map { it.code } }
         assertEquals(
             listOf(
                 HealthFinding(HealthFinding.Kind.UNRECEIVED_CUSTOM_EVENT, RelationSubject.CustomEvent("LevelUp")),
@@ -42,8 +41,16 @@ class CustomEventChecksTest {
                 HealthFinding(HealthFinding.Kind.UNRECEIVED_CUSTOM_EVENT, RelationSubject.CustomEvent("Quiet")),
                 HealthFinding(HealthFinding.Kind.UNSENT_CUSTOM_EVENT, RelationSubject.CustomEvent("Quiet")),
             ),
-            CustomEventChecks.of(types, names, kotlin),
+            CustomEventChecks.of(types, names, handWrittenKotlin = emptyList()),
         )
+    }
+
+    @Test
+    fun oneOnlyAHandWrittenFileSendsIsSentUnlessTheFileOnlyMentionsIt() {
+        fun unsentWith(code: String) = HealthChecks.of(types, ProjectRelations(types, emptyMap()), emptyList(), customEvents = names, handWrittenKotlin = listOf(code))
+            .filter { it.kind == HealthFinding.Kind.UNSENT_CUSTOM_EVENT }.map { it.subject }
+        assertEquals(emptyList(), unsentWith("fun GeneratedScenes.hush() = queueQuiet()"))
+        assertEquals(listOf<RelationSubject>(RelationSubject.CustomEvent("Quiet")), unsentWith("// sendQuiet() comes later\nfun sendQuietly() = Unit"))
     }
 
     @Test

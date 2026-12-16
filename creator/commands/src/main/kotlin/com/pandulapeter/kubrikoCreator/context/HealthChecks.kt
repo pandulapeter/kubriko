@@ -118,7 +118,7 @@ internal object HealthChecks {
                 addAll(unusedActorNames(types, actorTypeNames, family, actorNames))
                 addAll(unusedMarkerNames(types, actorNames[SceneMarkerCode.NAME].orEmpty()))
             }
-            addAll(CustomEventChecks.of(types, customEvents, kotlin))
+            addAll(CustomEventChecks.of(types, customEvents, handWrittenKotlin))
             addAll(InteractionChecks.of(types, family))
             addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio))
         }

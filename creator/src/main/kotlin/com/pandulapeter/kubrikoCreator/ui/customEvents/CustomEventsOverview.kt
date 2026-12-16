@@ -23,7 +23,7 @@ internal data class CustomEventUse(
 )
 
 /**
- * Who sends and who receives [customEvent] among [types].
+ * Who sends and who receives [customEvent] among [types], the stand-in of the shared custom Blocks among them.
  */
 internal fun useOf(customEvent: CustomEventDefinition, types: List<BlockTypeDefinition>) = CustomEventUse(
     senders = CustomEvents.sendersOf(customEvent.name, types),

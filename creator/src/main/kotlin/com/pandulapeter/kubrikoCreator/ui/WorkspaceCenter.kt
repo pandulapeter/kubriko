@@ -158,7 +158,7 @@ internal fun WorkspaceCenter(
         ProjectBoundFields {
             CustomEventsEditor(
                 modifier = contentModifier,
-                customEvents = vocabulary.customEvents,
+                vocabulary = vocabulary,
                 types = blockTypes,
                 onCommand = onCommand,
                 onCommandIfValid = onCommandIfValid,

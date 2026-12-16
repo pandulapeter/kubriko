@@ -43,8 +43,20 @@ public object CustomEvents {
     public fun sendsIn(blocks: List<BlockDefinition>): List<BlockDefinition.SendEvent> = blocks.filterIsInstance<BlockDefinition.SendEvent>()
 
     /**
-     * The types among [types] with a Send Block of the custom Event [name].
+     * The types among [types] with a Send Block of the custom Event [name], or with Kotlin sending it ([isSentIn]).
      */
     public fun sendersOf(name: String, types: List<BlockTypeDefinition>): List<BlockTypeDefinition> =
-        types.filter { type -> type.events.any { event -> sendsIn(event.blocks).any { it.event == name } } }
+        types.filter { type -> type.events.any { event -> sendsIn(event.blocks).any { it.event == name } } || kotlinOf(type).any { isSentIn(it, name) } }
+
+    /**
+     * Whether the Kotlin [code] names one of the generated functions sending the custom Event [name], outside its comments
+     * and strings.
+     */
+    public fun isSentIn(code: String, name: String): Boolean {
+        val functions = listOf(CustomEventNaming.senderOf(name), CustomEventNaming.queuerOf(name))
+        return functions.any { it in code } && KotlinIdentifiers.find(code).any { it.name in functions }
+    }
+
+    private fun kotlinOf(type: BlockTypeDefinition) =
+        type.events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.Kotlin>().map { it.code } + listOfNotNull((type as? ManagerTypeDefinition)?.kotlinUi)
 }

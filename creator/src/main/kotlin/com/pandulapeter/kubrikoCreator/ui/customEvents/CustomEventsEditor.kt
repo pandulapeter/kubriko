@@ -25,12 +25,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
+import com.pandulapeter.kubrikoCreator.ui.ProjectVocabulary
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import com.pandulapeter.kubrikoCreator.ui.components.PanelRow
 import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
@@ -45,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
  * The project's custom Events, master and detail: their names on the left, the one chosen on the right
  * ([CustomEventDetails]).
  *
+ * @param vocabulary The custom Events, and the shared custom Blocks, which send them too.
  * @param types Every Actor type and Manager type, for who sends and receives each and the names a new one can't take.
  * @param onCommand Applies a command, calling its `onSuccess` unless it is rejected.
  * @param onCommandIfValid Applies a command unless it is rejected, returning why it was.
@@ -54,7 +56,7 @@ import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
  */
 @Composable
 internal fun CustomEventsEditor(
-    customEvents: List<CustomEventDefinition>,
+    vocabulary: ProjectVocabulary,
     types: List<BlockTypeDefinition>,
     onCommand: (Invocation<*>, onSuccess: () -> Unit) -> Unit,
     onCommandIfValid: (Invocation<*>) -> Rejection?,
@@ -63,6 +65,7 @@ internal fun CustomEventsEditor(
     modifier: Modifier = Modifier,
     revealed: Reveal? = null,
 ) = BoxWithConstraints(modifier) {
+    val customEvents = vocabulary.customEvents
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(revealed) {
         (revealed?.place as? RevealedPlace.CustomEvent)?.let { selected = it.name }
@@ -94,7 +97,7 @@ internal fun CustomEventsEditor(
             CustomEventDetails(
                 modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
                 customEvent = shown,
-                use = remember(shown, types) { useOf(shown, types) },
+                use = remember(shown, types, vocabulary.projectBlocks) { useOf(shown, ProjectCustomBlocks.withStandIn(types, vocabulary.projectBlocks)) },
                 onCommand = onCommand,
                 onCommandIfValid = onCommandIfValid,
                 onRename = { onRename(shown.name, it) },

@@ -40,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
@@ -50,6 +51,7 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
+import com.pandulapeter.kubrikoCreator.ui.ProjectVocabulary
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,6 +64,8 @@ class CustomEventsEditorTest {
     private val enemy = ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
     private val player = ActorTypeDefinition("Player", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.EVERYONE)))))
 
+    private val sharedHit = EventDefinition(EventType.CUSTOM_BLOCK, name = "strike", blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.EVERYONE)))
+
     private var customEvents by mutableStateOf(listOf(levelUp, hit))
     private var widths by mutableStateOf(emptyMap<String, Float>())
     private val commands = mutableListOf<Invocation<*>>()
@@ -72,7 +76,7 @@ class CustomEventsEditorTest {
         showing {
             CompositionLocalProvider(LocalUsageFinder provides { usagesAskedFor += it }) {
                 CustomEventsEditor(
-                    customEvents = customEvents,
+                    vocabulary = ProjectVocabulary(projectBlocks = listOf(sharedHit), customEvents = customEvents),
                     types = listOf(enemy, player),
                     onCommand = { invocation, _ -> commands += invocation },
                     onCommandIfValid = { invocation ->
@@ -104,7 +108,7 @@ class CustomEventsEditorTest {
         saveSnapshot("custom-events-editor")
         onNodeWithText("LevelUp").performClick()
         waitForIdle()
-        onNodeWithText("Nothing sends it yet.").assertExists()
+        onNodeWithText("No Block sends it yet.").assertExists()
         onNodeWithContentDescription("Delete custom Event").performClick()
         onNodeWithContentDescription("New custom Event").performClick()
         waitForIdle()
@@ -115,7 +119,8 @@ class CustomEventsEditorTest {
     fun aTypeThatSendsOrReceivesItIsOpenedFromItsName() = showingEditor {
         onNodeWithText("Player").performClick()
         onNodeWithText("Enemy").performClick()
-        assertEquals(listOf("Player", "Enemy"), opened)
+        onNodeWithText("Shared custom Blocks").performClick()
+        assertEquals(listOf("Player", "Enemy", ProjectCustomBlocks.TYPE_NAME), opened)
     }
 
     @Test

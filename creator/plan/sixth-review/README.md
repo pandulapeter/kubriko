@@ -65,9 +65,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   a Block is added to an Actor type", which is opt-in and was never run. Run it under the benchmark's switch (not on the
   user's Mac while it is busy); only if walking the sources each batch shows there, the file watcher tells the store
   whether a source file changed instead.
-- The custom Events editor (`useOf`) looks for senders among the types only, so an Event that only one of the project's
-  shared custom Blocks sends, or only Kotlin (`send<Name>`, `queue<Name>`), reads "Nothing sends it yet", and the health
-  check counts Kotlin but may miss a shared custom Block the same way (`CustomEventChecks`): count both.
 - A page or document created where another one was moved away from (`hero` moved to `cast/hero`, then a new `hero`), and
   deleted while it is open, shows the one moved instead of closing, since its writes never take the old move back, as a
   sprite's do (`MovedFiles.forget` in `ReplaceFiles`): forget it in `ScreenplayStore`'s and `DocumentStore`'s writes too.

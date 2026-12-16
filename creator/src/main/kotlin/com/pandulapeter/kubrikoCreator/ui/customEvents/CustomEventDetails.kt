@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
@@ -71,6 +72,7 @@ import kubriko.creator.generated.resources.custom_event_sent_by
 import kubriko.creator.generated.resources.custom_event_sent_by_none
 import kubriko.creator.generated.resources.ic_add
 import kubriko.creator.generated.resources.ic_delete
+import kubriko.creator.generated.resources.project_custom_blocks
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -175,6 +177,7 @@ private fun Parameters(
 
 /**
  * The [types] that send or receive the custom Event, each opened by a click, after [label], or [none] when there are none.
+ * The stand-in of the shared custom Blocks goes by their name in the sidebar.
  */
 @Composable
 private fun TypesUsingIt(
@@ -191,5 +194,5 @@ private fun TypesUsingIt(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    types.forEach { type -> TypeLink(name = type.name, kind = type.kind, onClick = { onTypeSelected(type.name) }) }
+    types.forEach { type -> TypeLink(name = if (type.name == ProjectCustomBlocks.TYPE_NAME) stringResource(Res.string.project_custom_blocks) else type.name, kind = type.kind, onClick = { onTypeSelected(type.name) }) }
 }
