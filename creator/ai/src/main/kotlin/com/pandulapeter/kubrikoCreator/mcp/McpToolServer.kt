@@ -71,6 +71,9 @@ import java.util.concurrent.ConcurrentHashMap
  * The assistant's conversations each reach the tools at an address of their own ([openConversation]), with a token of
  * their own that stops working once the conversation is closed.
  *
+ * An outside client that says which folders it works in (its MCP roots) is refused while the open project isn't among them
+ * ([ClientRoots]).
+ *
  * @param executor The command executor of the open project, or null if none is open.
  * @param callDispatcher Where tool calls run: the main thread, which the command history is confined to.
  * @param ioDispatcher Where the guide is written into a project a tool call works on.
@@ -216,6 +219,7 @@ public class McpToolServer(
     ) {
         guidedRootOf(executor())?.let(::writeGuide)
         val server = this
+        val clientRoots = ConcurrentHashMap<String, ClientRoots>()
         this@McpToolServer.tools.forEach { tool ->
             addTool(
                 name = tool.name,
@@ -228,16 +232,29 @@ public class McpToolServer(
                 meta = alwaysLoadedMeta.takeIf { tool.isAlwaysLoaded },
             ) { request ->
                 val origin = conversationId?.let { AiStepOrigin(conversationId = it, toolCallId = (request.meta?.json?.get(TOOL_USE_ID_META) as? JsonPrimitive)?.contentOrNull) }
-                val clientName = server.sessions[sessionId]?.clientVersion?.name
-                runTool(tool.name, request.arguments ?: JsonObject(emptyMap()), origin, clientName)
+                val session = server.sessions[sessionId]
+                // The assistant's conversations are opened in the open project's folder, so only outside clients are asked.
+                val roots = session?.takeIf { conversationId == null }?.let { clientRoots.computeIfAbsent(sessionId) { _ -> ClientRoots(session, ioDispatcher) } }
+                runTool(tool.name, request.arguments ?: JsonObject(emptyMap()), origin, session?.clientVersion?.name, roots)
             }
         }
     }
 
-    private suspend fun runTool(toolName: String, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?): CallToolResult {
+    private suspend fun runTool(toolName: String, arguments: JsonObject, origin: AiStepOrigin?, clientName: String?, clientRoots: ClientRoots?): CallToolResult {
+        var isProjectChanged = false
         val outcome = try {
+            val project = withContext(callDispatcher) { executor()?.context?.project?.rootDirectory }
+            val foldersElsewhere = project?.let { clientRoots?.foldersElsewhere(it) }.orEmpty()
+            if (foldersElsewhere.isNotEmpty()) {
+                return result(toolName, arguments, WRONG_FOLDER.format(project, foldersElsewhere.joinToString()), isError = true)
+            }
             withContext(callDispatcher) { guidedRootOf(executor()) }?.let { withContext(ioDispatcher) { writeGuide(it) } }
-            withContext(callDispatcher) { executor()?.call(toolName, arguments, origin, clientName) }
+            withContext(callDispatcher) {
+                val executor = executor()
+                // Asking the client for its folders can take seconds, in which the user may open another project.
+                isProjectChanged = clientRoots != null && executor != null && executor.context.project.rootDirectory != project
+                if (isProjectChanged) null else executor?.call(toolName, arguments, origin, clientName)
+            }
         } catch (exception: CancellationException) {
             throw exception
         } catch (throwable: Throwable) {
@@ -245,7 +262,7 @@ public class McpToolServer(
             return result(toolName, arguments, INTERNAL_ERROR.format(throwable.toString()), isError = true)
         }
         val (result, isError) = when (outcome) {
-            null -> NO_PROJECT to true
+            null -> (if (isProjectChanged) PROJECT_CHANGED else NO_PROJECT) to true
             is CommandOutcome.Success -> when (val result = outcome.result) {
                 JsonNull -> DONE
                 is JsonPrimitive if result.isString -> result.content
@@ -293,6 +310,8 @@ public class McpToolServer(
         private const val LOG_SIZE = 200
         private const val INTERNAL_ERROR = "Kubriko Creator ran into an internal error, so nothing was done: %1\$s. This is a problem in Kubriko Creator, not in the request."
         private const val NO_PROJECT = "No project is open in Kubriko Creator."
+        private const val PROJECT_CHANGED = "Another project was opened in Kubriko Creator meanwhile, so nothing was done. Call the tool again."
+        private const val WRONG_FOLDER = "Kubriko Creator has the project at %1\$s open, not this client's folder (%2\$s), so nothing was done. Open that project in Kubriko Creator, or work in its folder."
         private const val DONE = "Done."
         internal val INSTRUCTIONS = """
             Kubriko Creator edits games made with Kubriko, a 2D game engine for Kotlin. Actor types and Manager types are built

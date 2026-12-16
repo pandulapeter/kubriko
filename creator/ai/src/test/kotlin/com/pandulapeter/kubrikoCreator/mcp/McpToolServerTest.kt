@@ -30,10 +30,16 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.modelcontextprotocol.kotlin.sdk.client.Client
+import io.modelcontextprotocol.kotlin.sdk.client.ClientOptions
 import io.modelcontextprotocol.kotlin.sdk.client.StreamableHttpClientTransport
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.ClientCapabilities
 import io.modelcontextprotocol.kotlin.sdk.types.ImageContent
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
+import io.modelcontextprotocol.kotlin.sdk.types.ListRootsRequest
+import io.modelcontextprotocol.kotlin.sdk.types.ListRootsResult
+import io.modelcontextprotocol.kotlin.sdk.types.Method
+import io.modelcontextprotocol.kotlin.sdk.types.Root
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +49,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
@@ -50,6 +57,7 @@ import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.Base64
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -81,8 +89,10 @@ class McpToolServerTest {
         return withContext(Dispatchers.IO) { started.start(port = 0, token = token) }
     }
 
-    private suspend fun <T> connected(port: Int, path: String = "/mcp", token: String = this.token, block: suspend Client.() -> T): T = withContext(Dispatchers.IO) {
-        val client = Client(Implementation(name = "test", version = "1.0.0"))
+    private suspend fun <T> connected(port: Int, path: String = "/mcp", token: String = this.token, roots: List<File>? = null, block: suspend Client.() -> T): T = withContext(Dispatchers.IO) {
+        val capabilities = ClientCapabilities(roots = roots?.let { ClientCapabilities.Roots(listChanged = true) })
+        val client = Client(Implementation(name = "test", version = "1.0.0"), ClientOptions(capabilities = capabilities))
+        roots?.forEach { client.addRoot(uriOf(it), it.name) }
         client.connect(StreamableHttpClientTransport(httpClient, "http://127.0.0.1:$port$path") { header(HttpHeaders.Authorization, "Bearer $token") })
         try {
             client.block()
@@ -350,6 +360,89 @@ class McpToolServerTest {
             executor.aiSteps.value.map { it.origin },
         )
     }
+
+    @Test
+    fun aClientInAnotherFolderIsToldWhichProjectIsOpen() = runTest {
+        val executor = CommandExecutor(commandContext(), testScope())
+        val project = executor.context.project.rootDirectory
+        val elsewhere = File(project.parentFile, "${project.name}-elsewhere")
+        val result = connected(start(executor), roots = listOf(elsewhere)) { callTool("create_actor_type", mapOf("name" to "Ball", "shape" to "rectangle")) }
+        assertEquals(true, result.isError)
+        assertEquals(
+            "Kubriko Creator has the project at $project open, not this client's folder ($elsewhere), so nothing was done. Open that project in Kubriko Creator, or work in its folder.",
+            text(result),
+        )
+        assertEquals(emptyList(), executor.context.blockTypes!!.actorTypes.value)
+    }
+
+    @Test
+    fun aClientInsideTheProjectWorks() = runTest {
+        val executor = CommandExecutor(commandContext(), testScope())
+        val project = executor.context.project.rootDirectory
+        val port = start(executor)
+        listOf(project, File(project, "app"), project.parentFile).forEach { folder ->
+            assertEquals(false, connected(port, roots = listOf(folder)) { callTool("read_console", emptyMap()) }.isError, "Refused in $folder.")
+        }
+        val elsewhere = File(project.parentFile, "${project.name}-elsewhere")
+        assertEquals(false, connected(port, roots = listOf(elsewhere, project)) { callTool("read_console", emptyMap()) }.isError)
+    }
+
+    @Test
+    fun aClientWithoutRootsWorksOnTheOpenProject() = runTest {
+        val port = start(CommandExecutor(commandContext(), testScope()))
+        assertEquals(false, connected(port) { callTool("read_console", emptyMap()) }.isError)
+        assertEquals(false, connected(port, roots = emptyList()) { callTool("read_console", emptyMap()) }.isError)
+    }
+
+    @Test
+    fun aClientIsAskedForItsFoldersOncePerProjectAndAgainWhenTheyChange() = runTest {
+        var executor = CommandExecutor(commandContext(), testScope())
+        val project = executor.context.project.rootDirectory
+        val asked = AtomicInteger()
+        var folder = project
+        connected(start { executor }, roots = emptyList()) {
+            setRequestHandler<ListRootsRequest>(Method.Defined.RootsList) { _, _ ->
+                asked.incrementAndGet()
+                ListRootsResult(listOf(Root(uriOf(folder))))
+            }
+            assertEquals(false, callTool("read_console", emptyMap()).isError)
+            val askedAtFirst = asked.get()
+            assertEquals(false, callTool("read_console", emptyMap()).isError)
+            assertEquals(askedAtFirst, asked.get())
+            folder = File(project.parentFile, "${project.name}-elsewhere")
+            sendRootsListChanged()
+            // The server answers a notification before it handles it.
+            withTimeout(10.seconds) { while (callTool("read_console", emptyMap()).isError != true) yield() }
+            executor = CommandExecutor(commandContext(rootDirectory = folder.apply { mkdirs() }), testScope())
+            assertEquals(false, callTool("read_console", emptyMap()).isError)
+        }
+    }
+
+    @Test
+    fun aClientThatDoesntAnswerWhereItWorksGoesOn() = runTest {
+        val executor = CommandExecutor(commandContext(), testScope())
+        connected(start(executor), roots = emptyList()) {
+            setRequestHandler<ListRootsRequest>(Method.Defined.RootsList) { _, _ -> error("No folders today.") }
+            assertEquals(false, callTool("read_console", emptyMap()).isError)
+        }
+    }
+
+    @Test
+    fun aProjectOpenedWhileTheClientIsAskedIsLeftAlone() = runTest {
+        var executor = CommandExecutor(commandContext(), testScope())
+        val project = executor.context.project.rootDirectory
+        val result = connected(start { executor }, roots = emptyList()) {
+            setRequestHandler<ListRootsRequest>(Method.Defined.RootsList) { _, _ ->
+                executor = CommandExecutor(commandContext(), testScope())
+                ListRootsResult(listOf(Root(uriOf(project))))
+            }
+            callTool("create_actor_type", mapOf("name" to "Ball", "shape" to "rectangle"))
+        }
+        assertEquals("Another project was opened in Kubriko Creator meanwhile, so nothing was done. Call the tool again.", text(result))
+        assertEquals(emptyList(), executor.context.blockTypes!!.actorTypes.value)
+    }
+
+    private fun uriOf(folder: File) = folder.toURI().toString().replaceFirst("file:/", "file:///")
 
     private fun text(result: CallToolResult) = (result.content.first() as TextContent).text
 }

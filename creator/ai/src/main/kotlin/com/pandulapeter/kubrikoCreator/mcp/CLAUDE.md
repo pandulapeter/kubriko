@@ -18,3 +18,6 @@ The MCP server that hands AI clients Creator's commands as tools, and its settin
 - It stays even though the panel's agents speak ACP: ACP has no way of its own to hand an agent custom tools, and
   outside clients (Claude Code in a terminal, Claude Desktop, Cursor) use it too. The panel starts it on demand,
   whatever the switch says.
+- An outside client working in a folder that has nothing to do with the open project is refused (`ClientRoots`), since
+  its own file tools would change one project and Creator's another. One that doesn't say where it works, or can't be
+  asked in time, goes on, so the check never takes the tools away from a client that has no roots.

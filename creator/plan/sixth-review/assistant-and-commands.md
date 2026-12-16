@@ -13,34 +13,6 @@ Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `co
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. A16
 stands alone and goes last.
 
-## A10: An outside MCP client working in another folder is told which project Creator has open, instead of changing it
-
-**Challenged:** sound
-**Kind:** bug  ·  **Severity:** medium
-**Files:** `ai/…/mcp/McpToolServer.kt`, `ai/src/test/…/mcp/McpToolServerTest.kt`, `ai/…/mcp/CLAUDE.md`
-
-### Problem
-
-`McpToolServer.runTool` runs every call on whatever project is open (`executor()?.call(…)`). Claude Code started in
-`~/Projects/a` while Creator has `~/Projects/b` open edits `a`'s files with its own tools and `b` through Creator's
-(`check_project`, `start_game`, renames), with nothing telling it so.
-
-### Fix
-
-For outside clients only (`conversationId == null`; in-app conversations are opened in the open project's folder):
-before running a tool, if the session's client advertised `roots` (`server.sessions[sessionId]?.clientCapabilities?.roots`),
-ask for them (`ServerSession.listRoots()`, in kotlin-sdk-server 0.16.0, with a 5 s timeout) once per session and open
-project, cached until the client sends `notifications/roots/list_changed`. When no `file:` root contains the project's
-canonical folder or lies inside it, return an `isError` result: "Kubriko Creator has the project at <path> open, not this
-client's folder (<roots>). Open that project in Kubriko Creator, or work in its folder." A client without roots, or one
-whose roots can't be listed in time, goes on as today. First confirm in a test that a server request reaches the client
-during a call over this streamable HTTP transport; if it doesn't, list roots right after `initialized` instead.
-
-### Tests
-
-`McpToolServerTest` with the SDK's `Client` and real localhost: `aClientInAnotherFolderIsToldWhichProjectIsOpen`,
-`aClientInsideTheProjectWorks`, `aClientWithoutRootsWorksOnTheOpenProject`.
-
 ## A11: The in-app assistant's tools can't be shadowed by the user's own `kubriko-creator` server
 
 **Challenged:** amended — AI connections write the same name into Codex's configuration (`AiClient.CODEX`) and the
