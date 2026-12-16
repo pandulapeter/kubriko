@@ -70,6 +70,16 @@ class ClaudeAgentTest {
         val prompt = AssistantSystemPrompt.withProject("Project breakout.")
         assertTrue(prompt.startsWith(AssistantSystemPrompt.text))
         assertTrue(prompt.endsWith("Project breakout."))
+        assertContains(prompt, "The project as it was when this conversation started")
+    }
+
+    @Test
+    fun aResumedConversationIsToldThatTheDigestIsTheProjectAsItIsNow() {
+        assertEquals(AssistantSystemPrompt.text, AssistantSystemPrompt.withProject(null, isResumed = true))
+        val prompt = AssistantSystemPrompt.withProject("Project breakout.", isResumed = true)
+        assertTrue(prompt.startsWith(AssistantSystemPrompt.text))
+        assertContains(prompt, "The project as it is now, as this conversation goes on from an earlier time")
+        assertTrue(prompt.endsWith("Project breakout."))
     }
 
     private companion object {

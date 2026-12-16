@@ -75,6 +75,8 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   the agent to end its turn on a plan rather than ask with `ask_user`.
 - A smaller model (`SmallerModel`) is offered there only by family words whose order is certain (Haiku, Sonnet, Opus;
   Flash, Pro), switching the conversation to it before the turn.
+- A conversation's history doesn't hold the system prompt, which the agent's process gets again when it is continued, so
+  continuing one hands over the project's digest as it is now.
 - **Last time:** a new conversation hears what the previous one noted with `remember_for_next_time`, or else the start
   of its last answer. The note is written during the turn, since the next conversation starts as soon as the project
   opens, and saved when a turn ends, stopped ones too. Turns that note nothing keep it, marked as earlier

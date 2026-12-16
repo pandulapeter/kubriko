@@ -40,9 +40,11 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -89,6 +91,7 @@ class AssistantControllerTest {
         scope: CoroutineScope = this.scope,
         ioDispatcher: CoroutineDispatcher = io,
         clock: () -> Long = { 1_000 },
+        openProject: OpenProjectAccess = OpenProjectAccess.None,
     ) = AssistantController(
         scope = scope,
         runner = runner,
@@ -107,8 +110,10 @@ class AssistantControllerTest {
                 toolServer = McpToolServer(executor = { null }, callDispatcher = Dispatchers.Default, version = "1.0.0"),
                 ioDispatcher = io,
                 profile = profile,
+                systemPrompt = AssistantSystemPrompt::withProject,
             )
         },
+        openProject = openProject,
         sources = AgentSources(registry = registry, installer = installer, node = node),
         home = "/Users/me",
         clock = clock,
@@ -508,6 +513,28 @@ class AssistantControllerTest {
         resumed.state.first { it == ChatState.Ready }
         assertEquals(TranscriptItem.AgentMessage(FakeAgent.HISTORY), resumed.transcript.value.items.single())
         assertEquals(chat.conversationId.value, launcher.agents.last().loadedSessions.single().value)
+    }
+
+    @Test
+    fun aContinuedConversationIsToldTheProjectsDigestAsItIsNow() = blockingTest {
+        val digest = AtomicReference("One Scene.")
+        val openProject = object : OpenProjectAccess by OpenProjectAccess.None {
+            override suspend fun digest() = digest.get()
+        }
+        val earlier = controller(openProject = openProject)
+        val chat = earlier.startChat()
+        chat.state.first { it == ChatState.Ready }
+        onMain { chat.send("hello") }
+        chat.isBusy.first { !it }
+        digest.set("Two Scenes.")
+        val controller = controller(openProject = openProject)
+        onMain { controller.setProject(projectDirectory) }
+        val saved = controller.savedConversations.first { it.isNotEmpty() }.single()
+        onMain { controller.resume(saved) }
+        controller.currentChat.value!!.state.first { it == ChatState.Ready }
+        val told = launcher.agents.last().loadedSessionParameters.single()._meta.toString()
+        assertContains(told, "Two Scenes.")
+        assertFalse("One Scene." in told)
     }
 
     @Test

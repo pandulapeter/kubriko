@@ -69,12 +69,12 @@ public object AssistantSystemPrompt {
     """.trimMargin()
 
     /**
-     * [text], then the digest of the project as it was when the conversation started, if there is one.
+     * [text], then the [digest] of the project as it is when the conversation starts or, when it [isResumed], goes on, if
+     * there is one.
      */
-    public fun withProject(digest: String?): String = if (digest == null) {
-        text
-    } else {
-        "$text\n\nThe project as it was when this conversation started (the user's own changes since your last turn come " +
-            "before their message):\n$digest"
+    public fun withProject(digest: String?, isResumed: Boolean = false): String {
+        if (digest == null) return text
+        val time = if (isResumed) "as it is now, as this conversation goes on from an earlier time" else "as it was when this conversation started"
+        return "$text\n\nThe project $time (the user's own changes since your last turn come before their message):\n$digest"
     }
 }

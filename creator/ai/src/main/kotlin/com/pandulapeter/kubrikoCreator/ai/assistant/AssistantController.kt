@@ -232,7 +232,7 @@ public class AssistantController(
         if (!host.isOn) return
         chatList.onResumed(conversation.id)
         openChat(lastMessageAt = conversation.updatedAt, isWritersRoom = conversation.isWritersRoom, planAwaitingApproval = conversation.planAwaitingApproval) { owner, directory, permissions, onHistory ->
-            owner.resumeConversation(directory, conversation.id, permissions, onHistory, rules = AssistantSystemPrompt.WRITERS_ROOM.takeIf { conversation.isWritersRoom })
+            owner.resumeConversation(directory, conversation.id, permissions, onHistory, openProject.digest(), AssistantSystemPrompt.WRITERS_ROOM.takeIf { conversation.isWritersRoom })
         }
     }
 

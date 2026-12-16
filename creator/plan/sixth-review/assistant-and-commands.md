@@ -13,49 +13,6 @@ Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `co
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. A16
 stands alone and goes last.
 
-## A5: A resumed conversation hears the project's digest as it is now
-
-**Challenged:** amended — `withProject` is reached through `Assistant`'s `systemPrompt: (String?) -> String?`, so the
-resumed wording needs that lambda to take the flag, which the two test lambdas building an `Assistant` must follow; the
-first-prompt fallback of agents without a `_meta` system prompt is unaffected and said so.
-**Kind:** bug  ·  **Severity:** medium
-**Files:** `ai/…/ai/assistant/Assistant.kt`, `ai/…/ai/assistant/AssistantController.kt`, `ai/…/ai/assistant/AssistantSystemPrompt.kt`,
-`ai/src/test/…/ai/assistant/AssistantTest.kt`, `ai/src/test/…/ai/assistant/AssistantControllerTest.kt`,
-`ai/src/test/…/ai/assistant/ClaudeAgentLiveTest.kt`, `ai/src/test/…/ai/assistant/ClaudeAgentTest.kt`
-
-### Problem
-
-`Assistant.resumeConversation` builds its system prompt with `systemPrompt(null)`:
-
-```kotlin
-val prompt = listOfNotNull(systemPrompt(null), rules).joinToString("\n\n").ifEmpty { null }
-```
-
-The system prompt isn't part of a conversation's history: the agent's process builds it again from the `_meta` of
-`session/load`. So a conversation continued from an earlier run, or reopened in this one, knows nothing of the project but
-what its old messages say, while new ones get `openProject.digest()`. `AssistantChat.connect` also starts `seenRevision` at
-the current revision, so changes made since its last turn aren't summarized either; a fresh digest covers that.
-
-### Fix
-
-`resumeConversation` takes `projectContext: String?` like `newConversation`, and `AssistantController.resume` passes
-`openProject.digest()` (no last-conversation note: the conversation has its own history). `AssistantSystemPrompt.withProject`
-takes `isResumed: Boolean = false` and then says "The project as it is now, as this conversation goes on from an earlier
-time" instead of "as it was when this conversation started". `Assistant`'s `systemPrompt` becomes
-`(projectContext: String?, isResumed: Boolean) -> String?`, called with `false` by `newConversation` and `true` by
-`resumeConversation`; `AppGraph` and `LiveSession` pass `AssistantSystemPrompt::withProject` unchanged (a reference to
-a function with a defaulted parameter fits either shape), while `ClaudeAgentLiveTest`'s `{ AssistantSystemPrompt.text }`
-and `AssistantTest`'s `{ projectContext -> … }` take the second parameter. On resume only the `_meta` reaches the agent
-(`openingOf(…).meta`): an agent that takes the system prompt as its first prompt's lead text has it in its history
-already and gets nothing new, as today. `seenRevision` stays as it is.
-
-### Tests
-
-`AssistantTest.aResumedConversationHearsTheDigestAsItIsNow` (the `_meta` of `loadedSessionParameters` holds the digest;
-update `anAgentAdvertisingAnAppendedSystemPromptGetsItWithItsFileToolsOffThroughEveryConversationsMeta`, whose expectation
-changes), an `AssistantControllerTest` case that `resume` passes the digest, and a `ClaudeAgentTest` case for the
-resumed wording of `withProject`.
-
 ## A7: An agent that never answers `initialize` fails after a while, and closing the agent stops it while it starts
 
 **Challenged:** amended — a process stopped by `close()` ends `connect` through its `info == null` path, which throws

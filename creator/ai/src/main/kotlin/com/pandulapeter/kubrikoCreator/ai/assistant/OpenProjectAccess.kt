@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.emptyFlow
  */
 public interface OpenProjectAccess {
 
-    /** The digest of the open project, which a new conversation starts with, or null when none is open. */
+    /** The digest of the open project, which a conversation starts or is continued with, or null when none is open. */
     public suspend fun digest(): String?
 
     /** The open project's changes, which a prompt sums up for the agent when the user made some since its last turn. */

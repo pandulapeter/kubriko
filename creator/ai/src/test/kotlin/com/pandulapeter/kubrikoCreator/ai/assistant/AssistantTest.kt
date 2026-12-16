@@ -65,7 +65,7 @@ class AssistantTest {
         toolServer = McpToolServer(executor = { null }, callDispatcher = Dispatchers.Default, version = "1.0.0", beforeEngineStart = beforeToolServerStart),
         ioDispatcher = Dispatchers.IO,
         profile = profile,
-        systemPrompt = { projectContext -> projectContext ?: SYSTEM_PROMPT },
+        systemPrompt = { projectContext, isResumed -> (projectContext ?: SYSTEM_PROMPT) + if (isResumed) RESUMED else "" },
         npx = NPX,
     ).also { assistants += it }
     private val projectDirectory = File("/projects/breakout")
@@ -137,6 +137,12 @@ class AssistantTest {
     }
 
     @Test
+    fun aResumedConversationHearsTheDigestAsItIsNow() = blockingTest {
+        assistant.resumeConversation(projectDirectory, "earlier", projectContext = "Project breakout.", rules = "Ask first.")
+        assertEquals(JsonPrimitive("Project breakout. (resumed)\n\nAsk first."), launcher.agents.single().loadedSessionParameters.single()._meta)
+    }
+
+    @Test
     fun closingAConversationTurnsItsToolsOff() = blockingTest {
         val conversation = assistant.newConversation(projectDirectory)
         val tools = toolsOf(0)
@@ -170,7 +176,7 @@ class AssistantTest {
         assistant.resumeConversation(projectDirectory, "earlier")
         val agent = launcher.agents.single()
         assertEquals(antigravityMeta("$SYSTEM_PROMPT\n\nAsk first."), agent.newSessions.single()._meta)
-        assertEquals(antigravityMeta(SYSTEM_PROMPT), agent.loadedSessionParameters.single()._meta)
+        assertEquals(antigravityMeta(SYSTEM_PROMPT + RESUMED), agent.loadedSessionParameters.single()._meta)
         assertEquals(emptyList(), agent.leadingTexts)
         launcher.close()
     }
@@ -240,6 +246,7 @@ class AssistantTest {
 
     private companion object {
         const val SYSTEM_PROMPT = "prompt"
+        const val RESUMED = " (resumed)"
         val NPX = File("/usr/local/bin/npx")
     }
 }

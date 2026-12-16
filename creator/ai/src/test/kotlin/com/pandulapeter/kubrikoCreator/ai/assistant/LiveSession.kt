@@ -156,7 +156,7 @@ internal class LiveSession {
                 if (resuming == null) {
                     owner.newConversation(projectDirectory, permissions, projectContext, rules)
                 } else {
-                    owner.resumeConversation(projectDirectory, resuming, permissions, onHistory, rules)
+                    owner.resumeConversation(projectDirectory, resuming, permissions, onHistory, projectContext, rules)
                 }
             },
             end = owner::closeConversation,

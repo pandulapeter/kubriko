@@ -29,7 +29,8 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * @param toolServer A server of its own, not the one outside clients connect to.
  * @param profile What the agent gets beyond the fallbacks chosen from its `initialize` answer.
- * @param systemPrompt What a conversation is told at its start, given what it is told about the project.
+ * @param systemPrompt What a conversation is told when it starts or is continued, given what it is told about the project
+ *   and whether it is continued.
  * @param isReadOnly Whether the open project may not be changed (a newer Kubriko Creator saved it).
  * @param npx Runs `mcp-remote` for an agent that takes no HTTP MCP servers.
  */
@@ -38,7 +39,7 @@ public class Assistant(
     private val toolServer: McpToolServer,
     private val ioDispatcher: CoroutineDispatcher,
     private val profile: AgentProfile = AgentProfile.fallback,
-    private val systemPrompt: (projectContext: String?) -> String? = { null },
+    private val systemPrompt: (projectContext: String?, isResumed: Boolean) -> String? = { _, _ -> null },
     private val npx: File? = null,
     private val isReadOnly: () -> Boolean = { false },
 ) : AutoCloseable {
@@ -80,7 +81,7 @@ public class Assistant(
         projectContext: String? = null,
         rules: String? = null,
     ): AgentConversation {
-        val prompt = listOfNotNull(systemPrompt(projectContext), rules).joinToString("\n\n").ifEmpty { null }
+        val prompt = listOfNotNull(systemPrompt(projectContext, false), rules).joinToString("\n\n").ifEmpty { null }
         return withTools(projectDirectory, permissions) { mcpServers, guarded ->
             agent.newConversation(
                 workingDirectory = projectDirectory,
@@ -95,6 +96,9 @@ public class Assistant(
      * Continues the conversation [id] about the project in [projectDirectory], which an earlier run started, handing its
      * history to [onHistory].
      *
+     * @param projectContext What the conversation is told about the project as it is now, since the system prompt is no part
+     *   of its history. An agent that takes the system prompt as its first prompt's lead text goes on with the one it heard.
+     * @param rules As [newConversation]'s.
      * @throws ConversationLostException If the agent can't continue it.
      * @throws AgentStartException If the agent couldn't be started.
      * @throws java.io.IOException If the tools couldn't be served.
@@ -104,9 +108,10 @@ public class Assistant(
         id: String,
         permissions: PermissionHandler = PermissionHandler.Reject,
         onHistory: suspend (SessionUpdate) -> Unit = {},
+        projectContext: String? = null,
         rules: String? = null,
     ): AgentConversation = withTools(projectDirectory, permissions) { mcpServers, guarded ->
-        val prompt = listOfNotNull(systemPrompt(null), rules).joinToString("\n\n").ifEmpty { null }
+        val prompt = listOfNotNull(systemPrompt(projectContext, true), rules).joinToString("\n\n").ifEmpty { null }
         agent.resumeConversation(
             id = SessionId(id),
             workingDirectory = projectDirectory,

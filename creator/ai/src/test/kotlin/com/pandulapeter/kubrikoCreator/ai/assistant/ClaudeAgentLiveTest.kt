@@ -59,7 +59,7 @@ class ClaudeAgentLiveTest {
             toolServer = toolServer,
             ioDispatcher = Dispatchers.IO,
             profile = AgentProfile.claude,
-            systemPrompt = { AssistantSystemPrompt.text },
+            systemPrompt = { _, _ -> AssistantSystemPrompt.text },
         )
         try {
             runBlocking(Dispatchers.IO) {
