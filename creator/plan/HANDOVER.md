@@ -14,16 +14,14 @@ The rules are in `../CLAUDE.md` and each package's own, what is planned in the o
 `git log`. A session that stopped before an item's review (`README.md`) says so under Next, so the next session starts
 with it; a finished item leaves here only what the next session has to do because of it.
 
-## The sixth review's plans come first
+## The sixth review's wrap-up comes first
 
-Decided by the user on 2026-12-15: every batch of `sixth-review/README.md` → Execution is finished before any new feature
-or anything under Next is started. **When the user asks to continue from this file, carry out the next batch listed
-there**, without asking which part they want, until none is left, then that `README.md` → Order's step 3 (the wrap-up).
-Batches 1 to 20 are carried out (each plan committed, tested, and deleted from its file); `README.md` → Order says how a
-batch goes. After about half an hour of work, at a natural stop, commit everything, update this file, and ask whether to
-continue with the next batch.
-
-Next is batch 21 (conversations and streaming: A15 and A16), the last one, then the wrap-up.
+Decided by the user on 2026-12-15: the sixth review is finished before any new feature or anything under Next is started.
+Its 21 batches of plans are carried out; what is left is the wrap-up, `sixth-review/README.md` → Order's step 3: the
+bullets under "Seen while carrying out the plans", then the read of the whole diff, then deleting that folder. **When the
+user asks to continue from this file, carry it out**, without asking which part they want. The agent on the bullets gets
+the Rules of `sixth-review/BATCH-BRIEF.md`, with the bullets in place of a batch's plans. After about half an hour of work,
+at a natural stop, commit everything, update this file, and ask whether to continue.
 
 ## Status
 
@@ -42,7 +40,7 @@ Next is batch 21 (conversations and streaming: A15 and A16), the last one, then 
 
 ## Next
 
-Only once the sixth review's batches and its wrap-up are done (above):
+Only once the sixth review's wrap-up is done (above):
 
 `01-proof-and-foundations.md`, from its start, in its Order. It was put first because the features of
 `02-gameplay-in-words.md` (states, rules, routines, watching, sensing, the moving Blocks, places, Markers, and
