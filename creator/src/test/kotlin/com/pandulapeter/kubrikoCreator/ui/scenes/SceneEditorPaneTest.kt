@@ -320,11 +320,13 @@ class SceneEditorPaneTest {
     }
 
     @Test
-    fun aSceneWaitingForTheUserToAllowChangedCodeSaysTheAssistantChangedItAndOffersReload() = uiTest(width = 900, height = 400) {
+    fun aSceneWaitingForTheUserToAllowChangedCodeSaysSoWithoutSayingWhoChangedItAndOffersReload() = uiTest(width = 900, height = 400) {
         showPane(MutableSharedFlow(), isOutdated = { true }, isWaitingForApproval = true)
         waitUntil(timeoutMillis = 5_000) { onAllNodes(hasContentDescription(CLOSE)).fetchSemanticsNodes().isNotEmpty() }
         saveSnapshot("scene-editor-header-waiting")
-        onAllNodes(hasText("The assistant changed the project's code", substring = true)).fetchSemanticsNodes().isNotEmpty().let(::assertTrue)
+        onNodeWithText("The project's code changed since you last ran it", substring = true).assertExists()
+        onNodeWithText("assistant", substring = true).assertDoesNotExist()
+        onNodeWithText("Reload").assertExists()
     }
 
     @Test

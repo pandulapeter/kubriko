@@ -824,7 +824,6 @@
     <string name="error_scene_not_moved">Kubriko Creator couldn't move the Scene %1$s, so nothing changed. Another program, such as the running game, may have its file open.</string>
     <string name="scene_preparing">Preparing %1$s…</string>
     <string name="scene_outdated">The project doesn't build, so this Scene shows it as it last built.</string>
-    <string name="scene_outdated_by_assistant">The assistant changed the project's code, so this Scene shows it as it was until you reload it, which runs the changed code.</string>
     <string name="scene_waiting_for_approval">The project's code changed since you last ran it, so this Scene shows it as it was until you reload it, which runs the changed code.</string>
     <string name="scene_waiting_for_approval_notice">The project's code changed since you last ran the game, so this Scene is shown once you reload it, which runs the changed code.</string>
     <string name="scene_updating">Updating…</string>

@@ -19,19 +19,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_reload_scene
 import kubriko.creator.generated.resources.scene_outdated
-import kubriko.creator.generated.resources.scene_outdated_by_assistant
 import kubriko.creator.generated.resources.scene_waiting_for_approval
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Says that the Scene shows older classes than its sources, cut short with an ellipsis (whole in its tooltip), with
- * Reload: because a build failed, or because code an agent changed waits for the user to allow it to run
- * ([isWaitingForApproval]), which Reload does.
+ * Reload: because a build failed, or because changed code waits for the user to allow it to run
+ * ([isWaitingForApproval]), which Reload does. While an agent works even the user's own changes wait, so it doesn't say
+ * whose they are.
  */
 @Composable
 internal fun SceneOutdatedNote(
@@ -43,13 +42,7 @@ internal fun SceneOutdatedNote(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    val note = stringResource(
-        when {
-            !isWaitingForApproval -> Res.string.scene_outdated
-            LocalIsAiEnabled.current -> Res.string.scene_outdated_by_assistant
-            else -> Res.string.scene_waiting_for_approval
-        },
-    )
+    val note = stringResource(if (isWaitingForApproval) Res.string.scene_waiting_for_approval else Res.string.scene_outdated)
     WithTooltip(label = note, modifier = Modifier.weight(1f, fill = false)) {
         Text(
             text = note,

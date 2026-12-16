@@ -61,9 +61,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
 - Creator's own writes that `OwnWrites` doesn't record (build files synced by `KubrikoBuildFiles.sync`,
   `gradle.properties` written by `SetProjectSettings`, `ConvertToCode`'s serialization file) count as the agent's, for a
   turn's Undo and for the run gate, which then asks more than it needs to: record them as Creator's or the user's.
-- While a turn runs, the user's own edits leave the open Scene waiting too, with a note saying the assistant changed
-  the code (`needsApproval` is true for the whole turn): the user's own changes load as they always did, or the note
-  says what is true.
 - The run gate's untested corners: regenerated code written with the union of its batch's writers, and the
   `CenterNotice` Reload label of a Scene waiting with no classes loaded (no snapshot).
 - M10 left its last step undone, since it waits for a measurement: `CreatorBenchmarkTest` gained the step "Regenerate
