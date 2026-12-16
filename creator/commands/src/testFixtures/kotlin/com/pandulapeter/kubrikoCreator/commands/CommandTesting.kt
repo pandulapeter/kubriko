@@ -48,7 +48,7 @@ import kotlin.test.assertNull
 
 public fun TestScope.testScope() = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
 
-public fun TestScope.blockTypesController(vararg definitions: BlockTypeDefinition, repository: BlockTypeRepository = FakeBlockTypeRepository(definitions.toList())) = BlockTypesController(
+public fun TestScope.blockTypesController(vararg definitions: BlockTypeDefinition, repository: BlockTypeRepository = FakeBlockTypeRepository(definitions.toList()), writeDelayInMilliseconds: Long = 0) = BlockTypesController(
     repository = repository,
     scope = testScope(),
     ioDispatcher = UnconfinedTestDispatcher(testScheduler),
@@ -57,6 +57,7 @@ public fun TestScope.blockTypesController(vararg definitions: BlockTypeDefinitio
 
         override fun onSaveFailed(failure: FailedWrite) = Unit
     },
+    writeDelayInMilliseconds = writeDelayInMilliseconds,
 )
 
 public fun TestScope.gitController(repository: FakeGitRepository?) = GitController(

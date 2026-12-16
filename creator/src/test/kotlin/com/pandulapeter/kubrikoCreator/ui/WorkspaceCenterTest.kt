@@ -95,6 +95,16 @@ class WorkspaceCenterTest {
     }
 
     @Test
+    fun aSceneWaitingForTheUserToAllowChangedCodeOffersReload() = showingCenter(WorkspaceSelection.Scene("level"), SceneEditingState.Failed(scene, SceneProblem.WAITING_FOR_APPROVAL)) {
+        onNodeWithText("The project's code changed since you last ran the game", substring = true).assertExists()
+        onNodeWithText("Try again").assertDoesNotExist()
+        onNodeWithText("Reload").performClick()
+        waitForIdle()
+        assertEquals(1, reloads)
+        saveSnapshot("workspace-center-scene-waiting")
+    }
+
+    @Test
     fun aPageThatIsntUtf8TextShowsANoticeInItsPlace() = showingCenter(WorkspaceSelection.Page("levels/cave"), SceneEditingState.Closed, OpenMarkdown.NotUtf8) {
         onNodeWithText("levels/cave").assertExists()
         onNodeWithText("This file isn't UTF-8 text", substring = true).assertExists()

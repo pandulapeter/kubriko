@@ -45,14 +45,15 @@ class RunApprovalsTest {
         root.deleteRecursively()
     }
 
-    private suspend fun TestScope.executor(): CommandExecutor {
+    private suspend fun TestScope.executor(writeDelayInMilliseconds: Long = 0): CommandExecutor {
         File(root, ".kubriko").mkdirs()
         File(root, ".kubriko/project.json").writeText("""{ "packageName": "io.game" }""")
         code.apply { parentFile.mkdirs() }.writeText("fun main() = Unit\n")
         val ownWrites = OwnWrites()
         val store = BlockTypeStore.open(root, ownWrites)!!
         store.save(ActorTypeDefinition(name = "Ball"), isReplacing = false)
-        val types = blockTypesController(repository = store)
+        store.save(ActorTypeDefinition(name = "Paddle"), isReplacing = false)
+        val types = blockTypesController(repository = store, writeDelayInMilliseconds = writeDelayInMilliseconds)
         return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root, runner = runner, ownWrites = ownWrites), testScope()).also { it.context.blockTypes!!.awaitWrites() }
     }
 
@@ -121,6 +122,28 @@ class RunApprovalsTest {
         }
         assertTrue(executor.runApprovals.needsApproval.value)
         async { executor.startGame() }.also { runCurrent() }.cancel()
+    }
+
+    @Test
+    fun codeRegeneratedForTheUserAndAnAgentTogetherIsBothTheirs() = runTest {
+        val executor = executor(writeDelayInMilliseconds = 100)
+        val ownWrites = executor.context.scenes.ownWrites
+        val generation = ownWrites.generation
+        executor.turn {
+            executor.execute(Invocation(SetAppearance, SetAppearance.Input("Paddle", width = 20f)))
+            executor.setWidth(20, assistant)
+            executor.context.blockTypes!!.awaitWrites()
+        }
+        val writers = ownWrites.writersSince(generation).mapKeys { (file, _) -> file.name }
+        val both = setOf(OwnWrites.USER, assistant.conversationId)
+        assertEquals(
+            mapOf("Paddle.json" to setOf(OwnWrites.USER), "Ball.json" to setOf(assistant.conversationId), "Paddle.kt" to both, "Ball.kt" to both),
+            writers,
+        )
+        val started = async { executor.startGame() }
+        runCurrent()
+        assertEquals(3, executor.runApprovals.requests.value.single().changedCount, "All but the definition only the user changed.")
+        started.cancel()
     }
 
     @Test
