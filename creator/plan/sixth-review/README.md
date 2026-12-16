@@ -61,11 +61,10 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
 - Creator's own writes that `OwnWrites` doesn't record (build files synced by `KubrikoBuildFiles.sync`,
   `gradle.properties` written by `SetProjectSettings`, `ConvertToCode`'s serialization file) count as the agent's, for a
   turn's Undo and for the run gate, which then asks more than it needs to: record them as Creator's or the user's.
-- M10 left its last step undone, since it waits for a measurement: `CreatorBenchmarkTest` gained the step "Regenerate
-  the code alone after a Block is added to an Actor type", which is opt-in and was never run. Run it under the
-  benchmark's switch (not on the user's Mac while it is busy); only if walking the sources each batch shows there, the
-  file watcher tells the store whether a source file changed instead. `GeneratedTypeCodeTest`'s whole-project
-  comparison takes about 29 seconds in every `:creator:allTests`: see whether it can check the same with less.
+- M10's last step still waits for a measurement: `CreatorBenchmarkTest` gained the step "Regenerate the code alone after
+  a Block is added to an Actor type", which is opt-in and was never run. Run it under the benchmark's switch (not on the
+  user's Mac while it is busy); only if walking the sources each batch shows there, the file watcher tells the store
+  whether a source file changed instead.
 - `AssistantController.isWorking` lags one main-thread dispatch behind a chat's `isBusy` (`stateIn`), so a turn
   starting in that instant lets the user leave without `AssistantBusyDialog` (`stopAll` still stops it).
 - Commands beside `EditBlock`, `EditText`, `SetActorValues`, and `SetActorsValues` still merge two choices in a row in one

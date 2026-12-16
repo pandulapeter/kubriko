@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.EveryBlockProject
+import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
@@ -37,6 +38,7 @@ class GeneratedTypeCodeTest {
         val store = EveryBlockProject.create(root)
         val loaded = store.load()
         val types = ProjectCustomBlocks.mergedInto(loaded.types, loaded.projectBlocks)
+        val everyGeneratedFile = types.mapTo(HashSet(GeneratedNames.ALL)) { it.name }
         fun generatedTexts() = File(root, store.generatedPath).walkTopDown().filter { it.isFile }.associate { it.name to it.readText() }
         types.forEach { changed ->
             mapOf("emptied" to withBlocks(changed) { emptyList() }, "logging" to withBlocks(changed) { it + BlockDefinition.Log("changed") }).forEach { (change, mutated) ->
@@ -44,7 +46,8 @@ class GeneratedTypeCodeTest {
                 store.regenerate(types, customEvents = loaded.customEvents)
                 store.regenerate(project, customEvents = loaded.customEvents)
                 val cached = generatedTexts()
-                checkNotNull(BlockTypeStore.open(root)).apply { load() }.regenerate(project, customEvents = loaded.customEvents)
+                // What is overwritten is generated without the cache. A store of its own would read all the code again.
+                store.regenerate(project, overwriting = everyGeneratedFile, customEvents = loaded.customEvents)
                 assertEquals(generatedTexts(), cached, "The code generated from the cache differs once the Blocks of ${changed.name} are $change.")
             }
         }
