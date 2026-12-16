@@ -41,7 +41,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withTimeoutOrNull
@@ -113,25 +112,25 @@ internal class AppGraph(
                 creatorSettings = creatorSettings,
                 mcp = mcp,
                 aiClients = AiClientsController(mcp = mcp, runner = ShellProcessRunner(), scope = scope, ioDispatcher = Dispatchers.IO),
-                assistant = assistantController(configuration.kubrikoVersion, scope, creatorSettings.isAiEnabled) { controller.openProjectCommands },
+                assistant = assistantController(configuration.kubrikoVersion, scope, creatorSettings) { controller.openProjectCommands },
             )
         }
 
         /**
          * The assistant, whose agent runs Claude Agent through the user's `npx`, with tools of its own working on the
-         * project [executor] gives, while [isAiEnabled].
+         * project [executor] gives, while [creatorSettings] have AI features on.
          */
         private fun assistantController(
             version: String,
             scope: CoroutineScope,
-            isAiEnabled: StateFlow<Boolean>,
+            creatorSettings: CreatorSettingsController,
             executor: () -> CommandExecutor?,
         ): AssistantController {
             val errorLog = AgentErrorLog.default()
             return AssistantController(
                 scope = scope,
                 runner = ShellProcessRunner(),
-                storage = AssistantStorage.default(errorLogFile = errorLog.file),
+                storage = AssistantStorage.default(errorLogFile = errorLog.file) { creatorSettings.settings.value.conversationProjectsKept },
                 signInLauncher = ProcessAgentLauncher(File(System.getProperty("user.home"))),
                 systemTerminal = SystemTerminalLauncher.forThisComputer(
                     scripts = File(settingsDirectory(), "sign-in"),
@@ -158,7 +157,7 @@ internal class AppGraph(
                 },
                 openProject = OpenProjectAccess.of(executor),
                 sources = AgentSources.default(),
-                isAiEnabled = isAiEnabled,
+                isAiEnabled = creatorSettings.isAiEnabled,
             )
         }
     }

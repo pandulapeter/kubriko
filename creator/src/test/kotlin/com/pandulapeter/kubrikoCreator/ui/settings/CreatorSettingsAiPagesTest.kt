@@ -11,8 +11,11 @@ package com.pandulapeter.kubrikoCreator.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentChoice
 import com.pandulapeter.kubrikoCreator.ai.assistant.AgentConfiguration
 import com.pandulapeter.kubrikoCreator.ai.assistant.RegistryAgent
@@ -73,12 +76,22 @@ class CreatorSettingsAiPagesTest {
         onNodeWithText("Theme").assertExists()
     }
 
+    @Test
+    fun theNumberOfProjectsWhoseConversationsAreKeptIsPickedOnTheAiPage() = uiTest(width = 960, height = 640) {
+        val picked = mutableListOf<Int>()
+        showing { dialog(isAiEnabled = true, initialPage = CreatorSettingsPage.AI, onConversationProjectsKeptChange = picked::add) }
+        onNodeWithText("50").assertIsSelected()
+        listOf("10", "25", "100", "200").forEach { onNodeWithText(it).assertIsNotSelected().performScrollTo().performClick() }
+        assertEquals(listOf(10, 25, 100, 200), picked)
+    }
+
     @Composable
     private fun dialog(
         isAiEnabled: Boolean,
         initialPage: CreatorSettingsPage,
         onAgentSelected: (AgentChoice) -> Unit = {},
         onConfigurationSelected: (AgentConfiguration) -> Unit = {},
+        onConversationProjectsKeptChange: (Int) -> Unit = {},
     ) = CreatorSettingsDialog(
         settings = CreatorSettings(isAiEnabled = isAiEnabled),
         homeFolder = File("/Users/me"),
@@ -89,6 +102,7 @@ class CreatorSettingsAiPagesTest {
         onFollowingAiChange = {},
         onAiFollowDelayChange = {},
         onTurnReviewShownChange = {},
+        onConversationProjectsKeptChange = onConversationProjectsKeptChange,
         onSceneGridSizeChange = {},
         onSnappingToGridChange = {},
         onDismiss = {},

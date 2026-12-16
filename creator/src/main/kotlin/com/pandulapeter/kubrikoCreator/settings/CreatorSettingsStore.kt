@@ -23,7 +23,9 @@ import kotlin.math.abs
 /**
  * Keeps [CreatorSettings] in [file]. A missing or unreadable file means the defaults, a choice this version doesn't know
  * (a theme of a later one) or a value that isn't of its setting's kind (a text where a number goes) its own default (one panel's size only that panel's),
- * and an interface scale, AI follow delay, or Scene grid size that isn't offered the closest one that is. A save that can't be written leaves the settings applying until Kubriko Creator quits.
+ * and an interface scale, AI follow delay, number of projects whose conversations are kept, or
+ * Scene grid size that isn't offered the closest one that is. A save that can't be written leaves the settings applying
+ * until Kubriko Creator quits.
  */
 internal class CreatorSettingsStore(
     file: File,
@@ -52,6 +54,7 @@ internal class CreatorSettingsStore(
     private fun CreatorSettings.normalized() = copy(
         interfaceScale = closestInterfaceScale(interfaceScale),
         aiFollowDelayInMillis = closestAiFollowDelay(aiFollowDelayInMillis),
+        conversationProjectsKept = closestConversationProjectLimit(conversationProjectsKept),
         sceneGridSize = closestSceneGridSize(sceneGridSize),
     )
 
@@ -95,6 +98,8 @@ internal class CreatorSettingsStore(
         fun closestInterfaceScale(scale: Float) = CreatorSettings.interfaceScales.minBy { abs(it - scale) }
 
         fun closestAiFollowDelay(delayInMillis: Int) = CreatorSettings.aiFollowDelays.minBy { abs(it.toLong() - delayInMillis) }
+
+        fun closestConversationProjectLimit(limit: Int) = CreatorSettings.conversationProjectLimits.minBy { abs(it.toLong() - limit) }
 
         fun closestSceneGridSize(size: Int) = CreatorSettings.sceneGridSizes.minBy { abs(it.toLong() - size) }
     }

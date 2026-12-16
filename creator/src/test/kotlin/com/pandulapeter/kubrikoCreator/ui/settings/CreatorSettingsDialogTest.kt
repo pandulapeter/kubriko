@@ -39,6 +39,7 @@ class CreatorSettingsDialogTest {
             onFollowingAiChange = {},
             onAiFollowDelayChange = {},
             onTurnReviewShownChange = {},
+            onConversationProjectsKeptChange = {},
             onSceneGridSizeChange = {},
             onSnappingToGridChange = {},
             onDismiss = {},

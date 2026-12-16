@@ -68,7 +68,7 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-21. **Conversations and streaming:** A15, A16.
+21. **Streaming:** A16.
 
 ## Seen while carrying out the plans, unverified
 

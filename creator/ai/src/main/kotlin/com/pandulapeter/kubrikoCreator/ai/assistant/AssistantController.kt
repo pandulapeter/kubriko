@@ -247,13 +247,17 @@ public class AssistantController(
         var owner: Assistant? = null
         val chat = AssistantChat(
             parentScope = scope,
-            start = { permissions, onHistory -> start(host.get().also { owner = it }, directory, permissions, onHistory) },
+            start = { permissions, onHistory ->
+                // An agent may keep its conversations by folder, so it always gets the same one, however the project was opened.
+                val folder = withContext(ioDispatcher) { SavedConversationStore.folderOf(directory) }
+                start(host.get().also { owner = it }, folder, permissions, onHistory)
+            },
             end = { conversation -> owner?.closeConversation(conversation) },
             toolsIdOf = { conversation -> owner?.toolsIdOf(conversation) },
             project = openProject,
             onTurnEnded = { turn ->
                 val summary = turn.toolsId?.let(openProject::takeSummary)
-                val saved = SavedConversation(directory.absolutePath, agentId, turn.id, turn.title, clock(), turn.lastAnswer?.take(LastConversation.ANSWER_LENGTH), isWritersRoom, summary)
+                val saved = SavedConversation(directory.path, agentId, turn.id, turn.title, clock(), turn.lastAnswer?.take(LastConversation.ANSWER_LENGTH), isWritersRoom, summary)
                 withContext(ioDispatcher) { storage.conversations?.save(saved.copy(planAwaitingApproval = turn.planAwaitingApproval), turn.messages) }
             },
             lastMessageAt = lastMessageAt,

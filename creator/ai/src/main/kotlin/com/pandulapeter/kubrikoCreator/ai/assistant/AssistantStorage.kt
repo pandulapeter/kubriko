@@ -28,12 +28,12 @@ public class AssistantStorage(
     public companion object {
         /**
          * The files in Creator's settings folder and the operating system's secret store, with agents' error log at
-         * [errorLogFile].
+         * [errorLogFile], keeping the conversations of the [projectsKept] projects used last.
          */
-        public fun default(errorLogFile: File?): AssistantStorage = AssistantStorage(
+        public fun default(errorLogFile: File?, projectsKept: () -> Int): AssistantStorage = AssistantStorage(
             settings = AssistantSettingsStore.default(),
             secrets = SystemSecretStore(),
-            conversations = SavedConversationStore.default(),
+            conversations = SavedConversationStore.default(projectsKept),
             errorLogFile = errorLogFile,
         )
     }

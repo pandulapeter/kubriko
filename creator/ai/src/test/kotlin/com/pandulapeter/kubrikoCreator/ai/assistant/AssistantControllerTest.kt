@@ -33,7 +33,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeNoException
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -513,6 +516,33 @@ class AssistantControllerTest {
         resumed.state.first { it == ChatState.Ready }
         assertEquals(TranscriptItem.AgentMessage(FakeAgent.HISTORY), resumed.transcript.value.items.single())
         assertEquals(chat.conversationId.value, launcher.agents.last().loadedSessions.single().value)
+    }
+
+    @Test
+    fun aConversationIsContinuedThroughALinkToItsProjectInTheSameFolder() = blockingTest {
+        val game = File(settingsDirectory, "game").apply { mkdirs() }
+        val link = File(settingsDirectory, "link")
+        try {
+            Files.createSymbolicLink(link.toPath(), game.toPath())
+        } catch (exception: IOException) {
+            assumeNoException(exception)
+        }
+        val earlier = controller()
+        onMain {
+            earlier.setProject(game)
+            earlier.newChat()
+        }
+        val chat = earlier.currentChat.value!!
+        chat.state.first { it == ChatState.Ready }
+        onMain { chat.send("hello") }
+        chat.isBusy.first { !it }
+        val controller = controller()
+        onMain { controller.setProject(link) }
+        val saved = controller.savedConversations.first { it.isNotEmpty() }.single()
+        onMain { controller.resume(saved) }
+        controller.currentChat.value!!.state.first { it == ChatState.Ready }
+        assertEquals(game.canonicalPath, launcher.agents.first().newSessions.single().cwd)
+        assertEquals(game.canonicalPath, launcher.agents.last().loadedSessionParameters.single().cwd)
     }
 
     @Test

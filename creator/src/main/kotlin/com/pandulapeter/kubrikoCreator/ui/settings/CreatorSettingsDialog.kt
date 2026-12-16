@@ -41,6 +41,8 @@ import kubriko.creator.generated.resources.settings_ai_follow_delay
 import kubriko.creator.generated.resources.settings_ai_follow_delay_description
 import kubriko.creator.generated.resources.settings_ai_follow_delay_none
 import kubriko.creator.generated.resources.settings_ai_follow_delay_seconds
+import kubriko.creator.generated.resources.settings_conversation_projects
+import kubriko.creator.generated.resources.settings_conversation_projects_description
 import kubriko.creator.generated.resources.settings_default_project_folder
 import kubriko.creator.generated.resources.settings_follow_ai
 import kubriko.creator.generated.resources.settings_follow_ai_description
@@ -78,6 +80,7 @@ internal fun CreatorSettingsDialog(
     onFollowingAiChange: (Boolean) -> Unit,
     onAiFollowDelayChange: (Int) -> Unit,
     onTurnReviewShownChange: (Boolean) -> Unit,
+    onConversationProjectsKeptChange: (Int) -> Unit,
     onSceneGridSizeChange: (Int) -> Unit,
     onSnappingToGridChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
@@ -126,6 +129,7 @@ internal fun CreatorSettingsDialog(
                 onFollowingAiChange = onFollowingAiChange,
                 onAiFollowDelayChange = onAiFollowDelayChange,
                 onTurnReviewShownChange = onTurnReviewShownChange,
+                onConversationProjectsKeptChange = onConversationProjectsKeptChange,
             )
         },
     ) + aiPages.takeIf { settings.isAiEnabled }.orEmpty(),
@@ -213,6 +217,7 @@ private fun AiPage(
     onFollowingAiChange: (Boolean) -> Unit,
     onAiFollowDelayChange: (Int) -> Unit,
     onTurnReviewShownChange: (Boolean) -> Unit,
+    onConversationProjectsKeptChange: (Int) -> Unit,
 ) = Column(
     verticalArrangement = Arrangement.spacedBy(4.dp),
 ) {
@@ -248,6 +253,18 @@ private fun AiPage(
         onCheckedChange = onTurnReviewShownChange,
         isEnabled = settings.isAiEnabled,
     )
+    SettingsRow(
+        label = stringResource(Res.string.settings_conversation_projects),
+        description = stringResource(Res.string.settings_conversation_projects_description),
+    ) {
+        SegmentedChoice(
+            options = CreatorSettings.conversationProjectLimits,
+            selected = settings.conversationProjectsKept,
+            optionText = { it.toString() },
+            onSelected = onConversationProjectsKeptChange,
+            isEnabled = settings.isAiEnabled,
+        )
+    }
 }
 
 @Composable

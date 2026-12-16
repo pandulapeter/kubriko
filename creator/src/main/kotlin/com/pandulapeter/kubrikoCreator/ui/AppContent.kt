@@ -95,6 +95,7 @@ internal fun AppContent(
             onFollowingAiChange = creatorSettings::setFollowingAi,
             onAiFollowDelayChange = creatorSettings::setAiFollowDelay,
             onTurnReviewShownChange = creatorSettings::setTurnReviewShown,
+            onConversationProjectsKeptChange = creatorSettings::setConversationProjectsKept,
             onSceneGridSizeChange = creatorSettings::setSceneGridSize,
             onSnappingToGridChange = creatorSettings::setSnappingToGrid,
             onDismiss = settingsOpening::close,

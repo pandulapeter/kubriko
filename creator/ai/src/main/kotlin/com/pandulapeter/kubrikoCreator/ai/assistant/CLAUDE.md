@@ -17,10 +17,11 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
 - **Accounts** (`AgentConfigurations`) are remembered per agent by the alias's name, never its variables, which may hold
   a secret. The variables given for signing in are kept per account (`accountOf`), so switching accounts never carries
   one's key into another.
-- **Starting:** an agent that has worked before (it holds a saved conversation about any project) opens a conversation
-  as soon as a project opens, shown or not, so what needs one (writing descriptions) works from the start. Any other
-  waits for the panel, since starting it may download it or ask to sign in, and so does a configuration chosen in
-  Creator settings (`isPanelShown = false`), which may not be signed in.
+- **Starting:** an agent that has worked before (it holds a saved conversation about any project, so not one whose
+  conversations were all forgotten) opens a conversation as soon as a project opens, shown or not, so what needs one
+  (writing descriptions) works from the start. Any other waits for the panel, since starting it may download it or ask
+  to sign in, and so does a configuration chosen in Creator settings (`isPanelShown = false`), which may not be signed
+  in.
 - **Agents:** Claude Agent is the one fully supported agent (`RegistryAgent.isTested`); every other runs on generic
   fallbacks from its `initialize` answer (`AgentProfile.fallback`), with as little per-agent code as possible, and is
   shown as untested. It hears the system prompt ahead of its first prompt, unless it advertises appending it
@@ -59,6 +60,9 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   restarts an agent that can't close conversations, so their IDs can be loaded later.
 - A deleted conversation is removed from the saved ones only once it ended, since a turn ending meanwhile would save it
   again.
+- **Saved conversations** belong to the project's canonical folder (`SavedConversationStore.folderOf`), which agents get
+  as their working directory too, since they may keep sessions by it. A project's are forgotten by when it was used,
+  never because its folder is missing: its drive may be unplugged.
 - **Searching** covers every agent's conversations, since a project's belong to it, through the text kept at each turn's
   end (`ConversationTextStore`). A match is found again by its kept text (`KeptMessage.isKeptAs`) and how many later
   messages were kept alike, counted from the end, since kept messages leave out a long conversation's oldest.

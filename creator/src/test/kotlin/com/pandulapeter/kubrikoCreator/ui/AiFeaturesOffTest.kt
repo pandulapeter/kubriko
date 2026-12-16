@@ -20,9 +20,11 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.AiStep
@@ -48,6 +50,7 @@ import com.pandulapeter.kubrikoCreator.ui.git.ScreenplayReminder
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiActivityBar
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneOutdatedNote
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsDialog
+import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -175,6 +178,7 @@ class AiFeaturesOffTest {
                 onFollowingAiChange = { changes += "follow $it" },
                 onAiFollowDelayChange = { changes += it },
                 onTurnReviewShownChange = { changes += "review $it" },
+                onConversationProjectsKeptChange = { changes += "keep $it" },
                 onSceneGridSizeChange = {},
                 onSnappingToGridChange = {},
                 onDismiss = {},
@@ -190,9 +194,36 @@ class AiFeaturesOffTest {
         onNodeWithText("Follow the AI").performClick()
         onNodeWithText("1 s").performClick()
         onNodeWithText("Keep and Undo after each answer").performClick()
-        onNodeWithText("AI features").performClick()
-        assertEquals(listOf<Any?>(ThemeChoice.DARK, 1f, "follow false", 1_000, "review true", false), changes)
+        onNodeWithText("100").performScrollTo().performClick()
+        saveSnapshot("creator-settings-ai-scrolled")
+        onNodeWithText("AI features").performScrollTo().performClick()
+        assertEquals(listOf<Any?>(ThemeChoice.DARK, 1f, "follow false", 1_000, "review true", "keep 100", false), changes)
         saveSnapshot("creator-settings-ai")
+    }
+
+    @Test
+    fun withAiFeaturesOffTheOtherSettingsOfTheAiPageCantBeChanged() = uiTest(width = 960, height = 640) {
+        showing {
+            CreatorSettingsDialog(
+                settings = CreatorSettings(isAiEnabled = false),
+                homeFolder = File("/Users/me"),
+                onAiEnabledChange = {},
+                onThemeChange = {},
+                onInterfaceScaleChange = {},
+                onDefaultProjectFolderChange = {},
+                onFollowingAiChange = {},
+                onAiFollowDelayChange = {},
+                onTurnReviewShownChange = {},
+                onConversationProjectsKeptChange = {},
+                onSceneGridSizeChange = {},
+                onSnappingToGridChange = {},
+                onDismiss = {},
+                initialPage = CreatorSettingsPage.AI,
+            )
+        }
+        listOf("Follow the AI", "1 s", "Keep and Undo after each answer", "50", "100").forEach { onNodeWithText(it).assertIsNotEnabled() }
+        onNodeWithText("50").performScrollTo()
+        saveSnapshot("creator-settings-ai-off")
     }
 
     private companion object {

@@ -125,6 +125,19 @@ class CreatorSettingsStoreTest {
     }
 
     @Test
+    fun fiftyProjectsConversationsAreKeptUntilChangedAndANumberNotOfferedBecomesTheClosestOne() {
+        assertEquals(50, store.load().conversationProjectsKept)
+        store.save(CreatorSettings(conversationProjectsKept = 200))
+        assertEquals(200, CreatorSettingsStore(file).load().conversationProjectsKept)
+        file.writeText("{}")
+        assertEquals(50, store.load().conversationProjectsKept)
+        mapOf(0 to 10, -5 to 10, Int.MIN_VALUE to 10, 37 to 25, 10_000 to 200).forEach { (saved, read) ->
+            file.writeText("""{"conversationProjectsKept":$saved}""")
+            assertEquals(read, store.load().conversationProjectsKept, saved.toString())
+        }
+    }
+
+    @Test
     fun theSceneGridSnapsBySixteenUntilChangedAndASizeNotOfferedBecomesTheClosestOne() {
         assertEquals(16, store.load().sceneGridSize)
         assertEquals(true, store.load().isSnappingToGrid)

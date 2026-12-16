@@ -15,7 +15,8 @@ import kotlinx.serialization.Serializable
 /**
  * A conversation about a project kept after it ended, so that it can be continued with the same agent later.
  *
- * @param project The project folder's absolute path.
+ * @param project The path of the project's folder, which [SavedConversationStore] keeps in one spelling however the project
+ *   was opened.
  * @param agentId The [AgentChoice.id] of the agent that held it.
  * @param id The agent's ID of the conversation.
  * @param title The first thing the user asked.

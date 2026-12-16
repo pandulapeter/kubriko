@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.settings
 
+import com.pandulapeter.kubrikoCreator.ai.assistant.SavedConversationStore
 import com.pandulapeter.kubrikoCreator.ui.theme.DEFAULT_INTERFACE_SCALE
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import kotlinx.serialization.SerialName
@@ -24,6 +25,7 @@ import kotlinx.serialization.Serializable
  * @param aiFollowDelayInMillis How long the editor shows one of the AI's changes at least before it goes to the next one,
  *   so that quick steps don't make it flash.
  * @param isTurnReviewShown Whether the assistant ends each turn that changed the project with Keep and Undo.
+ * @param conversationProjectsKept How many projects' conversations with the assistant are kept, the ones used last.
  * @param interfaceScale How much smaller or larger than Material's own sizes everything is drawn.
  * @param defaultProjectFolder Where New project creates projects unless told otherwise, the home folder when null.
  * @param sceneGridSize The side of a square of the Scene editor's grid, in scene units.
@@ -42,6 +44,7 @@ internal data class CreatorSettings(
     @SerialName("isFollowingAi") val isFollowingAi: Boolean = true,
     @SerialName("aiFollowDelayInMillis") val aiFollowDelayInMillis: Int = DEFAULT_AI_FOLLOW_DELAY,
     @SerialName("isTurnReviewShown") val isTurnReviewShown: Boolean = false,
+    @SerialName("conversationProjectsKept") val conversationProjectsKept: Int = SavedConversationStore.DEFAULT_PROJECTS_KEPT,
     @SerialName("sceneGridSize") val sceneGridSize: Int = DEFAULT_SCENE_GRID_SIZE,
     @SerialName("isSnappingToGrid") val isSnappingToGrid: Boolean = true,
     @SerialName("window") val window: SavedWindow? = null,
@@ -56,6 +59,12 @@ internal data class CreatorSettings(
          * The delays in milliseconds offered for following the AI, the default among them.
          */
         val aiFollowDelays = listOf(0, DEFAULT_AI_FOLLOW_DELAY, 600, 1_000)
+
+        /**
+         * The numbers of projects whose conversations can be kept, the default among them. Never few enough to forget a
+         * project while moving between a handful of them, nor so many that reading them all at every turn's end is slow.
+         */
+        val conversationProjectLimits = listOf(10, 25, SavedConversationStore.DEFAULT_PROJECTS_KEPT, 100, 200)
 
         /**
          * The Scene editor's grid sizes offered, the default among them.
