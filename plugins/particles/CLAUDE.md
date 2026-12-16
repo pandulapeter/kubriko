@@ -13,8 +13,9 @@ Object-pooled particle system. Emitters spawn short-lived particles backed by re
 
 ## Key Files
 
-- `src/commonMain/.../ParticleManagerImpl.kt` — owns the pool cache keyed by `KClass<ParticleState>`, emits, ages and recycles particles, and owns the batches
+- `src/commonMain/.../ParticleManagerImpl.kt` — owns the pools keyed by `KClass<ParticleState>`, emits and ages particles, and owns the batches
 - `src/commonMain/.../ParticleEmitter.kt` — trait interface implemented by emitter Actors; also defines `ParticleState` and `Mode`
+- `src/commonMain/.../implementation/ParticlePool.kt` — the finished states of one state type, kept for reuse
 - `src/commonMain/.../implementation/ParticleBatch.kt` — internal `Visible` actor that draws every live particle of one `drawingOrder`
 
 ## Batching
@@ -25,13 +26,13 @@ When `ActorManager.removeAll()` (or any removal) takes a batch out of the scene,
 
 ## Object Pool Design
 
-Zero allocations at steady state: `ParticleManagerImpl.cache` is a `Map<KClass<ParticleState>, ArrayDeque<ParticleState>>` of available instances keyed by state type. A particle whose `update` returns false (or that is dropped with its batch) goes back into it; emission pops from it and calls `reuseParticleState` before falling back to `createParticleState`.
+Zero allocations at steady state (`ContinuousEmissionAllocationTest`): `ParticleManagerImpl.pools` holds a `ParticlePool` of available instances per `particleStateType`. Each state remembers the pool it was emitted for, and goes back into it when its `update` returns false (or it is dropped with its batch): finding the pool by `state::class` would allocate a class reference per particle. Emission takes from it and calls `reuseParticleState` before falling back to `createParticleState`.
 
 `cacheSize` in `ParticleManager.newInstance(cacheSize)` is **per state type**, not global.
 
 ## Emission Modes
 
-- **Continuous**: accumulator carries fractional particles across frames — e.g. 2.5 particles/frame emits 2 one frame, 3 the next. Stored per-emitter in `emissionAccumulators`. The per-tick batch is **sub-frame staggered**: each particle is pre-aged (one `state.update(preAge)` call before it is added) by the slice of the tick interval it should already have lived — evenly spaced over `[0, delta)`, oldest first. Without this, at low frame rates the whole batch spawns on one instant at the emitter origin and renders as an expanding shell per tick (concentric rings); staggering scatters it along its trajectory into a continuous stream. The pre-age scales with `delta`, so it is negligible at 60 FPS. If a particle's lifetime fully fits inside its catch-up window (`state.update` returns false), it is recycled instead of added.
+- **Continuous**: asks its `EmissionRate` (a `fun interface` returning a primitive, so the rate isn't boxed) every tick; accumulator carries fractional particles across frames — e.g. 2.5 particles/frame emits 2 one frame, 3 the next. Stored per-emitter in `emissionAccumulators`. The per-tick batch is **sub-frame staggered**: each particle is pre-aged (one `state.update(preAge)` call before it is added) by the slice of the tick interval it should already have lived — evenly spaced over `[0, delta)`, oldest first. Without this, at low frame rates the whole batch spawns on one instant at the emitter origin and renders as an expanding shell per tick (concentric rings); staggering scatters it along its trajectory into a continuous stream. The pre-age scales with `delta`, so it is negligible at 60 FPS. If a particle's lifetime fully fits inside its catch-up window (`state.update` returns false), it is recycled instead of added.
 - **Burst**: fires once on the same tick the mode is set, then auto-resets `particleEmissionMode = Inactive`. **Never staggered** — a burst is a single instant by definition.
 
 Emission is gated on `stateManager.isRunning` — particles pause when the game is paused. `onUpdate`
@@ -68,7 +69,7 @@ class MyEmitter : ParticleEmitter<MyParticleState> {
 }
 ```
 
-`particleStateType: KClass<S>` on the emitter **must** match the actual runtime class — a mismatch breaks pool lookup silently and causes allocations every emission.
+`particleStateType: KClass<S>` on the emitter keys its pool, which every emitter of the same type shares. Store it in a property rather than a getter: `MyParticleState::class` allocates on the JVM each time it runs.
 
 ## Gotchas
 

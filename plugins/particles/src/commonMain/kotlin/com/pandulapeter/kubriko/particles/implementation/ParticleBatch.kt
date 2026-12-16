@@ -65,20 +65,17 @@ internal class ParticleBatch(
         attachmentState = PENDING
     }
 
-    fun dropAll(recycle: (ParticleEmitter.ParticleState) -> Unit) {
+    fun dropAll() {
         val source = renderList
         for (i in source.indices) {
-            recycle(source[i])
+            source[i].recycle()
         }
         bufferA.clear()
         bufferB.clear()
         renderList = emptyList()
     }
 
-    fun beginFrame(
-        deltaTimeInMilliseconds: Int,
-        recycle: (ParticleEmitter.ParticleState) -> Unit,
-    ) {
+    fun beginFrame(deltaTimeInMilliseconds: Int) {
         val working = if (workingIsA) bufferA else bufferB
         working.clear()
         val source = renderList
@@ -87,7 +84,7 @@ internal class ParticleBatch(
             if (state.update(deltaTimeInMilliseconds)) {
                 working.add(state)
             } else {
-                recycle(state)
+                state.recycle()
             }
         }
     }
@@ -99,6 +96,10 @@ internal class ParticleBatch(
     fun endFrame() {
         renderList = if (workingIsA) bufferA else bufferB
         workingIsA = !workingIsA
+    }
+
+    private fun ParticleEmitter.ParticleState.recycle() {
+        pool?.recycle(this)
     }
 
     override fun DrawScope.draw() {

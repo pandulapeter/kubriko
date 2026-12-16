@@ -14,6 +14,7 @@ import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.body.BoxBody
 import com.pandulapeter.kubriko.actor.traits.Dynamic
 import com.pandulapeter.kubriko.actor.traits.Visible
+import com.pandulapeter.kubriko.particles.implementation.ParticlePool
 import kotlin.reflect.KClass
 
 /**
@@ -65,9 +66,9 @@ interface ParticleEmitter<S : ParticleEmitter.ParticleState> : Actor {
         /**
          * Particles are emitted continuously.
          *
-         * @param getEmissionsPerMillisecond A function that returns the number of particles to emit per millisecond.
+         * @param getEmissionsPerMillisecond Returns the number of particles to emit per millisecond, asked on every tick.
          */
-        data class Continuous(val getEmissionsPerMillisecond: () -> Float) : Mode()
+        data class Continuous(val getEmissionsPerMillisecond: EmissionRate) : Mode()
 
         /**
          * A fixed number of particles are emitted at once.
@@ -83,10 +84,28 @@ interface ParticleEmitter<S : ParticleEmitter.ParticleState> : Actor {
     }
 
     /**
+     * Provides how many particles a [Mode.Continuous] emitter emits per millisecond, usually written as a lambda:
+     * `Mode.Continuous { 0.1f }`. It returns a primitive, so asking for the rate on every tick allocates nothing, which a
+     * `() -> Float` would.
+     */
+    fun interface EmissionRate {
+        /**
+         * Returns the number of particles to emit per millisecond.
+         */
+        operator fun invoke(): Float
+    }
+
+    /**
      * Represents the state and behavior of a single particle.
      * Acts as a lightweight replacement for a [Visible], [Dynamic] actor.
      */
     abstract class ParticleState {
+        /**
+         * Where the state goes once it is finished, set when it is emitted: looking the pool up by the state's class
+         * would allocate a class reference for every finished particle.
+         */
+        internal var pool: ParticlePool? = null
+
         /**
          * The bounding box of the particle, used for visibility and clipping.
          */

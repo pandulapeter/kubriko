@@ -75,10 +75,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   dropped without a word, as a type's is: say why nothing happened.
 - `AssistantController.isWorking` lags one main-thread dispatch behind a chat's `isBusy` (`stateIn`), so a turn
   starting in that instant lets the user leave without `AssistantBusyDialog` (`stopAll` still stops it).
-- The engine's `MetadataManager` boxes two `Long`s a tick for its public runtime `StateFlow`s, and
-  `ParticleEmitter.Mode.Continuous(() -> Float)` boxes a `Float` a call: both are public API, so removing either is
-  the user's decision (a primitive-returning `fun interface` beside the lambda, as the root `CLAUDE.md` asks of new
-  providers).
 - Commands beside `EditBlock`, `EditText`, `SetActorValues`, and `SetActorsValues` still merge two choices in a row in one
   field into one undo step, since only those ask `TypedEdits.isTyping`: `EditProperty` (a switch's initial value),
   `SetLocalValue`, `EditParameter`, `SetAppearance` (the shape, the sprite), `SetSceneValues`, and perhaps

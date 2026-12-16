@@ -12,6 +12,7 @@ package com.pandulapeter.kubriko.particles
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.particles.implementation.ParticleBatch
+import com.pandulapeter.kubriko.particles.implementation.ParticlePool
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -53,7 +54,7 @@ internal class ParticleManagerImpl(
      */
     private val emittersMirror = ArrayList<ParticleEmitter<*>>()
     private var lastMirroredEmitters: ImmutableList<ParticleEmitter<*>>? = null
-    private val cache: MutableMap<KClass<out ParticleEmitter.ParticleState>, ArrayDeque<ParticleEmitter.ParticleState>> = mutableMapOf()
+    private val pools = mutableMapOf<KClass<out ParticleEmitter.ParticleState>, ParticlePool>()
 
     /**
      * One rendering actor per distinct drawingOrder, created lazily and kept (re-added if removed) for the lifetime of
@@ -61,17 +62,6 @@ internal class ParticleManagerImpl(
      * avoids boxing it as a map key on every emission.
      */
     private val batches = ArrayList<ParticleBatch>()
-
-    /** Hoisted so beginFrame() does not allocate a capturing lambda per batch per frame. */
-    private val recycle: (ParticleEmitter.ParticleState) -> Unit = { state ->
-        val deque = cache.getOrPut(state::class) { ArrayDeque() }
-        if (deque.size < cacheSize) {
-            deque.addLast(state)
-        }
-    }
-
-    private fun pop(stateKClass: KClass<out ParticleEmitter.ParticleState>): ParticleEmitter.ParticleState? =
-        cache[stateKClass]?.removeLastOrNull()
 
     private fun batchFor(drawingOrder: Float): ParticleBatch {
         for (i in batches.indices) {
@@ -97,7 +87,7 @@ internal class ParticleManagerImpl(
         for (i in batches.indices) {
             val batch = batches[i]
             if (batch.attachmentState == ParticleBatch.DETACHED) {
-                batch.dropAll(recycle)
+                batch.dropAll()
                 attach(batch)
             }
         }
@@ -106,7 +96,7 @@ internal class ParticleManagerImpl(
         // current one published keeps the particles on screen and following the camera.
         if (!stateManager.isRunning.value) return
         for (i in batches.indices) {
-            batches[i].beginFrame(deltaTimeInMilliseconds, recycle)
+            batches[i].beginFrame(deltaTimeInMilliseconds)
         }
         val publishedEmitters = particleEmitters.value
         if (publishedEmitters !== lastMirroredEmitters) {
@@ -134,6 +124,7 @@ internal class ParticleManagerImpl(
 
                 ParticleEmitter.Mode.Inactive -> 0
             }
+            if (spawnCount <= 0) continue
             // A continuous emitter conceptually emits steadily across the whole tick, not all at once.
             // Spawning the entire batch on a single instant at the emitter origin renders, at low frame
             // rates, as one expanding shell per tick — i.e. concentric rings. Pre-aging each particle by
@@ -142,10 +133,12 @@ internal class ParticleManagerImpl(
             // to the delta, so it is negligible at 60 FPS and only meaningful once ticks are throttled.
             // Bursts are a single instant by definition, so they are never staggered.
             val shouldStagger = mode is ParticleEmitter.Mode.Continuous && spawnCount > 1 && deltaTimeInMilliseconds > 0
+            val pool = pools.getOrPut(emitter.particleStateType) { ParticlePool(capacity = cacheSize) }
             repeat(spawnCount) { index ->
-                val state = pop(emitter.particleStateType)?.also { reusedState ->
+                val state = pool.takeOrNull()?.also { reusedState ->
                     emitter.reuseParticleInternal(reusedState)
                 } ?: emitter.createParticleState()
+                state.pool = pool
                 if (shouldStagger) {
                     // Oldest first (index 0 ≈ full interval), youngest last (≈ 0), evenly spaced by
                     // delta / spawnCount so successive ticks tile into a uniform age distribution.
@@ -153,7 +146,7 @@ internal class ParticleManagerImpl(
                     if (preAgeInMilliseconds > 0 && !state.update(preAgeInMilliseconds)) {
                         // The particle's whole lifetime fell inside the catch-up window; recycle it
                         // instead of adding a particle that would die on its first real frame.
-                        recycle(state)
+                        pool.recycle(state)
                         return@repeat
                     }
                 }
