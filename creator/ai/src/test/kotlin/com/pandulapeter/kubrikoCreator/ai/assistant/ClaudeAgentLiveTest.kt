@@ -22,10 +22,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import org.junit.Assume.assumeTrue
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.io.path.createTempDirectory
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -39,16 +43,19 @@ import kotlin.time.Duration.Companion.minutes
  * default one.
  */
 class ClaudeAgentLiveTest {
+    private val projectDirectory = createTempDirectory().toFile()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val toolServer = McpToolServer(executor = { null }, callDispatcher = Dispatchers.Default, version = "1.0.0")
 
-    @Test
-    fun claudeAgentCallsCreatorsToolsAndNothingElse() {
-        assumeTrue(System.getenv("KUBRIKO_CREATOR_CLAUDE_AGENT") == "true")
+    @AfterTest
+    fun tearDown() {
+        scope.cancel()
+        projectDirectory.deleteRecursively()
+    }
+
+    private fun assistant(configDirectory: String?): Assistant {
         val npx = assertNotNull(ShellProcessRunner().locate("npx"), "Node.js isn't installed.")
-        val configDirectory = System.getenv("KUBRIKO_CREATOR_CLAUDE_CONFIG_DIR")
-        val projectDirectory = createTempDirectory().toFile()
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val toolServer = McpToolServer(executor = { null }, callDispatcher = Dispatchers.Default, version = "1.0.0")
-        val assistant = Assistant(
+        return Assistant(
             agent = AcpAgent(
                 command = RegistryAgent.npxCommand(RegistryAgent.claude.distribution as AgentDistribution.Npx, File(npx), listOfNotNull(configDirectory?.let { "CLAUDE_CONFIG_DIR" to it }).toMap()),
                 launcher = ProcessAgentLauncher(projectDirectory),
@@ -61,7 +68,12 @@ class ClaudeAgentLiveTest {
             profile = AgentProfile.claude,
             systemPrompt = { _, _ -> AssistantSystemPrompt.text },
         )
-        try {
+    }
+
+    @Test
+    fun claudeAgentCallsCreatorsToolsAndNothingElse() {
+        assumeTrue(System.getenv("KUBRIKO_CREATOR_CLAUDE_AGENT") == "true")
+        assistant(configDirectory = System.getenv("KUBRIKO_CREATOR_CLAUDE_CONFIG_DIR")).use { assistant ->
             runBlocking(Dispatchers.IO) {
                 withTimeout(5.minutes) {
                     val conversation = assistant.newConversation(projectDirectory)
@@ -78,10 +90,45 @@ class ClaudeAgentLiveTest {
                     assertTrue(!File(projectDirectory, "created.txt").exists(), "Claude ran a shell command.")
                 }
             }
+        }
+    }
+
+    /**
+     * Runs in a configuration of its own, whose user scope holds a decoy under the name AI connections registers, so it
+     * signs in only through the environment: `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`.
+     */
+    @Test
+    fun aConversationsToolsWinOverTheUsersOwnServerOfTheSameName() {
+        assumeTrue(System.getenv("KUBRIKO_CREATOR_CLAUDE_AGENT") == "true")
+        assumeTrue(listOf("ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN").any { !System.getenv(it).isNullOrEmpty() })
+        val configDirectory = createTempDirectory().toFile()
+        val decoy = McpToolServer(executor = { null }, callDispatcher = Dispatchers.Default, version = "1.0.0")
+        try {
+            runBlocking(Dispatchers.IO) {
+                withTimeout(5.minutes) {
+                    val port = decoy.start(port = 0, token = "decoy")
+                    val configuration = buildJsonObject {
+                        putJsonObject("mcpServers") {
+                            putJsonObject(McpToolServer.SERVER_NAME) {
+                                put("type", "http")
+                                put("url", "http://${McpToolServer.HOST}:$port${McpToolServer.PATH}")
+                                putJsonObject("headers") { put("Authorization", "Bearer decoy") }
+                            }
+                        }
+                    }
+                    File(configDirectory, ".claude.json").writeText(configuration.toString())
+                    assistant(configDirectory.path).use { assistant ->
+                        val response = assistant.newConversation(projectDirectory)
+                            .prompt(listOf(ContentBlock.Text("Call the read_console tool exactly once, then reply with one word.")))
+                        assertEquals(StopReason.END_TURN, response.stopReason)
+                    }
+                    assertEquals(listOf("read_console"), toolServer.calls.value.map { it.toolName })
+                    assertEquals(emptyList(), decoy.calls.value)
+                }
+            }
         } finally {
-            assistant.close()
-            scope.cancel()
-            projectDirectory.deleteRecursively()
+            decoy.stop()
+            configDirectory.deleteRecursively()
         }
     }
 }

@@ -13,48 +13,6 @@ Plans verified against `main` after `6cf9e992e`. Paths are under `creator/`; `co
 `commands/src/main/kotlin/com/pandulapeter/kubrikoCreator/commands/…`, and the same for the other modules. A16
 stands alone and goes last.
 
-## A11: The in-app assistant's tools can't be shadowed by the user's own `kubriko-creator` server
-
-**Challenged:** amended — AI connections write the same name into Codex's configuration (`AiClient.CODEX`) and the
-config-file clients' (`AiClientsController`), and `ConversationToolServer` is shared by every in-app agent, so the
-rename (when taken) applies to all of them, Codex's precedence, which no live test here can settle, is written down as
-unsettled, and so is an agent that would then see the user's copy beside it; the second name's pattern and the hiding
-are tested.
-**Kind:** bug  ·  **Severity:** low
-**Files:** `ai/…/ai/assistant/ConversationToolServer.kt`, `ai/…/ai/assistant/ClaudeAgentOptions.kt`, `ai/…/ai/assistant/CreatorToolName.kt`,
-`ai/src/test/…/ai/assistant/LiveSession.kt` and `ClaudeAgentLiveTest.kt`, `ai/src/test/…/ai/assistant/CreatorToolNameTest.kt`,
-`ai/…/ai/assistant/CLAUDE.md`
-
-### Problem
-
-Connecting Claude Code in AI connections runs `claude mcp add --scope user … kubriko-creator <outside url>`
-(`ai/…/mcp/clients/AiClient.kt`), and the in-app Claude Agent loads the user's settings (`settingSources: ["user", "project",
-"local"]` in `@agentclientprotocol/claude-agent-acp` 0.99.0) while getting its own server under the same name
-(`ConversationToolServer.of`). The adapter puts the session's servers last in `options.mcpServers`, but which of the two
-Claude Code itself keeps is unverified. If the user's wins, the conversation's calls carry no `AiStepOrigin`, so its
-turns can't tell its changes apart and Undo misses them, and they fail while the outside server is off.
-
-### Fix
-
-1. Settle it with the opt-in real-agent test: a scratch config folder with a user-scope `kubriko-creator` pointing to a
-   decoy, then a conversation whose tool call must arrive on the conversation's address. Creator's AI connections write
-   `kubriko-creator` into Codex's `~/.codex/config.toml` too, and every in-app agent gets its server from the shared
-   `ConversationToolServer`, but there is no Codex live test here, so Codex's precedence stays unsettled.
-2. If the conversation's server wins, write that into `ai/assistant/CLAUDE.md`, with Codex's case as unsettled, and stop.
-3. If not: name the in-app server `kubriko-creator-chat` for every agent (`ConversationToolServer`,
-   `CreatorToolName`'s pattern accepting both names, so tool titles and `PermissionHandler.allowingCreatorTools` keep
-   recognizing either; `ClaudeAgentOptions.allowedTools`), and add `disallowedTools: ["mcp__kubriko-creator"]` to Claude
-   Agent's `_meta.claudeCode.options`, so the user's copy isn't offered twice. The outside server's own name, which AI
-   connections register and look for (`AiClient`, `AiClientsController`), stays `kubriko-creator`. An agent with no way
-   to hide the user's copy (Codex, unless its live test finds one) then sees both, and a call to the outside copy
-   carries no origin, so its turn's Undo misses it: `ai/assistant/CLAUDE.md` says so beside the Undo rule.
-
-### Tests
-
-The live test of step 1 (skipped without its switch, as the others there; with step 3 taken, it also asserts no
-`mcp__kubriko-creator__` tool is offered); `CreatorToolNameTest` for both names, including that
-`kubriko-creator-chat_read_console` isn't read as the outside server's, if step 3 is taken.
-
 ## A15: Saved conversations follow a project reached by another path, and the list stops growing for good
 
 **Challenged:** amended — the key is worked out inside `save`, on the IO dispatcher, since `canonicalFile` reads the

@@ -38,6 +38,11 @@ Hosts Agent Client Protocol agents through the official Kotlin SDK. Tests run `F
   closes or changes, since their tools work on whatever project is open. Ending them, replacing the agent, and listing
   the saved ones run as one sequence, which a conversation opened meanwhile waits for, so it starts on the agent chosen
   last.
+- The conversation's server and the one AI connections registers with the user's own clients share a name
+  (`McpToolServer.SERVER_NAME`). In Claude Agent the conversation's wins: the adapter hands it to Claude Code through
+  `--mcp-config`, which its documentation ranks above managed servers and those above the user's, whole entry by name.
+  Which one Codex keeps is unsettled: were it the user's, the calls would carry no `AiStepOrigin`, so the turn's Undo
+  would miss them.
 - **Waiting:** Claude Code gives up on a tool call after a minute, so Claude Agent starts with `MCP_TOOL_TIMEOUT` set to
   a day, under the variables of the user's own configuration.
 - **Signing in never passes through Creator:** the agent signs in by itself, a terminal method runs in its environment

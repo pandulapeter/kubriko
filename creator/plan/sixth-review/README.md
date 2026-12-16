@@ -25,12 +25,12 @@ module otherwise.
    two reads of `d987efa4c..HEAD` found was fixed or planned the same way.
 2. **The plans** for the complex findings are written, verified against the code, and challenged (each says so
    under its header): `assistant-and-commands.md` is what is left of them, opening with the order its plans go in.
-   Batches 1 to 19 of Execution are carried out; the rest go on in the order listed, as the user asked on 2026-12-15,
+   Batches 1 to 20 of Execution are carried out; the rest go on in the order listed, as the user asked on 2026-12-15,
    asking the user whether to continue about every half hour. A batch goes to one fresh agent on Opus, whose whole brief is
    `BATCH-BRIEF.md` here plus the batch's line and what the batches before it changed under its plans (the last
    reports said: `ui/WorkspaceScreen.kt` 497 lines, `ui/WorkspaceToolbar.kt` 490,
    `WorkspaceController.kt` 499, `ui/texts/CommandProblemTexts.kt` 498 (a new `CommandProblem` probably means splitting
-   it), `AssistantChat.kt` 496, `BlockTypesController.kt` 487, `CommandExecutor.kt` 469,
+   it), `AssistantChat.kt` 496, `AcpAgent.kt` 487, `BlockTypesController.kt` 487, `CommandExecutor.kt` 469,
    `SceneView.kt` 459, `SceneEditingController.kt` 425); one building agent at a time, by the rules below.
    Several files the plans add to are at or near the 500-line limit
    (`ui/WorkspaceScreen.kt`, `WorkspaceController.kt`, `BlockTypesController.kt`, and `CommandExecutor.kt`); the plans say where the new code goes.
@@ -68,7 +68,6 @@ The batches go one after the other, each to one agent, in this order; within a b
 severity plans come first, then each area after what it depends on. Each batch keeps to one area,
 and the cross-file constraints above hold across them.
 
-20. **The agent:** A11.
 21. **Conversations and streaming:** A15, A16.
 
 ## Seen while carrying out the plans, unverified
