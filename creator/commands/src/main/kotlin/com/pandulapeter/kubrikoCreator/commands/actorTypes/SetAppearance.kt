@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object SetAppearance : WriteCommand<SetAppearance.Input> {
@@ -101,8 +102,15 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
         )
     }
 
-    override fun mergeKey(input: Input): Any? = listOf(input.actorType, input.shape != null, input.sprite != null, input.color != null, input.tintsSprite != null, input.width != null, input.height != null, input.inherited)
+    override fun mergeKey(input: Input): Any? {
+        val isChoice = !input.isTyped || input.shape != null || input.sprite != null || input.tintsSprite != null || input.inherited.isNotEmpty()
+        return if (isChoice) null else listOf(input.actorType, input.color != null, input.width != null, input.height != null)
+    }
 
+    /**
+     * @param isTyped Whether the change is typed, which merges with what was typed into the same field before it, unlike a
+     *   choice, each of which is a step; the editor says which, and the AI's edits count as typed.
+     */
     @Serializable
     public data class Input(
         @SerialName("actorType") val actorType: String,
@@ -113,5 +121,6 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
         @SerialName("width") val width: Float? = null,
         @SerialName("height") val height: Float? = null,
         @SerialName("inherited") val inherited: List<AppearancePart> = emptyList(),
+        @Transient val isTyped: Boolean = true,
     )
 }

@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object SetLocalValue : WriteCommand<SetLocalValue.Input> {
@@ -34,7 +35,7 @@ public object SetLocalValue : WriteCommand<SetLocalValue.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.eventIndex)
 
-    override fun mergeKey(input: Input): String = "$name:${input.actorType}:${input.eventIndex}:${input.local ?: input.value?.name}:${input.value == null}"
+    override fun mergeKey(input: Input): Any? = if (input.isTyped && input.value != null && input.value.name == input.local) Triple(input.actorType, input.eventIndex, input.local) else null
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         input.local == null && input.value == null -> Rejection(CommandProblem.LOCAL_NOTHING_TO_SET)
@@ -60,6 +61,10 @@ public object SetLocalValue : WriteCommand<SetLocalValue.Input> {
 
     private fun CommandContext.localsOf(input: Input) = requireType(input.actorType).events[input.eventIndex].locals
 
+    /**
+     * @param isTyped Whether the change is typed, which merges with what was typed into the same field before it, unlike a
+     *   choice, each of which is a step; the editor says which, and the AI's edits count as typed.
+     */
     @Serializable
     public data class Input(
         @SerialName("actorType") val actorType: String,
@@ -67,5 +72,6 @@ public object SetLocalValue : WriteCommand<SetLocalValue.Input> {
         @SerialName("local") val local: String? = null,
         @SerialName("value") val value: PropertyDefinition? = null,
         @SerialName("index") val index: Int? = null,
+        @Transient val isTyped: Boolean = true,
     )
 }

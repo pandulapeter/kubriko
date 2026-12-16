@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object EditParameter : WriteCommand<EditParameter.Input> {
@@ -34,7 +35,7 @@ public object EditParameter : WriteCommand<EditParameter.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun mergeKey(input: Input): String = "$name:${input.actorType}:${input.customBlock}:${input.newParameter.name}"
+    override fun mergeKey(input: Input): Any? = if (input.isTyped && input.newParameter.name == input.parameter) Triple(input.actorType, input.customBlock, input.parameter) else null
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateParameter(input.actorType, input.customBlock, input.parameter) ?: run {
         val target = context.customBlockTarget(input.actorType, input.customBlock)
@@ -64,12 +65,17 @@ public object EditParameter : WriteCommand<EditParameter.Input> {
         }
     }
 
+    /**
+     * @param isTyped Whether the change is typed, which merges with what was typed into the same field before it, unlike a
+     *   choice, each of which is a step; the editor says which, and the AI's edits count as typed.
+     */
     @Serializable
     public data class Input(
         @SerialName("actorType") val actorType: String,
         @SerialName("customBlock") val customBlock: String,
         @SerialName("parameter") val parameter: String,
         @SerialName("newParameter") val newParameter: PropertyDefinition,
+        @Transient val isTyped: Boolean = true,
     )
 }
 

@@ -69,8 +69,6 @@ public object SetSpriteSheet : WriteCommand<SetSpriteSheet.Input> {
         return Applied(inverse = Invocation(ReplaceFiles, ReplaceFiles.Input(previous)))
     }
 
-    override fun mergeKey(input: Input): Any? = input.sprite
-
     @Serializable
     public data class Input(
         @Description("The sprite's path from composeResources, like drawable/hero-walk.png.")

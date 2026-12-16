@@ -34,7 +34,7 @@ public object SetCustomEventDetails : WriteCommand<SetCustomEventDetails.Input> 
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
 
-    override fun mergeKey(input: Input): String = "$name:${input.customEvent}:${input.description != null}:${input.hasSender != null}"
+    override fun mergeKey(input: Input): Any? = if (input.hasSender == null) input.customEvent to name else null
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEvent(input.customEvent) ?: when (input.hasSender) {
         // A Manager type has no Actor to send as, and a receiver sending back to the sender needs one.

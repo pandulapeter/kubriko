@@ -9,20 +9,34 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.ActorShape
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenPosition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockDetails
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
+import com.pandulapeter.kubrikoCreator.commands.customEvents.EditCustomEventParameter
+import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.EditText
+import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
+import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
+import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
+import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneValues
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -65,6 +79,60 @@ class FieldMergingTest {
         assertNotNull(SetSceneSettings.mergeKey(SetSceneSettings.Input("main", width = 10f)))
         assertNull(SetSceneSettings.mergeKey(SetSceneSettings.Input("main", music = "files/music/theme.mp3")), "Each music chosen is a step of its own.")
         assertNull(SetSceneSettings.mergeKey(SetSceneSettings.Input("main", fitsView = true)), "Each flip of a switch is a step of its own.")
+    }
+
+    @Test
+    fun eachChoiceInOneFieldIsAStepOfItsOwnWhileTypingIntoItIsOne() = runTest {
+        val player = ActorTypeDefinition(
+            name = "Player",
+            events = listOf(
+                EventDefinition(EventType.EVERY_FRAME, locals = listOf(PropertyDefinition.Toggle("isNear"), PropertyDefinition.Number("count"))),
+                EventDefinition(EventType.CUSTOM_BLOCK, name = "hit", parameters = listOf(PropertyDefinition.Toggle("isHard"), PropertyDefinition.Number("damage"))),
+            ),
+            properties = listOf(PropertyDefinition.Toggle("isFast"), PropertyDefinition.Number("speed")),
+        )
+        listOf(true, false).forEach { isTyped ->
+            fun toggles(name: String) = listOf(PropertyDefinition.Toggle(name, true), PropertyDefinition.Toggle(name, false))
+            fun numbers(name: String) = listOf(PropertyDefinition.Number(name, 1f), PropertyDefinition.Number(name, 12f))
+            fun valuesOf(toggle: String, number: String) = if (isTyped) numbers(number) else toggles(toggle)
+            val edits: Map<String, List<Invocation<*>>> = mapOf(
+                "a Property" to valuesOf("isFast", "speed").map { Invocation(EditProperty, EditProperty.Input("Player", it.name, it, isTyped)) },
+                "a local value" to valuesOf("isNear", "count").map { Invocation(SetLocalValue, SetLocalValue.Input("Player", 0, it.name, it, isTyped = isTyped)) },
+                "a parameter" to valuesOf("isHard", "damage").map { Invocation(EditParameter, EditParameter.Input("Player", "hit", it.name, it, isTyped)) },
+                "a color" to listOf(0xFFFF0000, 0xFF00FF00).map { Invocation(SetAppearance, SetAppearance.Input("Player", color = it, isTyped = isTyped)) },
+                "what a custom Block is for" to listOf("H", "Hits").map { Invocation(SetCustomBlockDetails, if (isTyped) SetCustomBlockDetails.Input("Player", "hit", description = it) else SetCustomBlockDetails.Input("Player", "hit", category = it)) },
+            )
+            edits.forEach { (field, invocations) ->
+                val executor = CommandExecutor(commandContext(player), testScope())
+                invocations.forEach { assertIs<CommandOutcome.Success>(executor.execute(it), field) }
+                assertEquals(if (isTyped) 1 else 2, executor.history.value.undoable.size, "Changing $field, typed: $isTyped")
+            }
+        }
+    }
+
+    @Test
+    fun whatIsOnlyChosenIsAlwaysAStep() {
+        assertNull(SetAppearance.mergeKey(SetAppearance.Input("Player", shape = ActorShape.RECTANGLE)))
+        assertNull(SetAppearance.mergeKey(SetAppearance.Input("Player", sprite = "drawable/a.png")))
+        assertNull(SetSpriteSheet.mergeKey(SetSpriteSheet.Input("drawable/a.png")), "Each cut the dialog saves is a step of its own.")
+        assertNull(SetCustomEventDetails.mergeKey(SetCustomEventDetails.Input("hit", hasSender = true)))
+        assertNotNull(SetCustomEventDetails.mergeKey(SetCustomEventDetails.Input("hit", description = "H")))
+        assertNull(SetProjectSettings.mergeKey(SetProjectSettings.Input(frameRate = 30)))
+        assertNotNull(SetProjectSettings.mergeKey(SetProjectSettings.Input(viewportWidth = 100f)))
+        val toggle = ActorValueChanges.PropertyValue("isOn", toggle = true)
+        assertNull(SetSceneValues.mergeKey(SetSceneValues.Input("main", "Game", values = listOf(toggle), isTyped = false)))
+        assertNotNull(SetSceneValues.mergeKey(SetSceneValues.Input("main", "Game", values = listOf(toggle))))
+        val parameter = PropertyDefinition.Toggle("isHard")
+        assertNull(EditCustomEventParameter.mergeKey(EditCustomEventParameter.Input("hit", "isHard", parameter, isTyped = false)))
+        assertNotNull(EditCustomEventParameter.mergeKey(EditCustomEventParameter.Input("hit", "isHard", parameter)))
+    }
+
+    @Test
+    fun aRenameIsAStepBesideWhatIsTypedIntoTheSameValue() {
+        val renamed = PropertyDefinition.Number("power")
+        assertNull(EditParameter.mergeKey(EditParameter.Input("Player", "hit", "damage", renamed)))
+        assertNull(EditCustomEventParameter.mergeKey(EditCustomEventParameter.Input("hit", "damage", renamed)))
+        assertNull(SetLocalValue.mergeKey(SetLocalValue.Input("Player", 0, "damage", renamed)))
     }
 
     private fun velocity(x: Float, y: Float) = BlockDefinition.SetVelocity(NumberValue.Fixed(x), NumberValue.Fixed(y))

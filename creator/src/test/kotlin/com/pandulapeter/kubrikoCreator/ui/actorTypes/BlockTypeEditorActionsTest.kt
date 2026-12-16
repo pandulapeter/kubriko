@@ -30,14 +30,17 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditParameter
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventKey
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventOtherActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetEventTimer
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetLocalValue
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
@@ -200,6 +203,29 @@ class BlockTypeEditorActionsTest {
             ),
             dispatched,
         )
+    }
+
+    @Test
+    fun whatIsChosenForAValueIsDispatchedAsAChoiceAndWhatIsTypedAsTyped() {
+        val speed = PropertyDefinition.Number("speed")
+        fun edits(isTyped: Boolean) = listOf<Invocation<*>>(
+            Invocation(EditProperty, EditProperty.Input("Ball", "speed", speed, isTyped)),
+            Invocation(SetLocalValue, SetLocalValue.Input("Ball", 0, "speed", speed, isTyped = isTyped)),
+            Invocation(EditParameter, EditParameter.Input("Ball", "hit", "speed", speed, isTyped)),
+            Invocation(SetAppearance, SetAppearance.Input("Ball", color = 0xFFFF0000, isTyped = isTyped)),
+        )
+        val actions = actionsOf(ball)
+        fun edit() {
+            actions.editProperty("speed", speed)
+            actions.editLocalValue(0, "speed", speed)
+            actions.editParameter("hit", "speed", speed)
+            actions.setAppearance(SetAppearance.Input("Ball", color = 0xFFFF0000))
+        }
+
+        edit()
+        TypedEdits.typing { edit() }
+
+        assertEquals(edits(isTyped = false) + edits(isTyped = true), dispatched)
     }
 
     @Test

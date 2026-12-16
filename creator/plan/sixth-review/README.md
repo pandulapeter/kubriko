@@ -65,10 +65,6 @@ Verified and fixed, planned, or dropped by one agent after the last batch, as a 
   a Block is added to an Actor type", which is opt-in and was never run. Run it under the benchmark's switch (not on the
   user's Mac while it is busy); only if walking the sources each batch shows there, the file watcher tells the store
   whether a source file changed instead.
-- Commands beside `EditBlock`, `EditText`, `SetActorValues`, and `SetActorsValues` still merge two choices in a row in one
-  field into one undo step, since only those ask `TypedEdits.isTyping`: `EditProperty` (a switch's initial value),
-  `SetLocalValue`, `EditParameter`, `SetAppearance` (the shape, the sprite), `SetSceneValues`, and perhaps
-  `SetProjectSettings` and the custom Events' details. Give each the same `isTyped`, by what is found to merge.
 - The custom Events editor (`useOf`) looks for senders among the types only, so an Event that only one of the project's
   shared custom Blocks sends, or only Kotlin (`send<Name>`, `queue<Name>`), reads "Nothing sends it yet", and the health
   check counts Kotlin but may miss a shared custom Block the same way (`CustomEventChecks`): count both.

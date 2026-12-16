@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object EditCustomEventParameter : WriteCommand<EditCustomEventParameter.Input> {
@@ -30,7 +31,7 @@ public object EditCustomEventParameter : WriteCommand<EditCustomEventParameter.I
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.CustomEvent(input.customEvent)
 
-    override fun mergeKey(input: Input): String = "$name:${input.customEvent}:${input.newParameter.name}"
+    override fun mergeKey(input: Input): Any? = if (input.isTyped && input.newParameter.name == input.parameter) input.customEvent to input.parameter else null
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomEventParameter(input.customEvent, input.parameter) ?: run {
         val parameters = context.requireCustomEvent(input.customEvent).parameters
@@ -48,10 +49,15 @@ public object EditCustomEventParameter : WriteCommand<EditCustomEventParameter.I
         }
     }
 
+    /**
+     * @param isTyped Whether the change is typed, which merges with what was typed into the same field before it, unlike a
+     *   choice, each of which is a step; the editor says which, and the AI's edits count as typed.
+     */
     @Serializable
     public data class Input(
         @SerialName("customEvent") val customEvent: String,
         @SerialName("parameter") val parameter: String,
         @SerialName("newParameter") val newParameter: PropertyDefinition,
+        @Transient val isTyped: Boolean = true,
     )
 }

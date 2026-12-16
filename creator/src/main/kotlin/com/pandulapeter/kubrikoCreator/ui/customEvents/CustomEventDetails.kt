@@ -54,6 +54,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LabeledSwitch
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
+import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_add_parameter
@@ -163,7 +164,7 @@ private fun Parameters(
             NamedValueRow(
                 parameter = parameter,
                 isValidName = { PropertyNaming.validateLocal(it, otherParameterNames, BlockTypeKind.ACTOR) == null },
-                onChange = { onCommand(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, it))) {} },
+                onChange = { onCommand(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, it, isTyped = TypedEdits.isTyping))) {} },
                 onRename = { onCommandIfValid(Invocation(EditCustomEventParameter, EditCustomEventParameter.Input(name, parameter.name, parameter.withName(it)))) },
                 onRemove = { onCommand(Invocation(RemoveCustomEventParameter, RemoveCustomEventParameter.Input(name, parameter.name))) {} },
                 isParameter = true,

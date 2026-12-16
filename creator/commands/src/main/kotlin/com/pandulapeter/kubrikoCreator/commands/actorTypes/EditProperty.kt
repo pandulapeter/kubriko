@@ -40,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -180,8 +181,12 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
     /**
      * Typing into one Property's initial value. A rename is a step of its own, made once the name is typed.
      */
-    override fun mergeKey(input: Input): Any? = if (input.newProperty.name == input.property) input.actorType to input.property else null
+    override fun mergeKey(input: Input): Any? = if (input.isTyped && input.newProperty.name == input.property) input.actorType to input.property else null
 
+    /**
+     * @param isTyped Whether the change is typed, which merges with what was typed into the same field before it, unlike a
+     *   choice, each of which is a step; the editor says which, and the AI's edits count as typed.
+     */
     @Serializable
     public data class Input(
         @Description(Descriptions.TYPE_NAME)
@@ -190,5 +195,6 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
         @SerialName("property") val property: String,
         @Description("The Property as it should be: the same kind, with a new name or initial value.")
         @SerialName("newProperty") val newProperty: PropertyDefinition,
+        @Transient val isTyped: Boolean = true,
     )
 }

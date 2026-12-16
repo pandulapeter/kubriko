@@ -33,14 +33,13 @@ public object SetCustomBlockDetails : WriteCommand<SetCustomBlockDetails.Input> 
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType)
 
-    override fun mergeKey(input: Input): String = "$name:${input.actorType}:${input.customBlock}:" +
-        listOfNotNull(
-            input.description?.let { "description" },
-            input.sentence?.let { "sentence" },
-            input.category?.let { "category" },
-            input.icon?.let { "icon" },
-            input.result?.let { "result" },
-        ).joinToString(",")
+    /**
+     * Typing the description or the sentence; the category, the icon, and the result are each a step.
+     */
+    override fun mergeKey(input: Input): Any? {
+        val isChoice = input.category != null || input.icon != null || input.result != null
+        return if (isChoice) null else listOf(input.actorType, input.customBlock, input.description != null, input.sentence != null)
+    }
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateCustomBlock(input.actorType, input.customBlock) ?: when {
         input.description != null && (input.description.length > SetDescription.MAXIMUM_LENGTH || '\n' in input.description) ->

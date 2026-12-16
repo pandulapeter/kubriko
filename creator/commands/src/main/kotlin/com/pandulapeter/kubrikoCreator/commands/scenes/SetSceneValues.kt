@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 public object SetSceneValues : WriteCommand<SetSceneValues.Input> {
     override val name: String = "set_scene_values"
@@ -82,8 +83,12 @@ public object SetSceneValues : WriteCommand<SetSceneValues.Input> {
         )
     }
 
-    override fun mergeKey(input: Input): Any? = listOf(input.scene, input.managerType, input.values.map { it.name }, input.cleared)
+    override fun mergeKey(input: Input): Any? = if (input.isTyped && input.cleared.isEmpty()) Triple(input.scene, input.managerType, input.values.map { it.name }) else null
 
+    /**
+     * @param isTyped Whether the change is typed, which merges with what was typed into the same field before it, unlike a
+     *   choice, each of which is a step; the editor says which, and the AI's edits count as typed.
+     */
     @Serializable
     public data class Input(
         @SerialName("scene") val scene: String,
@@ -91,5 +96,6 @@ public object SetSceneValues : WriteCommand<SetSceneValues.Input> {
         @SerialName("values") val values: List<ActorValueChanges.PropertyValue> = emptyList(),
         @SerialName("cleared") val cleared: List<String> = emptyList(),
         @SerialName("actorId") val actorId: String? = null,
+        @Transient val isTyped: Boolean = true,
     )
 }

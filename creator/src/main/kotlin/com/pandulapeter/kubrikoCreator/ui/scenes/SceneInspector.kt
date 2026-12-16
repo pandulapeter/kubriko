@@ -222,6 +222,6 @@ private fun SceneValues(
     managerTypes = managerTypes,
     values = values,
     choices = ReferenceChoices(actorTypes.map { it.name }, audioFiles),
-    onSet = { managerType, value -> onCommand(Invocation(SetSceneValues, SetSceneValues.Input(sceneName, managerType, values = listOf(value)))) },
+    onSet = { managerType, value -> onCommand(Invocation(SetSceneValues, SetSceneValues.Input(sceneName, managerType, values = listOf(value), isTyped = TypedEdits.isTyping))) },
     onClear = { managerType, property -> onCommand(Invocation(SetSceneValues, SetSceneValues.Input(sceneName, managerType, cleared = listOf(property)))) },
 )

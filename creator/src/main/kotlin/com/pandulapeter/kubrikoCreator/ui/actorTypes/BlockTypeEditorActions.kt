@@ -125,7 +125,7 @@ internal class BlockTypeEditorActions(
      */
     fun convertToCode() = dispatch(Invocation(ConvertToCode, ConvertToCode.Input(name)))
 
-    fun setAppearance(input: SetAppearance.Input) = dispatch(Invocation(SetAppearance, input))
+    fun setAppearance(input: SetAppearance.Input) = dispatch(Invocation(SetAppearance, input.copy(isTyped = TypedEdits.isTyping)))
 
     fun setMovement(input: SetMovement.Input) = dispatch(Invocation(SetMovement, input))
 
@@ -142,7 +142,7 @@ internal class BlockTypeEditorActions(
         },
     )
 
-    fun editProperty(propertyName: String, property: PropertyDefinition) = dispatch(Invocation(EditProperty, EditProperty.Input(name, propertyName, property)))
+    fun editProperty(propertyName: String, property: PropertyDefinition) = dispatch(Invocation(EditProperty, EditProperty.Input(name, propertyName, property, isTyped = TypedEdits.isTyping)))
 
     fun renameProperty(propertyName: String, property: PropertyDefinition): Rejection? = onCommandIfValid(Invocation(EditProperty, EditProperty.Input(name, propertyName, property)))
 
@@ -224,7 +224,7 @@ internal class BlockTypeEditorActions(
     fun addParameter(customBlock: String, parameter: PropertyDefinition) = dispatch(Invocation(AddParameter, AddParameter.Input(name, customBlock, parameter)))
 
     fun editParameter(customBlock: String, parameter: String, newParameter: PropertyDefinition) =
-        dispatch(Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter, newParameter)))
+        dispatch(Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter, newParameter, isTyped = TypedEdits.isTyping)))
 
     fun renameParameter(customBlock: String, parameter: PropertyDefinition, newName: String): Rejection? =
         onCommandIfValid(Invocation(EditParameter, EditParameter.Input(name, customBlock, parameter.name, parameter.withName(newName))))
@@ -232,7 +232,7 @@ internal class BlockTypeEditorActions(
     fun addLocalValue(eventIndex: Int, local: PropertyDefinition) = dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, value = local)))
 
     fun editLocalValue(eventIndex: Int, local: String, newLocal: PropertyDefinition) =
-        dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local, newLocal)))
+        dispatch(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local, newLocal, isTyped = TypedEdits.isTyping)))
 
     fun renameLocalValue(eventIndex: Int, local: PropertyDefinition, newName: String): Rejection? =
         onCommandIfValid(Invocation(SetLocalValue, SetLocalValue.Input(name, eventIndex, local.name, local.withName(newName))))

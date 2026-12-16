@@ -73,7 +73,7 @@ public object SetProjectSettings : WriteCommand<SetProjectSettings.Input> {
         Applied(inverse = Invocation(SetProjectSettings, input.revertedTo(identity, game)))
     }
 
-    override fun mergeKey(input: Input): Any? = "project-settings:" + input.namedSettings().joinToString()
+    override fun mergeKey(input: Input): Any? = if (input.firstScene == null && input.aspectRatio == null && input.frameRate == null) input.namedSettings() to name else null
 
     @Serializable
     public data class Input(
